@@ -1,0 +1,34 @@
+{
+  "packet": "P2.1b",
+  "name": "ui_fonts cache, pinning and opt-in source",
+  "state": "done",
+  "notes": "Additive local FontCache with platform dirs, bounded entries/bytes, LRU, pin/unpin, manifest persistence, SHA/size verification, fsync+rename atomic writes, corrupt-entry removal, path/symlink/device defenses, close/@delete and stale handles. FontSource supports local/file URL and injected transport only when allow_network=true; no real network in tests. Cache suite TCC/LLVM/ASAN (leaks enabled) PASS; fonts/text/headless/GTK regressions PASS. P2.1c/P2.2 not started.",
+  "commands": [
+    {"id":"cache-tcc","run":"scripts/ui-test.sh --tcc --filter font_cache","artifacts":["lang/libs/ui_fonts/src/cache.ch","lang/tests/ui/src/font_cache.ch"]},
+    {"id":"cache-llvm","run":"scripts/ui-test.sh --llvm --filter font_cache","artifacts":["lang/libs/ui_fonts/src/cache.ch","lang/tests/ui/src/font_cache.ch"]},
+    {"id":"cache-asan","run":"scripts/ui-test.sh --llvm --sanitize=address,undefined --filter font_cache","artifacts":["lang/libs/ui_fonts/src/cache.ch"]},
+    {"id":"fonts-tcc","run":"scripts/ui-test.sh --tcc --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch"]},
+    {"id":"text-tcc","run":"scripts/ui-test.sh --tcc --filter text_metrics","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"headless","run":"scripts/ui-test.sh --tcc --filter headless","artifacts":["lang/tests/ui/src/font_cache.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/tests/ui/src/font_cache.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_fonts/src/cache.ch",
+    "lang/libs/ui_fonts/src/provider.ch",
+    "lang/libs/ui_fonts/chemical.mod",
+    "lang/tests/ui/src/font_cache.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P2.1b/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.1b","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "No real HTTP/TLS downloader; injected transport + file URL only (P2.1c/P5)",
+    "No CLI fonts add/list/remove/pin (P5)",
+    "No WASM FontFace/IndexedDB cache (P2.1c/P3.7)",
+    "Optional Inter Latin file is metadata-only and not shipped"
+  ]
+}

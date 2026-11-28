@@ -496,6 +496,7 @@ func provider() : *mut FontProvider {
 }
 
 public func shutdown() {
+    shutdown_cache()
     unsafe {
         if(g_provider_ready) {
             g_provider.close()
@@ -535,12 +536,8 @@ public func fetch(url : string_view, sha256 : string_view) : Result<FontHandle,F
     return Result.Err<FontHandle,FontError>(FontError.DownloadFailed())
 }
 public func fetch_async(url : string_view, sha256 : string_view) : FontRequest { return FontRequest {} }
-public func cache_dir() : string_view { return string_view("") }
-public func list_cached() : &[FontCacheEntry] {
-    return unsafe(std::span<FontCacheEntry>(null, 0u))
-}
 public func use_inter_latin() : Result<FontHandle,FontError> {
-    return Result.Err<FontHandle,FontError>(FontError.LicenseRequired())
+    return Result.Err<FontHandle,FontError>(FontError.DownloadFailed())
 }
 
 } // namespace ui_fonts

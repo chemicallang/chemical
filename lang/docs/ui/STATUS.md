@@ -42,7 +42,7 @@
 | P1.14 Linux walking skeleton | done | 9da7fc669 | ui-P1.14 | `evidence/P1.14/` | real GTK3+cairo window 640x480; click red→blue; resize 420x300; startup 187–310us; PSS ~75MB; no 1ms pump; TCC/LLVM/ASAN/release PASS | no text (P2.2)/menus/IME/multi-window; GDK test input workaround; no gate claim |
 | P2.1 Font provider | done | — (uncommitted) | ui-P2.1 | `evidence/P2.1/` | 377 faces/365 files: 124 Latin, 17 CJK, 3 emoji, 52 CFF, 12 TTC non-first; family/style/fallback/cache; cmap12/TTC/CFF load; no bundle; TCC/LLVM/ASAN PASS | P2.1b/c/P2.2 not started; CFF/composite/contour/color bitmap gaps owned P2.2/P2.5 |
 | P2.1a Font-provider leak fix | done | — (uncommitted) | ui-P2.1a | `evidence/P2.1a/` | ASAN 0 leaks; root cause test temporaries of `load_font`; close/@delete/shutdown; repeated open/close; TCC/LLVM/ASAN fonts PASS | no suppression; P2.1b not started |
-| P2.1b ui_fonts cache/download | todo | — | — | — | — | |
+| P2.1b ui_fonts cache/pin | done | — (uncommitted) | ui-P2.1b | `evidence/P2.1b/` | bounded LRU+manifest; sha/size; atomic fsync+rename; pin/unpin; corrupt/path/oversize; fake transport 404/short/hash/size/timeout; TCC/LLVM/ASAN no leaks | no real HTTP/CLI/WASM; P2.1c/P2.2 not started |
 | P2.1c Font determinism/fallback | todo | — | — | — | — | |
 | P2.2 Glyph rasterizer/atlas | todo | — | — | — | — | |
 | P2.3 Shaping/line break | todo | — | — | — | — | |

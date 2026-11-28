@@ -24,6 +24,7 @@ impl Application for DemoApp {
         var btn=b.row(key("button"),Style.new().width(Dim.Px(160.0f)).height(Dim.Px(80.0f)).background(col).radius(Radius.MD))
         b.focusable(btn,0i32); b.test_id(btn,"toggle"); b.child(root,btn)
         var other=b.row(key("other"),Style.new().width(Dim.Px(80.0f)).height(Dim.Px(44.0f)).background(ColorToken.SurfaceRaised)); b.child(root,other)
+        var label=b.text(key("label"),"GTK real glyph text",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurface)); b.child(root,label)
         return Result.Ok<NodeId,UiError>(root)
     }
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {

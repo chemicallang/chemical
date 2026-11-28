@@ -119,7 +119,8 @@ func glyph_png(update_mode : bool) : bool {
     var sv=ui_internal::raster_save_png(&buf,&out.as_path()); if(sv is Result.Err){return fail("png-save")}
     atlas.close()
     if(update_mode){return true}
-    return same_png_pixels(w.as_view(),p.as_view())
+    if(!same_png_pixels(w.as_view(),p.as_view())) { return fail("glyph-sheet-png") }
+    return true
 }
 func text_png(update_mode : bool) : bool {
     var lr=load_asset(); if(lr is Result.Err){return fail("text-font")}; var Ok(f)=lr else return false
@@ -133,7 +134,8 @@ func text_png(update_mode : bool) : bool {
     var sv=ui_internal::raster_save_png(&buf,&out.as_path()); if(sv is Result.Err){return fail("text-save")}
     atlas.close()
     if(update_mode){return true}
-    return same_png_pixels(w.as_view(),p.as_view())
+    if(!same_png_pixels(w.as_view(),p.as_view())) { return fail("text-png") }
+    return true
 }
 func text2x_png(update_mode : bool) : bool {
     var lr=load_asset(); if(lr is Result.Err){return fail("text2-font")}; var Ok(f)=lr else return false
@@ -147,7 +149,8 @@ func text2x_png(update_mode : bool) : bool {
     var sv=ui_internal::raster_save_png(&buf,&out.as_path()); if(sv is Result.Err){return fail("text2-save")}
     atlas.close()
     if(update_mode){return true}
-    return same_png_pixels(w.as_view(),p.as_view())
+    if(!same_png_pixels(w.as_view(),p.as_view())) { return fail("text2x-png") }
+    return true
 }
 public func run_glyph_tests() : bool {
     if(!outline_checks()){return false}

@@ -30,6 +30,21 @@ public struct CanvasPaint {
 
 public namespace ui_internal {
 
+@direct_init
+public struct GlyphQuad {
+    var entry : GlyphAtlasEntry
+    var x : float
+    var y : float
+    var color : Color
+    var opacity : float
+    var u0 : float
+    var v0 : float
+    var u1 : float
+    var v1 : float
+    var outcome : u8          // 1 glyf, 2 unsupported, 3 color bitmap, 4 missing
+}
+
+
 public enum DisplayCommandKind {
     Rect, RoundedRect, Border, Line, Path, Gradient, Shadow, Image, Icon, Text,
     ClipPush, ClipPop, LayerPush, LayerPop, TransformPush, TransformPop
@@ -57,6 +72,8 @@ public struct DisplayCommand {
     var gradient_index : u32
     var image : ImageHandle
     var icon : IconId
+    var glyph_start : u32
+    var glyph_count : u32
 }
 
 @direct_init
@@ -64,6 +81,7 @@ public struct DisplayList {
     var commands : vector<DisplayCommand>
     var paths : vector<Path>
     var gradients : vector<Gradient>
+    var glyphs : vector<GlyphQuad>
     var viewport : Size
     var text_arena : FrameArena
 }
@@ -133,15 +151,16 @@ public struct DisplayState {
     var focus_key : Option<Key>
     var hover_key : Option<Key>
     var hits : vector<HitRecord>
+    var atlas : GlyphAtlas
     public func new(capacity : u32) : DisplayState {
         var l = DisplayList { commands : vector<DisplayCommand>(), paths : vector<Path>(),
-            gradients : vector<Gradient>(), viewport : Size.zero(),
+            gradients : vector<Gradient>(), glyphs : vector<GlyphQuad>(), viewport : Size.zero(),
             text_arena : FrameArena.new(1024u * 1024u) }
         l.commands.reserve(capacity as size_t)
         return DisplayState { list : l, last_style_id : 0u32,
             last_paint : display_empty_paint(), has_paint : false,
             focus_key : Option.None<Key>(), hover_key : Option.None<Key>(),
-            hits : vector<HitRecord>() }
+            hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32) }
     }
 }
 
@@ -274,7 +293,8 @@ func display_empty_command(kind : DisplayCommandKind) : DisplayCommand {
         transform : Transform2D.identity(), clip : Rect.zero(), has_clip : false,
         text : "", text_style : layout_text_style_default(),
         baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
-        gradient_index : 0u32, image : ImageHandle.zero(), icon : IconId.zero()
+        gradient_index : 0u32, image : ImageHandle.zero(), icon : IconId.zero(),
+        glyph_start : 0u32, glyph_count : 0u32
     }
 }
 
@@ -330,6 +350,91 @@ func display_clamp_opacity(v : float) : float {
     if(v != v || v < 0.0f) { return 0.0f }
     if(v > 1.0f) { return 1.0f }
     return v
+}
+
+func display_text_scale(t : Transform2D) : float {
+    if(!finite32(t.m[1]) || !finite32(t.m[2])) { return 1.0f }
+    if(t.m[1] > 0.0001f || t.m[1] < -0.0001f || t.m[2] > 0.0001f || t.m[2] < -0.0001f) { return 1.0f }
+    var sx = t.m[0]; var sy = t.m[3]
+    if(sx < 0.0f) { sx = 0.0f - sx }
+    if(sy < 0.0f) { sy = 0.0f - sy }
+    if(sx <= 0.0f || sy <= 0.0f) { return 1.0f }
+    if(sx > sy) { return sx }
+    return sy
+}
+
+func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, text : string_view,
+                            style : TextStyle, rect : Rect, baseline : float, color : Color,
+                            tr : Transform2D, clip : Rect, has_clip : bool, opacity : float) : u32 {
+    var size = style.size
+    if(size <= 0.0f || size != size) { size = 14.0f }
+    var scale = display_text_scale(tr)
+    var px_size = size * scale
+    var origin = tr.transform_point(Point.new(rect.x, baseline))
+    var pen_x = origin.x
+    var data = text.data()
+    var len = text.size()
+    var i : size_t = 0u
+    var glyph_start = state.list.glyphs.size() as u32
+    var last_advance = 0.0f
+    while(i < len) {
+        var u = text_utf8_next(data, len, i)
+        var cp = u.cp
+        var step = u.step
+        if(step == 0u) { break }
+        var pick = text_font_set_pick(textctx.font_set, cp)
+        var font_ptr = pick.font
+        var gid = pick.gid
+        var hash = pick.hash
+        var outcome : u8 = pick.kind
+        if(!pick.found || pick.kind != 1u8) {
+            // Pending fallback loads may reallocate the face array; re-read the
+            // primary pointer for every notdef rather than caching it across
+            // the loop.
+            font_ptr = text_font_set_primary(textctx.font_set)
+            if(font_ptr == null && textctx.has_font) { font_ptr = unsafe(&raw mut textctx.font_value) }
+            gid = 0u16
+            hash = 0u64
+            if(!pick.found) { outcome = 4u8 }
+        }
+        var advance = 0.0f
+        if(font_ptr != null) {
+            var fp = unsafe(&*font_ptr)
+            var e = glyph_atlas_get(&raw mut state.atlas, fp, hash, gid, px_size, 0u8)
+            if(e is Result.Ok) {
+                var Ok(en) = e else return 0u32
+                var u0 = (en.x as float) / (state.atlas.page_size as float)
+                var v0 = (en.y as float) / (state.atlas.page_size as float)
+                var u1 = ((en.x + en.width) as float) / (state.atlas.page_size as float)
+                var v1 = ((en.y + en.height) as float) / (state.atlas.page_size as float)
+                var q = GlyphQuad { entry : en, x : pen_x + en.bearing_x, y : origin.y + en.bearing_y,
+                    color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : outcome }
+                state.list.glyphs.push(q)
+                advance = en.advance
+                last_advance = advance
+            }
+        }
+        if(advance <= 0.0f) { advance = size * 0.5f }
+        pen_x = pen_x + advance
+        i = i + step
+    }
+    var count = state.list.glyphs.size() as u32 - glyph_start
+    // The glyph quads already carry device positions; the command's transform
+    // is identity and its clip is projected to device space.
+    var dev_clip = clip
+    if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
+    var cmd = display_empty_command(DisplayCommandKind.Text)
+    var cmd_w = pen_x - origin.x
+    if(cmd_w <= 0.0f) { cmd_w = 1.0f }
+    cmd.rect = Rect.new(origin.x, origin.y - px_size, cmd_w, px_size * 1.4f)
+    cmd.p0 = Point.new(origin.x, origin.y)
+    cmd.p1 = Point.new(pen_x, origin.y)
+    cmd.baseline = origin.y
+    cmd.text = text; cmd.text_style = style; cmd.color = color; cmd.opacity = opacity
+    cmd.transform = Transform2D.identity(); cmd.clip = dev_clip; cmd.has_clip = has_clip
+    cmd.glyph_start = glyph_start; cmd.glyph_count = count
+    display_emit(&raw mut state.list, cmd)
+    return count
 }
 
 func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
@@ -449,16 +554,8 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             display_emit(&raw mut state.list, bo)
         }
         if(layout_is_text(n.kind)) {
-            var tc = TextConstraints { max_width : 0.0f, max_lines : 0u16,
-                wrap : WrapMode.NoWrap, overflow : TextOverflow.Clip,
-                tab_size : rs.text.tab_size, direction : Direction.Ltr }
-            var tm = textctx.measure(n.text, rs.text, tc)
-            var tc_cmd = display_empty_command(DisplayCommandKind.Text)
-            tc_cmd.rect = Rect.new(n.rect.x, n.rect.y, tm.width, tm.height)
-            tc_cmd.text = n.text; tc_cmd.text_style = rs.text
-            tc_cmd.color = rs.foreground; tc_cmd.baseline = n.baseline
-            tc_cmd.transform = tr; tc_cmd.clip = clip; tc_cmd.has_clip = has_clip
-            display_emit(&raw mut state.list, tc_cmd)
+            var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
+                n.baseline, rs.foreground, tr, clip, has_clip, opacity)
         } else if(n.kind == ViewKind.Image || n.kind == ViewKind.Icon) {
             var ik = DisplayCommandKind.Image
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }
@@ -535,11 +632,14 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
     }
 }
 
+public func display_glyph_count(st : &DisplayState) : u32 { return st.list.glyphs.size() as u32 }
+
 public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                           theme : &Theme, textctx : &TextContext, viewport : Size) : u32 {
     st.list.commands.clear()
     st.list.paths.clear()
     st.list.gradients.clear()
+    st.list.glyphs.clear()
     st.list.text_arena.reset()
     st.hits.clear()
     st.list.viewport = viewport
@@ -598,7 +698,9 @@ public struct Painter {
         self.opacity_count = self.opacity_count + 1u32
         self.opacity = ui_internal::display_clamp_opacity(self.opacity * o)
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.LayerPush)
-        c.opacity = self.opacity; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
+        // The Painter already folds opacity into every emitted command; keep the
+        // layer marker neutral so Rasterizer does not apply it twice.
+        c.opacity = 1.0f; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
         ui_internal::display_emit(self.list, c)
         return LayerGuard { owner : unsafe(&raw mut self), active : true }
     }

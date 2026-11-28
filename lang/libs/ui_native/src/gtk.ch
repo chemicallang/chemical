@@ -234,6 +234,7 @@ public struct GtkHost {
     var retained : ui_internal::RetainedTree
     var layout : ui_internal::LayoutState
     var layout_ctx : ui_internal::LayoutContext
+    var font_set : TextFontSet
     var display : ui_internal::DisplayState
     var buffer : ui_internal::ColorBuffer
     var bgra : vector<u8>
@@ -261,6 +262,7 @@ func host_options() : Options {
     return Options.make()
 }
 
+@retained
 func host_reset(host : *mut GtkHost, w : u32, h : u32) {
     unsafe {
         var hp = host
@@ -277,7 +279,7 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
         hp.builder = ui_internal::new_view_builder(capacity, lw, lh)
         hp.retained = ui_internal::new_retained_tree(capacity)
         hp.layout = ui_internal::new_layout_state(capacity)
-        hp.layout_ctx = ui_internal::new_layout_context(ui_internal::empty_text_context(), lw, lh)
+        hp.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.font_set), lw, lh)
         hp.display = ui_internal::DisplayState.new(display_cap)
         hp.buffer = ui_internal::ColorBuffer.new(w, h)
         hp.bgra.resize((w as size_t) * (h as size_t) * 4u)
@@ -308,7 +310,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         hp.frame.frame = hp.frames as u64
         hp.frame.viewport = hp.viewport
         if(!hp.options.fixed_time) { hp.frame.now_ms = hp.frames as double * 16.0 } else { hp.frame.now_ms = 0.0 }
-        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ui_internal::empty_text_context(), headless_zero_stats(), hp.focus, hp.frame.text_scale)
+        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ui_internal::text_context_from_set(&raw mut hp.font_set), headless_zero_stats(), hp.focus, hp.frame.text_scale)
         if(!hp.started) {
             var sr = hp.start_fn(hp.app, &hp.frame as *FrameInfo, &mut ctx as *mut UiCtx)
             if(sr is Result.Err) {
@@ -374,7 +376,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         hp.display.focus_key = hp.focus
         hp.display.hover_key = Option.None<Key>()
         var _commands = ui_internal::display_build(&mut hp.display, &hp.builder, &hp.layout, &hp.theme, &hp.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
-        var raster = ui_internal::Rasterizer.new(&raw mut hp.buffer)
+        var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut hp.buffer, &raw mut hp.display.atlas)
         var _rs = raster.render(&hp.display.list)
         hp.frames = hp.frames + 1u32
         return true
@@ -616,6 +618,9 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var plan = unsafe { g_gtk_plan }
+    var fs = headless_font_set(&options)
+    if(fs is Result.Err) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
+    var Ok(hfont_set) = fs else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed"))
     var host = GtkHost {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
         update_fn : app_update_wrapper<A>, close_fn : app_close_wrapper<A>,
@@ -628,7 +633,8 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
         layout : ui_internal::new_layout_state(capacity),
-        layout_ctx : ui_internal::new_layout_context(ui_internal::empty_text_context(), logical_w, logical_h),
+        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hfont_set), logical_w, logical_h),
+        font_set : hfont_set,
         display : ui_internal::DisplayState.new(display_cap),
         buffer : ui_internal::ColorBuffer.new(physical_w, physical_h),
         bgra : vector<u8>(),
@@ -672,6 +678,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         var _amm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_area_motion as *mut void, &raw mut host as *mut void, null, 0)
         var _asc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_area_scroll as *mut void, &raw mut host as *mut void, null, 0)
     }
+    host.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.font_set)
     win.show()
     if(plan.click_after_ms > 0u32) { unsafe { var _c = window::raw::g_timeout_add(plan.click_after_ms, gtk_click_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.resize_after_ms > 0u32) { unsafe { var _r = window::raw::g_timeout_add(plan.resize_after_ms, gtk_resize_timer as *mut void, &raw mut host as *mut void) } }
@@ -679,7 +686,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     unsafe { window::raw::window_run() }
     unsafe { g_gtk_host = null }
     var end_clock = unsafe(clock())
-    var ctx = ui_ctx_new(host.frame, host.viewport, host.theme, ui_internal::empty_text_context(), headless_zero_stats(), host.focus, host.frame.text_scale)
+    var ctx = ui_ctx_new(host.frame, host.viewport, host.theme, ui_internal::text_context_from_set(&raw mut host.font_set), headless_zero_stats(), host.focus, host.frame.text_scale)
     var _close = host.close_fn(host.app, &host.frame as *FrameInfo, &mut ctx as *mut UiCtx)
     if(options.debug) {
         unsafe {

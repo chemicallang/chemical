@@ -356,6 +356,7 @@ public struct HeadlessState {
     var viewport : Viewport
     var theme : Theme
     var layout_ctx : ui_internal::LayoutContext
+    var font_set : TextFontSet
     var builder : ViewBuilder
     var retained : ui_internal::RetainedTree
     var layout : ui_internal::LayoutState
@@ -918,6 +919,8 @@ public func headless_build_error_card(state : &mut HeadlessState) {
     var rs = ui_internal::semantics_empty(); rs.role = Role.Button; rs.label = "Retry"
     state.builder.semantics(retry, rs)
     state.builder.child(card, retry)
+    var retry_text = state.builder.text(key("__ui_error_retry_label"), "Retry", Style.new().text(TextRole.Body).foreground(ColorToken.OnPrimary))
+    state.builder.child(retry, retry_text)
 }
 
 @retained
@@ -959,6 +962,28 @@ public func headless_font(options : &Options) : Result<TextContext, UiError> {
     }
     var Ok(font_value) = f else return Result.Err<TextContext,UiError>(UiError.make(ErrorCode.Font, "font result corrupt"))
     return Result.Ok<TextContext,UiError>(ui_internal::text_context_from_font(font_value))
+}
+
+@retained
+public func headless_font_set(options : &Options) : Result<TextFontSet, UiError> {
+    var set = ui_internal::text_font_set_new()
+    if(options.font_file.size() > 0u) {
+        if(!ui_internal::text_font_set_add_path(&raw mut set, options.font_file)) {
+            return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "pinned font could not be loaded"))
+        }
+        return Result.Ok<TextFontSet,UiError>(set)
+    }
+    if(!ui_internal::text_font_set_add_path(&raw mut set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
+        var _ = ui_internal::text_font_set_add_path(&raw mut set, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    }
+    if(!set.has_primary) {
+        return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "no system UI font found"))
+    }
+    // Fallback faces load on the first codepoint that needs them; the primary
+    // session does not pay TTC/color-font parse cost for Latin-only pages.
+    ui_internal::text_font_set_add_pending(&raw mut set, "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
+    ui_internal::text_font_set_add_pending(&raw mut set, "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
+    return Result.Ok<TextFontSet,UiError>(set)
 }
 
 @retained
@@ -1073,15 +1098,15 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var capacity = options.limits.max_view_nodes
     if(capacity == 0u32) { capacity = 8192u32 }
     var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
-    var tc = headless_font(&options)
-    if(tc is Result.Err) { var Err(e) = tc else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font result corrupt")); return Result.Err<Screenshot,UiError>(e) }
-    var Ok(textctx) = tc else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font context corrupt"))
-    var layout_ctx = ui_internal::new_layout_context(textctx, logical_w, logical_h)
+    var fs = headless_font_set(&options)
+    if(fs is Result.Err) { var Err(e) = fs else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font result corrupt")); return Result.Err<Screenshot,UiError>(e) }
+    var Ok(font_set) = fs else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font set corrupt"))
+    var layout_ctx = ui_internal::new_layout_context(ui_internal::empty_text_context(), logical_w, logical_h)
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var state = HeadlessState {
         options : options, frame : headless_make_frame(&options, viewport, scale, 0u64), viewport : viewport,
-        theme : headless_theme(&options), layout_ctx : layout_ctx,
+        theme : headless_theme(&options), layout_ctx : layout_ctx, font_set : font_set,
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
         layout : ui_internal::new_layout_state(capacity),
@@ -1095,9 +1120,10 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         dirty : true, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
+    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
     var ctx = UiCtx {
         frame_value : state.frame, viewport_value : state.viewport,
-        theme_value : state.theme, textctx_value : ui_internal::empty_text_context(),
+        theme_value : state.theme, textctx_value : ui_internal::text_context_from_set(&raw mut state.font_set),
         stats_value : state.stats, dirty_value : true, quit_value : false,
         text_scale_value : state.frame.text_scale,
         focus_value : state.focus_key, reported_error_value : Option.None<UiError>(),
@@ -1216,7 +1242,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.dirty = true
             }
         }
-        var raster = ui_internal::Rasterizer.new(&raw mut state.buffer)
+        var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut state.buffer, &raw mut state.display.atlas)
         var _rstats = raster.render(&state.display.list)
         state.buffer_ready = true
         state.stats = FrameStats {
@@ -1228,7 +1254,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             relaid_out : layout_stats.visited, layout_nodes : ui_internal::layout_node_count(&state.layout),
             virtual_rebuilds : 0u32, virtual_extent_calls : 0u32,
             virtual_index_builds : 0u32, commands : ui_internal::display_command_count(&state.display),
-            glyphs : 0u32, text_measured : 0u32, text_cache_hits : 0u32,
+            glyphs : ui_internal::display_glyph_count(&state.display), text_measured : 0u32, text_cache_hits : 0u32,
             tiles_painted : 0u32, full_repaints : 1u32,
             paint_bytes : (physical_w as u64) * (physical_h as u64) * 4u64,
             scroll_blit_bytes : 0u64, scroll_blit_us : 0.0, allocs : 0u32,

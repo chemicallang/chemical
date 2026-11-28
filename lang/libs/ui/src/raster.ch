@@ -183,10 +183,18 @@ public struct Rasterizer {
     var clip : Rect
     var has_clip : bool
     var opacity : float
+    var opacity_stack : [16]float
+    var opacity_count : u8
     var use_simd : bool
+    var atlas : *mut GlyphAtlas
 
     public func new(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, true)
+    }
+    public func new_with_atlas(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas) : Rasterizer {
+        var r = Rasterizer.make(buffer_, true)
+        r.atlas = atlas_
+        return r
     }
     // Test/non-x86 escape hatch: same command path, scalar Chemical pixels.
     public func new_scalar(buffer_ : *mut ColorBuffer) : Rasterizer {
@@ -195,7 +203,7 @@ public struct Rasterizer {
     func make(buffer_ : *mut ColorBuffer, simd : bool) : Rasterizer {
         var c = Rect.new(0.0f,0.0f,0.0f,0.0f)
         if(buffer_ != null) { unsafe { c = Rect.new(0.0f,0.0f,buffer_.width as float, buffer_.height as float) } }
-        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, use_simd : simd }
+        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, atlas : null }
     }
 
     public func render(&mut self, list : &DisplayList) : RasterStats {
@@ -219,27 +227,73 @@ public struct Rasterizer {
             self.stats = RasterStats { commands : 0u32, drawn : 0u32, skipped : 0u32, clipped : 0u32, pixels : 0u64 }
             var full = Rect.new(0.0f,0.0f,self.buffer.width as float,self.buffer.height as float)
             self.clip = display_rect_intersect(full, tile, true)
-            self.has_clip = true; self.opacity = 1.0f
+            self.has_clip = true; self.opacity = 1.0f; self.opacity_count = 0u8
             if(self.clip.w <= 0.0f || self.clip.h <= 0.0f) { return self.stats }
             var i : size_t = 0u
             while(i < list.commands.size()) {
                 self.stats.commands = self.stats.commands + 1u32
                 var c = list.commands.get_ptr(i)[0]
-                self.draw_command(c)
+                self.draw_command(list, c)
                 i = i + 1u
             }
         }
         return self.stats
     }
 
-    func draw_command(&mut self, c : DisplayCommand) {
+    func draw_text(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        if(self.atlas == null) { return false }
+        if(c.glyph_start >= list.glyphs.size()) { return c.glyph_count == 0u32 }
+        var end = c.glyph_start + c.glyph_count
+        if(end > list.glyphs.size()) { end = list.glyphs.size() as u32 }
+        var clip = self.clip
+        if(c.has_clip) { clip = display_rect_intersect(clip, c.clip, true) }
+        var i = c.glyph_start
+        while(i < end) {
+            unsafe {
+                var q = list.glyphs.get_ptr(i as size_t)
+                var gx0 = q.x; var gy0 = q.y
+                var gx1 = gx0 + q.entry.width as float; var gy1 = gy0 + q.entry.height as float
+                var ix0 = max32(gx0, clip.x); var iy0 = max32(gy0, clip.y)
+                var ix1 = min32(gx1, clip.x2()); var iy1 = min32(gy1, clip.y2())
+                if(ix1 > ix0 && iy1 > iy0) {
+                    var sx = (ix0 - gx0) as u32; var sy = (iy0 - gy0) as u32
+                    var sw = (ix1 - ix0) as u32; var sh = (iy1 - iy0) as u32
+                    glyph_atlas_blit_region(self.atlas, &q.entry, sx, sy, sw, sh,
+                        ix0 as i32, iy0 as i32, self.buffer, q.color, q.opacity * self.opacity)
+                    self.stats.pixels = self.stats.pixels + (sw as u64) * (sh as u64)
+                }
+            }
+            i = i + 1u32
+        }
+        return true
+    }
+
+    func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
         if(c.kind == DisplayCommandKind.ClipPush) { return }
         if(c.kind == DisplayCommandKind.ClipPop) { return }
-        if(c.kind == DisplayCommandKind.LayerPush) { return }
-        if(c.kind == DisplayCommandKind.LayerPop) { return }
+        if(c.kind == DisplayCommandKind.LayerPush) {
+            if(self.opacity_count < 16u8) {
+                self.opacity_stack[self.opacity_count as size_t] = self.opacity
+                self.opacity_count = self.opacity_count + 1u8
+                self.opacity = self.opacity * c.opacity
+            }
+            return
+        }
+        if(c.kind == DisplayCommandKind.LayerPop) {
+            if(self.opacity_count > 0u8) {
+                self.opacity_count = self.opacity_count - 1u8
+                self.opacity = self.opacity_stack[self.opacity_count as size_t]
+            }
+            return
+        }
         if(c.kind == DisplayCommandKind.TransformPush) { return }
         if(c.kind == DisplayCommandKind.TransformPop) { return }
-        if(c.kind == DisplayCommandKind.Text || c.kind == DisplayCommandKind.Image ||
+        if(c.kind == DisplayCommandKind.Text) {
+            if(!self.draw_text(list, c)) { self.stats.skipped = self.stats.skipped + 1u32 }
+            else { self.stats.drawn = self.stats.drawn + 1u32 }
+            return
+        }
+        if(c.kind == DisplayCommandKind.Image ||
            c.kind == DisplayCommandKind.Icon || c.kind == DisplayCommandKind.Path ||
            c.kind == DisplayCommandKind.Gradient || c.kind == DisplayCommandKind.Shadow) {
             self.stats.skipped = self.stats.skipped + 1u32

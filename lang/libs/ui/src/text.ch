@@ -1,4 +1,6 @@
 // P1.5b DOM-free, shaping-free text metrics. Fonts are opt-in; this module
+using std::string;
+using std::vector;
 // never links or embeds a font. No rasterization/atlas/kerning yet (P2.2/P2.3).
 using std::Option;
 using std::Result;
@@ -28,10 +30,41 @@ public struct TextConstraints {
 }
 
 @direct_init
+public struct TextFontFace {
+    var font : font::Font
+    var path : string
+    var face_index : u32
+    var hash : u64
+    var has_glyf : bool
+    var has_cff : bool
+}
+
+@direct_init
+public struct TextFontSet {
+    var faces : vector<TextFontFace>
+    var pending : vector<string>
+    var primary : u32
+    var has_primary : bool
+}
+
+@direct_init
+public struct TextPick {
+    var found : bool
+    var face : u32
+    var gid : u16
+    var kind : u8              // 1 glyf, 2 CFF/CFF2, 3 color/bitmap, 0 missing
+    var font : *mut font::Font
+    var hash : u64
+    var advance_units : i16
+    var upem : u16
+}
+
+@direct_init
 public struct TextContext {
     internal var font_value : font::Font
     internal var has_font : bool
     internal var fallback_advance_em : float
+    internal var font_set : *mut TextFontSet
 
     // TextContext is intentionally internal/test-constructible in P1.5b.
     public func measure(&self, text : string_view, style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
@@ -63,11 +96,101 @@ public struct TextContext {
 
 public namespace ui_internal {
 public func empty_text_context() : TextContext {
-    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f }
+    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : null }
 }
 
 public func text_context_from_font(f : font::Font) : TextContext {
-    return TextContext { font_value : f, has_font : true, fallback_advance_em : 0.5f }
+    return TextContext { font_value : f, has_font : true, fallback_advance_em : 0.5f, font_set : null }
+}
+
+public func text_context_from_set(set : *mut TextFontSet) : TextContext {
+    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : set }
+}
+
+public func text_font_hash(path_text : string_view, face_index : u32) : u64 {
+    var h : u64 = 1469598103934665603u64
+    var i : size_t = 0u
+    while(i < path_text.size()) {
+        h = (h ^ (unsafe(path_text.data()[i]) as u64)) * 1099511628211u64
+        i = i + 1u
+    }
+    h = (h ^ (face_index as u64)) * 1099511628211u64
+    return h
+}
+
+public func text_font_set_new() : TextFontSet {
+    return TextFontSet { faces : vector<TextFontFace>(), pending : vector<string>(), primary : 0u32, has_primary : false }
+}
+
+public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_view) : bool {
+    if(set == null || path_text.size() == 0u) { return false }
+    var p = path::PathBuf.from(path_text)
+    var f = font::Font.from_path(&p.as_path())
+    if(f is Result.Err) { return false }
+    var Ok(fv) = f else return false
+    unsafe {
+        var h = text_font_hash(path_text, fv.face_index_value() as u32)
+        var face = TextFontFace { font : fv, path : string(path_text), face_index : fv.face_index_value() as u32,
+            hash : h, has_glyf : fv.has_glyf(), has_cff : fv.has_cff() }
+        set.faces.push(face)
+        if(!set.has_primary) { set.has_primary = true; set.primary = (set.faces.size() - 1u) as u32 }
+    }
+    return true
+}
+
+public func text_font_set_add_pending(set : *mut TextFontSet, path_text : string_view) {
+    if(set == null || path_text.size() == 0u) { return }
+    unsafe { set.pending.push(string(path_text)) }
+}
+
+public func text_font_set_primary(set : *mut TextFontSet) : *mut font::Font {
+    unsafe {
+        if(set == null || !set.has_primary || set.primary >= set.faces.size()) { return null }
+        return &raw mut set.faces.get_ptr(set.primary as size_t).font
+    }
+}
+
+func text_missing_pick() : TextPick {
+    return TextPick { found : false, face : 0u32, gid : 0u16, kind : 0u8, font : null, hash : 0u64, advance_units : 0i16, upem : 0u16 }
+}
+
+public func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
+    unsafe {
+    if(set == null) { return text_missing_pick() }
+    var guard : u32 = 0u32
+    while(guard < 16u32) {
+        guard = guard + 1u32
+        if(set.faces.size() > 0u) {
+            var unsupported = text_missing_pick()
+            var i : size_t = 0u
+            while(i < set.faces.size()) {
+                var face = set.faces.get_ptr(i)
+                var g = face.font.glyph(cp)
+                if(g is Result.Ok) {
+                    var Ok(gid) = g else return text_missing_pick()
+                    if(gid != 0u16) {
+                        var gkind : u8 = 3u8
+                        if(face.has_glyf) { gkind = 1u8 } else if(face.has_cff) { gkind = 2u8 }
+                        var pick = TextPick { found : true, face : i as u32, gid : gid, kind : gkind,
+                            font : &raw mut face.font, hash : face.hash, advance_units : 0i16, upem : face.font.em_size() }
+                        var gm = face.font.glyph_metrics(gid)
+                        if(gm is Result.Ok) { var Ok(m) = gm else return pick; pick.advance_units = m.advance_width }
+                        if(face.has_glyf) { return pick }
+                        if(!unsupported.found) { unsupported = pick }
+                    }
+                }
+                i = i + 1u
+            }
+            if(set.pending.size() == 0u) { return unsupported }
+        }
+        if(set.pending.size() == 0u) { break }
+        var next_view = set.pending.get_ptr(0).to_view()
+        var ok = text_font_set_add_path(set, next_view)
+        set.pending.remove(0u)
+        if(!ok) { continue }
+    }
+    return text_missing_pick()
+    }
 }
 }
 
@@ -111,6 +234,13 @@ func text_clamp_finite(v : float, fallback : float) : float {
 }
 
 func text_advance(ctx : &TextContext, cp : u32, font_size : float, scale : float, fallback : float) : float {
+    if(ctx.font_set != null) {
+        var pick = ui_internal::text_font_set_pick(ctx.font_set, cp)
+        if(pick.found && pick.kind == 1u8 && pick.upem > 0u16) {
+            return (pick.advance_units as float) * (font_size / (pick.upem as float))
+        }
+        return fallback
+    }
     if(ctx.has_font) {
         var glyph = ctx.font_value.glyph(cp)
         if(glyph is Result.Ok) {

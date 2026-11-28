@@ -100,9 +100,9 @@ All three are pinned Liberation Sans, deterministic pixels across TCC and LLVM
 
 | File | Size | SHA-256 |
 |---|---|---|
-| `glyph_sheet_1x.png` | 640×240 | `f83f6eecbe33c7e5aad4d912a54fddd172ba4de29f918709e503e040785a173a` |
-| `text_1x.png` | 640×80 | `f14b0264eac3b87b42429cf7daa05e8238917776578aaa0dbd82a669e1076de9` |
-| `text_2x.png` | 1280×160 | `9c267f2145d22bd86dbbd3627d16b6a53e8e802cbc5f4db787c9641fd1e7822d` |
+| `glyph_sheet_1x.png` | 640×240 | `4b0d4339418b36c9e9f0bd967b2450283c1f703a3c04e40e84effa62ef16ff39` |
+| `text_1x.png` | 640×80 | `5471cc297c77722f50bedeea91b89feb1783b2a49b65ef0b2e8e92ed0341e746` |
+| `text_2x.png` | 1280×160 | `4c4ca59fb33ab23352baf7058c2cca7e9b068b234c0ccd501170e6027b8f88f3` |
 
 Review:
 

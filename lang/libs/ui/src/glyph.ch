@@ -161,6 +161,7 @@ public func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, fon
         st.key_hash=key_hash; st.glyph_id=glyph_id; st.size_q=size_q; st.subpixel_q=subpixel_q
         st.width=b.width; st.height=b.height; st.bearing_x=b.bearing_x; st.bearing_y=b.bearing_y
         st.advance=b.advance; st.placeholder=b.placeholder; st.outline_kind=b.outline_kind; st.last_used=atlas.seq
+        if(b.width > 0u32 && b.height > 0u32) {
         var page_i=st.page
         var pg=atlas.pages.get_ptr(page_i as size_t)
         var y:u32=0u
@@ -174,20 +175,28 @@ public func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, fon
             }
             y=y+1u32
         }
+        }
         atlas.seq=atlas.seq+1u64
         return Result.Ok<GlyphAtlasEntry,UiError>(slot_entry(st))
     }
 }
-public func glyph_atlas_blit(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, dest : *mut ColorBuffer, pen_x : float, baseline_y : float, color : Color, opacity : float) {
+public func glyph_atlas_blit_region(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, sx : u32, sy : u32, sw : u32, sh : u32, dest_x : i32, dest_y : i32, dest : *mut ColorBuffer, color : Color, opacity : float) {
     unsafe {
         if(dest == null || entry.page >= atlas.pages.size()) { return }
+        if(sx >= entry.width || sy >= entry.height || sw == 0u32 || sh == 0u32) { return }
+        if(sx + sw > entry.width) { sw = entry.width - sx }
+        if(sy + sh > entry.height) { sh = entry.height - sy }
         var pg=atlas.pages.get_ptr(entry.page as size_t)
-        var x0=(pen_x+entry.bearing_x) as i32
-        var y0=(baseline_y+entry.bearing_y) as i32
         ui_raster_blend_alpha_mask(dest.pixels.mutable_data(), dest.width, dest.height, dest.stride,
-            pg.pixels.mutable_data(), atlas.page_size, atlas.page_size, entry.x, entry.y,
-            entry.width, entry.height, x0, y0, color.r, color.g, color.b, color.a, opacity)
+            pg.pixels.mutable_data(), atlas.page_size, atlas.page_size, entry.x + sx, entry.y + sy,
+            sw, sh, dest_x, dest_y, color.r, color.g, color.b, color.a, opacity)
     }
+}
+
+public func glyph_atlas_blit(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, dest : *mut ColorBuffer, pen_x : float, baseline_y : float, color : Color, opacity : float) {
+    glyph_atlas_blit_region(atlas, entry, 0u32, 0u32, entry.width, entry.height,
+        (pen_x + entry.bearing_x) as i32, (baseline_y + entry.bearing_y) as i32,
+        dest, color, opacity)
 }
 public func glyph_key(font_hash : u64, glyph_id : u16, size_q : u32, subpixel_q : u8) : u64 {
     var h=font_hash
@@ -207,7 +216,12 @@ func slot_entry(s : *GlyphAtlasSlot) : GlyphAtlasEntry {
 
 func allocate_slot(atlas : *mut GlyphAtlas, w : u32, h : u32) : i32 {
     unsafe {
-        if(w==0u32 || h==0u32 || w+1u>atlas.page_size || h+1u>atlas.page_size) { return -1i32 }
+        if(w==0u32 || h==0u32) {
+            var zi=atlas.slots.size()
+            atlas.slots.push(GlyphAtlasSlot { key_hash:0u64,glyph_id:0u16,size_q:0u32,subpixel_q:0u8,page:0u32,x:0u32,y:0u32,width:0u32,height:0u32,bearing_x:0.0f,bearing_y:0.0f,advance:0.0f,placeholder:false,outline_kind:1u8,last_used:atlas.seq })
+            return zi as i32
+        }
+        if(w+1u>atlas.page_size || h+1u>atlas.page_size) { return -1i32 }
         if(atlas.pages.size()==0u32) { add_page(atlas) }
         var p:size_t=0u
         while(p<atlas.pages.size()) {
@@ -268,9 +282,9 @@ public func flatten_glyph(font : &font::Font, glyph_id : u16, pixel_size : float
     var scale=pixel_size/(upem as float)
     var n=(o.points.size()/2u)
     var path=GlyphPath { points:vector<GlyphPoint2>(), contours:vector<u16>(), bounds:Rect.zero(), advance:0.0f, glyph_id:glyph_id, outline_kind:1u8 }
-    if(n==0u) { return Result.Ok<GlyphPath,UiError>(path) }
     var gm=font.glyph_metrics(glyph_id)
     if(gm is Result.Ok) { var Ok(m)=gm else return Result.Err<GlyphPath,UiError>(UiError.make(ErrorCode.Internal,"glyph metrics")); path.advance=(m.advance_width as float)*scale }
+    if(n==0u) { return Result.Ok<GlyphPath,UiError>(path) }
     var subpix=(subpixel_q as float)/4.0f
     var first_point:size_t=0u
     var start_idx:size_t=0u

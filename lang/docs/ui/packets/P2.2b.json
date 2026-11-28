@@ -1,0 +1,59 @@
+{
+  "packet": "P2.2b",
+  "name": "Real text pipeline integration",
+  "state": "done",
+  "notes": "Text nodes now produce GlyphQuad runs with atlas UVs through display_build and Rasterizer; TextContext.measure/measure_rich use an ordered TextFontSet with lazy fallback. Pinned Liberation Latin goldens at 1x/1.5x/2x are real glyphs; default Linux stack renders real CJK via Droid Sans Fallback and draws a deterministic notdef for ColorBitmap emoji / missing / CFF. Headless and GTK use real text; FrameStats.glyphs is populated. Text atlas is reused across frames (second display build adds zero misses). TCC/LLVM/ASAN text, glyph/atlas, full TCC UI suite and real GTK pass; ui-lint 0; API 438. Performance: 5k cached blits 1.464ms (<=2ms), 5k-glyph paragraph 4.35ms frame, 1k text-node page 11.38ms frame: text-heavy 4/7ms budget remains a documented miss. No shaping/line breaking/edit/IME; Painter.text and rotated text transforms remain follow-ups.",
+  "commands": [
+    {"id":"text-tcc","run":"scripts/ui-test.sh --tcc --filter text","artifacts":["lang/libs/ui/src/text.ch","lang/libs/ui/src/display.ch","lang/libs/ui/src/raster.ch","lang/tests/ui/src/text_pipeline.ch"]},
+    {"id":"text-llvm","run":"scripts/ui-test.sh --llvm --filter text","artifacts":["lang/libs/ui/src/text.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"text-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter text","artifacts":["lang/libs/ui/src/glyph.ch","lang/libs/ui/src/raster.ch"]},
+    {"id":"text-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter text","artifacts":["lang/libs/ui/src/text.ch","lang/libs/ui/src/glyph.ch"]},
+    {"id":"atlas-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter atlas","artifacts":["lang/libs/ui/src/glyph.ch"]},
+    {"id":"glyph-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter glyph","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"gtk-tcc","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/text.ch",
+    "lang/libs/ui/src/glyph.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/text_pipeline.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/text_pipeline/latin_1x.png",
+    "lang/tests/ui/fixtures/text_pipeline/latin_1_5x.png",
+    "lang/tests/ui/fixtures/text_pipeline/latin_2x.png",
+    "lang/tests/ui/fixtures/text_pipeline/fallback_1x.png",
+    "lang/tests/ui/fixtures/text_pipeline/SHA256SUMS",
+    "lang/tests/ui/fixtures/gtk/before.png",
+    "lang/tests/ui/fixtures/gtk/after_click.png",
+    "lang/tests/ui/fixtures/gtk/after_resize.png",
+    "lang/tests/ui/fixtures/raster/torture_320x240.png",
+    "lang/tests/ui/fixtures/raster/torture_640x480.png",
+    "lang/docs/ui/evidence/P2.2b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.2b",
+    "required": true,
+    "files": ["REPORT.md"]
+  },
+  "benchmarks": {
+    "keys": ["glyph_atlas_blit_5k_us", "text_1k_frame_us", "text_5k_frame_us"],
+    "compare": false
+  },
+  "stubs": [
+    "Text-heavy 1k-node frame is 11.38ms (layout 7.53 + paint 3.26); 5k-glyph paragraph is 4.35ms; 4/7ms text budget remains open",
+    "No shaping or line breaking (P2.3); advance-sum per codepoint only",
+    "No editing or IME (P2.4)",
+    "Painter.text immediate canvas text is not atlas-wired",
+    "Rotation/non-axis-aligned text transforms are not rasterized; translation/uniform scale only",
+    "CFF/CFF2 outlines remain typed Unsupported; color-bitmap emoji renders deterministic notdef",
+    "Default system font path list is Linux-specific; macOS/Windows font resolution BLOCKED on this host",
+    "Fallback CJK visual is host-dependent and skipped when Droid Sans Fallback is absent"
+  ]
+}

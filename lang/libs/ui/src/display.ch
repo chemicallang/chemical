@@ -42,6 +42,9 @@ public struct GlyphQuad {
     var u1 : float
     var v1 : float
     var outcome : u8          // 1 glyf, 2 unsupported, 3 color bitmap, 4 missing
+    var span : u32
+    var link : string_view
+    var decoration : u8
 }
 
 
@@ -419,7 +422,8 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
                     var u1 = ((en.x + en.width) as float) / (state.atlas.page_size as float)
                     var v1 = ((en.y + en.height) as float) / (state.atlas.page_size as float)
                     var q = GlyphQuad { entry : en, x : pen_x + en.bearing_x, y : origin.y + line.baseline + en.bearing_y,
-                        color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : sg.kind }
+                        color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : sg.kind,
+                        span : 0u32, link : "", decoration : 0u8 }
                     state.list.glyphs.push(q)
                 }
             }
@@ -445,6 +449,76 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     display_emit(&raw mut state.list, cmd)
     shape.close()
     return count
+}
+
+func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b : &ViewBuilder,
+                             theme : &Theme, n : *mut LayoutNode, rs : &PaintProps,
+                             tr : Transform2D, clip : Rect, has_clip : bool, opacity : float) : u32 {
+    unsafe {
+    var meta_start:u32=0u32; var meta_count:u32=0u32
+    if((n.id.index() as size_t) < b.node_count_value + 1u32) {
+        var vn=b.node_base + (n.id.index()-1u32)
+        if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t)<b.metas.size()) {
+            var m=b.metas.get_ptr(vn.meta_index as size_t); meta_start=m.span_start; meta_count=m.span_count
+        }
+    }
+    var spans=vector<TextSpan>()
+    var joined=string()
+    var i:size_t=0u
+    while(i<meta_count as size_t && (meta_start as size_t)+i<b.spans.size()) {
+        var sp=b.spans.get_ptr((meta_start as size_t)+i)[0]
+        spans.push(sp); joined.append_view(&sp.text); i=i+1u
+    }
+    var size=rs.text.size; if(size<=0.0f||size!=size){size=14.0f}
+    var scale=display_text_scale(tr)
+    var px_size=size*scale
+    var origin=tr.transform_point(Point.new(n.rect.x,n.baseline))
+    var styled=rs.text; styled.size=px_size
+    var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:Direction.Ltr }
+    if(rs.wrap != WrapMode.NoWrap && n.rect.w>0.0f){constraints.max_width=n.rect.w*scale}else{constraints.max_width=0.0f}
+    var shape=text_shape_rich(textctx,spans.as_span(),styled,constraints)
+    var glyph_start=state.list.glyphs.size() as u32
+    var li:size_t=0u
+    while(li<shape.lines.size()) {
+        var line=shape.lines.get_ptr(li)[0]
+        var xoff=0.0f
+        if(rs.text_align==TextAlign.Center){xoff=(shape.metrics.width-line.width)*0.5f}
+        else if(rs.text_align==TextAlign.End){xoff=shape.metrics.width-line.width}
+        var pen_x=origin.x+xoff
+        var gi=line.start; var ge=line.start+line.count
+        while(gi<ge && gi<(shape.glyphs.size() as u32)) {
+            var sg=shape.glyphs.get_ptr(gi as size_t)[0]
+            var fp=text_font_set_face_font(textctx.font_set,sg.face)
+            if(fp==null && textctx.has_font){fp=unsafe(&raw mut textctx.font_value)}
+            var col=rs.foreground; var link:string_view=""; var decor:u8=0u8
+            if(sg.span<spans.size()){
+                var sp=spans.get_ptr(sg.span as size_t)[0]
+                col=theme.color(sp.color); decor=sp.decoration
+                if(sp.link is Option.Some){switch(sp.link){Some(l)=>{link=l}None()=>{}}}
+            }
+            if(fp!=null){
+                var er=glyph_atlas_get(&raw mut state.atlas,unsafe(&*fp),sg.hash,sg.glyph_id,px_size,0u8)
+                if(er is Result.Ok){var Ok(en)=er else return 0u32
+                    var u0=(en.x as float)/(state.atlas.page_size as float); var v0=(en.y as float)/(state.atlas.page_size as float)
+                    var u1=((en.x+en.width) as float)/(state.atlas.page_size as float); var v1=((en.y+en.height) as float)/(state.atlas.page_size as float)
+                    state.list.glyphs.push(GlyphQuad{entry:en,x:pen_x+en.bearing_x,y:origin.y+line.baseline+en.bearing_y,color:col,opacity:opacity,u0:u0,v0:v0,u1:u1,v1:v1,outcome:sg.kind,span:sg.span,link:link,decoration:decor})
+                }
+            }
+            pen_x=pen_x+(sg.advance_q as float)/64.0f; gi=gi+1u32
+        }
+        li=li+1u
+    }
+    var count=state.list.glyphs.size() as u32-glyph_start
+    var dev_clip=clip; if(has_clip){dev_clip=display_transform_rect(tr,clip)}
+    var cmd=display_empty_command(DisplayCommandKind.Text)
+    cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
+    cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
+    cmd.baseline=origin.y; cmd.text=joined.to_view(); cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
+    cmd.transform=Transform2D.identity(); cmd.clip=dev_clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
+    display_emit(&raw mut state.list,cmd)
+    shape.close()
+    return count
+    }
 }
 
 func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
@@ -563,7 +637,9 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             bo.color = rs.border_color; bo.transform = tr; bo.clip = clip; bo.has_clip = has_clip
             display_emit(&raw mut state.list, bo)
         }
-        if(layout_is_text(n.kind)) {
+        if(n.kind == ViewKind.RichText) {
+            var _rglyphs = display_build_rich_run(state, textctx, b, theme, n, &rs, tr, clip, has_clip, opacity)
+        } else if(layout_is_text(n.kind)) {
             var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
                 n.baseline, rs.foreground, tr, clip, has_clip, opacity,
                 rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align)

@@ -30,6 +30,31 @@ public struct TextConstraints {
 }
 
 @direct_init
+public struct ShapedGlyph {
+    var face : u32
+    var glyph_id : u16
+    var cluster : u32
+    var advance_q : i32
+    var x_q : i32
+    var y_q : i32
+    var flags : u32
+    var kind : u8
+    var span : u32
+    var hash : u64
+}
+
+@direct_init
+public struct TextRunLine {
+    var start : u32
+    var count : u32
+    var x : float
+    var baseline : float
+    var width : float
+    var byte_start : u32
+    var byte_end : u32
+}
+
+@direct_init
 public struct TextFontFace {
     var font : font::Font
     var path : string
@@ -45,14 +70,28 @@ public struct TextFontSet {
     var pending : vector<string>
     var primary : u32
     var has_primary : bool
+    var cache_valid : bool
+    var cache_key : u64
+    var cache_glyphs : vector<ShapedGlyph>
+    var cache_lines : vector<TextRunLine>
+    var cache_metrics : TextLayoutMetrics
+    var cache_truncated : bool
+    var cache_hits : u32
+    var cache_misses : u32
+    var cache_evictions : u32
+    var cache_bytes : u64
 
     public func close(&mut self) {
         self.faces.release()
         self.pending.release()
+        self.cache_glyphs.release()
+        self.cache_lines.release()
         self.has_primary = false
         self.primary = 0u32
+        self.cache_valid = false
+        self.cache_key = 0u64
+        self.cache_bytes = 0u64
     }
-
 }
 
 @direct_init
@@ -80,6 +119,12 @@ public struct TextContext {
     }
 
     public func measure_rich(&self, spans : &[TextSpan], style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
+        if(self.font_set != null) {
+            var sh=ui_internal::text_shape_rich(self, spans, style, c)
+            var m=sh.metrics
+            sh.close()
+            return m
+        }
         var out = TextLayoutMetrics { width : 0.0f, height : 0.0f, first_baseline : 0.0f,
             last_baseline : 0.0f, line_gap : 0.0f, lines : 0u32, truncated : false,
             cap_height : 0.0f, x_height : 0.0f }
@@ -127,7 +172,10 @@ public func text_font_hash(path_text : string_view, face_index : u32) : u64 {
 }
 
 public func text_font_set_new() : TextFontSet {
-    return TextFontSet { faces : vector<TextFontFace>(), pending : vector<string>(), primary : 0u32, has_primary : false }
+    return TextFontSet { faces : vector<TextFontFace>(), pending : vector<string>(), primary : 0u32, has_primary : false,
+        cache_valid : false, cache_key : 0u64, cache_glyphs : vector<ShapedGlyph>(),
+        cache_lines : vector<TextRunLine>(), cache_metrics : TextLayoutMetrics { width:0.0f,height:0.0f,first_baseline:0.0f,last_baseline:0.0f,line_gap:0.0f,lines:0u32,truncated:false,cap_height:0.0f,x_height:0.0f },
+        cache_truncated : false, cache_hits : 0u32, cache_misses : 0u32, cache_evictions : 0u32, cache_bytes : 0u64 }
 }
 
 public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_view) : bool {

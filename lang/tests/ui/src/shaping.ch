@@ -1,4 +1,5 @@
 // P2.3 shaping/cluster/line-break tests (own shaper; no GPOS/GSUB claim).
+using std::vector;
 using std::Option;
 using std::Result;
 using std::Unit;
@@ -149,6 +150,127 @@ func run_justify(update : bool) : bool {
     var i:size_t=0u; while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return fail("justify-golden")};i=i+1u}
     return true
 }
+func rich_spans() : vector<TextSpan> {
+    var spans=vector<TextSpan>()
+    var tr=TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()}
+    spans.push(TextSpan{text:"Bold",role:TextRole.BodyStrong,color:ColorToken.Primary,weight:FontWeight.Bold,italic:false,family:FontFamily.Ui,features:tr,link:Option.Some<string_view>("https://example.com/bold"),decoration:1u8})
+    spans.push(TextSpan{text:" normal ",role:TextRole.Body,color:ColorToken.OnSurface,weight:FontWeight.Regular,italic:false,family:FontFamily.Ui,features:tr,link:Option.None<string_view>(),decoration:0u8})
+    spans.push(TextSpan{text:"e",role:TextRole.Body,color:ColorToken.Success,weight:FontWeight.Regular,italic:true,family:FontFamily.Ui,features:tr,link:Option.None<string_view>(),decoration:2u8})
+    spans.push(TextSpan{text:"\u0301",role:TextRole.Body,color:ColorToken.Danger,weight:FontWeight.Regular,italic:false,family:FontFamily.Ui,features:tr,link:Option.None<string_view>(),decoration:0u8})
+    return spans
+}
+func check_rich(ctx : &TextContext) : bool {
+    var spans=rich_spans(); var c=c_wrap(260.0f,4u16,TextOverflow.Ellipsis)
+    var m=ctx.measure_rich(spans.as_span(),style(),c)
+    if(m.width<=0.0f || m.lines==0u32){return fail("rich-measure")}
+    var sh=ui_internal::text_shape_rich(ctx,spans.as_span(),style(),c)
+    if(sh.glyphs.size()==0u){return fail("rich-glyphs")}
+    // The final span starts with a combining mark; it must stay in the preceding cluster.
+    var last=unsafe(sh.glyphs.get_ptr(sh.glyphs.size()-1u)[0])
+    var prev=unsafe(sh.glyphs.get_ptr(sh.glyphs.size()-2u)[0])
+    if(last.cluster != prev.cluster){return fail("rich-cluster")}
+    unsafe{printf("shaping rich lines=%u width=%.3f glyphs=%u span_last=%u\n",m.lines,m.width,sh.glyphs.size() as int,last.span as int)}
+    sh.close(); return true
+}
+func check_rich_display(ctx : &TextContext) : bool {
+    var b=ui_internal::new_view_builder(64u32,260.0f,140.0f)
+    var root=ui_internal::view_root(&b)
+    b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var spans=rich_spans()
+    var r=b.rich_text(key("rich"),spans.as_span(),Style.new().width(Dim.Px(180.0f)).height(Dim.Auto()).wrap(WrapMode.Wrap))
+    b.child(root,r)
+    var lc=ui_internal::new_layout_context(ui_internal::empty_text_context(),260.0f,140.0f)
+    var ls=ui_internal::new_layout_state(64u32); var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var ds=ui_internal::DisplayState.new(64u32); var _n=ui_internal::display_build(&mut ds,&b,&ls,&Theme.light(),ctx,Size.new(260.0f,140.0f))
+    if(ds.list.glyphs.size()==0u){return fail("rich-display-glyphs")}
+    var has_link=false; var color_varied=false
+    var g0=unsafe(ds.list.glyphs.get_ptr(0)[0]); var c0=g0.color
+    var i:size_t=0u; while(i<ds.list.glyphs.size()){var q=unsafe(ds.list.glyphs.get_ptr(i)[0]);if(q.link.size()>0u){has_link=true};if(q.color.r!=c0.r||q.color.g!=c0.g||q.color.b!=c0.b){color_varied=true};i=i+1u}
+    if(!has_link || !color_varied){return fail("rich-display-meta")}
+    unsafe{printf("shaping rich_display glyphs=%u link=%d color=1\n",ds.list.glyphs.size() as int,has_link as int)}
+    return true
+}
+func check_cache() : bool {
+    var set=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("cache-set")}
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var t=string(); var i:u32=0u32; while(i<1000u32){t.append_view("A");i=i+1u32}
+    var c=TextConstraints{max_width:0.0f,max_lines:0u16,wrap:WrapMode.NoWrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr}
+    var first=ui_internal::text_shape_run(&ctx,t.to_view(),style(),c); var cold=first.metrics
+    var hits0=set.cache_hits; var miss0=set.cache_misses
+    first.close()
+    var st=std::chrono::Instant.now()
+    var j:u32=0u32
+    while(j<10u32){var s2=ui_internal::text_shape_run(&ctx,t.to_view(),style(),c);s2.close();j=j+1u32}
+    var us=st.elapsed().as_micros() as double / 10.0
+    if(set.cache_hits <= hits0 || set.cache_misses != miss0){return fail("cache-hit")}
+    var p=string(); i=0u32; while(i<2000u32){p.append_view("A");i=i+1u32}
+    var cw=TextConstraints{max_width:400.0f,max_lines:0u16,wrap:WrapMode.Wrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr}
+    var coldp=ui_internal::text_shape_run(&ctx,p.to_view(),style(),cw); var coldus=0.0
+    coldp.close()
+    var st2=std::chrono::Instant.now()
+    j=0u32; while(j<10u32){var q=ui_internal::text_shape_run(&ctx,p.to_view(),style(),cw);q.close();j=j+1u32}
+    var us2=st2.elapsed().as_micros() as double / 10.0
+    var st3=style(); st3.size=13.0f
+    var miss_before=set.cache_misses
+    var sx=ui_internal::text_shape_run(&ctx,t.to_view(),st3,c); sx.close()
+    if(set.cache_misses <= miss_before){return fail("cache-invalidate")}
+    unsafe{printf("shaping cache 1k_cached_us=%.0f 2k_cached_us=%.0f hits=%u misses=%u evictions=%u bytes=%llu\n",us,us2,set.cache_hits,set.cache_misses,set.cache_evictions,set.cache_bytes)}
+    set.close()
+    return true
+}
+@direct_init
+public struct RichApp { var nothing : u8 }
+impl Application for RichApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var col=b.column(key("col"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding(Insets.all(12.0f)))
+        b.child(root,col)
+        var spans=vector<TextSpan>()
+        var tr=TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()}
+        spans.push(TextSpan{text:"Bold",role:TextRole.BodyStrong,color:ColorToken.Primary,weight:FontWeight.Bold,italic:false,family:FontFamily.Ui,features:tr,link:Option.Some<string_view>("https://example.com/bold"),decoration:1u8})
+        spans.push(TextSpan{text:" normal ",role:TextRole.Body,color:ColorToken.OnSurface,weight:FontWeight.Regular,italic:false,family:FontFamily.Ui,features:tr,link:Option.None<string_view>(),decoration:0u8})
+        spans.push(TextSpan{text:"italic",role:TextRole.Body,color:ColorToken.Success,weight:FontWeight.Regular,italic:true,family:FontFamily.Ui,features:tr,link:Option.None<string_view>(),decoration:2u8})
+        spans.push(TextSpan{text:" linked and more text",role:TextRole.Body,color:ColorToken.Danger,weight:FontWeight.Semibold,italic:false,family:FontFamily.Ui,features:tr,link:Option.Some<string_view>("https://example.com"),decoration:0u8})
+        var r=b.rich_text(key("rich"),spans.as_span(),Style.new().width(Dim.Px(180.0f)).height(Dim.Auto()).wrap(WrapMode.Wrap).max_lines(4u16).text_overflow(TextOverflow.Ellipsis))
+        b.child(col,r)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func run_rich(update : bool) : bool {
+    var app=RichApp{nothing:0u8}
+    var o=Options.make(); o.width=400; o.height=160; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=1.0f; o.font_file=asset_font()
+    var shot=run_headless_shot(&mut app,o,png_path("rich_1x.png",update).as_view())
+    if(shot is Result.Err){return fail("rich-shot")}
+    if(update){return true}
+    var out=png_path("rich_1x.png",false); var exp=png_path("rich_1x.png",true)
+    var ra=fs::read(&out.as_path()); var rb=fs::read(&exp.as_path())
+    if(ra is Result.Err || rb is Result.Err){return fail("rich-read")}
+    var Ok(da)=ra else return false; var Ok(db)=rb else return false
+    if(da.size()!=db.size()){return fail("rich-size")}
+    var i:size_t=0u; while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return fail("rich-golden")};i=i+1u}
+    return true
+}
+
+func run_rich2(update : bool) : bool {
+    var app=RichApp{nothing:0u8}
+    var o=Options.make(); o.width=400; o.height=180; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=2.0f; o.font_file=asset_font()
+    var shot=run_headless_shot(&mut app,o,png_path("rich_2x.png",update).as_view())
+    if(shot is Result.Err){return fail("rich2-shot")}
+    if(update){return true}
+    var out=png_path("rich_2x.png",false); var exp=png_path("rich_2x.png",true)
+    var ra=fs::read(&out.as_path()); var rb=fs::read(&exp.as_path())
+    if(ra is Result.Err || rb is Result.Err){return fail("rich2-read")}
+    var Ok(da)=ra else return false; var Ok(db)=rb else return false
+    if(da.size()!=db.size()){return fail("rich2-size")}
+    var i:size_t=0u; while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return fail("rich2-golden")};i=i+1u}
+    return true
+}
 func pngs() : bool {
     var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
     var up=false
@@ -157,6 +279,8 @@ func pngs() : bool {
     if(!run_png("paragraph_2x.png",2.0f,up)){return false}
     if(!run_ellipsis(up)){return false}
     if(!run_justify(up)){return false}
+    if(!run_rich(up)){return false}
+    if(!run_rich2(up)){return false}
     return true
 }
 public func run_shaping_tests() : bool {
@@ -167,6 +291,9 @@ public func run_shaping_tests() : bool {
     if(!check_cluster(&ctx)){return false}
     if(!check_fallback(&ctx)){return false}
     if(!check_breaks(&ctx)){return false}
+    if(!check_rich(&ctx)){return false}
+    if(!check_rich_display(&ctx)){return false}
+    if(!check_cache()){return false}
     if(!pngs()){return false}
     set.close()
     return true

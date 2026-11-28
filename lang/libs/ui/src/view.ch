@@ -417,6 +417,11 @@ public struct ViewBuilder {
     public func rich_text(&mut self, k : Key, spans : &[TextSpan], style : Style) : NodeId {
         var sidx = self.style_index(style)
         var id = self.add_node(ui_internal::ViewKind.RichText, k, sidx)
+        var joined=string()
+        var ji:size_t=0u
+        while(ji<spans.size()){joined.append_view(&spans[ji].text);ji=ji+1u}
+        var pnode=self.node_ptr(id)
+        if(pnode != null) { unsafe { pnode.text = self.copy_text(joined.to_view()) } }
         var start = self.spans.size() as u32
         var i : size_t = 0
         while(i < spans.size()) {

@@ -1,34 +1,11 @@
 // P2.3a shaping: Latin/combining clusters, cmap/hmtx/kern-0, deterministic 1/64 px.
 // No GSUB/GPOS ligatures, Arabic/Indic shaping, or bidi; those are P2.5/P2.6.
 using std::Result;
+using std::string;
 using std::string_view;
 using std::vector;
 
 public namespace ui_internal {
-
-@direct_init
-public struct ShapedGlyph {
-    var face : u32
-    var glyph_id : u16
-    var cluster : u32
-    var advance_q : i32
-    var x_q : i32
-    var y_q : i32
-    var flags : u32
-    var kind : u8
-    var hash : u64
-}
-
-@direct_init
-public struct TextRunLine {
-    var start : u32
-    var count : u32
-    var x : float
-    var baseline : float
-    var width : float
-    var byte_start : u32
-    var byte_end : u32
-}
 
 @direct_init
 public struct TextShapeResult {
@@ -56,6 +33,37 @@ struct TextClusterRec {
     var no_break : bool
     var space : bool
     var newline : bool
+}
+
+func text_shape_key(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints) : u64 {
+    unsafe {
+    var h : u64 = 1469598103934665603u64
+    var i : size_t = 0u
+    while(i < text.size()) { h = (h ^ (text.data()[i] as u64)) * 1099511628211u64; i = i + 1u }
+    h = (h ^ (ctx.font_set as u64)) * 1099511628211u64
+    h = (h ^ (style.size as u64)) * 1099511628211u64
+    h = (h ^ ((style.weight as u64) << 1u)) * 1099511628211u64
+    h = (h ^ (style.family as u64)) * 1099511628211u64
+    h = (h ^ (c.max_width as u64)) * 1099511628211u64
+    h = (h ^ (c.max_lines as u64)) * 1099511628211u64
+    h = (h ^ (c.wrap as u64)) * 1099511628211u64
+    h = (h ^ (c.overflow as u64)) * 1099511628211u64
+    h = (h ^ (c.tab_size as u64)) * 1099511628211u64
+    return h
+    }
+}
+
+func text_shape_clone_parts(glyphs : &vector<ShapedGlyph>, lines : &vector<TextRunLine>, metrics : TextLayoutMetrics, truncated : bool) : TextShapeResult {
+    var out=TextShapeResult { glyphs:vector<ShapedGlyph>(), lines:vector<TextRunLine>(), metrics:metrics, truncated:truncated }
+    var i:size_t=0u
+    while(i<glyphs.size()){out.glyphs.push(unsafe(glyphs.get_ptr(i)[0]));i=i+1u}
+    i=0u
+    while(i<lines.size()){out.lines.push(unsafe(lines.get_ptr(i)[0]));i=i+1u}
+    return out
+}
+
+func text_shape_clone(src : &TextShapeResult) : TextShapeResult {
+    return text_shape_clone_parts(&src.glyphs,&src.lines,src.metrics,src.truncated)
 }
 
 func text_combining(cp : u32) : bool {
@@ -155,6 +163,15 @@ func text_shape_clusters(ctx : &TextContext, text : string_view, style : TextSty
 
 public func text_shape_run(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints) : TextShapeResult {
     unsafe {
+    var cache_key : u64 = 0u64
+    if(ctx.font_set != null && text.size() <= 8192u) {
+        cache_key=text_shape_key(ctx,text,style,c)
+        var cs=ctx.font_set
+        if(cs.cache_valid && cs.cache_key==cache_key) {
+            cs.cache_hits=cs.cache_hits+1u32
+            return text_shape_clone_parts(&cs.cache_glyphs,&cs.cache_lines,cs.cache_metrics,cs.cache_truncated)
+        }
+    }
     var size=style.size; if(size<=0.0f||size!=size){size=14.0f}
     var ratio=style.line_height; if(ratio<=0.0f||ratio!=ratio){ratio=1.2f}
     var geom=text_line_geometry(ctx,size,ratio)
@@ -202,7 +219,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             var flags:u32=1u32; if(kind==1u8){flags=0u32}
             if(text_is_space(cu.cp)){flags=flags|2u32}
             glyphs.push(ShapedGlyph { face:face, glyph_id:gid, cluster:cl.byte_start,
-                advance_q:advance_q, x_q:0i32, y_q:0i32, flags:flags, kind:kind, hash:hash })
+                advance_q:advance_q, x_q:0i32, y_q:0i32, flags:flags, kind:kind, span:0u32, hash:hash })
             first_glyph=false
             cp_pos=cp_pos+cu.step
         }
@@ -275,7 +292,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         var kept=vector<ShapedGlyph>()
         var ki:size_t=0u
         while(ki<keep as size_t && ki<glyphs.size()){kept.push(glyphs.get_ptr(ki)[0]);ki=ki+1u}
-        kept.push(ShapedGlyph { face:eface, glyph_id:egid, cluster:0u32, advance_q:eadv, x_q:0i32, y_q:0i32, flags:0u32, kind:ep.kind, hash:ehash })
+        kept.push(ShapedGlyph { face:eface, glyph_id:egid, cluster:0u32, advance_q:eadv, x_q:0i32, y_q:0i32, flags:0u32, kind:ep.kind, span:0u32, hash:ehash })
         glyphs=kept
         last.count=(glyphs.size() as u32)-last.start
         last.width=last.width+(eadv as float)/64.0f
@@ -288,6 +305,45 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     if(line_count==0u32){out.metrics.last_baseline=first_baseline}
     out.metrics.truncated=out.truncated
     out.glyphs=glyphs
+    if(ctx.font_set != null && text.size() <= 8192u) {
+        var cs=ctx.font_set
+        if(cs.cache_valid) { cs.cache_evictions=cs.cache_evictions+1u32 }
+        cs.cache_misses=cs.cache_misses+1u32
+        cs.cache_glyphs.release(); cs.cache_lines.release()
+        var ci:size_t=0u
+        while(ci<out.glyphs.size()){cs.cache_glyphs.push(out.glyphs.get_ptr(ci)[0]);ci=ci+1u}
+        ci=0u
+        while(ci<out.lines.size()){cs.cache_lines.push(out.lines.get_ptr(ci)[0]);ci=ci+1u}
+        cs.cache_metrics=out.metrics; cs.cache_truncated=out.truncated
+        cs.cache_bytes=(out.glyphs.size() as u64)*32u64+(out.lines.size() as u64)*24u64
+        cs.cache_valid=true; cs.cache_key=cache_key
+    }
+    return out
+    }
+}
+
+public func text_shape_rich(ctx : &TextContext, spans : &[TextSpan], style : TextStyle, c : TextConstraints) : TextShapeResult {
+    unsafe {
+    var joined=string()
+    var starts=vector<u32>()
+    var i:size_t=0u
+    while(i<spans.size()) {
+        starts.push(joined.size() as u32)
+        joined.append_view(&spans[i].text)
+        i=i+1u
+    }
+    starts.push(joined.size() as u32)
+    var out=text_shape_run(ctx,joined.to_view(),style,c)
+    var gi:size_t=0u
+    while(gi<out.glyphs.size()) {
+        var g=out.glyphs.get_ptr(gi)
+        var cluster=g.cluster
+        var si:size_t=0u
+        while(si+1u<starts.size() && cluster>=starts.get_ptr(si+1u)[0]) { si=si+1u }
+        g.span=si as u32
+        gi=gi+1u
+    }
+    starts.release()
     return out
     }
 }

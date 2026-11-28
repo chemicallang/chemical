@@ -3,8 +3,8 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-28
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.3b — rich spans, full line-break conformance and shaping cache**.
-> P2.3a is functionally green; text-heavy/shaping performance remain open.
+> Next checkpoint: **P2.3 rich face selection follow-up / P2.4 review**.
+> P2.3a and P2.3b are functionally green; rich weight/italic/family faces and full UAX conformance remain follow-ups.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -48,9 +48,9 @@
 | P2.2 Glyph rasterizer/atlas | done | fa140a7f1 | ui-P2.2 | `evidence/P2.2a/`, `evidence/P2.2b/` | 5k blit 1.464ms (<=2ms); text 5k 4.35ms; 1k text 11.38ms | P2.2a/P2.2b functional; text-heavy 4/7ms budget open |
 | P2.2a TrueType outlines/coverage/R8 atlas | done | 668a7979a | ui-P2.2a | `evidence/P2.2a/` | LLVM release cold95 60.2ms; 5k 1.356ms <=2ms; TCC functional 7.4ms | simple+composite glyf, 4x4 AA, paged atlas, 95 ASCII + 1x/2x PNG; CFF/color typed |
 | P2.2b Real text integration | done | — (uncommitted) | ui-P2.2b | `evidence/P2.2b/` | 5k blit 1.464ms; 5k-glyph 4.35ms; 1k text 11.38ms (miss); real CJK/GTK text | glyph quads/UVs, lazy fallback, clip/scale/layer, headless/GTK; CFF/color typed; no shaping/Painter.text |
-| P2.3 Shaping/line break | in-progress | — | — | `evidence/P2.3/` | split P2.3a/b | P2.3a done; P2.3b pending |
+| P2.3 Shaping/line break | in-progress | — | — | `evidence/P2.3/`, `evidence/P2.3b/` | P2.3a/P2.3b done; cold shaping 4/8ms | rich color/link + cache; rich font faces/UAX follow-up |
 | P2.3a Shaping v1/clusters/basic breaks | done | — (uncommitted) | ui-P2.3a | `evidence/P2.3/` | A/AV kern delta 1.046875; 5k blit 1.405ms; shape 1k 4.36ms/2k 8.41ms BLOCKER | cmap/hmtx/kern-0, combining clusters, fallback runs, wrap/ellipsis/NBSP, center/justify PNGs; TCC/LLVM/ASAN/full/GTK |
-| P2.3b Rich spans/full UAX/cache | todo | — | — | — | — | rich spans, UAX #14/#29 conformance, shaping cache/perf, WrapReverse/justify oracle |
+| P2.3b Rich spans and shaping cache | done | — (uncommitted) | ui-P2.3b | `evidence/P2.3b/` | cached 1k 0.010ms/2k 0.018ms; 5k blit 1.405ms | span colors/links/cluster-safe layout; 20 hits/3 misses/2 evictions/32KB; rich 1x/2x |
 | P2.4 Text editing/IME hooks | todo | — | — | — | — | |
 | P2.5 System shapers | todo | — | — | — | — | platform |
 | P2.6 Bidi/complex scripts | todo | — | — | — | — | |

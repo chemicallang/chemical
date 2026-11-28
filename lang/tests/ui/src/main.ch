@@ -193,6 +193,10 @@ func semantics_checks() : bool {
     return semantics_tests::run_semantics_tests()
 }
 
+func fallback_checks() : bool {
+    return fallback_tests::run_fallback()
+}
+
 func font_cache_checks() : bool {
     return font_cache_tests::run_font_cache()
 }
@@ -307,6 +311,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("gtk", 3u)) { return gtk_checks() }
     if(filter.equals_with_len("fonts", 5u)) { return font_checks() }
     if(filter.equals_with_len("font_cache", 10u)) { return font_cache_checks() }
+    if(filter.equals_with_len("fallback", 8u)) { return fallback_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
         return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks()
@@ -372,6 +377,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui fonts PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("font_cache", 10u)) {
             unsafe { write(1, "ui font_cache PASS\n" as *void, 19u) }
+        } else if(filter.equals_with_len("fallback", 8u)) {
+            unsafe { write(1, "ui fallback PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("golden", 6u)) {
             unsafe { write(1, "ui golden PASS\n" as *void, 15u) }
         } else {

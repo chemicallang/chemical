@@ -24,6 +24,7 @@ public struct FontFace {
     var cjk : bool
     var emoji : bool
     var bytes : u64
+    var sha256 : string_view
 }
 
 @direct_init
@@ -51,6 +52,7 @@ public struct FontRecord {
     var cjk : bool
     var emoji : bool
     var bytes : u64
+    var sha256 : string
 }
 
 public struct LoadedRecord {
@@ -126,7 +128,7 @@ public struct FontProvider {
                 family : r.family.to_view(), style : r.style.to_view(), path : r.path.to_view(),
                 face_index : r.face_index, weight : r.weight, italic : r.italic,
                 has_glyf : r.has_glyf, has_cff : r.has_cff, bitmap_only : r.bitmap_only,
-                latin : r.latin, cjk : r.cjk, emoji : r.emoji, bytes : r.bytes
+                latin : r.latin, cjk : r.cjk, emoji : r.emoji, bytes : r.bytes, sha256 : r.sha256.to_view()
             })
         }
     }
@@ -152,6 +154,7 @@ public struct FontProvider {
             scan_dir(selfp, unsafe(&p.as_path()), 0u32)
             i = i + 1u
         }
+        sort_records(self as *mut FontProvider)
         return (self.faces.size() - before) as u32
     }
 
@@ -163,7 +166,8 @@ public struct FontProvider {
         var loaded = font::Font.load_face(bytes.as_span(), 0u16)
         if(loaded is Result.Err) { self.failed_loads = self.failed_loads + 1u32; return Result.Err<FontHandle,FontError>(FontError.InvalidFormat()) }
         var Ok(f) = loaded else return Result.Err<FontHandle,FontError>(FontError.InvalidFormat())
-        var rec = make_face(f, path_text, 0u32, bytes.size() as u64)
+        var sha = provider_sha_hex(bytes.as_span())
+        var rec = make_face(f, path_text, 0u32, bytes.size() as u64, sha.to_view())
         var ri = self.add_record(rec)
         return self.load_record(ri)
     }
@@ -218,6 +222,7 @@ public struct FontProvider {
         self.cache_misses = self.cache_misses + 1u32
         return Result.Err<FontHandle,FontError>(FontError.NotFound("script fallback"))
     }
+
 
 
     public func load_font(&self, handle : FontHandle) : Result<font::Font,font::FontError> {
@@ -286,7 +291,9 @@ func provider_load_blob(p : *mut FontProvider, raw_bytes : *u8, raw_len : size_t
         var loaded = font::Font.load(unsafe(std::span<u8>(raw_bytes, raw_len)))
         if(loaded is Result.Err) { p.failed_loads = p.failed_loads + 1u32; return Result.Err<FontHandle,FontError>(FontError.InvalidFormat()) }
         var Ok(f) = loaded else return Result.Err<FontHandle,FontError>(FontError.InvalidFormat())
-        var rec = make_face(f, family_name, 0u32, raw_len as u64)
+        var raw_span = unsafe(std::span<u8>(raw_bytes, raw_len))
+        var sha = provider_sha_hex(raw_span)
+        var rec = make_face(f, family_name, 0u32, raw_len as u64, sha.to_view())
         var ri = p.add_record(rec)
         return p.load_record(ri)
     }
@@ -298,7 +305,9 @@ func provider_load_memory(p : *mut FontProvider, raw_bytes : *u8, raw_len : size
         var loaded = font::Font.load(unsafe(std::span<u8>(raw_bytes, raw_len)))
         if(loaded is Result.Err) { p.failed_loads = p.failed_loads + 1u32; return Result.Err<FontHandle,FontError>(FontError.InvalidFormat()) }
         var Ok(f) = loaded else return Result.Err<FontHandle,FontError>(FontError.InvalidFormat())
-        var rec = make_face(f, family_name, 0u32, raw_len as u64)
+        var raw_span = unsafe(std::span<u8>(raw_bytes, raw_len))
+        var sha = provider_sha_hex(raw_span)
+        var rec = make_face(f, family_name, 0u32, raw_len as u64, sha.to_view())
         var ri = p.add_record(rec)
         return p.load_record(ri)
     }
@@ -366,7 +375,73 @@ func read_bounded(path_text : string_view, limit : u64) : Result<vector<u8>, UiE
     return Result.Ok<vector<u8>, UiError>(bytes)
 }
 
-func make_face(f : font::Font, path_text : string_view, face_index : u32, bytes : u64) : FontRecord {
+public func provider_handle_at(provider : *mut FontProvider, index : u32) : Result<FontHandle,FontError> {
+    unsafe {
+        if(index as size_t >= provider.faces.size()) { return Result.Err<FontHandle,FontError>(FontError.NotFound("face")) }
+        return provider.load_record(index)
+    }
+}
+
+func provider_sha_hex(bytes : &[u8]) : string {
+    var digest = crypto::sha256(bytes)
+    var out = string(); var hex = "0123456789abcdef" as *char; var i:size_t=0u
+    while(i<32u) {
+        var b=digest[i]
+        out.append(unsafe(hex[(b >> 4u8) as size_t]))
+        out.append(unsafe(hex[(b & 15u8) as size_t]))
+        i=i+1u
+    }
+    return out
+}
+
+func lower_compare(a : string_view, b : string_view) : i32 {
+    var n=a.size(); if(b.size()<n){n=b.size()}
+    var i:size_t=0u
+    while(i<n) {
+        var ca=a.get(i); var cb=b.get(i); if(ca.is_none()||cb.is_none()){break}
+        var va:u8=0u8; var vb:u8=0u8
+        switch(ca){Some(v)=>{va=v as u8}None()=>{}}
+        switch(cb){Some(v)=>{vb=v as u8}None()=>{}}
+        if(va>=65u8&&va<=90u8){va=va+32u8}; if(vb>=65u8&&vb<=90u8){vb=vb+32u8}
+        if(va<vb){return -1i32}; if(va>vb){return 1i32}
+        i=i+1u
+    }
+    if(a.size()<b.size()){return -1i32}; if(a.size()>b.size()){return 1i32}; return 0i32
+}
+
+func record_cmp(a : *mut FontRecord, b : *mut FontRecord) : i32 {
+    unsafe {
+        var c = lower_compare(a.family.to_view(), b.family.to_view())
+        if(c != 0i32) { return c }
+        c = lower_compare(a.style.to_view(), b.style.to_view())
+        if(c != 0i32) { return c }
+        if(a.weight < b.weight) { return -1i32 }; if(a.weight > b.weight) { return 1i32 }
+        if(a.italic != b.italic) { if(a.italic) { return 1i32 }; return -1i32 }
+        c = lower_compare(a.path.to_view(), b.path.to_view())
+        if(c != 0i32) { return c }
+        if(a.face_index < b.face_index) { return -1i32 }; if(a.face_index > b.face_index) { return 1i32 }
+        return lower_compare(a.sha256.to_view(), b.sha256.to_view())
+    }
+}
+
+func sort_records(provider : *mut FontProvider) {
+    unsafe {
+        var i:size_t=0u
+        while(i<provider.faces.size()) {
+            var j:size_t=0u
+            while(j+1u<provider.faces.size()) {
+                var a=provider.faces.get_ptr(j); var b=provider.faces.get_ptr(j+1u)
+                if(record_cmp(a, b) > 0i32) {
+                    std::swap<FontRecord>(unsafe(&mut *a), unsafe(&mut *b))
+                }
+                j=j+1u
+            }
+            i=i+1u
+        }
+    }
+}
+
+func make_face(f : font::Font, path_text : string_view, face_index : u32, bytes : u64, sha : string_view) : FontRecord {
     var family = string()
     if(f.family().size() > 0u) { family.append_view(&f.family()) }
     else { var pb=path::PathBuf.from(path_text); family = pb.as_string() }
@@ -380,7 +455,7 @@ func make_face(f : font::Font, path_text : string_view, face_index : u32, bytes 
         face_index : face_index, weight : f.weight(), italic : f.is_italic(),
         has_glyf : f.has_glyf(), has_cff : f.has_cff(),
         bitmap_only : !f.has_glyf() && !f.has_cff(),
-        latin : latin, cjk : cjk, emoji : emoji, bytes : bytes
+        latin : latin, cjk : cjk, emoji : emoji, bytes : bytes, sha256 : string(sha)
     }
 }
 
@@ -460,6 +535,7 @@ func scan_font_file(provider : *mut FontProvider, path_text : string_view, path_
         if(bytes.size() == 0u || bytes.size() as u64 > p.max_bytes) { return }
         var count = font::collection_face_count(bytes.as_span())
         if(count == 0u32) { return }
+        var sha = provider_sha_hex(bytes.as_span())
         var face_limit = count
         if(face_limit > 4u32) { face_limit = 4u32 }
         var fi : u32 = 0u32
@@ -468,7 +544,7 @@ func scan_font_file(provider : *mut FontProvider, path_text : string_view, path_
             var loaded = font::Font.load_face(bytes.as_span(), fi as u16)
             if(loaded is Result.Ok) {
                 var Ok(f) = loaded else return
-                var rec = make_face(f, path_text, fi, bytes.size() as u64)
+                var rec = make_face(f, path_text, fi, bytes.size() as u64, sha.to_view())
                 var _ = p.add_record(rec)
             }
             fi = fi + 1u32

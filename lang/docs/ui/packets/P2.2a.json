@@ -1,0 +1,187 @@
+{
+  "packet": "P2.2a",
+  "name": "TrueType outlines, coverage rasterizer and R8 atlas",
+  "state": "done",
+  "notes": "P2.2 was split. P2.2a implements deterministic simple+composite glyf extraction (flags/repeat, contour ends, scale/2x2 XY transforms, depth cap, zero-length glyphs), 1/16-px quadratic flattening, 4x4 8-bit nonzero coverage, typed notdef/CFF/color-bitmap outcomes, and a shelf/paged R8 atlas with 1px gutter, LRU page eviction and stats. Pinned Liberation Sans: A 2 contours/20 points/16x17 bitmap, eacute composite 3 contours; all 95 printable ASCII in the glyph sheet. LLVM release cold95=60.239ms, 5k cached blits=1.356ms (<=2ms), TCC functional cold95=400.130ms/5k=7.377ms. TCC/LLVM/ASAN, raster/display/layout/headless/fonts/font_cache/fallback/text/GTK regressions PASS; ui-lint 0; API 438 unchanged. P2.2b (display/TextContext/GTK text, fallback runs, CJK/emoji) remains todo; no shaping/line breaking.",
+  "commands": [
+    {
+      "id": "glyph-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter glyph",
+      "artifacts": [
+        "lang/libs/font/src/ttf.ch",
+        "lang/libs/ui/src/glyph.ch",
+        "lang/tests/ui/src/glyph.ch"
+      ]
+    },
+    {
+      "id": "atlas-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter atlas",
+      "artifacts": [
+        "lang/libs/ui/src/glyph.ch",
+        "lang/libs/ui/src/raster_simd.c",
+        "lang/tests/ui/src/atlas.ch"
+      ]
+    },
+    {
+      "id": "glyph-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter glyph",
+      "artifacts": [
+        "lang/libs/ui/src/glyph.ch"
+      ]
+    },
+    {
+      "id": "atlas-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter atlas",
+      "artifacts": [
+        "lang/libs/ui/src/glyph.ch"
+      ]
+    },
+    {
+      "id": "glyph-release-llvm",
+      "run": "scripts/ui-test.sh --llvm --release --filter glyph",
+      "artifacts": [
+        "lang/libs/ui/src/glyph.ch",
+        "lang/tests/ui/fixtures/glyphs"
+      ]
+    },
+    {
+      "id": "atlas-release-llvm",
+      "run": "scripts/ui-test.sh --llvm --release --filter atlas",
+      "artifacts": [
+        "lang/libs/ui/src/glyph.ch"
+      ]
+    },
+    {
+      "id": "glyph-asan",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address --filter glyph",
+      "artifacts": [
+        "lang/libs/font/src/ttf.ch",
+        "lang/libs/ui/src/glyph.ch"
+      ]
+    },
+    {
+      "id": "atlas-asan",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address --filter atlas",
+      "artifacts": [
+        "lang/libs/ui/src/glyph.ch",
+        "lang/libs/ui/src/raster_simd.c"
+      ]
+    },
+    {
+      "id": "regress-raster",
+      "run": "scripts/ui-test.sh --tcc --filter raster",
+      "artifacts": [
+        "lang/libs/ui/src/raster.ch"
+      ]
+    },
+    {
+      "id": "regress-display",
+      "run": "scripts/ui-test.sh --tcc --filter display",
+      "artifacts": [
+        "lang/libs/ui/src/display.ch"
+      ]
+    },
+    {
+      "id": "regress-layout",
+      "run": "scripts/ui-test.sh --tcc --filter layout",
+      "artifacts": [
+        "lang/libs/ui/src/layout.ch"
+      ]
+    },
+    {
+      "id": "regress-headless",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/libs/ui/src/app.ch"
+      ]
+    },
+    {
+      "id": "regress-fonts",
+      "run": "scripts/ui-test.sh --tcc --filter fonts",
+      "artifacts": [
+        "lang/libs/ui_fonts/src/provider.ch"
+      ]
+    },
+    {
+      "id": "regress-font-cache",
+      "run": "scripts/ui-test.sh --tcc --filter font_cache",
+      "artifacts": [
+        "lang/libs/ui_fonts/src/cache.ch"
+      ]
+    },
+    {
+      "id": "regress-fallback",
+      "run": "scripts/ui-test.sh --tcc --filter fallback",
+      "artifacts": [
+        "lang/libs/ui_fonts/src/fallback.ch"
+      ]
+    },
+    {
+      "id": "regress-text",
+      "run": "scripts/ui-test.sh --tcc --filter text_metrics",
+      "artifacts": [
+        "lang/libs/font/src/ttf.ch"
+      ]
+    },
+    {
+      "id": "regress-gtk",
+      "run": "DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "ui-lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/PANIC_WHITELIST.md"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/font/src/ttf.ch",
+    "lang/libs/font/src/types.ch",
+    "lang/libs/ui/src/glyph.ch",
+    "lang/libs/ui/src/raster_simd.c",
+    "lang/tests/ui/src/glyph.ch",
+    "lang/tests/ui/src/atlas.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/glyphs/glyph_sheet_1x.png",
+    "lang/tests/ui/fixtures/glyphs/text_1x.png",
+    "lang/tests/ui/fixtures/glyphs/text_2x.png",
+    "lang/tests/ui/fixtures/glyphs/SHA256SUMS",
+    "lang/docs/ui/evidence/P2.2a/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.2a",
+    "required": true,
+    "files": [
+      "REPORT.md"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "glyph_cold95_us",
+      "glyph_atlas_blit_5k_us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "P2.2b pending: TextContext/display/Rasterizer/headless/GTK text integration and P2.1c fallback runs are not wired; test-only 5x7 labels remain",
+    "No shaping or line breaking (P2.3); simple advance-sum line only",
+    "CFF/CFF2 outlines typed Unsupported (P2.5); no CFF claim",
+    "Color bitmap emoji typed ColorBitmap; atlas uses deterministic notdef placeholder (P2.5)",
+    "Composite point matching (non-XY args) typed Unsupported; depth cap 8",
+    "No hinting; coverage is 4x4 supersampling, not analytic scanline",
+    "macOS/Windows determinism BLOCKED: only a Linux host/runner is available",
+    "TCC 5k blit is functional but does not meet the LLVM-release 2ms gate"
+  ]
+}

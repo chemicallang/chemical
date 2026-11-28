@@ -3,7 +3,8 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-28
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.1 — system-first font provider**. Stage 2–8 remain as listed.
+> Next checkpoint: **P2.2b — real text integration** (P2.2a is done).
+> Stage 2–8 remain as listed.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -40,11 +41,13 @@
 | P1.12 Semantics/audit | done | 97e54cf31 | ui-P1.12 | `evidence/P1.12/` | 4-node+hidden tree; 12 audit rules; bad fails/clean passes; semantics10k 4822/7529us; overlay+snapshot exact; TCC 23866/26494us functional | no protocol/native bridge |
 | P1.13 Typed-error boundary/panic audit | done | 78fa4e780 | ui-P1.13 | `evidence/P1.13/` | contained start/view/update/paint errors; keyed Alert+Retry card; 6 fault sites; whitelist empty + lint 0; error card 28b1d7e0…; TCC/LLVM/ASAN/release PASS | text glyphs test-only P2.2 |
 | P1.14 Linux walking skeleton | done | 9da7fc669 | ui-P1.14 | `evidence/P1.14/` | real GTK3+cairo window 640x480; click red→blue; resize 420x300; startup 187–310us; PSS ~75MB; no 1ms pump; TCC/LLVM/ASAN/release PASS | no text (P2.2)/menus/IME/multi-window; GDK test input workaround; no gate claim |
-| P2.1 Font provider | done | — (uncommitted) | ui-P2.1 | `evidence/P2.1/` | 377 faces/365 files: 124 Latin, 17 CJK, 3 emoji, 52 CFF, 12 TTC non-first; family/style/fallback/cache; cmap12/TTC/CFF load; no bundle; TCC/LLVM/ASAN PASS | P2.1b/c/P2.2 not started; CFF/composite/contour/color bitmap gaps owned P2.2/P2.5 |
-| P2.1a Font-provider leak fix | done | — (uncommitted) | ui-P2.1a | `evidence/P2.1a/` | ASAN 0 leaks; root cause test temporaries of `load_font`; close/@delete/shutdown; repeated open/close; TCC/LLVM/ASAN fonts PASS | no suppression; P2.1b not started |
-| P2.1b ui_fonts cache/pin | done | — (uncommitted) | ui-P2.1b | `evidence/P2.1b/` | bounded LRU+manifest; sha/size; atomic fsync+rename; pin/unpin; corrupt/path/oversize; fake transport 404/short/hash/size/timeout; TCC/LLVM/ASAN no leaks | no real HTTP/CLI/WASM; P2.1c/P2.2 not started |
-| P2.1c Font determinism/fallback | done | — (uncommitted) | ui-P2.1c | `evidence/P2.1c/` | stable family/style/path/sha ordering; per-codepoint fallback; pinned strict; Covered/Missing/Unsupported/ColorBitmap/Exhausted; Latin Noto Sans, CJK CFF typed, emoji bitmap typed; TCC/LLVM/ASAN PASS | macOS/Windows BLOCKED; P2.2 not started |
-| P2.2 Glyph rasterizer/atlas | todo | — | — | — | — | |
+| P2.1 Font provider | done | 5273c87b2 | ui-P2.1 | `evidence/P2.1/` | 377 faces/365 files: 124 Latin, 17 CJK, 3 emoji, 52 CFF, 12 TTC non-first; family/style/fallback/cache; cmap12/TTC/CFF load; no bundle; TCC/LLVM/ASAN PASS | P2.1b/c complete; P2.2a done; P2.2b pending |
+| P2.1a Font-provider leak fix | done | 5273c87b2 | ui-P2.1a | `evidence/P2.1a/` | ASAN 0 leaks; root cause test temporaries of `load_font`; close/@delete/shutdown; repeated open/close; TCC/LLVM/ASAN fonts PASS | no suppression; P2.1b not started |
+| P2.1b ui_fonts cache/pin | done | 43e1fe612 | ui-P2.1b | `evidence/P2.1b/` | bounded LRU+manifest; sha/size; atomic fsync+rename; pin/unpin; corrupt/path/oversize; fake transport 404/short/hash/size/timeout; TCC/LLVM/ASAN no leaks | no real HTTP/CLI/WASM; P2.1c complete; P2.2b pending |
+| P2.1c Font determinism/fallback | done | 20cd0f30c | ui-P2.1c | `evidence/P2.1c/` | stable family/style/path/sha ordering; per-codepoint fallback; pinned strict; Covered/Missing/Unsupported/ColorBitmap/Exhausted; Latin Noto Sans, CJK CFF typed, emoji bitmap typed; TCC/LLVM/ASAN PASS | macOS/Windows BLOCKED; P2.2a done; P2.2b pending |
+| P2.2 Glyph rasterizer/atlas | in-progress | — | — | `evidence/P2.2a/` | split P2.2a/b | P2.2a done; P2.2b pending |
+| P2.2a TrueType outlines/coverage/R8 atlas | done | — (uncommitted) | ui-P2.2a | `evidence/P2.2a/` | LLVM release cold95 60.2ms; 5k 1.356ms <=2ms; TCC functional 7.4ms | simple+composite glyf, 4x4 AA, paged atlas, 95 ASCII + 1x/2x PNG; CFF/color typed |
+| P2.2b Real text integration | todo | — | — | — | — | TextContext/display/Rasterizer/GTK, P2.1c fallback runs, CJK/emoji sample |
 | P2.3 Shaping/line break | todo | — | — | — | — | |
 | P2.4 Text editing/IME hooks | todo | — | — | — | — | |
 | P2.5 System shapers | todo | — | — | — | — | platform |

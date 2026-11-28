@@ -673,163 +673,171 @@ func impl_font_get_glyph_metrics(font : *mut Font, glyph_id : u16) : std::Result
 // Glyph outline from 'glyf' table
 // ---------------------------------------------------------------------------
 
-func impl_font_get_glyph_outline(font : *mut Font, glyph_id : u16) : std::Result<GlyphOutline, FontError> {
+func glyph_outline_depth(font : *mut Font, glyph_id : u16, depth : u8) : std::Result<GlyphOutline, FontError> {
         unsafe {
-        var glyf_result = find_table(font, 0x676C7966u32) // 'glyf'
-        if(glyf_result is Result.Err) {
-            return std.Result.Err(FontError.UnsupportedFeature(string("glyf table not found")))
-        }
-        var Ok(glyf) = glyf_result else unsafe { unreachable }
+        if(depth > 8u8) { return std.Result.Err<GlyphOutline,FontError>(FontError.UnsupportedFeature(string("composite depth exceeds 8"))) }
+        var glyf_result = find_table(font, 0x676C7966u32)
+        if(glyf_result is Result.Err) { return std.Result.Err<GlyphOutline,FontError>(FontError.UnsupportedFeature(string("glyf table not found"))) }
+        var Ok(glyf) = glyf_result else return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("glyf table")))
         var base = glyf.offset as size_t
-
-        // Get location offset from 'loca' table
-        var loca_result = find_table(font, 0x6C6F6361u32) // 'loca'
-        if(loca_result is Result.Err) {
-            return std.Result.Err(FontError.InvalidFormat(string("loca table not found")))
-        }
-        var Ok(loca) = loca_result else unsafe { unreachable }
+        var loca_result = find_table(font, 0x6C6F6361u32)
+        if(loca_result is Result.Err) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("loca table not found"))) }
+        var Ok(loca) = loca_result else return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("loca table")))
         var loca_base = loca.offset as size_t
-
-        // Determine if short or long format from head table
         var is_short = true
         var head_result = find_table(font, 0x68656164u32)
         if(head_result is Result.Ok) {
-            var Ok(head) = head_result else unsafe { unreachable }
-            if((head.offset as size_t) + 50 <= font.data.size()) {
-                var index_to_loc_format = read_i32_be(font.data.data(), (head.offset as size_t) + 50)
-                is_short = (index_to_loc_format == 0)
+            var Ok(head) = head_result else return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("head table")))
+            if((head.offset as size_t) + 50u <= font.data.size()) {
+                is_short = (read_i32_be(font.data.data(), (head.offset as size_t) + 50u) == 0)
             }
         }
-
         var glyph_offset : u32 = 0
+        var glyph_end : u32 = 0
         if(is_short) {
-            var loc = loca_base + (glyph_id as size_t) * 2
-            if(loc + 4 <= font.data.size()) {
-                glyph_offset = (read_u16_be(font.data.data(), loc) as u32) * 2
+            var loc = loca_base + (glyph_id as size_t) * 2u
+            if(loc + 4u <= font.data.size()) {
+                glyph_offset = (read_u16_be(font.data.data(), loc) as u32) * 2u
+                glyph_end = (read_u16_be(font.data.data(), loc + 2u) as u32) * 2u
             }
         } else {
-            var loc = loca_base + (glyph_id as size_t) * 4
-            if(loc + 4 <= font.data.size()) {
+            var loc = loca_base + (glyph_id as size_t) * 4u
+            if(loc + 8u <= font.data.size()) {
                 glyph_offset = read_u32_be(font.data.data(), loc)
+                glyph_end = read_u32_be(font.data.data(), loc + 4u)
             }
         }
-
+        if(glyph_end <= glyph_offset) { return std.Result.Ok<GlyphOutline,FontError>(GlyphOutline.make()) }
         var glyf_offset = base + (glyph_offset as size_t)
-        if(glyf_offset + 10 > font.data.size()) {
-            return std.Result.Err(FontError.GlyphNotFound(glyph_id as u32))
-        }
-
+        if(glyph_end > (font.data.size() - base) as u32) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("glyph end out of range"))) }
+        if(glyf_offset + 10u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.GlyphNotFound(glyph_id as u32)) }
         var num_contours = read_i16_be(font.data.data(), glyf_offset)
-        var xmin = read_i16_be(font.data.data(), glyf_offset + 2)
-        var ymin = read_i16_be(font.data.data(), glyf_offset + 4)
-        var xmax = read_i16_be(font.data.data(), glyf_offset + 6)
-        var ymax = read_i16_be(font.data.data(), glyf_offset + 8)
-
-        var outline = GlyphOutline{}
-
-        if(num_contours == 0) {
-            // Empty glyph
-            return std.Result.Ok(outline)
-        } else if(num_contours > 0) {
-            // Simple glyph. Every offset below is derived from the file; reject
-            // a malformed contour/instruction count before reading it.
-            var remaining = font.data.size() - (glyf_offset + 10)
-            if((num_contours as size_t) > remaining / 2) {
-                return std.Result.Err<GlyphOutline, FontError>(FontError.InvalidFormat(string("glyph contour table is out of range")))
-            }
-            var contour_end_offset = glyf_offset + 10 + (num_contours as size_t) * 2
-            if(contour_end_offset + 2 > font.data.size()) {
-                return std.Result.Err<GlyphOutline, FontError>(FontError.InvalidFormat(string("glyph instructions offset is out of range")))
-            }
-            var instructions_offset = contour_end_offset + 2
+        var outline = GlyphOutline.make()
+        if(num_contours == 0) { return std.Result.Ok<GlyphOutline,FontError>(outline) }
+        if(num_contours > 0) {
+            var remaining = font.data.size() - (glyf_offset + 10u)
+            if((num_contours as size_t) > remaining / 2u) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("contour table out of range"))) }
+            var contour_end_offset = glyf_offset + 10u + (num_contours as size_t) * 2u
+            if(contour_end_offset + 2u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("instructions offset out of range"))) }
+            var instructions_offset = contour_end_offset + 2u
             var num_instructions = read_u16_be(font.data.data(), contour_end_offset)
-
             var points_offset = instructions_offset + (num_instructions as size_t)
-            if(points_offset > font.data.size()) {
-                return std.Result.Err<GlyphOutline, FontError>(FontError.InvalidFormat(string("glyph instructions are out of range")))
+            if(points_offset > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("instructions out of range"))) }
+            var num_points : u16 = 0u16
+            var ci : i16 = 0i16
+            while(ci < num_contours) {
+                var end = read_u16_be(font.data.data(), glyf_offset + 10u + (ci as size_t) * 2u)
+                if(end >= num_points) { num_points = end + 1u16 }
+                outline.contour_ends.push(end)
+                ci += 1i16
             }
-            var num_points : u16 = 0
-            var i : i16 = 0
-            while(i < num_contours) {
-                var end = read_u16_be(font.data.data(), glyf_offset + 10 + (i as size_t) * 2)
-                if(end >= num_points) { num_points = end + 1 }
-                i += 1
-            }
-
-            // Parse flags and coordinates
+            var raw_flags = vector<u8>()
             var pos = points_offset
-            var j : u16 = 0
-            while(j < num_points && pos < font.data.size()) {
-                var flags = font.data.data()[pos]
-                pos += 1
-                outline.flags.push(flags)
-
-                // X coordinate
-                if((flags & 0x02) != 0) {
-                    // Short vector, same or different
-                    if(pos < font.data.size()) {
-                        var dx = font.data.data()[pos] as i32
-                        if((flags & 0x10) == 0) { dx = -dx }
-                        var prev_x : i32 = 0
-                        if(outline.points.size() > 0) { prev_x = outline.points.at(outline.points.size() - 2) }
-                        outline.points.push(prev_x + dx)
-                        pos += 1
-                    }
-                } else {
-                    // Long vector
-                    if((flags & 0x10) != 0) {
-                        // Same as previous
-                        var prev_x : i32 = 0
-                        if(outline.points.size() > 0) { prev_x = outline.points.at(outline.points.size() - 2) }
-                        outline.points.push(prev_x)
-                    } else {
-                        if(pos + 2 <= font.data.size()) {
-                            var dx = read_i16_be(font.data.data(), pos) as i32
-                            var prev_x : i32 = 0
-                            if(outline.points.size() > 0) { prev_x = outline.points.at(outline.points.size() - 2) }
-                            outline.points.push(prev_x + dx)
-                            pos += 2
-                        }
-                    }
+            while(raw_flags.size() < num_points as size_t && pos < font.data.size()) {
+                var flag = font.data.data()[pos]; pos += 1u
+                raw_flags.push(flag)
+                if((flag & 0x08u8) != 0u8) {
+                    if(pos >= font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("repeat flag out of range"))) }
+                    var repeat = font.data.data()[pos] as size_t; pos += 1u
+                    var r:size_t=0u
+                    while(r<repeat && raw_flags.size()<num_points as size_t) { raw_flags.push(flag); r+=1u }
                 }
-
-                // Y coordinate
-                if((flags & 0x04) != 0) {
-                    if(pos < font.data.size()) {
-                        var dy = font.data.data()[pos] as i32
-                        if((flags & 0x20) == 0) { dy = -dy }
-                        var prev_y : i32 = 0
-                        if(outline.points.size() > 0) { prev_y = outline.points.at(outline.points.size() - 1) }
-                        outline.points.push(prev_y + dy)
-                        pos += 1
-                    }
-                } else {
-                    if((flags & 0x20) != 0) {
-                        var prev_y : i32 = 0
-                        if(outline.points.size() > 0) { prev_y = outline.points.at(outline.points.size() - 1) }
-                        outline.points.push(prev_y)
-                    } else {
-                        if(pos + 2 <= font.data.size()) {
-                            var dy = read_i16_be(font.data.data(), pos) as i32
-                            var prev_y : i32 = 0
-                            if(outline.points.size() > 0) { prev_y = outline.points.at(outline.points.size() - 1) }
-                            outline.points.push(prev_y + dy)
-                            pos += 2
-                        }
-                    }
-                }
-
-                j += 1
             }
-
-            return std.Result.Ok(outline)
+            if(raw_flags.size() != num_points as size_t) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("flag count mismatch"))) }
+            var xs=vector<i32>(); var ys=vector<i32>()
+            var x:i32=0i32
+            var pi:size_t=0u
+            while(pi<raw_flags.size()) {
+                var flag=raw_flags.get_ptr(pi)[0]
+                outline.flags.push(flag)
+                if((flag & 0x02u8) != 0u8) {
+                    if(pos >= font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("x short out of range"))) }
+                    var dx=font.data.data()[pos] as i32; pos+=1u
+                    if((flag & 0x10u8) == 0u8) { dx = 0i32 - dx }
+                    x = x + dx
+                } else if((flag & 0x10u8) == 0u8) {
+                    if(pos + 2u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("x long out of range"))) }
+                    x = x + read_i16_be(font.data.data(),pos) as i32; pos+=2u
+                }
+                xs.push(x)
+                pi+=1u
+            }
+            var y:i32=0i32
+            pi=0u
+            while(pi<raw_flags.size()) {
+                var flag=raw_flags.get_ptr(pi)[0]
+                if((flag & 0x04u8) != 0u8) {
+                    if(pos >= font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("y short out of range"))) }
+                    var dy=font.data.data()[pos] as i32; pos+=1u
+                    if((flag & 0x20u8) == 0u8) { dy = 0i32 - dy }
+                    y = y + dy
+                } else if((flag & 0x20u8) == 0u8) {
+                    if(pos + 2u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("y long out of range"))) }
+                    y = y + read_i16_be(font.data.data(),pos) as i32; pos+=2u
+                }
+                ys.push(y)
+                outline.points.push(xs.get_ptr(pi)[0]); outline.points.push(ys.get_ptr(pi)[0])
+                pi+=1u
+            }
+            return std.Result.Ok<GlyphOutline,FontError>(outline)
         }
-
-        // Composite glyphs not fully supported
-        return std.Result.Err(FontError.UnsupportedFeature(string("composite glyphs not yet supported")))
-
+        // Composite glyph.
+        var pos = glyf_offset + 10u
+        var more = true
+        while(more) {
+            if(pos + 4u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite header out of range"))) }
+            var flags = read_u16_be(font.data.data(), pos); pos += 2u
+            var comp_gid = read_u16_be(font.data.data(), pos); pos += 2u
+            var arg1:i32=0i32; var arg2:i32=0i32
+            if((flags & 1u16) != 0u16) {
+                if(pos + 4u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite args out of range"))) }
+                arg1=read_i16_be(font.data.data(),pos) as i32; arg2=read_i16_be(font.data.data(),pos+2u) as i32; pos+=4u
+            } else {
+                if(pos + 2u > font.data.size()) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite args out of range"))) }
+                arg1=font.data.data()[pos] as i32; arg2=font.data.data()[pos+1u] as i32; pos+=2u
+            }
+            if((flags & 2u16) == 0u16) { return std.Result.Err<GlyphOutline,FontError>(FontError.UnsupportedFeature(string("composite point matching unsupported"))) }
+            var dx:float=arg1 as float; var dy:float=arg2 as float
+            var a:float=1.0f; var b:float=0.0f; var c:float=0.0f; var d:float=1.0f
+            if((flags & 8u16) != 0u16) {
+                if(pos+2u>font.data.size()){return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite scale out of range")))}
+                a=(read_i16_be(font.data.data(),pos) as float)/16384.0f; d=a; pos+=2u
+            } else if((flags & 0x40u16) != 0u16) {
+                if(pos+4u>font.data.size()){return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite xy scale out of range")))}
+                a=(read_i16_be(font.data.data(),pos) as float)/16384.0f
+                d=(read_i16_be(font.data.data(),pos+2u) as float)/16384.0f; pos+=4u
+            } else if((flags & 0x80u16) != 0u16) {
+                if(pos+8u>font.data.size()){return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite 2x2 out of range")))}
+                a=(read_i16_be(font.data.data(),pos) as float)/16384.0f
+                b=(read_i16_be(font.data.data(),pos+2u) as float)/16384.0f
+                c=(read_i16_be(font.data.data(),pos+4u) as float)/16384.0f
+                d=(read_i16_be(font.data.data(),pos+6u) as float)/16384.0f; pos+=8u
+            }
+            var child=glyph_outline_depth(font,comp_gid,depth+1u8)
+            if(child is Result.Err) { var Err(ce)=child else return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite child corrupt"))); return std.Result.Err<GlyphOutline,FontError>(ce) }
+            var Ok(co)=child else return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite child")))
+            if((outline.points.size()/2u) + (co.points.size()/2u) > 65535u) { return std.Result.Err<GlyphOutline,FontError>(FontError.InvalidFormat(string("composite point count overflow"))) }
+            var offset=(outline.points.size()/2u) as u16
+            var k:size_t=0u
+            while(k<co.points.size()/2u) {
+                var ox=co.points.get_ptr(k*2u)[0]; var oy=co.points.get_ptr(k*2u+1u)[0]
+                var nx=(a*(ox as float)+c*(oy as float)+dx) as i32
+                var ny=(b*(ox as float)+d*(oy as float)+dy) as i32
+                outline.points.push(nx); outline.points.push(ny)
+                if(k<co.flags.size()){outline.flags.push(co.flags.get_ptr(k)[0])}
+                k=k+1u
+            }
+            var cei:size_t=0u
+            while(cei<co.contour_ends.size()) { outline.contour_ends.push(co.contour_ends.get_ptr(cei)[0]+offset); cei+=1u }
+            more = (flags & 0x20u16) != 0u16
         }
-    }
+        return std.Result.Ok<GlyphOutline,FontError>(outline)
+        }
+}
+
+func impl_font_get_glyph_outline(font : *mut Font, glyph_id : u16) : std::Result<GlyphOutline, FontError> {
+    return glyph_outline_depth(font,glyph_id,0u8)
+}
 
 func impl_font_get_glyph(font : *mut Font, codepoint : u32) : std::Result<u16, FontError> {
     var glyph_id = cmap_lookup(font, codepoint)

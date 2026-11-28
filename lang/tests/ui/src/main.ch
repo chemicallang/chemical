@@ -193,6 +193,14 @@ func semantics_checks() : bool {
     return semantics_tests::run_semantics_tests()
 }
 
+func glyph_checks() : bool {
+    return glyph_tests::run_glyph_tests()
+}
+
+func atlas_checks() : bool {
+    return atlas_tests::run_atlas_tests()
+}
+
 func fallback_checks() : bool {
     return fallback_tests::run_fallback()
 }
@@ -312,9 +320,11 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("fonts", 5u)) { return font_checks() }
     if(filter.equals_with_len("font_cache", 10u)) { return font_cache_checks() }
     if(filter.equals_with_len("fallback", 8u)) { return fallback_checks() }
+    if(filter.equals_with_len("glyph", 5u)) { return glyph_checks() }
+    if(filter.equals_with_len("atlas", 5u)) { return atlas_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -381,6 +391,10 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui fallback PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("golden", 6u)) {
             unsafe { write(1, "ui golden PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("glyph", 5u)) {
+            unsafe { write(1, "ui glyph PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("atlas", 5u)) {
+            unsafe { write(1, "ui atlas PASS\n" as *void, 14u) }
         } else {
             unsafe { write(1, "ui scaffold PASS\n" as *void, 17u) }
         }

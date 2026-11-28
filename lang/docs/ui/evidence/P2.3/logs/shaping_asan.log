@@ -1,0 +1,7 @@
+ui shaping PASS
+shaping kern A=9.343750 V=9.343750 AV=17.640625 delta=1.046875
+shaping cluster base=7.781250 combined=7.781250 glyphs=2
+shaping fallback faces=0/1
+shaping ellipsis glyphs=6 lines=1 count=6 width=43.562
+shaping breaks long=6 cjk=2 hyphen=2 trunc=1 trailing=9.3438
+ui-test: PASS (llvm, filter=shaping)

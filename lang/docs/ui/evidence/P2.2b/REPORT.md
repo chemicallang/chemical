@@ -66,13 +66,13 @@ the host system stack and is a local/tolerance golden (emits
 
 | File | Size | SHA-256 |
 |---|---|---|
-| `fixtures/text_pipeline/latin_1x.png` | 480×150 | `1c10625c2aea544132f2c028cfcefda7cdb4ddafeb1646ad65992038716f8838` |
-| `fixtures/text_pipeline/latin_1_5x.png` | 720×225 | `b18dd86db31191d4e21c7afa095eeede84db609dcae1636ee68b94975ee170e5` |
-| `fixtures/text_pipeline/latin_2x.png` | 960×300 | `e9e108fa9bce7b135d5ef612ed9b3d6f276c2736651fa50aeb7713efff1b8629` |
-| `fixtures/text_pipeline/fallback_1x.png` | 480×150 | `5fc1c2ebc6049f42efd92ad69e0b284c1f3f4d77e805fb6901815dec9fe044f5` |
-| `fixtures/gtk/before.png` | 640×480 | `11a7e19fd9e06b88ea44cea992e582bb7eb7acf9509db5531a2cddf117e2d1ff` |
-| `fixtures/gtk/after_click.png` | 640×480 | `ced36af3813fe5ee15dee0adf9b9e802826ce3697b9f01fbadd4b74d46e68566` |
-| `fixtures/gtk/after_resize.png` | 420×300 | `b6d6fd4ed720e6c2fef296408ccf312e207f739f5d5972076d72ba8b5059bc7e` |
+| `fixtures/text_pipeline/latin_1x.png` | 480×150 | `9bbaf9ae67d844c9f2daa0a223360c16b75a0c82c3967300c662f9ffcfb33f93` |
+| `fixtures/text_pipeline/latin_1_5x.png` | 720×225 | `c46d473fb37efaf63657ae5412c3c03bebd9726195a24fa4317872f5b882e030` |
+| `fixtures/text_pipeline/latin_2x.png` | 960×300 | `189a80e2a9a6e96479de598426c013e2c59fd275d3cee5ba672ca3fabf6b8875` |
+| `fixtures/text_pipeline/fallback_1x.png` | 480×150 | `433887197a76a897c71b072170034de76f9c97a9d563a5c55cf0014b8fc149fa` |
+| `fixtures/gtk/before.png` | 640×480 | `c31b62f7073ea4e32e05a5712763bca87a9796ce861389b40848e568681f13b5` |
+| `fixtures/gtk/after_click.png` | 640×480 | `2e7af401800e3e19ddbaa6d0164da37c76ebd93f2494fc3931cd4109fcc9053c` |
+| `fixtures/gtk/after_resize.png` | 420×300 | `6bc856c760ed5c4dc74e152c548aade6f5a8031c67e06870f99cf81dc17095b5` |
 
 P2.2a's glyph/text fixtures were regenerated after the empty-space cache fix:
 

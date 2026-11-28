@@ -618,9 +618,8 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var plan = unsafe { g_gtk_plan }
-    var fs = headless_font_set(&options)
-    if(fs is Result.Err) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
-    var Ok(hfont_set) = fs else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed"))
+    var hfont_set = ui_internal::text_font_set_new()
+    if(!headless_font_set_into(&raw mut hfont_set, &options)) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
     var host = GtkHost {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
         update_fn : app_update_wrapper<A>, close_fn : app_close_wrapper<A>,

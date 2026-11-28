@@ -73,6 +73,7 @@ func decode_font_face(data : *u8, len : size_t, face_index : u16) : Result<Font,
         return Result.Err(e)
     }
     parsed.loaded = true
+    impl_font_parse_kern(&raw mut parsed)
     return Result.Ok(parsed)
 }
 

@@ -908,7 +908,7 @@ public func headless_build_error_card(state : &mut HeadlessState) {
     ui_internal::reset_view_builder(&mut state.builder)
     var root = ui_internal::view_root(&state.builder)
     state.builder.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
-    var card = state.builder.column(key("__ui_error_card"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(160.0f)).padding_all(Space.MD).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
+    var card = state.builder.column(key("__ui_error_card"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(160.0f)).padding_all(Space.MD).gap(Space.SM).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
     state.builder.test_id(card, "error-card")
     var cs = ui_internal::semantics_empty(); cs.role = Role.Alert; cs.label = "UI error"; cs.description = headless_error_message(state)
     state.builder.semantics(card, cs)
@@ -965,24 +965,29 @@ public func headless_font(options : &Options) : Result<TextContext, UiError> {
 }
 
 @retained
+public func headless_font_set_into(set : *mut TextFontSet, options : &Options) : bool {
+    unsafe {
+    if(set == null) { return false }
+    set.close()
+    if(options.font_file.size() > 0u) {
+        return ui_internal::text_font_set_add_path(set, options.font_file)
+    }
+    if(!ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
+        var _ = ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    }
+    if(!set.has_primary) { return false }
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
+    return true
+    }
+}
+
+@retained
 public func headless_font_set(options : &Options) : Result<TextFontSet, UiError> {
     var set = ui_internal::text_font_set_new()
-    if(options.font_file.size() > 0u) {
-        if(!ui_internal::text_font_set_add_path(&raw mut set, options.font_file)) {
-            return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "pinned font could not be loaded"))
-        }
-        return Result.Ok<TextFontSet,UiError>(set)
+    if(!headless_font_set_into(&raw mut set, options)) {
+        return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "font set failed"))
     }
-    if(!ui_internal::text_font_set_add_path(&raw mut set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
-        var _ = ui_internal::text_font_set_add_path(&raw mut set, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-    }
-    if(!set.has_primary) {
-        return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "no system UI font found"))
-    }
-    // Fallback faces load on the first codepoint that needs them; the primary
-    // session does not pay TTC/color-font parse cost for Latin-only pages.
-    ui_internal::text_font_set_add_pending(&raw mut set, "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
-    ui_internal::text_font_set_add_pending(&raw mut set, "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
     return Result.Ok<TextFontSet,UiError>(set)
 }
 
@@ -1098,9 +1103,8 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var capacity = options.limits.max_view_nodes
     if(capacity == 0u32) { capacity = 8192u32 }
     var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
-    var fs = headless_font_set(&options)
-    if(fs is Result.Err) { var Err(e) = fs else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font result corrupt")); return Result.Err<Screenshot,UiError>(e) }
-    var Ok(font_set) = fs else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font set corrupt"))
+    var font_set = ui_internal::text_font_set_new()
+    if(!headless_font_set_into(&raw mut font_set, &options)) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
     var layout_ctx = ui_internal::new_layout_context(ui_internal::empty_text_context(), logical_w, logical_h)
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
@@ -1305,6 +1309,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         // frame for deterministic timing tests.
     }
     var _close = app.on_close(&state.frame, &mut ctx)
+    state.font_set.close()
     if(!state.buffer_ready) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "headless loop produced no frame")) }
     if(out_path.size() == 0u) { return Result.Ok<Screenshot,UiError>(Screenshot { path : "", width : physical_w, height : physical_h, hash : 0u64 }) }
     var outp = path::PathBuf.from(out_path)

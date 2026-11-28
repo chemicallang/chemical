@@ -98,6 +98,10 @@ public struct PaintProps {
     var overflow : Overflow
     var z : i32
     var text : TextStyle
+    var wrap : WrapMode
+    var max_lines : u16
+    var text_overflow : TextOverflow
+    var text_align : TextAlign
 }
 func display_empty_paint() : PaintProps {
     return PaintProps {
@@ -106,7 +110,8 @@ func display_empty_paint() : PaintProps {
         border_width : 0.0f, border_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
         radius : 0.0f, shadow : Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } },
         opacity : 1.0f, overflow : Overflow.Visible, z : 0i32,
-        text : layout_text_style_default()
+        text : layout_text_style_default(), wrap : WrapMode.NoWrap, max_lines : 0u16,
+        text_overflow : TextOverflow.Clip, text_align : TextAlign.Start
     }
 }
 func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : PaintProps {
@@ -116,7 +121,8 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
         background : r.background, foreground : r.foreground,
         border_width : r.border_width, border_color : r.border_color,
         radius : r.radius, shadow : r.shadow, opacity : r.opacity,
-        overflow : r.overflow, z : r.z, text : r.text
+        overflow : r.overflow, z : r.z, text : r.text,
+        wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align
     }
     st.last_style_id = style_id; st.last_paint = p; st.has_paint = true
     return p
@@ -365,75 +371,79 @@ func display_text_scale(t : Transform2D) : float {
 
 func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, text : string_view,
                             style : TextStyle, rect : Rect, baseline : float, color : Color,
-                            tr : Transform2D, clip : Rect, has_clip : bool, opacity : float) : u32 {
+                            tr : Transform2D, clip : Rect, has_clip : bool, opacity : float,
+                            wrap : WrapMode, max_lines : u16, overflow : TextOverflow, align : TextAlign) : u32 {
     var size = style.size
     if(size <= 0.0f || size != size) { size = 14.0f }
     var scale = display_text_scale(tr)
     var px_size = size * scale
     var origin = tr.transform_point(Point.new(rect.x, baseline))
-    var pen_x = origin.x
-    var data = text.data()
-    var len = text.size()
-    var i : size_t = 0u
+    var shaped_style = style
+    shaped_style.size = px_size
+    var constraints = TextConstraints { max_width : 0.0f, max_lines : max_lines,
+        wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : Direction.Ltr }
+    if(wrap != WrapMode.NoWrap && rect.w > 0.0f) { constraints.max_width = rect.w * scale }
+    else { constraints.max_width = 0.0f }
+    var shape = text_shape_run(textctx, text, shaped_style, constraints)
     var glyph_start = state.list.glyphs.size() as u32
-    var last_advance = 0.0f
-    while(i < len) {
-        var u = text_utf8_next(data, len, i)
-        var cp = u.cp
-        var step = u.step
-        if(step == 0u) { break }
-        var pick = text_font_set_pick(textctx.font_set, cp)
-        var font_ptr = pick.font
-        var gid = pick.gid
-        var hash = pick.hash
-        var outcome : u8 = pick.kind
-        if(!pick.found || pick.kind != 1u8) {
-            // Pending fallback loads may reallocate the face array; re-read the
-            // primary pointer for every notdef rather than caching it across
-            // the loop.
-            font_ptr = text_font_set_primary(textctx.font_set)
-            if(font_ptr == null && textctx.has_font) { font_ptr = unsafe(&raw mut textctx.font_value) }
-            gid = 0u16
-            hash = 0u64
-            if(!pick.found) { outcome = 4u8 }
-        }
-        var advance = 0.0f
-        if(font_ptr != null) {
-            var fp = unsafe(&*font_ptr)
-            var e = glyph_atlas_get(&raw mut state.atlas, fp, hash, gid, px_size, 0u8)
-            if(e is Result.Ok) {
-                var Ok(en) = e else return 0u32
-                var u0 = (en.x as float) / (state.atlas.page_size as float)
-                var v0 = (en.y as float) / (state.atlas.page_size as float)
-                var u1 = ((en.x + en.width) as float) / (state.atlas.page_size as float)
-                var v1 = ((en.y + en.height) as float) / (state.atlas.page_size as float)
-                var q = GlyphQuad { entry : en, x : pen_x + en.bearing_x, y : origin.y + en.bearing_y,
-                    color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : outcome }
-                state.list.glyphs.push(q)
-                advance = en.advance
-                last_advance = advance
+    var line_i : size_t = 0u
+    while(line_i < shape.lines.size()) {
+        var line = unsafe(shape.lines.get_ptr(line_i)[0])
+        var xoff = 0.0f
+        if(align == TextAlign.Center) { xoff = (shape.metrics.width - line.width) * 0.5f }
+        else if(align == TextAlign.End) { xoff = shape.metrics.width - line.width }
+        var pen_x = origin.x + xoff
+        var gi = line.start
+        var ge = line.start + line.count
+        var justify_extra = 0.0f
+        if(align == TextAlign.Justify && line_i + 1u < shape.lines.size() && constraints.max_width > line.width) {
+            var spaces = 0u32
+            var si = line.start
+            while(si < ge && si < (shape.glyphs.size() as u32)) {
+                var ss=unsafe(shape.glyphs.get_ptr(si as size_t)[0])
+                if((ss.flags & 2u32) != 0u32) { spaces = spaces + 1u32 }
+                si = si + 1u32
             }
+            if(spaces > 0u32) { justify_extra = (constraints.max_width - line.width) / (spaces as float) }
         }
-        if(advance <= 0.0f) { advance = size * 0.5f }
-        pen_x = pen_x + advance
-        i = i + step
+        while(gi < ge && gi < shape.glyphs.size() as u32) {
+            var sg = unsafe(shape.glyphs.get_ptr(gi as size_t)[0])
+            var font_ptr = text_font_set_face_font(textctx.font_set, sg.face)
+            if(font_ptr == null && textctx.has_font) { font_ptr = unsafe(&raw mut textctx.font_value) }
+            if(font_ptr != null) {
+                var e = glyph_atlas_get(&raw mut state.atlas, unsafe(&*font_ptr), sg.hash, sg.glyph_id, px_size, 0u8)
+                if(e is Result.Ok) {
+                    var Ok(en) = e else return 0u32
+                    var u0 = (en.x as float) / (state.atlas.page_size as float)
+                    var v0 = (en.y as float) / (state.atlas.page_size as float)
+                    var u1 = ((en.x + en.width) as float) / (state.atlas.page_size as float)
+                    var v1 = ((en.y + en.height) as float) / (state.atlas.page_size as float)
+                    var q = GlyphQuad { entry : en, x : pen_x + en.bearing_x, y : origin.y + line.baseline + en.bearing_y,
+                        color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : sg.kind }
+                    state.list.glyphs.push(q)
+                }
+            }
+            pen_x = pen_x + (sg.advance_q as float) / 64.0f
+            if(justify_extra > 0.0f && (sg.flags & 2u32) != 0u32) { pen_x = pen_x + justify_extra }
+            gi = gi + 1u32
+        }
+        line_i = line_i + 1u
     }
     var count = state.list.glyphs.size() as u32 - glyph_start
-    // The glyph quads already carry device positions; the command's transform
-    // is identity and its clip is projected to device space.
     var dev_clip = clip
     if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
     var cmd = display_empty_command(DisplayCommandKind.Text)
-    var cmd_w = pen_x - origin.x
+    var cmd_w = shape.metrics.width
     if(cmd_w <= 0.0f) { cmd_w = 1.0f }
-    cmd.rect = Rect.new(origin.x, origin.y - px_size, cmd_w, px_size * 1.4f)
+    cmd.rect = Rect.new(origin.x, origin.y - px_size, cmd_w, shape.metrics.height)
     cmd.p0 = Point.new(origin.x, origin.y)
-    cmd.p1 = Point.new(pen_x, origin.y)
+    cmd.p1 = Point.new(origin.x + shape.metrics.width, origin.y + shape.metrics.height)
     cmd.baseline = origin.y
     cmd.text = text; cmd.text_style = style; cmd.color = color; cmd.opacity = opacity
     cmd.transform = Transform2D.identity(); cmd.clip = dev_clip; cmd.has_clip = has_clip
     cmd.glyph_start = glyph_start; cmd.glyph_count = count
     display_emit(&raw mut state.list, cmd)
+    shape.close()
     return count
 }
 
@@ -555,7 +565,8 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         }
         if(layout_is_text(n.kind)) {
             var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
-                n.baseline, rs.foreground, tr, clip, has_clip, opacity)
+                n.baseline, rs.foreground, tr, clip, has_clip, opacity,
+                rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align)
         } else if(n.kind == ViewKind.Image || n.kind == ViewKind.Icon) {
             var ik = DisplayCommandKind.Image
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }

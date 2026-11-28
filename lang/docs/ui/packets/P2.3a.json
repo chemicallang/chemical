@@ -1,0 +1,60 @@
+{
+  "packet": "P2.3a",
+  "name": "Shaping v1, combining clusters and basic paragraph breaks",
+  "state": "done",
+  "notes": "P2.3 split. P2.3a adds a deterministic Latin/combining cluster shaper (cmap/hmtx/kern-0, 1/64px), per-cluster fallback from the P2.2 TextFontSet, greedy space/hyphen/CJK breaks, long-word hard breaks, max_width/max_lines, ellipsis, NBSP no-break, trailing-space trimming, Start/Center/End/Justify display alignment, and shaped glyph quads through display/headless/GTK. Pinned Liberation oracle: A=9.34375, AV=17.640625, kern delta=1.046875; e+U+0301 remains one cluster; 40px 'hello world' = 2 lines/33.4375px. TCC/LLVM/ASAN shaping, text, full TCC, real GTK and atlas release pass; no LeakSanitizer. 5k blit=1.405ms. Shaping perf BLOCKER: 1k p50=4.36ms (budget 0.4) and 2k p50=8.41ms (budget 2); no cache yet. Rich spans/full UAX #14/cache remain P2.3b.",
+  "commands": [
+    {"id":"shaping-tcc","run":"scripts/ui-test.sh --tcc --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/libs/font/src/ttf.ch","lang/tests/ui/src/shaping.ch"]},
+    {"id":"linebreak-tcc","run":"scripts/ui-test.sh --tcc --filter linebreak","artifacts":["lang/libs/ui/src/text_shape.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"shaping-llvm","run":"scripts/ui-test.sh --llvm --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch"]},
+    {"id":"shaping-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"shaping-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/libs/ui/src/text.ch"]},
+    {"id":"text-tcc","run":"scripts/ui-test.sh --tcc --filter text","artifacts":["lang/libs/ui/src/text.ch","lang/libs/ui/src/app.ch"]},
+    {"id":"text-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter text","artifacts":["lang/libs/ui/src/display.ch"]},
+    {"id":"text-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter text","artifacts":["lang/libs/ui/src/text_shape.ch"]},
+    {"id":"atlas-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter atlas","artifacts":["lang/libs/ui/src/glyph.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"gtk-tcc","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/font/src/ttf.ch",
+    "lang/libs/font/src/safe.ch",
+    "lang/libs/ui/src/text_shape.ch",
+    "lang/libs/ui/src/text.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/std/src/vector.ch",
+    "lang/tests/ui/src/shaping.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/shaping/paragraph_1x.png",
+    "lang/tests/ui/fixtures/shaping/paragraph_2x.png",
+    "lang/tests/ui/fixtures/shaping/ellipsis_1x.png",
+    "lang/tests/ui/fixtures/shaping/justify_1x.png",
+    "lang/tests/ui/fixtures/shaping/SHA256SUMS",
+    "lang/docs/ui/evidence/P2.3/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.3",
+    "required": true,
+    "files": ["REPORT.md"]
+  },
+  "benchmarks": {
+    "keys": ["shape_1k_us", "shape_2k_us", "glyph_atlas_blit_5k_us"],
+    "compare": false
+  },
+  "stubs": [
+    "Shaping performance BLOCKER: 1k p50 4.36ms vs 0.4ms; 2k p50 8.41ms vs 2ms; no cache yet",
+    "Rich spans/style/color/link boundaries are not shaped or displayed; measure_rich remains the old span-sum path",
+    "Full UAX #29/#14 conformance is not implemented; Latin/combining/CJK subset only",
+    "WrapReverse uses the same break sequence; justify conformance coverage is limited",
+    "No GSUB/GPOS ligatures or Arabic/Indic shaping (P2.5/P2.6)",
+    "CFF/color-bitmap rendering remains typed unsupported/notdef",
+    "No editing/IME (P2.4)",
+    "macOS/Windows shaping/font resolution BLOCKED on this Linux host"
+  ]
+}

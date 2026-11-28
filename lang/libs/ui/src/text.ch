@@ -45,6 +45,14 @@ public struct TextFontSet {
     var pending : vector<string>
     var primary : u32
     var has_primary : bool
+
+    public func close(&mut self) {
+        self.faces.release()
+        self.pending.release()
+        self.has_primary = false
+        self.primary = 0u32
+    }
+
 }
 
 @direct_init
@@ -141,6 +149,20 @@ public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_vi
 public func text_font_set_add_pending(set : *mut TextFontSet, path_text : string_view) {
     if(set == null || path_text.size() == 0u) { return }
     unsafe { set.pending.push(string(path_text)) }
+}
+
+public func text_font_set_face_font(set : *mut TextFontSet, face : u32) : *mut font::Font {
+    unsafe {
+        if(set == null || face >= set.faces.size()) { return null }
+        return &raw mut set.faces.get_ptr(face as size_t).font
+    }
+}
+
+public func text_font_set_face_hash(set : *mut TextFontSet, face : u32) : u64 {
+    unsafe {
+        if(set == null || face >= set.faces.size()) { return 0u64 }
+        return set.faces.get_ptr(face as size_t).hash
+    }
 }
 
 public func text_font_set_primary(set : *mut TextFontSet) : *mut font::Font {
@@ -274,6 +296,15 @@ func text_finish_line(s : &mut TextLineState) {
 }
 
 func text_measure_impl(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
+    // Production contexts (headless/GTK) use the P2.3 shaper. Legacy
+    // single-font P1.5b oracles keep the old codepoint metric path so the
+    // historical text_metrics fixture stays a regression oracle.
+    if(ctx.font_set != null) {
+        var sh=ui_internal::text_shape_run(ctx, text, style, c)
+        var m=sh.metrics
+        sh.close()
+        return m
+    }
     var size = text_clamp_finite(style.size, 14.0f)
     if(size <= 0.0f) { size = 14.0f }
     var ratio = text_clamp_finite(style.line_height, 1.2f)

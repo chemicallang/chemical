@@ -369,14 +369,18 @@ func layout_flatten_node(state : &mut LayoutState, b : &ViewBuilder, id : NodeId
     return bi
 }
 
-func layout_measure_text(ctx : &LayoutContext, n : *mut LayoutNode, text_style : TextStyle) : TextLayoutMetrics {
+func layout_measure_text(ctx : &LayoutContext, n : *mut LayoutNode, rs : &ResolvedStyle) : TextLayoutMetrics {
     unsafe {
+        var maxw=0.0f
+        switch(n.spec.width) { Px(v) => { maxw=v } default => { } }
+        if(n.spec.max_width > 0.0f) { maxw=n.spec.max_width }
+        if(n.spec.wrap_mode == WrapMode.NoWrap) { maxw=0.0f }
         var c = TextConstraints {
-            max_width : 0.0f, max_lines : 0u16, wrap : WrapMode.NoWrap,
-            overflow : TextOverflow.Clip, tab_size : text_style.tab_size,
-            direction : Direction.Ltr
+            max_width : maxw, max_lines : rs.max_lines, wrap : rs.wrap,
+            overflow : rs.text_overflow, tab_size : rs.text.tab_size,
+            direction : rs.direction
         }
-        return ctx.text.measure(n.text, text_style, c)
+        return ctx.text.measure(n.text, rs.text, c)
     }
 }
 
@@ -400,7 +404,7 @@ func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContex
     unsafe {
         if(layout_is_text(n.kind)) {
             var rs = style_resolve(Style { id : n.style_id }, theme)
-            var m = layout_measure_text(ctx, n, rs.text)
+            var m = layout_measure_text(ctx, n, &rs)
             var tw = m.width
             var th = m.height
             switch(n.spec.width) {

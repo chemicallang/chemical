@@ -61,6 +61,7 @@ public struct Font {
     internal var italic : bool
     internal var family_value : string
     internal var style_value : string
+    internal var kern_pairs : vector<KernPair>
 
     @make
     func make() : Font {
@@ -82,7 +83,8 @@ public struct Font {
             weight_class : 400u16,
             italic : false,
             family_value : string(),
-            style_value : string()
+            style_value : string(),
+            kern_pairs : vector<KernPair>()
         }
     }
 
@@ -118,6 +120,17 @@ public struct Font {
     public func is_italic(&self) : bool { return self.italic }
     public func family(&self) : string_view { return self.family_value.to_view() }
     public func style(&self) : string_view { return self.style_value.to_view() }
+    public func kern(&self, left : u16, right : u16) : i16 {
+        unsafe {
+            var i : size_t = 0u
+            while(i < self.kern_pairs.size()) {
+                var p = self.kern_pairs.get_ptr(i)
+                if(p.left == left && p.right == right) { return p.value }
+                i = i + 1u
+            }
+            return 0i16
+        }
+    }
     public func load_face(data : &[u8], face_index : u16) : std::Result<Font, FontError> {
         return decode_font_face(data.data(), data.size(), face_index)
     }
@@ -181,6 +194,13 @@ public struct Font {
         if(check is std::Result.Err) { var Err(e) = check else unsafe { unreachable }; return std::Result.Err<GlyphOutline, FontError>(e) }
         return impl_font_get_glyph_outline(unsafe(self as *mut Font), glyph_id)
     }
+}
+
+@direct_init
+public struct KernPair {
+    var left : u16
+    var right : u16
+    var value : i16
 }
 
 public struct FontTable {
@@ -672,6 +692,46 @@ func impl_font_get_glyph_metrics(font : *mut Font, glyph_id : u16) : std::Result
 // ---------------------------------------------------------------------------
 // Glyph outline from 'glyf' table
 // ---------------------------------------------------------------------------
+
+func impl_font_parse_kern(font : *mut Font) {
+    unsafe {
+        var kr=find_table(font,0x6B65726Eu32)
+        if(kr is Result.Err) { return }
+        var Ok(table)=kr else return
+        var base=table.offset as size_t
+        if(base + 4u > font.data.size()) { return }
+        var version=read_u16_be(font.data.data(),base)
+        if(version != 0u16) { return }
+        var nt=read_u16_be(font.data.data(),base+2u)
+        var pos=base+4u
+        var t:u16=0u16
+        while(t<nt) {
+            if(pos + 6u > font.data.size()) { return }
+            var sub_version=read_u16_be(font.data.data(),pos)
+            var length=read_u16_be(font.data.data(),pos+2u)
+            var coverage=read_u16_be(font.data.data(),pos+4u)
+            if(sub_version != 0u16) { return }
+            if(length < 6u) { return }
+            var next=pos + length as size_t
+            if(next > font.data.size()) { return }
+            if((coverage & 1u16) != 0u16 && ((coverage >> 8u16) & 0xFFu16) == 0u16) {
+                if(pos + 14u > font.data.size()) { return }
+                var n_pairs=read_u16_be(font.data.data(),pos+6u)
+                var pp=pos+14u
+                var i:u16=0u16
+                while(i<n_pairs) {
+                    if(pp + 6u > font.data.size()) { return }
+                    var left=read_u16_be(font.data.data(),pp)
+                    var right=read_u16_be(font.data.data(),pp+2u)
+                    var value=read_i16_be(font.data.data(),pp+4u)
+                    font.kern_pairs.push(KernPair { left:left, right:right, value:value })
+                    pp=pp+6u; i=i+1u16
+                }
+            }
+            pos=next; t=t+1u16
+        }
+    }
+}
 
 func glyph_outline_depth(font : *mut Font, glyph_id : u16, depth : u8) : std::Result<GlyphOutline, FontError> {
         unsafe {

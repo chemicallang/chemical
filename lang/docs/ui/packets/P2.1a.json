@@ -1,0 +1,25 @@
+{
+  "packet": "P2.1a",
+  "name": "Font-provider leak fix",
+  "state": "done",
+  "notes": "Removed the 1,572,864-byte font-data and 768-byte FontTable LeakSanitizer failures by binding owned Font results in the test fixture, adding FontProvider.close()/@delete and ui_fonts.shutdown(), and testing repeated open/load/close plus global teardown. No detect_leaks=0. TCC/LLVM fonts, ASAN fonts and text_metrics, headless and GTK regressions PASS.",
+  "commands": [
+    {"id":"fonts-asan","run":"scripts/ui-test.sh --llvm --sanitize=address,undefined --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch","lang/tests/ui/src/fonts.ch"]},
+    {"id":"text-asan","run":"scripts/ui-test.sh --llvm --sanitize=address,undefined --filter text_metrics","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"fonts-tcc","run":"scripts/ui-test.sh --tcc --filter fonts","artifacts":["lang/tests/ui/src/fonts.ch"]},
+    {"id":"fonts-llvm","run":"scripts/ui-test.sh --llvm --filter fonts","artifacts":["lang/tests/ui/src/fonts.ch"]},
+    {"id":"headless","run":"scripts/ui-test.sh --tcc --filter headless","artifacts":["lang/tests/ui/src/fonts.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/tests/ui/src/fonts.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_fonts/src/provider.ch",
+    "lang/tests/ui/src/fonts.ch",
+    "lang/docs/ui/evidence/P2.1a/REPORT.md",
+    "lang/docs/ui/evidence/P2.1/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.1a","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": []
+}

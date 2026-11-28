@@ -32,7 +32,17 @@ func load_from_path(path : &path::Path) : Result<Font, FontError> {
     return decode_font(data.data(), data.size())
 }
 
-func decode_font(data : *u8, len : size_t) : Result<Font, FontError> {
+func load_from_path_face(path : &path::Path, face_index : u16) : Result<Font, FontError> {
+    var read = fs::read(path)
+    if(read is Result.Err) { return Result.Err(FontError.FileNotFound()) }
+    var Ok(data) = read else return Result.Err<Font,FontError>(FontError.FileNotFound())
+    return decode_font_face(data.data(), data.size(), face_index)
+}
+
+func decode_font_face(data : *u8, len : size_t, face_index : u16) : Result<Font, FontError> {
+    if(data == null || len < 12u) {
+        return Result.Err<Font, FontError>(FontError.InvalidFormat(string("font file too small")))
+    }
     var parsed = Font.make()
     unsafe {
         var i : size_t = 0
@@ -41,14 +51,40 @@ func decode_font(data : *u8, len : size_t) : Result<Font, FontError> {
             i += 1
         }
     }
-
+    var offset : size_t = 0u
+    var tag = read_u32_be(unsafe(parsed.data.data()), 0u)
+    if(tag == 0x74746366u32) { // 'ttcf'
+        if(len < 16u) { return Result.Err<Font, FontError>(FontError.InvalidFormat(string("TTC header too small"))) }
+        var count = read_u32_be(unsafe(parsed.data.data()), 8u)
+        if((face_index as u32) >= count) { return Result.Err<Font, FontError>(FontError.InvalidFormat(string("TTC face index out of range"))) }
+        var offset_at = 12u + (face_index as size_t) * 4u
+        if(offset_at + 4u > len) { return Result.Err<Font, FontError>(FontError.InvalidFormat(string("TTC face offset out of range"))) }
+        offset = read_u32_be(unsafe(parsed.data.data()), offset_at) as size_t
+        if(offset + 12u > len) { return Result.Err<Font, FontError>(FontError.InvalidFormat(string("TTC face offset out of range"))) }
+        parsed.is_collection = true
+        parsed.face_index = face_index
+    } else {
+        if(face_index != 0u16) { return Result.Err<Font, FontError>(FontError.InvalidFormat(string("face index requires a TTC"))) }
+    }
+    parsed.face_offset = offset
     var header = parse_font_header(&raw mut parsed)
     if(header is Result.Err) {
-        var Err(e) = header else unsafe { unreachable }
+        var Err(e) = header else return Result.Err<Font, FontError>(FontError.InvalidFormat(string("font header corrupt")))
         return Result.Err(e)
     }
     parsed.loaded = true
     return Result.Ok(parsed)
+}
+
+public func collection_face_count(data : &[u8]) : u32 {
+    if(data.size() < 12u) { return 0u32 }
+    if(unsafe(read_u32_be(data.data(), 0u)) != 0x74746366u32) { return 1u32 }
+    if(data.size() < 16u) { return 0u32 }
+    return unsafe(read_u32_be(data.data(), 8u))
+}
+
+func decode_font(data : *u8, len : size_t) : Result<Font, FontError> {
+    return decode_font_face(data, len, 0u16)
 }
 
 // ── metrics ───────────────────────────────────────────────────────────────

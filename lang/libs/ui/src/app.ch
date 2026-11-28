@@ -15,17 +15,143 @@ public enum GpuPreference { Auto, Discrete, Integrated, Software }
 
 @direct_init
 public struct FontFallback { var script : u32; var families : &[string_view] }
+
+// System-first family names only. No font is loaded or embedded by this
+// default; ui_fonts discovers and caches faces on explicit demand.
+@thread_local @never_destructed
+var g_ui_linux : [5]string_view
+@thread_local @never_destructed
+var g_mono_linux : [4]string_view
+@thread_local @never_destructed
+var g_ui_windows : [4]string_view
+@thread_local @never_destructed
+var g_mono_windows : [3]string_view
+@thread_local @never_destructed
+var g_ui_macos : [4]string_view
+@thread_local @never_destructed
+var g_mono_macos : [3]string_view
+@thread_local @never_destructed
+var g_fb_latin : [4]string_view
+@thread_local @never_destructed
+var g_fb_arabic : [3]string_view
+@thread_local @never_destructed
+var g_fb_devanagari : [3]string_view
+@thread_local @never_destructed
+var g_fb_cjk : [4]string_view
+@thread_local @never_destructed
+var g_fb_emoji : [3]string_view
+@thread_local @never_destructed
+var g_fallback_linux : [5]FontFallback
+@thread_local @never_destructed
+var g_stacks_ready : bool = false
+
+func ensure_system_stacks() {
+    unsafe {
+        if(g_stacks_ready) { return }
+        g_ui_linux[0] = string_view("Noto Sans")
+        g_ui_linux[1] = string_view("DejaVu Sans")
+        g_ui_linux[2] = string_view("Liberation Sans")
+        g_ui_linux[3] = string_view("FreeSans")
+        g_ui_linux[4] = string_view("sans-serif")
+        g_mono_linux[0] = string_view("Noto Sans Mono")
+        g_mono_linux[1] = string_view("DejaVu Sans Mono")
+        g_mono_linux[2] = string_view("Liberation Mono")
+        g_mono_linux[3] = string_view("monospace")
+        g_ui_windows[0] = string_view("Segoe UI")
+        g_ui_windows[1] = string_view("Arial")
+        g_ui_windows[2] = string_view("Tahoma")
+        g_ui_windows[3] = string_view("sans-serif")
+        g_mono_windows[0] = string_view("Consolas")
+        g_mono_windows[1] = string_view("Courier New")
+        g_mono_windows[2] = string_view("monospace")
+        g_ui_macos[0] = string_view("SF Pro Text")
+        g_ui_macos[1] = string_view("Helvetica Neue")
+        g_ui_macos[2] = string_view("Arial")
+        g_ui_macos[3] = string_view("sans-serif")
+        g_mono_macos[0] = string_view("SF Mono")
+        g_mono_macos[1] = string_view("Menlo")
+        g_mono_macos[2] = string_view("monospace")
+        g_fb_latin[0] = string_view("Noto Sans")
+        g_fb_latin[1] = string_view("DejaVu Sans")
+        g_fb_latin[2] = string_view("Liberation Sans")
+        g_fb_latin[3] = string_view("sans-serif")
+        g_fb_arabic[0] = string_view("Noto Sans Arabic")
+        g_fb_arabic[1] = string_view("Noto Naskh Arabic")
+        g_fb_arabic[2] = string_view("DejaVu Sans")
+        g_fb_devanagari[0] = string_view("Noto Sans Devanagari")
+        g_fb_devanagari[1] = string_view("Noto Serif Devanagari")
+        g_fb_devanagari[2] = string_view("DejaVu Sans")
+        g_fb_cjk[0] = string_view("Noto Sans CJK SC")
+        g_fb_cjk[1] = string_view("Noto Sans CJK")
+        g_fb_cjk[2] = string_view("Noto Sans")
+        g_fb_cjk[3] = string_view("sans-serif")
+        g_fb_emoji[0] = string_view("Noto Color Emoji")
+        g_fb_emoji[1] = string_view("Noto Emoji")
+        g_fb_emoji[2] = string_view("DejaVu Sans")
+        g_fallback_linux[0] = FontFallback { script : 0x4C61746Eu32, families : g_fb_latin }
+        g_fallback_linux[1] = FontFallback { script : 0x41726162u32, families : g_fb_arabic }
+        g_fallback_linux[2] = FontFallback { script : 0x44657661u32, families : g_fb_devanagari }
+        g_fallback_linux[3] = FontFallback { script : 0x48616E69u32, families : g_fb_cjk }
+        g_fallback_linux[4] = FontFallback { script : 0x456D6F6Au32, families : g_fb_emoji }
+        g_stacks_ready = true
+    }
+}
+
+
 @direct_init
 public struct FontStack {
     var ui : &[string_view]
     var mono : &[string_view]
     var fallback : &[FontFallback]
     @make func system() : FontStack {
-        var empty_sv : [string_view] = unsafe(std::span<string_view>(null, 0u))
-        var empty_fb : [FontFallback] = unsafe(std::span<FontFallback>(null, 0u))
-        return FontStack { ui : empty_sv, mono : empty_sv, fallback : empty_fb }
+        ensure_system_stacks()
+        unsafe {
+            var fbs = std::span<FontFallback>(&raw mut g_fallback_linux[0], 5u)
+            comptime if(def.windows) {
+                return FontStack {
+                    ui : std::span<string_view>(&raw mut g_ui_windows[0], 4u),
+                    mono : std::span<string_view>(&raw mut g_mono_windows[0], 3u),
+                    fallback : fbs
+                }
+            }
+            comptime if(def.macos) {
+                return FontStack {
+                    ui : std::span<string_view>(&raw mut g_ui_macos[0], 4u),
+                    mono : std::span<string_view>(&raw mut g_mono_macos[0], 3u),
+                    fallback : fbs
+                }
+            }
+            return FontStack {
+                ui : std::span<string_view>(&raw mut g_ui_linux[0], 5u),
+                mono : std::span<string_view>(&raw mut g_mono_linux[0], 4u),
+                fallback : fbs
+            }
+        }
     }
 }
+
+@direct_init
+public struct FontCacheEntry {
+    var family : string_view
+    var path : string_view
+    var sha256 : string_view
+    var bytes : u64
+    var license : string_view
+    var source_url : string_view
+    var version : string_view
+}
+public struct FontRequest { }
+
+public variant FontError {
+    NotFound(family : string_view)
+    InvalidFormat()
+    LicenseRequired()
+    DownloadFailed()
+    CacheFailed()
+    OutOfMemory()
+}
+
+
 
 @direct_init
 public struct Limits {

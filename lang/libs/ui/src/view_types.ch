@@ -51,7 +51,14 @@ public struct ImageHandle {
 public struct FontHandle {
     private var index_value : u32
     private var generation_value : u32
-    func zero() : FontHandle { return zeroed<FontHandle>() }
+    func zero() : FontHandle { return FontHandle.make(0u32, 0u32) }
+    // Registry factory used only by ui_fonts; fields stay private. Passing a
+    // handle that was not issued by the active provider is rejected by lookup.
+    @make public func make(index : u32, generation : u32) : FontHandle {
+        return FontHandle { index_value : index, generation_value : generation }
+    }
+    public func index(&self) : u32 { return self.index_value }
+    public func generation(&self) : u32 { return self.generation_value }
 }
 public struct CommandId {
     private var value : u32

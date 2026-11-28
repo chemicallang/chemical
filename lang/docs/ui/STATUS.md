@@ -40,7 +40,8 @@
 | P1.12 Semantics/audit | done | 97e54cf31 | ui-P1.12 | `evidence/P1.12/` | 4-node+hidden tree; 12 audit rules; bad fails/clean passes; semantics10k 4822/7529us; overlay+snapshot exact; TCC 23866/26494us functional | no protocol/native bridge |
 | P1.13 Typed-error boundary/panic audit | done | 78fa4e780 | ui-P1.13 | `evidence/P1.13/` | contained start/view/update/paint errors; keyed Alert+Retry card; 6 fault sites; whitelist empty + lint 0; error card 28b1d7e0…; TCC/LLVM/ASAN/release PASS | text glyphs test-only P2.2 |
 | P1.14 Linux walking skeleton | done | 9da7fc669 | ui-P1.14 | `evidence/P1.14/` | real GTK3+cairo window 640x480; click red→blue; resize 420x300; startup 187–310us; PSS ~75MB; no 1ms pump; TCC/LLVM/ASAN/release PASS | no text (P2.2)/menus/IME/multi-window; GDK test input workaround; no gate claim |
-| P2.1 Font provider (system-first) | todo | — | — | — | — | |
+| P2.1 Font provider | done | — (uncommitted) | ui-P2.1 | `evidence/P2.1/` | 377 faces/365 files: 124 Latin, 17 CJK, 3 emoji, 52 CFF, 12 TTC non-first; family/style/fallback/cache; cmap12/TTC/CFF load; no bundle; TCC/LLVM/ASAN PASS | P2.1b/c/P2.2 not started; CFF/composite/contour/color bitmap gaps owned P2.2/P2.5 |
+| P2.1a Font-provider leak fix | done | — (uncommitted) | ui-P2.1a | `evidence/P2.1a/` | ASAN 0 leaks; root cause test temporaries of `load_font`; close/@delete/shutdown; repeated open/close; TCC/LLVM/ASAN fonts PASS | no suppression; P2.1b not started |
 | P2.1b ui_fonts cache/download | todo | — | — | — | — | |
 | P2.1c Font determinism/fallback | todo | — | — | — | — | |
 | P2.2 Glyph rasterizer/atlas | todo | — | — | — | — | |

@@ -1,0 +1,38 @@
+{
+  "packet": "P2.1",
+  "name": "Font provider (system-first)",
+  "state": "done",
+  "notes": "System-first discovery, FontProvider registry with bounded cache/eviction counters, FontStack per-script names, family/style matching, TTC face indexes, cmap12, name/OS2 metrics, CFF load with typed outline gap, path/size safeguards. Linux discovered 377 faces/365 files: 124 Latin, 17 CJK, 3 emoji, 52 CFF, 12 TTC non-first. No font bundled; pinned Liberation remains test-only. TCC/LLVM/ASAN fonts and text_metrics PASS; headless/GTK/raster/semantics/errors regressions PASS. P2.1b/c/P2.2 not started.",
+  "commands": [
+    {"id":"fonts-tcc","run":"scripts/ui-test.sh --tcc --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch","lang/tests/ui/src/fonts.ch"]},
+    {"id":"fonts-llvm","run":"scripts/ui-test.sh --llvm --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch","lang/tests/ui/src/fonts.ch"]},
+    {"id":"fonts-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch"]},
+    {"id":"text-tcc","run":"scripts/ui-test.sh --tcc --filter text_metrics","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"text-llvm","run":"scripts/ui-test.sh --llvm --filter text_metrics","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"text-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter text_metrics","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"regressions","run":"scripts/ui-test.sh --tcc --filter headless","artifacts":["lang/tests/ui/src/fonts.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_fonts/src/provider.ch",
+    "lang/libs/ui_fonts/chemical.mod",
+    "lang/libs/font/src/ttf.ch",
+    "lang/libs/font/src/safe.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/tests/ui/src/fonts.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P2.1/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.1","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "P2.1b: download/cache write/atomic license flow and byte cache",
+    "P2.1c: cross-platform determinism and pinned-system reporting",
+    "P2.2/P2.5: CFF/CFF2/composite outlines, contour ends, color bitmap/glyph atlas",
+    "Fontconfig cache not parsed; Linux directory scan only",
+    "macOS/Windows discovery paths implemented but not exercised on this host"
+  ]
+}

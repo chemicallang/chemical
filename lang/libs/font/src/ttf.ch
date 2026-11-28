@@ -2,6 +2,7 @@ public namespace font {
 
 using std::Result;
 using std::string;
+using std::string_view;
 using std::vector;
 using fs::File;
 using fs::OpenOptions;
@@ -52,6 +53,14 @@ public struct Font {
     internal var x_height_units : i16
     internal var num_glyphs : u16
     internal var loaded : bool
+    internal var face_offset : size_t
+    internal var face_index : u16
+    internal var is_collection : bool
+    internal var outline_kind : u8
+    internal var weight_class : u16
+    internal var italic : bool
+    internal var family_value : string
+    internal var style_value : string
 
     @make
     func make() : Font {
@@ -65,7 +74,15 @@ public struct Font {
             cap_height_units : 0,
             x_height_units : 0,
             num_glyphs : 0,
-            loaded : false
+            loaded : false,
+            face_offset : 0u,
+            face_index : 0u16,
+            is_collection : false,
+            outline_kind : 0u8,
+            weight_class : 400u16,
+            italic : false,
+            family_value : string(),
+            style_value : string()
         }
     }
 
@@ -93,6 +110,20 @@ public struct Font {
     public func glyph_count(&self) : u16 { return self.num_glyphs }
     public func data_size(&self) : size_t { return self.data.size() }
     public func table_count(&self) : size_t { return self.tables.size() }
+    public func face_index_value(&self) : u16 { return self.face_index }
+    public func is_ttc(&self) : bool { return self.is_collection }
+    public func has_glyf(&self) : bool { return self.outline_kind == 1u8 }
+    public func has_cff(&self) : bool { return self.outline_kind == 2u8 || self.outline_kind == 3u8 }
+    public func weight(&self) : u16 { return self.weight_class }
+    public func is_italic(&self) : bool { return self.italic }
+    public func family(&self) : string_view { return self.family_value.to_view() }
+    public func style(&self) : string_view { return self.style_value.to_view() }
+    public func load_face(data : &[u8], face_index : u16) : std::Result<Font, FontError> {
+        return decode_font_face(data.data(), data.size(), face_index)
+    }
+    public func from_path_face(path : &path::Path, face_index : u16) : std::Result<Font, FontError> {
+        return load_from_path_face(path, face_index)
+    }
 
     /// Verify that the parsed table directory is internally consistent.
     public func validate(&self) : std::Result<std::Unit, FontError> {
@@ -189,19 +220,19 @@ func parse_font_header(font : *mut Font) : std::Result<std::Unit, FontError> {
             return std.Result.Err(FontError.InvalidFormat(string("font file too small")))
         }
 
-        var sfnt_version = read_u32_be(font.data.data(), 0)
+        var sfnt_version = read_u32_be(font.data.data(), font.face_offset)
 
         // TrueType = 0x00010000, OpenType with CFF = 'OTTO', OpenType with TrueType = 0x00010000
         if(sfnt_version != 0x00010000u32 && sfnt_version != 0x4F54544Fu32) {
             return std.Result.Err(FontError.InvalidFormat(string("not a TrueType or OpenType font")))
         }
 
-        var num_tables = read_u16_be(font.data.data(), 4)
+        var num_tables = read_u16_be(font.data.data(), font.face_offset + 4u)
 
         // Parse table directory
         var i : u16 = 0
         while(i < num_tables) {
-            var entry_offset = 12 + (i as size_t) * 16
+            var entry_offset = font.face_offset + 12u + (i as size_t) * 16
             if(entry_offset + 16 > font.data.size()) { break }
 
             var tag = read_u32_be(font.data.data(), entry_offset)
@@ -281,6 +312,33 @@ func parse_font_header(font : *mut Font) : std::Result<std::Unit, FontError> {
             }
         }
 
+        // Outline kind: glyf/loca (TrueType), CFF, CFF2. A CFF face still
+        // loads for metrics/cmap/name; outline lookup reports Unsupported.
+        if(find_table(font, 0x676C7966u32) is Result.Ok) { font.outline_kind = 1u8 }
+        else if(find_table(font, 0x43464620u32) is Result.Ok) { font.outline_kind = 2u8 }
+        else if(find_table(font, 0x43464632u32) is Result.Ok) { font.outline_kind = 3u8 }
+
+        if(os2_result is Result.Ok) {
+            var Ok(os2b) = os2_result else unsafe { unreachable }
+            var ob = os2b.offset as size_t
+            if(ob + 6u <= font.data.size()) { font.weight_class = read_u16_be(font.data.data(), ob + 4u) }
+            if(ob + 64u <= font.data.size()) {
+                var fs = read_u16_be(font.data.data(), ob + 62u)
+                if((fs & 1u16) != 0u16) { font.italic = true }
+            }
+        }
+        if(find_table(font, 0x68656164u32) is Result.Ok) {
+            var head2 = find_table(font, 0x68656164u32)
+            if(head2 is Result.Ok) {
+                var Ok(head3) = head2 else unsafe { unreachable }
+                var hb = head3.offset as size_t
+                if(hb + 46u <= font.data.size()) {
+                    var mac = read_u16_be(font.data.data(), hb + 44u)
+                    if((mac & 2u16) != 0u16) { font.italic = true }
+                }
+            }
+        }
+        parse_font_names(font)
         return std.Result.Ok(std::Unit{})
 
         }
@@ -300,6 +358,86 @@ func find_table(font : *mut Font, tag : u32) : std::Result<FontTable, FontError>
 
         }
     }
+
+func append_name_char(out : *mut string, cp : u32) {
+    unsafe {
+        if(cp == 0u32 || cp > 0x10FFFFu32) { return }
+        if(cp < 0x80u32) { out.append(cp as char); return }
+        if(cp < 0x800u32) {
+            var b : [3]u8 = [0u8,0u8,0u8]
+            b[0] = (0xC0u32 | (cp >> 6u32)) as u8
+            b[1] = (0x80u32 | (cp & 0x3Fu32)) as u8
+            out.append_with_len(&raw mut b[0] as *char, 2u)
+            return
+        }
+        if(cp < 0x10000u32) {
+            var b : [4]u8 = [0u8,0u8,0u8,0u8]
+            b[0] = (0xE0u32 | (cp >> 12u32)) as u8
+            b[1] = (0x80u32 | ((cp >> 6u32) & 0x3Fu32)) as u8
+            b[2] = (0x80u32 | (cp & 0x3Fu32)) as u8
+            out.append_with_len(&raw mut b[0] as *char, 3u)
+            return
+        }
+        var b : [4]u8 = [0u8,0u8,0u8,0u8]
+        b[0] = (0xF0u32 | (cp >> 18u32)) as u8
+        b[1] = (0x80u32 | ((cp >> 12u32) & 0x3Fu32)) as u8
+        b[2] = (0x80u32 | ((cp >> 6u32) & 0x3Fu32)) as u8
+        b[3] = (0x80u32 | (cp & 0x3Fu32)) as u8
+        out.append_with_len(&raw mut b[0] as *char, 4u)
+    }
+}
+
+func parse_font_names(font : *mut Font) {
+    unsafe {
+        var nt = find_table(font, 0x6E616D65u32) // 'name'
+        if(nt is Result.Err) { return }
+        var Ok(name_table) = nt else return
+        var base = name_table.offset as size_t
+        if(base + 6u > font.data.size()) { return }
+        var count = read_u16_be(font.data.data(), base + 2u)
+        var storage = read_u16_be(font.data.data(), base + 4u)
+        var i : u16 = 0
+        while(i < count) {
+            var rec = base + 6u + (i as size_t) * 12u
+            if(rec + 12u > font.data.size()) { break }
+            var platform = read_u16_be(font.data.data(), rec)
+            var name_id = read_u16_be(font.data.data(), rec + 6u)
+            var length = read_u16_be(font.data.data(), rec + 8u)
+            var off = read_u16_be(font.data.data(), rec + 10u)
+            if((name_id == 1u16 || name_id == 2u16) && (platform == 3u16 || platform == 0u16 || platform == 1u16)) {
+                var at = base + storage + off as size_t
+                if(at + length as size_t > font.data.size()) { i = i + 1u16; continue }
+                var out = string()
+                if(platform == 3u16) {
+                    var j : size_t = 0u
+                    while(j + 1u < length as size_t) {
+                        append_name_char(&raw mut out, read_u16_be(font.data.data(), at + j) as u32)
+                        j = j + 2u
+                    }
+                } else if(platform == 1u16) {
+                    var j : size_t = 0u
+                    while(j < length as size_t) {
+                        var ch = font.data.data()[at + j] as u32
+                        if(ch < 0x80u32) { append_name_char(&raw mut out, ch) }
+                        j = j + 1u
+                    }
+                } else {
+                    var j : size_t = 0u
+                    while(j + 1u < length as size_t) {
+                        append_name_char(&raw mut out, read_u16_be(font.data.data(), at + j) as u32)
+                        j = j + 2u
+                    }
+                }
+                if(name_id == 1u16) {
+                    var old_family = std::replace<string>(&mut font.family_value, out)
+                } else {
+                    var old_style = std::replace<string>(&mut font.style_value, out)
+                }
+            }
+            i = i + 1u16
+        }
+    }
+}
 
 func impl_font_units_per_em(font : *mut Font) : u16 {
         unsafe {
@@ -351,32 +489,29 @@ func cmap_lookup(font : *mut Font, codepoint : u32) : u16 {
         var version = read_u16_be(font.data.data(), base)
         var num_subtables = read_u16_be(font.data.data(), base + 2)
 
-        // Find the best subtable (platform 3 encoding 1 = Windows Unicode BMP, or platform 0)
-        var best_platform : u16 = 0
-        var best_encoding : u16 = 0
+        // Prefer a Unicode full-repertoire subtable (format 12), then Windows
+        // Unicode BMP (format 4), then a platform-0 fallback. A format-12 table
+        // can add non-BMP glyphs alongside a BMP format-4 table.
+        var best_score : int = 0
         var best_offset : u32 = 0
-
         var i : u16 = 0
         while(i < num_subtables) {
             var sub_offset = base + 4 + (i as size_t) * 8
             if(sub_offset + 8 > font.data.size()) { break }
-
             var platform = read_u16_be(font.data.data(), sub_offset)
             var encoding = read_u16_be(font.data.data(), sub_offset + 2)
             var subtable_offset = read_u32_be(font.data.data(), sub_offset + 4)
-
-            if(platform == 3 && encoding == 1) {
-                best_platform = platform
-                best_encoding = encoding
-                best_offset = subtable_offset
-                break
-            }
-            if(platform == 0 && best_platform == 0) {
-                best_platform = platform
-                best_encoding = encoding
-                best_offset = subtable_offset
-            }
-            i += 1
+            var candidate = base + (subtable_offset as size_t)
+            if(candidate + 2u > font.data.size()) { i = i + 1u16; continue }
+            var fmt = read_u16_be(font.data.data(), candidate)
+            var score : int = 0
+            if(platform == 3u16 && encoding == 10u16) { score = 60 }
+            else if(platform == 0u16 && (encoding == 4u16 || encoding == 6u16)) { score = 50 }
+            else if(platform == 3u16 && encoding == 1u16) { score = 40 }
+            else if(platform == 0u16) { score = 30 }
+            if(fmt == 12u16) { score = score + 5 }
+            if(score > best_score) { best_score = score; best_offset = subtable_offset }
+            i += 1u16
         }
 
         if(best_offset == 0) { return 0 }
@@ -395,6 +530,8 @@ func cmap_lookup(font : *mut Font, codepoint : u32) : u16 {
         } else if(format == 4) {
             // Segment mapping to delta values
             return cmap_format4_lookup(font, st_base, codepoint)
+        } else if(format == 12) {
+            return cmap_format12_lookup(font, st_base, codepoint)
         } else if(format == 6) {
             // Trimmed table mapping
             if(st_base + 6 > font.data.size()) { return 0 }
@@ -409,6 +546,33 @@ func cmap_lookup(font : *mut Font, codepoint : u32) : u16 {
 
         }
     }
+
+func cmap_format12_lookup(font : *mut Font, base : size_t, codepoint : u32) : u16 {
+    unsafe {
+        if(base + 16u > font.data.size()) { return 0 }
+        var n_groups = read_u32_be(font.data.data(), base + 12u)
+        if(n_groups > 0x10000u32) { return 0 }
+        var groups = base + 16u
+        var lo : u32 = 0u32
+        var hi : u32 = n_groups
+        while(lo < hi) {
+            var mid = lo + (hi - lo) / 2u32
+            var rec = groups + (mid as size_t) * 12u
+            if(rec + 12u > font.data.size()) { return 0 }
+            var start = read_u32_be(font.data.data(), rec)
+            var end = read_u32_be(font.data.data(), rec + 4u)
+            if(codepoint < start) { hi = mid }
+            else if(codepoint > end) { lo = mid + 1u32 }
+            else {
+                var glyph_base = read_u32_be(font.data.data(), rec + 8u)
+                var gid = glyph_base + (codepoint - start)
+                if(gid > 0xFFFFu32) { return 0 }
+                return gid as u16
+            }
+        }
+        return 0
+    }
+}
 
 func cmap_format4_lookup(font : *mut Font, base : size_t, codepoint : u32) : u16 {
         unsafe {

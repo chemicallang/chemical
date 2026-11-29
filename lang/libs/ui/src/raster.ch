@@ -16,6 +16,8 @@ func ui_raster_blend_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 :
 func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, rx : float, ry : float, rw : float, rh : float, radius : float, r : u8, g : u8, b : u8, a : u8, opacity : float)
 @extern @no_mangle
 func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, sx : u32, sy : u32, cw : u32, ch : u32, dx : u32, dy : u32)
+@extern func ui_image_blit_nearest(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
+@extern func ui_image_blit_bilinear(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
 
 public namespace ui_internal {
 
@@ -186,6 +188,7 @@ public struct Rasterizer {
     var opacity_stack : [16]float
     var opacity_count : u8
     var use_simd : bool
+    var image_simd : bool
     var atlas : *mut GlyphAtlas
     var mask_cache : *mut MaskCache
 
@@ -215,7 +218,7 @@ public struct Rasterizer {
     func make(buffer_ : *mut ColorBuffer, simd : bool) : Rasterizer {
         var c = Rect.new(0.0f,0.0f,0.0f,0.0f)
         if(buffer_ != null) { unsafe { c = Rect.new(0.0f,0.0f,buffer_.width as float, buffer_.height as float) } }
-        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, atlas : null, mask_cache : null }
+        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, image_simd : simd, atlas : null, mask_cache : null }
     }
 
     public func render(&mut self, list : &DisplayList) : RasterStats {
@@ -373,13 +376,14 @@ public struct Rasterizer {
         var p00=self.image_texel(info,x0,y0);var p10=self.image_texel(info,x0+1i32,y0)
         var p01=self.image_texel(info,x0,y0+1i32);var p11=self.image_texel(info,x0+1i32,y0+1i32)
         // Interpolate premultiplied channels so transparent pixels do not fringe.
-        var a00=(p00.a as float)/255.0f;var a10=(p10.a as float)/255.0f;var a01=(p01.a as float)/255.0f;var a11=(p11.a as float)/255.0f
-        var a=a00*(1.0f-fx)*(1.0f-fy)+a10*fx*(1.0f-fy)+a01*(1.0f-fx)*fy+a11*fx*fy
-        var r=((p00.r as float)*a00)*(1.0f-fx)*(1.0f-fy)+((p10.r as float)*a10)*fx*(1.0f-fy)+((p01.r as float)*a01)*(1.0f-fx)*fy+((p11.r as float)*a11)*fx*fy
-        var g=((p00.g as float)*a00)*(1.0f-fx)*(1.0f-fy)+((p10.g as float)*a10)*fx*(1.0f-fy)+((p01.g as float)*a01)*(1.0f-fx)*fy+((p11.g as float)*a11)*fx*fy
-        var b=((p00.b as float)*a00)*(1.0f-fx)*(1.0f-fy)+((p10.b as float)*a10)*fx*(1.0f-fy)+((p01.b as float)*a01)*(1.0f-fx)*fy+((p11.b as float)*a11)*fx*fy
-        if(a<=0.0001f){return Color.rgba(0u8,0u8,0u8,0u8)}
-        return Color.rgba((r/a) as u8,(g/a) as u8,(b/a) as u8,(a*255.0f) as u8)
+        var ai00 : int = p00.a as int;var ai10 : int = p10.a as int;var ai01 : int = p01.a as int;var ai11 : int = p11.a as int
+        var alpha00=(ai00 as float)/255.0f;var alpha10=(ai10 as float)/255.0f;var alpha01=(ai01 as float)/255.0f;var alpha11=(ai11 as float)/255.0f
+        var alpha=alpha00*(1.0f-fx)*(1.0f-fy)+alpha10*fx*(1.0f-fy)+alpha01*(1.0f-fx)*fy+alpha11*fx*fy
+        var rr=((p00.r as float)*alpha00)*(1.0f-fx)*(1.0f-fy)+((p10.r as float)*alpha10)*fx*(1.0f-fy)+((p01.r as float)*alpha01)*(1.0f-fx)*fy+((p11.r as float)*alpha11)*fx*fy
+        var gg=((p00.g as float)*alpha00)*(1.0f-fx)*(1.0f-fy)+((p10.g as float)*alpha10)*fx*(1.0f-fy)+((p01.g as float)*alpha01)*(1.0f-fx)*fy+((p11.g as float)*alpha11)*fx*fy
+        var bb=((p00.b as float)*alpha00)*(1.0f-fx)*(1.0f-fy)+((p10.b as float)*alpha10)*fx*(1.0f-fy)+((p01.b as float)*alpha01)*(1.0f-fx)*fy+((p11.b as float)*alpha11)*fx*fy
+        if(alpha<=0.0001f){return Color.rgba(0u8,0u8,0u8,0u8)}
+        return Color.rgba((rr/alpha) as u8,(gg/alpha) as u8,(bb/alpha) as u8,(alpha*255.0f) as u8)
     }
     func image_region(&mut self, info : ImageRasterInfo, c : DisplayCommand, src : Rect, dst : Rect) {
         unsafe {
@@ -393,6 +397,32 @@ public struct Rasterizer {
         var x0=glyph_floor(max32(minx,self.clip.x)) as u32;var y0=glyph_floor(max32(miny,self.clip.y)) as u32
         var x1=glyph_ceil(min32(maxx,self.clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,self.clip.y2())) as u32
         if(x0>=x1||y0>=y1){return}
+        // Fast identity-transform RGBA path. The C helper validates every
+        // pointer, stride, clip and source range and never allocates.
+        var identity=tr.m[0]==1.0f && tr.m[1]==0.0f && tr.m[2]==0.0f && tr.m[3]==1.0f && tr.m[4]==0.0f && tr.m[5]==0.0f
+        if((self.image_simd || c.image_filter == ImageFilter.Bilinear) && identity && info.channels==4u32){
+            var rx0=x0;var ry0=y0;var rx1=x1;var ry1=y1
+            if(c.has_clip){
+                var lx0=glyph_floor(max32(c.clip.x,0.0f)) as u32;var ly0=glyph_floor(max32(c.clip.y,0.0f)) as u32
+                var lx1=glyph_ceil(c.clip.x2()) as u32;var ly1=glyph_ceil(c.clip.y2()) as u32
+                if(rx0<lx0){rx0=lx0};if(ry0<ly0){ry0=ly0};if(rx1>lx1){rx1=lx1};if(ry1>ly1){ry1=ly1}
+                if(rx0>=rx1 || ry0>=ry1){return}
+            }
+            var sstride=info.width*4u32
+            var opq : u8 = 0u8;if(info.opaque){opq=1u8}
+            var cnt=0i32
+            if(c.image_filter == ImageFilter.Bilinear){
+                cnt=unsafe(ui_image_blit_bilinear(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,
+                    info.pixels as *mut u8,info.width,info.height,sstride,4u32,opq,
+                    src.x,src.y,src.w,src.h,dst.x,dst.y,dst.w,dst.h,rx0,ry0,rx1,ry1,c.opacity*self.opacity))
+            } else {
+                cnt=unsafe(ui_image_blit_nearest(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,
+                    info.pixels as *mut u8,info.width,info.height,sstride,4u32,opq,
+                    src.x,src.y,src.w,src.h,dst.x,dst.y,dst.w,dst.h,rx0,ry0,rx1,ry1,c.opacity*self.opacity))
+            }
+            if(cnt>0i32){self.stats.pixels=self.stats.pixels+cnt as u64}
+            return
+        }
         var y=y0
         while(y<y1){var x=x0
             while(x<x1){

@@ -19,6 +19,7 @@ public struct ImageEntry {
     var width : u32
     var height : u32
     var channels : u32
+    var opaque : bool
     var age : u64
     var alive : bool
     var source : string
@@ -29,6 +30,7 @@ public struct ImageRasterInfo {
     var width : u32
     var height : u32
     var channels : u32
+    var opaque : bool
     var valid : bool
 }
 @direct_init
@@ -107,7 +109,7 @@ public struct ImageStore {
             if(self.entries.size() < self.max_entries as size_t) {
                 self.entries.push(ImageEntry { handle : ImageHandle.zero(), image : Option.None<image::Image>(),
                     hash : 0u64, bytes : 0u64, width : 0u32, height : 0u32, channels : 0u32,
-                    age : 0u64, alive : false, source : "" })
+                    opaque : false, age : 0u64, alive : false, source : "" })
                 return Option.Some<size_t>(self.entries.size() - 1u)
             }
             var victim : size_t = 0u
@@ -129,12 +131,14 @@ public struct ImageStore {
             var slot = self.pick_slot()
             if(slot is Option.None) { return Option.None<ImageHandle>() }
             var Some(si)=slot else return Option.None<ImageHandle>()
+                    var opq=true
+            if(channels==2u32 || channels==4u32){var alpha=channels-1u32;var pix=img.pixels();var q:size_t=0u;while(q<pix.size()){if(pix[q+alpha as size_t]!=255u8){opq=false;break};q=q+channels as size_t}}
             var old = self.entries.get_ptr(si)
             var gen : u32 = 1u32
             if(old.handle.index()==si as u32) { gen = old.handle.generation() + 1u32; if(gen==0u32) { gen=1u32 } }
             var h = ImageHandle.make(si as u32, gen)
             old.handle=h; old.image=Option.Some<image::Image>(img); old.hash=hash; old.bytes=n
-            old.width=width; old.height=height; old.channels=channels; old.age=self.age+1u64
+            old.width=width; old.height=height; old.channels=channels; old.opaque=opq; old.age=self.age+1u64
             old.alive=true; old.source.clear(); old.source.append_view(&source)
             self.age=self.age+1u64; self.bytes=self.bytes+n; self.misses=self.misses+1u64
             return Option.Some<ImageHandle>(h)
@@ -264,12 +268,12 @@ public func image_store_release(h : ImageHandle) {
 public func image_store_info(h : ImageHandle) : ImageRasterInfo {
     unsafe {
     var store=image_store_ptr();var f=(*store).find_handle(h)
-    if(f is Option.None){return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,valid:false}}
-    var Some(i)=f else return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,valid:false}
+    if(f is Option.None){return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,opaque:false,valid:false}}
+    var Some(i)=f else return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,opaque:false,valid:false}
     var e=(*store).entries.get_ptr(i)
-    if(e.image is Option.None){return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,valid:false}}
-    var Some(img)=e.image else return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,valid:false}
-    return ImageRasterInfo{pixels:img.pixels().data() as *mut u8,width:e.width,height:e.height,channels:e.channels,valid:true}
+    if(e.image is Option.None){return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,opaque:false,valid:false}}
+    var Some(img)=e.image else return ImageRasterInfo{pixels:null,width:0u32,height:0u32,channels:0u32,opaque:false,valid:false}
+    return ImageRasterInfo{pixels:img.pixels().data() as *mut u8,width:e.width,height:e.height,channels:e.channels,opaque:e.opaque,valid:true}
     }
 }
 }

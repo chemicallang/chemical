@@ -1,0 +1,35 @@
+{
+  "packet": "P2.8b",
+  "name": "Allocation-free image blit and scaled-sampling hot loops",
+  "state": "done",
+  "notes": "Added image_simd.c, linked into ui, with nearest fill/blit, opaque identity copy, alpha blending, and bilinear scaled sampling with premultiplied fixed-point interpolation. Rasterizer.image_region routes identity-transform RGBA regions to the helper; wrapper validates bounds/clip/stride/opacity. Bit-identical image/9-slice goldens; nearest/9-slice/fuzz helper-vs-scalar equality. Five-run LLVM release gate passes: 1080p fill 0.571/1.392 ms p50/p95, 1080p→512 bilinear 1.559/1.658 ms. TCC functional 1.222/7.655 ms. ASAN+LeakSanitizer, full TCC/LLVM, GTK, ui-lint and API index green.",
+  "commands": [
+    {"id":"llvm-release-images","run":"scripts/ui-test.sh --llvm --release --filter images","artifacts":["lang/libs/ui/src/image_simd.c","lang/libs/ui/src/raster.ch"]},
+    {"id":"tcc-release-images","run":"scripts/ui-test.sh --tcc --release --filter images","artifacts":["lang/tests/ui/src/images.ch"]},
+    {"id":"images-tcc","run":"scripts/ui-test.sh --tcc --filter images","artifacts":["lang/tests/ui/src/images.ch"]},
+    {"id":"images-llvm","run":"scripts/ui-test.sh --llvm --filter images","artifacts":["lang/tests/ui/src/images.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"images-asan","run":"scripts/ui-test.sh --llvm --filter images --sanitize=address","artifacts":["lang/libs/ui/src/image_simd.c","lang/libs/ui/src/raster.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/tests/ui/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/image_simd.c",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/images.ch",
+    "lang/libs/ui/chemical.mod",
+    "lang/tests/ui/src/images.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/docs/ui/evidence/P2.8b/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.8b","required":true,"files":["REPORT.md","llvm-release-images.log","tcc-release-images.log","full-tcc.log","full-llvm.log","asan-images.log","gtk.log","ui-lint.log","api-index.log"]},
+  "benchmarks": {"keys":["images_1080p_blit_us","images_512_bilinear_us"],"compare":true},
+  "stubs": [
+    "No active SSE2 bilinear path; scalar C helper meets the LLVM gate",
+    "Bilinear fixed-point output is not bit-identical to the old float reference",
+    "Non-identity image transforms remain on the Chemical scalar path",
+    "Spans wider than 8192 destination columns use the generic fallback"
+  ]
+}

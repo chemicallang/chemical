@@ -17,6 +17,7 @@
   ],
   "artifacts": [
     "lang/libs/ui/src/images.ch",
+    "lang/libs/ui/src/image_simd.c",
     "lang/libs/ui/src/view_types.ch",
     "lang/libs/ui/src/display.ch",
     "lang/libs/ui/src/raster.ch",
@@ -36,7 +37,8 @@
     "lang/docs/ui/API.md",
     "lang/docs/ui/EXECUTION.md",
     "lang/docs/ui/ui_api_index.json",
-    "lang/docs/ui/evidence/P2.8/REPORT.md"
+    "lang/docs/ui/evidence/P2.8/REPORT.md",
+    "lang/docs/ui/evidence/P2.8b/REPORT.md"
   ],
   "evidence": {"dir":"lang/docs/ui/evidence/P2.8","required":true,"files":["REPORT.md","tcc-full.log","llvm-full.log","asan-images.log","llvm-release-images.log","tcc-release-images.log","gtk.log","ui-lint.log","api-index.log","images-cache.log"]},
   "benchmarks": {"keys":["images_1080p_blit_us","images_512_bilinear_us"],"compare":false},

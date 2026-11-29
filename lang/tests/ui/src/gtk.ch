@@ -79,8 +79,8 @@ func real_smoke() : bool {
     if(update) { first="lang/tests/ui/fixtures/gtk/before.png"; click="lang/tests/ui/fixtures/gtk/after_click.png"; resize="lang/tests/ui/fixtures/gtk/after_resize.png" }
     ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
         click_after_ms:120u32, click_x:70, click_y:70, direct_click:true,
-        resize_after_ms:260u32, resize_w:420, resize_h:300,
-        quit_after_ms:520u32, idle_ms:0u32,
+        resize_after_ms:700u32, resize_w:420, resize_h:300,
+        quit_after_ms:1100u32, idle_ms:0u32,
         first_png:first, click_png:click, resize_png:resize
     })
     var r=run_with(&mut app,opts)

@@ -187,6 +187,7 @@ public struct Rasterizer {
     var opacity_count : u8
     var use_simd : bool
     var atlas : *mut GlyphAtlas
+    var mask_cache : *mut MaskCache
 
     public func new(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, true)
@@ -196,6 +197,17 @@ public struct Rasterizer {
         r.atlas = atlas_
         return r
     }
+    public func new_with_cache(buffer_ : *mut ColorBuffer, cache_ : *mut MaskCache) : Rasterizer {
+        var r = Rasterizer.make(buffer_, true)
+        r.mask_cache = cache_
+        return r
+    }
+    public func new_with_atlas_cache(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas, cache_ : *mut MaskCache) : Rasterizer {
+        var r = Rasterizer.make(buffer_, true)
+        r.atlas = atlas_
+        r.mask_cache = cache_
+        return r
+    }
     // Test/non-x86 escape hatch: same command path, scalar Chemical pixels.
     public func new_scalar(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, false)
@@ -203,7 +215,7 @@ public struct Rasterizer {
     func make(buffer_ : *mut ColorBuffer, simd : bool) : Rasterizer {
         var c = Rect.new(0.0f,0.0f,0.0f,0.0f)
         if(buffer_ != null) { unsafe { c = Rect.new(0.0f,0.0f,buffer_.width as float, buffer_.height as float) } }
-        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, atlas : null }
+        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, atlas : null, mask_cache : null }
     }
 
     public func render(&mut self, list : &DisplayList) : RasterStats {
@@ -268,6 +280,79 @@ public struct Rasterizer {
         return true
     }
 
+    func make_alpha_mask(&mut self, flat : *PathFlatten, width : u32, height : u32, tr : Transform2D, even : bool) : vector<u8> {
+        unsafe {
+        var out=vector<u8>()
+        if(width==0u32 || height==0u32 || flat==null || !flat.valid) { return out }
+        var tmp=ColorBuffer.new(width,height)
+        var temp=Rasterizer.new(&raw mut tmp)
+        var cmd=display_empty_command(DisplayCommandKind.Path)
+        cmd.color=Color.rgba(255u8,255u8,255u8,255u8)
+        cmd.transform=tr; cmd.has_clip=false; cmd.opacity=1.0f
+        var _=temp.draw_path_flat(flat,cmd,even)
+        var i:u32=0u32
+        while(i<height){var j:u32=0u32;while(j<width){out.push(tmp.pixel(j,i).a);j=j+1u32};i=i+1u32}
+        return out
+        }
+    }
+    func blend_mask(&mut self, e : *MaskEntry, x0 : i32, y0 : i32, color : Color, opacity : float) {
+        unsafe {
+        if(e==null || e.alpha.size()==0u32) { return }
+        var opa = opacity
+        if(opa != opa || opa < 0.0f) { opa = 0.0f }
+        if(opa > 1.0f) { opa = 1.0f }
+        var op8 = (opa * 255.0f) as u32
+        if(op8 == 0u32 || color.a == 0u8) { return }
+        var cx0=glyph_floor(self.clip.x) as i32; var cy0=glyph_floor(self.clip.y) as i32
+        var cx1=glyph_ceil(self.clip.x2()) as i32; var cy1=glyph_ceil(self.clip.y2()) as i32
+        var xa=x0;if(xa<cx0){xa=cx0};var ya=y0;if(ya<cy0){ya=cy0}
+        var xb=x0+(e.width as i32);var yb=y0+(e.height as i32);if(xb>cx1){xb=cx1};if(yb>cy1){yb=cy1}
+        if(xa>=xb||ya>=yb){return}
+        var buf=self.buffer
+        var stride=buf.stride as size_t
+        var pixels=buf.pixels.mutable_data()
+        var y=ya
+        while(y<yb){
+            var x=xa
+            var srcrow=((y-y0) as size_t)*(e.width as size_t)
+            while(x<xb){
+                var a=e.alpha.get_ptr(srcrow+((x-x0) as size_t))[0]
+                if(a>0u8){
+                    var sa=(color.a as u32)*(a as u32)/255u32
+                    sa=(sa*op8)/255u32
+                    if(sa>0u32){
+                        var off=(y as size_t)*stride+(x as size_t)*4u
+                        var sr=(color.r as u32)*sa/255u32
+                        var sg=(color.g as u32)*sa/255u32
+                        var sb=(color.b as u32)*sa/255u32
+                        var ia=255u32-sa
+                        pixels[off]=raster_clamp_u8(sr+raster_div255((pixels[off] as u32)*ia))
+                        pixels[off+1u]=raster_clamp_u8(sg+raster_div255((pixels[off+1u] as u32)*ia))
+                        pixels[off+2u]=raster_clamp_u8(sb+raster_div255((pixels[off+2u] as u32)*ia))
+                        pixels[off+3u]=raster_clamp_u8(sa+raster_div255((pixels[off+3u] as u32)*ia))
+                    }
+                }
+                x=x+1i32
+            }
+            y=y+1i32
+        }
+        }
+    }
+    func icon_mask_key(&self, c : DisplayCommand, width : u32, height : u32) : u64 {
+        return mask_key(width,height,f32_bits(absf32(c.width)),c.stroke_cap,c.stroke_join, ((c.icon.index() as u64) << 32u64) | 0x49434f4eu64)
+    }
+    func path_mask_key(&self, flat : *PathFlatten, c : DisplayCommand, even : bool) : u64 {
+        unsafe {
+        var h:u64=1469598103934665603u64
+        h=mask_mix(h,f32_bits(c.width) as u64);h=mask_mix(h,c.stroke_cap as u64);h=mask_mix(h,c.stroke_join as u64)
+        var ev : u64 = 0u64; if(even){ev=1u64}; h=mask_mix(h,ev)
+        h=mask_mix(h,f32_bits(c.transform.m[0]) as u64);h=mask_mix(h,f32_bits(c.transform.m[1]) as u64)
+        h=mask_mix(h,f32_bits(c.transform.m[2]) as u64);h=mask_mix(h,f32_bits(c.transform.m[3]) as u64)
+        h=mask_mix(h,f32_bits(c.transform.m[4]) as u64);h=mask_mix(h,f32_bits(c.transform.m[5]) as u64)
+        if(flat!=null){var i:size_t=0u;while(i<flat.points.size()){var p=flat.points.get_ptr(i)[0];h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64);i=i+1u}}
+        return h
+        }
+    }
     func draw_path(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
         unsafe {
         if(c.path_index>=list.paths.size()){return false}
@@ -275,6 +360,18 @@ public struct Rasterizer {
         var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
         if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
         var even=pth.fill_rule==1u8
+        if(self.mask_cache!=null){
+            var key=self.path_mask_key(&raw mut flat,c,even)
+            var hit=(*self.mask_cache).get(key)
+            if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,e.x,e.y,c.color,c.opacity);return true}}
+            // Build a device-space alpha mask for the next frame from a fresh
+            // flatten; the original flat is still needed for the cold draw.
+            var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(c.width>0.0f){mflat=raster_stroke_flat(&mflat,c.width,c.stroke_cap,c.stroke_join)}
+                var minx=1000000.0f;var miny=1000000.0f;var maxx=-1000000.0f;var maxy=-1000000.0f;var pi:size_t=0u
+                while(pi<mflat.points.size()){var p=mflat.points.get_ptr(pi)[0];var q=c.transform.transform_point(p);if(q.x<minx){minx=q.x};if(q.x>maxx){maxx=q.x};if(q.y<miny){miny=q.y};if(q.y>maxy){maxy=q.y};pi=pi+1u}
+                var mx0=glyph_floor(minx) as i32;var my0=glyph_floor(miny) as i32;var mx1=glyph_ceil(maxx) as i32;var my1=glyph_ceil(maxy) as i32
+                if(mx1>mx0 && my1>my0){var mw=(mx1-mx0) as u32;var mh=(my1-my0) as u32;if((mw as u64)*(mh as u64)<=4000000u64){var local=Transform2D.translate(0.0f-mx0 as float,0.0f-my0 as float).multiply(c.transform);var mask=self.make_alpha_mask(&raw mut mflat,mw,mh,local,even);if(mask.size()>0u32){var _=self.mask_cache.put(key,mask,mw,mh,mx0,my0)}}}}
+        }
         return self.draw_path_flat(&raw mut flat,c,even)
         }
     }
@@ -282,10 +379,28 @@ public struct Rasterizer {
         unsafe {
         if(c.icon.index()==0u32 || c.path_index>=list.paths.size()){return false}
         var pth=list.paths.get_ptr(c.path_index as size_t)
-        var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
-        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
         var s=1.0f
         if(c.rect.w>0.0f && c.rect.h>0.0f){var sw=c.rect.w/24.0f;var sh=c.rect.h/24.0f;s=sw;if(sh<sw){s=sh}}
+        var tr=c.transform
+        var axis=absf32(tr.m[1])<0.0001f && absf32(tr.m[2])<0.0001f && tr.m[0]>0.0f && tr.m[3]>0.0f
+        var origin=tr.transform_point(Point.new(c.rect.x,c.rect.y))
+        var ox=glyph_floor(origin.x) as i32;var oy=glyph_floor(origin.y) as i32
+        var integral=absf32(origin.x-ox as float)<0.0001f && absf32(origin.y-oy as float)<0.0001f
+        if(self.mask_cache!=null && axis && integral && s>0.0f){
+            var sx=tr.m[0]*s;var sy=tr.m[3]*s
+            var mw=glyph_ceil(24.0f*sx) as u32;var mh=glyph_ceil(24.0f*sy) as u32
+            if(mw>0u32 && mh>0u32){var key=self.icon_mask_key(c,mw,mh)
+                var hit=(*self.mask_cache).get(key)
+                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*c.opacity);return true}}
+                // Cold: preserve the exact existing raster for the first frame,
+                // then build the reusable local alpha mask.
+                var flat=path_flatten(unsafe(&*pth));if(flat.valid){var stroke=c.width;var cap=c.stroke_cap;var join=c.stroke_join;if(stroke>0.0f){flat=raster_stroke_flat(&flat,stroke,cap,join)};var coldc=c;var ltr=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s));coldc.transform=tr.multiply(ltr);var _=self.draw_path_flat(&raw mut flat,coldc,false)}
+                var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(c.width>0.0f){mflat=raster_stroke_flat(&mflat,c.width,c.stroke_cap,c.stroke_join)};var local=Transform2D.scale(sx,sy);var mask=self.make_alpha_mask(&raw mut mflat,mw,mh,local,false);if(mask.size()>0u32){var _=self.mask_cache.put(key,mask,mw,mh,0,0)}}
+                return true
+            }
+        }
+        var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
+        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
         var local=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s))
         var saved=c.transform; c.transform=saved.multiply(local); c.width=2.0f
         var ok=self.draw_path_flat(&raw mut flat,c,false)

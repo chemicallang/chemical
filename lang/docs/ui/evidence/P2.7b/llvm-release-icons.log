@@ -1,0 +1,5 @@
+ui icons PASS
+icons_cached_1k_us p50=1313 p95=2517 misses=24 hits=4976 entries=24 bytes=9600
+icons_1k_us=60457
+icons_cold24_us=20637
+ui-test: PASS (llvm, filter=icons)

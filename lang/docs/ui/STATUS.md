@@ -61,7 +61,9 @@
 | P2.6a HarfBuzz bridge/complex shaping | done | — (uncommitted) | ui-P2.6a | `evidence/P2.6/` | Arabic 5 glyphs; complex 1x/2x PNGs; HB/FriBidi runtime detected | manual ABI, features, per-face runs, FriBidi maps; TCC/LLVM/ASAN/full/GTK |
 | P2.6b Mixed visual order/caret maps | done | — (uncommitted) | ui-P2.6b | `evidence/P2.6b/` | Arabic/Hebrew/mixed PNG 1x/2x; FriBidi maps/caret API | complex runs no tofu; visual caret overlay follow-up |
 | P2.6c FriBidi edit caret/selection mapping | done | — (uncommitted) | ui-P2.6c | `evidence/P2.6c/` | mixed bidi selection 1x/2x; edit_visual_hit; no double-free | visual caret/selection mapping; full UAX #9/RTL-base documented gap |
-| P2.7 Icons/vector paths | done | — (uncommitted) | ui-P2.7 | `evidence/P2.7/` | TCC/LLVM path/icons; ASAN clean; 1k icons ~0.51s TCC, ~0.28s LLVM | 24 original CC0 icons, full path parser/rasterizer, light/dark 1x/2x sheets; join-limit limitation documented |
+| P2.7a Vector paths/icons | done | e57612ce9 | ui-P2.7a | `evidence/P2.7/` | TCC/LLVM path/icons; ASAN clean; 1k icons ~0.51s TCC, ~0.28s LLVM | 24 original CC0 icons, path parser/rasterizer, light/dark 1x/2x sheets; join-limit limitation |
+| P2.7b Mask cache/draw perf | done | — (uncommitted) | ui-P2.7b | `evidence/P2.7b/` | cached 1k LLVM release 1.3ms p50 / 2.5ms p95; cold 24 20.6ms; TCC functional 11.9ms | bounded LRU alpha masks, tint-at-blit, 24 entries/9.6KB, bit-identical goldens |
+| P2.7 Icons and vector paths | done | e57612ce9 | ui-P2.7 | `evidence/P2.7/`, `P2.7b/` | P2.7a + P2.7b cache; LLVM release gate PASS; ASAN clean | alpha-mask cache with exact-transform path keys; join-limit limitation documented |
 | P2.8 Images | todo | — | — | — | — | |
 | P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |
 | P2.10 Animation | todo | — | — | — | — | |

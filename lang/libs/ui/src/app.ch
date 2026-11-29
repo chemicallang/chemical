@@ -1319,7 +1319,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.dirty = true
             }
         }
-        var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut state.buffer, &raw mut state.display.atlas)
+        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut state.buffer, &raw mut state.display.atlas, &raw mut state.display.list.mask_cache)
         var _rstats = raster.render(&state.display.list)
         state.buffer_ready = true
         state.stats = FrameStats {
@@ -1387,6 +1387,8 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     if(out_path.size() == 0u) { return Result.Ok<Screenshot,UiError>(Screenshot { path : "", width : physical_w, height : physical_h, hash : 0u64 }) }
     var outp = path::PathBuf.from(out_path)
     var saved = ui_internal::raster_save_png(&state.buffer, &outp.as_path())
+    state.display.list.clear_paths()
+    state.display.list.mask_cache.close()
     if(saved is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Io, "headless PNG write failed")) }
     return Result.Ok<Screenshot,UiError>(Screenshot { path : out_path, width : physical_w, height : physical_h, hash : headless_shot_hash(&state.buffer) })
 }

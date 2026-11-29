@@ -101,6 +101,7 @@ public struct DisplayList {
     var glyphs : vector<GlyphQuad>
     var viewport : Size
     var text_arena : FrameArena
+    var mask_cache : MaskCache
 
     // vector<Path> owns a nested command vector per element; empty it explicitly
     // before dropping/reusing the outer buffer so paths do not leak.
@@ -111,7 +112,7 @@ public struct DisplayList {
             self.paths.clear()
         }
     }
-    @delete func delete(&mut self) { self.clear_paths(); self.gradients.clear(); self.commands.clear(); self.glyphs.clear() }
+    @delete func delete(&mut self) { self.clear_paths(); self.mask_cache.close(); self.gradients.clear(); self.commands.clear(); self.glyphs.clear() }
 }
 
 @direct_init
@@ -190,7 +191,7 @@ public struct DisplayState {
     public func new(capacity : u32) : DisplayState {
         var l = DisplayList { commands : vector<DisplayCommand>(), paths : vector<Path>(),
             gradients : vector<Gradient>(), glyphs : vector<GlyphQuad>(), viewport : Size.zero(),
-            text_arena : FrameArena.new(1024u * 1024u) }
+            text_arena : FrameArena.new(1024u * 1024u), mask_cache : MaskCache.new() }
         l.commands.reserve(capacity as size_t)
         return DisplayState { list : l, last_style_id : 0u32,
             last_paint : display_empty_paint(), has_paint : false,
@@ -1001,3 +1002,34 @@ public func display_baseline(st : &DisplayState, i : u32) : float {
 public func display_path_count(st : &DisplayState) : u32 { return st.list.paths.size() as u32 }
 public func display_gradient_count(st : &DisplayState) : u32 { return st.list.gradients.size() as u32 }
 } // namespace ui_internal
+
+// Test/diagnostic builder for cache and raster benchmarks. Not part of the
+// frozen app surface; it emits the same commands display_build would.
+public func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : IconId, rect : Rect, color : Color) {
+    unsafe {
+        if(st == null || icon.index() == 0u32) { return }
+        var ip = icon_path_for(icon)
+        var idx = st.list.paths.size() as u32
+        st.list.paths.push(ip)
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Icon)
+        c.rect = rect; c.icon = icon; c.path_index = idx; c.color = color
+        c.width = 2.0f; c.transform = Transform2D.identity()
+        c.clip = Rect.new(0.0f, 0.0f, st.list.viewport.width, st.list.viewport.height)
+        c.has_clip = false
+        ui_internal::display_emit(&raw mut st.list, c)
+    }
+}
+public func display_push_test_path(st : *mut ui_internal::DisplayState, path : &Path, width : float, color : Color, tr : Transform2D) {
+    unsafe {
+        if(st == null) { return }
+        var idx = st.list.paths.size() as u32
+        var p = Path { commands : vector<PathCommand>(), fill_rule : path.fill_rule }
+        var i : size_t = 0u
+        while(i < path.commands.size()) { p.commands.push(path.commands.get_ptr(i)[0]); i = i + 1u }
+        st.list.paths.push(p)
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Path)
+        c.path_index = idx; c.width = width; c.color = color; c.transform = tr
+        c.clip = Rect.new(0.0f, 0.0f, st.list.viewport.width, st.list.viewport.height); c.has_clip = false
+        ui_internal::display_emit(&raw mut st.list, c)
+    }
+}

@@ -2,6 +2,7 @@
 
 **State:** done (uncommitted; parent review/commit pending) · **Date:** 2026-11-29
 **Branch:** `feature/ui-v1` · **Base:** P2.6 at `0740712bb`
+**Cache follow-up:** P2.7b alpha-mask LRU — see `../../P2.7b/REPORT.md`.
 
 ## Scope delivered
 

@@ -10,6 +10,7 @@ using ui_internal::ColorBuffer;
 using ui_internal::Rasterizer;
 using ui_internal::raster_pixel;
 using ui_internal::new_painter;
+using ui_internal::MaskCache;
 
 public namespace icon_tests {
 func fail(name : *char) : bool { unsafe { printf("icons FAIL %s\n", name) }; return false }
@@ -162,6 +163,13 @@ func perf_1k() : bool {
     unsafe{printf("icons_1k_us=%ld\n",us as long)}
     return true
 }
+func cold_24() : bool {
+    var app=IconPerfApp{count:24u32};var o=Options.make();o.width=520;o.height=60;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.theme=ThemeMode.Light
+    var t=std::chrono::Instant.now();var sh=run_headless_shot(&mut app,o,"/tmp/icons_cold24.png");var us=t.elapsed().as_micros()
+    if(sh is Result.Err){return fail("cold-shot")}
+    unsafe{printf("icons_cold24_us=%ld\n",us as long)}
+    return true
+}
 func pngs() : bool {
     var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");var up=false
     if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
@@ -181,13 +189,103 @@ func pngs() : bool {
     }
     return true
 }
+func is_release() : bool {
+    var e=environment::get("CHEMICAL_UI_RELEASE")
+    if(e is Option.Some){var Some(v)=e else return false;return v.to_view().equals_with_len("1",1u)}
+    return false
+}
+func cache_unit() : bool {
+    var c=MaskCache.new(64u,2u32)
+    var a=vector<u8>();var i:u32=0u32;while(i<16u32){a.push(1u8);i=i+1u32}
+    if(!c.put(1u64,a,4u32,4u32,0,0)){return fail("cache-put")}
+    var g=c.get(1u64);if(g is Option.None){return fail("cache-hit")}
+    var a2=vector<u8>();i=0u32;while(i<16u32){a2.push(2u8);i=i+1u32}
+    if(!c.put(2u64,a2,4u32,4u32,0,0)){return fail("cache-put2")}
+    var a3=vector<u8>();i=0u32;while(i<16u32){a3.push(3u8);i=i+1u32}
+    if(!c.put(3u64,a3,4u32,4u32,0,0)){return fail("cache-put3")}
+    var st=c.stats();if(st.entries==0u32 || st.bytes>64u || st.evictions==0u64){return fail("cache-evict")}
+    c.close();if(!c.is_closed()){return fail("cache-close")}
+    if(c.get(2u64) is Option.Some){return fail("cache-stale")}
+    var a4=vector<u8>();i=0u32;while(i<16u32){a4.push(4u8);i=i+1u32}
+    if(c.put(4u64,a4,4u32,4u32,0,0)){return fail("cache-closed-put")}
+    return true
+}
+func same_buffer(a : &ColorBuffer, b : &ColorBuffer) : bool {
+    if(a.width!=b.width || a.height!=b.height){return false}
+    var y:u32=0u32
+    while(y<a.height){var x:u32=0u32;while(x<a.width){var ca=raster_pixel(a,x,y);var cb=raster_pixel(b,x,y);if(ca.r!=cb.r||ca.g!=cb.g||ca.b!=cb.b||ca.a!=cb.a){return false};x=x+1u32};y=y+1u32}
+    return true
+}
+func cache_tint_and_size() : bool {
+    var ds=DisplayState.new(32u32);ds.list.viewport=Size.new(64.0f,64.0f)
+    var id=IconId.make(11u32)
+    var i:u32=0u32
+    while(i<8u32){display_push_test_icon(&raw mut ds,id,Rect.new((i as float)*8.0f,0.0f,8.0f,8.0f),Color.rgba(200u8,20u8,20u8,255u8));i=i+1u32}
+    var b1=ColorBuffer.new(64u32,64u32);var r1=Rasterizer.new_with_cache(&raw mut b1,&raw mut ds.list.mask_cache);var _=r1.render(&ds.list)
+    var s1=ds.list.mask_cache.stats();if(s1.entries!=1u32 || s1.misses!=1u64){return fail("cache-first")}
+    var b1b=ColorBuffer.new(64u32,64u32);var r1b=Rasterizer.new_with_cache(&raw mut b1b,&raw mut ds.list.mask_cache);var _1b=r1b.render(&ds.list)
+    if(!same_buffer(&b1,&b1b)){return fail("cache-integrity")}
+    // Tint changes must reuse every mask.
+    i=0u32;while(i<8u32){var cp=ds.list.commands.get_ptr(i as size_t);unsafe{cp.color=Color.rgba(20u8,20u8,220u8,255u8)};i=i+1u32}
+    var b2=ColorBuffer.new(64u32,64u32);var r2=Rasterizer.new_with_cache(&raw mut b2,&raw mut ds.list.mask_cache);var _2=r2.render(&ds.list)
+    var s2=ds.list.mask_cache.stats();if(s2.misses!=s1.misses || s2.hits<=s1.hits){return fail("cache-tint")}
+    var px=raster_pixel(&b2,4u32,4u32);if(px.b<=px.r){return fail("cache-color")}
+    // A different pixel size is a new key.
+    display_push_test_icon(&raw mut ds,id,Rect.new(0.0f,32.0f,16.0f,16.0f),Color.rgba(20u8,200u8,20u8,255u8))
+    var b3=ColorBuffer.new(64u32,64u32);var r3=Rasterizer.new_with_cache(&raw mut b3,&raw mut ds.list.mask_cache);var _3=r3.render(&ds.list)
+    var s3=ds.list.mask_cache.stats();if(s3.misses<=s2.misses){return fail("cache-size")}
+    ds.list.mask_cache.close();ds.list.clear_paths()
+    return true
+}
+func cached_1k() : bool {
+    var ds=DisplayState.new(1000u32);ds.list.viewport=Size.new(900.0f,660.0f)
+    var spell=0u32
+    var y=0u32
+    while(y<25u32){var x=0u32;while(x<40u32){var id=IconId.make((spell%24u32)+1u32);display_push_test_icon(&raw mut ds,id,Rect.new((x as float)*20.0f,(y as float)*20.0f,20.0f,20.0f),Color.rgba(15u8,23u8,42u8,255u8));spell=spell+1u32;x=x+1u32};y=y+1u32}
+    var buf=ColorBuffer.new(900u32,660u32)
+    var t:[5]i64
+    var k:u32=0u32
+    while(k<5u32){var r=Rasterizer.new_with_cache(&raw mut buf,&raw mut ds.list.mask_cache);var st=std::chrono::Instant.now();var _=r.render(&ds.list);t[k]=st.elapsed().as_micros();k=k+1u32}
+    // insertion sort the five samples
+    var a:u32=1u32;while(a<5u32){var v=t[a];var bb=a;while(bb>0u32 && t[bb-1u32]>v){t[bb]=t[bb-1u32];bb=bb-1u32};t[bb]=v;a=a+1u32}
+    var stats=ds.list.mask_cache.stats()
+    unsafe{printf("icons_cached_1k_us p50=%ld p95=%ld misses=%ld hits=%ld entries=%u bytes=%ld\n",t[2],t[4],stats.misses as long,stats.hits as long,stats.entries as int,stats.bytes as long)}
+    comptime if(intrinsics::get_backend_name() == "LLVM") {
+        if(is_release() && (t[2]>2000i64 || t[4]>4000i64)){return fail("cached-1k-gate")}
+    }
+    var ok=stats.entries==24u32
+    ds.list.mask_cache.close();ds.list.clear_paths()
+    return ok
+}
+func path_cache() : bool {
+    var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f)
+    var cmds=vector<PathCommand>();cmds.push(PathCommand.MoveTo(Point.new(2.0f,2.0f)));cmds.push(PathCommand.LineTo(Point.new(20.0f,2.0f)));cmds.push(PathCommand.LineTo(Point.new(20.0f,20.0f)));cmds.push(PathCommand.Close());var p=Path{commands:cmds,fill_rule:0u8}
+    display_push_test_path(&raw mut ds,&p,0.0f,Color.rgba(220u8,30u8,30u8,255u8),Transform2D.identity())
+    var b=ColorBuffer.new(64u32,64u32);var r=Rasterizer.new_with_cache(&raw mut b,&raw mut ds.list.mask_cache);var _=r.render(&ds.list);var s1=ds.list.mask_cache.stats()
+    var b2=ColorBuffer.new(64u32,64u32);var r2=Rasterizer.new_with_cache(&raw mut b2,&raw mut ds.list.mask_cache);var _2=r2.render(&ds.list);var s2=ds.list.mask_cache.stats()
+    if(!same_buffer(&b,&b2)){return fail("path-cache-integrity")}
+    if(s1.entries!=1u32 || s2.hits<=s1.hits){return fail("path-cache")}
+    display_push_test_path(&raw mut ds,&p,4.0f,Color.rgba(30u8,30u8,220u8,255u8),Transform2D.identity())
+    var b3=ColorBuffer.new(64u32,64u32);var r3=Rasterizer.new_with_cache(&raw mut b3,&raw mut ds.list.mask_cache);var _3=r3.render(&ds.list);var s3=ds.list.mask_cache.stats()
+    if(s3.misses<=s2.misses || s3.entries!=2u32){return fail("path-stroke-key")}
+    display_push_test_path(&raw mut ds,&p,0.0f,Color.rgba(30u8,220u8,30u8,255u8),Transform2D.translate(7.0f,3.0f))
+    var b4=ColorBuffer.new(64u32,64u32);var r4=Rasterizer.new_with_cache(&raw mut b4,&raw mut ds.list.mask_cache);var _4=r4.render(&ds.list);var s4=ds.list.mask_cache.stats()
+    if(s4.misses<=s3.misses){return fail("path-transform-key")}
+    ds.list.mask_cache.close();ds.list.clear_paths()
+    return true
+}
 public func run_icon_tests() : bool {
     if(!check_paths()){return false}
     if(!check_parser()){return false}
     if(!check_path_raster()){return false}
     if(!check_registry()){return false}
+    if(!cache_unit()){return false}
+    if(!cache_tint_and_size()){return false}
+    if(!path_cache()){return false}
+    if(!cached_1k()){return false}
     if(!pngs()){return false}
     if(!perf_1k()){return false}
+    if(!cold_24()){return false}
     return true
 }
 }

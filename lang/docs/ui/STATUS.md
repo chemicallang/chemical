@@ -55,7 +55,7 @@
 | P2.4b Caret/selection/composition display | done | — (uncommitted) | ui-P2.4b | `evidence/P2.4b/` | selection 1x/2x + composition PNG; TCC/LLVM/ASAN/full/GTK | overlay caret/selection/composition, blink data, secure mask; native GTK IME P3.5 |
 | P2.5 System shapers | in-progress | — | — | `evidence/P2.5/` | P2.5a/P2.5c done; P2.5b blocked | built-in/fallback interface; HarfBuzz detected-not-used; DirectWrite/CoreText blocked |
 | P2.5a Shaper interface/built-in | done | — (uncommitted) | ui-P2.5a | `evidence/P2.5/` | builtin/fallback deterministic AV=17.640625; features/scripts reported | caps/interface, typed unsupported, text/shaping/full regressions |
-| P2.5b Windows/macOS shapers | blocked | — | — | — | no Windows/macOS SDK or runner | DirectWrite/CoreText stubs only; no fake implementation |
+| P2.5b Windows/macOS shapers | blocked | 5277a53e6 | — | — | no Windows/macOS SDK or runner | DirectWrite/CoreText stubs only; no fake implementation |
 | P2.5c Linux HarfBuzz fallback | done | — (uncommitted) | ui-P2.5c | `evidence/P2.5/` | HB runtime detected=1, not used; built-in active | dlopen probe, no headers/deps; GTK regression |
 | P2.6 Bidi/complex scripts | todo | — | — | — | — | |
 | P2.7 Icons/vector paths | todo | — | — | — | — | |

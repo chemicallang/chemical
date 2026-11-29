@@ -1,0 +1,27 @@
+ui scaffold PASS
+arena ops=1000000 capacity=8192
+keys 10m distinct=10000000 debug_cap=64
+view flat_us=96981 deep_us=116295 flat_nodes=100001 deep_nodes=100001 frame_high=100000 style_pool=42 hits=100000 misses=0 node_bytes=96 style_bytes=4
+view style_store_overflow=130 style_store_size=512
+reconcile differential ops=10000 live=7
+reconcile reorder p50_us=12518 p95_us=14727 live=10001
+input event_max_us=1.293
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+atlas entries=95 pages=1 hits=1 misses=95 evictions=0 cold95=681898.0us blit5k=12806.0us release=0
+text_pipeline cjk_face=1 kind=1
+text_pipeline emoji_kind=3
+text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+text_pipeline latin_1x.png frame_us=345951
+text_pipeline latin_1_5x.png frame_us=684522
+text_pipeline latin_2x.png frame_us=1211569
+text_pipeline fallback_1x.png frame_us=818982
+shaping kern A=9.343750 V=9.343750 AV=17.640625 delta=1.046875
+shaping cluster base=7.781250 combined=7.781250 glyphs=2
+shaping fallback faces=0/1
+shaping ellipsis glyphs=6 lines=1 count=6 width=43.562
+shaping breaks long=6 cjk=2 hyphen=2 trunc=1 trailing=9.3438
+shaping rich lines=1 width=86.344 glyphs=14 span_last=2
+shaping rich_display glyphs=14 link=1 color=1
+shaping cache 1k_cached_us=57 2k_cached_us=120 hits=20 misses=3 evictions=2 bytes=32024
+edit perf 100k_typing_us=4082346 undo_redo_us=98597 final=100000
+ui-test: PASS (tcc, filter=*)

@@ -402,12 +402,69 @@ public struct UiCtx {
     internal var scroll_key_value : Key
     internal var scroll_point_value : Point
     internal var has_scroll_value : bool
+    internal var edit_value : EditModel
+    internal var edit_active_value : bool
+    internal var edit_key_value : Key
+    internal var clipboard_value : string
 
     public func frame_info(&self) : &FrameInfo { return &self.frame_value }
     public func viewport(&self) : Viewport { return self.viewport_value }
     public func scale(&self) : float { return self.frame_value.scale }
     public func text_scale(&self) : float { return self.text_scale_value }
     public func text_context(&self) : &TextContext { return &self.textctx_value }
+
+    public func text_state(&self, key : Key) : Option<TextEditState> {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){return Option.Some<TextEditState>(edit_snapshot(&self.edit_value))}
+        return Option.None<TextEditState>()
+    }
+    public func set_text(&mut self, key : Key, text : string_view) : Result<Unit,UiError> {
+        if(!self.edit_active_value || !self.edit_key_value.equals_key(key)) {
+            var r=edit_new(text)
+            if(r is Result.Err) { switch(r){Err(e)=>{return Result.Err<Unit,UiError>(e)}Ok(v)=>{return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"edit"))}} }
+            var Ok(m)=r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"edit"));
+            self.edit_value=m; self.edit_key_value=key; self.edit_active_value=true; self.dirty_value=true
+            return Result.Ok<Unit,UiError>(Unit{})
+        }
+        var rr=edit_set_text(&mut self.edit_value,text); self.dirty_value=true; return rr
+    }
+    public func set_selection(&mut self, key : Key, anchor : u32, caret : u32) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_set_selection(&mut self.edit_value,anchor,caret);self.dirty_value=true}
+    }
+    public func select_all(&mut self, key : Key) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_select_all(&mut self.edit_value);self.dirty_value=true}
+    }
+    public func set_secure(&mut self, key : Key, secure : bool) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){self.edit_value.secure=secure;self.dirty_value=true}
+    }
+    public func ime(&mut self, ev : ImeTestEvent) : Result<Unit,UiError> {
+        if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
+        var r=edit_ime_apply(&mut self.edit_value,ev); self.dirty_value=true; return r
+    }
+    public func clipboard(&self) : string_view { return self.clipboard_value.to_view() }
+    public func set_clipboard(&mut self, t : string_view) { self.clipboard_value.clear(); self.clipboard_value.append_view(&t) }
+    public func edit_event(&mut self, ev : &UiEvent) : bool {
+        if(!self.edit_active_value){return false}
+        var changed=false
+        if(ev.kind == EventKind.TextInput) {
+            var t=ev.text_value
+            if(t.size()==0u){switch(ev.payload){Text(p)=>{t=p.text}default=>{}}}
+            var _=edit_insert(&mut self.edit_value,t); changed=true
+        } else if(ev.kind == EventKind.KeyDown) {
+            var ctrl=ev.modifiers.ctrl || ev.modifiers.meta
+            if(ev.key_code==KeyCode.Backspace){var _=edit_backspace(&mut self.edit_value);changed=true}
+            else if(ev.key_code==KeyCode.Delete){var _=edit_delete(&mut self.edit_value);changed=true}
+            else if(ev.key_code==KeyCode.Left||ev.key_code==KeyCode.Right||ev.key_code==KeyCode.Home||ev.key_code==KeyCode.End||ev.key_code==KeyCode.Up||ev.key_code==KeyCode.Down||ev.key_code==KeyCode.PageUp||ev.key_code==KeyCode.PageDown){edit_move(&mut self.edit_value,ev.key_code,ev.modifiers.shift,ctrl);changed=true}
+            else if(ctrl && ev.key_code==KeyCode.A){edit_select_all(&mut self.edit_value);changed=true}
+            else if(ctrl && ev.key_code==KeyCode.C){if(self.edit_value.anchor!=self.edit_value.caret){var a=self.edit_value.anchor;var b=self.edit_value.caret;if(a>b){var t=a;a=b;b=t};self.clipboard_value.clear();var i:size_t=a as size_t;while(i<b as size_t){self.clipboard_value.append(unsafe(self.edit_value.text.data()[i]));i=i+1u}}}
+            else if(ctrl && ev.key_code==KeyCode.X){if(self.edit_value.anchor!=self.edit_value.caret){var a=self.edit_value.anchor;var b=self.edit_value.caret;if(a>b){var t=a;a=b;b=t};self.clipboard_value.clear();var i:size_t=a as size_t;while(i<b as size_t){self.clipboard_value.append(unsafe(self.edit_value.text.data()[i]));i=i+1u};var _=edit_replace(&mut self.edit_value,a,b,"");changed=true}}
+            else if(ctrl && ev.key_code==KeyCode.V){var _=edit_insert(&mut self.edit_value,self.clipboard_value.to_view());changed=true}
+            else if(ctrl && ev.key_code==KeyCode.Z){var _=edit_undo(&mut self.edit_value);changed=true}
+            else if(ctrl && ev.key_code==KeyCode.Y){var _=edit_redo(&mut self.edit_value);changed=true}
+        }
+        if(changed){self.dirty_value=true}
+        return changed
+    }
+
     public func theme(&self) : &Theme { return &self.theme_value }
     public func theme_mode(&self) : ThemeMode { return self.frame_value.theme }
     public func focused_key(&self) : Option<Key> { return self.focus_value }
@@ -757,11 +814,13 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
                 var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
                 if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<u32,UiError>(e) }
             }
+            var _edit_key = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "key corrupt")); return Result.Err<u32,UiError>(e) }
         } else if(ev.kind == EventKind.TextInput) {
             var fk = headless_option_key(state.focus_key, zeroed<Key>())
             ev.key = fk
+            var _edit_text = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "text corrupt")); return Result.Err<u32,UiError>(e) }
         } else {
@@ -1004,7 +1063,8 @@ public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, te
         event_shift_value : false, event_text_value : "",
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
-        scroll_point_value : Point.zero(), has_scroll_value : false
+        scroll_point_value : Point.zero(), has_scroll_value : false,
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
     }
 }
 @retained
@@ -1136,7 +1196,8 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         event_shift_value : false, event_text_value : "",
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
-        scroll_point_value : Point.zero(), has_scroll_value : false
+        scroll_point_value : Point.zero(), has_scroll_value : false,
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
     }
     var start_err = headless_fault_take(1u8)
     var start : Result<Unit,UiError>

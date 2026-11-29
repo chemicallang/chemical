@@ -3,8 +3,8 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-28
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.3 rich face selection follow-up / P2.4 review**.
-> P2.3a and P2.3b are functionally green; rich weight/italic/family faces and full UAX conformance remain follow-ups.
+> Next checkpoint: **P2.4b — caret/selection/composition display and host IME hooks**.
+> P2.4a editing/IME core is green; display and host IME remain follow-ups.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -51,7 +51,9 @@
 | P2.3 Shaping/line break | in-progress | — | — | `evidence/P2.3/`, `evidence/P2.3b/` | P2.3a/P2.3b done; cold shaping 4/8ms | rich color/link + cache; rich font faces/UAX follow-up |
 | P2.3a Shaping v1/clusters/basic breaks | done | — (uncommitted) | ui-P2.3a | `evidence/P2.3/` | A/AV kern delta 1.046875; 5k blit 1.405ms; shape 1k 4.36ms/2k 8.41ms BLOCKER | cmap/hmtx/kern-0, combining clusters, fallback runs, wrap/ellipsis/NBSP, center/justify PNGs; TCC/LLVM/ASAN/full/GTK |
 | P2.3b Rich spans and shaping cache | done | — (uncommitted) | ui-P2.3b | `evidence/P2.3b/` | cached 1k 0.010ms/2k 0.018ms; 5k blit 1.405ms | span colors/links/cluster-safe layout; 20 hits/3 misses/2 evictions/32KB; rich 1x/2x |
-| P2.4 Text editing/IME hooks | todo | — | — | — | — | |
+| P2.4 Text editing/IME hooks | in-progress | — | — | `evidence/P2.4/` | split P2.4a/b | P2.4a done; P2.4b pending |
+| P2.4a Editing core/IME state | done | — (uncommitted) | ui-P2.4a | `evidence/P2.4/` | 100k typing p50 447ms/p95 467ms; undo/redo 0.86/0.93ms | UTF-8 clusters, selection/nav/undo/max/secure, IME preedit/commit/cancel/stale, headless input; TCC/LLVM/ASAN/full |
+| P2.4b Caret/selection display + host IME | todo | — | — | — | — | display caret/selection/composition, blink data, GTK IME P3.5 |
 | P2.5 System shapers | todo | — | — | — | — | platform |
 | P2.6 Bidi/complex scripts | todo | — | — | — | — | |
 | P2.7 Icons/vector paths | todo | — | — | — | — | |

@@ -1,0 +1,31 @@
+{
+  "packet": "P2.5a",
+  "name": "Shaper interface and built-in/fallback selection",
+  "state": "done",
+  "notes": "Defines ShaperKind/ShaperCaps/ShaperReport/shaper_shape and TextContext shaper selection. Built-in wraps the P2.3 cmap/hmtx/kern-0 cluster shaper; Fallback has identical deterministic output. Feature bits and unsupported Arabic/Indic scripts are reported; DirectWrite/CoreText/HarfBuzz requests are typed Unsupported rather than silently rerouted. Shaping/rich/text and full suites regress green; ASAN no leaks.",
+  "commands": [
+    {"id":"shaper-tcc","run":"scripts/ui-test.sh --tcc --filter shaper","artifacts":["lang/libs/ui/src/shaper.ch","lang/tests/ui/src/shaper.ch"]},
+    {"id":"shaper-llvm","run":"scripts/ui-test.sh --llvm --filter shaper","artifacts":["lang/libs/ui/src/shaper.ch"]},
+    {"id":"shaper-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter shaper","artifacts":["lang/libs/ui/src/shaper.ch"]},
+    {"id":"shaping-tcc","run":"scripts/ui-test.sh --tcc --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/shaper.ch",
+    "lang/libs/ui/src/text.ch",
+    "lang/tests/ui/src/shaper.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P2.5/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.5","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "Built-in shaper supports kern-0 only; GSUB/GPOS/ligatures/features are not implemented",
+    "No Arabic/Indic shaping; unsupported scripts are reported (P2.6)",
+    "DirectWrite/CoreText are interface-only and blocked on this host",
+    "HarfBuzz is detected but has no ABI bridge and is not used"
+  ]
+}

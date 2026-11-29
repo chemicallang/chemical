@@ -8,20 +8,6 @@ using std::vector;
 public namespace ui_internal {
 
 @direct_init
-public struct TextShapeResult {
-    var glyphs : vector<ShapedGlyph>
-    var lines : vector<TextRunLine>
-    var metrics : TextLayoutMetrics
-    var truncated : bool
-
-    public func close(&mut self) {
-        self.glyphs.release()
-        self.lines.release()
-    }
-
-}
-
-@direct_init
 struct TextClusterRec {
     var byte_start : u32
     var byte_end : u32

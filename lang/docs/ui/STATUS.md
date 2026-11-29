@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-28
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.5 — system shaper backends** (P2.4 editing/display is green; native GTK IME remains P3.5).
+> Next checkpoint: **P2.5b system shaper backends — BLOCKED** (P2.5a/P2.5c green; native GTK IME remains P3.5).
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -53,7 +53,10 @@
 | P2.4 Text editing/IME hooks | done | 3598f717f | ui-P2.4 | `evidence/P2.4/`, `evidence/P2.4b/` | 100k typing p50 ~297ms; undo/redo 0.61ms | editing/IME core + headless caret/selection/composition; GTK key/text hooks; native IME P3.5 |
 | P2.4a Editing core/IME state | done | 1a1420467 | ui-P2.4a | `evidence/P2.4/` | 100k typing p50 447ms/p95 467ms; undo/redo 0.86/0.93ms | UTF-8 clusters, selection/nav/undo/max/secure, IME preedit/commit/cancel/stale, headless input; TCC/LLVM/ASAN/full |
 | P2.4b Caret/selection/composition display | done | — (uncommitted) | ui-P2.4b | `evidence/P2.4b/` | selection 1x/2x + composition PNG; TCC/LLVM/ASAN/full/GTK | overlay caret/selection/composition, blink data, secure mask; native GTK IME P3.5 |
-| P2.5 System shapers | todo | — | — | — | — | platform |
+| P2.5 System shapers | in-progress | — | — | `evidence/P2.5/` | P2.5a/P2.5c done; P2.5b blocked | built-in/fallback interface; HarfBuzz detected-not-used; DirectWrite/CoreText blocked |
+| P2.5a Shaper interface/built-in | done | — (uncommitted) | ui-P2.5a | `evidence/P2.5/` | builtin/fallback deterministic AV=17.640625; features/scripts reported | caps/interface, typed unsupported, text/shaping/full regressions |
+| P2.5b Windows/macOS shapers | blocked | — | — | — | no Windows/macOS SDK or runner | DirectWrite/CoreText stubs only; no fake implementation |
+| P2.5c Linux HarfBuzz fallback | done | — (uncommitted) | ui-P2.5c | `evidence/P2.5/` | HB runtime detected=1, not used; built-in active | dlopen probe, no headers/deps; GTK regression |
 | P2.6 Bidi/complex scripts | todo | — | — | — | — | |
 | P2.7 Icons/vector paths | todo | — | — | — | — | |
 | P2.8 Images | todo | — | — | — | — | |

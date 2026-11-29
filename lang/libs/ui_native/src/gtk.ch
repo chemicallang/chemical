@@ -701,3 +701,17 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
 }
 
 } // namespace ui_native
+
+// P2.5c optional runtime probe only; no HarfBuzz headers/build dependency.
+@extern public unsafe func dlopen(filename : *char, flag : int) : *mut void
+@extern public unsafe func dlclose(handle : *mut void) : int
+
+@retained
+public func harfbuzz_available() : bool {
+    unsafe {
+        var h=dlopen("libharfbuzz.so.0\0" as *char,2)
+        if(h==null){return false}
+        var _=dlclose(h)
+        return true
+    }
+}

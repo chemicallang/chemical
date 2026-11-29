@@ -1,0 +1,11 @@
+{
+  "packet": "P2.5b",
+  "name": "DirectWrite and CoreText shaper backends",
+  "state": "blocked",
+  "notes": "Interface stubs exist in the shaper backend matrix. Implementation is BLOCKED: this host has no Windows DirectWrite SDK/runner and no macOS CoreText SDK/runner. No native shaper is claimed.",
+  "commands": [],
+  "artifacts": ["lang/libs/ui/src/shaper.ch","lang/docs/ui/evidence/P2.5/REPORT.md"],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.5","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": ["DirectWrite backend blocked (no Windows SDK/runner)","CoreText backend blocked (no macOS SDK/runner)","No native shaping implemented or claimed"]
+}

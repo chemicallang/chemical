@@ -55,6 +55,19 @@ public struct TextRunLine {
 }
 
 @direct_init
+public struct TextShapeResult {
+    var glyphs : vector<ShapedGlyph>
+    var lines : vector<TextRunLine>
+    var metrics : TextLayoutMetrics
+    var truncated : bool
+
+    public func close(&mut self) {
+        self.glyphs.release()
+        self.lines.release()
+    }
+}
+
+@direct_init
 public struct TextFontFace {
     var font : font::Font
     var path : string
@@ -112,11 +125,15 @@ public struct TextContext {
     internal var has_font : bool
     internal var fallback_advance_em : float
     internal var font_set : *mut TextFontSet
+    internal var shaper_kind : ShaperKind
 
     // TextContext is intentionally internal/test-constructible in P1.5b.
     public func measure(&self, text : string_view, style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
         return text_measure_impl(self, text, style, c)
     }
+
+    public func set_shaper(&mut self, kind : ShaperKind) { self.shaper_kind = kind }
+    public func shaper(&self) : Shaper { return shaper_make(self.shaper_kind) }
 
     public func measure_rich(&self, spans : &[TextSpan], style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
         if(self.font_set != null) {
@@ -149,15 +166,15 @@ public struct TextContext {
 
 public namespace ui_internal {
 public func empty_text_context() : TextContext {
-    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : null }
+    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : null, shaper_kind : ShaperKind.Builtin }
 }
 
 public func text_context_from_font(f : font::Font) : TextContext {
-    return TextContext { font_value : f, has_font : true, fallback_advance_em : 0.5f, font_set : null }
+    return TextContext { font_value : f, has_font : true, fallback_advance_em : 0.5f, font_set : null, shaper_kind : ShaperKind.Builtin }
 }
 
 public func text_context_from_set(set : *mut TextFontSet) : TextContext {
-    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : set }
+    return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : set, shaper_kind : ShaperKind.Builtin }
 }
 
 public func text_font_hash(path_text : string_view, face_index : u32) : u64 {
@@ -348,10 +365,12 @@ func text_measure_impl(ctx : &TextContext, text : string_view, style : TextStyle
     // single-font P1.5b oracles keep the old codepoint metric path so the
     // historical text_metrics fixture stays a regression oracle.
     if(ctx.font_set != null) {
-        var sh=ui_internal::text_shape_run(ctx, text, style, c)
-        var m=sh.metrics
-        sh.close()
-        return m
+        var sr=shaper_shape(ctx,text,style,c,0u32)
+        if(sr is Result.Ok) {
+            var sh:TextShapeResult
+            var Ok(v)=sr else return TextLayoutMetrics{width:0.0f,height:0.0f,first_baseline:0.0f,last_baseline:0.0f,line_gap:0.0f,lines:0u32,truncated:false,cap_height:0.0f,x_height:0.0f}
+            sh=v; var m=sh.metrics; sh.close(); return m
+        }
     }
     var size = text_clamp_finite(style.size, 14.0f)
     if(size <= 0.0f) { size = 14.0f }

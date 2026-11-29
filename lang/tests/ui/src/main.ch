@@ -213,6 +213,10 @@ func edit_checks() : bool {
     return edit_tests::run_edit_tests()
 }
 
+func shaper_checks() : bool {
+    return shaper_tests::run_shaper_tests()
+}
+
 func fallback_checks() : bool {
     return fallback_tests::run_fallback()
 }
@@ -337,9 +341,10 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("text_pipeline", 13u) || filter.equals_with_len("text", 4u)) { return text_pipeline_checks() }
     if(filter.equals_with_len("shaping", 7u) || filter.equals_with_len("linebreak", 9u) || filter.equals_with_len("rich_text", 9u)) { return shaping_checks() }
     if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) { return edit_checks() }
+    if(filter.equals_with_len("shaper", 6u)) { return shaper_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && shaper_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -416,6 +421,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui shaping PASS\n" as *void, 16u) }
         } else if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) {
             unsafe { write(1, "ui edit PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("shaper", 6u)) {
+            unsafe { write(1, "ui shaper PASS\n" as *void, 17u) }
         } else {
             unsafe { write(1, "ui scaffold PASS\n" as *void, 17u) }
         }

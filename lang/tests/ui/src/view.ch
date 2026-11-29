@@ -253,7 +253,7 @@ func check_all_methods() : bool {
     var im = b.image(key("image-path"), ImageSource.Path(path), all)
     var ih = b.image(key("image-handle"), ImageSource.Handle(zeroed<ImageHandle>()), all)
     var ip = b.image(key("image-placeholder"), ImageSource.Placeholder(), all)
-    var ic = b.icon(key("icon"), zeroed<IconId>(), all)
+    var ic = b.icon(key("icon"), IconId.make(0u32), all)
     var src = TestSource {}
     var vl = b.virtual_list<TestSource>(key("virtual"), all, Axis.Vertical, &src)
     var kids = vector<NodeId>(); kids.push(tx); kids.push(ic)

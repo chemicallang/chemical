@@ -35,7 +35,7 @@ change construction or equality semantics.
 | `ui_kit` | Design system + components + page patterns. | `ui`, `ui_icons`, `ui_images` |
 | `ui_images` | Optional JPEG (v1) / WebP/GIF/SVG (v1.1) decode + image cache; PNG core. | `ui`, `image` |
 | `ui_charts` | v1 charts (line/bar/area/scatter/pie/heatmap) on Canvas + a11y table fallback. | `ui`, `ui_kit` |
-| `ui_icons` | Curated vector icon path data (ISC/MIT). | `std` only |
+| `ui_icons` | Original simple vector icon path data (CC0-1.0). | `ui` |
 | `ui_fonts` | Optional font cache/download/pin (`fetch`, SHA-256, atomic writes, OFL preset). Not imported by `ui`. | `std`, `fs`, `http`/`net` (native), `browser` (wasm) |
 | `ui_gpu` | Optional GPU backend interface/resource cache; CPU is always available. | `ui` |
 | `ui_gpu_vulkan` | Vulkan backend (Linux/Windows). | `ui`, `ui_gpu` |
@@ -451,8 +451,11 @@ public namespace ui_images {
 }
 
 public namespace ui_icons {
-    public func find(name : string_view) : Option<IconId>
-    public func list() : &[string_view]
+    public func find(name : string_view) : Option<IconId>   // aliases: gear, close, add, delete
+    public func list() : vector<string_view>
+    public func name(id : IconId) : string_view
+    public func title(id : IconId) : string_view
+    public func viewbox(id : IconId) : float               // 24.0 for v1 icons
 }
 
 public namespace ui_fonts {
@@ -563,11 +566,28 @@ public variant ImeTestEvent {
     var composition : Option<ImeComposition>; var secure : bool
 }
 
+public enum StrokeCap { Butt, Round, Square }
+public enum StrokeJoin { Miter, Round, Bevel }
 public variant PathCommand {
-    MoveTo(p : Point) LineTo(p : Point) QuadTo(c : Point, p : Point)
-    CubicTo(c1 : Point, c2 : Point, p : Point) Close()
+    MoveTo(p : Point) MoveBy(p : Point)
+    LineTo(p : Point) LineBy(p : Point)
+    HorizontalTo(x : float) HorizontalBy(dx : float)
+    VerticalTo(y : float) VerticalBy(dy : float)
+    QuadTo(c : Point, p : Point) QuadBy(c : Point, p : Point)
+    CubicTo(c1 : Point, c2 : Point, p : Point)
+    CubicBy(c1 : Point, c2 : Point, p : Point)
+    SmoothQuadTo(p : Point) SmoothQuadBy(p : Point)
+    SmoothCubicTo(c2 : Point, p : Point) SmoothCubicBy(c2 : Point, p : Point)
+    ArcTo(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    ArcBy(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    Close()
 }
 @direct_init public struct Path { var commands : vector<PathCommand>; var fill_rule : u8 }
+public func path_parse(d : string_view) : Result<Path, UiError>
+public func path_validate(path : &Path) : Result<Unit, UiError>
+public func path_bounds(path : &Path) : Result<Rect, UiError>
+public func path_flatten(path : &Path) : PathFlatten
+@direct_init public struct PathFlatten { var points : vector<Point>; var ends : vector<u32>; var bounds : Rect; var valid : bool }
 @direct_init public struct GradientStop { var offset : float; var color : Color }
 public variant Gradient { Linear(start : Point, end : Point, stops : vector<GradientStop>) Radial(center : Point, radius : float, stops : vector<GradientStop>) }
 public struct ScopeGuard { /* private; drop pops scope */ }
@@ -1289,6 +1309,8 @@ public struct Painter {
     public func border(&mut self, r : Rect, radius : float, width : float, color : Color)
     public func line(&mut self, a : Point, b : Point, width : float, color : Color)
     public func path(&mut self, path : &Path, color : Color)
+    public func path_stroke(&mut self, path : &Path, width : float, color : Color)
+    public func path_stroke_style(&mut self, path : &Path, width : float, cap : StrokeCap, join : StrokeJoin, color : Color)
     public func gradient_rect(&mut self, r : Rect, g : Gradient)
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow)
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit)
@@ -1296,7 +1318,7 @@ public struct Painter {
 }
 ```
 
-`Path` is a command list (move/line/quad/cubic/close); `Gradient` is
+`Path` is a command list (absolute and relative move/line/H/V/quad/cubic/smooth/arc/close, nonzero or even-odd fill, butt/round/square caps, miter/round/bevel joins); `Gradient` is
 linear/radial with stops. Painting is immediate into the display list, clipped
 by the Canvas node and any guards; no tree mutation, no IO, no clock reads.
 `paint` receives `CanvasPaint { node, key, id, bounds, scale }` and returns

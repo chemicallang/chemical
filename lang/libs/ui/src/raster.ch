@@ -268,6 +268,104 @@ public struct Rasterizer {
         return true
     }
 
+    func draw_path(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        unsafe {
+        if(c.path_index>=list.paths.size()){return false}
+        var pth=list.paths.get_ptr(c.path_index as size_t)
+        var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
+        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
+        var even=pth.fill_rule==1u8
+        return self.draw_path_flat(&raw mut flat,c,even)
+        }
+    }
+    func draw_icon(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        unsafe {
+        if(c.icon.index()==0u32 || c.path_index>=list.paths.size()){return false}
+        var pth=list.paths.get_ptr(c.path_index as size_t)
+        var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
+        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
+        var s=1.0f
+        if(c.rect.w>0.0f && c.rect.h>0.0f){var sw=c.rect.w/24.0f;var sh=c.rect.h/24.0f;s=sw;if(sh<sw){s=sh}}
+        var local=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s))
+        var saved=c.transform; c.transform=saved.multiply(local); c.width=2.0f
+        var ok=self.draw_path_flat(&raw mut flat,c,false)
+        c.transform=saved; return ok
+        }
+    }
+    func add_path_span(&self, cov : *mut u8, xbase : u32, xhi : u32, xa : float, xb : float) {
+        unsafe {
+        var px = glyph_floor(max32(xa, xbase as float)) as u32
+        var pend = glyph_ceil(min32(xb, xhi as float)) as u32
+        while(px < pend) {
+            var c = 0u8
+            var sx = 0u32
+            while(sx < 4u32) {
+                var sxv = px as float + (sx as float + 0.5f) / 4.0f
+                if(sxv >= xa && sxv < xb) { c = c + 1u8 }
+                sx = sx + 1u32
+            }
+            cov[(px - xbase) as size_t] = cov[(px - xbase) as size_t] + c
+            px = px + 1u32
+        }
+        }
+    }
+    func draw_path_flat(&mut self, flat : *PathFlatten, c : DisplayCommand, even : bool) : bool {
+        unsafe {
+        if(flat==null || !flat.valid || flat.points.size()==0u32){return true}
+        var tr=c.transform; var clip=self.clip
+        if(c.has_clip){var cc=raster_rect_xf(c.clip,tr);if(cc is Option.Some){var Some(cr)=cc else return false;clip=display_rect_intersect(clip,cr,true)}}
+        var minx=1000000.0f;var miny=1000000.0f;var maxx=-1000000.0f;var maxy=-1000000.0f;var i:size_t=0u
+        while(i<flat.points.size()){var p=tr.transform_point(flat.points.get_ptr(i)[0]);flat.points.get_ptr(i)[0]=p;if(p.x<minx){minx=p.x};if(p.x>maxx){maxx=p.x};if(p.y<miny){miny=p.y};if(p.y>maxy){maxy=p.y};i=i+1u}
+        var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
+        if(x0>=x1||y0>=y1){return true}
+        var rw=(x1-x0) as u64;var rh=(y1-y0) as u64;if(rw*rh>4000000u64){return false}
+        var cov=vector<u8>();var cw:u32=0u32;while(cw<(rw as u32)){cov.push(0u8);cw=cw+1u32}
+        var y=y0
+        while(y<y1){
+            var k:u32=0u32;while(k<(rw as u32)){cov.get_ptr(k as size_t)[0]=0u8;k=k+1u32}
+            var sy:u32=0u32
+            while(sy<4u32){
+                var py=y as float+(sy as float+0.5f)/4.0f
+                var xs : [1024]float
+                var dirs : [1024]i32
+                var n:u32=0u32;var start:size_t=0u;var ci:size_t=0u
+                while(ci<flat.ends.size()){
+                    var endp=flat.ends.get_ptr(ci)[0] as size_t
+                    if(endp>=flat.points.size()){start=endp+1u;ci=ci+1u;continue}
+                    var ei=start
+                    while(ei<=endp){
+                        var ej=start;if(ei<endp){ej=ei+1u}
+                        var pa=flat.points.get_ptr(ei)[0];var pb=flat.points.get_ptr(ej)[0]
+                        if((pa.y<=py&&pb.y>py)||(pb.y<=py&&pa.y>py)){
+                            var xx=pa.x+(py-pa.y)*(pb.x-pa.x)/(pb.y-pa.y)
+                            if(n<1024u32){xs[n as size_t]=xx;if(pb.y>pa.y){dirs[n as size_t]=1i32}else{dirs[n as size_t]=-1i32};n=n+1u32}
+                        }
+                        ei=ei+1u
+                    }
+                    start=endp+1u;ci=ci+1u
+                }
+                if(n>1u32){
+                    var a:u32=1u32
+                    while(a<n){var xv=xs[a as size_t];var dv=dirs[a as size_t];var b=a
+                        while(b>0u32 && xs[(b-1u32) as size_t]>xv){xs[b as size_t]=xs[(b-1u32) as size_t];dirs[b as size_t]=dirs[(b-1u32) as size_t];b=b-1u32}
+                        xs[b as size_t]=xv;dirs[b as size_t]=dv;a=a+1u32}
+                    if(even){
+                        var q:u32=0u32
+                        while(q+1u32<n){self.add_path_span(cov.get_ptr(0),x0,x1,xs[q as size_t],xs[(q+1u32) as size_t]);q=q+2u32}
+                    } else {
+                        var w:i32=0i32;var q:u32=0u32
+                        while(q+1u32<n){w=w+dirs[q as size_t];if(w!=0i32){self.add_path_span(cov.get_ptr(0),x0,x1,xs[q as size_t],xs[(q+1u32) as size_t])};q=q+1u32}
+                    }
+                }
+                sy=sy+1u32
+            }
+            var px=x0
+            while(px<x1){var cvg=cov.get_ptr((px-x0) as size_t)[0];if(cvg>0u8){raster_blend(self.buffer,px,y,c.color,((cvg as u32)*255u32)/16u32 as u8,c.opacity*self.opacity)};px=px+1u32}
+            y=y+1u32
+        }
+        return true
+        }
+    }
     func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
         if(c.kind == DisplayCommandKind.ClipPush) { return }
         if(c.kind == DisplayCommandKind.ClipPop) { return }
@@ -293,8 +391,15 @@ public struct Rasterizer {
             else { self.stats.drawn = self.stats.drawn + 1u32 }
             return
         }
+        if(c.kind == DisplayCommandKind.Path) {
+            if(!self.draw_path(list,c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
+            return
+        }
+        if(c.kind == DisplayCommandKind.Icon) {
+            if(!self.draw_icon(list,c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
+            return
+        }
         if(c.kind == DisplayCommandKind.Image ||
-           c.kind == DisplayCommandKind.Icon || c.kind == DisplayCommandKind.Path ||
            c.kind == DisplayCommandKind.Gradient || c.kind == DisplayCommandKind.Shadow) {
             self.stats.skipped = self.stats.skipped + 1u32
             return
@@ -362,6 +467,52 @@ public struct Rasterizer {
     }
 }
 
+func raster_point_in(flat : &PathFlatten, px : float, py : float, even_odd : bool) : bool {
+    unsafe {
+    var winding:i32=0; var parity=0u32; var start:size_t=0u
+    var ci:size_t=0u
+    while(ci<flat.ends.size()) {
+        var end=flat.ends.get_ptr(ci)[0] as size_t
+        if(end>=flat.points.size()){return false}
+        var i=start
+        while(i<=end){var j=start;if(i!=end){j=i+1u};var p1=flat.points.get_ptr(i)[0];var p2=flat.points.get_ptr(j)[0]
+            if((p1.y<=py&&p2.y>py)||(p2.y<=py&&p1.y>py)){var xint=p1.x+(py-p1.y)*(p2.x-p1.x)/(p2.y-p1.y);if(xint>px){if(even_odd){parity=parity^1u32}else{if(p2.y>p1.y){winding=winding+1i32}else{winding=winding-1i32}}}}
+            i=i+1u}
+        start=end+1u;ci=ci+1u
+    }
+    if(even_odd){return parity!=0u32}; return winding!=0i32
+    }
+}
+func raster_round_dot(out : *mut PathFlatten, p : Point, radius : float) {
+    unsafe {
+    if(radius<=0.0f){return}
+    var base=out.points.size();var k:u32=0u32
+    while(k<=12u32){var a=(k as float)/12.0f*6.283185307179586f;out.points.push(Point.new(p.x+cos32(a)*radius,p.y+sin32(a)*radius));k=k+1u32}
+    out.ends.push((base+12u) as u16)
+    }
+}
+func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8) : PathFlatten {
+    unsafe {
+    var out=PathFlatten{points:vector<Point>(),ends:vector<u32>(),bounds:flat.bounds,valid:true}
+    if(width<=0.0f){return out}
+    var start:size_t=0u;var ci:size_t=0u
+    while(ci<flat.ends.size()){var end=flat.ends.get_ptr(ci)[0] as size_t;if(end>=flat.points.size()){break};if(end==start){start=end+1u;ci=ci+1u;continue}
+        var i=start
+        while(i<=end){var j=start;if(i<end){j=i+1u};var p1=flat.points.get_ptr(i)[0];var p2=flat.points.get_ptr(j)[0]
+            var dx=p2.x-p1.x;var dy=p2.y-p1.y;var len=sqrt32(dx*dx+dy*dy)
+            if(len>0.0001f){var ux=dx/len;var uy=dy/len;var nx=-uy*width*0.5f;var ny=ux*width*0.5f
+                var q1=p1;var q2=p2
+                if(cap==2u8){q1=Point.new(p1.x-ux*width*0.5f,p1.y-uy*width*0.5f);q2=Point.new(p2.x+ux*width*0.5f,p2.y+uy*width*0.5f)}
+                var a=Point.new(q1.x+nx,q1.y+ny);var b=Point.new(q2.x+nx,q2.y+ny);var c=Point.new(q2.x-nx,q2.y-ny);var d=Point.new(q1.x-nx,q1.y-ny)
+                var base=out.points.size();out.points.push(a);out.points.push(b);out.points.push(c);out.points.push(d);out.points.push(a);out.ends.push((base+4u) as u32)
+                if(cap==1u8){raster_round_dot(&raw mut out,p1,width*0.5f);raster_round_dot(&raw mut out,p2,width*0.5f)}
+                if(join==1u8 && i>start){raster_round_dot(&raw mut out,p1,width*0.5f)}}
+            i=i+1u}
+        start=end+1u;ci=ci+1u
+    }
+    return out
+    }
+}
 public func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
     var r = Rasterizer.new(buffer)
     return r.render(list)

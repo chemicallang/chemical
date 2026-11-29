@@ -12,9 +12,21 @@ public variant Gradient {
     Linear(start : Point, end : Point, stops : vector<GradientStop>)
     Radial(center : Point, radius : float, stops : vector<GradientStop>)
 }
+public enum StrokeCap { Butt, Round, Square }
+public enum StrokeJoin { Miter, Round, Bevel }
+
 public variant PathCommand {
-    MoveTo(p : Point) LineTo(p : Point) QuadTo(c : Point, p : Point)
-    CubicTo(c1 : Point, c2 : Point, p : Point) Close()
+    MoveTo(p : Point) MoveBy(p : Point)
+    LineTo(p : Point) LineBy(p : Point)
+    HorizontalTo(x : float) HorizontalBy(dx : float)
+    VerticalTo(y : float) VerticalBy(dy : float)
+    QuadTo(c : Point, p : Point) QuadBy(c : Point, p : Point)
+    CubicTo(c1 : Point, c2 : Point, p : Point) CubicBy(c1 : Point, c2 : Point, p : Point)
+    SmoothQuadTo(p : Point) SmoothQuadBy(p : Point)
+    SmoothCubicTo(c2 : Point, p : Point) SmoothCubicBy(c2 : Point, p : Point)
+    ArcTo(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    ArcBy(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    Close()
 }
 @direct_init
 public struct Path { var commands : vector<PathCommand>; var fill_rule : u8 }
@@ -72,6 +84,8 @@ public struct DisplayCommand {
     var layer : u8
     var z : i32
     var path_index : u32
+    var stroke_cap : u8
+    var stroke_join : u8
     var gradient_index : u32
     var image : ImageHandle
     var icon : IconId
@@ -87,6 +101,17 @@ public struct DisplayList {
     var glyphs : vector<GlyphQuad>
     var viewport : Size
     var text_arena : FrameArena
+
+    // vector<Path> owns a nested command vector per element; empty it explicitly
+    // before dropping/reusing the outer buffer so paths do not leak.
+    func clear_paths(&mut self) {
+        unsafe {
+            var i : size_t = 0u
+            while(i < self.paths.size()) { var pp = self.paths.get_ptr(i); pp.commands.clear(); i = i + 1u }
+            self.paths.clear()
+        }
+    }
+    @delete func delete(&mut self) { self.clear_paths(); self.gradients.clear(); self.commands.clear(); self.glyphs.clear() }
 }
 
 @direct_init
@@ -304,6 +329,7 @@ func display_empty_command(kind : DisplayCommandKind) : DisplayCommand {
         text : "", text_style : layout_text_style_default(),
         baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
         gradient_index : 0u32, image : ImageHandle.zero(), icon : IconId.zero(),
+        stroke_cap : 0u8, stroke_join : 0u8,
         glyph_start : 0u32, glyph_count : 0u32
     }
 }
@@ -665,12 +691,18 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }
             var ic = display_empty_command(ik)
             ic.rect = n.rect; ic.transform = tr; ic.clip = clip; ic.has_clip = has_clip
+            if(n.kind == ViewKind.Icon) { ic.color = rs.foreground }
             if((n.id.index() as size_t) < b.node_count_value + 1u32) {
                 var vn = b.node_base + (n.id.index() - 1u32)
                 if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
                     var m = b.metas.get_ptr(vn.meta_index as size_t)
                     ic.icon = m.icon
                 }
+            }
+            if(n.kind == ViewKind.Icon && ic.icon.index()!=0u32) {
+                var ip=icon_path_for(ic.icon)
+                var idx=state.list.paths.size() as u32; state.list.paths.push(ip)
+                ic.path_index=idx; ic.width=2.0f
             }
             display_emit(&raw mut state.list, ic)
         }
@@ -741,7 +773,7 @@ public func display_glyph_count(st : &DisplayState) : u32 { return st.list.glyph
 public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                           theme : &Theme, textctx : &TextContext, viewport : Size) : u32 {
     st.list.commands.clear()
-    st.list.paths.clear()
+    st.list.clear_paths()
     st.list.gradients.clear()
     st.list.glyphs.clear()
     st.list.text_arena.reset()
@@ -841,6 +873,22 @@ public struct Painter {
         c.color = color; c.path_index = idx; c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
+    public func path_stroke(&mut self, path : &Path, width : float, color : Color) {
+        self.path_stroke_style(path, width, StrokeCap.Butt, StrokeJoin.Miter, color)
+    }
+    public func path_stroke_style(&mut self, path : &Path, width : float, cap : StrokeCap, join : StrokeJoin, color : Color) {
+        var idx : u32 = 0u32
+        unsafe { idx = self.list.paths.size() as u32 }
+        var p = Path { commands : vector<PathCommand>(), fill_rule : path.fill_rule }
+        var pi : size_t = 0u
+        while(pi < path.commands.size()) { p.commands.push(unsafe(path.commands.get_ptr(pi)[0])); pi = pi + 1u }
+        unsafe { self.list.paths.push(p) }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Path)
+        c.color=color; c.width=width; c.path_index=idx; c.transform=self.transform; c.clip=self.clip; c.has_clip=self.has_clip; c.opacity=self.opacity
+        c.stroke_cap=cap as u8; c.stroke_join=join as u8
+        ui_internal::display_emit(self.list,c)
+    }
+
     public func gradient_rect(&mut self, r : Rect, g : Gradient) {
         var idx : u32 = 0u32
         unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }

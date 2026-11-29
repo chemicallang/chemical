@@ -1,9 +1,9 @@
 # Chemical UI — status
 
-**Updated by:** the parent agent after every packet · **Date:** 2026-11-28
+**Updated by:** the parent agent after every packet · **Date:** 2026-11-29
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.7 — icons and vector paths** (P2.6 bidi/caret mapping is green; P2.5b platform shapers remain blocked).
+> Next checkpoint: **P2.8 — images: decode, scale, 9-slice** (P2.7 icons/vector paths are green; P2.5b platform shapers remain blocked).
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -61,7 +61,7 @@
 | P2.6a HarfBuzz bridge/complex shaping | done | — (uncommitted) | ui-P2.6a | `evidence/P2.6/` | Arabic 5 glyphs; complex 1x/2x PNGs; HB/FriBidi runtime detected | manual ABI, features, per-face runs, FriBidi maps; TCC/LLVM/ASAN/full/GTK |
 | P2.6b Mixed visual order/caret maps | done | — (uncommitted) | ui-P2.6b | `evidence/P2.6b/` | Arabic/Hebrew/mixed PNG 1x/2x; FriBidi maps/caret API | complex runs no tofu; visual caret overlay follow-up |
 | P2.6c FriBidi edit caret/selection mapping | done | — (uncommitted) | ui-P2.6c | `evidence/P2.6c/` | mixed bidi selection 1x/2x; edit_visual_hit; no double-free | visual caret/selection mapping; full UAX #9/RTL-base documented gap |
-| P2.7 Icons/vector paths | todo | — | — | — | — | |
+| P2.7 Icons/vector paths | done | — (uncommitted) | ui-P2.7 | `evidence/P2.7/` | TCC/LLVM path/icons; ASAN clean; 1k icons ~0.51s TCC, ~0.28s LLVM | 24 original CC0 icons, full path parser/rasterizer, light/dark 1x/2x sheets; join-limit limitation documented |
 | P2.8 Images | todo | — | — | — | — | |
 | P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |
 | P2.10 Animation | todo | — | — | — | — | |

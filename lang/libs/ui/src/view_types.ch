@@ -41,7 +41,9 @@ public struct CanvasId {
 }
 public struct IconId {
     private var value : u32
-    func zero() : IconId { return zeroed<IconId>() }
+    func zero() : IconId { return IconId { value : 0u32 } }
+    @make public func make(index : u32) : IconId { return IconId { value : index } }
+    public func index(&self) : u32 { return self.value }
 }
 public struct ImageHandle {
     private var index_value : u32

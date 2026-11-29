@@ -442,6 +442,9 @@ public struct UiCtx {
     }
     public func clipboard(&self) : string_view { return self.clipboard_value.to_view() }
     public func set_clipboard(&mut self, t : string_view) { self.clipboard_value.clear(); self.clipboard_value.append_view(&t) }
+    public func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
+        if(self.edit_active_value) { display_edit_overlay(state,layout,textctx,theme,self.edit_key_value,&self.edit_value,edit_caret_visible(now_ms,reduced_motion)) }
+    }
     public func edit_event(&mut self, ev : &UiEvent) : bool {
         if(!self.edit_active_value){return false}
         var changed=false
@@ -1290,6 +1293,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         state.display.hover_key = state.hover_key
         var pstart = std::chrono::Instant.now()
         var _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
+        ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
         var paint_err = headless_paint_canvases(app, &mut state, scale)
         if(paint_err.is_some()) {
             headless_set_error(&mut state, headless_option_error(paint_err, UiError.make(ErrorCode.Internal, "paint fault corrupt")))
@@ -1298,6 +1302,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             if(prec is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
             layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
             _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
+            ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
         }
         var paint_us = pstart.elapsed().as_micros() as double
         if(state.focus_key.is_some()) {

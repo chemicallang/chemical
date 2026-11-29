@@ -1,0 +1,48 @@
+{
+  "packet": "P2.4b",
+  "name": "Caret, selection and composition display; host hooks",
+  "state": "done",
+  "notes": "Focused edit state now renders selection rectangles, caret at cluster boundaries, and IME composition underline through the real display/raster path. Blink is data-only with reduced-motion; secure snapshots remain masked. UiCtx edit/IME methods and headless TextInput/KeyDown routing are wired; GTK routes key/text through edit_event and renders the overlay, but native GtkIMContext remains P3.5. Headless 1x/2x selection and 1x composition PNGs reviewed; TCC/LLVM/release/ASAN/full/GTK pass, no LeakSanitizer. 100k edit p50 ~297ms typing/~0.61ms undo-redo (no budget).",
+  "commands": [
+    {"id":"edit-tcc","run":"scripts/ui-test.sh --tcc --filter edit","artifacts":["lang/libs/ui/src/edit.ch","lang/tests/ui/src/edit.ch"]},
+    {"id":"edit-display-tcc","run":"scripts/ui-test.sh --tcc --filter edit_display","artifacts":["lang/libs/ui/src/edit.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"edit-llvm","run":"scripts/ui-test.sh --llvm --filter edit","artifacts":["lang/libs/ui/src/app.ch"]},
+    {"id":"edit-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter edit","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"edit-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter edit","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"gtk-tcc","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/edit.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/edit.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/edit/selection_1x.png",
+    "lang/tests/ui/fixtures/edit/selection_2x.png",
+    "lang/tests/ui/fixtures/edit/composition_1x.png",
+    "lang/tests/ui/fixtures/edit/SHA256SUMS",
+    "lang/docs/ui/evidence/P2.4b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.4b",
+    "required": true,
+    "files": ["REPORT.md"]
+  },
+  "benchmarks": {
+    "keys": ["edit_typing_100k_us", "edit_undo_redo_us"],
+    "compare": false
+  },
+  "stubs": [
+    "Native GTK IME/GtkIMContext preedit/commit remains P3.5; no fake GTK composition",
+    "No full text-field component (P4); this renders edit state on a text node",
+    "No full bidi/RTL caret (P2.6)",
+    "Secure goldens are masked-state tests, not a dedicated redacted screenshot",
+    "Multi-line selection is supported by overlay math but the committed golden sample is single-line",
+    "Buffer edits remain O(n); no editing performance budget"
+  ]
+}

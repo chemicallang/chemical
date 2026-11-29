@@ -300,6 +300,95 @@ public func edit_snapshot(m : &EditModel) : TextEditState {
 }
 public func edit_raw_text(m : &EditModel) : string_view { return m.text.to_view() }
 
+func edit_line_x(shape : &ui_internal::TextShapeResult, line : &TextRunLine, byte : u32) : float {
+    unsafe {
+    var x=0.0f; var i=line.start
+    while(i<line.start+line.count && i<shape.glyphs.size() as u32) {
+        var g=shape.glyphs.get_ptr(i as size_t)[0]
+        if(g.cluster>=byte){return x}
+        x=x+(g.advance_q as float)/64.0f
+        i=i+1u32
+    }
+    return x
+    }
+}
+@retained
+public func edit_caret_visible(now_ms : double, reduced_motion : bool) : bool {
+    if(reduced_motion){return true}
+    var phase=now_ms
+    while(phase>=1000.0){phase=phase-1000.0}
+    while(phase<0.0){phase=phase+1000.0}
+    return phase < 500.0
+}
+@retained
+public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout : &ui_internal::LayoutState,
+                                 textctx : &TextContext, theme : &Theme, key : Key, edit : &EditModel,
+                                 caret_visible : bool) {
+    unsafe {
+    var node : *mut ui_internal::LayoutNode = null
+    var i:size_t=0u
+    while(i<layout.result.nodes.size()) {
+        var n=layout.result.nodes.get_ptr(i)
+        if((n.kind==ui_internal::ViewKind.Text || n.kind==ui_internal::ViewKind.RichText) && n.key.equals_key(key)) { node=n; break }
+        i=i+1u
+    }
+    if(node==null || state==null){return}
+    var n=node
+    var rs=ui_internal::style_resolve(Style{id:n.style_id},theme)
+    var style=rs.text
+    var tok=TextConstraints{max_width:0.0f,max_lines:rs.max_lines,wrap:rs.wrap,overflow:rs.text_overflow,tab_size:style.tab_size,direction:Direction.Ltr}
+    if(rs.wrap!=WrapMode.NoWrap && n.rect.w>0.0f){tok.max_width=n.rect.w}
+    var shape=ui_internal::text_shape_run(textctx,n.text,style,tok)
+    var box=style.size*1.25f
+    var sel_color=theme.color(ColorToken.Selection)
+    var sel=Range{start:edit.anchor,end:edit.caret}; if(sel.start>sel.end){var t=sel.start;sel.start=sel.end;sel.end=t}
+    var li:size_t=0u
+    while(li<shape.lines.size()) {
+        var line=shape.lines.get_ptr(li)[0]
+        var ls=line.byte_start; var le=line.byte_end
+        var ss=sel.start; if(ss<ls){ss=ls}; var se=sel.end; if(se>le){se=le}
+        if(ss<se) {
+            var x0=edit_line_x(&shape,&line,ss); var x1=edit_line_x(&shape,&line,se)
+            var r=Rect.new(n.rect.x+x0,n.baseline+line.baseline-box,x1-x0,box)
+            var c=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
+            c.rect=r; c.color=Color{r:sel_color.r,g:sel_color.g,b:sel_color.b,a:96u8}; c.opacity=1.0f
+            c.transform=Transform2D.identity(); c.has_clip=false
+            ui_internal::display_emit(&raw mut state.list,c)
+        }
+        if(edit.caret>=ls && edit.caret<=le) {
+            var cx=edit_line_x(&shape,&line,edit.caret)
+            var cc=theme.color(ColorToken.FocusRing)
+            var cr=Rect.new(n.rect.x+cx,n.baseline+line.baseline-box,1.5f,box)
+            var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
+            var cop:float=0.0f; if(caret_visible){cop=1.0f}
+            cmd.rect=cr; cmd.color=cc; cmd.opacity=cop
+            cmd.transform=Transform2D.identity(); cmd.has_clip=false
+            if(caret_visible){ui_internal::display_emit(&raw mut state.list,cmd)}
+        }
+        li=li+1u
+    }
+    if(edit.comp_active) {
+        var r0=edit.comp_replace.start; var r1=edit.comp_replace.end
+        var li2:size_t=0u
+        while(li2<shape.lines.size()) {
+            var line=shape.lines.get_ptr(li2)[0]
+            var ss=r0; if(ss<line.byte_start){ss=line.byte_start}; var se=r1; if(se>line.byte_end){se=line.byte_end}
+            if(ss<=se) {
+                var x0=edit_line_x(&shape,&line,ss); var x1=edit_line_x(&shape,&line,se)
+                if(x1<=x0){x1=x0+style.size*0.5f}
+                var ur=Rect.new(n.rect.x+x0,n.baseline+line.baseline+2.0f,x1-x0,1.5f)
+                var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
+                cmd.rect=ur; cmd.color=theme.color(ColorToken.Primary); cmd.opacity=1.0f
+                cmd.transform=Transform2D.identity(); cmd.has_clip=false
+                ui_internal::display_emit(&raw mut state.list,cmd)
+            }
+            li2=li2+1u
+        }
+    }
+    shape.close()
+    }
+}
+
 public func edit_ime_preedit(m : &mut EditModel, text : string_view, caret : u32, anchor : u32, replace : Range) : Result<Unit,UiError> {
     if(m.read_only){return Result.Err<Unit,UiError>(edit_error("read-only"))}
     if(!edit_valid_utf8(text)){return Result.Err<Unit,UiError>(edit_error("invalid UTF-8"))}

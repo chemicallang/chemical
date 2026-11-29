@@ -131,6 +131,61 @@ func check_perf() : bool {
     unsafe{printf("edit perf 100k_typing_us=%.0f undo_redo_us=%.0f final=%u\n",us,us2,edit_raw_text(&m).size() as int)}
     return true
 }
+@direct_init
+public struct EditDisplayApp { var composition : bool }
+impl Application for EditDisplayApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var r=ctx.set_text(key("field"),"Hello world"); if(r is Result.Err){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"edit-set"))}
+        ctx.focus(key("field")); ctx.set_selection(key("field"),2u32,6u32)
+        if(self.composition){var _=ctx.ime(ImeTestEvent.Preedit("world",1u32,0u32,Range{start:6u32,end:11u32}))}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var t=b.text(key("field"),"Hello world",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurface))
+        b.child(root,t)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func run_edit_png(name : string_view, scale : float, composition : bool, update : bool) : bool {
+    var app=EditDisplayApp{composition:composition}
+    var o=Options.make(); o.width=240; o.height=64; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=scale; o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+    var out=path::PathBuf.from("/tmp/edit_scene.png")
+    var expected=path::PathBuf.from("/tmp/edit_expected.png")
+    var dir=path::PathBuf.from("lang/tests/ui/fixtures/edit/"); var sp=string("lang/tests/ui/fixtures/edit/"); sp.append_view(&name); expected=path::PathBuf.from(sp.to_view())
+    if(update){out=expected}
+    var shot=run_headless_shot(&mut app,o,out.as_view()); if(shot is Result.Err){return fail("edit-shot")}
+    if(update){return true}
+    if(!same_file_bytes(out.as_view(),expected.as_view())){return fail("edit-png")}
+    return true
+}
+func same_file_bytes(a:string_view,b:string_view) : bool {
+    var pa=path::PathBuf.from(a); var pb=path::PathBuf.from(b)
+    var ra=fs::read(&pa.as_path()); var rb=fs::read(&pb.as_path())
+    if(ra is Result.Err || rb is Result.Err){return false}
+    var Ok(da)=ra else return false; var Ok(db)=rb else return false
+    if(da.size()!=db.size()){return false}
+    var i:size_t=0u; while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return false};i=i+1u}
+    return true
+}
+func edit_pngs() : bool {
+    var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS"); var up=false
+    if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    if(!run_edit_png("selection_1x.png",1.0f,false,up)){return false}
+    if(!run_edit_png("selection_2x.png",2.0f,false,up)){return false}
+    if(!run_edit_png("composition_1x.png",1.0f,true,up)){return false}
+    return true
+}
+func check_blink() : bool {
+    if(!edit_caret_visible(0.0,false)){return fail("blink-on")}
+    if(edit_caret_visible(500.0,false)){return fail("blink-off")}
+    if(!edit_caret_visible(0.0,true)){return fail("reduced")}
+    return true
+}
 public func run_edit_tests() : bool {
     if(!check_ascii()){return false}
     if(!check_clusters()){return false}
@@ -140,6 +195,8 @@ public func run_edit_tests() : bool {
     if(!check_ime()){return false}
     if(!check_headless_ui()){return false}
     if(!check_perf()){return false}
+    if(!check_blink()){return false}
+    if(!edit_pngs()){return false}
     return true
 }
 }

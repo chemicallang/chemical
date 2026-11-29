@@ -324,6 +324,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         var i : size_t = 0u
         while(i < hp.pending.size()) {
             var ev = unsafe(*hp.pending.get_ptr(i))
+            var _edit = ctx.edit_event(&ev)
             var ur = hp.update_fn(hp.app, &ev as *UiEvent, &mut ctx as *mut UiCtx)
             if(ur is Result.Err) {
                 hp.last_error = Option.Some<UiError>(result_error_unit(ur, UiError.make(ErrorCode.Internal, "update corrupt")))
@@ -376,6 +377,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         hp.display.focus_key = hp.focus
         hp.display.hover_key = Option.None<Key>()
         var _commands = ui_internal::display_build(&mut hp.display, &hp.builder, &hp.layout, &hp.theme, &hp.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
+        ctx.render_edit_overlay(&raw mut hp.display, &hp.layout, &hp.layout_ctx.text, &hp.theme, hp.frame.now_ms, hp.options.reduced_motion)
         var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut hp.buffer, &raw mut hp.display.atlas)
         var _rs = raster.render(&hp.display.list)
         hp.frames = hp.frames + 1u32

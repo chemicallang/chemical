@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-29
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.8 — images: decode, scale, 9-slice** (P2.7 icons/vector paths are green; P2.5b platform shapers remain blocked).
+> Next checkpoint: **P2.9 — gradients, shadows, opacity, transforms** (P2.8 PNG images/cache are green; P2.5b platform shapers remain blocked).
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -64,7 +64,7 @@
 | P2.7a Vector paths/icons | done | e57612ce9 | ui-P2.7a | `evidence/P2.7/` | TCC/LLVM path/icons; ASAN clean; 1k icons ~0.51s TCC, ~0.28s LLVM | 24 original CC0 icons, path parser/rasterizer, light/dark 1x/2x sheets; join-limit limitation |
 | P2.7b Mask cache/draw perf | done | — (uncommitted) | ui-P2.7b | `evidence/P2.7b/` | cached 1k LLVM release 1.3ms p50 / 2.5ms p95; cold 24 20.6ms; TCC functional 11.9ms | bounded LRU alpha masks, tint-at-blit, 24 entries/9.6KB, bit-identical goldens |
 | P2.7 Icons and vector paths | done | e57612ce9 | ui-P2.7 | `evidence/P2.7/`, `P2.7b/` | P2.7a + P2.7b cache; LLVM release gate PASS; ASAN clean | alpha-mask cache with exact-transform path keys; join-limit limitation documented |
-| P2.8 Images | todo | — | — | — | — | |
+| P2.8 Images/decode/cache/scale | done | — (uncommitted) | ui-P2.8 | `evidence/P2.8/` | PNG cache LRU/dedup; 8x8 fit/9-slice sheets; 1080p blit 106ms LLVM release; TCC functional | PNG v1 only; JPEG/WebP/SVG typed Unsupported; sync decode/loading limitation documented |
 | P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |
 | P2.10 Animation | todo | — | — | — | — | |
 | P2.11 Design system polish | todo | — | — | — | — | stage gate |

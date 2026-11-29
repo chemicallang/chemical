@@ -88,6 +88,9 @@ public struct DisplayCommand {
     var stroke_join : u8
     var gradient_index : u32
     var image : ImageHandle
+    var image_fit : ImageFit
+    var image_filter : ImageFilter
+    var nine_slice : NineSlice
     var icon : IconId
     var glyph_start : u32
     var glyph_count : u32
@@ -330,6 +333,7 @@ func display_empty_command(kind : DisplayCommandKind) : DisplayCommand {
         text : "", text_style : layout_text_style_default(),
         baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
         gradient_index : 0u32, image : ImageHandle.zero(), icon : IconId.zero(),
+        image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest, nine_slice : NineSlice.none(),
         stroke_cap : 0u8, stroke_join : 0u8,
         glyph_start : 0u32, glyph_count : 0u32
     }
@@ -698,6 +702,10 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
                     var m = b.metas.get_ptr(vn.meta_index as size_t)
                     ic.icon = m.icon
+                    if(n.kind == ViewKind.Image) {
+                        switch(m.image) { Handle(h) => { ic.image=h } Path(_) => {} Bytes(_) => {} Placeholder() => {} }
+                        ic.image_fit=m.image_fit; ic.image_filter=m.image_filter; ic.nine_slice=m.nine_slice
+                    }
                 }
             }
             if(n.kind == ViewKind.Icon && ic.icon.index()!=0u32) {
@@ -904,8 +912,12 @@ public struct Painter {
         ui_internal::display_emit(self.list, c)
     }
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit) {
+        self.image_ex(img,r,fit,ImageFilter.Nearest,NineSlice.none())
+    }
+    public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice) {
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Image)
-        c.rect = r; c.image = img; c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.rect = r; c.image = img; c.image_fit = fit; c.image_filter = filter; c.nine_slice = ns
+        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color) {

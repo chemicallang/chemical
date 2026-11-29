@@ -28,12 +28,12 @@ change construction or equality semantics.
 
 | Package | Role | May import |
 |---------|------|------------|
-| `ui` | Pure core: geometry, color, arena, view builder, tree, reconciler, layout, paint list, rasterizer, text, input, semantics, app model, headless run. No OS calls. | `std`, `cstd`, `image`, `font` |
+| `ui` | Core: geometry, color, arena, view builder, tree, reconciler, layout, paint list, rasterizer, text, input, semantics, app model, headless run, synchronous v1 image store. No network/async image loading. | `std`, `cstd`, `image`, `font`, `fs`, `path` |
 | `ui_host` | Target facade: picks `ui_native` or `ui_web` and starts the loop. | `ui`, `ui_native`, `ui_web`, `ui_debug` |
 | `ui_native` | Desktop hosts: Linux (GTK3 host), Windows (Win32), macOS (Cocoa). Window, input, IME, clipboard, present, a11y bridges; optional `ui_gpu_*`. | `ui`, `window`, `fs`, `osrand` |
 | `ui_web` | `wasm32-unknown-unknown` host: canvas presenter, DOM event source, IME, clipboard, semantics DOM overlay; optional `ui_gpu_webgpu`. | `ui`, `browser` |
 | `ui_kit` | Design system + components + page patterns. | `ui`, `ui_icons`, `ui_images` |
-| `ui_images` | Optional JPEG (v1) / WebP/GIF/SVG (v1.1) decode + image cache; PNG core. | `ui`, `image` |
+| `ui_images` | PNG v1 synchronous decode + bounded image cache; JPEG/WebP/SVG are typed `Unsupported`. | `ui`, `image` |
 | `ui_charts` | v1 charts (line/bar/area/scatter/pie/heatmap) on Canvas + a11y table fallback. | `ui`, `ui_kit` |
 | `ui_icons` | Original simple vector icon path data (CC0-1.0). | `ui` |
 | `ui_fonts` | Optional font cache/download/pin (`fetch`, SHA-256, atomic writes, OFL preset). Not imported by `ui`. | `std`, `fs`, `http`/`net` (native), `browser` (wasm) |
@@ -301,7 +301,13 @@ public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Backg
     var repeat : u32; var alternate : bool
 }
 public enum Cursor { Arrow, IBeam, Hand, Wait, Crosshair, Move, ResizeNS, ResizeEW, ResizeNESW, ResizeNWSE, NotAllowed }
-public enum ImageFit { Contain, Cover, Fill, None }
+public enum ImageFit { Contain, Cover, Fill, None, ScaleDown }
+public enum ImageFilter { Nearest, Bilinear }
+@direct_init public struct NineSlice {
+    var src_left : float; var src_top : float; var src_right : float; var src_bottom : float
+    var dst_left : float; var dst_top : float; var dst_right : float; var dst_bottom : float
+    var tile_center : bool
+}
 public enum FontFamily { Ui, Mono, System }
 public struct FontSpec {
     var family : FontFamily; var family_name : string_view
@@ -443,11 +449,13 @@ OFL font into a cache. Golden tests pin a test font.
 
 ```chemical
 public variant ImageState { Missing() Loading() Ready(value : ImageHandle) Failed(err : UiError) }
+@direct_init public struct ImageCacheStats { var entries : u32; var bytes : u64; var hits : u64; var misses : u64; var dedup : u64; var evictions : u64; var failures : u64 }
 public namespace ui_images {
     public func image(path : string_view) : ImageState
     public func image_bytes(bytes : &[u8], hash : u64) : ImageState
     public func state(h : ImageHandle) : ImageState
     public func release(h : ImageHandle)
+    public func stats() : ImageCacheStats
 }
 
 public namespace ui_icons {
@@ -770,6 +778,7 @@ public struct ViewBuilder {
     public func text(&mut self, key : Key, value : string_view, style : Style) : NodeId
     public func rich_text(&mut self, key : Key, spans : &[TextSpan], style : Style) : NodeId
     public func image(&mut self, key : Key, src : ImageSource, style : Style) : NodeId
+    public func image_ex(&mut self, key : Key, src : ImageSource, fit : ImageFit, filter : ImageFilter, ns : NineSlice, style : Style) : NodeId
     public func icon(&mut self, key : Key, icon : IconId, style : Style) : NodeId
     public func virtual_list<S : ItemSource>(&mut self, key : Key, style : Style,
                                              axis : Axis, source : &S) : NodeId
@@ -1314,6 +1323,7 @@ public struct Painter {
     public func gradient_rect(&mut self, r : Rect, g : Gradient)
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow)
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit)
+    public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice)
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color)
 }
 ```

@@ -40,6 +40,9 @@ public struct ViewNode {
 @direct_init
 public struct NodeMeta {
     var image : ImageSource
+    var image_fit : ImageFit
+    var image_filter : ImageFilter
+    var nine_slice : NineSlice
     var icon : IconId
     var canvas : CanvasId
     var overlay_layer : OverlayLayer
@@ -101,7 +104,8 @@ func empty_spec() : AnimationSpec {
 
 func empty_meta() : NodeMeta {
     return NodeMeta {
-        image : ImageSource.Placeholder(), icon : IconId.zero(), canvas : CanvasId.zero(),
+        image : ImageSource.Placeholder(), image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest,
+        nine_slice : NineSlice.none(), icon : IconId.zero(), canvas : CanvasId.zero(),
         overlay_layer : OverlayLayer.Popover, overlay_anchor : Option.None<NodeId>(),
         component_root : zeroed<NodeId>(), slot_name : "", test_id : "",
         focusable : false, tab_index : 0i32, command : CommandId.zero(), has_command : false,
@@ -440,15 +444,27 @@ public struct ViewBuilder {
         var mp = self.meta_for(id)
         if(mp != null) {
             switch(src) {
-                Path(path) => { unsafe { mp.image = ImageSource.Path(self.copy_text(path)) } }
+                Path(path) => {
+                    var st = ui_internal::image_store_load_path(path)
+                    if(st is ImageState.Ready) { var Ready(h)=st else return id; unsafe { mp.image = ImageSource.Handle(h) } }
+                    else { self.record(ErrorCode.InvalidArgument); unsafe { mp.image = ImageSource.Placeholder() } }
+                }
                 Bytes(bytes) => {
-                    self.record(ErrorCode.Unsupported)
-                    unsafe { mp.image = ImageSource.Placeholder() }
+                    var st = ui_internal::image_store_load_bytes(bytes,0u64)
+                    if(st is ImageState.Ready) { var Ready(h)=st else return id; unsafe { mp.image = ImageSource.Handle(h) } }
+                    else { self.record(ErrorCode.InvalidArgument); unsafe { mp.image = ImageSource.Placeholder() } }
                 }
                 Handle(h) => { unsafe { mp.image = ImageSource.Handle(h) } }
                 Placeholder() => { unsafe { mp.image = ImageSource.Placeholder() } }
             }
         }
+        return id
+    }
+
+    public func image_ex(&mut self, k : Key, src : ImageSource, fit : ImageFit, filter : ImageFilter, ns : NineSlice, style : Style) : NodeId {
+        var id = self.image(k,src,style)
+        var mp = self.meta_for(id)
+        if(mp != null) { unsafe { mp.image_fit = fit; mp.image_filter = filter; mp.nine_slice = ns } }
         return id
     }
 

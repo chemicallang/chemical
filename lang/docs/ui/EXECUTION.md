@@ -802,9 +802,10 @@ Acceptance: 100% of shipped icons render; V reviewed.
 
 #### P2.8 — Images: decode, scale, 9-slice
 
-- `ImageSource` (bytes/path/handle), PNG core + JPEG v1 (`ui_images`), **dimension/pixel/
-  encoded/decoded caps** (`Limits`), checked arithmetic, `try_resize`, bilinear/
-  nearest scale, 9-slice, fit modes, async load + cancellation, cache LRU.
+- `ImageSource` (bytes/path/handle), **PNG v1** (`ui_images`), JPEG/WebP/SVG
+  typed Unsupported, dimension/pixel/encoded/decoded caps, checked arithmetic,
+  nearest/bilinear scale, 9-slice, fit modes, synchronous v1 load; async/cancel
+  deferred, bounded cache LRU.
 - Decode never occurs in `view`; `ImageHandle`/`ImageReady`/`ImageFailed` per
   `CONTRACTS.md` §10. Differential tests vs libpng; decompression-bomb tests.
 - Tests: corrupt/oversized images; EXIF? (no); cache eviction; no leaks.

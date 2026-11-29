@@ -9,4 +9,5 @@ link "m" if linux or freebsd
 import std
 import font
 import image
+import fs
 import path

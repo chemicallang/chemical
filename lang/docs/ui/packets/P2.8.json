@@ -1,0 +1,50 @@
+{
+  "packet": "P2.8",
+  "name": "PNG images, bounded cache, scaling and 9-slice",
+  "state": "done",
+  "notes": "Added ui_images PNG v1 synchronous API (image/image_bytes/state/release/stats) backed by a generation-checked, bounded LRU image store with content-hash dedup, explicit release/reset/close, caller-byte ownership, path traversal/device/symlink/regular-file checks and encoded/pixel/byte caps. JPEG/WebP/SVG are typed Unsupported. Rasterizer now draws real ImageHandle commands with Fill/Contain/Cover/None/ScaleDown, Nearest/Bilinear premultiplied sampling, inverse-affine transform, clip/opacity, and 9-slice source/destination insets with stretch or tiled center. Goldens are light/dark 1x/2x; TCC/LLVM full, images, ASAN+LeakSanitizer, GTK, ui-lint and API index are green.",
+  "commands": [
+    {"id":"images-tcc","run":"scripts/ui-test.sh --tcc --filter images","artifacts":["lang/libs/ui_images/src/images.ch","lang/tests/ui/src/images.ch"]},
+    {"id":"images-llvm","run":"scripts/ui-test.sh --llvm --filter images","artifacts":["lang/libs/ui/src/images.ch"]},
+    {"id":"images-asan","run":"scripts/ui-test.sh --llvm --filter images --sanitize=address","artifacts":["lang/libs/ui/src/images.ch","lang/libs/ui/src/raster.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"images-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter images","artifacts":["lang/tests/ui/src/images.ch"]},
+    {"id":"images-release-tcc","run":"scripts/ui-test.sh --tcc --release --filter images","artifacts":["lang/tests/ui/src/images.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/images.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/view.ch",
+    "lang/libs/ui/chemical.mod",
+    "lang/libs/ui_images/chemical.mod",
+    "lang/libs/ui_images/src/images.ch",
+    "lang/tests/ui/chemical.mod",
+    "lang/tests/ui/src/images.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/view.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/images/images_light_1x.png",
+    "lang/tests/ui/fixtures/images/images_light_2x.png",
+    "lang/tests/ui/fixtures/images/images_dark_1x.png",
+    "lang/tests/ui/fixtures/images/images_dark_2x.png",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/EXECUTION.md",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P2.8/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.8","required":true,"files":["REPORT.md","tcc-full.log","llvm-full.log","asan-images.log","llvm-release-images.log","tcc-release-images.log","gtk.log","ui-lint.log","api-index.log","images-cache.log"]},
+  "benchmarks": {"keys":["images_1080p_blit_us","images_512_bilinear_us"],"compare":false},
+  "stubs": [
+    "PNG only; JPEG/WebP/GIF/SVG are typed Unsupported",
+    "Synchronous decode only; no async Loading/ImageReady worker or cancellation",
+    "ViewBuilder.image(Path) resolves synchronously during view construction in v1",
+    "Image cache is process-global and not synchronized; intended single-threaded UI",
+    "No EXIF orientation, color profiles, HDR, tile cache, or image masks"
+  ]
+}

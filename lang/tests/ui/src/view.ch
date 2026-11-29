@@ -171,7 +171,7 @@ func check_spans_and_special() : bool {
     var bytes = vector<u8>()
     bytes.push(1u8); bytes.push(2u8)
     var im = b.image(key("im"), ImageSource.Bytes(bytes.as_span()), Style.new())
-    if(!view_image_placeholder(&b, im) || view_last_diagnostic(&b) != ErrorCode.Unsupported) { return fail("image-bytes") }
+    if(!view_image_placeholder(&b, im) || view_last_diagnostic(&b) != ErrorCode.InvalidArgument) { return fail("image-bytes") }
     return true
 }
 
@@ -251,7 +251,7 @@ func check_all_methods() : bool {
     var rt = b.rich_text(key("rich"), spans.as_span(), all)
     var path : string_view = "asset.png"
     var im = b.image(key("image-path"), ImageSource.Path(path), all)
-    var ih = b.image(key("image-handle"), ImageSource.Handle(zeroed<ImageHandle>()), all)
+    var ih = b.image(key("image-handle"), ImageSource.Handle(ImageHandle.make(0u32,0u32)), all)
     var ip = b.image(key("image-placeholder"), ImageSource.Placeholder(), all)
     var ic = b.icon(key("icon"), IconId.make(0u32), all)
     var src = TestSource {}

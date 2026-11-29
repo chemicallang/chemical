@@ -353,6 +353,114 @@ public struct Rasterizer {
         return h
         }
     }
+    func image_texel(info : ImageRasterInfo, x : i32, y : i32) : Color {
+        unsafe {
+            if(!info.valid || info.pixels==null || info.width==0u32 || info.height==0u32){return Color.rgba(0u8,0u8,0u8,0u8)}
+            var xx=x;if(xx<0){xx=0};if(xx>=info.width as i32){xx=info.width as i32-1}
+            var yy=y;if(yy<0){yy=0};if(yy>=info.height as i32){yy=info.height as i32-1}
+            var c=info.channels;var off=((yy as size_t)*(info.width as size_t)+(xx as size_t))*(c as size_t)
+            var p=info.pixels
+            if(c==1u32){var v=p[off];return Color.rgba(v,v,v,255u8)}
+            if(c==2u32){var v=p[off];return Color.rgba(v,v,v,p[off+1u])}
+            if(c==3u32){return Color.rgba(p[off],p[off+1u],p[off+2u],255u8)}
+            return Color.rgba(p[off],p[off+1u],p[off+2u],p[off+3u])
+        }
+    }
+    func image_sample(&self, info : ImageRasterInfo, sx : float, sy : float, filter : ImageFilter) : Color {
+        if(filter == ImageFilter.Nearest){return self.image_texel(info, glyph_floor(sx) as i32,glyph_floor(sy) as i32)}
+        var x0=glyph_floor(sx-0.5f) as i32;var y0=glyph_floor(sy-0.5f) as i32
+        var fx=sx-0.5f-x0 as float;var fy=sy-0.5f-y0 as float
+        var p00=self.image_texel(info,x0,y0);var p10=self.image_texel(info,x0+1i32,y0)
+        var p01=self.image_texel(info,x0,y0+1i32);var p11=self.image_texel(info,x0+1i32,y0+1i32)
+        // Interpolate premultiplied channels so transparent pixels do not fringe.
+        var a00=(p00.a as float)/255.0f;var a10=(p10.a as float)/255.0f;var a01=(p01.a as float)/255.0f;var a11=(p11.a as float)/255.0f
+        var a=a00*(1.0f-fx)*(1.0f-fy)+a10*fx*(1.0f-fy)+a01*(1.0f-fx)*fy+a11*fx*fy
+        var r=((p00.r as float)*a00)*(1.0f-fx)*(1.0f-fy)+((p10.r as float)*a10)*fx*(1.0f-fy)+((p01.r as float)*a01)*(1.0f-fx)*fy+((p11.r as float)*a11)*fx*fy
+        var g=((p00.g as float)*a00)*(1.0f-fx)*(1.0f-fy)+((p10.g as float)*a10)*fx*(1.0f-fy)+((p01.g as float)*a01)*(1.0f-fx)*fy+((p11.g as float)*a11)*fx*fy
+        var b=((p00.b as float)*a00)*(1.0f-fx)*(1.0f-fy)+((p10.b as float)*a10)*fx*(1.0f-fy)+((p01.b as float)*a01)*(1.0f-fx)*fy+((p11.b as float)*a11)*fx*fy
+        if(a<=0.0001f){return Color.rgba(0u8,0u8,0u8,0u8)}
+        return Color.rgba((r/a) as u8,(g/a) as u8,(b/a) as u8,(a*255.0f) as u8)
+    }
+    func image_region(&mut self, info : ImageRasterInfo, c : DisplayCommand, src : Rect, dst : Rect) {
+        unsafe {
+        if(src.w<=0.0f || src.h<=0.0f || dst.w<=0.0f || dst.h<=0.0f){return}
+        var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2]
+        if(absf32(det)<0.000001f){return}
+        var p0=tr.transform_point(Point.new(dst.x,dst.y));var p1=tr.transform_point(Point.new(dst.x2(),dst.y))
+        var p2=tr.transform_point(Point.new(dst.x,dst.y2()));var p3=tr.transform_point(Point.new(dst.x2(),dst.y2()))
+        var minx=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var maxx=max32(max32(p0.x,p1.x),max32(p2.x,p3.x))
+        var miny=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var maxy=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
+        var x0=glyph_floor(max32(minx,self.clip.x)) as u32;var y0=glyph_floor(max32(miny,self.clip.y)) as u32
+        var x1=glyph_ceil(min32(maxx,self.clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,self.clip.y2())) as u32
+        if(x0>=x1||y0>=y1){return}
+        var y=y0
+        while(y<y1){var x=x0
+            while(x<x1){
+                var dx=(x as float)+0.5f-tr.m[4];var dy=(y as float)+0.5f-tr.m[5]
+                var lx=(tr.m[3]*dx-tr.m[2]*dy)/det;var ly=(-tr.m[1]*dx+tr.m[0]*dy)/det
+                if(lx>=dst.x && lx<dst.x2() && ly>=dst.y && ly<dst.y2() && (!c.has_clip || (lx>=c.clip.x && lx<c.clip.x2() && ly>=c.clip.y && ly<c.clip.y2()))){
+                    var u=(lx-dst.x)/dst.w;var v=(ly-dst.y)/dst.h
+                    var col=self.image_sample(info,src.x+u*src.w,src.y+v*src.h,c.image_filter)
+                    if(col.a>0u8){raster_blend(self.buffer,x,y,col,255u8,c.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}
+                }
+                x=x+1u32}
+            y=y+1u32}
+        }
+    }
+    func draw_image(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        unsafe {
+        var info=image_store_info(c.image)
+        if(!info.valid){return false}
+        var iw=info.width as float;var ih=info.height as float
+        var box=c.rect
+        if(c.nine_slice.src_left>0.0f || c.nine_slice.src_top>0.0f || c.nine_slice.src_right>0.0f || c.nine_slice.src_bottom>0.0f){
+            var sl=c.nine_slice.src_left;if(sl>iw){sl=iw};var st=c.nine_slice.src_top;if(st>ih){st=ih}
+            var sr=c.nine_slice.src_right;if(sr>iw){sr=iw};var sb=c.nine_slice.src_bottom;if(sb>ih){sb=ih}
+            var dl=c.nine_slice.dst_left;var dt=c.nine_slice.dst_top;var dr=c.nine_slice.dst_right;var db=c.nine_slice.dst_bottom
+            if(dl<0.0f){dl=0.0f};if(dt<0.0f){dt=0.0f};if(dr<0.0f){dr=0.0f};if(db<0.0f){db=0.0f}
+            var xs=[0.0f,dl,box.w-dr,box.w]
+            var ys=[0.0f,dt,box.h-db,box.h]
+            var sxs=[0.0f,sl,iw-sr,iw]
+            var sys=[0.0f,st,ih-sb,ih]
+            var ry:u32=0u32
+            while(ry<3u32){var rx:u32=0u32
+                while(rx<3u32){
+                    var dx0=min32(xs[rx],xs[rx+1u32]);var dx1=max32(xs[rx],xs[rx+1u32])
+                    var dy0=min32(ys[ry],ys[ry+1u32]);var dy1=max32(ys[ry],ys[ry+1u32])
+                    var sx0=min32(sxs[rx],sxs[rx+1u32]);var sx1=max32(sxs[rx],sxs[rx+1u32])
+                    var sy0=min32(sys[ry],sys[ry+1u32]);var sy1=max32(sys[ry],sys[ry+1u32])
+                    if(rx==1u32 && ry==1u32 && c.nine_slice.tile_center && sx1>sx0 && sy1>sy0){
+                        var tw=sx1-sx0;var th=sy1-sy0;var ty=box.y+dy0
+                        while(ty<box.y+dy1){var tx=box.x+dx0
+                            while(tx<box.x+dx1){var w=tw;var h=th
+                                if(tx+w>box.x+dx1){w=box.x+dx1-tx};if(ty+h>box.y+dy1){h=box.y+dy1-ty}
+                                if(w>0.0f && h>0.0f){self.image_region(info,c,Rect.new(sx0,sy0,w,h),Rect.new(tx,ty,w,h))}
+                                tx=tx+tw}
+                            ty=ty+th}
+                    } else {
+                        self.image_region(info,c,Rect.from_ltrb(sx0,sy0,sx1,sy1),Rect.from_ltrb(box.x+dx0,box.y+dy0,box.x+dx1,box.y+dy1))
+                    }
+                    rx=rx+1u32}
+                ry=ry+1u32}
+            return true
+        }
+        var dst=box;var src=Rect.new(0.0f,0.0f,iw,ih)
+        var fit=c.image_fit
+        if(fit == ImageFit.Contain || fit == ImageFit.ScaleDown || fit == ImageFit.Cover){
+            var sx=box.w/iw;var sy=box.h/ih
+            var s=sx;if(sy<sx){s=sy}
+            if(fit == ImageFit.Cover){if(sx>sy){s=sx}else{s=sy}}
+            if(fit == ImageFit.ScaleDown && (iw<=box.w && ih<=box.h)){s=1.0f;dst=Rect.new(box.x+(box.w-iw)*0.5f,box.y+(box.h-ih)*0.5f,iw,ih);src=Rect.new(0.0f,0.0f,iw,ih)}
+            else if(fit == ImageFit.Cover){dst=box;var cw=box.w/s;var ch=box.h/s;src=Rect.new((iw-cw)*0.5f,(ih-ch)*0.5f,cw,ch)}
+            else {var dw=iw*s;var dh=ih*s;dst=Rect.new(box.x+(box.w-dw)*0.5f,box.y+(box.h-dh)*0.5f,dw,dh);src=Rect.new(0.0f,0.0f,iw,ih)}
+        } else if(fit == ImageFit.None){
+            dst=Rect.new(box.x+(box.w-iw)*0.5f,box.y+(box.h-ih)*0.5f,iw,ih);src=Rect.new(0.0f,0.0f,iw,ih)
+        }
+        self.image_region(info,c,src,dst)
+        return true
+        }
+    }
+
     func draw_path(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
         unsafe {
         if(c.path_index>=list.paths.size()){return false}
@@ -514,8 +622,11 @@ public struct Rasterizer {
             if(!self.draw_icon(list,c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
             return
         }
-        if(c.kind == DisplayCommandKind.Image ||
-           c.kind == DisplayCommandKind.Gradient || c.kind == DisplayCommandKind.Shadow) {
+        if(c.kind == DisplayCommandKind.Image) {
+            if(!self.draw_image(list,c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
+            return
+        }
+        if(c.kind == DisplayCommandKind.Gradient || c.kind == DisplayCommandKind.Shadow) {
             self.stats.skipped = self.stats.skipped + 1u32
             return
         }

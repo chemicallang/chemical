@@ -420,14 +420,15 @@ public struct UiCtx {
     }
     public func set_text(&mut self, key : Key, text : string_view) : Result<Unit,UiError> {
         if(!self.edit_active_value || !self.edit_key_value.equals_key(key)) {
-            var r=edit_new(text)
-            if(r is Result.Err) { switch(r){Err(e)=>{return Result.Err<Unit,UiError>(e)}Ok(v)=>{return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"edit"))}} }
-            var Ok(m)=r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"edit"));
-            self.edit_value=m; self.edit_key_value=key; self.edit_active_value=true; self.dirty_value=true
+            self.edit_value=edit_empty_model()
+            var rr=edit_set_text(&mut self.edit_value,text)
+            if(rr is Result.Err){return rr}
+            self.edit_key_value=key; self.edit_active_value=true; self.dirty_value=true
             return Result.Ok<Unit,UiError>(Unit{})
         }
         var rr=edit_set_text(&mut self.edit_value,text); self.dirty_value=true; return rr
     }
+
     public func set_selection(&mut self, key : Key, anchor : u32, caret : u32) {
         if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_set_selection(&mut self.edit_value,anchor,caret);self.dirty_value=true}
     }
@@ -1170,14 +1171,12 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var capacity = options.limits.max_view_nodes
     if(capacity == 0u32) { capacity = 8192u32 }
     var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
-    var font_set = ui_internal::text_font_set_new()
-    if(!headless_font_set_into(&raw mut font_set, &options)) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
     var layout_ctx = ui_internal::new_layout_context(ui_internal::empty_text_context(), logical_w, logical_h)
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var state = HeadlessState {
         options : options, frame : headless_make_frame(&options, viewport, scale, 0u64), viewport : viewport,
-        theme : headless_theme(&options), layout_ctx : layout_ctx, font_set : font_set,
+        theme : headless_theme(&options), layout_ctx : layout_ctx, font_set : ui_internal::text_font_set_new(),
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
         layout : ui_internal::new_layout_state(capacity),
@@ -1191,6 +1190,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         dirty : true, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
+    if(!headless_font_set_into(&raw mut state.font_set, &options)) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
     state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
     state.layout_ctx.text.set_shaper(options.shaper)
     var ctx_text=ui_internal::text_context_from_set(&raw mut state.font_set)

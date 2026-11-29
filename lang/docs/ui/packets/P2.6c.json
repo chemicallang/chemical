@@ -1,0 +1,37 @@
+{
+  "packet": "P2.6c",
+  "name": "FriBidi-aware edit caret/selection display and hit mapping",
+  "state": "done",
+  "notes": "display_edit_overlay now uses the selected shaper and FriBidi maps for visual caret placement and per-cluster selection/composition rectangles; edit_visual_hit maps visual x to logical cluster/byte. Mixed base-LTR Arabic/Hebrew/Latin PNGs at 1x/2x reviewed. UiCtx.set_text no longer shallow-copies the edit model Result, fixing a double-free. TCC/LLVM/ASAN complex_text/bidi/edit/full/GTK pass, no leaks. Full UAX #9/RTL-base and complete text-field mouse event integration remain limitations.",
+  "commands": [
+    {"id":"complex-tcc","run":"scripts/ui-test.sh --tcc --filter complex_text","artifacts":["lang/libs/ui/src/edit.ch","lang/libs/ui/src/shaper.ch"]},
+    {"id":"bidi-tcc","run":"scripts/ui-test.sh --tcc --filter bidi","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"complex-llvm","run":"scripts/ui-test.sh --llvm --filter complex_text","artifacts":["lang/libs/ui/src/display.ch"]},
+    {"id":"complex-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter complex_text","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"edit-tcc","run":"scripts/ui-test.sh --tcc --filter edit","artifacts":["lang/libs/ui/src/app.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/edit.ch",
+    "lang/libs/ui/src/shaper.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/tests/ui/src/complex.ch",
+    "lang/tests/ui/fixtures/complex/bidi_selection_1x.png",
+    "lang/tests/ui/fixtures/complex/bidi_selection_2x.png",
+    "lang/tests/ui/fixtures/complex/complex_1x.png",
+    "lang/tests/ui/fixtures/complex/complex_2x.png",
+    "lang/docs/ui/evidence/P2.6c/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.6c","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "Full UAX #9 and RTL-base paragraph caret behavior not claimed",
+    "Text-field pointer/hit event wiring remains P4; edit_visual_hit helper is tested",
+    "HarfBuzz shaping is not in the P2.3 shaped-run cache",
+    "No DirectWrite/CoreText (P2.5b blocked) or CFF/color rendering"
+  ]
+}

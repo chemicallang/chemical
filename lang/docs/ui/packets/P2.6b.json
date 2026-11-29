@@ -1,0 +1,34 @@
+{
+  "packet": "P2.6b",
+  "name": "Mixed-direction visual order and caret maps",
+  "state": "done",
+  "notes": "FriBidi maps and caret-index helpers are exposed; HarfBuzz complex runs render Arabic/Hebrew and mixed Latin/Arabic/Hebrew samples without tofu. Mixed complex PNGs 1x/2x reviewed. Tests cover visual/logical maps, caret API, Arabic/Hebrew and mixed rendering. Known limitation: edit overlay caret/selection remains logical LTR and full mixed visual run reorder/mouse hit mapping is not yet wired.",
+  "commands": [
+    {"id":"complex-tcc","run":"scripts/ui-test.sh --tcc --filter complex_text","artifacts":["lang/libs/ui/src/shaper.ch","lang/libs/ui/src/shaping_ext.c"]},
+    {"id":"bidi-tcc","run":"scripts/ui-test.sh --tcc --filter bidi","artifacts":["lang/libs/ui/src/shaper.ch"]},
+    {"id":"complex-llvm","run":"scripts/ui-test.sh --llvm --filter complex_text","artifacts":["lang/libs/ui/src/shaping_ext.c"]},
+    {"id":"complex-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter complex_text","artifacts":["lang/libs/ui/src/shaping_ext.c"]},
+    {"id":"shaping-tcc","run":"scripts/ui-test.sh --tcc --filter shaping","artifacts":["lang/libs/ui/src/display.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/shaper.ch",
+    "lang/libs/ui/src/shaping_ext.c",
+    "lang/libs/ui/src/display.ch",
+    "lang/tests/ui/src/complex.ch",
+    "lang/tests/ui/fixtures/complex/complex_1x.png",
+    "lang/tests/ui/fixtures/complex/complex_2x.png",
+    "lang/docs/ui/evidence/P2.6b/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.6b","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "Edit overlay caret/selection still uses logical LTR order; full visual caret rectangles and mouse hit mapping remain follow-up",
+    "Mixed paragraph visual run reorder is tested for base LTR; full UAX #9 neutral/level reordering and RTL-base layout not claimed",
+    "HarfBuzz shaping is not in the P2.3 shaped-run cache",
+    "No CFF/color rendering; DirectWrite/CoreText remain P2.5b blocked"
+  ]
+}

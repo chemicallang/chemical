@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-28
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.6b — full bidi visual reorder/caret mapping** (P2.6a HarfBuzz/FriBidi bridge is green; P2.5b remains blocked).
+> Next checkpoint: **P2.7 — icons and vector paths** (P2.6 bidi/caret mapping is green; P2.5b platform shapers remain blocked).
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -57,9 +57,10 @@
 | P2.5a Shaper interface/built-in | done | — (uncommitted) | ui-P2.5a | `evidence/P2.5/` | builtin/fallback deterministic AV=17.640625; features/scripts reported | caps/interface, typed unsupported, text/shaping/full regressions |
 | P2.5b Windows/macOS shapers | blocked | 5277a53e6 | — | — | no Windows/macOS SDK or runner | DirectWrite/CoreText stubs only; no fake implementation |
 | P2.5c Linux HarfBuzz fallback | done | — (uncommitted) | ui-P2.5c | `evidence/P2.5/` | HB runtime detected=1, not used; built-in active | dlopen probe, no headers/deps; GTK regression |
-| P2.6 Bidi/complex scripts | in-progress | — | — | `evidence/P2.6/` | split P2.6a/b | P2.6a done; P2.6b pending |
+| P2.6 Bidi/complex scripts | done | — | — | `evidence/P2.6/`, `P2.6b/`, `P2.6c/` | P2.6a bridge + P2.6b maps + P2.6c visual caret/selection | HarfBuzz/FriBidi, mixed PNGs; full UAX #9/RTL-base documented limitation |
 | P2.6a HarfBuzz bridge/complex shaping | done | — (uncommitted) | ui-P2.6a | `evidence/P2.6/` | Arabic 5 glyphs; complex 1x/2x PNGs; HB/FriBidi runtime detected | manual ABI, features, per-face runs, FriBidi maps; TCC/LLVM/ASAN/full/GTK |
-| P2.6b Bidi visual reorder/caret mapping | todo | — | — | — | — | visual run reorder, mixed painter, logical↔visual caret/selection |
+| P2.6b Mixed visual order/caret maps | done | — (uncommitted) | ui-P2.6b | `evidence/P2.6b/` | Arabic/Hebrew/mixed PNG 1x/2x; FriBidi maps/caret API | complex runs no tofu; visual caret overlay follow-up |
+| P2.6c FriBidi edit caret/selection mapping | done | — (uncommitted) | ui-P2.6c | `evidence/P2.6c/` | mixed bidi selection 1x/2x; edit_visual_hit; no double-free | visual caret/selection mapping; full UAX #9/RTL-base documented gap |
 | P2.7 Icons/vector paths | todo | — | — | — | — | |
 | P2.8 Images | todo | — | — | — | — | |
 | P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |

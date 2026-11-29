@@ -312,6 +312,18 @@ func edit_line_x(shape : &TextShapeResult, line : &TextRunLine, byte : u32) : fl
     return x
     }
 }
+public func edit_visual_hit(text : string_view, shape : &TextShapeResult, x : float) : u32 {
+    unsafe {
+    var acc=0.0f; var i:size_t=0u
+    while(i<shape.glyphs.size()) {
+        var g=shape.glyphs.get_ptr(i)[0]; var w=(g.advance_q as float)/64.0f
+        if(x<acc+w){return g.cluster}
+        acc=acc+w; i=i+1u
+    }
+    return text.size() as u32
+    }
+}
+
 @retained
 public func edit_caret_visible(now_ms : double, reduced_motion : bool) : bool {
     if(reduced_motion){return true}
@@ -336,54 +348,63 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
     var n=node
     var rs=ui_internal::style_resolve(Style{id:n.style_id},theme)
     var style=rs.text
-    var tok=TextConstraints{max_width:0.0f,max_lines:rs.max_lines,wrap:rs.wrap,overflow:rs.text_overflow,tab_size:style.tab_size,direction:Direction.Ltr}
+    var tok=TextConstraints{max_width:0.0f,max_lines:rs.max_lines,wrap:rs.wrap,overflow:rs.text_overflow,tab_size:style.tab_size,direction:rs.direction}
     if(rs.wrap!=WrapMode.NoWrap && n.rect.w>0.0f){tok.max_width=n.rect.w}
-    var shape=ui_internal::text_shape_run(textctx,n.text,style,tok)
+    var shape : TextShapeResult
+    var sr=shaper_shape(textctx,n.text,style,tok,0u32)
+    if(sr is Result.Ok){var Ok(v)=sr else return; shape=v}
+    else { shape=ui_internal::text_shape_run(textctx,n.text,style,tok) }
+    var bidi=bidi_reorder(n.text,false)
     var box=style.size*1.25f
     var sel_color=theme.color(ColorToken.Selection)
     var sel=Range{start:edit.anchor,end:edit.caret}; if(sel.start>sel.end){var t=sel.start;sel.start=sel.end;sel.end=t}
     var li:size_t=0u
     while(li<shape.lines.size()) {
         var line=shape.lines.get_ptr(li)[0]
-        var ls=line.byte_start; var le=line.byte_end
-        var ss=sel.start; if(ss<ls){ss=ls}; var se=sel.end; if(se>le){se=le}
-        if(ss<se) {
-            var x0=edit_line_x(&shape,&line,ss); var x1=edit_line_x(&shape,&line,se)
-            var r=Rect.new(n.rect.x+x0,n.baseline+line.baseline-box,x1-x0,box)
-            var c=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
-            c.rect=r; c.color=Color{r:sel_color.r,g:sel_color.g,b:sel_color.b,a:96u8}; c.opacity=1.0f
-            c.transform=Transform2D.identity(); c.has_clip=false
-            ui_internal::display_emit(&raw mut state.list,c)
+        var x=0.0f; var gi=line.start
+        var caret_x=-1.0f
+        var caret_target:i32=-1i32
+        if(bidi.available){
+            var cp=bidi_codepoint_index(n.text,edit.caret)
+            caret_target=bidi_visual_for_logical(&bidi,cp)
         }
-        if(edit.caret>=ls && edit.caret<=le) {
-            var cx=edit_line_x(&shape,&line,edit.caret)
+        while(gi<line.start+line.count && gi<shape.glyphs.size() as u32) {
+            var g=shape.glyphs.get_ptr(gi)[0]
+            var cp=bidi_codepoint_index(n.text,g.cluster)
+            var visual:i32=0i32
+            if(bidi.available){visual=bidi_visual_for_logical(&bidi,cp)}
+            var w=(g.advance_q as float)/64.0f
+            if(caret_target>=0 && visual>=caret_target && caret_x<0.0f){caret_x=x}
+            var in_sel=false
+            if(g.cluster>=sel.start && g.cluster<sel.end){in_sel=true}
+            if(in_sel) {
+                var rr=Rect.new(n.rect.x+x,n.baseline+line.baseline-box,w,box)
+                var c=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
+                c.rect=rr;c.color=Color{r:sel_color.r,g:sel_color.g,b:sel_color.b,a:96u8};c.opacity=1.0f
+                c.transform=Transform2D.identity();c.has_clip=false
+                ui_internal::display_emit(&raw mut state.list,c)
+            }
+            if(edit.comp_active) {
+                var r0=edit.comp_replace.start; var r1=edit.comp_replace.end
+                if(g.cluster>=r0 && g.cluster<r1) {
+                    var ur=Rect.new(n.rect.x+x,n.baseline+line.baseline+2.0f,w,1.5f)
+                    var uc=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
+                    uc.rect=ur;uc.color=theme.color(ColorToken.Primary);uc.opacity=1.0f
+                    uc.transform=Transform2D.identity();uc.has_clip=false
+                    ui_internal::display_emit(&raw mut state.list,uc)
+                }
+            }
+            x=x+w; gi=gi+1u
+        }
+        if(caret_target>=0 && caret_x<0.0f){caret_x=x}
+        if(caret_x>=0.0f && caret_visible) {
             var cc=theme.color(ColorToken.FocusRing)
-            var cr=Rect.new(n.rect.x+cx,n.baseline+line.baseline-box,1.5f,box)
+            var cr=Rect.new(n.rect.x+caret_x,n.baseline+line.baseline-box,1.5f,box)
             var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
-            var cop:float=0.0f; if(caret_visible){cop=1.0f}
-            cmd.rect=cr; cmd.color=cc; cmd.opacity=cop
-            cmd.transform=Transform2D.identity(); cmd.has_clip=false
-            if(caret_visible){ui_internal::display_emit(&raw mut state.list,cmd)}
+            cmd.rect=cr;cmd.color=cc;cmd.opacity=1.0f;cmd.transform=Transform2D.identity();cmd.has_clip=false
+            ui_internal::display_emit(&raw mut state.list,cmd)
         }
         li=li+1u
-    }
-    if(edit.comp_active) {
-        var r0=edit.comp_replace.start; var r1=edit.comp_replace.end
-        var li2:size_t=0u
-        while(li2<shape.lines.size()) {
-            var line=shape.lines.get_ptr(li2)[0]
-            var ss=r0; if(ss<line.byte_start){ss=line.byte_start}; var se=r1; if(se>line.byte_end){se=line.byte_end}
-            if(ss<=se) {
-                var x0=edit_line_x(&shape,&line,ss); var x1=edit_line_x(&shape,&line,se)
-                if(x1<=x0){x1=x0+style.size*0.5f}
-                var ur=Rect.new(n.rect.x+x0,n.baseline+line.baseline+2.0f,x1-x0,1.5f)
-                var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
-                cmd.rect=ur; cmd.color=theme.color(ColorToken.Primary); cmd.opacity=1.0f
-                cmd.transform=Transform2D.identity(); cmd.has_clip=false
-                ui_internal::display_emit(&raw mut state.list,cmd)
-            }
-            li2=li2+1u
-        }
     }
     shape.close()
     }

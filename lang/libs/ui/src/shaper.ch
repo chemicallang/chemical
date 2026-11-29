@@ -111,6 +111,23 @@ public func bidi_reorder(text : string_view, base_rtl : bool) : BidiResult {
     return BidiResult{available:r==0,base_rtl:base_rtl,codepoints:cps,visual:vis,logical_to_visual:l2v,visual_to_logical:v2l,levels:lv}
 }
 
+public func bidi_visual_for_logical(b : &BidiResult, logical : i32) : i32 {
+    if(logical<0 || logical>=b.logical_to_visual.size() as i32){return -1i32}
+    return unsafe(b.logical_to_visual.get_ptr(logical as size_t)[0])
+}
+public func bidi_logical_for_visual(b : &BidiResult, visual : i32) : i32 {
+    if(visual<0 || visual>=b.visual_to_logical.size() as i32){return -1i32}
+    return unsafe(b.visual_to_logical.get_ptr(visual as size_t)[0])
+}
+func bidi_codepoint_index(text : string_view, byte_off : u32) : i32 {
+    var i:size_t=0u; var idx=0i32
+    while(i<text.size()){if(i as u32>=byte_off){return idx};var u=text_utf8_next(text.data(),text.size(),i);if(u.step==0u){break};i=i+u.step;idx=idx+1i32}
+    return idx
+}
+public func bidi_caret_visual(text : string_view, logical_byte : u32, base_rtl : bool) : i32 {
+    var b=bidi_reorder(text,base_rtl); var idx=bidi_codepoint_index(text,logical_byte); return bidi_visual_for_logical(&b,idx)
+}
+
 func hb_script_tag(script : u32) : u32 {
     if(script==1u32){return 0x41726162u32}
     if(script==2u32){return 0x44657661u32}

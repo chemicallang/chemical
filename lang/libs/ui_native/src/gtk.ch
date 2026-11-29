@@ -280,6 +280,7 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
         hp.retained = ui_internal::new_retained_tree(capacity)
         hp.layout = ui_internal::new_layout_state(capacity)
         hp.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.font_set), lw, lh)
+        hp.layout_ctx.text.set_shaper(hp.options.shaper)
         hp.display = ui_internal::DisplayState.new(display_cap)
         hp.buffer = ui_internal::ColorBuffer.new(w, h)
         hp.bgra.resize((w as size_t) * (h as size_t) * 4u)
@@ -310,7 +311,8 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         hp.frame.frame = hp.frames as u64
         hp.frame.viewport = hp.viewport
         if(!hp.options.fixed_time) { hp.frame.now_ms = hp.frames as double * 16.0 } else { hp.frame.now_ms = 0.0 }
-        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ui_internal::text_context_from_set(&raw mut hp.font_set), headless_zero_stats(), hp.focus, hp.frame.text_scale)
+        var ctext=ui_internal::text_context_from_set(&raw mut hp.font_set); ctext.set_shaper(hp.options.shaper)
+        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ctext, headless_zero_stats(), hp.focus, hp.frame.text_scale)
         if(!hp.started) {
             var sr = hp.start_fn(hp.app, &hp.frame as *FrameInfo, &mut ctx as *mut UiCtx)
             if(sr is Result.Err) {
@@ -707,7 +709,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
 @extern public unsafe func dlclose(handle : *mut void) : int
 
 @retained
-public func harfbuzz_available() : bool {
+public func runtime_harfbuzz_available() : bool {
     unsafe {
         var h=dlopen("libharfbuzz.so.0\0" as *char,2)
         if(h==null){return false}

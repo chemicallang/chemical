@@ -105,6 +105,7 @@ public struct PaintProps {
     var max_lines : u16
     var text_overflow : TextOverflow
     var text_align : TextAlign
+    var direction : Direction
 }
 func display_empty_paint() : PaintProps {
     return PaintProps {
@@ -114,7 +115,7 @@ func display_empty_paint() : PaintProps {
         radius : 0.0f, shadow : Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } },
         opacity : 1.0f, overflow : Overflow.Visible, z : 0i32,
         text : layout_text_style_default(), wrap : WrapMode.NoWrap, max_lines : 0u16,
-        text_overflow : TextOverflow.Clip, text_align : TextAlign.Start
+        text_overflow : TextOverflow.Clip, text_align : TextAlign.Start, direction : Direction.Auto
     }
 }
 func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : PaintProps {
@@ -125,7 +126,7 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
         border_width : r.border_width, border_color : r.border_color,
         radius : r.radius, shadow : r.shadow, opacity : r.opacity,
         overflow : r.overflow, z : r.z, text : r.text,
-        wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align
+        wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction
     }
     st.last_style_id = style_id; st.last_paint = p; st.has_paint = true
     return p
@@ -375,7 +376,7 @@ func display_text_scale(t : Transform2D) : float {
 func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, text : string_view,
                             style : TextStyle, rect : Rect, baseline : float, color : Color,
                             tr : Transform2D, clip : Rect, has_clip : bool, opacity : float,
-                            wrap : WrapMode, max_lines : u16, overflow : TextOverflow, align : TextAlign) : u32 {
+                            wrap : WrapMode, max_lines : u16, overflow : TextOverflow, align : TextAlign, direction : Direction) : u32 {
     var size = style.size
     if(size <= 0.0f || size != size) { size = 14.0f }
     var scale = display_text_scale(tr)
@@ -384,10 +385,13 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     var shaped_style = style
     shaped_style.size = px_size
     var constraints = TextConstraints { max_width : 0.0f, max_lines : max_lines,
-        wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : Direction.Ltr }
+        wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : direction }
     if(wrap != WrapMode.NoWrap && rect.w > 0.0f) { constraints.max_width = rect.w * scale }
     else { constraints.max_width = 0.0f }
-    var shape = text_shape_run(textctx, text, shaped_style, constraints)
+    var sr=shaper_shape(textctx,text,shaped_style,constraints,0u32)
+    var shape:TextShapeResult
+    if(sr is Result.Ok){var Ok(sv)=sr else return 0u32; shape=sv}
+    else { shape=text_shape_run(textctx,text,shaped_style,constraints) }
     var glyph_start = state.list.glyphs.size() as u32
     var line_i : size_t = 0u
     while(line_i < shape.lines.size()) {
@@ -463,20 +467,33 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         }
     }
     var spans=vector<TextSpan>()
+    var starts=vector<u32>()
     var joined=string()
     var i:size_t=0u
     while(i<meta_count as size_t && (meta_start as size_t)+i<b.spans.size()) {
         var sp=b.spans.get_ptr((meta_start as size_t)+i)[0]
-        spans.push(sp); joined.append_view(&sp.text); i=i+1u
+        starts.push(joined.size() as u32); spans.push(sp); joined.append_view(&sp.text); i=i+1u
     }
+    starts.push(joined.size() as u32)
     var size=rs.text.size; if(size<=0.0f||size!=size){size=14.0f}
     var scale=display_text_scale(tr)
     var px_size=size*scale
     var origin=tr.transform_point(Point.new(n.rect.x,n.baseline))
     var styled=rs.text; styled.size=px_size
-    var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:Direction.Ltr }
+    var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:rs.direction }
     if(rs.wrap != WrapMode.NoWrap && n.rect.w>0.0f){constraints.max_width=n.rect.w*scale}else{constraints.max_width=0.0f}
-    var shape=text_shape_rich(textctx,spans.as_span(),styled,constraints)
+    var sr=shaper_shape(textctx,joined.to_view(),styled,constraints,0u32)
+    var shape:TextShapeResult
+    if(sr is Result.Ok){var Ok(sv)=sr else return 0u32; shape=sv}
+    else { shape=text_shape_rich(textctx,spans.as_span(),styled,constraints) }
+    var mm:size_t=0u
+    while(mm<shape.glyphs.size()) {
+        var g=shape.glyphs.get_ptr(mm)
+        var si:size_t=0u
+        while(si+1u<starts.size() && g.cluster>=starts.get_ptr(si+1u)[0]){si=si+1u}
+        g.span=si as u32
+        mm=mm+1u
+    }
     var glyph_start=state.list.glyphs.size() as u32
     var li:size_t=0u
     while(li<shape.lines.size()) {
@@ -642,7 +659,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         } else if(layout_is_text(n.kind)) {
             var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
                 n.baseline, rs.foreground, tr, clip, has_clip, opacity,
-                rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align)
+                rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align, rs.direction)
         } else if(n.kind == ViewKind.Image || n.kind == ViewKind.Icon) {
             var ik = DisplayCommandKind.Image
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }

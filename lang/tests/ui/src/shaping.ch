@@ -26,7 +26,7 @@ func load_set() : Result<TextFontSet,UiError> {
     if(!ui_internal::text_font_set_add_path(&raw mut s,asset_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset")) }
     return Result.Ok<TextFontSet,UiError>(s)
 }
-func shape(ctx : &TextContext, text : string_view, c : TextConstraints) : ui_internal::TextShapeResult {
+func shape(ctx : &TextContext, text : string_view, c : TextConstraints) : TextShapeResult {
     return ui_internal::text_shape_run(ctx,text,style(),c)
 }
 func check_kerning(ctx : &TextContext) : bool {

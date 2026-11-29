@@ -325,6 +325,7 @@ public struct Options {
     var font_file : string_view = ""
     var font_cache : string_view = ""
     var font_size_scale : float = 1.0f
+    var shaper : ShaperKind = ShaperKind.Builtin
     @make func make() : Options {
         return Options {
             title : "Chemical", width : 960, height : 640,
@@ -337,7 +338,7 @@ public struct Options {
             gpu_backend : GpuBackend.Auto, gpu_prefer : GpuPreference.Auto,
             allow_software_gpu : false, gpu_frames_in_flight : 2u8,
             font_stack : FontStack.system(), font_file : "", font_cache : "",
-            font_size_scale : 1.0f
+            font_size_scale : 1.0f, shaper : ShaperKind.Builtin
         }
     }
 }
@@ -1040,6 +1041,9 @@ public func headless_font_set_into(set : *mut TextFontSet, options : &Options) :
     if(!set.has_primary) { return false }
     ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
     ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoSerifDevanagari-Regular.ttf")
     return true
     }
 }
@@ -1188,9 +1192,12 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
     state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    state.layout_ctx.text.set_shaper(options.shaper)
+    var ctx_text=ui_internal::text_context_from_set(&raw mut state.font_set)
+    ctx_text.set_shaper(options.shaper)
     var ctx = UiCtx {
         frame_value : state.frame, viewport_value : state.viewport,
-        theme_value : state.theme, textctx_value : ui_internal::text_context_from_set(&raw mut state.font_set),
+        theme_value : state.theme, textctx_value : ctx_text,
         stats_value : state.stats, dirty_value : true, quit_value : false,
         text_scale_value : state.frame.text_scale,
         focus_value : state.focus_key, reported_error_value : Option.None<UiError>(),

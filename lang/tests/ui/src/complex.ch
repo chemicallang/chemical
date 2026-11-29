@@ -1,0 +1,71 @@
+// P2.6 HarfBuzz Arabic/Hebrew shaping and FriBidi maps.
+using std::Option;
+using std::Result;
+using std::Unit;
+using std::string;
+using std::string_view;
+
+public namespace complex_tests {
+func fail(name : *char) : bool { unsafe { printf("complex FAIL %s\n", name) }; return false }
+func same_png(a:string_view,b:string_view) : bool {
+    var pa=path::PathBuf.from(a); var pb=path::PathBuf.from(b)
+    var ra=fs::read(&pa.as_path()); var rb=fs::read(&pb.as_path())
+    if(ra is Result.Err || rb is Result.Err){return false}
+    var Ok(da)=ra else return false; var Ok(db)=rb else return false
+    if(da.size()!=db.size()){return false}
+    var i:size_t=0u;while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return false};i=i+1u}
+    return true
+}
+@direct_init
+public struct ComplexApp { var nothing : u8 }
+impl Application for ComplexApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var col=b.column(key("col"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding(Insets.all(12.0f)).gap(Space.SM))
+        b.child(root,col)
+        var a=b.text(key("ar"),"مرحبا بالعالم",Style.new().text(TextRole.H2).foreground(ColorToken.OnSurface)); b.child(col,a)
+        var h=b.text(key("he"),"שלום עולם",Style.new().text(TextRole.H2).foreground(ColorToken.OnSurface)); b.child(col,h)
+        var m=b.text(key("mix"),"Hello مرحبا / שלום",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurface)); b.child(col,m)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func unavailable() : bool { return !harfbuzz_available() || !fribidi_available() }
+func check_bidi() : bool {
+    if(unavailable()){unsafe{printf("complex BLOCKED HarfBuzz/FriBidi unavailable\\n")};return true}
+    var r=bidi_reorder("abc مرحبا",false)
+    if(!r.available || r.visual.size()!=r.codepoints.size()){return fail("bidi-result")}
+    var ltr=shaper_report(Theme.light().text(TextRole.Body),"Hello",0u32)
+    if(!ltr.supported){return fail("bidi-ltr")}
+    // FriBidi maps are total and bounded.
+    var i:size_t=0u; while(i<r.logical_to_visual.size()){var v=unsafe(r.logical_to_visual.get_ptr(i)[0]);if(v<0 || v>=r.codepoints.size() as i32){return fail("bidi-map")};i=i+1u}
+    unsafe{printf("complex bidi visual=%u levels=%u\n",r.visual.size() as int,r.levels.size() as int)}
+    return true
+}
+func pngs() : bool {
+    if(unavailable()){unsafe{printf("complex PNG BLOCKED\\n")};return true}
+    var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");var up=false
+    if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var i:u32=0u32
+    while(i<2u32){
+        var scale=1.0f; var name:string_view="complex_1x.png"; if(i==1u32){scale=2.0f;name="complex_2x.png"}
+        var app=ComplexApp{nothing:0u8}
+        var o=Options.make();o.width=420;o.height=180;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.shaper=ShaperKind.HarfBuzz
+        var dir=string("lang/tests/ui/fixtures/complex/");dir.append_view(&name);var exp=path::PathBuf.from(dir.to_view())
+        var out=path::PathBuf.from("/tmp/complex_scene.png"); if(up){out=exp}
+        var s=run_headless_shot(&mut app,o,out.as_view()); if(s is Result.Err){return fail("png-shot")}
+        if(!up && !same_png(out.as_view(),exp.as_view())){return fail("png-golden")}
+        i=i+1u32
+    }
+    return true
+}
+public func run_complex_tests() : bool {
+    if(!check_bidi()){return false}
+    if(!pngs()){return false}
+    return true
+}
+}

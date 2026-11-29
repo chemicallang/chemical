@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-28
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.5b system shaper backends — BLOCKED** (P2.5a/P2.5c green; native GTK IME remains P3.5).
+> Next checkpoint: **P2.6b — full bidi visual reorder/caret mapping** (P2.6a HarfBuzz/FriBidi bridge is green; P2.5b remains blocked).
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -57,7 +57,9 @@
 | P2.5a Shaper interface/built-in | done | — (uncommitted) | ui-P2.5a | `evidence/P2.5/` | builtin/fallback deterministic AV=17.640625; features/scripts reported | caps/interface, typed unsupported, text/shaping/full regressions |
 | P2.5b Windows/macOS shapers | blocked | 5277a53e6 | — | — | no Windows/macOS SDK or runner | DirectWrite/CoreText stubs only; no fake implementation |
 | P2.5c Linux HarfBuzz fallback | done | — (uncommitted) | ui-P2.5c | `evidence/P2.5/` | HB runtime detected=1, not used; built-in active | dlopen probe, no headers/deps; GTK regression |
-| P2.6 Bidi/complex scripts | todo | — | — | — | — | |
+| P2.6 Bidi/complex scripts | in-progress | — | — | `evidence/P2.6/` | split P2.6a/b | P2.6a done; P2.6b pending |
+| P2.6a HarfBuzz bridge/complex shaping | done | — (uncommitted) | ui-P2.6a | `evidence/P2.6/` | Arabic 5 glyphs; complex 1x/2x PNGs; HB/FriBidi runtime detected | manual ABI, features, per-face runs, FriBidi maps; TCC/LLVM/ASAN/full/GTK |
+| P2.6b Bidi visual reorder/caret mapping | todo | — | — | — | — | visual run reorder, mixed painter, logical↔visual caret/selection |
 | P2.7 Icons/vector paths | todo | — | — | — | — | |
 | P2.8 Images | todo | — | — | — | — | |
 | P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |

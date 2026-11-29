@@ -111,6 +111,7 @@ public struct Font {
     public func x_height(&self) : i16 { return self.x_height_units }
     public func glyph_count(&self) : u16 { return self.num_glyphs }
     public func data_size(&self) : size_t { return self.data.size() }
+    public func data_view(&self) : &[u8] { return self.data.as_span() }
     public func table_count(&self) : size_t { return self.tables.size() }
     public func face_index_value(&self) : u16 { return self.face_index }
     public func is_ttc(&self) : bool { return self.is_collection }

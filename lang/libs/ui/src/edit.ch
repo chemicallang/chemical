@@ -300,7 +300,7 @@ public func edit_snapshot(m : &EditModel) : TextEditState {
 }
 public func edit_raw_text(m : &EditModel) : string_view { return m.text.to_view() }
 
-func edit_line_x(shape : &ui_internal::TextShapeResult, line : &TextRunLine, byte : u32) : float {
+func edit_line_x(shape : &TextShapeResult, line : &TextRunLine, byte : u32) : float {
     unsafe {
     var x=0.0f; var i=line.start
     while(i<line.start+line.count && i<shape.glyphs.size() as u32) {

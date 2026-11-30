@@ -1,0 +1,39 @@
+{
+  "packet": "P2.7b",
+  "name": "Icon/path alpha-mask LRU cache and cached draw performance",
+  "state": "done",
+  "notes": "Added a bounded LRU of alpha-only rasterized path/icon masks owned by DisplayList. Icon and path display commands use cached masks after warmup; tint/opacity are applied in a direct premultiplied blit, so color changes do not invalidate masks. Icon keys include icon id, pixel size, stroke width/cap/join; path keys include flattened geometry, fill rule, stroke style and exact transform. Cache is 8 MiB/256 entries by default, supports eviction/clear/close, and is closed at headless/app teardown. Cached 1000-icon render: LLVM release 1.313 ms p50 / 2.517 ms p95 (gate 2/4 ms). TCC release 11.901/22.551 ms, functional. Cold 24 icons 20.637 ms LLVM release; cold 1000-icon app 60.457 ms. Goldens bit-identical; ASAN+LeakSanitizer clean.",
+  "commands": [
+    {"id":"cached-llvm-release","run":"scripts/ui-test.sh --llvm --release --filter icons","artifacts":["lang/libs/ui/src/mask_cache.ch","lang/libs/ui/src/raster.ch"]},
+    {"id":"cached-tcc-release","run":"scripts/ui-test.sh --tcc --release --filter icons","artifacts":["lang/libs/ui/src/raster.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"path-tcc","run":"scripts/ui-test.sh --tcc --filter path","artifacts":["lang/libs/ui/src/path.ch","lang/libs/ui/src/raster.ch"]},
+    {"id":"icons-tcc","run":"scripts/ui-test.sh --tcc --filter icons","artifacts":["lang/tests/ui/src/icons.ch"]},
+    {"id":"icons-asan","run":"scripts/ui-test.sh --llvm --filter icons --sanitize=address","artifacts":["lang/libs/ui/src/mask_cache.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/mask_cache.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/icons.ch",
+    "lang/docs/ui/evidence/P2.7b/REPORT.md",
+    "lang/docs/ui/evidence/P2.7b/llvm-release-icons.log",
+    "lang/docs/ui/evidence/P2.7b/full-tcc.log",
+    "lang/docs/ui/evidence/P2.7b/full-llvm.log",
+    "lang/docs/ui/evidence/P2.7b/asan-icons.log"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.7b","required":true,"files":["REPORT.md","llvm-release-icons.log","tcc-release-icons.log","full-tcc.log","full-llvm.log","tcc-path.log","tcc-icons.log","asan-icons.log","gtk.log","ui-lint.log","api-index.log"]},
+  "benchmarks": {"keys":["icons_cached_1k_us","icons_1k_us","icons_cold24_us"],"compare":false},
+  "stubs": [
+    "Alpha-only masks; color is not a key",
+    "Icon fast path requires axis-aligned positive scale and integral device origin",
+    "Path masks key exact translation; moving a path does not translate a cached mask",
+    "Per-DisplayList cache, not process-global"
+  ]
+}

@@ -791,18 +791,21 @@ Acceptance: conformance corpus pass; V reviewed.
 
 #### P2.7 — Icons and vector paths
 
-- `Path` command list, stroker/filler, SVG-ish path parser for the curated icon
-  set only; `ui_icons` catalog (Lucide-compatible, ISC); size/stroke tokens.
-- Tests: every icon parses and renders; no NaN; outline vs fill.
-- V: icon sheet at 16/20/24 px, light/dark; goldens.
+- `Path` command list (M/L/H/V/C/S/Q/T/A/Z absolute and relative), stroker/
+  filler, fill rules, caps/joins, bounds, and SVG-ish path parser; `ui_icons`
+  catalog of original simple 24x24 paths (CC0-1.0), size/stroke tokens.
+- Tests: every icon parses and renders; no NaN; outline vs fill; malformed paths
+  return typed errors.
+- V: icon sheet at 16/24/32/48 px, 1x/2x, light/dark; goldens.
 
 Acceptance: 100% of shipped icons render; V reviewed.
 
 #### P2.8 — Images: decode, scale, 9-slice
 
-- `ImageSource` (bytes/path/handle), PNG core + JPEG v1 (`ui_images`), **dimension/pixel/
-  encoded/decoded caps** (`Limits`), checked arithmetic, `try_resize`, bilinear/
-  nearest scale, 9-slice, fit modes, async load + cancellation, cache LRU.
+- `ImageSource` (bytes/path/handle), **PNG v1** (`ui_images`), JPEG/WebP/SVG
+  typed Unsupported, dimension/pixel/encoded/decoded caps, checked arithmetic,
+  nearest/bilinear scale, 9-slice, fit modes, synchronous v1 load; async/cancel
+  deferred, bounded cache LRU.
 - Decode never occurs in `view`; `ImageHandle`/`ImageReady`/`ImageFailed` per
   `CONTRACTS.md` §10. Differential tests vs libpng; decompression-bomb tests.
 - Tests: corrupt/oversized images; EXIF? (no); cache eviction; no leaks.

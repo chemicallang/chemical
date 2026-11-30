@@ -234,6 +234,7 @@ public struct GtkHost {
     var retained : ui_internal::RetainedTree
     var layout : ui_internal::LayoutState
     var layout_ctx : ui_internal::LayoutContext
+    var font_set : TextFontSet
     var display : ui_internal::DisplayState
     var buffer : ui_internal::ColorBuffer
     var bgra : vector<u8>
@@ -255,12 +256,14 @@ public struct GtkHost {
     var saved_first : bool
     var saved_click : bool
     var saved_resize : bool
+    var anim_scheduled : bool
 }
 
 func host_options() : Options {
     return Options.make()
 }
 
+@retained
 func host_reset(host : *mut GtkHost, w : u32, h : u32) {
     unsafe {
         var hp = host
@@ -277,7 +280,8 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
         hp.builder = ui_internal::new_view_builder(capacity, lw, lh)
         hp.retained = ui_internal::new_retained_tree(capacity)
         hp.layout = ui_internal::new_layout_state(capacity)
-        hp.layout_ctx = ui_internal::new_layout_context(ui_internal::empty_text_context(), lw, lh)
+        hp.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.font_set), lw, lh)
+        hp.layout_ctx.text.set_shaper(hp.options.shaper)
         hp.display = ui_internal::DisplayState.new(display_cap)
         hp.buffer = ui_internal::ColorBuffer.new(w, h)
         hp.bgra.resize((w as size_t) * (h as size_t) * 4u)
@@ -308,7 +312,8 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         hp.frame.frame = hp.frames as u64
         hp.frame.viewport = hp.viewport
         if(!hp.options.fixed_time) { hp.frame.now_ms = hp.frames as double * 16.0 } else { hp.frame.now_ms = 0.0 }
-        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ui_internal::empty_text_context(), headless_zero_stats(), hp.focus, hp.frame.text_scale)
+        var ctext=ui_internal::text_context_from_set(&raw mut hp.font_set); ctext.set_shaper(hp.options.shaper)
+        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ctext, headless_zero_stats(), hp.focus, hp.frame.text_scale)
         if(!hp.started) {
             var sr = hp.start_fn(hp.app, &hp.frame as *FrameInfo, &mut ctx as *mut UiCtx)
             if(sr is Result.Err) {
@@ -322,6 +327,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         var i : size_t = 0u
         while(i < hp.pending.size()) {
             var ev = unsafe(*hp.pending.get_ptr(i))
+            var _edit = ctx.edit_event(&ev)
             var ur = hp.update_fn(hp.app, &ev as *UiEvent, &mut ctx as *mut UiCtx)
             if(ur is Result.Err) {
                 hp.last_error = Option.Some<UiError>(result_error_unit(ur, UiError.make(ErrorCode.Internal, "update corrupt")))
@@ -334,6 +340,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         if(ui_ctx_quit(&ctx)) { hp.quit_requested = true }
         hp.theme = ui_ctx_theme(&ctx)
         hp.focus = ui_ctx_focus(&ctx)
+        hp.frame.text_scale = ctx.text_scale()
         hp.builder.frame_data = hp.frame
         hp.builder.viewport_data = hp.viewport
         ui_internal::reset_view_builder(&mut hp.builder)
@@ -365,16 +372,21 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
             var rec2 = ui_internal::reconcile(&mut hp.retained, &hp.builder)
             if(rec2 is Result.Err) { return false }
         }
+        hp.display.focus_key = hp.focus
+        hp.display.hover_key = Option.None<Key>()
+        hp.display.anim_now = hp.frame.now_ms
+        hp.display.anim_reduced = hp.options.reduced_motion
+        hp.display.theme_mode = hp.frame.theme
+        ui_internal::animation_prepare_layout(&mut hp.display.anim, &mut hp.builder, &hp.layout, &hp.theme)
         var _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
         if(ui_internal::layout_warning_count(&hp.layout) != 0u32) {
             hp.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "layout warning"))
             host_error_view(hp)
             _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
         }
-        hp.display.focus_key = hp.focus
-        hp.display.hover_key = Option.None<Key>()
         var _commands = ui_internal::display_build(&mut hp.display, &hp.builder, &hp.layout, &hp.theme, &hp.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
-        var raster = ui_internal::Rasterizer.new(&raw mut hp.buffer)
+        ctx.render_edit_overlay(&raw mut hp.display, &hp.layout, &hp.layout_ctx.text, &hp.theme, hp.frame.now_ms, hp.options.reduced_motion)
+        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut hp.buffer, &raw mut hp.display.atlas, &raw mut hp.display.list.mask_cache)
         var _rs = raster.render(&hp.display.list)
         hp.frames = hp.frames + 1u32
         return true
@@ -428,6 +440,10 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
         if(host == null || cr == null) { return 1 }
         var hp = host
         var _ = host_render(host)
+        if(hp.display.anim.active() && !hp.anim_scheduled) {
+            hp.anim_scheduled = true
+            var _t = window::raw::g_timeout_add(16u32, gtk_anim_timer as *mut void, host as *mut void)
+        }
         var _p = host_present(host, cr)
         if(hp.first_present_us == 0.0) {
             hp.first_present_us = (clock() - hp.start_clock) as double / 1000.0
@@ -514,6 +530,18 @@ public func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEve
         if(host == null || event == null) { return 0 }
         var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = event.x as int; ev.y = (event.delta_y * 100.0) as int
         gtk_host_event(host, &ev); return 0
+    }
+}
+
+@retained
+public func gtk_anim_timer(data : *mut void) : int {
+    unsafe {
+        var host = data as *mut GtkHost
+        if(host == null) { return 0 }
+        var hp = host
+        hp.anim_scheduled = false
+        if(hp.display.anim.active() && !hp.quit_requested) { gtk_widget_queue_draw(hp.area) }
+        return 0
     }
 }
 
@@ -616,6 +644,8 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var plan = unsafe { g_gtk_plan }
+    var hfont_set = ui_internal::text_font_set_new()
+    if(!headless_font_set_into(&raw mut hfont_set, &options)) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
     var host = GtkHost {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
         update_fn : app_update_wrapper<A>, close_fn : app_close_wrapper<A>,
@@ -628,7 +658,8 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
         layout : ui_internal::new_layout_state(capacity),
-        layout_ctx : ui_internal::new_layout_context(ui_internal::empty_text_context(), logical_w, logical_h),
+        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hfont_set), logical_w, logical_h),
+        font_set : hfont_set,
         display : ui_internal::DisplayState.new(display_cap),
         buffer : ui_internal::ColorBuffer.new(physical_w, physical_h),
         bgra : vector<u8>(),
@@ -637,7 +668,8 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         last_error : Option.None<UiError>(), pending : vector<UiEvent>(),
         frames : 0u32, first_present_us : 0.0, first_present_clock : 0, first_pss_kb : 0u64, start_clock : run_start_clock,
         click_seen : false, resize_seen : false,
-        saved_first : false, saved_click : false, saved_resize : false
+        saved_first : false, saved_click : false, saved_resize : false,
+        anim_scheduled : false
     }
     unsafe { g_gtk_host = &raw mut host as *mut void }
     win.on_event(||(ev : &window::Event) => {
@@ -672,6 +704,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         var _amm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_area_motion as *mut void, &raw mut host as *mut void, null, 0)
         var _asc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_area_scroll as *mut void, &raw mut host as *mut void, null, 0)
     }
+    host.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.font_set)
     win.show()
     if(plan.click_after_ms > 0u32) { unsafe { var _c = window::raw::g_timeout_add(plan.click_after_ms, gtk_click_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.resize_after_ms > 0u32) { unsafe { var _r = window::raw::g_timeout_add(plan.resize_after_ms, gtk_resize_timer as *mut void, &raw mut host as *mut void) } }
@@ -679,7 +712,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     unsafe { window::raw::window_run() }
     unsafe { g_gtk_host = null }
     var end_clock = unsafe(clock())
-    var ctx = ui_ctx_new(host.frame, host.viewport, host.theme, ui_internal::empty_text_context(), headless_zero_stats(), host.focus, host.frame.text_scale)
+    var ctx = ui_ctx_new(host.frame, host.viewport, host.theme, ui_internal::text_context_from_set(&raw mut host.font_set), headless_zero_stats(), host.focus, host.frame.text_scale)
     var _close = host.close_fn(host.app, &host.frame as *FrameInfo, &mut ctx as *mut UiCtx)
     if(options.debug) {
         unsafe {
@@ -693,3 +726,17 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
 }
 
 } // namespace ui_native
+
+// P2.5c optional runtime probe only; no HarfBuzz headers/build dependency.
+@extern public unsafe func dlopen(filename : *char, flag : int) : *mut void
+@extern public unsafe func dlclose(handle : *mut void) : int
+
+@retained
+public func runtime_harfbuzz_available() : bool {
+    unsafe {
+        var h=dlopen("libharfbuzz.so.0\0" as *char,2)
+        if(h==null){return false}
+        var _=dlclose(h)
+        return true
+    }
+}

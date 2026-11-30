@@ -16,9 +16,17 @@ public enum TextOverflow { Clip, Ellipsis }
 public enum WidgetState { Hover, Focus, Pressed, Disabled, Selected, Checked, Invalid }
 public enum OverlayLayer { Tooltip, Popover, Menu, Dialog, Toast }
 public enum Easing { Linear, EaseIn, EaseOut, EaseInOut, Spring }
-public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height }
+public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height, Foreground, Border, Radius, Basis, InsetTop, InsetRight, InsetBottom, InsetLeft }
 public enum Cursor { Arrow, IBeam, Hand, Wait, Crosshair, Move, ResizeNS, ResizeEW, ResizeNESW, ResizeNWSE, NotAllowed }
-public enum ImageFit { Contain, Cover, Fill, None }
+public enum ImageFit { Contain, Cover, Fill, None, ScaleDown }
+public enum ImageFilter { Nearest, Bilinear }
+@direct_init public struct NineSlice {
+    var src_left : float; var src_top : float; var src_right : float; var src_bottom : float
+    var dst_left : float; var dst_top : float; var dst_right : float; var dst_bottom : float
+    var tile_center : bool
+    @make func none() : NineSlice { return NineSlice { src_left : 0.0f, src_top : 0.0f, src_right : 0.0f, src_bottom : 0.0f, dst_left : 0.0f, dst_top : 0.0f, dst_right : 0.0f, dst_bottom : 0.0f, tile_center : false } }
+    @make func make(sl : float, st : float, sr : float, sb : float, dl : float, dt : float, dr : float, db : float, tile : bool) : NineSlice { return NineSlice { src_left : sl, src_top : st, src_right : sr, src_bottom : sb, dst_left : dl, dst_top : dt, dst_right : dr, dst_bottom : db, tile_center : tile } }
+}
 
 public enum Role {
     Unknown, Button, Checkbox, Radio, Switch, Slider, TextField, MultilineTextField,
@@ -41,17 +49,31 @@ public struct CanvasId {
 }
 public struct IconId {
     private var value : u32
-    func zero() : IconId { return zeroed<IconId>() }
+    func zero() : IconId { return IconId { value : 0u32 } }
+    @make public func make(index : u32) : IconId { return IconId { value : index } }
+    public func index(&self) : u32 { return self.value }
 }
 public struct ImageHandle {
     private var index_value : u32
     private var generation_value : u32
-    func zero() : ImageHandle { return zeroed<ImageHandle>() }
+    func zero() : ImageHandle { return ImageHandle { index_value : 0u32, generation_value : 0u32 } }
+    @make public func make(index : u32, generation : u32) : ImageHandle { return ImageHandle { index_value : index, generation_value : generation } }
+    public func index(&self) : u32 { return self.index_value }
+    public func generation(&self) : u32 { return self.generation_value }
 }
+public variant ImageState { Missing() Loading() Ready(value : ImageHandle) Failed(err : UiError) }
+@direct_init public struct ImageCacheStats { var entries : u32; var bytes : u64; var hits : u64; var misses : u64; var dedup : u64; var evictions : u64; var failures : u64 }
 public struct FontHandle {
     private var index_value : u32
     private var generation_value : u32
-    func zero() : FontHandle { return zeroed<FontHandle>() }
+    func zero() : FontHandle { return FontHandle.make(0u32, 0u32) }
+    // Registry factory used only by ui_fonts; fields stay private. Passing a
+    // handle that was not issued by the active provider is rejected by lookup.
+    @make public func make(index : u32, generation : u32) : FontHandle {
+        return FontHandle { index_value : index, generation_value : generation }
+    }
+    public func index(&self) : u32 { return self.index_value }
+    public func generation(&self) : u32 { return self.generation_value }
 }
 public struct CommandId {
     private var value : u32

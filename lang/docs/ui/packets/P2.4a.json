@@ -1,0 +1,42 @@
+{
+  "packet": "P2.4a",
+  "name": "Text editing core and IME state",
+  "state": "done",
+  "notes": "UTF-8 edit model with strict validation, CRLF normalization, cluster-safe caret/selection, insertion/replacement, backspace/delete, word/line navigation, select all/word/line, bounded undo/redo, max length, read-only and secure redaction. IME preedit/candidate/commit/cancel/stale handling; no host IME. UiCtx text_state/set_text/set_selection/select_all/ime/clipboard and headless TextInput/KeyDown routing added. Tests cover ASCII/combining/ZWJ, nav, undo/redo, max/secure, invalid UTF-8, IME matrix, headless. LLVM release 100k: insert+backspace p50 447.4ms/p95 466.6ms; undo+redo p50 0.86ms/p95 0.93ms (no budget claim). TCC/LLVM/ASAN/full suite pass; no LeakSanitizer. P2.4b caret/selection/composition display and host IME remain pending.",
+  "commands": [
+    {"id":"edit-tcc","run":"scripts/ui-test.sh --tcc --filter edit","artifacts":["lang/libs/ui/src/edit.ch","lang/tests/ui/src/edit.ch"]},
+    {"id":"text-edit-tcc","run":"scripts/ui-test.sh --tcc --filter text_edit","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"edit-llvm","run":"scripts/ui-test.sh --llvm --filter edit","artifacts":["lang/libs/ui/src/app.ch"]},
+    {"id":"edit-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter edit","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"edit-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter edit","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/edit.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/tests/ui/src/edit.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P2.4/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.4",
+    "required": true,
+    "files": ["REPORT.md"]
+  },
+  "benchmarks": {
+    "keys": ["edit_typing_100k_us", "edit_undo_redo_us"],
+    "compare": false
+  },
+  "stubs": [
+    "P2.4b pending: caret/selection/composition display in headless/GTK and real caret blink timing",
+    "No host/GTK IME bridge (P3.5)",
+    "No full text-field component (P4)",
+    "Full UAX #29 grapheme/word segmentation and bidi/Arabic/Indic editing remain follow-ups",
+    "Clipboard is in-memory only; no OS clipboard",
+    "100k buffer replace is O(n); no editing performance budget claim",
+    "macOS/Windows host editing/IME BLOCKED on this Linux host"
+  ]
+}

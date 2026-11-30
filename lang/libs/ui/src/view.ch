@@ -40,6 +40,9 @@ public struct ViewNode {
 @direct_init
 public struct NodeMeta {
     var image : ImageSource
+    var image_fit : ImageFit
+    var image_filter : ImageFilter
+    var nine_slice : NineSlice
     var icon : IconId
     var canvas : CanvasId
     var overlay_layer : OverlayLayer
@@ -61,6 +64,33 @@ public struct NodeMeta {
     var anim_prop : AnimProperty
     var anim_to : float
     var anim_spec : AnimationSpec
+    var anim_props : [8]AnimProperty
+    var anim_tos : [8]float
+    var anim_specs : [8]AnimationSpec
+    var anim_count : u8
+    var anim_layout_width : float
+    var anim_layout_height : float
+    var anim_layout_basis : float
+    var anim_layout_inset_top : float
+    var anim_layout_inset_right : float
+    var anim_layout_inset_bottom : float
+    var anim_layout_inset_left : float
+    var has_anim_layout_width : bool
+    var has_anim_layout_height : bool
+    var has_anim_layout_basis : bool
+    var has_anim_layout_inset_top : bool
+    var has_anim_layout_inset_right : bool
+    var has_anim_layout_inset_bottom : bool
+    var has_anim_layout_inset_left : bool
+    var style_anim_target : u32
+    var style_anim_spec : AnimationSpec
+    var has_style_anim : bool
+    var state_anim_hover : u32
+    var state_anim_focus : u32
+    var state_anim_pressed : u32
+    var state_anim_disabled : u32
+    var state_anim_spec : AnimationSpec
+    var has_state_anim : bool
     var has_anim : bool
     var anim_exit : bool
     var error : UiError
@@ -101,13 +131,23 @@ func empty_spec() : AnimationSpec {
 
 func empty_meta() : NodeMeta {
     return NodeMeta {
-        image : ImageSource.Placeholder(), icon : IconId.zero(), canvas : CanvasId.zero(),
+        image : ImageSource.Placeholder(), image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest,
+        nine_slice : NineSlice.none(), icon : IconId.zero(), canvas : CanvasId.zero(),
         overlay_layer : OverlayLayer.Popover, overlay_anchor : Option.None<NodeId>(),
         component_root : zeroed<NodeId>(), slot_name : "", test_id : "",
         focusable : false, tab_index : 0i32, command : CommandId.zero(), has_command : false,
         grid_col : 0u16, grid_row : 0u16, grid_col_span : 1u16, grid_row_span : 1u16,
         has_grid_cell : false, transform : Transform2D.identity(), has_transform : false,
         anim_prop : AnimProperty.Opacity, anim_to : 0.0f, anim_spec : empty_spec(),
+        anim_props : zeroed:unsafe<[8]AnimProperty>(), anim_tos : zeroed:unsafe<[8]float>(),
+        anim_specs : zeroed:unsafe<[8]AnimationSpec>(), anim_count : 0u8,
+        anim_layout_width : 0.0f, anim_layout_height : 0.0f, anim_layout_basis : 0.0f,
+        anim_layout_inset_top : 0.0f, anim_layout_inset_right : 0.0f, anim_layout_inset_bottom : 0.0f, anim_layout_inset_left : 0.0f,
+        has_anim_layout_width : false, has_anim_layout_height : false, has_anim_layout_basis : false,
+        has_anim_layout_inset_top : false, has_anim_layout_inset_right : false, has_anim_layout_inset_bottom : false, has_anim_layout_inset_left : false,
+        style_anim_target : 0u32, style_anim_spec : empty_spec(), has_style_anim : false,
+        state_anim_hover : 0u32, state_anim_focus : 0u32, state_anim_pressed : 0u32,
+        state_anim_disabled : 0u32, state_anim_spec : empty_spec(), has_state_anim : false,
         has_anim : false, anim_exit : false, disabled : false,
         error : UiError.make(ErrorCode.Internal, ""), error_code_value : ErrorCode.Internal,
         has_error : false, semantics : empty_semantics(), has_semantics : false,
@@ -417,6 +457,11 @@ public struct ViewBuilder {
     public func rich_text(&mut self, k : Key, spans : &[TextSpan], style : Style) : NodeId {
         var sidx = self.style_index(style)
         var id = self.add_node(ui_internal::ViewKind.RichText, k, sidx)
+        var joined=string()
+        var ji:size_t=0u
+        while(ji<spans.size()){joined.append_view(&spans[ji].text);ji=ji+1u}
+        var pnode=self.node_ptr(id)
+        if(pnode != null) { unsafe { pnode.text = self.copy_text(joined.to_view()) } }
         var start = self.spans.size() as u32
         var i : size_t = 0
         while(i < spans.size()) {
@@ -435,15 +480,27 @@ public struct ViewBuilder {
         var mp = self.meta_for(id)
         if(mp != null) {
             switch(src) {
-                Path(path) => { unsafe { mp.image = ImageSource.Path(self.copy_text(path)) } }
+                Path(path) => {
+                    var st = ui_internal::image_store_load_path(path)
+                    if(st is ImageState.Ready) { var Ready(h)=st else return id; unsafe { mp.image = ImageSource.Handle(h) } }
+                    else { self.record(ErrorCode.InvalidArgument); unsafe { mp.image = ImageSource.Placeholder() } }
+                }
                 Bytes(bytes) => {
-                    self.record(ErrorCode.Unsupported)
-                    unsafe { mp.image = ImageSource.Placeholder() }
+                    var st = ui_internal::image_store_load_bytes(bytes,0u64)
+                    if(st is ImageState.Ready) { var Ready(h)=st else return id; unsafe { mp.image = ImageSource.Handle(h) } }
+                    else { self.record(ErrorCode.InvalidArgument); unsafe { mp.image = ImageSource.Placeholder() } }
                 }
                 Handle(h) => { unsafe { mp.image = ImageSource.Handle(h) } }
                 Placeholder() => { unsafe { mp.image = ImageSource.Placeholder() } }
             }
         }
+        return id
+    }
+
+    public func image_ex(&mut self, k : Key, src : ImageSource, fit : ImageFit, filter : ImageFilter, ns : NineSlice, style : Style) : NodeId {
+        var id = self.image(k,src,style)
+        var mp = self.meta_for(id)
+        if(mp != null) { unsafe { mp.image_fit = fit; mp.image_filter = filter; mp.nine_slice = ns } }
         return id
     }
 
@@ -611,13 +668,44 @@ public struct ViewBuilder {
         var spec = ui_internal::empty_spec(); spec.duration = duration; spec.easing = easing
         self.animate_exit_spec(node, prop, to, spec)
     }
+    public func animate_state(&mut self, node : NodeId, state : WidgetState, target : Style, spec : AnimationSpec) {
+        var mp = self.meta_for(node)
+        if(mp == null) { self.record(ErrorCode.StaleNode); return }
+        unsafe {
+            var si=target.id_internal()
+            if(state==WidgetState.Hover){mp.state_anim_hover=si}
+            else if(state==WidgetState.Focus){mp.state_anim_focus=si}
+            else if(state==WidgetState.Pressed){mp.state_anim_pressed=si}
+            else if(state==WidgetState.Disabled){mp.state_anim_disabled=si}
+            else {return}
+            mp.state_anim_spec=spec;mp.has_state_anim=true
+        }
+    }
+    public func animate_style(&mut self, node : NodeId, target : Style, spec : AnimationSpec) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.style_anim_target = target.id_internal(); mp.style_anim_spec = spec; mp.has_style_anim = true } } else { self.record(ErrorCode.StaleNode) }
+    }
     public func animate_spec(&mut self, node : NodeId, prop : AnimProperty, to : float, spec : AnimationSpec) {
         var mp = self.meta_for(node)
-        if(mp != null) { unsafe { mp.anim_prop = prop; mp.anim_to = to; mp.anim_spec = spec; mp.has_anim = true; mp.anim_exit = false } } else { self.record(ErrorCode.StaleNode) }
+        if(mp != null) {
+            unsafe {
+                var i:size_t=0u
+                while(i<mp.anim_count as size_t){if(mp.anim_props[i]==prop){mp.anim_tos[i]=to;mp.anim_specs[i]=spec;mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=false;return};i=i+1u}
+                if(mp.anim_count<8u8){var j=mp.anim_count as size_t;mp.anim_props[j]=prop;mp.anim_tos[j]=to;mp.anim_specs[j]=spec;mp.anim_count=mp.anim_count+1u8}
+                mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=false
+            }
+        } else { self.record(ErrorCode.StaleNode) }
     }
     public func animate_exit_spec(&mut self, node : NodeId, prop : AnimProperty, to : float, spec : AnimationSpec) {
         var mp = self.meta_for(node)
-        if(mp != null) { unsafe { mp.anim_prop = prop; mp.anim_to = to; mp.anim_spec = spec; mp.has_anim = true; mp.anim_exit = true } } else { self.record(ErrorCode.StaleNode) }
+        if(mp != null) {
+            unsafe {
+                var i:size_t=0u
+                while(i<mp.anim_count as size_t){if(mp.anim_props[i]==prop){mp.anim_tos[i]=to;mp.anim_specs[i]=spec;mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=true;return};i=i+1u}
+                if(mp.anim_count<8u8){var j=mp.anim_count as size_t;mp.anim_props[j]=prop;mp.anim_tos[j]=to;mp.anim_specs[j]=spec;mp.anim_count=mp.anim_count+1u8}
+                mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=true
+            }
+        } else { self.record(ErrorCode.StaleNode) }
     }
     public func transform(&mut self, node : NodeId, t : Transform2D) {
         var mp = self.meta_for(node)

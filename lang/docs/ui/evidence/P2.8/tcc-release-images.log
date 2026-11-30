@@ -1,0 +1,4 @@
+ui images PASS
+images_cache entries=2 bytes=100 hits=0 misses=3 dedup=0 evictions=1 failures=0
+images_1080p_blit_us=707591 images_512_bilinear_us=132019
+ui-test: PASS (tcc, filter=images)

@@ -1,0 +1,55 @@
+{
+  "packet": "P2.3b",
+  "name": "Rich spans and shaping cache",
+  "state": "done",
+  "notes": "RichText nodes now consume builder spans with cluster-safe concatenation, wrapping/ellipsis/alignment, per-span theme colors, link/span/decoration metadata on GlyphQuad, and font-set measure_rich. Combining marks stay in the preceding cluster. A bounded one-entry deterministic shaping cache in TextFontSet keys font identity, text bytes, style, constraints and direction; hits deep-copy glyphs/lines without re-cluster/re-shape. LLVM release cached: 1k 0.010ms/2k 0.018ms (budgets 0.4/2 PASS), TCC functional 0.036/0.068ms, stats 20 hits/3 misses/2 evictions/32024 bytes, style change invalidates. 5k blits 1.405ms. TCC/LLVM/ASAN shaping+text, full TCC, GTK and atlas pass; no LeakSanitizer. Rich 1x/2x PNGs reviewed. Remaining: rich weight/italic/family/size face selection and background/decor painting are P2.5; full UAX/bidi remains P2.6; cold shaping is still 4.36/8.41ms.",
+  "commands": [
+    {"id":"shaping-tcc","run":"scripts/ui-test.sh --tcc --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/tests/ui/src/shaping.ch"]},
+    {"id":"rich-tcc","run":"scripts/ui-test.sh --tcc --filter rich_text","artifacts":["lang/libs/ui/src/display.ch","lang/tests/ui/src/shaping.ch"]},
+    {"id":"shaping-llvm","run":"scripts/ui-test.sh --llvm --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch"]},
+    {"id":"shaping-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch"]},
+    {"id":"shaping-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/libs/ui/src/text.ch"]},
+    {"id":"text-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter text","artifacts":["lang/libs/ui/src/display.ch"]},
+    {"id":"atlas-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter atlas","artifacts":["lang/libs/ui/src/glyph.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"gtk-tcc","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/text_shape.ch",
+    "lang/libs/ui/src/text.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/view.ch",
+    "lang/libs/ui/src/layout.ch",
+    "lang/tests/ui/src/shaping.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/shaping/rich_1x.png",
+    "lang/tests/ui/fixtures/shaping/rich_2x.png",
+    "lang/tests/ui/fixtures/shaping/paragraph_1x.png",
+    "lang/tests/ui/fixtures/shaping/paragraph_2x.png",
+    "lang/tests/ui/fixtures/shaping/ellipsis_1x.png",
+    "lang/tests/ui/fixtures/shaping/justify_1x.png",
+    "lang/tests/ui/fixtures/shaping/SHA256SUMS",
+    "lang/docs/ui/evidence/P2.3b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.3b",
+    "required": true,
+    "files": ["REPORT.md"]
+  },
+  "benchmarks": {
+    "keys": ["shape_1k_cached_us", "shape_2k_cached_us", "glyph_atlas_blit_5k_us"],
+    "compare": false
+  },
+  "stubs": [
+    "Rich weight/italic/family/size face selection and background/decor painting remain P2.5; color/link/span metadata is carried",
+    "Link data is glyph-region metadata only; navigation/hit-test API is not added",
+    "Full UAX #29/#14, bidi/Arabic/Indic shaping remains P2.6",
+    "Cold shaping is still ~4.36ms/1k and ~8.41ms/2k; only cached budgets pass",
+    "GSUB/GPOS ligatures and CFF/color glyph rendering are not claimed",
+    "No editing/IME (P2.4); rotated text is not supported",
+    "macOS/Windows shaping/font resolution BLOCKED on this Linux host"
+  ]
+}

@@ -1,0 +1,11 @@
+ui scaffold PASS
+arena ops=1000000 capacity=8192
+keys 10m distinct=10000000 debug_cap=64
+view flat_us=64975 deep_us=74921 flat_nodes=100001 deep_nodes=100001 frame_high=100000 style_pool=42 hits=100000 misses=0 node_bytes=96 style_bytes=4
+view style_store_overflow=130 style_store_size=512
+reconcile differential ops=10000 live=7
+reconcile reorder p50_us=7755 p95_us=9550 live=10001
+input event_max_us=0.571
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+atlas entries=94 pages=1 hits=1 misses=95 evictions=0 cold95=431761.0us blit5k=8066.0us release=0
+ui-test: PASS (tcc, filter=*)

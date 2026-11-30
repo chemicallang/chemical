@@ -1,0 +1,15 @@
+ui fonts PASS
+
+=================================================================
+==350854==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 1572864 byte(s) in 2 object(s) allocated from:
+    #0 0x56a068f5c490 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd5490)
+    #1 0x56a068fa5cef in std_stdvector__cgs__54b256a890f3try_reserve (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x11ecef)
+
+Direct leak of 768 byte(s) in 2 object(s) allocated from:
+    #0 0x56a068f5c490 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd5490)
+    #1 0x56a068fed917 in std_stdvector__cgs__7ced1bbc0a3dtry_reserve (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x166917)
+
+SUMMARY: AddressSanitizer: 1573632 byte(s) leaked in 4 allocation(s).
+ui-test: FAIL (exit 1)

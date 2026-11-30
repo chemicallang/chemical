@@ -50,13 +50,15 @@ public struct GlyphOutline {
     var points : vector<i32>
     var flags : vector<u8>
     var instructions : vector<u8>
+    var contour_ends : vector<u16>
 
     @make
     func make() : GlyphOutline {
         return GlyphOutline {
             points : vector<i32>(),
             flags : vector<u8>(),
-            instructions : vector<u8>()
+            instructions : vector<u8>(),
+            contour_ends : vector<u16>()
         }
     }
 }

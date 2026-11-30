@@ -28,14 +28,14 @@ change construction or equality semantics.
 
 | Package | Role | May import |
 |---------|------|------------|
-| `ui` | Pure core: geometry, color, arena, view builder, tree, reconciler, layout, paint list, rasterizer, text, input, semantics, app model, headless run. No OS calls. | `std`, `cstd`, `image`, `font` |
+| `ui` | Core: geometry, color, arena, view builder, tree, reconciler, layout, paint list, rasterizer, text, input, semantics, app model, headless run, synchronous v1 image store. No network/async image loading. | `std`, `cstd`, `image`, `font`, `fs`, `path` |
 | `ui_host` | Target facade: picks `ui_native` or `ui_web` and starts the loop. | `ui`, `ui_native`, `ui_web`, `ui_debug` |
 | `ui_native` | Desktop hosts: Linux (GTK3 host), Windows (Win32), macOS (Cocoa). Window, input, IME, clipboard, present, a11y bridges; optional `ui_gpu_*`. | `ui`, `window`, `fs`, `osrand` |
 | `ui_web` | `wasm32-unknown-unknown` host: canvas presenter, DOM event source, IME, clipboard, semantics DOM overlay; optional `ui_gpu_webgpu`. | `ui`, `browser` |
 | `ui_kit` | Design system + components + page patterns. | `ui`, `ui_icons`, `ui_images` |
-| `ui_images` | Optional JPEG (v1) / WebP/GIF/SVG (v1.1) decode + image cache; PNG core. | `ui`, `image` |
+| `ui_images` | PNG v1 synchronous decode + bounded image cache; JPEG/WebP/SVG are typed `Unsupported`. | `ui`, `image` |
 | `ui_charts` | v1 charts (line/bar/area/scatter/pie/heatmap) on Canvas + a11y table fallback. | `ui`, `ui_kit` |
-| `ui_icons` | Curated vector icon path data (ISC/MIT). | `std` only |
+| `ui_icons` | Original simple vector icon path data (CC0-1.0). | `ui` |
 | `ui_fonts` | Optional font cache/download/pin (`fetch`, SHA-256, atomic writes, OFL preset). Not imported by `ui`. | `std`, `fs`, `http`/`net` (native), `browser` (wasm) |
 | `ui_gpu` | Optional GPU backend interface/resource cache; CPU is always available. | `ui` |
 | `ui_gpu_vulkan` | Vulkan backend (Linux/Windows). | `ui`, `ui_gpu` |
@@ -295,13 +295,19 @@ public variant GridTrack { Px(value : float) Fr(value : float) Auto() }
 @direct_init public struct Duration { var ms : float }
 public enum Easing { Linear, EaseIn, EaseOut, EaseInOut, Spring }
 public enum MotionToken { Fast, Base, Slow, Spring }
-public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height }
+public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height, Foreground, Border, Radius, Basis, InsetTop, InsetRight, InsetBottom, InsetLeft }
 @direct_init public struct AnimationSpec {
     var duration : Duration; var easing : Easing; var delay : Duration
     var repeat : u32; var alternate : bool
 }
 public enum Cursor { Arrow, IBeam, Hand, Wait, Crosshair, Move, ResizeNS, ResizeEW, ResizeNESW, ResizeNWSE, NotAllowed }
-public enum ImageFit { Contain, Cover, Fill, None }
+public enum ImageFit { Contain, Cover, Fill, None, ScaleDown }
+public enum ImageFilter { Nearest, Bilinear }
+@direct_init public struct NineSlice {
+    var src_left : float; var src_top : float; var src_right : float; var src_bottom : float
+    var dst_left : float; var dst_top : float; var dst_right : float; var dst_bottom : float
+    var tile_center : bool
+}
 public enum FontFamily { Ui, Mono, System }
 public struct FontSpec {
     var family : FontFamily; var family_name : string_view
@@ -443,16 +449,21 @@ OFL font into a cache. Golden tests pin a test font.
 
 ```chemical
 public variant ImageState { Missing() Loading() Ready(value : ImageHandle) Failed(err : UiError) }
+@direct_init public struct ImageCacheStats { var entries : u32; var bytes : u64; var hits : u64; var misses : u64; var dedup : u64; var evictions : u64; var failures : u64 }
 public namespace ui_images {
     public func image(path : string_view) : ImageState
     public func image_bytes(bytes : &[u8], hash : u64) : ImageState
     public func state(h : ImageHandle) : ImageState
     public func release(h : ImageHandle)
+    public func stats() : ImageCacheStats
 }
 
 public namespace ui_icons {
-    public func find(name : string_view) : Option<IconId>
-    public func list() : &[string_view]
+    public func find(name : string_view) : Option<IconId>   // aliases: gear, close, add, delete
+    public func list() : vector<string_view>
+    public func name(id : IconId) : string_view
+    public func title(id : IconId) : string_view
+    public func viewbox(id : IconId) : float               // 24.0 for v1 icons
 }
 
 public namespace ui_fonts {
@@ -563,11 +574,28 @@ public variant ImeTestEvent {
     var composition : Option<ImeComposition>; var secure : bool
 }
 
+public enum StrokeCap { Butt, Round, Square }
+public enum StrokeJoin { Miter, Round, Bevel }
 public variant PathCommand {
-    MoveTo(p : Point) LineTo(p : Point) QuadTo(c : Point, p : Point)
-    CubicTo(c1 : Point, c2 : Point, p : Point) Close()
+    MoveTo(p : Point) MoveBy(p : Point)
+    LineTo(p : Point) LineBy(p : Point)
+    HorizontalTo(x : float) HorizontalBy(dx : float)
+    VerticalTo(y : float) VerticalBy(dy : float)
+    QuadTo(c : Point, p : Point) QuadBy(c : Point, p : Point)
+    CubicTo(c1 : Point, c2 : Point, p : Point)
+    CubicBy(c1 : Point, c2 : Point, p : Point)
+    SmoothQuadTo(p : Point) SmoothQuadBy(p : Point)
+    SmoothCubicTo(c2 : Point, p : Point) SmoothCubicBy(c2 : Point, p : Point)
+    ArcTo(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    ArcBy(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    Close()
 }
 @direct_init public struct Path { var commands : vector<PathCommand>; var fill_rule : u8 }
+public func path_parse(d : string_view) : Result<Path, UiError>
+public func path_validate(path : &Path) : Result<Unit, UiError>
+public func path_bounds(path : &Path) : Result<Rect, UiError>
+public func path_flatten(path : &Path) : PathFlatten
+@direct_init public struct PathFlatten { var points : vector<Point>; var ends : vector<u32>; var bounds : Rect; var valid : bool }
 @direct_init public struct GradientStop { var offset : float; var color : Color }
 public variant Gradient { Linear(start : Point, end : Point, stops : vector<GradientStop>) Radial(center : Point, radius : float, stops : vector<GradientStop>) }
 public struct ScopeGuard { /* private; drop pops scope */ }
@@ -750,6 +778,7 @@ public struct ViewBuilder {
     public func text(&mut self, key : Key, value : string_view, style : Style) : NodeId
     public func rich_text(&mut self, key : Key, spans : &[TextSpan], style : Style) : NodeId
     public func image(&mut self, key : Key, src : ImageSource, style : Style) : NodeId
+    public func image_ex(&mut self, key : Key, src : ImageSource, fit : ImageFit, filter : ImageFilter, ns : NineSlice, style : Style) : NodeId
     public func icon(&mut self, key : Key, icon : IconId, style : Style) : NodeId
     public func virtual_list<S : ItemSource>(&mut self, key : Key, style : Style,
                                              axis : Axis, source : &S) : NodeId
@@ -776,6 +805,9 @@ public struct ViewBuilder {
                              spec : AnimationSpec)
     public func animate_exit_spec(&mut self, node : NodeId, prop : AnimProperty, to : float,
                                   spec : AnimationSpec)
+    public func animate_style(&mut self, node : NodeId, target : Style, spec : AnimationSpec)
+    public func animate_state(&mut self, node : NodeId, state : WidgetState, target : Style,
+                              spec : AnimationSpec)
     public func transform(&mut self, node : NodeId, t : Transform2D)
     public func error(&mut self, node : NodeId, err : UiError)
 }
@@ -1289,15 +1321,20 @@ public struct Painter {
     public func border(&mut self, r : Rect, radius : float, width : float, color : Color)
     public func line(&mut self, a : Point, b : Point, width : float, color : Color)
     public func path(&mut self, path : &Path, color : Color)
+    public func path_stroke(&mut self, path : &Path, width : float, color : Color)
+    public func path_stroke_style(&mut self, path : &Path, width : float, cap : StrokeCap, join : StrokeJoin, color : Color)
     public func gradient_rect(&mut self, r : Rect, g : Gradient)
+    public func gradient_rounded_rect(&mut self, r : Rect, radius : float, g : Gradient)
+    public func gradient_path(&mut self, path : &Path, g : Gradient)
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow)
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit)
+    public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice)
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color)
 }
 ```
 
-`Path` is a command list (move/line/quad/cubic/close); `Gradient` is
-linear/radial with stops. Painting is immediate into the display list, clipped
+`Path` is a command list (absolute and relative move/line/H/V/quad/cubic/smooth/arc/close, nonzero or even-odd fill, butt/round/square caps, miter/round/bevel joins); `Gradient` is
+linear/radial with premultiplied sRGB stop interpolation and clamped offsets. Painting is immediate into the display list, clipped
 by the Canvas node and any guards; no tree mutation, no IO, no clock reads.
 `paint` receives `CanvasPaint { node, key, id, bounds, scale }` and returns
 `Result`; an unbalanced guard is auto-closed and reported. Unknown `CanvasId`/

@@ -178,9 +178,8 @@ func annotate_error_card(update : bool) : bool {
     var w=img.width() as u32
     var px=img.pixels_mut()
     var ink=Color.new(15u8,23u8,42u8); var light=Color.new(255u8,255u8,255u8)
-    draw_label(px,w,16u32,16u32,"UI ERROR",ink)
-    draw_label(px,w,16u32,28u32,"VIEW FAILURE",ink)
-    draw_label(px,w,20u32,48u32,"RETRY",light)
+    // P2.2b: production text is real; no test-only 5x7 labels are painted over
+    // the error card. Keep this annotated path only for future overlays.
     var enc=img.encode_png(); if(enc is Result.Err){return efail("card-encode")}
     var Ok(bytes)=enc else return false
     var wr=fs::write(&ap.as_path(),bytes.as_span()); if(wr is Result.Err){return efail("card-write")}

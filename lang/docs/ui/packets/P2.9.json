@@ -1,0 +1,40 @@
+{
+  "packet": "P2.9",
+  "name": "Gradients, shadows, opacity and transforms",
+  "state": "done",
+  "notes": "Implemented linear/radial gradients with clamped premultiplied stops, rect/rounded/path fills and an opaque linear C fast path; outer box shadows with offset/blur/spread and cached shape masks; bounded offscreen group opacity with nested layers; inverse-affine rect/rounded/border/path/image and text/glyph transforms; effects tests and light/dark 1x/2x goldens. LLVM release gates pass: 1k shadows 1.960/2.170 ms p50/p95, 1080p gradient 2.892/3.368 ms. TCC functional 12.659/14.436 and 9.945/10.602 ms. TCC/LLVM/ASAN/full/GTK/lint/API all pass.",
+  "commands": [
+    {"id":"effects-tcc","run":"scripts/ui-test.sh --tcc --filter effects","artifacts":["lang/tests/ui/src/effects.ch"]},
+    {"id":"effects-llvm","run":"scripts/ui-test.sh --llvm --filter effects","artifacts":["lang/tests/ui/src/effects.ch"]},
+    {"id":"effects-release-llvm","run":"scripts/ui-test.sh --llvm --release --filter effects","artifacts":["lang/tests/ui/src/effects.ch"]},
+    {"id":"effects-asan","run":"scripts/ui-test.sh --llvm --filter effects --sanitize=address,undefined","artifacts":["lang/libs/ui/src/raster.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/tests/ui/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/tests/ui/src/effects.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/effects/effects_light_1x.png",
+    "lang/tests/ui/fixtures/effects/effects_light_2x.png",
+    "lang/tests/ui/fixtures/effects/effects_dark_1x.png",
+    "lang/tests/ui/fixtures/effects/effects_dark_2x.png",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P2.9/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.9","required":true,"files":["REPORT.md","effects-tcc.log","effects-llvm.log","effects-asan.log","effects-release-llvm.log","effects-release-tcc.log","full-tcc.log","full-llvm.log","gtk.log","ui-lint.log","api-index.log"]},
+  "benchmarks": {"keys":["effects_shadows_1k_us","effects_gradient_1080p_us"],"compare":false},
+  "stubs": [
+    "Shadow blur is SDF/smoothstep approximation; inset shadow is not in the frozen API",
+    "Conic gradients are not in the frozen Gradient API",
+    "Rotated text caret/selection overlay remains a P4 text-field follow-up",
+    "Layer buffers are capped at 8 layers / 16M pixels; allocation failure falls back to per-primitive opacity"
+  ]
+}

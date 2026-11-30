@@ -1,0 +1,151 @@
+{
+  "packet": "P2.11",
+  "name": "Design conformance, runtime themes and P2.11b visual fixes",
+  "state": "done",
+  "notes": "P2.11b fixes root causes found in the Stage 2 scenes: cross-axis Dim.Fill now fills parent content, scene text/line boxes carry explicit heights, headers/action groups are full-width, sidebar/member rows are fixed-height, chat bodies wrap inside the content column, and the chart has a framed plot plus axis labels. Runtime theme switching, disabled opacity and mode-aware focus rings are green. Full TCC/LLVM/ASAN/GTK, design/theme, generators, API index and lint pass. New design goldens and updated input disabled/fill golden documented.",
+  "commands": [
+    {
+      "id": "layout-fill",
+      "run": "scripts/ui-test.sh --tcc --filter layout",
+      "artifacts": [
+        "lang/libs/ui/src/layout.ch"
+      ]
+    },
+    {
+      "id": "design-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter design",
+      "artifacts": [
+        "lang/tests/ui/src/design_scenes.ch"
+      ]
+    },
+    {
+      "id": "design-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter design",
+      "artifacts": [
+        "lang/tests/ui/src/design_scenes.ch"
+      ]
+    },
+    {
+      "id": "theme-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter theme",
+      "artifacts": [
+        "lang/tests/ui/src/theme_runtime.ch"
+      ]
+    },
+    {
+      "id": "theme-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter theme",
+      "artifacts": [
+        "lang/tests/ui/src/theme_runtime.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-asan",
+      "run": "scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "gtk",
+      "run": "DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "theme-gen",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch",
+        "lang/docs/ui/tokens.json"
+      ]
+    },
+    {
+      "id": "design-gen",
+      "run": "scripts/ui-gen-design.sh --check",
+      "artifacts": [
+        "lang/docs/ui/design/"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "ui-lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/PANIC_WHITELIST.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui/src/theme.ch",
+    "lang/libs/ui/src/style.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/design_scenes.ch",
+    "lang/tests/ui/src/design_hashes.ch",
+    "lang/tests/ui/src/theme_runtime.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/style.ch",
+    "lang/tests/ui/fixtures/design/",
+    "lang/tests/ui/fixtures/input/focus_hover.png",
+    "scripts/ui_gen_theme.py",
+    "scripts/ui-design-goldens.sh",
+    "lang/docs/ui/evidence/P2.11/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.11",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "scene-hashes.txt",
+      "design-tcc.log",
+      "design-llvm.log",
+      "theme-tcc.log",
+      "theme-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "gtk.log",
+      "gen-theme.log",
+      "gen-design.log",
+      "render-design.log",
+      "api-index.log",
+      "ui-lint.log",
+      "design-goldens.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "System theme deterministically falls back to Light; no OS theme query",
+    "Full complex scenes are 1x; type-scale sheet covers 1x/1.25x/2x",
+    "No dedicated OnSelection token; mode-specific foreground documented",
+    "No Stage 4 interactive component focus scene"
+  ]
+}

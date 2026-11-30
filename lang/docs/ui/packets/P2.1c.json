@@ -1,0 +1,35 @@
+{
+  "packet": "P2.1c",
+  "name": "Font determinism and fallback policy",
+  "state": "done",
+  "notes": "Deterministic per-codepoint fallback with stable family/style/path/face/sha ordering, FontStyleSpec, FallbackRun/Outcome/Report and pinned strict/non-strict policy. Records Covered/Missing/Unsupported/ColorBitmap/Exhausted distinctly; no fake glyphs. Linux coverage: Latin Noto Sans Covered, CJK first covering Noto CJK CFF typed Unsupported, pinned strict Liberation CJK Missing/notdef, pinned NotoColorEmoji ColorBitmap, missing U+10FFFF Exhausted. TCC/LLVM/ASAN fallback and fonts, text/font_cache/headless/GTK regressions PASS. macOS/Windows BLOCKED (no host). P2.2 not started.",
+  "commands": [
+    {"id":"fallback-tcc","run":"scripts/ui-test.sh --tcc --filter fallback","artifacts":["lang/libs/ui_fonts/src/fallback.ch","lang/tests/ui/src/fallback.ch"]},
+    {"id":"fallback-llvm","run":"scripts/ui-test.sh --llvm --filter fallback","artifacts":["lang/libs/ui_fonts/src/fallback.ch","lang/tests/ui/src/fallback.ch"]},
+    {"id":"fallback-asan","run":"scripts/ui-test.sh --llvm --sanitize=address,undefined --filter fallback","artifacts":["lang/libs/ui_fonts/src/fallback.ch"]},
+    {"id":"fonts-tcc","run":"scripts/ui-test.sh --tcc --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch"]},
+    {"id":"fonts-asan","run":"scripts/ui-test.sh --llvm --sanitize=address,undefined --filter fonts","artifacts":["lang/libs/ui_fonts/src/provider.ch"]},
+    {"id":"text-tcc","run":"scripts/ui-test.sh --tcc --filter text_metrics","artifacts":["lang/libs/font/src/ttf.ch"]},
+    {"id":"font-cache","run":"scripts/ui-test.sh --tcc --filter font_cache","artifacts":["lang/libs/ui_fonts/src/cache.ch"]},
+    {"id":"headless","run":"scripts/ui-test.sh --tcc --filter headless","artifacts":["lang/tests/ui/src/fallback.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/tests/ui/src/fallback.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_fonts/src/fallback.ch",
+    "lang/libs/ui_fonts/src/provider.ch",
+    "lang/tests/ui/src/fallback.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P2.1c/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.1c","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "macOS/Windows determinism BLOCKED: no non-Linux host/runner in this environment",
+    "CFF/composite outline rendering typed Unsupported (P2.2/P2.5)",
+    "Color bitmap emoji typed ColorBitmap; rasterization P2.2",
+    "FallbackReport awaits P2.3 shaping/line-break consumption"
+  ]
+}

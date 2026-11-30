@@ -1,0 +1,3 @@
+ui effects PASS
+effects_shadows_1k_us p50=1960 p95=2170 effects_gradient_1080p_us p50=2892 p95=3368
+ui-test: PASS (llvm, filter=effects)

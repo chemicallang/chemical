@@ -336,15 +336,20 @@ public struct vector<T> {
         data_size = new_size
     }
 
-    @delete
-    func delete(&mut self) {
+    public func release(&mut self) {
         if(data_ptr != null) {
             unsafe {
                 destruct[data_size] data_ptr;
                 dealloc data_ptr;
             }
+            data_ptr = null
+            data_size = 0
+            data_cap = 0
         }
     }
+
+    @delete
+    func delete(&mut self) { self.release() }
 
     unsafe impl core::iterable::Linear<T> for vector<T> {
         func data(&self) : *T {

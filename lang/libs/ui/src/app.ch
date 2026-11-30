@@ -15,17 +15,143 @@ public enum GpuPreference { Auto, Discrete, Integrated, Software }
 
 @direct_init
 public struct FontFallback { var script : u32; var families : &[string_view] }
+
+// System-first family names only. No font is loaded or embedded by this
+// default; ui_fonts discovers and caches faces on explicit demand.
+@thread_local @never_destructed
+var g_ui_linux : [5]string_view
+@thread_local @never_destructed
+var g_mono_linux : [4]string_view
+@thread_local @never_destructed
+var g_ui_windows : [4]string_view
+@thread_local @never_destructed
+var g_mono_windows : [3]string_view
+@thread_local @never_destructed
+var g_ui_macos : [4]string_view
+@thread_local @never_destructed
+var g_mono_macos : [3]string_view
+@thread_local @never_destructed
+var g_fb_latin : [4]string_view
+@thread_local @never_destructed
+var g_fb_arabic : [3]string_view
+@thread_local @never_destructed
+var g_fb_devanagari : [3]string_view
+@thread_local @never_destructed
+var g_fb_cjk : [4]string_view
+@thread_local @never_destructed
+var g_fb_emoji : [3]string_view
+@thread_local @never_destructed
+var g_fallback_linux : [5]FontFallback
+@thread_local @never_destructed
+var g_stacks_ready : bool = false
+
+func ensure_system_stacks() {
+    unsafe {
+        if(g_stacks_ready) { return }
+        g_ui_linux[0] = string_view("Noto Sans")
+        g_ui_linux[1] = string_view("DejaVu Sans")
+        g_ui_linux[2] = string_view("Liberation Sans")
+        g_ui_linux[3] = string_view("FreeSans")
+        g_ui_linux[4] = string_view("sans-serif")
+        g_mono_linux[0] = string_view("Noto Sans Mono")
+        g_mono_linux[1] = string_view("DejaVu Sans Mono")
+        g_mono_linux[2] = string_view("Liberation Mono")
+        g_mono_linux[3] = string_view("monospace")
+        g_ui_windows[0] = string_view("Segoe UI")
+        g_ui_windows[1] = string_view("Arial")
+        g_ui_windows[2] = string_view("Tahoma")
+        g_ui_windows[3] = string_view("sans-serif")
+        g_mono_windows[0] = string_view("Consolas")
+        g_mono_windows[1] = string_view("Courier New")
+        g_mono_windows[2] = string_view("monospace")
+        g_ui_macos[0] = string_view("SF Pro Text")
+        g_ui_macos[1] = string_view("Helvetica Neue")
+        g_ui_macos[2] = string_view("Arial")
+        g_ui_macos[3] = string_view("sans-serif")
+        g_mono_macos[0] = string_view("SF Mono")
+        g_mono_macos[1] = string_view("Menlo")
+        g_mono_macos[2] = string_view("monospace")
+        g_fb_latin[0] = string_view("Noto Sans")
+        g_fb_latin[1] = string_view("DejaVu Sans")
+        g_fb_latin[2] = string_view("Liberation Sans")
+        g_fb_latin[3] = string_view("sans-serif")
+        g_fb_arabic[0] = string_view("Noto Sans Arabic")
+        g_fb_arabic[1] = string_view("Noto Naskh Arabic")
+        g_fb_arabic[2] = string_view("DejaVu Sans")
+        g_fb_devanagari[0] = string_view("Noto Sans Devanagari")
+        g_fb_devanagari[1] = string_view("Noto Serif Devanagari")
+        g_fb_devanagari[2] = string_view("DejaVu Sans")
+        g_fb_cjk[0] = string_view("Noto Sans CJK SC")
+        g_fb_cjk[1] = string_view("Noto Sans CJK")
+        g_fb_cjk[2] = string_view("Noto Sans")
+        g_fb_cjk[3] = string_view("sans-serif")
+        g_fb_emoji[0] = string_view("Noto Color Emoji")
+        g_fb_emoji[1] = string_view("Noto Emoji")
+        g_fb_emoji[2] = string_view("DejaVu Sans")
+        g_fallback_linux[0] = FontFallback { script : 0x4C61746Eu32, families : g_fb_latin }
+        g_fallback_linux[1] = FontFallback { script : 0x41726162u32, families : g_fb_arabic }
+        g_fallback_linux[2] = FontFallback { script : 0x44657661u32, families : g_fb_devanagari }
+        g_fallback_linux[3] = FontFallback { script : 0x48616E69u32, families : g_fb_cjk }
+        g_fallback_linux[4] = FontFallback { script : 0x456D6F6Au32, families : g_fb_emoji }
+        g_stacks_ready = true
+    }
+}
+
+
 @direct_init
 public struct FontStack {
     var ui : &[string_view]
     var mono : &[string_view]
     var fallback : &[FontFallback]
     @make func system() : FontStack {
-        var empty_sv : [string_view] = unsafe(std::span<string_view>(null, 0u))
-        var empty_fb : [FontFallback] = unsafe(std::span<FontFallback>(null, 0u))
-        return FontStack { ui : empty_sv, mono : empty_sv, fallback : empty_fb }
+        ensure_system_stacks()
+        unsafe {
+            var fbs = std::span<FontFallback>(&raw mut g_fallback_linux[0], 5u)
+            comptime if(def.windows) {
+                return FontStack {
+                    ui : std::span<string_view>(&raw mut g_ui_windows[0], 4u),
+                    mono : std::span<string_view>(&raw mut g_mono_windows[0], 3u),
+                    fallback : fbs
+                }
+            }
+            comptime if(def.macos) {
+                return FontStack {
+                    ui : std::span<string_view>(&raw mut g_ui_macos[0], 4u),
+                    mono : std::span<string_view>(&raw mut g_mono_macos[0], 3u),
+                    fallback : fbs
+                }
+            }
+            return FontStack {
+                ui : std::span<string_view>(&raw mut g_ui_linux[0], 5u),
+                mono : std::span<string_view>(&raw mut g_mono_linux[0], 4u),
+                fallback : fbs
+            }
+        }
     }
 }
+
+@direct_init
+public struct FontCacheEntry {
+    var family : string_view
+    var path : string_view
+    var sha256 : string_view
+    var bytes : u64
+    var license : string_view
+    var source_url : string_view
+    var version : string_view
+}
+public struct FontRequest { }
+
+public variant FontError {
+    NotFound(family : string_view)
+    InvalidFormat()
+    LicenseRequired()
+    DownloadFailed()
+    CacheFailed()
+    OutOfMemory()
+}
+
+
 
 @direct_init
 public struct Limits {
@@ -199,6 +325,7 @@ public struct Options {
     var font_file : string_view = ""
     var font_cache : string_view = ""
     var font_size_scale : float = 1.0f
+    var shaper : ShaperKind = ShaperKind.Builtin
     @make func make() : Options {
         return Options {
             title : "Chemical", width : 960, height : 640,
@@ -211,7 +338,7 @@ public struct Options {
             gpu_backend : GpuBackend.Auto, gpu_prefer : GpuPreference.Auto,
             allow_software_gpu : false, gpu_frames_in_flight : 2u8,
             font_stack : FontStack.system(), font_file : "", font_cache : "",
-            font_size_scale : 1.0f
+            font_size_scale : 1.0f, shaper : ShaperKind.Builtin
         }
     }
 }
@@ -230,6 +357,7 @@ public struct HeadlessState {
     var viewport : Viewport
     var theme : Theme
     var layout_ctx : ui_internal::LayoutContext
+    var font_set : TextFontSet
     var builder : ViewBuilder
     var retained : ui_internal::RetainedTree
     var layout : ui_internal::LayoutState
@@ -275,12 +403,73 @@ public struct UiCtx {
     internal var scroll_key_value : Key
     internal var scroll_point_value : Point
     internal var has_scroll_value : bool
+    internal var edit_value : EditModel
+    internal var edit_active_value : bool
+    internal var edit_key_value : Key
+    internal var clipboard_value : string
 
     public func frame_info(&self) : &FrameInfo { return &self.frame_value }
     public func viewport(&self) : Viewport { return self.viewport_value }
     public func scale(&self) : float { return self.frame_value.scale }
     public func text_scale(&self) : float { return self.text_scale_value }
     public func text_context(&self) : &TextContext { return &self.textctx_value }
+
+    public func text_state(&self, key : Key) : Option<TextEditState> {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){return Option.Some<TextEditState>(edit_snapshot(&self.edit_value))}
+        return Option.None<TextEditState>()
+    }
+    public func set_text(&mut self, key : Key, text : string_view) : Result<Unit,UiError> {
+        if(!self.edit_active_value || !self.edit_key_value.equals_key(key)) {
+            self.edit_value=edit_empty_model()
+            var rr=edit_set_text(&mut self.edit_value,text)
+            if(rr is Result.Err){return rr}
+            self.edit_key_value=key; self.edit_active_value=true; self.dirty_value=true
+            return Result.Ok<Unit,UiError>(Unit{})
+        }
+        var rr=edit_set_text(&mut self.edit_value,text); self.dirty_value=true; return rr
+    }
+
+    public func set_selection(&mut self, key : Key, anchor : u32, caret : u32) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_set_selection(&mut self.edit_value,anchor,caret);self.dirty_value=true}
+    }
+    public func select_all(&mut self, key : Key) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_select_all(&mut self.edit_value);self.dirty_value=true}
+    }
+    public func set_secure(&mut self, key : Key, secure : bool) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){self.edit_value.secure=secure;self.dirty_value=true}
+    }
+    public func ime(&mut self, ev : ImeTestEvent) : Result<Unit,UiError> {
+        if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
+        var r=edit_ime_apply(&mut self.edit_value,ev); self.dirty_value=true; return r
+    }
+    public func clipboard(&self) : string_view { return self.clipboard_value.to_view() }
+    public func set_clipboard(&mut self, t : string_view) { self.clipboard_value.clear(); self.clipboard_value.append_view(&t) }
+    public func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
+        if(self.edit_active_value) { display_edit_overlay(state,layout,textctx,theme,self.edit_key_value,&self.edit_value,edit_caret_visible(now_ms,reduced_motion)) }
+    }
+    public func edit_event(&mut self, ev : &UiEvent) : bool {
+        if(!self.edit_active_value){return false}
+        var changed=false
+        if(ev.kind == EventKind.TextInput) {
+            var t=ev.text_value
+            if(t.size()==0u){switch(ev.payload){Text(p)=>{t=p.text}default=>{}}}
+            var _=edit_insert(&mut self.edit_value,t); changed=true
+        } else if(ev.kind == EventKind.KeyDown) {
+            var ctrl=ev.modifiers.ctrl || ev.modifiers.meta
+            if(ev.key_code==KeyCode.Backspace){var _=edit_backspace(&mut self.edit_value);changed=true}
+            else if(ev.key_code==KeyCode.Delete){var _=edit_delete(&mut self.edit_value);changed=true}
+            else if(ev.key_code==KeyCode.Left||ev.key_code==KeyCode.Right||ev.key_code==KeyCode.Home||ev.key_code==KeyCode.End||ev.key_code==KeyCode.Up||ev.key_code==KeyCode.Down||ev.key_code==KeyCode.PageUp||ev.key_code==KeyCode.PageDown){edit_move(&mut self.edit_value,ev.key_code,ev.modifiers.shift,ctrl);changed=true}
+            else if(ctrl && ev.key_code==KeyCode.A){edit_select_all(&mut self.edit_value);changed=true}
+            else if(ctrl && ev.key_code==KeyCode.C){if(self.edit_value.anchor!=self.edit_value.caret){var a=self.edit_value.anchor;var b=self.edit_value.caret;if(a>b){var t=a;a=b;b=t};self.clipboard_value.clear();var i:size_t=a as size_t;while(i<b as size_t){self.clipboard_value.append(unsafe(self.edit_value.text.data()[i]));i=i+1u}}}
+            else if(ctrl && ev.key_code==KeyCode.X){if(self.edit_value.anchor!=self.edit_value.caret){var a=self.edit_value.anchor;var b=self.edit_value.caret;if(a>b){var t=a;a=b;b=t};self.clipboard_value.clear();var i:size_t=a as size_t;while(i<b as size_t){self.clipboard_value.append(unsafe(self.edit_value.text.data()[i]));i=i+1u};var _=edit_replace(&mut self.edit_value,a,b,"");changed=true}}
+            else if(ctrl && ev.key_code==KeyCode.V){var _=edit_insert(&mut self.edit_value,self.clipboard_value.to_view());changed=true}
+            else if(ctrl && ev.key_code==KeyCode.Z){var _=edit_undo(&mut self.edit_value);changed=true}
+            else if(ctrl && ev.key_code==KeyCode.Y){var _=edit_redo(&mut self.edit_value);changed=true}
+        }
+        if(changed){self.dirty_value=true}
+        return changed
+    }
+
     public func theme(&self) : &Theme { return &self.theme_value }
     public func theme_mode(&self) : ThemeMode { return self.frame_value.theme }
     public func focused_key(&self) : Option<Key> { return self.focus_value }
@@ -314,9 +503,25 @@ public struct UiCtx {
     public func request_quit(&mut self) { self.quit_value = true }
     public func report_error(&mut self, key : Key, err : UiError) { self.reported_error_value = Option.Some<UiError>(err) }
     public func set_theme(&mut self, theme : Theme) { self.theme_value = theme; self.dirty_value = true }
-    public func set_theme_mode(&mut self, mode : ThemeMode) { self.frame_value.theme = mode; self.dirty_value = true }
+    public func set_theme_mode(&mut self, mode : ThemeMode) {
+        self.frame_value.theme = mode
+        var density=self.theme_value.density()
+        var scale=self.theme_value.text_scale()
+        if(mode == ThemeMode.Dark) { self.theme_value = Theme.dark() }
+        else if(mode == ThemeMode.HighContrast) { self.theme_value = Theme.high_contrast() }
+        else { self.theme_value = Theme.light() }
+        self.theme_value.set_density(density)
+        self.theme_value.set_text_scale(scale)
+        self.frame_value.text_scale = scale
+        self.dirty_value = true
+    }
     public func set_text_scale(&mut self, scale : float) {
-        if(scale > 0.0f && scale == scale && finite32(scale)) { self.text_scale_value = scale; self.dirty_value = true }
+        if(scale > 0.0f && scale == scale && finite32(scale)) {
+            self.text_scale_value = scale
+            self.frame_value.text_scale = scale
+            self.theme_value.set_text_scale(scale)
+            self.dirty_value = true
+        }
     }
 }
 
@@ -630,11 +835,13 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
                 var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
                 if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<u32,UiError>(e) }
             }
+            var _edit_key = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "key corrupt")); return Result.Err<u32,UiError>(e) }
         } else if(ev.kind == EventKind.TextInput) {
             var fk = headless_option_key(state.focus_key, zeroed<Key>())
             ev.key = fk
+            var _edit_text = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "text corrupt")); return Result.Err<u32,UiError>(e) }
         } else {
@@ -781,7 +988,7 @@ public func headless_build_error_card(state : &mut HeadlessState) {
     ui_internal::reset_view_builder(&mut state.builder)
     var root = ui_internal::view_root(&state.builder)
     state.builder.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
-    var card = state.builder.column(key("__ui_error_card"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(160.0f)).padding_all(Space.MD).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
+    var card = state.builder.column(key("__ui_error_card"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(160.0f)).padding_all(Space.MD).gap(Space.SM).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
     state.builder.test_id(card, "error-card")
     var cs = ui_internal::semantics_empty(); cs.role = Role.Alert; cs.label = "UI error"; cs.description = headless_error_message(state)
     state.builder.semantics(card, cs)
@@ -792,6 +999,8 @@ public func headless_build_error_card(state : &mut HeadlessState) {
     var rs = ui_internal::semantics_empty(); rs.role = Role.Button; rs.label = "Retry"
     state.builder.semantics(retry, rs)
     state.builder.child(card, retry)
+    var retry_text = state.builder.text(key("__ui_error_retry_label"), "Retry", Style.new().text(TextRole.Body).foreground(ColorToken.OnPrimary))
+    state.builder.child(retry, retry_text)
 }
 
 @retained
@@ -836,6 +1045,36 @@ public func headless_font(options : &Options) : Result<TextContext, UiError> {
 }
 
 @retained
+public func headless_font_set_into(set : *mut TextFontSet, options : &Options) : bool {
+    unsafe {
+    if(set == null) { return false }
+    set.close()
+    if(options.font_file.size() > 0u) {
+        return ui_internal::text_font_set_add_path(set, options.font_file)
+    }
+    if(!ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
+        var _ = ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    }
+    if(!set.has_primary) { return false }
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf")
+    ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoSerifDevanagari-Regular.ttf")
+    return true
+    }
+}
+
+@retained
+public func headless_font_set(options : &Options) : Result<TextFontSet, UiError> {
+    var set = ui_internal::text_font_set_new()
+    if(!headless_font_set_into(&raw mut set, options)) {
+        return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "font set failed"))
+    }
+    return Result.Ok<TextFontSet,UiError>(set)
+}
+
+@retained
 public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, textctx : TextContext, stats : FrameStats, focus : Option<Key>, text_scale : float) : UiCtx {
     return UiCtx {
         frame_value : frame, viewport_value : viewport,
@@ -848,7 +1087,8 @@ public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, te
         event_shift_value : false, event_text_value : "",
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
-        scroll_point_value : Point.zero(), has_scroll_value : false
+        scroll_point_value : Point.zero(), has_scroll_value : false,
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
     }
 }
 @retained
@@ -947,15 +1187,12 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var capacity = options.limits.max_view_nodes
     if(capacity == 0u32) { capacity = 8192u32 }
     var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
-    var tc = headless_font(&options)
-    if(tc is Result.Err) { var Err(e) = tc else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font result corrupt")); return Result.Err<Screenshot,UiError>(e) }
-    var Ok(textctx) = tc else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "font context corrupt"))
-    var layout_ctx = ui_internal::new_layout_context(textctx, logical_w, logical_h)
+    var layout_ctx = ui_internal::new_layout_context(ui_internal::empty_text_context(), logical_w, logical_h)
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var state = HeadlessState {
         options : options, frame : headless_make_frame(&options, viewport, scale, 0u64), viewport : viewport,
-        theme : headless_theme(&options), layout_ctx : layout_ctx,
+        theme : headless_theme(&options), layout_ctx : layout_ctx, font_set : ui_internal::text_font_set_new(),
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
         layout : ui_internal::new_layout_state(capacity),
@@ -969,9 +1206,14 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         dirty : true, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
+    if(!headless_font_set_into(&raw mut state.font_set, &options)) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
+    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    state.layout_ctx.text.set_shaper(options.shaper)
+    var ctx_text=ui_internal::text_context_from_set(&raw mut state.font_set)
+    ctx_text.set_shaper(options.shaper)
     var ctx = UiCtx {
         frame_value : state.frame, viewport_value : state.viewport,
-        theme_value : state.theme, textctx_value : ui_internal::empty_text_context(),
+        theme_value : state.theme, textctx_value : ctx_text,
         stats_value : state.stats, dirty_value : true, quit_value : false,
         text_scale_value : state.frame.text_scale,
         focus_value : state.focus_key, reported_error_value : Option.None<UiError>(),
@@ -980,7 +1222,8 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         event_shift_value : false, event_text_value : "",
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
-        scroll_point_value : Point.zero(), has_scroll_value : false
+        scroll_point_value : Point.zero(), has_scroll_value : false,
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
     }
     var start_err = headless_fault_take(1u8)
     var start : Result<Unit,UiError>
@@ -1000,6 +1243,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var start_report = headless_report_take(&mut ctx)
     if(start_report.is_some()) { headless_set_error(&mut state, headless_option_error(start_report, UiError.make(ErrorCode.Internal, "reported error corrupt"))) }
     if(headless_fault_take(5u8) is Option.Some) { headless_set_error(&mut state, UiError.make(ErrorCode.Font, "injected font fault")) }
+    var animation_mode = options.max_frames == 0u32
     var max_frames = options.max_frames
     if(max_frames == 0u32) { max_frames = 1u32 }
     while(!state.quit && state.frames_run < max_frames) {
@@ -1058,6 +1302,13 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             if(rec2 is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
         }
         var build_us = bstart.elapsed().as_micros() as double
+        state.display.focus_key = state.focus_key
+        state.display.hover_key = state.hover_key
+        state.display.pressed_key = state.pressed_key
+        state.display.anim_now = state.frame.now_ms
+        state.display.anim_reduced = state.options.reduced_motion
+        state.display.theme_mode = state.frame.theme
+        ui_internal::animation_prepare_layout(&mut state.display.anim, &mut state.builder, &state.layout, &state.theme)
         var lstart = std::chrono::Instant.now()
         var layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
         var layout_us = lstart.elapsed().as_micros() as double
@@ -1069,10 +1320,9 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             headless_build_error_card(&mut state)
             layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
         }
-        state.display.focus_key = state.focus_key
-        state.display.hover_key = state.hover_key
         var pstart = std::chrono::Instant.now()
         var _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
+        ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
         var paint_err = headless_paint_canvases(app, &mut state, scale)
         if(paint_err.is_some()) {
             headless_set_error(&mut state, headless_option_error(paint_err, UiError.make(ErrorCode.Internal, "paint fault corrupt")))
@@ -1081,6 +1331,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             if(prec is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
             layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
             _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
+            ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
         }
         var paint_us = pstart.elapsed().as_micros() as double
         if(state.focus_key.is_some()) {
@@ -1090,7 +1341,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.dirty = true
             }
         }
-        var raster = ui_internal::Rasterizer.new(&raw mut state.buffer)
+        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut state.buffer, &raw mut state.display.atlas, &raw mut state.display.list.mask_cache)
         var _rstats = raster.render(&state.display.list)
         state.buffer_ready = true
         state.stats = FrameStats {
@@ -1102,7 +1353,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             relaid_out : layout_stats.visited, layout_nodes : ui_internal::layout_node_count(&state.layout),
             virtual_rebuilds : 0u32, virtual_extent_calls : 0u32,
             virtual_index_builds : 0u32, commands : ui_internal::display_command_count(&state.display),
-            glyphs : 0u32, text_measured : 0u32, text_cache_hits : 0u32,
+            glyphs : ui_internal::display_glyph_count(&state.display), text_measured : 0u32, text_cache_hits : 0u32,
             tiles_painted : 0u32, full_repaints : 1u32,
             paint_bytes : (physical_w as u64) * (physical_h as u64) * 4u64,
             scroll_blit_bytes : 0u64, scroll_blit_us : 0.0, allocs : 0u32,
@@ -1110,6 +1361,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             settle_frames : state.frames_run + 1u32, gpu_upload_bytes : 0u64,
             gpu_draw_calls : 0u32
         }
+        if(animation_mode && state.display.anim.active() && state.frames_run < 600u32) { max_frames = max_frames + 1u32 }
         state.frames_run = state.frames_run + 1u32
         state.frame_no = state.frame_no + 1u64
         state.dirty = false
@@ -1142,6 +1394,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.quit = ctx.quit_value
                 state.theme = ctx.theme_value
                 state.frame.theme = ctx.frame_value.theme
+                state.frame.text_scale = ctx.frame_value.text_scale
             }
         }
         state.dirty = ctx.dirty_value || state.error_active
@@ -1153,10 +1406,13 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         // frame for deterministic timing tests.
     }
     var _close = app.on_close(&state.frame, &mut ctx)
+    state.font_set.close()
     if(!state.buffer_ready) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "headless loop produced no frame")) }
     if(out_path.size() == 0u) { return Result.Ok<Screenshot,UiError>(Screenshot { path : "", width : physical_w, height : physical_h, hash : 0u64 }) }
     var outp = path::PathBuf.from(out_path)
     var saved = ui_internal::raster_save_png(&state.buffer, &outp.as_path())
+    state.display.list.clear_paths()
+    state.display.list.mask_cache.close()
     if(saved is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Io, "headless PNG write failed")) }
     return Result.Ok<Screenshot,UiError>(Screenshot { path : out_path, width : physical_w, height : physical_h, hash : headless_shot_hash(&state.buffer) })
 }

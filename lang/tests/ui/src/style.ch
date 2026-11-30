@@ -109,6 +109,10 @@ func contrast_checks() : bool {
     var hc = Theme.high_contrast()
     if(design::contrast(hc.color(ColorToken.OnSurface), hc.color(ColorToken.Surface)) < 4.5) { return fail("hc-body-contrast") }
     if(design::contrast(hc.color(ColorToken.FocusRing), hc.color(ColorToken.Surface)) < 3.0) { return fail("hc-focus-contrast") }
+    if(design::contrast(hc.color(ColorToken.OnPrimary), hc.color(ColorToken.Primary)) < 4.5) { return fail("hc-primary-contrast") }
+    if(design::contrast(hc.color(ColorToken.OnDanger), hc.color(ColorToken.Danger)) < 4.5) { return fail("hc-danger-contrast") }
+    if(design::contrast(hc.color(ColorToken.OnSuccess), hc.color(ColorToken.Success)) < 4.5) { return fail("hc-success-contrast") }
+    if(design::contrast(hc.color(ColorToken.OnPrimary), hc.color(ColorToken.Selection)) < 4.5) { return fail("hc-selection-contrast") }
     return true
 }
 func run_theme() : bool {

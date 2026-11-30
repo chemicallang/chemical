@@ -94,10 +94,10 @@ def theme_literal(tokens, mode):
     def first_shadow(e):
         layers = elev[e]["layers"]
         if not layers:
-            return "Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }"
+            return "shadow_pack(Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } })"
         layer = layers[0]
         return (
-            "Shadow { x : %sf, y : %sf, blur : %sf, spread : %sf, color : %s }"
+            "shadow_pack(Shadow { x : %sf, y : %sf, blur : %sf, spread : %sf, color : %s })"
             % (layer["x"], layer["y"], layer["blur"], layer["spread"], color_literal(layer["color"]))
         )
 
@@ -116,7 +116,7 @@ def theme_literal(tokens, mode):
         f"            text_italics : {arr([False for r in TEXT_ROLES], lambda v: 'false')},\n"
         f"            text_features : {arr([TEXT_FEATURES for r in TEXT_ROLES], lambda v: v)},\n"
         f"            text_tab_sizes : {arr([4 for r in TEXT_ROLES], lambda v: f'{v}u8')},\n"
-        f"            elevations : {arr([first_shadow(e) for e in ELEVATIONS], lambda v: v)},\n"
+        f"            elevation_data : {arr([first_shadow(e) for e in ELEVATIONS], lambda v: v)},\n"
         f"            motions : {arr([motion[m]['ms'] for m in MOTIONS], lambda v: f'{v}.0f')},\n"
         "            density_value : Density.Comfortable,\n"
         "            scale_value : 1.0f,\n"
@@ -212,9 +212,15 @@ def generate():
     lines.append(f"const UI_MAX_ELEVATIONS : u32 = {tokens['layout']['max_elevations_per_screen']}u32")
     lines.append(f"const UI_MAX_RADII : u32 = {tokens['layout']['max_radii_per_screen']}u32")
     lines.append("")
-    lines.append("@direct_init")
-    lines.append("public struct Shadow {")
-    lines.append("    var x : float; var y : float; var blur : float; var spread : float; var color : Color")
+    lines.append("func shadow_pack(s : Shadow) : [5]u32 {")
+    lines.append("    var out : [5]u32 = [0u32, 0u32, 0u32, 0u32, 0u32]")
+    lines.append("    unsafe { memcpy(&raw mut out[0], &raw mut s, 20u) }")
+    lines.append("    return out")
+    lines.append("}")
+    lines.append("func shadow_unpack(v : [5]u32) : Shadow {")
+    lines.append("    var s : Shadow = Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }")
+    lines.append("    unsafe { memcpy(&raw mut s, &raw mut v[0], 20u) }")
+    lines.append("    return s")
     lines.append("}")
     lines.append("")
     lines.append("@direct_init")
@@ -253,7 +259,7 @@ def generate():
     lines.append("    var text_italics : [10]bool")
     lines.append("    var text_features : [10]TextFeatures")
     lines.append("    var text_tab_sizes : [10]u8")
-    lines.append("    var elevations : [4]Shadow")
+    lines.append("    var elevation_data : [4][5]u32")
     lines.append("    var motions : [4]float")
     lines.append("    var density_value : Density")
     lines.append("    var scale_value : float")
@@ -293,7 +299,7 @@ def generate():
     lines.append("        }")
     lines.append("    }")
     lines.append("")
-    lines.append("    public func elevation(&self, e : Elevation) : Shadow { return self.elevations[e as size_t] }")
+    lines.append("    public func elevation(&self, e : Elevation) : Shadow { return shadow_unpack(self.elevation_data[e as size_t]) }")
     lines.append("    public func density(&self) : Density { return self.density_value }")
     lines.append("    public func text_scale(&self) : float { return self.scale_value }")
     lines.append("    public func motion(&self, m : MotionToken) : Duration { return Duration { ms : self.motions[m as size_t] } }")

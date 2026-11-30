@@ -1,0 +1,84 @@
+ui fonts PASS
+
+=================================================================
+==352829==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 1048576 byte(s) in 1 object(s) allocated from:
+    #0 0x62c926a12490 in realloc (/tmp/ui_p21a_asan.exe+0xd5490)
+    #1 0x62c926a5b4df in std_stdvector__cgs__54b256a890f3try_reserve /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:145:13
+    #2 0x62c926a5b5f5 in std_stdvector__cgs__54b256a890f3try_ensure_capacity_for_one_more /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch
+    #3 0x62c926a5b686 in std_stdvector__cgs__54b256a890f3try_push /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:179:13
+    #4 0x62c926a5b6e2 in std_stdvector__cgs__54b256a890f3push /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:190:9
+    #5 0x62c926aaaa94 in font_fontdecode_font_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:50:29
+    #6 0x62c926aaa66d in font_fontload_from_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:39:5
+    #7 0x62c926aa5798 in font_fontFontfrom_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/ttf.ch:125:9
+    #8 0x62c926bb2c64 in ui_fonts_ui_fontsFontProviderload_font /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_fonts/src/provider.ch:229:9
+    #9 0x62c926cc06d5 in ui_tests_font_testscache_eviction_and_handles /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:172:5
+    #10 0x62c926cc0b00 in ui_tests_font_testsrun_fonts /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:198:5
+    #11 0x62c926c89de5 in ui_tests_font_checks /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:197:5
+    #12 0x62c926c8ad24 in ui_tests_run_filter /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:304:47
+    #13 0x62c926c8b046 in main /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:325:5
+    #14 0x7ee68da2a600 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:59:16
+    #15 0x7ee68da2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #16 0x62c92696cae4 in _start (/tmp/ui_p21a_asan.exe+0x2fae4)
+
+Direct leak of 524288 byte(s) in 1 object(s) allocated from:
+    #0 0x62c926a12490 in realloc (/tmp/ui_p21a_asan.exe+0xd5490)
+    #1 0x62c926a5b4df in std_stdvector__cgs__54b256a890f3try_reserve /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:145:13
+    #2 0x62c926a5b5f5 in std_stdvector__cgs__54b256a890f3try_ensure_capacity_for_one_more /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch
+    #3 0x62c926a5b686 in std_stdvector__cgs__54b256a890f3try_push /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:179:13
+    #4 0x62c926a5b6e2 in std_stdvector__cgs__54b256a890f3push /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:190:9
+    #5 0x62c926aaaa94 in font_fontdecode_font_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:50:29
+    #6 0x62c926aaa66d in font_fontload_from_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:39:5
+    #7 0x62c926aa5798 in font_fontFontfrom_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/ttf.ch:125:9
+    #8 0x62c926bb2c64 in ui_fonts_ui_fontsFontProviderload_font /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_fonts/src/provider.ch:229:9
+    #9 0x62c926cbe8ab in ui_tests_font_testsdiscovery_and_family /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:62:5
+    #10 0x62c926cc0aee in ui_tests_font_testsrun_fonts /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:196:5
+    #11 0x62c926c89de5 in ui_tests_font_checks /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:197:5
+    #12 0x62c926c8ad24 in ui_tests_run_filter /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:304:47
+    #13 0x62c926c8b046 in main /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:325:5
+    #14 0x7ee68da2a600 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:59:16
+    #15 0x7ee68da2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #16 0x62c92696cae4 in _start (/tmp/ui_p21a_asan.exe+0x2fae4)
+
+Direct leak of 384 byte(s) in 1 object(s) allocated from:
+    #0 0x62c926a12490 in realloc (/tmp/ui_p21a_asan.exe+0xd5490)
+    #1 0x62c926aa3997 in std_stdvector__cgs__7ced1bbc0a3dtry_reserve /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:145:13
+    #2 0x62c926aa3aa5 in std_stdvector__cgs__7ced1bbc0a3dtry_ensure_capacity_for_one_more /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch
+    #3 0x62c926aa3b40 in std_stdvector__cgs__7ced1bbc0a3dtry_push /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:179:13
+    #4 0x62c926aa3bb1 in std_stdvector__cgs__7ced1bbc0a3dpush /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:190:9
+    #5 0x62c926aa6b1c in font_fontparse_font_header /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/ttf.ch:247:29
+    #6 0x62c926aab27e in font_fontdecode_font_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:70:9
+    #7 0x62c926aaa66d in font_fontload_from_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:39:5
+    #8 0x62c926aa5798 in font_fontFontfrom_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/ttf.ch:125:9
+    #9 0x62c926bb2c64 in ui_fonts_ui_fontsFontProviderload_font /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_fonts/src/provider.ch:229:9
+    #10 0x62c926cc06d5 in ui_tests_font_testscache_eviction_and_handles /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:172:5
+    #11 0x62c926cc0b00 in ui_tests_font_testsrun_fonts /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:198:5
+    #12 0x62c926c89de5 in ui_tests_font_checks /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:197:5
+    #13 0x62c926c8ad24 in ui_tests_run_filter /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:304:47
+    #14 0x62c926c8b046 in main /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:325:5
+    #15 0x7ee68da2a600 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:59:16
+    #16 0x7ee68da2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #17 0x62c92696cae4 in _start (/tmp/ui_p21a_asan.exe+0x2fae4)
+
+Direct leak of 384 byte(s) in 1 object(s) allocated from:
+    #0 0x62c926a12490 in realloc (/tmp/ui_p21a_asan.exe+0xd5490)
+    #1 0x62c926aa3997 in std_stdvector__cgs__7ced1bbc0a3dtry_reserve /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:145:13
+    #2 0x62c926aa3aa5 in std_stdvector__cgs__7ced1bbc0a3dtry_ensure_capacity_for_one_more /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch
+    #3 0x62c926aa3b40 in std_stdvector__cgs__7ced1bbc0a3dtry_push /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:179:13
+    #4 0x62c926aa3bb1 in std_stdvector__cgs__7ced1bbc0a3dpush /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/vector.ch:190:9
+    #5 0x62c926aa6b1c in font_fontparse_font_header /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/ttf.ch:247:29
+    #6 0x62c926aab27e in font_fontdecode_font_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:70:9
+    #7 0x62c926aaa66d in font_fontload_from_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/safe.ch:39:5
+    #8 0x62c926aa5798 in font_fontFontfrom_path_face /home/wakaztahir/work/Chemical/chemical/lang/libs/font/src/ttf.ch:125:9
+    #9 0x62c926bb2c64 in ui_fonts_ui_fontsFontProviderload_font /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_fonts/src/provider.ch:229:9
+    #10 0x62c926cbe8ab in ui_tests_font_testsdiscovery_and_family /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:62:5
+    #11 0x62c926cc0aee in ui_tests_font_testsrun_fonts /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/fonts.ch:196:5
+    #12 0x62c926c89de5 in ui_tests_font_checks /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:197:5
+    #13 0x62c926c8ad24 in ui_tests_run_filter /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:304:47
+    #14 0x62c926c8b046 in main /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/src/main.ch:325:5
+    #15 0x7ee68da2a600 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:59:16
+    #16 0x7ee68da2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #17 0x62c92696cae4 in _start (/tmp/ui_p21a_asan.exe+0x2fae4)
+
+SUMMARY: AddressSanitizer: 1573632 byte(s) leaked in 4 allocation(s).

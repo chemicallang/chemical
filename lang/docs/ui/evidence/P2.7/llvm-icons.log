@@ -1,0 +1,3 @@
+ui icons PASS
+icons_1k_us=273184
+ui-test: PASS (llvm, filter=icons)

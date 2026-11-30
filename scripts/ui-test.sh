@@ -28,7 +28,7 @@ usage() {
 Usage: scripts/ui-test.sh [options]
 
   --tcc | --llvm           Backend (default: --tcc)
-  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | headless | input | semantics | audit | errors | fault | gtk | golden | contract (default: scaffold)
+  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | headless | input | semantics | audit | errors | fault | gtk | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | golden | contract (default: scaffold)
   --no-build               Use an existing build artifact
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc
@@ -77,9 +77,9 @@ if [ "$BACKEND" = "llvm" ] && [ -n "$SANITIZE" ]; then
     fi
 fi
 case "$FILTER" in
-    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|headless|headless*|input|input*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|golden|golden*) FILTER="${FILTER:-scaffold}" ;;
+    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|headless|headless*|input|input*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|golden|golden*) FILTER="${FILTER:-scaffold}" ;;
     contract|contract*) FILTER=contract ;;
-    *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|golden|contract)" >&2; exit 2 ;;
+    *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|fonts|font_cache|fallback|glyph|atlas|text|text_pipeline|shaping|linebreak|rich_text|edit|text_edit|edit_display|shaper|bidi|complex_text|icons|path|golden|contract)" >&2; exit 2 ;;
 esac
 
 if [ "$RELEASE" = "1" ]; then
@@ -258,6 +258,20 @@ if [ "$FILTER" = "headless" ]; then EXPECT="ui headless PASS"; fi
 if [ "$FILTER" = "input" ]; then EXPECT="ui input PASS"; fi
 if [ "$FILTER" = "errors" ] || [ "$FILTER" = "fault" ]; then EXPECT="ui errors PASS"; fi
 if [ "$FILTER" = "gtk" ]; then EXPECT="ui gtk PASS"; fi
+if [ "$FILTER" = "fonts" ]; then EXPECT="ui fonts PASS"; fi
+if [ "$FILTER" = "font_cache" ]; then EXPECT="ui font_cache PASS"; fi
+if [ "$FILTER" = "fallback" ]; then EXPECT="ui fallback PASS"; fi
+if [ "$FILTER" = "glyph" ]; then EXPECT="ui glyph PASS"; fi
+if [ "$FILTER" = "atlas" ]; then EXPECT="ui atlas PASS"; fi
+if [ "$FILTER" = "text_pipeline" ] || [ "$FILTER" = "text" ]; then EXPECT="ui text_pipeline PASS"; fi
+if [ "$FILTER" = "shaping" ] || [ "$FILTER" = "linebreak" ] || [ "$FILTER" = "rich_text" ]; then EXPECT="ui shaping PASS"; fi
+if [ "$FILTER" = "edit" ] || [ "$FILTER" = "text_edit" ] || [ "$FILTER" = "edit_display" ]; then EXPECT="ui edit PASS"; fi
+if [ "$FILTER" = "shaper" ]; then EXPECT="ui shaper PASS"; fi
+if [ "$FILTER" = "bidi" ] || [ "$FILTER" = "complex_text" ]; then EXPECT="ui complex_text PASS"; fi
+if [ "$FILTER" = "icons" ] || [ "$FILTER" = "path" ]; then EXPECT="ui icons PASS"; fi
+if [ "$FILTER" = "images" ] || [ "$FILTER" = "image_scale" ]; then EXPECT="ui images PASS"; fi
+if [ "$FILTER" = "effects" ] || [ "$FILTER" = "gradient" ]; then EXPECT="ui effects PASS"; fi
+if [ "$FILTER" = "animation" ] || [ "$FILTER" = "anim" ]; then EXPECT="ui animation PASS"; fi
 if [ "$FILTER" = "semantics" ] || [ "$FILTER" = "audit" ]; then EXPECT="ui semantics PASS"; fi
 if [ "$FILTER" = "golden" ]; then EXPECT="ui golden PASS"; fi
 if [ "$rc" -ne 0 ] || ! grep -q "$EXPECT" "$RUN_LOG"; then

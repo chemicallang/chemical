@@ -1,0 +1,6 @@
+ui fonts PASS
+fonts cjk chosen=Droid Sans Fallback | Regular cjk=1 cp=1 fontfam=Droid Sans Fallback em=256 A=0
+fonts discovered=377 faces=377 scanned=365 hits=1 misses=6 latin=124 cjk=17 emoji=3 cff=52 ttc_nonzero=12
+fonts TTC face1 family=Noto Sans CJK KR cff=1 outline=typed
+fonts cache loaded=1 hits=0 misses=2 evictions=1
+ui-test: PASS (tcc, filter=fonts)

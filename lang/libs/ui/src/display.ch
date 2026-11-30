@@ -12,9 +12,21 @@ public variant Gradient {
     Linear(start : Point, end : Point, stops : vector<GradientStop>)
     Radial(center : Point, radius : float, stops : vector<GradientStop>)
 }
+public enum StrokeCap { Butt, Round, Square }
+public enum StrokeJoin { Miter, Round, Bevel }
+
 public variant PathCommand {
-    MoveTo(p : Point) LineTo(p : Point) QuadTo(c : Point, p : Point)
-    CubicTo(c1 : Point, c2 : Point, p : Point) Close()
+    MoveTo(p : Point) MoveBy(p : Point)
+    LineTo(p : Point) LineBy(p : Point)
+    HorizontalTo(x : float) HorizontalBy(dx : float)
+    VerticalTo(y : float) VerticalBy(dy : float)
+    QuadTo(c : Point, p : Point) QuadBy(c : Point, p : Point)
+    CubicTo(c1 : Point, c2 : Point, p : Point) CubicBy(c1 : Point, c2 : Point, p : Point)
+    SmoothQuadTo(p : Point) SmoothQuadBy(p : Point)
+    SmoothCubicTo(c2 : Point, p : Point) SmoothCubicBy(c2 : Point, p : Point)
+    ArcTo(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    ArcBy(rx : float, ry : float, rotation : float, large : bool, sweep : bool, p : Point)
+    Close()
 }
 @direct_init
 public struct Path { var commands : vector<PathCommand>; var fill_rule : u8 }
@@ -29,6 +41,24 @@ public struct CanvasPaint {
 }
 
 public namespace ui_internal {
+
+@direct_init
+public struct GlyphQuad {
+    var entry : GlyphAtlasEntry
+    var x : float
+    var y : float
+    var color : Color
+    var opacity : float
+    var u0 : float
+    var v0 : float
+    var u1 : float
+    var v1 : float
+    var outcome : u8          // 1 glyf, 2 unsupported, 3 color bitmap, 4 missing
+    var span : u32
+    var link : string_view
+    var decoration : u8
+}
+
 
 public enum DisplayCommandKind {
     Rect, RoundedRect, Border, Line, Path, Gradient, Shadow, Image, Icon, Text,
@@ -54,9 +84,18 @@ public struct DisplayCommand {
     var layer : u8
     var z : i32
     var path_index : u32
+    var has_path_gradient : bool
+    var text_transformed : bool
+    var stroke_cap : u8
+    var stroke_join : u8
     var gradient_index : u32
     var image : ImageHandle
+    var image_fit : ImageFit
+    var image_filter : ImageFilter
+    var nine_slice : NineSlice
     var icon : IconId
+    var glyph_start : u32
+    var glyph_count : u32
 }
 
 @direct_init
@@ -64,8 +103,32 @@ public struct DisplayList {
     var commands : vector<DisplayCommand>
     var paths : vector<Path>
     var gradients : vector<Gradient>
+    var glyphs : vector<GlyphQuad>
     var viewport : Size
     var text_arena : FrameArena
+    var mask_cache : MaskCache
+
+    // vector<Path> owns a nested command vector per element; empty it explicitly
+    // before dropping/reusing the outer buffer so paths do not leak.
+    func clear_paths(&mut self) {
+        unsafe {
+            var i : size_t = 0u
+            while(i < self.paths.size()) { var pp = self.paths.get_ptr(i); pp.commands.clear(); i = i + 1u }
+            self.paths.clear()
+        }
+    }
+    func clear_gradients(&mut self) {
+        unsafe {
+            var i:size_t=0u
+            while(i<self.gradients.size()){
+                var g=self.gradients.get_ptr(i)
+                switch(g) { Linear(_,_,stops)=>{stops.release()} Radial(_,_,stops)=>{stops.release()} }
+                i=i+1u
+            }
+            self.gradients.release()
+        }
+    }
+    @delete func delete(&mut self) { self.clear_paths(); self.mask_cache.close(); self.clear_gradients(); self.commands.clear(); self.glyphs.clear() }
 }
 
 @direct_init
@@ -80,6 +143,11 @@ public struct PaintProps {
     var overflow : Overflow
     var z : i32
     var text : TextStyle
+    var wrap : WrapMode
+    var max_lines : u16
+    var text_overflow : TextOverflow
+    var text_align : TextAlign
+    var direction : Direction
 }
 func display_empty_paint() : PaintProps {
     return PaintProps {
@@ -88,7 +156,8 @@ func display_empty_paint() : PaintProps {
         border_width : 0.0f, border_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
         radius : 0.0f, shadow : Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } },
         opacity : 1.0f, overflow : Overflow.Visible, z : 0i32,
-        text : layout_text_style_default()
+        text : layout_text_style_default(), wrap : WrapMode.NoWrap, max_lines : 0u16,
+        text_overflow : TextOverflow.Clip, text_align : TextAlign.Start, direction : Direction.Auto
     }
 }
 func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : PaintProps {
@@ -98,7 +167,8 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
         background : r.background, foreground : r.foreground,
         border_width : r.border_width, border_color : r.border_color,
         radius : r.radius, shadow : r.shadow, opacity : r.opacity,
-        overflow : r.overflow, z : r.z, text : r.text
+        overflow : r.overflow, z : r.z, text : r.text,
+        wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction
     }
     st.last_style_id = style_id; st.last_paint = p; st.has_paint = true
     return p
@@ -132,16 +202,23 @@ public struct DisplayState {
     var has_paint : bool
     var focus_key : Option<Key>
     var hover_key : Option<Key>
+    var pressed_key : Option<Key>
+    var theme_mode : ThemeMode
     var hits : vector<HitRecord>
+    var atlas : GlyphAtlas
+    var anim : AnimationState
+    var anim_now : double
+    var anim_reduced : bool
     public func new(capacity : u32) : DisplayState {
         var l = DisplayList { commands : vector<DisplayCommand>(), paths : vector<Path>(),
-            gradients : vector<Gradient>(), viewport : Size.zero(),
-            text_arena : FrameArena.new(1024u * 1024u) }
+            gradients : vector<Gradient>(), glyphs : vector<GlyphQuad>(), viewport : Size.zero(),
+            text_arena : FrameArena.new(1024u * 1024u), mask_cache : MaskCache.new() }
         l.commands.reserve(capacity as size_t)
         return DisplayState { list : l, last_style_id : 0u32,
             last_paint : display_empty_paint(), has_paint : false,
             focus_key : Option.None<Key>(), hover_key : Option.None<Key>(),
-            hits : vector<HitRecord>() }
+            hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32),
+            pressed_key : Option.None<Key>(), theme_mode : ThemeMode.Light, anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false }
     }
 }
 
@@ -274,7 +351,10 @@ func display_empty_command(kind : DisplayCommandKind) : DisplayCommand {
         transform : Transform2D.identity(), clip : Rect.zero(), has_clip : false,
         text : "", text_style : layout_text_style_default(),
         baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
-        gradient_index : 0u32, image : ImageHandle.zero(), icon : IconId.zero()
+        gradient_index : 0u32, has_path_gradient : false, text_transformed : false, image : ImageHandle.zero(), icon : IconId.zero(),
+        image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest, nine_slice : NineSlice.none(),
+        stroke_cap : 0u8, stroke_join : 0u8,
+        glyph_start : 0u32, glyph_count : 0u32
     }
 }
 
@@ -332,6 +412,192 @@ func display_clamp_opacity(v : float) : float {
     return v
 }
 
+func display_text_scale(t : Transform2D) : float {
+    if(!finite32(t.m[1]) || !finite32(t.m[2])) { return 1.0f }
+    if(t.m[1] > 0.0001f || t.m[1] < -0.0001f || t.m[2] > 0.0001f || t.m[2] < -0.0001f) { return 1.0f }
+    var sx = t.m[0]; var sy = t.m[3]
+    if(sx < 0.0f) { sx = 0.0f - sx }
+    if(sy < 0.0f) { sy = 0.0f - sy }
+    if(sx <= 0.0f || sy <= 0.0f) { return 1.0f }
+    if(sx > sy) { return sx }
+    return sy
+}
+
+func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, text : string_view,
+                            style : TextStyle, rect : Rect, baseline : float, color : Color,
+                            tr : Transform2D, clip : Rect, has_clip : bool, opacity : float,
+                            wrap : WrapMode, max_lines : u16, overflow : TextOverflow, align : TextAlign, direction : Direction) : u32 {
+    var size = style.size
+    if(size <= 0.0f || size != size) { size = 14.0f }
+    var scale = display_text_scale(tr)
+    var rotated = absf32(tr.m[1]) > 0.0001f || absf32(tr.m[2]) > 0.0001f
+    var px_size = size * scale
+    var origin = tr.transform_point(Point.new(rect.x, baseline))
+    if(rotated) { scale = 1.0f; px_size = size; origin = Point.new(rect.x, baseline) }
+    var shaped_style = style
+    shaped_style.size = px_size
+    var constraints = TextConstraints { max_width : 0.0f, max_lines : max_lines,
+        wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : direction }
+    if(wrap != WrapMode.NoWrap && rect.w > 0.0f) { constraints.max_width = rect.w * scale }
+    else { constraints.max_width = 0.0f }
+    var sr=shaper_shape(textctx,text,shaped_style,constraints,0u32)
+    var shape:TextShapeResult
+    if(sr is Result.Ok){var Ok(sv)=sr else return 0u32; shape=sv}
+    else { shape=text_shape_run(textctx,text,shaped_style,constraints) }
+    var glyph_start = state.list.glyphs.size() as u32
+    var line_i : size_t = 0u
+    while(line_i < shape.lines.size()) {
+        var line = unsafe(shape.lines.get_ptr(line_i)[0])
+        var xoff = 0.0f
+        if(align == TextAlign.Center) { xoff = (shape.metrics.width - line.width) * 0.5f }
+        else if(align == TextAlign.End) { xoff = shape.metrics.width - line.width }
+        var pen_x = origin.x + xoff
+        var gi = line.start
+        var ge = line.start + line.count
+        var justify_extra = 0.0f
+        if(align == TextAlign.Justify && line_i + 1u < shape.lines.size() && constraints.max_width > line.width) {
+            var spaces = 0u32
+            var si = line.start
+            while(si < ge && si < (shape.glyphs.size() as u32)) {
+                var ss=unsafe(shape.glyphs.get_ptr(si as size_t)[0])
+                if((ss.flags & 2u32) != 0u32) { spaces = spaces + 1u32 }
+                si = si + 1u32
+            }
+            if(spaces > 0u32) { justify_extra = (constraints.max_width - line.width) / (spaces as float) }
+        }
+        while(gi < ge && gi < shape.glyphs.size() as u32) {
+            var sg = unsafe(shape.glyphs.get_ptr(gi as size_t)[0])
+            var font_ptr = text_font_set_face_font(textctx.font_set, sg.face)
+            if(font_ptr == null && textctx.has_font) { font_ptr = unsafe(&raw mut textctx.font_value) }
+            if(font_ptr != null) {
+                var e = glyph_atlas_get(&raw mut state.atlas, unsafe(&*font_ptr), sg.hash, sg.glyph_id, px_size, 0u8)
+                if(e is Result.Ok) {
+                    var Ok(en) = e else return 0u32
+                    var u0 = (en.x as float) / (state.atlas.page_size as float)
+                    var v0 = (en.y as float) / (state.atlas.page_size as float)
+                    var u1 = ((en.x + en.width) as float) / (state.atlas.page_size as float)
+                    var v1 = ((en.y + en.height) as float) / (state.atlas.page_size as float)
+                    var q = GlyphQuad { entry : en, x : pen_x + en.bearing_x, y : origin.y + line.baseline + en.bearing_y,
+                        color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : sg.kind,
+                        span : 0u32, link : "", decoration : 0u8 }
+                    state.list.glyphs.push(q)
+                }
+            }
+            pen_x = pen_x + (sg.advance_q as float) / 64.0f
+            if(justify_extra > 0.0f && (sg.flags & 2u32) != 0u32) { pen_x = pen_x + justify_extra }
+            gi = gi + 1u32
+        }
+        line_i = line_i + 1u
+    }
+    var count = state.list.glyphs.size() as u32 - glyph_start
+    var dev_clip = clip
+    if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
+    var cmd = display_empty_command(DisplayCommandKind.Text)
+    var cmd_w = shape.metrics.width
+    if(cmd_w <= 0.0f) { cmd_w = 1.0f }
+    cmd.rect = Rect.new(origin.x, origin.y - px_size, cmd_w, shape.metrics.height)
+    cmd.p0 = Point.new(origin.x, origin.y)
+    cmd.p1 = Point.new(origin.x + shape.metrics.width, origin.y + shape.metrics.height)
+    cmd.baseline = origin.y
+    cmd.text = text; cmd.text_style = style; cmd.color = color; cmd.opacity = opacity
+    var ctr=Transform2D.identity();if(rotated){ctr=tr};cmd.transform=ctr; cmd.text_transformed = rotated
+    cmd.clip = dev_clip; cmd.has_clip = has_clip
+    cmd.glyph_start = glyph_start; cmd.glyph_count = count
+    display_emit(&raw mut state.list, cmd)
+    shape.close()
+    return count
+}
+
+func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b : &ViewBuilder,
+                             theme : &Theme, n : *mut LayoutNode, rs : &PaintProps,
+                             tr : Transform2D, clip : Rect, has_clip : bool, opacity : float) : u32 {
+    unsafe {
+    var meta_start:u32=0u32; var meta_count:u32=0u32
+    if((n.id.index() as size_t) < b.node_count_value + 1u32) {
+        var vn=b.node_base + (n.id.index()-1u32)
+        if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t)<b.metas.size()) {
+            var m=b.metas.get_ptr(vn.meta_index as size_t); meta_start=m.span_start; meta_count=m.span_count
+        }
+    }
+    var spans=vector<TextSpan>()
+    var starts=vector<u32>()
+    var joined=string()
+    var i:size_t=0u
+    while(i<meta_count as size_t && (meta_start as size_t)+i<b.spans.size()) {
+        var sp=b.spans.get_ptr((meta_start as size_t)+i)[0]
+        starts.push(joined.size() as u32); spans.push(sp); joined.append_view(&sp.text); i=i+1u
+    }
+    starts.push(joined.size() as u32)
+    var size=rs.text.size; if(size<=0.0f||size!=size){size=14.0f}
+    var scale=display_text_scale(tr)
+    var rotated=absf32(tr.m[1])>0.0001f || absf32(tr.m[2])>0.0001f
+    var px_size=size*scale
+    var origin=tr.transform_point(Point.new(n.rect.x,n.baseline))
+    if(rotated){scale=1.0f;px_size=size;origin=Point.new(n.rect.x,n.baseline)}
+    var styled=rs.text; styled.size=px_size
+    var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:rs.direction }
+    if(rs.wrap != WrapMode.NoWrap && n.rect.w>0.0f){constraints.max_width=n.rect.w*scale}else{constraints.max_width=0.0f}
+    var sr=shaper_shape(textctx,joined.to_view(),styled,constraints,0u32)
+    var shape:TextShapeResult
+    if(sr is Result.Ok){var Ok(sv)=sr else return 0u32; shape=sv}
+    else { shape=text_shape_rich(textctx,spans.as_span(),styled,constraints) }
+    var mm:size_t=0u
+    while(mm<shape.glyphs.size()) {
+        var g=shape.glyphs.get_ptr(mm)
+        var si:size_t=0u
+        while(si+1u<starts.size() && g.cluster>=starts.get_ptr(si+1u)[0]){si=si+1u}
+        g.span=si as u32
+        mm=mm+1u
+    }
+    var glyph_start=state.list.glyphs.size() as u32
+    var li:size_t=0u
+    while(li<shape.lines.size()) {
+        var line=shape.lines.get_ptr(li)[0]
+        var xoff=0.0f
+        if(rs.text_align==TextAlign.Center){xoff=(shape.metrics.width-line.width)*0.5f}
+        else if(rs.text_align==TextAlign.End){xoff=shape.metrics.width-line.width}
+        var pen_x=origin.x+xoff
+        var gi=line.start; var ge=line.start+line.count
+        while(gi<ge && gi<(shape.glyphs.size() as u32)) {
+            var sg=shape.glyphs.get_ptr(gi as size_t)[0]
+            var fp=text_font_set_face_font(textctx.font_set,sg.face)
+            if(fp==null && textctx.has_font){fp=unsafe(&raw mut textctx.font_value)}
+            var col=rs.foreground; var link:string_view=""; var decor:u8=0u8
+            if(sg.span<spans.size()){
+                var sp=spans.get_ptr(sg.span as size_t)[0]
+                col=theme.color(sp.color); decor=sp.decoration
+                if(sp.link is Option.Some){switch(sp.link){Some(l)=>{link=l}None()=>{}}}
+            }
+            if(fp!=null){
+                var er=glyph_atlas_get(&raw mut state.atlas,unsafe(&*fp),sg.hash,sg.glyph_id,px_size,0u8)
+                if(er is Result.Ok){var Ok(en)=er else return 0u32
+                    var u0=(en.x as float)/(state.atlas.page_size as float); var v0=(en.y as float)/(state.atlas.page_size as float)
+                    var u1=((en.x+en.width) as float)/(state.atlas.page_size as float); var v1=((en.y+en.height) as float)/(state.atlas.page_size as float)
+                    state.list.glyphs.push(GlyphQuad{entry:en,x:pen_x+en.bearing_x,y:origin.y+line.baseline+en.bearing_y,color:col,opacity:opacity,u0:u0,v0:v0,u1:u1,v1:v1,outcome:sg.kind,span:sg.span,link:link,decoration:decor})
+                }
+            }
+            pen_x=pen_x+(sg.advance_q as float)/64.0f; gi=gi+1u32
+        }
+        li=li+1u
+    }
+    var count=state.list.glyphs.size() as u32-glyph_start
+    var dev_clip=clip; if(has_clip){dev_clip=display_transform_rect(tr,clip)}
+    var cmd=display_empty_command(DisplayCommandKind.Text)
+    cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
+    cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
+    cmd.baseline=origin.y; cmd.text=joined.to_view(); cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
+    var ctr2=Transform2D.identity();if(rotated){ctr2=tr};cmd.transform=ctr2; cmd.text_transformed=rotated; cmd.clip=dev_clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
+    display_emit(&raw mut state.list,cmd)
+    shape.close()
+    return count
+    }
+}
+
+func display_option_key(o : Option<Key>, fallback : Key) : Key {
+    if(o is Option.Some) { var Some(v)=o else return fallback; return v }
+    return fallback
+}
+
 func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                         theme : &Theme, textctx : &TextContext, index : u32,
                         parent_transform : Transform2D, parent_clip : Rect,
@@ -342,11 +608,54 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         if(!n.id.is_valid()) { return }
         var tr = parent_transform
         var has_node_transform = false
+        var anim_count = 0u8
+        var anim_node : *mut ui_internal::NodeMeta = null
         if((n.id.index() as size_t) < b.node_count_value + 1u32) {
             var vn = b.node_base + (n.id.index() - 1u32)
             if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
                 var m = b.metas.get_ptr(vn.meta_index as size_t)
                 if(m.has_transform) { tr = parent_transform.multiply(m.transform); has_node_transform = true }
+                anim_node = m
+                anim_count = m.anim_count
+            }
+        }
+        var rs = display_resolve(state, n.style_id, theme)
+        var opacity = display_clamp_opacity(rs.opacity)
+        if(anim_node != null && (anim_node.has_style_anim || anim_node.has_state_anim)) {
+            var target_id=n.style_id
+            var ss=anim_node.style_anim_spec
+            if(anim_node.has_style_anim){target_id=anim_node.style_anim_target;ss=anim_node.style_anim_spec}
+            else {
+                var active_id=0u32
+                var disabled=anim_node.disabled
+                if(anim_node.has_semantics){disabled=disabled||anim_node.semantics.states.disabled}
+                if(disabled){active_id=anim_node.state_anim_disabled}
+                else if(state.pressed_key.is_some()){var pk=display_option_key(state.pressed_key,zeroed<Key>());if(pk.equals_key(n.key)){active_id=anim_node.state_anim_pressed}}
+                if(active_id==0u32 && state.focus_key.is_some()){var fk=display_option_key(state.focus_key,zeroed<Key>());if(fk.equals_key(n.key)){active_id=anim_node.state_anim_focus}}
+                if(active_id==0u32 && state.hover_key.is_some()){var hk=display_option_key(state.hover_key,zeroed<Key>());if(hk.equals_key(n.key)){active_id=anim_node.state_anim_hover}}
+                if(active_id!=0u32){target_id=active_id};ss=anim_node.state_anim_spec
+            }
+            var ts=style_resolve((Style{id:n.style_id}).merge(Style{id:target_id}),theme)
+            rs.background=Color.from_u32(state.anim.sample_color_packed(n.key,AnimProperty.Background,ts.background.to_u32(),ss,rs.background.to_u32()))
+            rs.foreground=Color.from_u32(state.anim.sample_color_packed(n.key,AnimProperty.Foreground,ts.foreground.to_u32(),ss,rs.foreground.to_u32()))
+            rs.border_color=Color.from_u32(state.anim.sample_color_packed(n.key,AnimProperty.Border,ts.border_color.to_u32(),ss,rs.border_color.to_u32()))
+            rs.radius=state.anim.sample(n.key,AnimProperty.Radius,ts.radius,ss,rs.radius)
+        }
+        if(anim_node != null) {
+            var i:size_t=0u
+            while(i<anim_count as size_t) {
+                var prop=anim_node.anim_props[i];var target=anim_node.anim_tos[i];var spec=anim_node.anim_specs[i]
+                var base=0.0f
+                if(prop==AnimProperty.Scale){base=1.0f}
+                else if(prop==AnimProperty.Opacity){base=rs.opacity}
+                var av=state.anim.sample(n.key,prop,target,spec,base)
+                if(prop==AnimProperty.TranslateX){tr=tr.multiply(Transform2D.translate(av,0.0f));has_node_transform=true}
+                else if(prop==AnimProperty.TranslateY){tr=tr.multiply(Transform2D.translate(0.0f,av));has_node_transform=true}
+                else if(prop==AnimProperty.Scale){tr=tr.multiply(Transform2D.scale(av,av));has_node_transform=true}
+                else if(prop==AnimProperty.Rotate){tr=tr.multiply(Transform2D.rotate(av));has_node_transform=true}
+                else if(prop==AnimProperty.Opacity){opacity=display_clamp_opacity(av)}
+                else if(prop==AnimProperty.Width || prop==AnimProperty.Height || prop==AnimProperty.Basis || prop==AnimProperty.InsetTop || prop==AnimProperty.InsetRight || prop==AnimProperty.InsetBottom || prop==AnimProperty.InsetLeft){var _=state.anim.sample(n.key,prop,target,spec,0.0f)}
+                i=i+1u
             }
         }
         var clip = parent_clip
@@ -373,8 +682,6 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             // Overlay nodes still get a chance to escape a clipped ancestor.
             if(!n.is_overlay) { return }
         }
-        var rs = display_resolve(state, n.style_id, theme)
-        var opacity = display_clamp_opacity(rs.opacity)
         var meta_focusable = false
         var meta_interactive = false
         var meta_disabled = false
@@ -392,6 +699,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             }
         }
         meta_interactive = meta_focusable || meta_has_command
+        if(meta_disabled) { opacity = display_clamp_opacity(opacity * theme.disabled_opacity()) }
         if(meta_focusable || meta_has_command || n.kind == ViewKind.Scroll) {
             var dev_rect = display_transform_rect(tr, n.rect)
             var dev_clip = Rect.zero()
@@ -448,28 +756,33 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             bo.color = rs.border_color; bo.transform = tr; bo.clip = clip; bo.has_clip = has_clip
             display_emit(&raw mut state.list, bo)
         }
-        if(layout_is_text(n.kind)) {
-            var tc = TextConstraints { max_width : 0.0f, max_lines : 0u16,
-                wrap : WrapMode.NoWrap, overflow : TextOverflow.Clip,
-                tab_size : rs.text.tab_size, direction : Direction.Ltr }
-            var tm = textctx.measure(n.text, rs.text, tc)
-            var tc_cmd = display_empty_command(DisplayCommandKind.Text)
-            tc_cmd.rect = Rect.new(n.rect.x, n.rect.y, tm.width, tm.height)
-            tc_cmd.text = n.text; tc_cmd.text_style = rs.text
-            tc_cmd.color = rs.foreground; tc_cmd.baseline = n.baseline
-            tc_cmd.transform = tr; tc_cmd.clip = clip; tc_cmd.has_clip = has_clip
-            display_emit(&raw mut state.list, tc_cmd)
+        if(n.kind == ViewKind.RichText) {
+            var _rglyphs = display_build_rich_run(state, textctx, b, theme, n, &rs, tr, clip, has_clip, opacity)
+        } else if(layout_is_text(n.kind)) {
+            var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
+                n.baseline, rs.foreground, tr, clip, has_clip, opacity,
+                rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align, rs.direction)
         } else if(n.kind == ViewKind.Image || n.kind == ViewKind.Icon) {
             var ik = DisplayCommandKind.Image
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }
             var ic = display_empty_command(ik)
             ic.rect = n.rect; ic.transform = tr; ic.clip = clip; ic.has_clip = has_clip
+            if(n.kind == ViewKind.Icon) { ic.color = rs.foreground }
             if((n.id.index() as size_t) < b.node_count_value + 1u32) {
                 var vn = b.node_base + (n.id.index() - 1u32)
                 if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
                     var m = b.metas.get_ptr(vn.meta_index as size_t)
                     ic.icon = m.icon
+                    if(n.kind == ViewKind.Image) {
+                        switch(m.image) { Handle(h) => { ic.image=h } Path(_) => {} Bytes(_) => {} Placeholder() => {} }
+                        ic.image_fit=m.image_fit; ic.image_filter=m.image_filter; ic.nine_slice=m.nine_slice
+                    }
                 }
+            }
+            if(n.kind == ViewKind.Icon && ic.icon.index()!=0u32) {
+                var ip=icon_path_for(ic.icon)
+                var idx=state.list.paths.size() as u32; state.list.paths.push(ip)
+                ic.path_index=idx; ic.width=2.0f
             }
             display_emit(&raw mut state.list, ic)
         }
@@ -506,11 +819,12 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             None() => { }
         }
         if((is_focus || is_hover) && n.rect.w > 0.0f && n.rect.h > 0.0f) {
-            var fr = Rect.from_ltrb(n.rect.x - 2.0f, n.rect.y - 2.0f,
-                n.rect.x2() + 2.0f, n.rect.y2() + 2.0f)
+            var fo = ui_internal::focus_offset(state.theme_mode) as float
+            var fr = Rect.from_ltrb(n.rect.x - fo, n.rect.y - fo,
+                n.rect.x2() + fo, n.rect.y2() + fo)
             var token = ColorToken.BorderStrong
             var fw = 1.0f
-            if(is_focus) { token = ColorToken.FocusRing; fw = 2.0f }
+            if(is_focus) { token = ColorToken.FocusRing; fw = ui_internal::focus_width(state.theme_mode) as float }
             var frc = theme.color(token)
             var fcmd = display_empty_command(DisplayCommandKind.Border)
             fcmd.rect = fr; fcmd.radius = rs.radius; fcmd.width = fw
@@ -535,16 +849,63 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
     }
 }
 
+public func display_glyph_count(st : &DisplayState) : u32 { return st.list.glyphs.size() as u32 }
+
+public func animation_prepare_layout(st : &mut AnimationState, b : &mut ViewBuilder, layout : &LayoutState, theme : &Theme) {
+    unsafe {
+    st.begin_frame(st.now_ms, st.reduced_motion)
+    var i:u32=0u32
+    while(i<b.node_count_value) {
+        var vn=b.node_base+(i as size_t)
+        if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t)<b.metas.size()) {
+            var m=b.metas.get_ptr(vn.meta_index as size_t)
+            if(m.anim_count>0u8) {
+                var j:size_t=0u
+                while(j<m.anim_count as size_t) {
+                    var prop=m.anim_props[j];var target=m.anim_tos[j];var spec=m.anim_specs[j]
+                    if(prop==AnimProperty.Width || prop==AnimProperty.Height || prop==AnimProperty.Basis || prop==AnimProperty.InsetTop || prop==AnimProperty.InsetRight || prop==AnimProperty.InsetBottom || prop==AnimProperty.InsetLeft) {
+                        var base=0.0f
+                        var ni=vn.id.index() as size_t
+                        if(layout.valid && ni<layout.result.nodes.size()) { var ln=layout.result.nodes.get_ptr(ni)
+                            if(prop==AnimProperty.Width){base=ln.rect.w}else if(prop==AnimProperty.Height){base=ln.rect.h}else if(prop==AnimProperty.Basis){switch(ln.spec.basis){Px(v)=>{base=v} Percent(v)=>{base=v} default=>{}}}
+                            else if(prop==AnimProperty.InsetTop){base=ln.spec.inset.top}else if(prop==AnimProperty.InsetRight){base=ln.spec.inset.right}else if(prop==AnimProperty.InsetBottom){base=ln.spec.inset.bottom}else{base=ln.spec.inset.left}
+                        } else { var sr=style_resolve(Style{id:vn.style_index},theme)
+                            if(prop==AnimProperty.Width){switch(sr.width){Px(wv)=>{base=wv} default=>{}}}else if(prop==AnimProperty.Height){switch(sr.height){Px(hv)=>{base=hv} default=>{}}}
+                            else if(prop==AnimProperty.Basis){switch(sr.basis){Px(bv)=>{base=bv} Percent(bv)=>{base=bv} default=>{}}}
+                            else if(prop==AnimProperty.InsetTop){base=sr.inset.top}else if(prop==AnimProperty.InsetRight){base=sr.inset.right}else if(prop==AnimProperty.InsetBottom){base=sr.inset.bottom}else{base=sr.inset.left}
+                        }
+                        var av=st.sample(vn.key,prop,target,spec,base)
+                        if(prop==AnimProperty.Width){m.anim_layout_width=av;m.has_anim_layout_width=true}
+                        else if(prop==AnimProperty.Height){m.anim_layout_height=av;m.has_anim_layout_height=true}
+                        else if(prop==AnimProperty.Basis){m.anim_layout_basis=av;m.has_anim_layout_basis=true}
+                        else if(prop==AnimProperty.InsetTop){m.anim_layout_inset_top=av;m.has_anim_layout_inset_top=true}
+                        else if(prop==AnimProperty.InsetRight){m.anim_layout_inset_right=av;m.has_anim_layout_inset_right=true}
+                        else if(prop==AnimProperty.InsetBottom){m.anim_layout_inset_bottom=av;m.has_anim_layout_inset_bottom=true}
+                        else {m.anim_layout_inset_left=av;m.has_anim_layout_inset_left=true}
+                        b.layout_epoch=b.layout_epoch+1u64
+                    }
+                    j=j+1u
+                }
+            }
+        }
+        i=i+1u
+    }
+    }
+}
+
 public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                           theme : &Theme, textctx : &TextContext, viewport : Size) : u32 {
+    st.anim.begin_frame(st.anim_now, st.anim_reduced)
     st.list.commands.clear()
-    st.list.paths.clear()
-    st.list.gradients.clear()
+    st.list.clear_paths()
+    st.list.clear_gradients()
+    st.list.glyphs.clear()
     st.list.text_arena.reset()
     st.hits.clear()
     st.list.viewport = viewport
     display_build_node(st, b, layout, theme, textctx, layout.result.root_index,
         Transform2D.identity(), Rect.new(0.0f,0.0f,viewport.width,viewport.height), true, false)
+    st.anim.prune()
     return st.list.commands.size() as u32
 }
 
@@ -596,10 +957,12 @@ public struct Painter {
         if(self.opacity_count >= 16u32) { return LayerGuard { owner : null, active : false } }
         self.opacity_stack[self.opacity_count as size_t] = self.opacity
         self.opacity_count = self.opacity_count + 1u32
-        self.opacity = ui_internal::display_clamp_opacity(self.opacity * o)
+        var group_alpha = ui_internal::display_clamp_opacity(o)
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.LayerPush)
-        c.opacity = self.opacity; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
+        // Layer opacity is applied once when the offscreen group is composited.
+        c.opacity = group_alpha; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
         ui_internal::display_emit(self.list, c)
+        self.opacity = 1.0f
         return LayerGuard { owner : unsafe(&raw mut self), active : true }
     }
     public func push_transform(&mut self, t : Transform2D) : TransformGuard {
@@ -635,6 +998,45 @@ public struct Painter {
         c.color = color; c.path_index = idx; c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
+    public func path_stroke(&mut self, path : &Path, width : float, color : Color) {
+        self.path_stroke_style(path, width, StrokeCap.Butt, StrokeJoin.Miter, color)
+    }
+    public func path_stroke_style(&mut self, path : &Path, width : float, cap : StrokeCap, join : StrokeJoin, color : Color) {
+        var idx : u32 = 0u32
+        unsafe { idx = self.list.paths.size() as u32 }
+        var p = Path { commands : vector<PathCommand>(), fill_rule : path.fill_rule }
+        var pi : size_t = 0u
+        while(pi < path.commands.size()) { p.commands.push(unsafe(path.commands.get_ptr(pi)[0])); pi = pi + 1u }
+        unsafe { self.list.paths.push(p) }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Path)
+        c.color=color; c.width=width; c.path_index=idx; c.transform=self.transform; c.clip=self.clip; c.has_clip=self.has_clip; c.opacity=self.opacity
+        c.stroke_cap=cap as u8; c.stroke_join=join as u8
+        ui_internal::display_emit(self.list,c)
+    }
+
+    public func gradient_rounded_rect(&mut self, r : Rect, radius : float, g : Gradient) {
+        var idx : u32 = 0u32
+        unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
+        c.rect = r; c.radius = radius; c.gradient_index = idx
+        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        ui_internal::display_emit(self.list, c)
+    }
+    public func gradient_path(&mut self, path : &Path, g : Gradient) {
+        var idx : u32 = 0u32
+        unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
+        var pidx : u32 = 0u32
+        unsafe { pidx = self.list.paths.size() as u32 }
+        var p = Path { commands : vector<PathCommand>(), fill_rule : path.fill_rule }
+        var pi : size_t = 0u
+        while(pi < path.commands.size()) { p.commands.push(unsafe(path.commands.get_ptr(pi)[0])); pi = pi + 1u }
+        unsafe { self.list.paths.push(p) }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
+        c.path_index = pidx; c.gradient_index = idx; c.has_path_gradient = true
+        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        ui_internal::display_emit(self.list, c)
+    }
+
     public func gradient_rect(&mut self, r : Rect, g : Gradient) {
         var idx : u32 = 0u32
         unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
@@ -649,8 +1051,12 @@ public struct Painter {
         ui_internal::display_emit(self.list, c)
     }
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit) {
+        self.image_ex(img,r,fit,ImageFilter.Nearest,NineSlice.none())
+    }
+    public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice) {
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Image)
-        c.rect = r; c.image = img; c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.rect = r; c.image = img; c.image_fit = fit; c.image_filter = filter; c.nine_slice = ns
+        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color) {
@@ -732,6 +1138,10 @@ public func display_opacity(st : &DisplayState, i : u32) : float {
     if(i as size_t >= st.list.commands.size()) { return 0.0f }
     return unsafe(st.list.commands.get_ptr(i as size_t)[0].opacity)
 }
+public func display_color(st : &DisplayState, i : u32) : Color {
+    if(i as size_t >= st.list.commands.size()) { return Color{r:0u8,g:0u8,b:0u8,a:0u8} }
+    return unsafe(st.list.commands.get_ptr(i as size_t)[0].color)
+}
 public func display_layer(st : &DisplayState, i : u32) : u8 {
     if(i as size_t >= st.list.commands.size()) { return 0u8 }
     return unsafe(st.list.commands.get_ptr(i as size_t)[0].layer)
@@ -747,3 +1157,34 @@ public func display_baseline(st : &DisplayState, i : u32) : float {
 public func display_path_count(st : &DisplayState) : u32 { return st.list.paths.size() as u32 }
 public func display_gradient_count(st : &DisplayState) : u32 { return st.list.gradients.size() as u32 }
 } // namespace ui_internal
+
+// Test/diagnostic builder for cache and raster benchmarks. Not part of the
+// frozen app surface; it emits the same commands display_build would.
+public func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : IconId, rect : Rect, color : Color) {
+    unsafe {
+        if(st == null || icon.index() == 0u32) { return }
+        var ip = icon_path_for(icon)
+        var idx = st.list.paths.size() as u32
+        st.list.paths.push(ip)
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Icon)
+        c.rect = rect; c.icon = icon; c.path_index = idx; c.color = color
+        c.width = 2.0f; c.transform = Transform2D.identity()
+        c.clip = Rect.new(0.0f, 0.0f, st.list.viewport.width, st.list.viewport.height)
+        c.has_clip = false
+        ui_internal::display_emit(&raw mut st.list, c)
+    }
+}
+public func display_push_test_path(st : *mut ui_internal::DisplayState, path : &Path, width : float, color : Color, tr : Transform2D) {
+    unsafe {
+        if(st == null) { return }
+        var idx = st.list.paths.size() as u32
+        var p = Path { commands : vector<PathCommand>(), fill_rule : path.fill_rule }
+        var i : size_t = 0u
+        while(i < path.commands.size()) { p.commands.push(path.commands.get_ptr(i)[0]); i = i + 1u }
+        st.list.paths.push(p)
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Path)
+        c.path_index = idx; c.width = width; c.color = color; c.transform = tr
+        c.clip = Rect.new(0.0f, 0.0f, st.list.viewport.width, st.list.viewport.height); c.has_clip = false
+        ui_internal::display_emit(&raw mut st.list, c)
+    }
+}

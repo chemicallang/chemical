@@ -1,0 +1,3 @@
+ui icons PASS
+icons_1k_us=503736
+ui-test: PASS (tcc, filter=icons)

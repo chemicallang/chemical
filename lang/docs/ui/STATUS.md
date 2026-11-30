@@ -1,9 +1,9 @@
 # Chemical UI — status
 
-**Updated by:** the parent agent after every packet · **Date:** 2026-11-28
+**Updated by:** the parent agent after every packet · **Date:** 2026-11-30
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.1 — system-first font provider**. Stage 2–8 remain as listed.
+> **Stage 2 gate ready.** P2.11 is green; parent review/merge required before P3.1.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -38,21 +38,43 @@
 | P1.10 Headless/app loop | done | ce061332c | ui-P1.10 | `evidence/P1.10/` | 3-node + 1k exact PNG; TCC/LLVM/ASAN; LLVM release 3node 86.70/86.82ms, 1k 90.15/90.29ms; TCC 531/550ms functional | no input/window at P1.10 |
 | P1.11 Input/focus/hit | done | 0615afb10 | ui-P1.11 | `evidence/P1.11/` | hit10k 412/430us; event max 0.341us; scroll10k 0us; focus/hover PNG exact; TCC functional | click/tab/shift/escape/wheel/overlay/clip/transform/disabled/stale PASS |
 | P1.12 Semantics/audit | done | 97e54cf31 | ui-P1.12 | `evidence/P1.12/` | 4-node+hidden tree; 12 audit rules; bad fails/clean passes; semantics10k 4822/7529us; overlay+snapshot exact; TCC 23866/26494us functional | no protocol/native bridge |
-| P1.13 Typed-error boundary/panic audit | done | 78fa4e780 | ui-P1.13 | `evidence/P1.13/` | contained start/view/update/paint errors; keyed Alert+Retry card; 6 fault sites; whitelist empty + lint 0; error card 28b1d7e0…; TCC/LLVM/ASAN/release PASS | text glyphs test-only P2.2 |
-| P1.14 Linux walking skeleton | done | 9da7fc669 | ui-P1.14 | `evidence/P1.14/` | real GTK3+cairo window 640x480; click red→blue; resize 420x300; startup 187–310us; PSS ~75MB; no 1ms pump; TCC/LLVM/ASAN/release PASS | no text (P2.2)/menus/IME/multi-window; GDK test input workaround; no gate claim |
-| P2.1 Font provider (system-first) | todo | — | — | — | — | |
-| P2.1b ui_fonts cache/download | todo | — | — | — | — | |
-| P2.1c Font determinism/fallback | todo | — | — | — | — | |
-| P2.2 Glyph rasterizer/atlas | todo | — | — | — | — | |
-| P2.3 Shaping/line break | todo | — | — | — | — | |
-| P2.4 Text editing/IME hooks | todo | — | — | — | — | |
-| P2.5 System shapers | todo | — | — | — | — | platform |
-| P2.6 Bidi/complex scripts | todo | — | — | — | — | |
-| P2.7 Icons/vector paths | todo | — | — | — | — | |
-| P2.8 Images | todo | — | — | — | — | |
-| P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |
-| P2.10 Animation | todo | — | — | — | — | |
-| P2.11 Design system polish | todo | — | — | — | — | stage gate |
+| P1.13 Typed-error boundary/panic audit | done | 78fa4e780 | ui-P1.13 | `evidence/P1.13/` | contained start/view/update/paint errors; keyed Alert+Retry card; 6 fault sites; whitelist empty + lint 0; error card 28b1d7e0…; TCC/LLVM/ASAN/release PASS | text glyphs real via P2.2b; error overlays test-only |
+| P1.14 Linux walking skeleton | done | 9da7fc669 | ui-P1.14 | `evidence/P1.14/` | real GTK3+cairo window 640x480; click red→blue; resize 420x300; startup 187–310us; PSS ~75MB; no 1ms pump; TCC/LLVM/ASAN/release PASS | text wired P2.2b; no menu/IME/multi-window; GDK test input workaround; no gate claim |
+| P2.1 Font provider | done | 5273c87b2 | ui-P2.1 | `evidence/P2.1/` | 377 faces/365 files: 124 Latin, 17 CJK, 3 emoji, 52 CFF, 12 TTC non-first; family/style/fallback/cache; cmap12/TTC/CFF load; no bundle; TCC/LLVM/ASAN PASS | P2.1b/c complete; P2.2a/P2.2b done |
+| P2.1a Font-provider leak fix | done | 5273c87b2 | ui-P2.1a | `evidence/P2.1a/` | ASAN 0 leaks; root cause test temporaries of `load_font`; close/@delete/shutdown; repeated open/close; TCC/LLVM/ASAN fonts PASS | no suppression; P2.1b not started |
+| P2.1b ui_fonts cache/pin | done | 43e1fe612 | ui-P2.1b | `evidence/P2.1b/` | bounded LRU+manifest; sha/size; atomic fsync+rename; pin/unpin; corrupt/path/oversize; fake transport 404/short/hash/size/timeout; TCC/LLVM/ASAN no leaks | no real HTTP/CLI/WASM; P2.1c complete; P2.2b done |
+| P2.1c Font determinism/fallback | done | 20cd0f30c | ui-P2.1c | `evidence/P2.1c/` | stable family/style/path/sha ordering; per-codepoint fallback; pinned strict; Covered/Missing/Unsupported/ColorBitmap/Exhausted; Latin Noto Sans, CJK CFF typed, emoji bitmap typed; TCC/LLVM/ASAN PASS | macOS/Windows BLOCKED; P2.2a/P2.2b done |
+| P2.2 Glyph rasterizer/atlas | done | fa140a7f1 | ui-P2.2 | `evidence/P2.2a/`, `evidence/P2.2b/` | 5k blit 1.464ms (<=2ms); text 5k 4.35ms; 1k text 11.38ms | P2.2a/P2.2b functional; text-heavy 4/7ms budget open |
+| P2.2a TrueType outlines/coverage/R8 atlas | done | 668a7979a | ui-P2.2a | `evidence/P2.2a/` | LLVM release cold95 60.2ms; 5k 1.356ms <=2ms; TCC functional 7.4ms | simple+composite glyf, 4x4 AA, paged atlas, 95 ASCII + 1x/2x PNG; CFF/color typed |
+| P2.2b Real text integration | done | — (uncommitted) | ui-P2.2b | `evidence/P2.2b/` | 5k blit 1.464ms; 5k-glyph 4.35ms; 1k text 11.38ms (miss); real CJK/GTK text | glyph quads/UVs, lazy fallback, clip/scale/layer, headless/GTK; CFF/color typed; no shaping/Painter.text |
+| P2.3 Shaping/line break | in-progress | — | — | `evidence/P2.3/`, `evidence/P2.3b/` | P2.3a/P2.3b done; cold shaping 4/8ms | rich color/link + cache; rich font faces/UAX follow-up |
+| P2.3a Shaping v1/clusters/basic breaks | done | — (uncommitted) | ui-P2.3a | `evidence/P2.3/` | A/AV kern delta 1.046875; 5k blit 1.405ms; shape 1k 4.36ms/2k 8.41ms BLOCKER | cmap/hmtx/kern-0, combining clusters, fallback runs, wrap/ellipsis/NBSP, center/justify PNGs; TCC/LLVM/ASAN/full/GTK |
+| P2.3b Rich spans and shaping cache | done | — (uncommitted) | ui-P2.3b | `evidence/P2.3b/` | cached 1k 0.010ms/2k 0.018ms; 5k blit 1.405ms | span colors/links/cluster-safe layout; 20 hits/3 misses/2 evictions/32KB; rich 1x/2x |
+| P2.4 Text editing/IME hooks | done | 3598f717f | ui-P2.4 | `evidence/P2.4/`, `evidence/P2.4b/` | 100k typing p50 ~297ms; undo/redo 0.61ms | editing/IME core + headless caret/selection/composition; GTK key/text hooks; native IME P3.5 |
+| P2.4a Editing core/IME state | done | 1a1420467 | ui-P2.4a | `evidence/P2.4/` | 100k typing p50 447ms/p95 467ms; undo/redo 0.86/0.93ms | UTF-8 clusters, selection/nav/undo/max/secure, IME preedit/commit/cancel/stale, headless input; TCC/LLVM/ASAN/full |
+| P2.4b Caret/selection/composition display | done | — (uncommitted) | ui-P2.4b | `evidence/P2.4b/` | selection 1x/2x + composition PNG; TCC/LLVM/ASAN/full/GTK | overlay caret/selection/composition, blink data, secure mask; native GTK IME P3.5 |
+| P2.5 System shapers | in-progress | — | — | `evidence/P2.5/` | P2.5a/P2.5c done; P2.5b blocked | built-in/fallback interface; HarfBuzz detected-not-used; DirectWrite/CoreText blocked |
+| P2.5a Shaper interface/built-in | done | — (uncommitted) | ui-P2.5a | `evidence/P2.5/` | builtin/fallback deterministic AV=17.640625; features/scripts reported | caps/interface, typed unsupported, text/shaping/full regressions |
+| P2.5b Windows/macOS shapers | blocked | 5277a53e6 | — | — | no Windows/macOS SDK or runner | DirectWrite/CoreText stubs only; no fake implementation |
+| P2.5c Linux HarfBuzz fallback | done | — (uncommitted) | ui-P2.5c | `evidence/P2.5/` | HB runtime detected=1, not used; built-in active | dlopen probe, no headers/deps; GTK regression |
+| P2.6 Bidi/complex scripts | done | 0740712bb | ui-P2.6 | `evidence/P2.6/`, `P2.6b/`, `P2.6c/` | P2.6a bridge + P2.6b maps + P2.6c visual caret/selection | HarfBuzz/FriBidi, mixed PNGs; full UAX #9/RTL-base documented limitation |
+| P2.6a HarfBuzz bridge/complex shaping | done | — (uncommitted) | ui-P2.6a | `evidence/P2.6/` | Arabic 5 glyphs; complex 1x/2x PNGs; HB/FriBidi runtime detected | manual ABI, features, per-face runs, FriBidi maps; TCC/LLVM/ASAN/full/GTK |
+| P2.6b Mixed visual order/caret maps | done | — (uncommitted) | ui-P2.6b | `evidence/P2.6b/` | Arabic/Hebrew/mixed PNG 1x/2x; FriBidi maps/caret API | complex runs no tofu; visual caret overlay follow-up |
+| P2.6c FriBidi edit caret/selection mapping | done | — (uncommitted) | ui-P2.6c | `evidence/P2.6c/` | mixed bidi selection 1x/2x; edit_visual_hit; no double-free | visual caret/selection mapping; full UAX #9/RTL-base documented gap |
+| P2.7a Vector paths/icons | done | e57612ce9 | ui-P2.7a | `evidence/P2.7/` | TCC/LLVM path/icons; ASAN clean; 1k icons ~0.51s TCC, ~0.28s LLVM | 24 original CC0 icons, path parser/rasterizer, light/dark 1x/2x sheets; join-limit limitation |
+| P2.7b Mask cache/draw perf | done | — (uncommitted) | ui-P2.7b | `evidence/P2.7b/` | cached 1k LLVM release 1.3ms p50 / 2.5ms p95; cold 24 20.6ms; TCC functional 11.9ms | bounded LRU alpha masks, tint-at-blit, 24 entries/9.6KB, bit-identical goldens |
+| P2.7 Icons and vector paths | done | e57612ce9 | ui-P2.7 | `evidence/P2.7/`, `P2.7b/` | P2.7a + P2.7b cache; LLVM release gate PASS; ASAN clean | alpha-mask cache with exact-transform path keys; join-limit limitation documented |
+| P2.8a Images/decode/cache/scale | done | 5b33bc11d | ui-P2.8a | `evidence/P2.8/` | PNG cache LRU/dedup; 8x8 fit/9-slice sheets; 1080p blit 106ms LLVM release; TCC functional | PNG v1 only; JPEG/WebP/SVG typed Unsupported; sync decode/loading limitation documented |
+| P2.8b Image blit/sampling hot loops | done | — (uncommitted) | ui-P2.8b | `evidence/P2.8b/` | 1080p fill 0.571/1.392ms p50/p95; 512 bilinear 1.559/1.658ms; TCC 1.222/7.655ms | allocation-free C helper; bit-identical goldens; no active SSE2 path |
+| P2.8 Images/cache/scale | done | 5b33bc11d | ui-P2.8 | `evidence/P2.8/`, `P2.8b/` | P2.8a + P2.8b; LLVM release gate PASS; ASAN clean | PNG v1, synchronous decode, image hot-loop limitations documented |
+| P2.9a Gradients/shadows/rect-path-image transforms | done | — (uncommitted) | ui-P2.9a | `evidence/P2.9/` | linear/radial + rounded/path gradients; outer shadows; inverse rect/path/image transforms; effects goldens | no conic/inset API |
+| P2.9b Text transforms/group opacity/shadow perf | done | — (uncommitted) | ui-P2.9b | `evidence/P2.9/` | 1k shadows 1.960/2.170 ms; 1080p gradient 2.892/3.368 ms; rotated text and offscreen group opacity | caret overlay transform P4; SDF blur |
+| P2.9 Gradients/shadows/opacity/transforms | done | — (uncommitted) | ui-P2.9 | `evidence/P2.9/` | all effects gates PASS; ASAN clean; goldens | limitations documented |
+| P2.10a Animation core/keyed state/reduced motion | done | — (uncommitted) | ui-P2.10a | `evidence/P2.10/` | easing/keyed state/t0-mid-t1 goldens; multi-property engine | spring approximation documented |
+| P2.10b Layout/style animation and host scheduling | done | — (uncommitted) | ui-P2.10b | `evidence/P2.10/` | width/height/basis/inset layout; sRGB color/radius style/state transitions; GTK 16ms active-only tick | max 8 properties/node; no vsync claim |
+| P2.10 Animation system | done | — (uncommitted) | ui-P2.10 | `evidence/P2.10/` | LLVM release 1k p50 993us/p95 1049us; TCC functional; full TCC/LLVM/ASAN/GTK PASS | limitations documented |
+| P2.11b Design-scene visual defects | done | — (uncommitted) | ui-P2.11b | `evidence/P2.11/` | cross-axis Fill fix; text/line boxes; full-width headers/actions; fixed sidebar/member rows; wrapped chat; framed labelled chart; all 15 PNGs reviewed | wrapped Fill text needs explicit width; no Stage 4 components |
+| P2.11 Design conformance, runtime themes and polish | done | — (uncommitted) | ui-P2.11 | `evidence/P2.11/` | runtime Light/Dark/HC/compact/text-scale; 3 primitive scenes + type sheet; contrast/token/golden audits; full TCC/LLVM/ASAN/GTK PASS | System→Light fallback; 2x type sheet, not full scenes; no OnSelection token |
 | P3.1 Platform interface | todo | — | — | — | — | |
 | P3.2 Linux host | todo | — | — | — | — | |
 | P3.3 Windows host | todo | — | — | — | — | |

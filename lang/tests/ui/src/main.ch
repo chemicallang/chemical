@@ -124,7 +124,7 @@ func core_checks() : bool {
 }
 
 func design_checks() : bool {
-    return design::run()
+    return design::run() && design_scenes::run_design_scenes()
 }
 
 func geometry_checks() : bool {
@@ -191,6 +191,62 @@ func input_checks() : bool {
 
 func semantics_checks() : bool {
     return semantics_tests::run_semantics_tests()
+}
+
+func glyph_checks() : bool {
+    return glyph_tests::run_glyph_tests()
+}
+
+func atlas_checks() : bool {
+    return atlas_tests::run_atlas_tests()
+}
+
+func text_pipeline_checks() : bool {
+    return text_pipeline_tests::run_text_pipeline()
+}
+
+func shaping_checks() : bool {
+    return shaping_tests::run_shaping_tests()
+}
+
+func edit_checks() : bool {
+    return edit_tests::run_edit_tests()
+}
+
+func shaper_checks() : bool {
+    return shaper_tests::run_shaper_tests()
+}
+
+func complex_checks() : bool {
+    return complex_tests::run_complex_tests()
+}
+
+func icon_checks() : bool {
+    return icon_tests::run_icon_tests()
+}
+
+func image_checks() : bool {
+    return image_tests::run_image_tests()
+}
+
+func effect_checks() : bool {
+    return effect_tests::run_effect_tests()
+}
+
+func animation_checks() : bool {
+    return animation_tests::run_animation_tests()
+}
+
+func fallback_checks() : bool {
+    return fallback_tests::run_fallback()
+}
+
+func font_cache_checks() : bool {
+    return font_cache_tests::run_font_cache()
+}
+
+func font_checks() : bool {
+    return font_tests::run_fonts()
 }
 
 func gtk_checks() : bool {
@@ -297,9 +353,23 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
     if(filter.equals_with_len("fault", 5u)) { return error_boundary_checks() }
     if(filter.equals_with_len("gtk", 3u)) { return gtk_checks() }
+    if(filter.equals_with_len("fonts", 5u)) { return font_checks() }
+    if(filter.equals_with_len("font_cache", 10u)) { return font_cache_checks() }
+    if(filter.equals_with_len("fallback", 8u)) { return fallback_checks() }
+    if(filter.equals_with_len("glyph", 5u)) { return glyph_checks() }
+    if(filter.equals_with_len("atlas", 5u)) { return atlas_checks() }
+    if(filter.equals_with_len("text_pipeline", 13u) || filter.equals_with_len("text", 4u)) { return text_pipeline_checks() }
+    if(filter.equals_with_len("shaping", 7u) || filter.equals_with_len("linebreak", 9u) || filter.equals_with_len("rich_text", 9u)) { return shaping_checks() }
+    if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) { return edit_checks() }
+    if(filter.equals_with_len("shaper", 6u)) { return shaper_checks() }
+    if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) { return complex_checks() }
+    if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) { return icon_checks() }
+    if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) { return image_checks() }
+    if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) { return effect_checks() }
+    if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -358,8 +428,36 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui errors PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("gtk", 3u)) {
             unsafe { write(1, "ui gtk PASS\n" as *void, 12u) }
+        } else if(filter.equals_with_len("fonts", 5u)) {
+            unsafe { write(1, "ui fonts PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("font_cache", 10u)) {
+            unsafe { write(1, "ui font_cache PASS\n" as *void, 19u) }
+        } else if(filter.equals_with_len("fallback", 8u)) {
+            unsafe { write(1, "ui fallback PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("golden", 6u)) {
             unsafe { write(1, "ui golden PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("glyph", 5u)) {
+            unsafe { write(1, "ui glyph PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("atlas", 5u)) {
+            unsafe { write(1, "ui atlas PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("text_pipeline", 13u) || filter.equals_with_len("text", 4u)) {
+            unsafe { write(1, "ui text_pipeline PASS\n" as *void, 22u) }
+        } else if(filter.equals_with_len("shaping", 7u) || filter.equals_with_len("linebreak", 9u) || filter.equals_with_len("rich_text", 9u)) {
+            unsafe { write(1, "ui shaping PASS\n" as *void, 16u) }
+        } else if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) {
+            unsafe { write(1, "ui edit PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("shaper", 6u)) {
+            unsafe { write(1, "ui shaper PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) {
+            unsafe { write(1, "ui complex_text PASS\n" as *void, 23u) }
+        } else if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) {
+            unsafe { write(1, "ui icons PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) {
+            unsafe { write(1, "ui images PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) {
+            unsafe { write(1, "ui effects PASS\n" as *void, 16u) }
+        } else if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) {
+            unsafe { write(1, "ui animation PASS\n" as *void, 18u) }
         } else {
             unsafe { write(1, "ui scaffold PASS\n" as *void, 17u) }
         }

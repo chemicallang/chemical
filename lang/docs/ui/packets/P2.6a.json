@@ -1,0 +1,44 @@
+{
+  "packet": "P2.6a",
+  "name": "HarfBuzz runtime bridge and complex-script shaping",
+  "state": "done",
+  "notes": "In-tree C bridge with manual opaque ABI resolves libharfbuzz.so.0 and libfribidi.so.0 via dlopen; no headers or link dependency. HarfBuzz shapes Latin features, Arabic and Hebrew with Noto TTF fallback faces; per-face fallback runs remove tofu in mixed text. FriBidi log2vis maps are exposed. Options.shaper selects HarfBuzz, built-in remains fallback. Arabic sample 5 glyphs; mixed complex PNGs 1x/2x reviewed. TCC/LLVM/ASAN complex_text/bidi/shaper/shaping/edit/full/GTK pass, no leaks. P2.6b full bidi visual reorder/caret mapping remains pending.",
+  "commands": [
+    {"id":"complex-tcc","run":"scripts/ui-test.sh --tcc --filter complex_text","artifacts":["lang/libs/ui/src/shaping_ext.c","lang/libs/ui/src/shaper.ch","lang/tests/ui/src/complex.ch"]},
+    {"id":"bidi-tcc","run":"scripts/ui-test.sh --tcc --filter bidi","artifacts":["lang/libs/ui/src/shaper.ch"]},
+    {"id":"complex-llvm","run":"scripts/ui-test.sh --llvm --filter complex_text","artifacts":["lang/libs/ui/src/shaping_ext.c"]},
+    {"id":"complex-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter complex_text","artifacts":["lang/libs/ui/src/shaping_ext.c"]},
+    {"id":"shaper-tcc","run":"scripts/ui-test.sh --tcc --filter shaper","artifacts":["lang/libs/ui/src/shaper.ch"]},
+    {"id":"shaping-tcc","run":"scripts/ui-test.sh --tcc --filter shaping","artifacts":["lang/libs/ui/src/display.ch"]},
+    {"id":"edit-tcc","run":"scripts/ui-test.sh --tcc --filter edit","artifacts":["lang/libs/ui/src/edit.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/shaping_ext.c",
+    "lang/libs/ui/src/shaper.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/font/src/ttf.ch",
+    "lang/tests/ui/src/complex.ch",
+    "lang/tests/ui/src/shaper.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/complex/complex_1x.png",
+    "lang/tests/ui/fixtures/complex/complex_2x.png",
+    "lang/tests/ui/fixtures/complex/SHA256SUMS",
+    "lang/docs/ui/evidence/P2.6/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P2.6","required":true,"files":["REPORT.md"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "P2.6b pending: full FriBidi visual run reorder, mixed bidi painter, and logical↔visual caret/selection mapping",
+    "HarfBuzz shaping is not in the P2.3 bounded shaped-run cache; cached shaping remains built-in-only",
+    "Mixed bidi ordering currently uses LTR run order; single-script Arabic/Hebrew render correctly",
+    "No CFF/color rendering; no GSUB/GPOS parity beyond mapped liga/tnum/zero/ss01",
+    "DirectWrite/CoreText remain P2.5b blocked"
+  ]
+}

@@ -21,6 +21,7 @@ import ui_web
 import ui_debug
 import ui_test
 import ui_icons
+import ui_images
 import ui_cli
 import ui_fonts
 import ui_gpu

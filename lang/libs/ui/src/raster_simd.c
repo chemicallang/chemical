@@ -240,6 +240,72 @@ void ui_raster_blend_rect(uint8_t *pixels, uint32_t w, uint32_t h,
     }
 }
 
+/* R8 alpha-mask blit: source is the glyph atlas, dest is RGBA8. */
+/* The 256x256 channel table makes the inner blit loop table-driven. It is
+ * rebuilt only when colour/opacity changes; the UI renderer is single-threaded. */
+static uint8_t ui_alpha_table[256][256][4];
+static uint32_t ui_alpha_table_key = 0xffffffffu;
+
+static void ui_build_alpha_table(uint8_t r, uint8_t g, uint8_t b, uint8_t a,
+                                 float opacity) {
+    uint32_t oq = (uint32_t)(ui_clamp_opacity(opacity) * 255.0f + 0.5f);
+    uint32_t key = (((uint32_t)r << 24u) | ((uint32_t)g << 16u) |
+                    ((uint32_t)b << 8u) | (uint32_t)a) ^ (oq << 4u);
+    if (key == ui_alpha_table_key) return;
+    ui_alpha_table_key = key;
+    for (uint32_t cov = 0u; cov < 256u; cov++) {
+        uint32_t sa = ((uint32_t)a * cov) / 255u;
+        sa = (sa * oq) / 255u;
+        uint32_t sr = ((uint32_t)r * sa) / 255u;
+        uint32_t sg = ((uint32_t)g * sa) / 255u;
+        uint32_t sb = ((uint32_t)b * sa) / 255u;
+        uint32_t ia = 255u - sa;
+        for (uint32_t d = 0u; d < 256u; d++) {
+            ui_alpha_table[cov][d][0] = ui_clamp_u8(sr + ui_div255(d * ia));
+            ui_alpha_table[cov][d][1] = ui_clamp_u8(sg + ui_div255(d * ia));
+            ui_alpha_table[cov][d][2] = ui_clamp_u8(sb + ui_div255(d * ia));
+            ui_alpha_table[cov][d][3] = ui_clamp_u8(sa + ui_div255(d * ia));
+        }
+    }
+}
+
+void ui_raster_blend_alpha_mask(uint8_t *pixels, uint32_t dw, uint32_t dh,
+                                uint32_t stride, const uint8_t *mask,
+                                uint32_t mw, uint32_t mh, uint32_t mx,
+                                uint32_t my, uint32_t pw, uint32_t ph,
+                                int32_t dx, int32_t dy, uint8_t r, uint8_t g,
+                                uint8_t b, uint8_t a, float opacity) {
+    if (pixels == NULL || mask == NULL || stride < dw * 4u) return;
+    if ((size_t)mx + (size_t)pw > mw || (size_t)my + (size_t)ph > mh) return;
+    ui_build_alpha_table(r, g, b, a, opacity);
+    int32_t cx0 = dx < 0 ? 0 : dx;
+    int32_t cy0 = dy < 0 ? 0 : dy;
+    int32_t cx1 = dx + (int32_t)pw;
+    int32_t cy1 = dy + (int32_t)ph;
+    if (cx1 > (int32_t)dw) cx1 = (int32_t)dw;
+    if (cy1 > (int32_t)dh) cy1 = (int32_t)dh;
+    if (cx0 >= cx1 || cy0 >= cy1) return;
+    uint32_t moffx = mx + (uint32_t)(cx0 - dx);
+    for (int32_t oy = cy0; oy < cy1; oy++) {
+        uint32_t sy = my + (uint32_t)(oy - dy);
+        const uint8_t *mrow = mask + (size_t)sy * (size_t)mw + moffx;
+        uint8_t *drow = pixels + (size_t)oy * stride + (size_t)cx0 * 4u;
+        uint32_t n = (uint32_t)(cx1 - cx0);
+        for (uint32_t x = 0u; x < n; x++) {
+            uint8_t cov = mrow[x];
+            if (cov != 0u) {
+                uint8_t *d = drow + (size_t)x * 4u;
+                uint8_t d0 = d[0], d1 = d[1], d2 = d[2], d3 = d[3];
+                const uint8_t *t = &ui_alpha_table[cov][0][0];
+                d[0] = t[(size_t)d0 * 4u + 0u];
+                d[1] = t[(size_t)d1 * 4u + 1u];
+                d[2] = t[(size_t)d2 * 4u + 2u];
+                d[3] = t[(size_t)d3 * 4u + 3u];
+            }
+        }
+    }
+}
+
 /* Analytic rounded-box coverage (no 16x16 supersampling).
  *
  * The signed-distance approximation is linearized near the rounded edge:

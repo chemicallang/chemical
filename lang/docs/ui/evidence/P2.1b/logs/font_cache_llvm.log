@@ -1,0 +1,5 @@
+ui font_cache PASS
+font_cache basic entries=1 bytes=410820 hits=2 misses=1
+font_cache lru entries=2 evictions=3 a_retained=1
+font_cache network calls=7 entries=1
+ui-test: PASS (llvm, filter=font_cache)

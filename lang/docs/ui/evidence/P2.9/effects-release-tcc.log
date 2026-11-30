@@ -1,0 +1,3 @@
+ui effects PASS
+effects_shadows_1k_us p50=12659 p95=14436 effects_gradient_1080p_us p50=9945 p95=10602
+ui-test: PASS (tcc, filter=effects)

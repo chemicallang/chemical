@@ -84,6 +84,8 @@ public struct DisplayCommand {
     var layer : u8
     var z : i32
     var path_index : u32
+    var has_path_gradient : bool
+    var text_transformed : bool
     var stroke_cap : u8
     var stroke_join : u8
     var gradient_index : u32
@@ -115,7 +117,18 @@ public struct DisplayList {
             self.paths.clear()
         }
     }
-    @delete func delete(&mut self) { self.clear_paths(); self.mask_cache.close(); self.gradients.clear(); self.commands.clear(); self.glyphs.clear() }
+    func clear_gradients(&mut self) {
+        unsafe {
+            var i:size_t=0u
+            while(i<self.gradients.size()){
+                var g=self.gradients.get_ptr(i)
+                switch(g) { Linear(_,_,stops)=>{stops.release()} Radial(_,_,stops)=>{stops.release()} }
+                i=i+1u
+            }
+            self.gradients.release()
+        }
+    }
+    @delete func delete(&mut self) { self.clear_paths(); self.mask_cache.close(); self.clear_gradients(); self.commands.clear(); self.glyphs.clear() }
 }
 
 @direct_init
@@ -332,7 +345,7 @@ func display_empty_command(kind : DisplayCommandKind) : DisplayCommand {
         transform : Transform2D.identity(), clip : Rect.zero(), has_clip : false,
         text : "", text_style : layout_text_style_default(),
         baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
-        gradient_index : 0u32, image : ImageHandle.zero(), icon : IconId.zero(),
+        gradient_index : 0u32, has_path_gradient : false, text_transformed : false, image : ImageHandle.zero(), icon : IconId.zero(),
         image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest, nine_slice : NineSlice.none(),
         stroke_cap : 0u8, stroke_join : 0u8,
         glyph_start : 0u32, glyph_count : 0u32
@@ -411,8 +424,10 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     var size = style.size
     if(size <= 0.0f || size != size) { size = 14.0f }
     var scale = display_text_scale(tr)
+    var rotated = absf32(tr.m[1]) > 0.0001f || absf32(tr.m[2]) > 0.0001f
     var px_size = size * scale
     var origin = tr.transform_point(Point.new(rect.x, baseline))
+    if(rotated) { scale = 1.0f; px_size = size; origin = Point.new(rect.x, baseline) }
     var shaped_style = style
     shaped_style.size = px_size
     var constraints = TextConstraints { max_width : 0.0f, max_lines : max_lines,
@@ -479,7 +494,8 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     cmd.p1 = Point.new(origin.x + shape.metrics.width, origin.y + shape.metrics.height)
     cmd.baseline = origin.y
     cmd.text = text; cmd.text_style = style; cmd.color = color; cmd.opacity = opacity
-    cmd.transform = Transform2D.identity(); cmd.clip = dev_clip; cmd.has_clip = has_clip
+    var ctr=Transform2D.identity();if(rotated){ctr=tr};cmd.transform=ctr; cmd.text_transformed = rotated
+    cmd.clip = dev_clip; cmd.has_clip = has_clip
     cmd.glyph_start = glyph_start; cmd.glyph_count = count
     display_emit(&raw mut state.list, cmd)
     shape.close()
@@ -508,8 +524,10 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     starts.push(joined.size() as u32)
     var size=rs.text.size; if(size<=0.0f||size!=size){size=14.0f}
     var scale=display_text_scale(tr)
+    var rotated=absf32(tr.m[1])>0.0001f || absf32(tr.m[2])>0.0001f
     var px_size=size*scale
     var origin=tr.transform_point(Point.new(n.rect.x,n.baseline))
+    if(rotated){scale=1.0f;px_size=size;origin=Point.new(n.rect.x,n.baseline)}
     var styled=rs.text; styled.size=px_size
     var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:rs.direction }
     if(rs.wrap != WrapMode.NoWrap && n.rect.w>0.0f){constraints.max_width=n.rect.w*scale}else{constraints.max_width=0.0f}
@@ -562,7 +580,7 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
     cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
     cmd.baseline=origin.y; cmd.text=joined.to_view(); cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
-    cmd.transform=Transform2D.identity(); cmd.clip=dev_clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
+    var ctr2=Transform2D.identity();if(rotated){ctr2=tr};cmd.transform=ctr2; cmd.text_transformed=rotated; cmd.clip=dev_clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
     display_emit(&raw mut state.list,cmd)
     shape.close()
     return count
@@ -783,7 +801,7 @@ public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &La
                           theme : &Theme, textctx : &TextContext, viewport : Size) : u32 {
     st.list.commands.clear()
     st.list.clear_paths()
-    st.list.gradients.clear()
+    st.list.clear_gradients()
     st.list.glyphs.clear()
     st.list.text_arena.reset()
     st.hits.clear()
@@ -841,12 +859,12 @@ public struct Painter {
         if(self.opacity_count >= 16u32) { return LayerGuard { owner : null, active : false } }
         self.opacity_stack[self.opacity_count as size_t] = self.opacity
         self.opacity_count = self.opacity_count + 1u32
-        self.opacity = ui_internal::display_clamp_opacity(self.opacity * o)
+        var group_alpha = ui_internal::display_clamp_opacity(o)
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.LayerPush)
-        // The Painter already folds opacity into every emitted command; keep the
-        // layer marker neutral so Rasterizer does not apply it twice.
-        c.opacity = 1.0f; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
+        // Layer opacity is applied once when the offscreen group is composited.
+        c.opacity = group_alpha; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
         ui_internal::display_emit(self.list, c)
+        self.opacity = 1.0f
         return LayerGuard { owner : unsafe(&raw mut self), active : true }
     }
     public func push_transform(&mut self, t : Transform2D) : TransformGuard {
@@ -896,6 +914,29 @@ public struct Painter {
         c.color=color; c.width=width; c.path_index=idx; c.transform=self.transform; c.clip=self.clip; c.has_clip=self.has_clip; c.opacity=self.opacity
         c.stroke_cap=cap as u8; c.stroke_join=join as u8
         ui_internal::display_emit(self.list,c)
+    }
+
+    public func gradient_rounded_rect(&mut self, r : Rect, radius : float, g : Gradient) {
+        var idx : u32 = 0u32
+        unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
+        c.rect = r; c.radius = radius; c.gradient_index = idx
+        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        ui_internal::display_emit(self.list, c)
+    }
+    public func gradient_path(&mut self, path : &Path, g : Gradient) {
+        var idx : u32 = 0u32
+        unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
+        var pidx : u32 = 0u32
+        unsafe { pidx = self.list.paths.size() as u32 }
+        var p = Path { commands : vector<PathCommand>(), fill_rule : path.fill_rule }
+        var pi : size_t = 0u
+        while(pi < path.commands.size()) { p.commands.push(unsafe(path.commands.get_ptr(pi)[0])); pi = pi + 1u }
+        unsafe { self.list.paths.push(p) }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
+        c.path_index = pidx; c.gradient_index = idx; c.has_path_gradient = true
+        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        ui_internal::display_emit(self.list, c)
     }
 
     public func gradient_rect(&mut self, r : Rect, g : Gradient) {

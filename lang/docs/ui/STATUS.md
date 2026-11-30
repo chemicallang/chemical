@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-29
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.9 — gradients, shadows, opacity, transforms** (P2.8 PNG images/cache are green; P2.5b platform shapers remain blocked).
+> Next checkpoint: **P2.10 — animation system and reduced motion** (P2.9 effects are green; P2.10 not started).
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -67,7 +67,9 @@
 | P2.8a Images/decode/cache/scale | done | 5b33bc11d | ui-P2.8a | `evidence/P2.8/` | PNG cache LRU/dedup; 8x8 fit/9-slice sheets; 1080p blit 106ms LLVM release; TCC functional | PNG v1 only; JPEG/WebP/SVG typed Unsupported; sync decode/loading limitation documented |
 | P2.8b Image blit/sampling hot loops | done | — (uncommitted) | ui-P2.8b | `evidence/P2.8b/` | 1080p fill 0.571/1.392ms p50/p95; 512 bilinear 1.559/1.658ms; TCC 1.222/7.655ms | allocation-free C helper; bit-identical goldens; no active SSE2 path |
 | P2.8 Images/cache/scale | done | 5b33bc11d | ui-P2.8 | `evidence/P2.8/`, `P2.8b/` | P2.8a + P2.8b; LLVM release gate PASS; ASAN clean | PNG v1, synchronous decode, image hot-loop limitations documented |
-| P2.9 Gradients/shadows/transforms | todo | — | — | — | — | |
+| P2.9a Gradients/shadows/rect-path-image transforms | done | — (uncommitted) | ui-P2.9a | `evidence/P2.9/` | linear/radial + rounded/path gradients; outer shadows; inverse rect/path/image transforms; effects goldens | no conic/inset API |
+| P2.9b Text transforms/group opacity/shadow perf | done | — (uncommitted) | ui-P2.9b | `evidence/P2.9/` | 1k shadows 1.960/2.170 ms; 1080p gradient 2.892/3.368 ms; rotated text and offscreen group opacity | caret overlay transform P4; SDF blur |
+| P2.9 Gradients/shadows/opacity/transforms | done | — (uncommitted) | ui-P2.9 | `evidence/P2.9/` | all effects gates PASS; ASAN clean; goldens | limitations documented |
 | P2.10 Animation | todo | — | — | — | — | |
 | P2.11 Design system polish | todo | — | — | — | — | stage gate |
 | P3.1 Platform interface | todo | — | — | — | — | |

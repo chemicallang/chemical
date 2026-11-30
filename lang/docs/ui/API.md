@@ -1321,6 +1321,8 @@ public struct Painter {
     public func path_stroke(&mut self, path : &Path, width : float, color : Color)
     public func path_stroke_style(&mut self, path : &Path, width : float, cap : StrokeCap, join : StrokeJoin, color : Color)
     public func gradient_rect(&mut self, r : Rect, g : Gradient)
+    public func gradient_rounded_rect(&mut self, r : Rect, radius : float, g : Gradient)
+    public func gradient_path(&mut self, path : &Path, g : Gradient)
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow)
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit)
     public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice)
@@ -1329,7 +1331,7 @@ public struct Painter {
 ```
 
 `Path` is a command list (absolute and relative move/line/H/V/quad/cubic/smooth/arc/close, nonzero or even-odd fill, butt/round/square caps, miter/round/bevel joins); `Gradient` is
-linear/radial with stops. Painting is immediate into the display list, clipped
+linear/radial with premultiplied sRGB stop interpolation and clamped offsets. Painting is immediate into the display list, clipped
 by the Canvas node and any guards; no tree mutation, no IO, no clock reads.
 `paint` receives `CanvasPaint { node, key, id, bounds, scale }` and returns
 `Result`; an unbalanced guard is auto-closed and reported. Unknown `CanvasId`/

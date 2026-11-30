@@ -182,3 +182,41 @@ int ui_image_blit_bilinear(uint8_t *dst, uint32_t dw, uint32_t dh, uint32_t dstr
     }
     return count;
 }
+
+/* Two-stop opaque linear gradient fill for axis-aligned rects. The scalar
+ * interpolation uses the same integer mix_u8 arithmetic as the Chemical path;
+ * fully opaque stops can be stored directly. */
+int ui_gradient_linear2(uint8_t *dst, uint32_t dw, uint32_t dh, uint32_t dstride,
+                        uint32_t x0, uint32_t y0, uint32_t x1, uint32_t y1,
+                        float sx, float sy, float ex, float ey,
+                        uint8_t r0, uint8_t g0, uint8_t b0,
+                        uint8_t r1, uint8_t g1, uint8_t b1, float opacity) {
+    if (dst == NULL || dw == 0u || dh == 0u || dstride < dw * 4u) return 0;
+    if (x0 >= x1 || y0 >= y1 || x1 > dw || y1 > dh) return 0;
+    float op=ui_img_opacity(opacity);
+    if(op==0.0f) return 0;
+    float dx=ex-sx, dy=ey-sy; float dd=dx*dx+dy*dy;
+    if(dd<=0.000001f) return 0;
+    int count=0;
+    uint32_t lut[256];
+    for(uint32_t li=0u;li<256u;li++){
+        uint32_t inv=255u-li;
+        uint32_t lr=((uint32_t)r0*inv+(uint32_t)r1*li+127u)/255u;
+        uint32_t lg=((uint32_t)g0*inv+(uint32_t)g1*li+127u)/255u;
+        uint32_t lb=((uint32_t)b0*inv+(uint32_t)b1*li+127u)/255u;
+        lut[li]=lr|(lg<<8u)|(lb<<16u)|(255u<<24u);
+    }
+    float invdd=1.0f/dd;float step=dx*invdd;
+    for(uint32_t y=y0;y<y1;y++) {
+        uint8_t *row=dst+(size_t)y*dstride;
+        float t=(((float)x0+0.5f-sx)*dx+((float)y+0.5f-sy)*dy)*invdd;
+        for(uint32_t x=x0;x<x1;x++,t+=step) {
+            float tc=t; if(tc<0.0f)tc=0.0f; if(tc>1.0f)tc=1.0f;
+            uint32_t ti=(uint32_t)(tc*255.0f); if(ti>255u)ti=255u;
+            if(op==1.0f){uint32_t *d=(uint32_t *)(void *)(row+(size_t)x*4u);*d=lut[ti];}
+            else {uint8_t rr=(uint8_t)(lut[ti]&255u);uint8_t gg=(uint8_t)((lut[ti]>>8u)&255u);uint8_t bb=(uint8_t)((lut[ti]>>16u)&255u);ui_img_blend(row+(size_t)x*4u,rr,gg,bb,255u,op);}
+            count++;
+        }
+    }
+    return count;
+}

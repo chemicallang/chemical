@@ -229,6 +229,10 @@ func image_checks() : bool {
     return image_tests::run_image_tests()
 }
 
+func effect_checks() : bool {
+    return effect_tests::run_effect_tests()
+}
+
 func fallback_checks() : bool {
     return fallback_tests::run_fallback()
 }
@@ -357,9 +361,10 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) { return complex_checks() }
     if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) { return icon_checks() }
     if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) { return image_checks() }
+    if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) { return effect_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -444,6 +449,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui icons PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) {
             unsafe { write(1, "ui images PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) {
+            unsafe { write(1, "ui effects PASS\n" as *void, 16u) }
         } else {
             unsafe { write(1, "ui scaffold PASS\n" as *void, 17u) }
         }

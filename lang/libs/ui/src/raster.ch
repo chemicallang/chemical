@@ -18,6 +18,7 @@ func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0
 func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, sx : u32, sy : u32, cw : u32, ch : u32, dx : u32, dy : u32)
 @extern func ui_image_blit_nearest(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
 @extern func ui_image_blit_bilinear(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
+@extern func ui_gradient_linear2(dst : *mut u8, dw : u32, dh : u32, dstride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, sx : float, sy : float, ex : float, ey : float, r0 : u8, g0 : u8, b0 : u8, r1 : u8, g1 : u8, b1 : u8, opacity : float) : i32
 
 public namespace ui_internal {
 
@@ -191,6 +192,11 @@ public struct Rasterizer {
     var image_simd : bool
     var atlas : *mut GlyphAtlas
     var mask_cache : *mut MaskCache
+    var layer_buffers : [8]*mut ColorBuffer
+    var layer_saved : [8]*mut ColorBuffer
+    var layer_alpha : [8]float
+    var layer_saved_opacity : [8]float
+    var layer_count : u8
 
     public func new(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, true)
@@ -218,7 +224,9 @@ public struct Rasterizer {
     func make(buffer_ : *mut ColorBuffer, simd : bool) : Rasterizer {
         var c = Rect.new(0.0f,0.0f,0.0f,0.0f)
         if(buffer_ != null) { unsafe { c = Rect.new(0.0f,0.0f,buffer_.width as float, buffer_.height as float) } }
-        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, image_simd : simd, atlas : null, mask_cache : null }
+        return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, image_simd : simd, atlas : null, mask_cache : null,
+            layer_buffers : zeroed<[8]*mut ColorBuffer>(), layer_saved : zeroed<[8]*mut ColorBuffer>(),
+            layer_alpha : zeroed<[8]float>(), layer_saved_opacity : zeroed<[8]float>(), layer_count : 0u8 }
     }
 
     public func render(&mut self, list : &DisplayList) : RasterStats {
@@ -248,14 +256,81 @@ public struct Rasterizer {
             while(i < list.commands.size()) {
                 self.stats.commands = self.stats.commands + 1u32
                 var c = list.commands.get_ptr(i)[0]
-                self.draw_command(list, c)
+                if(c.kind == DisplayCommandKind.LayerPush){ self.push_layer(c) }
+                else if(c.kind == DisplayCommandKind.LayerPop){ self.pop_layer() }
+                else { self.draw_command(list, c) }
                 i = i + 1u
             }
         }
         return self.stats
     }
 
+    func push_layer(&mut self, c : DisplayCommand) {
+        unsafe {
+        if(self.layer_count>=8u8 || self.buffer==null) { self.opacity=self.opacity*display_clamp_opacity(c.opacity); return }
+        var w=self.buffer.width;var h=self.buffer.height
+        if((w as u64)*(h as u64)>16777216u64) { self.opacity=self.opacity*display_clamp_opacity(c.opacity); return }
+        var p=malloc(sizeof(ColorBuffer)) as *mut ColorBuffer
+        if(p==null) { self.opacity=self.opacity*display_clamp_opacity(c.opacity); return }
+        memset(p as *mut void,0u,sizeof(ColorBuffer))
+        p.width=w;p.height=h;p.stride=w*4u32;p.pixels=vector<u8>();p.pixels.resize((w as size_t)*(h as size_t)*4u)
+        if(p.pixels.size()==0u32) { dealloc p; self.opacity=self.opacity*display_clamp_opacity(c.opacity); return }
+        p.clear()
+        var i=self.layer_count as size_t
+        self.layer_buffers[i]=p; self.layer_saved[i]=self.buffer
+        self.layer_alpha[i]=display_clamp_opacity(c.opacity); self.layer_saved_opacity[i]=self.opacity
+        self.layer_count=self.layer_count+1u8; self.buffer=p; self.opacity=1.0f
+        }
+    }
+    func pop_layer(&mut self) {
+        unsafe {
+        if(self.layer_count==0u8){return}
+        self.layer_count=self.layer_count-1u8
+        var i=self.layer_count as size_t
+        var p=self.layer_buffers[i]
+        if(p==null){self.opacity=self.layer_saved_opacity[i];return}
+        var old=self.layer_saved[i];var alpha=self.layer_alpha[i]
+        self.buffer=old;self.opacity=self.layer_saved_opacity[i]
+        var clip=self.clip
+        var x0=glyph_floor(max32(clip.x,0.0f)) as u32;var y0=glyph_floor(max32(clip.y,0.0f)) as u32
+        var x1=glyph_ceil(min32(clip.x2(),old.width as float)) as u32;var y1=glyph_ceil(min32(clip.y2(),old.height as float)) as u32
+        var y=y0
+        while(y<y1){var x=x0;while(x<x1){var src=p.pixel(x,y);if(src.a>0u8){var straight=src.unpremultiply();raster_blend(old,x,y,straight,255u8,alpha)};x=x+1u32};y=y+1u32}
+        p.pixels.release();dealloc p;self.layer_buffers[i]=null;self.layer_saved[i]=null
+        }
+    }
+    func draw_text_xform(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        if(self.atlas == null){return false}
+        unsafe {
+        var clip=self.clip
+        if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var end=c.glyph_start+c.glyph_count
+        if(end>list.glyphs.size() as u32){end=list.glyphs.size() as u32}
+        var i=c.glyph_start
+        while(i<end){
+            var q=list.glyphs.get_ptr(i as size_t)
+            var w=q.entry.width as float;var h=q.entry.height as float
+            var p0=c.transform.transform_point(Point.new(q.x,q.y));var p1=c.transform.transform_point(Point.new(q.x+w,q.y));var p2=c.transform.transform_point(Point.new(q.x,q.y+h));var p3=c.transform.transform_point(Point.new(q.x+w,q.y+h))
+            var minx=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var maxx=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));var miny=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var maxy=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
+            var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
+            if(x0<x1 && y0<y1 && q.entry.page<self.atlas.pages.size()){
+                var page=self.atlas.pages.get_ptr(q.entry.page as size_t)
+                var y=y0
+                while(y<y1){var x=x0
+                    while(x<x1){var lp=self.inverse_point(c.transform,x as float+0.5f,y as float+0.5f)
+                        if(lp.x>=q.x && lp.x<q.x+w && lp.y>=q.y && lp.y<q.y+h){
+                            var u=((lp.x-q.x)/w*q.entry.width as float) as u32;var v=((lp.y-q.y)/h*q.entry.height as float) as u32
+                            if(u<q.entry.width && v<q.entry.height){var idx=(q.entry.y+v)*(self.atlas.page_size as u32)+q.entry.x+u;if(idx<page.pixels.size() as u32){var a=page.pixels.get_ptr(idx as size_t)[0];if(a>0u8){raster_blend(self.buffer,x,y,q.color,a,q.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}}}
+                        }
+                        x=x+1u32};y=y+1u32}
+            }
+            i=i+1u32
+        }
+        return true
+        }
+    }
     func draw_text(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        if(c.text_transformed){ return self.draw_text_xform(list,c) }
         if(self.atlas == null) { return false }
         if(c.glyph_start >= list.glyphs.size()) { return c.glyph_count == 0u32 }
         var end = c.glyph_start + c.glyph_count
@@ -311,6 +386,12 @@ public struct Rasterizer {
         var xa=x0;if(xa<cx0){xa=cx0};var ya=y0;if(ya<cy0){ya=cy0}
         var xb=x0+(e.width as i32);var yb=y0+(e.height as i32);if(xb>cx1){xb=cx1};if(yb>cy1){yb=cy1}
         if(xa>=xb||ya>=yb){return}
+        var full=(self.clip.x<=0.0f && self.clip.y<=0.0f && self.clip.x2()>=self.buffer.width as float && self.clip.y2()>=self.buffer.height as float)
+        if(full && x0==xa && y0==ya && xb==x0+(e.width as i32) && yb==y0+(e.height as i32)){
+            ui_raster_blend_alpha_mask(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,
+                e.alpha.data(),e.width,e.height,0u32,0u32,e.width,e.height,x0,y0,color.r,color.g,color.b,color.a,opacity)
+            return
+        }
         var buf=self.buffer
         var stride=buf.stride as size_t
         var pixels=buf.pixels.mutable_data()
@@ -437,6 +518,83 @@ public struct Rasterizer {
             y=y+1u32}
         }
     }
+    func inverse_point(&self, tr : Transform2D, x : float, y : float) : Point {
+        var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2]
+        if(absf32(det)<0.000001f){return Point.new(0.0f,0.0f)}
+        var dx=x-tr.m[4];var dy=y-tr.m[5]
+        return Point.new((tr.m[3]*dx-tr.m[2]*dy)/det,(-tr.m[1]*dx+tr.m[0]*dy)/det)
+    }
+    func round_contains(p : Point, r : Rect, radius : float) : bool {
+        var rad=radius;if(rad<0.0f){rad=0.0f};var lim=min32(r.w,r.h)*0.5f;if(rad>lim){rad=lim}
+        var cx=r.x+r.w*0.5f;var cy=r.y+r.h*0.5f;var hx=r.w*0.5f;var hy=r.h*0.5f
+        var qx=absf32(p.x-cx)-(hx-rad);var qy=absf32(p.y-cy)-(hy-rad)
+        var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f))
+        var inside=min32(max32(qx,qy),0.0f)
+        return outside+inside-rad<=0.0f
+    }
+    func gradient_stops_color(stops : &vector<GradientStop>, t : float) : Color {
+        unsafe {
+        if(stops.size()==0u){return Color.rgba(0u8,0u8,0u8,0u8)}
+        var prev=stops.get_ptr(0)[0].color;var prev_off=min32(max32(stops.get_ptr(0)[0].offset,0.0f),1.0f)
+        if(stops.size()==1u || t<=prev_off){return prev}
+        var i:size_t=1u
+        while(i<stops.size()){
+            var st=stops.get_ptr(i)[0];var off=min32(max32(st.offset,0.0f),1.0f)
+            if(t<=off){var span=off-prev_off;var u=0.0f;if(span>0.000001f){u=(t-prev_off)/span};var pa=prev.premultiply();var pb=st.color.premultiply();var out=Color.rgba(mix_u8(pa.r,pb.r,u),mix_u8(pa.g,pb.g,u),mix_u8(pa.b,pb.b,u),mix_u8(pa.a,pb.a,u));return out.unpremultiply()}
+            prev=st.color;prev_off=off;i=i+1u
+        }
+        return prev
+        }
+    }
+    func gradient_color(&self, g : &Gradient, p : Point) : Color {
+        var t=0.0f
+        switch(g) {
+            Linear(a,b,ss)=>{var dx=b.x-a.x;var dy=b.y-a.y;var dd=dx*dx+dy*dy;if(dd>0.000001f){t=((p.x-a.x)*dx+(p.y-a.y)*dy)/dd};if(t<0.0f){t=0.0f};if(t>1.0f){t=1.0f};return self.gradient_stops_color(&ss,t)}
+            Radial(center,radius,ss)=>{if(radius>0.000001f){t=sqrt32((p.x-center.x)*(p.x-center.x)+(p.y-center.y)*(p.y-center.y))/radius};if(t<0.0f){t=0.0f};if(t>1.0f){t=1.0f};return self.gradient_stops_color(&ss,t)}
+        }
+        return Color.rgba(0u8,0u8,0u8,0u8)
+    }
+    func draw_gradient(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+        unsafe {
+        if(c.gradient_index>=list.gradients.size()){return false}
+        var gptr=list.gradients.get_ptr(c.gradient_index as size_t)
+        var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
+        var minx=0.0f;var miny=0.0f;var maxx=0.0f;var maxy=0.0f;var has_path=false
+        if(c.has_path_gradient && c.path_index<list.paths.size()){
+            var pth=list.paths.get_ptr(c.path_index as size_t)
+            var flat=path_flatten(unsafe(&*pth));if(!flat.valid){return false}
+            var i:size_t=0u;has_path=true
+            while(i<flat.points.size()){var p=tr.transform_point(flat.points.get_ptr(i)[0]);if(i==0u){minx=p.x;maxx=p.x;miny=p.y;maxy=p.y}else{if(p.x<minx){minx=p.x};if(p.x>maxx){maxx=p.x};if(p.y<miny){miny=p.y};if(p.y>maxy){maxy=p.y}};i=i+1u}
+        } else {
+            var p0=tr.transform_point(Point.new(c.rect.x,c.rect.y));var p1=tr.transform_point(Point.new(c.rect.x2(),c.rect.y));var p2=tr.transform_point(Point.new(c.rect.x,c.rect.y2()));var p3=tr.transform_point(Point.new(c.rect.x2(),c.rect.y2()))
+            minx=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));maxx=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));miny=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));maxy=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
+        }
+        var clip=self.clip;if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
+        if(x0>=x1||y0>=y1){return true}
+        var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
+        if(!has_path && c.radius<=0.0f && identity){
+            switch(gptr) { Linear(a,b,ss)=>{ if(ss.size()==2u){var q0=ss.get_ptr(0)[0].color;var q1=ss.get_ptr(1)[0].color;if(q0.a==255u8&&q1.a==255u8){var cnt=unsafe(ui_gradient_linear2(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,x0,y0,x1,y1,a.x,a.y,b.x,b.y,q0.r,q0.g,q0.b,q1.r,q1.g,q1.b,c.opacity*self.opacity));if(cnt>0i32){self.stats.pixels=self.stats.pixels+cnt as u64;return true}} } } Radial(_,_,_)=>{} }
+        }
+        var flatpath=PathFlatten{points:vector<Point>(),ends:vector<u32>(),bounds:Rect.zero(),valid:false}
+        var even=false
+        if(has_path){var pth=list.paths.get_ptr(c.path_index as size_t);flatpath=path_flatten(unsafe(&*pth));even=pth.fill_rule==1u8}
+        var y=y0
+        while(y<y1){var x=x0
+            while(x<x1){
+                var cov=16u32
+                var simple=(!has_path && c.radius<=0.0f)
+                if(!simple){cov=0u32;var sy:u32=0u32
+                    while(sy<4u32){var sx:u32=0u32
+                        while(sx<4u32){var px=x as float+(sx as float+0.5f)/4.0f;var py=y as float+(sy as float+0.5f)/4.0f;var lp=self.inverse_point(tr,px,py);var inside=false
+                            if(has_path){inside=raster_point_in(&flatpath,lp.x,lp.y,even)}else if(c.radius>0.0f){inside=self.round_contains(lp,c.rect,c.radius)}else{inside=(lp.x>=c.rect.x&&lp.x<c.rect.x2()&&lp.y>=c.rect.y&&lp.y<c.rect.y2())}
+                            if(inside){cov=cov+1u32};sx=sx+1u32};sy=sy+1u32}
+                }
+                if(cov>0u32){var lp=self.inverse_point(tr,x as float+0.5f,y as float+0.5f);var col=self.gradient_color(unsafe(&*gptr),lp);raster_blend(self.buffer,x,y,col,((cov*255u32)/16u32) as u8,c.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}
+                x=x+1u32};y=y+1u32}
+        return true
+        }
+    }
     func draw_image(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
         unsafe {
         var info=image_store_info(c.image)
@@ -487,6 +645,85 @@ public struct Rasterizer {
             dst=Rect.new(box.x+(box.w-iw)*0.5f,box.y+(box.h-ih)*0.5f,iw,ih);src=Rect.new(0.0f,0.0f,iw,ih)
         }
         self.image_region(info,c,src,dst)
+        return true
+        }
+    }
+
+    func draw_rect_xform(&mut self, c : DisplayCommand) : bool {
+        unsafe {
+        var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
+        var p0=tr.transform_point(Point.new(c.rect.x,c.rect.y));var p1=tr.transform_point(Point.new(c.rect.x2(),c.rect.y));var p2=tr.transform_point(Point.new(c.rect.x,c.rect.y2()));var p3=tr.transform_point(Point.new(c.rect.x2(),c.rect.y2()))
+        var minx=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var maxx=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));var miny=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var maxy=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
+        var clip=self.clip;if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
+        if(x0>=x1||y0>=y1){return true}
+        var inner_rect=Rect.zero();var has_inner=c.kind==DisplayCommandKind.Border
+        if(has_inner){inner_rect=Rect.new(c.rect.x+c.width,c.rect.y+c.width,max32(0.0f,c.rect.w-2.0f*c.width),max32(0.0f,c.rect.h-2.0f*c.width))}
+        var y=y0
+        while(y<y1){var x=x0
+            while(x<x1){var cov=0u32;var sy:u32=0u32
+                while(sy<4u32){var sx:u32=0u32
+                    while(sx<4u32){var px=x as float+(sx as float+0.5f)/4.0f;var py=y as float+(sy as float+0.5f)/4.0f;var lp=self.inverse_point(tr,px,py);var inside=false
+                        if(c.radius>0.0f){inside=self.round_contains(lp,c.rect,c.radius)}else{inside=(lp.x>=c.rect.x&&lp.x<c.rect.x2()&&lp.y>=c.rect.y&&lp.y<c.rect.y2())}
+                        if(has_inner){var inn=false;if(c.radius>0.0f){inn=self.round_contains(lp,inner_rect,max32(0.0f,c.radius-c.width))}else{inn=(lp.x>=inner_rect.x&&lp.x<inner_rect.x2()&&lp.y>=inner_rect.y&&lp.y<inner_rect.y2())};if(inn){inside=false}}
+                        if(inside){cov=cov+1u32};sx=sx+1u32};sy=sy+1u32}
+                if(cov>0u32){raster_blend(self.buffer,x,y,c.color,((cov*255u32)/16u32) as u8,c.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}
+                x=x+1u32};y=y+1u32}
+        return true
+        }
+    }
+    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32) : u64 {
+        var hh:u64=1469598103934665603u64
+        hh=mask_mix(hh,w as u64);hh=mask_mix(hh,h as u64)
+        hh=mask_mix(hh,f32_bits(c.rect.w) as u64);hh=mask_mix(hh,f32_bits(c.rect.h) as u64)
+        hh=mask_mix(hh,f32_bits(c.radius) as u64);hh=mask_mix(hh,f32_bits(c.p1.x) as u64);hh=mask_mix(hh,f32_bits(c.p1.y) as u64)
+        return mask_mix(hh,0x53484457u64)
+    }
+    func draw_shadow(&mut self, c : DisplayCommand) : bool {
+        unsafe {
+        var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
+        var spread=c.p1.y;var blur=c.p1.x;var rect=c.rect
+        var ext=spread+blur*2.0f
+        var minx=rect.x+c.p0.x-ext;var miny=rect.y+c.p0.y-ext;var maxx=rect.x2()+c.p0.x+ext;var maxy=rect.y2()+c.p0.y+ext
+        var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
+        var ox=glyph_floor(minx) as i32;var oy=glyph_floor(miny) as i32
+        var mw=glyph_ceil(maxx) as i32-ox;var mh=glyph_ceil(maxy) as i32-oy
+        if(identity && self.mask_cache!=null && mw>0 && mh>0){
+            var key=self.shadow_mask_key(c,mw as u32,mh as u32)
+            var hit=(*self.mask_cache).get(key)
+            if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);return true}}
+            // Cold: build a local alpha mask for the next shadow command.
+            var alpha=vector<u8>();var yy:u32=0u32
+            var sigma=blur;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
+            while(yy<mh as u32){var xx:u32=0u32
+                while(xx<mw as u32){var lp=Point.new(ox as float+xx as float+0.5f,oy as float+yy as float+0.5f)
+                    var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
+                    var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
+                    var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
+                    var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f));var inside=min32(max32(qx,qy),0.0f);var sdf=outside+inside-rad
+                    var cov=0.0f
+                    if(sigma<=0.0001f){if(sdf<=0.0f){cov=1.0f}}else{var v=0.0f-sdf/sigma;if(v>3.0f){cov=1.0f}else if(v> -3.0f){cov=0.5f+0.5f*(v/3.0f)*(1.0f-0.5f*absf32(v/3.0f))};if(cov<0.0f){cov=0.0f};if(cov>1.0f){cov=1.0f}}
+                    alpha.push((cov*255.0f) as u8);xx=xx+1u32}
+                yy=yy+1u32}
+            var _=self.mask_cache.put(key,alpha,mw as u32,mh as u32,0,0)
+        }
+        var p0=tr.transform_point(Point.new(minx,miny));var p1=tr.transform_point(Point.new(maxx,miny));var p2=tr.transform_point(Point.new(minx,maxy));var p3=tr.transform_point(Point.new(maxx,maxy))
+        var bx0=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var bx1=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));var by0=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var by1=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
+        var clip=self.clip;if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var x0=glyph_floor(max32(bx0,clip.x)) as u32;var y0=glyph_floor(max32(by0,clip.y)) as u32;var x1=glyph_ceil(min32(bx1,clip.x2())) as u32;var y1=glyph_ceil(min32(by1,clip.y2())) as u32
+        if(x0>=x1||y0>=y1){return true}
+        var sigma=blur;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
+        var y=y0
+        while(y<y1){var x=x0
+            while(x<x1){var lp=self.inverse_point(tr,x as float+0.5f,y as float+0.5f);var sdf=0.0f
+                var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
+                var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
+                var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
+                var ox2=max32(qx,0.0f);var oy2=max32(qy,0.0f);var outside=sqrt32(ox2*ox2+oy2*oy2);var inside=min32(max32(qx,qy),0.0f);sdf=outside+inside-rad
+                var cov=0.0f
+                if(sigma<=0.0001f){if(sdf<=0.0f){cov=1.0f}}else{var v=0.0f-sdf/sigma;if(v>3.0f){cov=1.0f}else if(v> -3.0f){cov=0.5f+0.5f*(v/3.0f)*(1.0f-0.5f*absf32(v/3.0f))};if(cov<0.0f){cov=0.0f};if(cov>1.0f){cov=1.0f}}
+                if(cov>0.0f){raster_blend(self.buffer,x,y,c.color,(cov*255.0f) as u8,c.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}
+                x=x+1u32};y=y+1u32}
         return true
         }
     }
@@ -656,8 +893,16 @@ public struct Rasterizer {
             if(!self.draw_image(list,c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
             return
         }
-        if(c.kind == DisplayCommandKind.Gradient || c.kind == DisplayCommandKind.Shadow) {
-            self.stats.skipped = self.stats.skipped + 1u32
+        if(c.kind == DisplayCommandKind.Gradient) {
+            if(!self.draw_gradient(list,c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
+            return
+        }
+        if(c.kind == DisplayCommandKind.Shadow) {
+            if(!self.draw_shadow(c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
+            return
+        }
+        if((absf32(c.transform.m[1])>0.0001f || absf32(c.transform.m[2])>0.0001f) && (c.kind == DisplayCommandKind.Rect || c.kind == DisplayCommandKind.RoundedRect || c.kind == DisplayCommandKind.Border)) {
+            if(!self.draw_rect_xform(c)) { self.stats.skipped=self.stats.skipped+1u32 } else { self.stats.drawn=self.stats.drawn+1u32 }
             return
         }
         var xf = raster_rect_xf(c.rect, c.transform)

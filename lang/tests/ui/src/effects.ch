@@ -1,0 +1,136 @@
+// P2.9 gradient, shadow, opacity and transform tests.
+using std::Option;
+using std::Result;
+using std::string;
+using std::string_view;
+using std::vector;
+using std::Unit;
+using ui_internal::DisplayState;
+using ui_internal::ColorBuffer;
+using ui_internal::Rasterizer;
+using ui_internal::raster_pixel;
+using ui_internal::raster_save_png;
+using ui_internal::new_painter;
+
+public namespace effect_tests {
+func fail(name : *char) : bool { unsafe { printf("effects FAIL %s\n", name) }; return false }
+func same_file(a:string_view,b:string_view) : bool {
+    var pa=path::PathBuf.from(a);var pb=path::PathBuf.from(b);var ra=fs::read(&pa.as_path());var rb=fs::read(&pb.as_path())
+    if(ra is Result.Err||rb is Result.Err){return false};var Ok(da)=ra else return false;var Ok(db)=rb else return false
+    if(da.size()!=db.size()){return false};var i:size_t=0u;while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return false};i=i+1u};return true
+}
+func stop_vec(a:Color,b:Color,offs:float) : vector<GradientStop> {
+    var stops=vector<GradientStop>();stops.push(GradientStop{offset:0.0f-offs,color:a});stops.push(GradientStop{offset:1.0f+offs,color:b});return stops
+}
+func stops2(a:Color,b:Color,offs:float) : Gradient { return Gradient.Linear(Point.new(0.0f,0.0f),Point.new(32.0f,0.0f),stop_vec(a,b,offs)) }
+func gradient_checks() : bool {
+    var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f))
+    var g=stops2(Color.new(0u8,0u8,0u8),Color.new(255u8,255u8,255u8),0.0f);p.gradient_rect(Rect.new(0.0f,0.0f,32.0f,16.0f),g)
+    var g2=Gradient.Radial(Point.new(48.0f,32.0f),12.0f,stop_vec(Color.new(255u8,255u8,255u8),Color.new(0u8,0u8,0u8),0.0f))
+    p.gradient_rect(Rect.new(32.0f,16.0f,32.0f,32.0f),g2)
+    var rounded=Gradient.Linear(Point.new(0.0f,32.0f),Point.new(32.0f,32.0f),stop_vec(Color.new(0u8,0u8,0u8),Color.new(255u8,255u8,255u8),0.0f));p.gradient_rounded_rect(Rect.new(0.0f,32.0f,32.0f,24.0f),8.0f,rounded)
+    var pc=vector<PathCommand>();pc.push(PathCommand.MoveTo(Point.new(40.0f,40.0f)));pc.push(PathCommand.LineTo(Point.new(58.0f,40.0f)));pc.push(PathCommand.LineTo(Point.new(49.0f,56.0f)));pc.push(PathCommand.Close());var path=Path{commands:pc,fill_rule:0u8};p.gradient_path(&path,Gradient.Linear(Point.new(0.0f,32.0f),Point.new(32.0f,32.0f),stop_vec(Color.new(0u8,0u8,0u8),Color.new(255u8,255u8,255u8),0.0f)))
+    var b=ColorBuffer.new(64u32,64u32);var r=Rasterizer.new(&raw mut b);var st=r.render(&ds.list);if(st.drawn==0u32){return fail("gradient-draw")}
+    var left=raster_pixel(&b,1u32,8u32);var right=raster_pixel(&b,30u32,8u32);if(left.r>=right.r){return fail("linear-order")}
+    var out=raster_pixel(&b,40u32,2u32);if(out.a!=0u8){return fail("gradient-bounds")}
+    var center=raster_pixel(&b,48u32,32u32);if(center.r<180u8){return fail("radial-center")}
+    var tri=raster_pixel(&b,49u32,45u32);if(tri.a==0u8){return fail("gradient-path")}
+    return true
+}
+func shadow_checks() : bool {
+    var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f))
+    p.shadow(Rect.new(16.0f,16.0f,24.0f,24.0f),4.0f,Shadow{x:3.0f,y:4.0f,blur:8.0f,spread:2.0f,color:Color.rgba(0u8,0u8,0u8,180u8)})
+    var b=ColorBuffer.new(64u32,64u32);var r=Rasterizer.new(&raw mut b);var st=r.render(&ds.list);if(st.drawn==0u32){return fail("shadow-draw")}
+    var near=raster_pixel(&b,30u32,24u32);var far=raster_pixel(&b,2u32,2u32);if(near.a==0u8){return fail("shadow-cover")};if(far.a>near.a){return fail("shadow-bounds")}
+    return true
+}
+func transform_opacity_checks() : bool {
+    var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f))
+    {var g=p.push_transform(Transform2D.rotate(0.35f));p.rect(Rect.new(20.0f,20.0f,24.0f,12.0f),Color.rgba(220u8,20u8,20u8,255u8))}
+    {var g=p.push_transform(Transform2D.scale(1.0f,0.5f));p.rect(Rect.new(4.0f,4.0f,8.0f,8.0f),Color.rgba(20u8,20u8,220u8,255u8))}
+    {var g=p.push_opacity(0.5f);p.rect(Rect.new(40.0f,4.0f,12.0f,12.0f),Color.rgba(20u8,220u8,20u8,255u8))}
+    var b=ColorBuffer.new(64u32,64u32);var r=Rasterizer.new(&raw mut b);var st=r.render(&ds.list);if(st.drawn==0u32){return fail("transform-draw")}
+    var rot=raster_pixel(&b,25u32,32u32);if(rot.a==0u8){return fail("rotate-rect")}
+    var op=raster_pixel(&b,44u32,8u32);if(op.a==0u8||op.a>=250u8){return fail("opacity")}
+    var gds=DisplayState.new(4u32);gds.list.viewport=Size.new(64.0f,64.0f);var gp=new_painter(&raw mut gds.list,&raw mut theme,Size.new(64.0f,64.0f));{var g=gp.push_opacity(0.5f);gp.rect(Rect.new(4.0f,4.0f,20.0f,20.0f),Color.rgba(200u8,20u8,20u8,255u8));gp.rect(Rect.new(14.0f,4.0f,20.0f,20.0f),Color.rgba(200u8,20u8,20u8,255u8))};var gb=ColorBuffer.new(64u32,64u32);var gr=Rasterizer.new(&raw mut gb);var _g=gr.render(&gds.list);var ov=raster_pixel(&gb,18u32,10u32);if(ov.a<110u8||ov.a>145u8){return fail("group-opacity")}
+    var k:u32=0u32
+    while(k<8u32){var d2=DisplayState.new(4u32);d2.list.viewport=Size.new(64.0f,64.0f);var q=new_painter(&raw mut d2.list,&raw mut theme,Size.new(64.0f,64.0f));var gg=q.push_transform(Transform2D.rotate((k as float)*0.09f).multiply(Transform2D.scale(1.0f+(k as float)*0.01f,0.9f)));var _c=q.push_clip(Rect.new(2.0f,2.0f,58.0f,58.0f),0.0f);q.rect(Rect.new(18.0f,18.0f,28.0f,20.0f),Color.rgba(30u8,120u8,220u8,180u8));var qb=ColorBuffer.new(64u32,64u32);var qr=Rasterizer.new(&raw mut qb);var qs=qr.render(&d2.list);if(qs.drawn==0u32){return fail("transform-fuzz")};k=k+1u32}
+    return true
+}
+func text_transform_checks() : bool {
+    var set=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut set,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("text-font")}
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var b=ui_internal::new_view_builder(64u32,240.0f,100.0f)
+    var root=ui_internal::view_root(&b)
+    var t=b.text(key("rot"),"Rotate",Style.new().text(TextRole.Body));b.child(root,t);b.transform(t,Transform2D.rotate(0.2f))
+    var lc=ui_internal::new_layout_context(ctx,240.0f,100.0f)
+    var ls=ui_internal::new_layout_state(64u32)
+    var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var ds=ui_internal::DisplayState.new(64u32)
+    var _n=ui_internal::display_build(&mut ds,&b,&ls,&Theme.light(),&lc.text,Size.new(240.0f,100.0f))
+    var found=false
+    var i:size_t=0u
+    while(i<ds.list.commands.size()){var c=unsafe(ds.list.commands.get_ptr(i)[0]);if(c.kind==ui_internal::DisplayCommandKind.Text && c.text_transformed && c.glyph_count>0u32){found=true};i=i+1u}
+    if(!found){return fail("text-transform-command")}
+    var buf=ColorBuffer.new(240u32,100u32);var r=Rasterizer.new_with_atlas(&raw mut buf,&raw mut ds.atlas);var st=r.render(&ds.list);if(st.drawn==0u32){return fail("text-transform-draw")}
+    return true
+}
+@direct_init
+public struct EffectsApp { var none : u8 }
+impl Application for EffectsApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> { return Result.Ok<NodeId,UiError>(ui_internal::view_root(b)) }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func golden(scale:float,dark:bool,path_text:string_view,update:bool) : bool {
+    var theme=Theme.light();if(dark){theme=Theme.dark()}
+    var w=(360.0f*scale) as u32;var h=(120.0f*scale) as u32
+    var ds=DisplayState.new(16u32);ds.list.viewport=Size.new(360.0f*scale,120.0f*scale);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(360.0f*scale,120.0f*scale))
+    var rootg=p.push_transform(Transform2D.scale(scale,scale))
+    p.rect(Rect.new(0.0f,0.0f,360.0f,120.0f),theme.color(ColorToken.Surface))
+    p.gradient_rect(Rect.new(8.0f,8.0f,100.0f,40.0f),Gradient.Linear(Point.new(8.0f,8.0f),Point.new(108.0f,8.0f),stop_vec(Color.new(25u8,80u8,220u8),Color.new(240u8,80u8,40u8),0.0f)))
+    p.gradient_rounded_rect(Rect.new(120.0f,8.0f,100.0f,40.0f),12.0f,Gradient.Linear(Point.new(120.0f,8.0f),Point.new(220.0f,8.0f),stop_vec(Color.new(20u8,180u8,100u8),Color.new(250u8,220u8,40u8),0.0f)))
+    p.shadow(Rect.new(240.0f,10.0f,80.0f,36.0f),8.0f,Shadow{x:3.0f,y:5.0f,blur:10.0f,spread:2.0f,color:Color.rgba(0u8,0u8,0u8,180u8)})
+    p.rect(Rect.new(240.0f,10.0f,80.0f,36.0f),theme.color(ColorToken.SurfaceRaised))
+    {var g=p.push_transform(Transform2D.translate(65.0f,82.0f).multiply(Transform2D.rotate(0.25f)).multiply(Transform2D.translate(-65.0f,-82.0f)));p.gradient_rect(Rect.new(20.0f,65.0f,90.0f,35.0f),Gradient.Linear(Point.new(20.0f,65.0f),Point.new(110.0f,100.0f),stop_vec(Color.new(220u8,40u8,120u8),Color.new(40u8,220u8,220u8),0.0f)))}
+    p.rounded_rect(Rect.new(130.0f,65.0f,100.0f,35.0f),10.0f,Color.rgba(80u8,80u8,220u8,150u8))
+    var b=ColorBuffer.new(w,h);var r=Rasterizer.new(&raw mut b);var _=r.render(&ds.list)
+    var pth=path::PathBuf.from(path_text);if(update){var sv=raster_save_png(&b,&pth.as_path());return sv is Result.Ok}
+    var tmp=path::PathBuf.from("/tmp/effects_sheet.png");var sv2=raster_save_png(&b,&tmp.as_path());if(sv2 is Result.Err){return false};return same_file(tmp.as_view(),path_text)
+}
+func sheets() : bool {
+    var upd=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;upd=v.to_view().equals_with_len("1",1u)}
+    if(!golden(1.0f,false,"lang/tests/ui/fixtures/effects/effects_light_1x.png",upd)){return fail("golden-light-1x")}
+    if(!golden(2.0f,false,"lang/tests/ui/fixtures/effects/effects_light_2x.png",upd)){return fail("golden-light-2x")}
+    if(!golden(1.0f,true,"lang/tests/ui/fixtures/effects/effects_dark_1x.png",upd)){return fail("golden-dark-1x")}
+    if(!golden(2.0f,true,"lang/tests/ui/fixtures/effects/effects_dark_2x.png",upd)){return fail("golden-dark-2x")}
+    return true
+}
+func is_release() : bool { var e=environment::get("CHEMICAL_UI_RELEASE");if(e is Option.Some){var Some(v)=e else return false;return v.to_view().equals_with_len("1",1u)};return false }
+func perf() : bool {
+    var theme=Theme.light();var ds=DisplayState.new(1024u32);ds.list.viewport=Size.new(512.0f,512.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(512.0f,512.0f))
+    var i:u32=0u32;while(i<1000u32){p.shadow(Rect.new((i%32u32) as float*16.0f,(i/32u32) as float*16.0f,16.0f,16.0f),4.0f,Shadow{x:1.0f,y:2.0f,blur:3.0f,spread:1.0f,color:Color.rgba(0u8,0u8,0u8,40u8)});i=i+1u32}
+    var b=ColorBuffer.new(512u32,512u32)
+    var sh:[5]i64;var k:u32=0u32
+    while(k<5u32){var r=Rasterizer.new_with_cache(&raw mut b,&raw mut ds.list.mask_cache);var t=std::chrono::Instant.now();var _=r.render(&ds.list);sh[k]=t.elapsed().as_micros();k=k+1u32}
+    var a:u32=1u32;while(a<5u32){var v=sh[a];var bb=a;while(bb>0u32&&sh[bb-1u32]>v){sh[bb]=sh[bb-1u32];bb=bb-1u32};sh[bb]=v;a=a+1u32}
+    var ds2=DisplayState.new(4u32);ds2.list.viewport=Size.new(1920.0f,1080.0f);var p2=new_painter(&raw mut ds2.list,&raw mut theme,Size.new(1920.0f,1080.0f));p2.gradient_rect(Rect.new(0.0f,0.0f,1920.0f,1080.0f),stops2(Color.new(0u8,0u8,0u8),Color.new(255u8,255u8,255u8),0.0f));var b2=ColorBuffer.new(1920u32,1080u32)
+    var gr:[5]i64;k=0u32
+    while(k<5u32){var r2=Rasterizer.new(&raw mut b2);var t2=std::chrono::Instant.now();var _2=r2.render(&ds2.list);gr[k]=t2.elapsed().as_micros();k=k+1u32}
+    a=1u32;while(a<5u32){var v=gr[a];var bb=a;while(bb>0u32&&gr[bb-1u32]>v){gr[bb]=gr[bb-1u32];bb=bb-1u32};gr[bb]=v;a=a+1u32}
+    unsafe{printf("effects_shadows_1k_us p50=%ld p95=%ld effects_gradient_1080p_us p50=%ld p95=%ld\n",sh[2],sh[4],gr[2],gr[4])}
+    return true
+}
+public func run_effect_tests() : bool {
+    if(!gradient_checks()){return false}
+    if(!shadow_checks()){return false}
+    if(!transform_opacity_checks()){return false}
+    if(!text_transform_checks()){return false}
+    if(!sheets()){return false}
+    if(is_release()){if(!perf()){return false}}
+    return true
+}
+}

@@ -516,6 +516,7 @@ func layout_cross_size(state : &mut LayoutState, index : u32, content_cross : fl
         var fallback = n.intrinsic_width
         if(row) { d = n.spec.height; fallback = n.intrinsic_height }
         var size = layout_dim_value(state, index, d, content_cross, fallback)
+        switch(d) { Fill() => { if(content_cross > 0.0f) { size = content_cross } } default => {} }
         var stretch = n.spec.align_self == Align.Stretch || (n.spec.align_self == Align.Start && parent_align == Align.Stretch)
         switch(d) {
             Auto() => { if(stretch) { size = content_cross } }

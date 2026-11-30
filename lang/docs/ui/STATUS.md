@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-30
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> Next checkpoint: **P2.11 — design system polish** (P2.10 is green; P2.11 not started).
+> **Stage 2 gate ready.** P2.11 is green; parent review/merge required before P3.1.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -73,7 +73,8 @@
 | P2.10a Animation core/keyed state/reduced motion | done | — (uncommitted) | ui-P2.10a | `evidence/P2.10/` | easing/keyed state/t0-mid-t1 goldens; multi-property engine | spring approximation documented |
 | P2.10b Layout/style animation and host scheduling | done | — (uncommitted) | ui-P2.10b | `evidence/P2.10/` | width/height/basis/inset layout; sRGB color/radius style/state transitions; GTK 16ms active-only tick | max 8 properties/node; no vsync claim |
 | P2.10 Animation system | done | — (uncommitted) | ui-P2.10 | `evidence/P2.10/` | LLVM release 1k p50 993us/p95 1049us; TCC functional; full TCC/LLVM/ASAN/GTK PASS | limitations documented |
-| P2.11 Design system polish | todo | — | — | — | — | stage gate |
+| P2.11b Design-scene visual defects | done | — (uncommitted) | ui-P2.11b | `evidence/P2.11/` | cross-axis Fill fix; text/line boxes; full-width headers/actions; fixed sidebar/member rows; wrapped chat; framed labelled chart; all 15 PNGs reviewed | wrapped Fill text needs explicit width; no Stage 4 components |
+| P2.11 Design conformance, runtime themes and polish | done | — (uncommitted) | ui-P2.11 | `evidence/P2.11/` | runtime Light/Dark/HC/compact/text-scale; 3 primitive scenes + type sheet; contrast/token/golden audits; full TCC/LLVM/ASAN/GTK PASS | System→Light fallback; 2x type sheet, not full scenes; no OnSelection token |
 | P3.1 Platform interface | todo | — | — | — | — | |
 | P3.2 Linux host | todo | — | — | — | — | |
 | P3.3 Windows host | todo | — | — | — | — | |

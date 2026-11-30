@@ -503,9 +503,25 @@ public struct UiCtx {
     public func request_quit(&mut self) { self.quit_value = true }
     public func report_error(&mut self, key : Key, err : UiError) { self.reported_error_value = Option.Some<UiError>(err) }
     public func set_theme(&mut self, theme : Theme) { self.theme_value = theme; self.dirty_value = true }
-    public func set_theme_mode(&mut self, mode : ThemeMode) { self.frame_value.theme = mode; self.dirty_value = true }
+    public func set_theme_mode(&mut self, mode : ThemeMode) {
+        self.frame_value.theme = mode
+        var density=self.theme_value.density()
+        var scale=self.theme_value.text_scale()
+        if(mode == ThemeMode.Dark) { self.theme_value = Theme.dark() }
+        else if(mode == ThemeMode.HighContrast) { self.theme_value = Theme.high_contrast() }
+        else { self.theme_value = Theme.light() }
+        self.theme_value.set_density(density)
+        self.theme_value.set_text_scale(scale)
+        self.frame_value.text_scale = scale
+        self.dirty_value = true
+    }
     public func set_text_scale(&mut self, scale : float) {
-        if(scale > 0.0f && scale == scale && finite32(scale)) { self.text_scale_value = scale; self.dirty_value = true }
+        if(scale > 0.0f && scale == scale && finite32(scale)) {
+            self.text_scale_value = scale
+            self.frame_value.text_scale = scale
+            self.theme_value.set_text_scale(scale)
+            self.dirty_value = true
+        }
     }
 }
 
@@ -1291,6 +1307,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         state.display.pressed_key = state.pressed_key
         state.display.anim_now = state.frame.now_ms
         state.display.anim_reduced = state.options.reduced_motion
+        state.display.theme_mode = state.frame.theme
         ui_internal::animation_prepare_layout(&mut state.display.anim, &mut state.builder, &state.layout, &state.theme)
         var lstart = std::chrono::Instant.now()
         var layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
@@ -1377,6 +1394,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.quit = ctx.quit_value
                 state.theme = ctx.theme_value
                 state.frame.theme = ctx.frame_value.theme
+                state.frame.text_scale = ctx.frame_value.text_scale
             }
         }
         state.dirty = ctx.dirty_value || state.error_active

@@ -203,6 +203,7 @@ public struct DisplayState {
     var focus_key : Option<Key>
     var hover_key : Option<Key>
     var pressed_key : Option<Key>
+    var theme_mode : ThemeMode
     var hits : vector<HitRecord>
     var atlas : GlyphAtlas
     var anim : AnimationState
@@ -217,7 +218,7 @@ public struct DisplayState {
             last_paint : display_empty_paint(), has_paint : false,
             focus_key : Option.None<Key>(), hover_key : Option.None<Key>(),
             hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32),
-            pressed_key : Option.None<Key>(), anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false }
+            pressed_key : Option.None<Key>(), theme_mode : ThemeMode.Light, anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false }
     }
 }
 
@@ -698,6 +699,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             }
         }
         meta_interactive = meta_focusable || meta_has_command
+        if(meta_disabled) { opacity = display_clamp_opacity(opacity * theme.disabled_opacity()) }
         if(meta_focusable || meta_has_command || n.kind == ViewKind.Scroll) {
             var dev_rect = display_transform_rect(tr, n.rect)
             var dev_clip = Rect.zero()
@@ -817,11 +819,12 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             None() => { }
         }
         if((is_focus || is_hover) && n.rect.w > 0.0f && n.rect.h > 0.0f) {
-            var fr = Rect.from_ltrb(n.rect.x - 2.0f, n.rect.y - 2.0f,
-                n.rect.x2() + 2.0f, n.rect.y2() + 2.0f)
+            var fo = ui_internal::focus_offset(state.theme_mode) as float
+            var fr = Rect.from_ltrb(n.rect.x - fo, n.rect.y - fo,
+                n.rect.x2() + fo, n.rect.y2() + fo)
             var token = ColorToken.BorderStrong
             var fw = 1.0f
-            if(is_focus) { token = ColorToken.FocusRing; fw = 2.0f }
+            if(is_focus) { token = ColorToken.FocusRing; fw = ui_internal::focus_width(state.theme_mode) as float }
             var frc = theme.color(token)
             var fcmd = display_empty_command(DisplayCommandKind.Border)
             fcmd.rect = fr; fcmd.radius = rs.radius; fcmd.width = fw

@@ -117,6 +117,16 @@ func percent_fill_align() : bool {
     if(!rect_eq(get_rect(&sj,j1),0.0f,0.0f,10.0f,10.0f) || !rect_eq(get_rect(&sj,j2),90.0f,0.0f,10.0f,10.0f)) { return fail("justify") }
     return true
 }
+func cross_fill() : bool {
+    var b = new_view_builder(32u32, 160.0f, 80.0f)
+    var root = view_root(&b)
+    var col = b.column(key("col"), Style.new().width(Dim.Px(120.0f)).height(Dim.Px(60.0f))); b.child(root,col)
+    var fill = b.row(key("crossfill"), Style.new().width(Dim.Fill()).height(Dim.Px(12.0f))); b.child(col,fill)
+    var theme=Theme.light();var ctx=new_layout_context(empty_text_context(),160.0f,80.0f);var st=new_layout_state(32u32)
+    var _=layout_run(&mut st,&b,&ctx,&theme)
+    if(!rect_eq(get_rect(&st,fill),0.0f,0.0f,120.0f,12.0f)){return fail("cross-fill")}
+    return true
+}
 func min_max_and_stack() : bool {
     var b = new_view_builder(64u32, 100.0f, 100.0f)
     var root = view_root(&b)
@@ -242,6 +252,7 @@ func run_structural() : bool {
     if(!basic_fixtures()) { return false }
     if(!grow_shrink_padding()) { return false }
     if(!percent_fill_align()) { return false }
+    if(!cross_fill()) { return false }
     if(!warning_clamp()) { return false }
     if(!min_max_and_stack()) { return false }
     if(!text_and_absolute()) { return false }

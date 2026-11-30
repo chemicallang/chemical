@@ -340,6 +340,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         if(ui_ctx_quit(&ctx)) { hp.quit_requested = true }
         hp.theme = ui_ctx_theme(&ctx)
         hp.focus = ui_ctx_focus(&ctx)
+        hp.frame.text_scale = ctx.text_scale()
         hp.builder.frame_data = hp.frame
         hp.builder.viewport_data = hp.viewport
         ui_internal::reset_view_builder(&mut hp.builder)
@@ -375,6 +376,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         hp.display.hover_key = Option.None<Key>()
         hp.display.anim_now = hp.frame.now_ms
         hp.display.anim_reduced = hp.options.reduced_motion
+        hp.display.theme_mode = hp.frame.theme
         ui_internal::animation_prepare_layout(&mut hp.display.anim, &mut hp.builder, &hp.layout, &hp.theme)
         var _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
         if(ui_internal::layout_warning_count(&hp.layout) != 0u32) {

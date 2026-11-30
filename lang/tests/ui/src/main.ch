@@ -124,7 +124,7 @@ func core_checks() : bool {
 }
 
 func design_checks() : bool {
-    return design::run()
+    return design::run() && design_scenes::run_design_scenes()
 }
 
 func geometry_checks() : bool {

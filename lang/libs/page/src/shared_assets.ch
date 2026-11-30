@@ -333,7 +333,18 @@ public struct SharedAssets {
                 var out = std::string()
                 var state = MinState()
                 js_emit_minified(whole, &mut out, &mut state)
-                if(out.size() > 0) { js_data = out }
+                // Whitespace is only half of minification. The per-unit path
+                // above mangles each definition's locals; this path used to stop
+                // at whitespace and ship `props`/`classes`/`card` verbatim. A
+                // bundle whose unit ranges are unsafe (a definition that emits a
+                // nested child — AGENTS pitfall 16) is *this* path, so the
+                // largest bundles were the only ones never renamed.
+                if(out.size() > 0) {
+                    var canonical = out.to_view()
+                    var mangled = mangle_js(canonical)
+                    if(mangled.size() > 0) { js_data = mangled }
+                    else { js_data = out }
+                }
             }
         }
         if(css_data.size() > 0) {

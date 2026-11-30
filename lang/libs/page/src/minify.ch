@@ -663,7 +663,10 @@ func min_is_function_unit(src : std::string_view) : bool {
     if(i + marker.size() >= n) { return false }
     if(!min_bytes_eq(src, i, marker.size(), marker)) { return false }
     var after = i + marker.size()
-    if(!min_space_char(src.at(after))) { return false }
+    // `function name(…)` is named and `function(…)` is anonymous; the generator
+    // emits both (an anonymous handler is the common shape in event code), and
+    // refusing the anonymous one left the biggest bundle unmangled.
+    if(!min_space_char(src.at(after)) && src.at(after) != '(') { return false }
     return true
 }
 

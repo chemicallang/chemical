@@ -1227,6 +1227,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var start_report = headless_report_take(&mut ctx)
     if(start_report.is_some()) { headless_set_error(&mut state, headless_option_error(start_report, UiError.make(ErrorCode.Internal, "reported error corrupt"))) }
     if(headless_fault_take(5u8) is Option.Some) { headless_set_error(&mut state, UiError.make(ErrorCode.Font, "injected font fault")) }
+    var animation_mode = options.max_frames == 0u32
     var max_frames = options.max_frames
     if(max_frames == 0u32) { max_frames = 1u32 }
     while(!state.quit && state.frames_run < max_frames) {
@@ -1285,6 +1286,12 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             if(rec2 is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
         }
         var build_us = bstart.elapsed().as_micros() as double
+        state.display.focus_key = state.focus_key
+        state.display.hover_key = state.hover_key
+        state.display.pressed_key = state.pressed_key
+        state.display.anim_now = state.frame.now_ms
+        state.display.anim_reduced = state.options.reduced_motion
+        ui_internal::animation_prepare_layout(&mut state.display.anim, &mut state.builder, &state.layout, &state.theme)
         var lstart = std::chrono::Instant.now()
         var layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
         var layout_us = lstart.elapsed().as_micros() as double
@@ -1296,8 +1303,6 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             headless_build_error_card(&mut state)
             layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
         }
-        state.display.focus_key = state.focus_key
-        state.display.hover_key = state.hover_key
         var pstart = std::chrono::Instant.now()
         var _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
         ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
@@ -1339,6 +1344,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             settle_frames : state.frames_run + 1u32, gpu_upload_bytes : 0u64,
             gpu_draw_calls : 0u32
         }
+        if(animation_mode && state.display.anim.active() && state.frames_run < 600u32) { max_frames = max_frames + 1u32 }
         state.frames_run = state.frames_run + 1u32
         state.frame_no = state.frame_no + 1u64
         state.dirty = false

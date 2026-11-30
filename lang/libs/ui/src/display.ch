@@ -202,8 +202,12 @@ public struct DisplayState {
     var has_paint : bool
     var focus_key : Option<Key>
     var hover_key : Option<Key>
+    var pressed_key : Option<Key>
     var hits : vector<HitRecord>
     var atlas : GlyphAtlas
+    var anim : AnimationState
+    var anim_now : double
+    var anim_reduced : bool
     public func new(capacity : u32) : DisplayState {
         var l = DisplayList { commands : vector<DisplayCommand>(), paths : vector<Path>(),
             gradients : vector<Gradient>(), glyphs : vector<GlyphQuad>(), viewport : Size.zero(),
@@ -212,7 +216,8 @@ public struct DisplayState {
         return DisplayState { list : l, last_style_id : 0u32,
             last_paint : display_empty_paint(), has_paint : false,
             focus_key : Option.None<Key>(), hover_key : Option.None<Key>(),
-            hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32) }
+            hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32),
+            pressed_key : Option.None<Key>(), anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false }
     }
 }
 
@@ -587,6 +592,11 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     }
 }
 
+func display_option_key(o : Option<Key>, fallback : Key) : Key {
+    if(o is Option.Some) { var Some(v)=o else return fallback; return v }
+    return fallback
+}
+
 func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                         theme : &Theme, textctx : &TextContext, index : u32,
                         parent_transform : Transform2D, parent_clip : Rect,
@@ -597,11 +607,54 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         if(!n.id.is_valid()) { return }
         var tr = parent_transform
         var has_node_transform = false
+        var anim_count = 0u8
+        var anim_node : *mut ui_internal::NodeMeta = null
         if((n.id.index() as size_t) < b.node_count_value + 1u32) {
             var vn = b.node_base + (n.id.index() - 1u32)
             if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
                 var m = b.metas.get_ptr(vn.meta_index as size_t)
                 if(m.has_transform) { tr = parent_transform.multiply(m.transform); has_node_transform = true }
+                anim_node = m
+                anim_count = m.anim_count
+            }
+        }
+        var rs = display_resolve(state, n.style_id, theme)
+        var opacity = display_clamp_opacity(rs.opacity)
+        if(anim_node != null && (anim_node.has_style_anim || anim_node.has_state_anim)) {
+            var target_id=n.style_id
+            var ss=anim_node.style_anim_spec
+            if(anim_node.has_style_anim){target_id=anim_node.style_anim_target;ss=anim_node.style_anim_spec}
+            else {
+                var active_id=0u32
+                var disabled=anim_node.disabled
+                if(anim_node.has_semantics){disabled=disabled||anim_node.semantics.states.disabled}
+                if(disabled){active_id=anim_node.state_anim_disabled}
+                else if(state.pressed_key.is_some()){var pk=display_option_key(state.pressed_key,zeroed<Key>());if(pk.equals_key(n.key)){active_id=anim_node.state_anim_pressed}}
+                if(active_id==0u32 && state.focus_key.is_some()){var fk=display_option_key(state.focus_key,zeroed<Key>());if(fk.equals_key(n.key)){active_id=anim_node.state_anim_focus}}
+                if(active_id==0u32 && state.hover_key.is_some()){var hk=display_option_key(state.hover_key,zeroed<Key>());if(hk.equals_key(n.key)){active_id=anim_node.state_anim_hover}}
+                if(active_id!=0u32){target_id=active_id};ss=anim_node.state_anim_spec
+            }
+            var ts=style_resolve((Style{id:n.style_id}).merge(Style{id:target_id}),theme)
+            rs.background=Color.from_u32(state.anim.sample_color_packed(n.key,AnimProperty.Background,ts.background.to_u32(),ss,rs.background.to_u32()))
+            rs.foreground=Color.from_u32(state.anim.sample_color_packed(n.key,AnimProperty.Foreground,ts.foreground.to_u32(),ss,rs.foreground.to_u32()))
+            rs.border_color=Color.from_u32(state.anim.sample_color_packed(n.key,AnimProperty.Border,ts.border_color.to_u32(),ss,rs.border_color.to_u32()))
+            rs.radius=state.anim.sample(n.key,AnimProperty.Radius,ts.radius,ss,rs.radius)
+        }
+        if(anim_node != null) {
+            var i:size_t=0u
+            while(i<anim_count as size_t) {
+                var prop=anim_node.anim_props[i];var target=anim_node.anim_tos[i];var spec=anim_node.anim_specs[i]
+                var base=0.0f
+                if(prop==AnimProperty.Scale){base=1.0f}
+                else if(prop==AnimProperty.Opacity){base=rs.opacity}
+                var av=state.anim.sample(n.key,prop,target,spec,base)
+                if(prop==AnimProperty.TranslateX){tr=tr.multiply(Transform2D.translate(av,0.0f));has_node_transform=true}
+                else if(prop==AnimProperty.TranslateY){tr=tr.multiply(Transform2D.translate(0.0f,av));has_node_transform=true}
+                else if(prop==AnimProperty.Scale){tr=tr.multiply(Transform2D.scale(av,av));has_node_transform=true}
+                else if(prop==AnimProperty.Rotate){tr=tr.multiply(Transform2D.rotate(av));has_node_transform=true}
+                else if(prop==AnimProperty.Opacity){opacity=display_clamp_opacity(av)}
+                else if(prop==AnimProperty.Width || prop==AnimProperty.Height || prop==AnimProperty.Basis || prop==AnimProperty.InsetTop || prop==AnimProperty.InsetRight || prop==AnimProperty.InsetBottom || prop==AnimProperty.InsetLeft){var _=state.anim.sample(n.key,prop,target,spec,0.0f)}
+                i=i+1u
             }
         }
         var clip = parent_clip
@@ -628,8 +681,6 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             // Overlay nodes still get a chance to escape a clipped ancestor.
             if(!n.is_overlay) { return }
         }
-        var rs = display_resolve(state, n.style_id, theme)
-        var opacity = display_clamp_opacity(rs.opacity)
         var meta_focusable = false
         var meta_interactive = false
         var meta_disabled = false
@@ -797,8 +848,51 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
 
 public func display_glyph_count(st : &DisplayState) : u32 { return st.list.glyphs.size() as u32 }
 
+public func animation_prepare_layout(st : &mut AnimationState, b : &mut ViewBuilder, layout : &LayoutState, theme : &Theme) {
+    unsafe {
+    st.begin_frame(st.now_ms, st.reduced_motion)
+    var i:u32=0u32
+    while(i<b.node_count_value) {
+        var vn=b.node_base+(i as size_t)
+        if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t)<b.metas.size()) {
+            var m=b.metas.get_ptr(vn.meta_index as size_t)
+            if(m.anim_count>0u8) {
+                var j:size_t=0u
+                while(j<m.anim_count as size_t) {
+                    var prop=m.anim_props[j];var target=m.anim_tos[j];var spec=m.anim_specs[j]
+                    if(prop==AnimProperty.Width || prop==AnimProperty.Height || prop==AnimProperty.Basis || prop==AnimProperty.InsetTop || prop==AnimProperty.InsetRight || prop==AnimProperty.InsetBottom || prop==AnimProperty.InsetLeft) {
+                        var base=0.0f
+                        var ni=vn.id.index() as size_t
+                        if(layout.valid && ni<layout.result.nodes.size()) { var ln=layout.result.nodes.get_ptr(ni)
+                            if(prop==AnimProperty.Width){base=ln.rect.w}else if(prop==AnimProperty.Height){base=ln.rect.h}else if(prop==AnimProperty.Basis){switch(ln.spec.basis){Px(v)=>{base=v} Percent(v)=>{base=v} default=>{}}}
+                            else if(prop==AnimProperty.InsetTop){base=ln.spec.inset.top}else if(prop==AnimProperty.InsetRight){base=ln.spec.inset.right}else if(prop==AnimProperty.InsetBottom){base=ln.spec.inset.bottom}else{base=ln.spec.inset.left}
+                        } else { var sr=style_resolve(Style{id:vn.style_index},theme)
+                            if(prop==AnimProperty.Width){switch(sr.width){Px(wv)=>{base=wv} default=>{}}}else if(prop==AnimProperty.Height){switch(sr.height){Px(hv)=>{base=hv} default=>{}}}
+                            else if(prop==AnimProperty.Basis){switch(sr.basis){Px(bv)=>{base=bv} Percent(bv)=>{base=bv} default=>{}}}
+                            else if(prop==AnimProperty.InsetTop){base=sr.inset.top}else if(prop==AnimProperty.InsetRight){base=sr.inset.right}else if(prop==AnimProperty.InsetBottom){base=sr.inset.bottom}else{base=sr.inset.left}
+                        }
+                        var av=st.sample(vn.key,prop,target,spec,base)
+                        if(prop==AnimProperty.Width){m.anim_layout_width=av;m.has_anim_layout_width=true}
+                        else if(prop==AnimProperty.Height){m.anim_layout_height=av;m.has_anim_layout_height=true}
+                        else if(prop==AnimProperty.Basis){m.anim_layout_basis=av;m.has_anim_layout_basis=true}
+                        else if(prop==AnimProperty.InsetTop){m.anim_layout_inset_top=av;m.has_anim_layout_inset_top=true}
+                        else if(prop==AnimProperty.InsetRight){m.anim_layout_inset_right=av;m.has_anim_layout_inset_right=true}
+                        else if(prop==AnimProperty.InsetBottom){m.anim_layout_inset_bottom=av;m.has_anim_layout_inset_bottom=true}
+                        else {m.anim_layout_inset_left=av;m.has_anim_layout_inset_left=true}
+                        b.layout_epoch=b.layout_epoch+1u64
+                    }
+                    j=j+1u
+                }
+            }
+        }
+        i=i+1u
+    }
+    }
+}
+
 public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                           theme : &Theme, textctx : &TextContext, viewport : Size) : u32 {
+    st.anim.begin_frame(st.anim_now, st.anim_reduced)
     st.list.commands.clear()
     st.list.clear_paths()
     st.list.clear_gradients()
@@ -808,6 +902,7 @@ public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &La
     st.list.viewport = viewport
     display_build_node(st, b, layout, theme, textctx, layout.result.root_index,
         Transform2D.identity(), Rect.new(0.0f,0.0f,viewport.width,viewport.height), true, false)
+    st.anim.prune()
     return st.list.commands.size() as u32
 }
 
@@ -1039,6 +1134,10 @@ public func display_clip(st : &DisplayState, i : u32) : Option<Rect> {
 public func display_opacity(st : &DisplayState, i : u32) : float {
     if(i as size_t >= st.list.commands.size()) { return 0.0f }
     return unsafe(st.list.commands.get_ptr(i as size_t)[0].opacity)
+}
+public func display_color(st : &DisplayState, i : u32) : Color {
+    if(i as size_t >= st.list.commands.size()) { return Color{r:0u8,g:0u8,b:0u8,a:0u8} }
+    return unsafe(st.list.commands.get_ptr(i as size_t)[0].color)
 }
 public func display_layer(st : &DisplayState, i : u32) : u8 {
     if(i as size_t >= st.list.commands.size()) { return 0u8 }

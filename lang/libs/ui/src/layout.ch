@@ -349,6 +349,16 @@ func layout_flatten_node(state : &mut LayoutState, b : &ViewBuilder, id : NodeId
         n.is_overlay = vn.kind == ViewKind.Overlay
         var rs = style_resolve(Style { id : vn.style_index }, theme)
         n.spec = layout_make_spec(state, bi, &rs)
+        if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
+            var am = b.metas.get_ptr(vn.meta_index as size_t)
+            if(am.has_anim_layout_width) { n.spec.width = Dim.Px(am.anim_layout_width) }
+            if(am.has_anim_layout_height) { n.spec.height = Dim.Px(am.anim_layout_height) }
+            if(am.has_anim_layout_basis) { n.spec.basis = Dim.Px(am.anim_layout_basis) }
+            if(am.has_anim_layout_inset_top) { n.spec.inset.top = am.anim_layout_inset_top }
+            if(am.has_anim_layout_inset_right) { n.spec.inset.right = am.anim_layout_inset_right }
+            if(am.has_anim_layout_inset_bottom) { n.spec.inset.bottom = am.anim_layout_inset_bottom }
+            if(am.has_anim_layout_inset_left) { n.spec.inset.left = am.anim_layout_inset_left }
+        }
         n.z_index = n.spec.z_index
         n.dirty = true
         var cur = vn.first_child

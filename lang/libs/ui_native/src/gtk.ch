@@ -256,6 +256,7 @@ public struct GtkHost {
     var saved_first : bool
     var saved_click : bool
     var saved_resize : bool
+    var anim_scheduled : bool
 }
 
 func host_options() : Options {
@@ -370,14 +371,17 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
             var rec2 = ui_internal::reconcile(&mut hp.retained, &hp.builder)
             if(rec2 is Result.Err) { return false }
         }
+        hp.display.focus_key = hp.focus
+        hp.display.hover_key = Option.None<Key>()
+        hp.display.anim_now = hp.frame.now_ms
+        hp.display.anim_reduced = hp.options.reduced_motion
+        ui_internal::animation_prepare_layout(&mut hp.display.anim, &mut hp.builder, &hp.layout, &hp.theme)
         var _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
         if(ui_internal::layout_warning_count(&hp.layout) != 0u32) {
             hp.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "layout warning"))
             host_error_view(hp)
             _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
         }
-        hp.display.focus_key = hp.focus
-        hp.display.hover_key = Option.None<Key>()
         var _commands = ui_internal::display_build(&mut hp.display, &hp.builder, &hp.layout, &hp.theme, &hp.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         ctx.render_edit_overlay(&raw mut hp.display, &hp.layout, &hp.layout_ctx.text, &hp.theme, hp.frame.now_ms, hp.options.reduced_motion)
         var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut hp.buffer, &raw mut hp.display.atlas, &raw mut hp.display.list.mask_cache)
@@ -434,6 +438,10 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
         if(host == null || cr == null) { return 1 }
         var hp = host
         var _ = host_render(host)
+        if(hp.display.anim.active() && !hp.anim_scheduled) {
+            hp.anim_scheduled = true
+            var _t = window::raw::g_timeout_add(16u32, gtk_anim_timer as *mut void, host as *mut void)
+        }
         var _p = host_present(host, cr)
         if(hp.first_present_us == 0.0) {
             hp.first_present_us = (clock() - hp.start_clock) as double / 1000.0
@@ -520,6 +528,18 @@ public func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEve
         if(host == null || event == null) { return 0 }
         var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = event.x as int; ev.y = (event.delta_y * 100.0) as int
         gtk_host_event(host, &ev); return 0
+    }
+}
+
+@retained
+public func gtk_anim_timer(data : *mut void) : int {
+    unsafe {
+        var host = data as *mut GtkHost
+        if(host == null) { return 0 }
+        var hp = host
+        hp.anim_scheduled = false
+        if(hp.display.anim.active() && !hp.quit_requested) { gtk_widget_queue_draw(hp.area) }
+        return 0
     }
 }
 
@@ -646,7 +666,8 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         last_error : Option.None<UiError>(), pending : vector<UiEvent>(),
         frames : 0u32, first_present_us : 0.0, first_present_clock : 0, first_pss_kb : 0u64, start_clock : run_start_clock,
         click_seen : false, resize_seen : false,
-        saved_first : false, saved_click : false, saved_resize : false
+        saved_first : false, saved_click : false, saved_resize : false,
+        anim_scheduled : false
     }
     unsafe { g_gtk_host = &raw mut host as *mut void }
     win.on_event(||(ev : &window::Event) => {

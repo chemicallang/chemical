@@ -17,6 +17,7 @@ public struct DemoApp {
 impl Application for DemoApp {
     public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        unsafe { g_anim_views = g_anim_views + 1u32 }
         var root=ui_internal::view_root(b)
         b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
         var col : ColorToken = ColorToken.Danger
@@ -36,6 +37,34 @@ impl Application for DemoApp {
     }
     public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+@thread_local @never_destructed
+var g_anim_views : u32 = 0u32
+public struct AnimGtkApp { var views : u32 }
+impl Application for AnimGtkApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        unsafe { g_anim_views = g_anim_views + 1u32 }
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var box=b.row(key("anim_gtk"),Style.new().width(Dim.Px(40.0f)).height(Dim.Px(40.0f)).background(ColorToken.Primary));b.child(root,box)
+        b.animate(box,AnimProperty.Opacity,0.0f,Duration{ms:100.0f},Easing.Linear)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func real_animation_tick() : bool {
+    if(!have_display()) { unsafe { printf("gtk BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
+    unsafe { g_anim_views = 0u32 };var app=AnimGtkApp{views:0u32};var opts=Options.make();opts.width=160;opts.height=100;opts.headless=false;opts.fixed_time=false;opts.max_frames=0u32
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan { click_after_ms:0u32,click_x:0,click_y:0,direct_click:false,resize_after_ms:0u32,resize_w:0,resize_h:0,quit_after_ms:500u32,idle_ms:0u32,first_png:"",click_png:"",resize_png:"" })
+    var r=run_with(&mut app,opts);ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("gtk-anim-run")}
+    if(unsafe(g_anim_views) < 2u32){return fail("gtk-anim-no-tick")}
+    unsafe { printf("gtk anim PASS views=%d\n", g_anim_views as int) }
+    return true
 }
 
 func mapping() : bool {
@@ -104,6 +133,7 @@ func real_smoke() : bool {
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
     if(!real_smoke()){return false}
+    if(!real_animation_tick()){return false}
     return true
 }
 }

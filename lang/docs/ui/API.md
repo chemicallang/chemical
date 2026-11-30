@@ -295,7 +295,7 @@ public variant GridTrack { Px(value : float) Fr(value : float) Auto() }
 @direct_init public struct Duration { var ms : float }
 public enum Easing { Linear, EaseIn, EaseOut, EaseInOut, Spring }
 public enum MotionToken { Fast, Base, Slow, Spring }
-public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height }
+public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height, Foreground, Border, Radius, Basis, InsetTop, InsetRight, InsetBottom, InsetLeft }
 @direct_init public struct AnimationSpec {
     var duration : Duration; var easing : Easing; var delay : Duration
     var repeat : u32; var alternate : bool
@@ -805,6 +805,9 @@ public struct ViewBuilder {
                              spec : AnimationSpec)
     public func animate_exit_spec(&mut self, node : NodeId, prop : AnimProperty, to : float,
                                   spec : AnimationSpec)
+    public func animate_style(&mut self, node : NodeId, target : Style, spec : AnimationSpec)
+    public func animate_state(&mut self, node : NodeId, state : WidgetState, target : Style,
+                              spec : AnimationSpec)
     public func transform(&mut self, node : NodeId, t : Transform2D)
     public func error(&mut self, node : NodeId, err : UiError)
 }

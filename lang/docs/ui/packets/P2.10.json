@@ -1,0 +1,145 @@
+{
+  "packet": "P2.10",
+  "name": "Animation system, layout/color integration, reduced motion and host scheduling",
+  "state": "done",
+  "notes": "P2.10a core plus P2.10b integration complete: multiple keyed properties, layout width/height/basis/inset animation, sRGB color/radius style animation, hover/focus/pressed/disabled transitions, headless scheduling and bounded GTK request-frame ticks. TCC/LLVM/ASAN full suites, GTK, lint and API index pass. LLVM release 1k ticks p50=993us p95=1049us; TCC functional.",
+  "commands": [
+    {
+      "id": "animation-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter animation",
+      "artifacts": [
+        "lang/tests/ui/src/animation.ch"
+      ]
+    },
+    {
+      "id": "animation-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter animation",
+      "artifacts": [
+        "lang/tests/ui/src/animation.ch"
+      ]
+    },
+    {
+      "id": "animation-asan",
+      "run": "scripts/ui-test.sh --llvm --filter animation --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui/src/anim.ch"
+      ]
+    },
+    {
+      "id": "release-llvm",
+      "run": "scripts/ui-test.sh --llvm --release --filter animation",
+      "artifacts": [
+        "lang/tests/ui/src/animation.ch"
+      ]
+    },
+    {
+      "id": "release-tcc",
+      "run": "scripts/ui-test.sh --tcc --release --filter animation",
+      "artifacts": [
+        "lang/tests/ui/src/animation.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-asan",
+      "run": "scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "gtk",
+      "run": "DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "ui-lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/PANIC_WHITELIST.md"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/anim.ch",
+    "lang/libs/ui/src/view.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/animation.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/animation/anim_t0.png",
+    "lang/tests/ui/fixtures/animation/anim_mid.png",
+    "lang/tests/ui/fixtures/animation/anim_t1.png",
+    "lang/docs/ui/evidence/P2.10/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.10",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "animation-tcc.log",
+      "animation-llvm.log",
+      "animation-asan.log",
+      "release-llvm.log",
+      "release-tcc.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "gtk.log",
+      "ui-lint.log",
+      "api-index.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "animation_1k_ticks_us"
+    ],
+    "compare": false,
+    "release": {
+      "llvm": {
+        "p50_us": 993.0,
+        "p95_us": 1049.0
+      },
+      "tcc_functional": {
+        "p50_us": 13209.0,
+        "p95_us": 13577.0
+      }
+    }
+  },
+  "stubs": [
+    "Spring is a deterministic damped-cosine approximation",
+    "At most 8 simultaneous float properties per node",
+    "Width/Height/Basis use Dim.Px; inset targets float pixels",
+    "Color interpolation is sRGB byte-space",
+    "animate_state requires an explicit spec",
+    "GTK uses a bounded 16 ms timeout tick, not vsync"
+  ]
+}

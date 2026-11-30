@@ -64,6 +64,33 @@ public struct NodeMeta {
     var anim_prop : AnimProperty
     var anim_to : float
     var anim_spec : AnimationSpec
+    var anim_props : [8]AnimProperty
+    var anim_tos : [8]float
+    var anim_specs : [8]AnimationSpec
+    var anim_count : u8
+    var anim_layout_width : float
+    var anim_layout_height : float
+    var anim_layout_basis : float
+    var anim_layout_inset_top : float
+    var anim_layout_inset_right : float
+    var anim_layout_inset_bottom : float
+    var anim_layout_inset_left : float
+    var has_anim_layout_width : bool
+    var has_anim_layout_height : bool
+    var has_anim_layout_basis : bool
+    var has_anim_layout_inset_top : bool
+    var has_anim_layout_inset_right : bool
+    var has_anim_layout_inset_bottom : bool
+    var has_anim_layout_inset_left : bool
+    var style_anim_target : u32
+    var style_anim_spec : AnimationSpec
+    var has_style_anim : bool
+    var state_anim_hover : u32
+    var state_anim_focus : u32
+    var state_anim_pressed : u32
+    var state_anim_disabled : u32
+    var state_anim_spec : AnimationSpec
+    var has_state_anim : bool
     var has_anim : bool
     var anim_exit : bool
     var error : UiError
@@ -112,6 +139,15 @@ func empty_meta() : NodeMeta {
         grid_col : 0u16, grid_row : 0u16, grid_col_span : 1u16, grid_row_span : 1u16,
         has_grid_cell : false, transform : Transform2D.identity(), has_transform : false,
         anim_prop : AnimProperty.Opacity, anim_to : 0.0f, anim_spec : empty_spec(),
+        anim_props : zeroed:unsafe<[8]AnimProperty>(), anim_tos : zeroed:unsafe<[8]float>(),
+        anim_specs : zeroed:unsafe<[8]AnimationSpec>(), anim_count : 0u8,
+        anim_layout_width : 0.0f, anim_layout_height : 0.0f, anim_layout_basis : 0.0f,
+        anim_layout_inset_top : 0.0f, anim_layout_inset_right : 0.0f, anim_layout_inset_bottom : 0.0f, anim_layout_inset_left : 0.0f,
+        has_anim_layout_width : false, has_anim_layout_height : false, has_anim_layout_basis : false,
+        has_anim_layout_inset_top : false, has_anim_layout_inset_right : false, has_anim_layout_inset_bottom : false, has_anim_layout_inset_left : false,
+        style_anim_target : 0u32, style_anim_spec : empty_spec(), has_style_anim : false,
+        state_anim_hover : 0u32, state_anim_focus : 0u32, state_anim_pressed : 0u32,
+        state_anim_disabled : 0u32, state_anim_spec : empty_spec(), has_state_anim : false,
         has_anim : false, anim_exit : false, disabled : false,
         error : UiError.make(ErrorCode.Internal, ""), error_code_value : ErrorCode.Internal,
         has_error : false, semantics : empty_semantics(), has_semantics : false,
@@ -632,13 +668,44 @@ public struct ViewBuilder {
         var spec = ui_internal::empty_spec(); spec.duration = duration; spec.easing = easing
         self.animate_exit_spec(node, prop, to, spec)
     }
+    public func animate_state(&mut self, node : NodeId, state : WidgetState, target : Style, spec : AnimationSpec) {
+        var mp = self.meta_for(node)
+        if(mp == null) { self.record(ErrorCode.StaleNode); return }
+        unsafe {
+            var si=target.id_internal()
+            if(state==WidgetState.Hover){mp.state_anim_hover=si}
+            else if(state==WidgetState.Focus){mp.state_anim_focus=si}
+            else if(state==WidgetState.Pressed){mp.state_anim_pressed=si}
+            else if(state==WidgetState.Disabled){mp.state_anim_disabled=si}
+            else {return}
+            mp.state_anim_spec=spec;mp.has_state_anim=true
+        }
+    }
+    public func animate_style(&mut self, node : NodeId, target : Style, spec : AnimationSpec) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.style_anim_target = target.id_internal(); mp.style_anim_spec = spec; mp.has_style_anim = true } } else { self.record(ErrorCode.StaleNode) }
+    }
     public func animate_spec(&mut self, node : NodeId, prop : AnimProperty, to : float, spec : AnimationSpec) {
         var mp = self.meta_for(node)
-        if(mp != null) { unsafe { mp.anim_prop = prop; mp.anim_to = to; mp.anim_spec = spec; mp.has_anim = true; mp.anim_exit = false } } else { self.record(ErrorCode.StaleNode) }
+        if(mp != null) {
+            unsafe {
+                var i:size_t=0u
+                while(i<mp.anim_count as size_t){if(mp.anim_props[i]==prop){mp.anim_tos[i]=to;mp.anim_specs[i]=spec;mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=false;return};i=i+1u}
+                if(mp.anim_count<8u8){var j=mp.anim_count as size_t;mp.anim_props[j]=prop;mp.anim_tos[j]=to;mp.anim_specs[j]=spec;mp.anim_count=mp.anim_count+1u8}
+                mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=false
+            }
+        } else { self.record(ErrorCode.StaleNode) }
     }
     public func animate_exit_spec(&mut self, node : NodeId, prop : AnimProperty, to : float, spec : AnimationSpec) {
         var mp = self.meta_for(node)
-        if(mp != null) { unsafe { mp.anim_prop = prop; mp.anim_to = to; mp.anim_spec = spec; mp.has_anim = true; mp.anim_exit = true } } else { self.record(ErrorCode.StaleNode) }
+        if(mp != null) {
+            unsafe {
+                var i:size_t=0u
+                while(i<mp.anim_count as size_t){if(mp.anim_props[i]==prop){mp.anim_tos[i]=to;mp.anim_specs[i]=spec;mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=true;return};i=i+1u}
+                if(mp.anim_count<8u8){var j=mp.anim_count as size_t;mp.anim_props[j]=prop;mp.anim_tos[j]=to;mp.anim_specs[j]=spec;mp.anim_count=mp.anim_count+1u8}
+                mp.anim_prop=prop;mp.anim_to=to;mp.anim_spec=spec;mp.has_anim=true;mp.anim_exit=true
+            }
+        } else { self.record(ErrorCode.StaleNode) }
     }
     public func transform(&mut self, node : NodeId, t : Transform2D) {
         var mp = self.meta_for(node)

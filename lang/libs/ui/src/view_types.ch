@@ -16,7 +16,7 @@ public enum TextOverflow { Clip, Ellipsis }
 public enum WidgetState { Hover, Focus, Pressed, Disabled, Selected, Checked, Invalid }
 public enum OverlayLayer { Tooltip, Popover, Menu, Dialog, Toast }
 public enum Easing { Linear, EaseIn, EaseOut, EaseInOut, Spring }
-public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height }
+public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height, Foreground, Border, Radius, Basis, InsetTop, InsetRight, InsetBottom, InsetLeft }
 public enum Cursor { Arrow, IBeam, Hand, Wait, Crosshair, Move, ResizeNS, ResizeEW, ResizeNESW, ResizeNWSE, NotAllowed }
 public enum ImageFit { Contain, Cover, Fill, None, ScaleDown }
 public enum ImageFilter { Nearest, Bilinear }

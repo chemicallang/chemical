@@ -1,0 +1,3 @@
+ui animation PASS
+animation_1k_ticks_us=100114 p50_us=4226.0 p95_us=4263.0
+ui-test: PASS (llvm, filter=animation)

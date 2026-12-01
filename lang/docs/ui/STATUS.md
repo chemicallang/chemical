@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-30
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 3 in progress.** P3.6a headless multi-window registry is green; GTK simultaneous windows and P3.6b menus/dialogs remain blocked/pending; no fake host or screenshot is claimed.
+> **Stage 4 started.** P4.1 component framework/catalog is green; P4.2 not started. P3.6b menus/dialogs and GTK simultaneous windows remain pending/blocked.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -94,8 +94,8 @@
 | P3.13 WASM GPU backend | todo | — | — | — | — | |
 | P3.14 GPU parity/device loss | todo | — | — | — | — | |
 | P3.15 GPU benchmarks/CI | todo | — | — | — | — | optional track |
-| P4.1 Component framework | todo | — | — | — | — | |
-| P4.2 Primitives | todo | — | — | — | — | |
+| P4.1 Component framework/catalog/docs | done | — (uncommitted) | ui-P4.1 | `evidence/P4.1/` | ComponentMeta/ComponentSpec, Badge/Divider/Card, catalog/llms/SKILL generator, lint rules, 1x/2x gallery; TCC/LLVM/ASAN/design PASS | only 3 samples; schema generated from Python metadata; full kit P4.2+ |
+| P4.2 Text/icon/surface primitives | todo | — | — | — | — | |
 | P4.3 Buttons/selection | todo | — | — | — | — | |
 | P4.4 Text inputs | todo | — | — | — | — | |
 | P4.4b Date/time/color pickers | todo | — | — | — | — | |

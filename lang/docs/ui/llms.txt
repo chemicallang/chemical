@@ -1,0 +1,16 @@
+# Chemical UI catalog (P4.1)
+
+## Badge
+Compact status/category label.
+Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Divider
+Horizontal or vertical separator.
+Props: axis:DividerAxis, inset:bool, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Card
+Token-styled raised surface with free-form children.
+Props: label:string_view, padding:Space, elevation:Elevation, test_id:string_view
+States: default, dark, high-contrast, compact, text200

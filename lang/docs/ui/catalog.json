@@ -1,0 +1,225 @@
+[
+  {
+    "name": "Badge",
+    "module": "ui_kit",
+    "summary": "Compact status/category label.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Primary",
+            "Success",
+            "Danger",
+            "Warning"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "size"
+    ],
+    "defaults": [
+      "tone=Neutral",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Primary",
+        "code": "let n = badge(b, key(\"badge\"), BadgeProps.make(\"New\", BadgeTone.Primary))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = badge(b, key(\"badge\"), BadgeProps.make(\"Error\", BadgeTone.Danger, BadgeSize.Sm))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "status",
+      "label"
+    ]
+  },
+  {
+    "name": "Divider",
+    "module": "ui_kit",
+    "summary": "Horizontal or vertical separator.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "string",
+          "enum": [
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        "inset": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "axis"
+    ],
+    "defaults": [
+      "axis=Horizontal",
+      "inset=false"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Horizontal",
+        "code": "let n = divider(b, key(\"div\"), DividerProps.make())"
+      },
+      {
+        "title": "Vertical",
+        "code": "let n = divider(b, key(\"div\"), DividerProps.make(DividerAxis.Vertical))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Separator",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "separator"
+    ]
+  },
+  {
+    "name": "Card",
+    "module": "ui_kit",
+    "summary": "Token-styled raised surface with free-form children.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "padding": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XXS",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "XXL",
+            "XXXL"
+          ]
+        },
+        "elevation": {
+          "type": "string",
+          "enum": [
+            "None",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "padding",
+      "elevation"
+    ],
+    "defaults": [
+      "padding=LG",
+      "elevation=Low"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Basic",
+        "code": "let c = card(b, key(\"card\"), CardProps.make(\"Account\")); b.child(c, b.text(key(\"t\"), \"Ada\", Style.new().text(TextRole.Body)))"
+      },
+      {
+        "title": "Compact",
+        "code": "let c = card(b, key(\"card\"), CardProps.make(\"\", Space.MD, Elevation.Medium))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "surface",
+      "container"
+    ]
+  }
+]

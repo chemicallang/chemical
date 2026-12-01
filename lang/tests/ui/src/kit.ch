@@ -15,10 +15,11 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=14u32){return fail("meta-count")}
+    if(cs.size()!=24u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
+    var found_button=false;var found_icon_button=false;var found_toggle=false;var found_checkbox=false;var found_radio=false;var found_radio_group=false;var found_switch=false;var found_slider=false;var found_seg=false;var found_toggle_group=false
     var i:size_t=0u
     while(i<cs.size()){
         unsafe {
@@ -37,11 +38,21 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("Skeleton",8u)){found_skeleton=true}
         if(c.name.equals_with_len("Link",4u)){found_link=true}
         if(c.name.equals_with_len("Code",4u)){found_code=true}
+        if(c.name.equals_with_len("Button",6u)){found_button=true}
+        if(c.name.equals_with_len("IconButton",10u)){found_icon_button=true}
+        if(c.name.equals_with_len("Toggle",6u)){found_toggle=true}
+        if(c.name.equals_with_len("Checkbox",8u)){found_checkbox=true}
+        if(c.name.equals_with_len("Radio",5u)){found_radio=true}
+        if(c.name.equals_with_len("RadioGroup",10u)){found_radio_group=true}
+        if(c.name.equals_with_len("Switch",6u)){found_switch=true}
+        if(c.name.equals_with_len("Slider",6u)){found_slider=true}
+        if(c.name.equals_with_len("SegmentedControl",16u)){found_seg=true}
+        if(c.name.equals_with_len("ToggleGroup",11u)){found_toggle_group=true}
         if(c.a11y.role==Role.Unknown && !c.name.equals_with_len("Spacer",6u)){return fail("a11y-role")}
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}
@@ -74,6 +85,17 @@ func builder_checks() : bool {
     var sk=skeleton(&mut b,key("skeleton"),SkeletonProps.make());b.child(c,sk)
     var lk=link(&mut b,key("link"),LinkProps.make("Link","https://example.com"));b.child(c,lk)
     var cd=code(&mut b,key("code"),CodeProps.make("fn()"));b.child(c,cd)
+    var bt=button(&mut b,key("button"),ButtonProps.make("Save",CommandId.make(1u32),ButtonVariant.Primary));b.child(c,bt)
+    var ib=icon_button(&mut b,key("icon_button"),IconButtonProps.make(IconId.make(1u32),"Settings",CommandId.make(2u32)));b.child(c,ib)
+    var tg=toggle(&mut b,key("toggle"),ToggleProps.make("Toggle",CommandId.make(3u32),true));b.child(c,tg)
+    var cb=checkbox(&mut b,key("checkbox"),CheckboxProps.make("Checkbox",CommandId.make(4u32),true));b.child(c,cb)
+    var rd=radio(&mut b,key("radio"),RadioProps.make("Radio",CommandId.make(5u32),true));b.child(c,rd)
+    var sw=switch_control(&mut b,key("switch"),SwitchProps.make("Switch",CommandId.make(6u32),true));b.child(c,sw)
+    var opts=vector<string_view>();opts.push("A");opts.push("B")
+    var rg=radio_group(&mut b,key("radio_group"),RadioGroupProps.make("Group",opts.as_span(),0u32,CommandId.make(10u32)));b.child(c,rg)
+    var seg=segmented_control(&mut b,key("seg"),SegmentedControlProps.make(opts.as_span(),0u32,CommandId.make(20u32)));b.child(c,seg)
+    var tgg=toggle_group(&mut b,key("toggle_group"),ToggleGroupProps.make(opts.as_span(),1u32,CommandId.make(30u32)));b.child(c,tgg)
+    var sl=slider(&mut b,key("slider"),SliderProps.make("Value",42.0f,0.0f,100.0f,5.0f,CommandId.make(40u32)));b.child(c,sl)
     var list=b.column(key("list"),Style.new().gap(Space.XS));b.child(c,list)
     var i:u32=0u32
     while(i<12u32){var n=badge(&mut b,key_of("item",i as u64),BadgeProps.make("Item",BadgeTone.Neutral,BadgeSize.Sm));b.child(list,n);i=i+1u}
@@ -84,50 +106,255 @@ func builder_checks() : bool {
     var lbl=ui_internal::view_semantics_label(&b,c);if(lbl is Option.None){return fail("card-label")}
     return true
 }
+func gallery_section(b : &mut ViewBuilder, k : Key, text : string_view) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var n=heading(b,k,HeadingProps.make(text,3u8));b.style(n,Style.new().height(Dim.Px(42.0f*ts)))
+    return n
+}
+public func build_gallery(b : &mut ViewBuilder) : Result<NodeId,UiError> {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var root=ui_internal::view_root(b)
+    b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var page=b.column(key("page"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.LG).gap(Space.LG));b.child(root,page)
+    // Header section: title and version badge share a sized row; the subtitle
+    // and the first content section are separated by the page gap.
+    var header=b.column(key("header"),Style.new().width(Dim.Fill()).gap(Space.XS))
+    var head=b.row(key("head"),Style.new().width(Dim.Fill()).height(Dim.Px(56.0f*ts)).gap(Space.SM).align_items(Align.Center).justify(Justify.SpaceBetween))
+    var bt=b.text(key("title"),"Component gallery",Style.new().height(Dim.Px(44.0f*ts)).text(TextRole.H2).foreground(ColorToken.OnSurface));b.child(head,bt)
+    var badge_n=badge(b,key("head_badge"),BadgeProps.make("P4.1 / P4.3",BadgeTone.Primary));b.child(head,badge_n);b.child(header,head)
+    var sub=b.text(key("subtitle"),"P4.1 primitives and P4.3 controls",Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(header,sub);b.child(page,header)
+    // Primitives section.
+    b.child(page,gallery_section(b,key("sec_primitives"),"Primitives"))
+    var tones=b.wrap(key("tones"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
+    var _1=badge(b,key("b1"),BadgeProps.make("Neutral",BadgeTone.Neutral));b.child(tones,_1)
+    var _2=badge(b,key("b2"),BadgeProps.make("Success",BadgeTone.Success));b.child(tones,_2)
+    var _3=badge(b,key("b3"),BadgeProps.make("Warning",BadgeTone.Warning));b.child(tones,_3)
+    var _4=badge(b,key("b4"),BadgeProps.make("Danger",BadgeTone.Danger));b.child(tones,_4);b.child(page,tones)
+    var c=card(b,key("card"),CardProps.make("Card surface"));b.style(c,Style.new().width(Dim.Fill()));b.child(page,c)
+    var card_title=kit_text(b,key("card_title"),TextProps.make("Card surface",TextRole.Label));b.child(c,card_title)
+    var body=b.text(key("card_body"),"Token-styled surface with a free-form child slot.",Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(c,body)
+    var d=divider(b,key("card_div"),DividerProps.make());b.child(c,d)
+    var row=b.row(key("row"),Style.new().gap(Space.SM).align_items(Align.Center));var _5=badge(b,key("card_b"),BadgeProps.make("Keyed list",BadgeTone.Success));b.child(row,_5);b.child(c,row)
+    var prim=b.row(key("prim"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Center));var _6=icon(b,key("g_icon"),IconProps.make(IconId.make(1u32),"Settings",Space.LG));b.child(prim,_6);var _7=avatar(b,key("g_avatar"),AvatarProps.make(ImageSource.Path("lang/tests/ui/fixtures/images/images_light_1x.png"),"Ada",40.0f));b.child(prim,_7);var _8=badge(b,key("g_badge"),BadgeProps.make("Primitive",BadgeTone.Success));b.child(prim,_8);b.child(page,prim)
+    var txt=b.column(key("txt"),Style.new().width(Dim.Fill()).gap(Space.XS));var _9=heading(b,key("g_heading"),HeadingProps.make("Heading",3u8));b.child(txt,_9);var _10=kit_text(b,key("g_text"),TextProps.make("Token-styled body text with a link and code.",TextRole.Body));b.child(txt,_10);var _11=label(b,key("g_label"),LabelProps.make("Label"));b.child(txt,_11);b.child(page,txt)
+    var media=b.row(key("media"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Start));var _12=kit_image(b,key("g_image"),ImageProps.make(ImageSource.Path("lang/tests/ui/fixtures/images/images_light_1x.png"),"Preview",ImageFit.Cover,96.0f,64.0f));b.child(media,_12);var right=b.column(key("media_right"),Style.new().gap(Space.XS));var _13=link(b,key("g_link"),LinkProps.make("Documentation","https://example.com"));b.child(right,_13);var _14=code(b,key("g_code"),CodeProps.make("--focus-width: 2px;"));b.child(right,_14);b.child(media,right);b.child(page,media)
+    var su=surface(b,key("g_surface"),SurfaceProps.make(SurfaceTone.Sunken,Space.MD,Radius.MD));b.style(su,Style.new().width(Dim.Fill()));var _15=skeleton(b,key("g_skeleton"),SkeletonProps.make(160.0f,10.0f));b.child(su,_15);var _16=spacer(b,key("g_spacer"),SpacerProps.make(Axis.Horizontal,Space.MD));b.child(su,_16);b.child(page,su)
+    // Controls section: wrap rows rather than relying on a Row's text-wrap
+    // flag; layout wrapping only applies to ViewKind.Wrap.
+    b.child(page,gallery_section(b,key("sec_controls"),"Controls"))
+    var controls=b.wrap(key("controls"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center));var _b1=button(b,key("g_btn_primary"),ButtonProps.make("Primary",CommandId.make(101u32),ButtonVariant.Primary));b.child(controls,_b1);var _b2=button(b,key("g_btn_secondary"),ButtonProps.make("Secondary",CommandId.make(102u32)));b.child(controls,_b2);var _b3=button(b,key("g_btn_danger"),ButtonProps.make("Danger",CommandId.make(103u32),ButtonVariant.Danger,ControlSize.Sm));b.child(controls,_b3);var _b4=button(b,key("g_btn_loading"),ButtonProps.make("Loading",CommandId.make(104u32),ButtonVariant.Ghost,ControlSize.Md,0u32,true));b.child(controls,_b4);var _b5=button(b,key("g_btn_disabled"),ButtonProps.make("Disabled",CommandId.make(105u32),ButtonVariant.Secondary,ControlSize.Md,0u32,false,true));b.child(controls,_b5);b.child(page,controls)
+    var checks=b.wrap(key("checks"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center));var _c1=checkbox(b,key("g_check"),CheckboxProps.make("Checked",CommandId.make(110u32),true));b.child(checks,_c1);var _c2=radio(b,key("g_radio"),RadioProps.make("Selected",CommandId.make(111u32),true));b.child(checks,_c2);var _c3=switch_control(b,key("g_switch"),SwitchProps.make("Switch",CommandId.make(112u32),true));b.child(checks,_c3);var _c4=toggle(b,key("g_toggle"),ToggleProps.make("Toggle",CommandId.make(113u32),true));b.child(checks,_c4);b.child(page,checks)
+    var opts=vector<string_view>();opts.push("One");opts.push("Two");var seg=segmented_control(b,key("g_seg"),SegmentedControlProps.make(opts.as_span(),0u32,CommandId.make(120u32)));b.child(page,seg);var sl=slider(b,key("g_slider"),SliderProps.make("Volume",42.0f,0.0f,100.0f,5.0f,CommandId.make(130u32)));b.child(page,sl)
+    // State matrix is its own wrapped section, not a continuation of controls.
+    b.child(page,gallery_section(b,key("sec_states"),"State matrix"))
+    var states=b.wrap(key("states"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center));var _s1=button(b,key("g_state_default"),ButtonProps.make("Default",CommandId.make(140u32),ButtonVariant.Primary));b.child(states,_s1);var _s2=button(b,key("g_state_hover"),ButtonProps.make("Hover",CommandId.make(141u32),ButtonVariant.Primary));b.style(_s2,Style.new().background(ColorToken.PrimaryHover));b.child(states,_s2);var _s3=button(b,key("g_state_focus"),ButtonProps.make("Focus",CommandId.make(142u32),ButtonVariant.Primary));b.style(_s3,Style.new().border(Border{width:2.0f,color:ColorToken.FocusRing}));b.child(states,_s3);var _s4=button(b,key("g_state_pressed"),ButtonProps.make("Pressed",CommandId.make(143u32),ButtonVariant.Primary));b.style(_s4,Style.new().background(ColorToken.PrimaryPressed));b.child(states,_s4);var _s5=button(b,key("g_state_disabled"),ButtonProps.make("Disabled",CommandId.make(144u32),ButtonVariant.Primary,ControlSize.Md,0u32,false,true));b.child(states,_s5);var _s6=button(b,key("g_state_loading"),ButtonProps.make("Loading",CommandId.make(145u32),ButtonVariant.Primary,ControlSize.Md,0u32,true));b.child(states,_s6);var _s7=checkbox(b,key("g_state_checked"),CheckboxProps.make("Checked",CommandId.make(146u32),true));b.child(states,_s7);b.child(page,states)
+    return Result.Ok<NodeId,UiError>(root)
+}
+
 @direct_init
 public struct KitApp { var dark : bool }
 impl Application for KitApp {
-    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { ctx.focus(key("g_btn_primary")); return Result.Ok<Unit,UiError>(Unit{}) }
     public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
-        var root=ui_internal::view_root(b)
-        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
-        var page=b.column(key("page"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.LG).gap(Space.MD));b.child(root,page)
-        var head=b.row(key("head"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center).justify(Justify.SpaceBetween))
-        var bt=b.text(key("title"),"Component gallery",Style.new().text(TextRole.H2).foreground(ColorToken.OnSurface));b.child(head,bt)
-        var badge_n=badge(b,key("head_badge"),BadgeProps.make("P4.1",BadgeTone.Primary));b.child(head,badge_n);b.child(page,head)
-        var tones=b.row(key("tones"),Style.new().gap(Space.SM).align_items(Align.Center))
-        var _1=badge(b,key("b1"),BadgeProps.make("Neutral",BadgeTone.Neutral));b.child(tones,_1)
-        var _2=badge(b,key("b2"),BadgeProps.make("Success",BadgeTone.Success));b.child(tones,_2)
-        var _3=badge(b,key("b3"),BadgeProps.make("Warning",BadgeTone.Warning));b.child(tones,_3)
-        var _4=badge(b,key("b4"),BadgeProps.make("Danger",BadgeTone.Danger));b.child(tones,_4);b.child(page,tones)
-        var c=card(b,key("card"),CardProps.make("Card surface"));b.style(c,Style.new().width(Dim.Fill()));b.child(page,c)
-        var body=b.text(key("card_body"),"Token-styled surface with a free-form child slot.",Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(c,body)
-        var d=divider(b,key("card_div"),DividerProps.make());b.child(c,d)
-        var row=b.row(key("row"),Style.new().gap(Space.SM).align_items(Align.Center));var _5=badge(b,key("card_b"),BadgeProps.make("Keyed list",BadgeTone.Success));b.child(row,_5);b.child(c,row)
-        var prim=b.row(key("prim"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Center));var _6=icon(b,key("g_icon"),IconProps.make(IconId.make(1u32),"Settings",Space.LG));b.child(prim,_6);var _7=avatar(b,key("g_avatar"),AvatarProps.make(ImageSource.Path("lang/tests/ui/fixtures/images/images_light_1x.png"),"Ada",40.0f));b.child(prim,_7);var _8=badge(b,key("g_badge"),BadgeProps.make("Primitive",BadgeTone.Success));b.child(prim,_8);b.child(page,prim)
-        var txt=b.column(key("txt"),Style.new().width(Dim.Fill()).gap(Space.XS));var _9=heading(b,key("g_heading"),HeadingProps.make("Heading",3u8));b.child(txt,_9);var _10=kit_text(b,key("g_text"),TextProps.make("Token-styled body text with a link and code.",TextRole.Body));b.child(txt,_10);var _11=label(b,key("g_label"),LabelProps.make("Label"));b.child(txt,_11);b.child(page,txt)
-        var media=b.row(key("media"),Style.new().gap(Space.MD).align_items(Align.Start));var _12=kit_image(b,key("g_image"),ImageProps.make(ImageSource.Path("lang/tests/ui/fixtures/images/images_light_1x.png"),"Preview",ImageFit.Cover,96.0f,64.0f));b.child(media,_12);var right=b.column(key("media_right"),Style.new().gap(Space.XS));var _13=link(b,key("g_link"),LinkProps.make("Documentation","https://example.com"));b.child(right,_13);var _14=code(b,key("g_code"),CodeProps.make("--focus-width: 2px;"));b.child(right,_14);b.child(media,right);b.child(page,media)
-        var su=surface(b,key("g_surface"),SurfaceProps.make(SurfaceTone.Sunken,Space.MD,Radius.MD));var _15=skeleton(b,key("g_skeleton"),SkeletonProps.make(160.0f,10.0f));b.child(su,_15);var _16=spacer(b,key("g_spacer"),SpacerProps.make(Axis.Horizontal,Space.MD));b.child(su,_16);b.child(page,su)
-        return Result.Ok<NodeId,UiError>(root)
+        return build_gallery(b)
     }
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func expected_gallery_hash(name:string_view) : u64 {
-    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0xc6e011991b594b13u64}
-    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0x236e9bc67d98a791u64}
-    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0xf62f0218331401a6u64}
-    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xf2dc988aa28a567fu64}
-    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0x3a7a5e2abecbb576u64}
-    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0xdebc97d5a1a7dc28u64}
-    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x10a7a92acd445883u64}
-    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0x0d41018cee8c7c4au64}
+    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x67553a86c818c4dbu64}
+    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xf852b50dc871d4f3u64}
+    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0x61aed652adea6235u64}
+    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0x89f170b6cae15424u64}
+    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0xd7254f77a11f62ffu64}
+    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0x30a28f2619b1b6abu64}
+    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x3a6feb6d5be03db8u64}
+    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0x2d020b3f39ae2ac7u64}
     return 0u64
 }
 
+@direct_init
+public struct CommandApp { var commands:u32; var last:u32; var focus_on_start:bool; var loading:bool }
+impl Application for CommandApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { if(self.focus_on_start){ctx.focus(key("cmd_button"))};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> { var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var n=button(b,key("cmd_button"),ButtonProps.make("Run",CommandId.make(77u32),ButtonVariant.Primary,ControlSize.Md,0u32,self.loading));b.child(root,n);return Result.Ok<NodeId,UiError>(root) }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{self.last=p.id.raw()}default=>{}}};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func command_checks() : bool {
+    var app=CommandApp{commands:0u32,last:0u32,focus_on_start:false,loading:false};headless_input_reset();headless_input_pointer(EventKind.Press,20.0f,20.0f,1u8,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});headless_input_pointer(EventKind.Release,20.0f,20.0f,1u8,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+    var o=Options.make();o.width=200;o.height=100;o.headless=true;o.fixed_time=true;o.max_frames=2u32;var r=run_headless(&mut app,o);if(r is Result.Err||app.commands!=1u32||app.last!=77u32){return fail("command-click")}
+    var kapp=CommandApp{commands:0u32,last:0u32,focus_on_start:true,loading:false};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Space,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false},false,"");var r2=run_headless(&mut kapp,o);if(r2 is Result.Err||kapp.commands!=1u32||kapp.last!=77u32){return fail("command-key")}
+    var eapp=CommandApp{commands:0u32,last:0u32,focus_on_start:true,loading:false};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Enter,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false},false,"");var r3=run_headless(&mut eapp,o);if(r3 is Result.Err||eapp.commands!=1u32){return fail("command-enter")}
+    var lapp=CommandApp{commands:0u32,last:0u32,focus_on_start:false,loading:true};headless_input_reset();headless_input_pointer(EventKind.Press,20.0f,20.0f,1u8,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});headless_input_pointer(EventKind.Release,20.0f,20.0f,1u8,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});var lr=run_headless(&mut lapp,o);if(lr is Result.Err||lapp.commands!=0u32){return fail("command-loading")}
+    if(slider_value(SliderProps.make("v",42.0f,0.0f,100.0f,5.0f,CommandId.make(1u32)))!=40.0f){return fail("slider-step")}
+    if(slider_value(SliderProps.make("v",-5.0f,0.0f,100.0f,5.0f,CommandId.make(1u32)))!=0.0f){return fail("slider-min")}
+    return true
+}
+
+@direct_init
+public struct SliderApp { var value:float; var commands:u32; var focus:bool; var disabled:bool }
+impl Application for SliderApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { if(self.focus){ctx.focus(key("sl"))};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> { var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var n=slider(b,key("sl"),SliderProps.make("Value",self.value,0.0f,100.0f,5.0f,CommandId.make(500u32),self.disabled));b.style(n,Style.new().width(Dim.Px(200.0f)).height(Dim.Px(40.0f)));b.child(root,n);return Result.Ok<NodeId,UiError>(root) }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{if(p.has_value){self.value=p.value}}default=>{}}};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+@direct_init
+public struct SelectionApp { var selected:u32; var commands:u32; var focus:bool }
+impl Application for SelectionApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { if(self.focus){var k=key("rg");ctx.focus(key_of("radio",((k.id()<<8u64)|0u64)))};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> { var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var o=vector<string_view>();o.push("A");o.push("B");o.push("C");var n=radio_group(b,key("rg"),RadioGroupProps.make("Choice",o.as_span(),self.selected,CommandId.make(600u32)));b.child(root,n);return Result.Ok<NodeId,UiError>(root) }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{if(p.id.raw()>=600u32){self.selected=p.id.raw()-600u32}}default=>{}}};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+@direct_init
+public struct SegmentedApp { var selected:u32; var commands:u32; var focus:bool }
+impl Application for SegmentedApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { if(self.focus){var k=key("segroot");ctx.focus(key_of("seg",((k.id()<<8u64)|0u64)))};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> { var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var o=vector<string_view>();o.push("A");o.push("B");o.push("C");var n=segmented_control(b,key("segroot"),SegmentedControlProps.make(o.as_span(),self.selected,CommandId.make(800u32)));b.child(root,n);return Result.Ok<NodeId,UiError>(root) }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{if(p.id.raw()>=800u32){self.selected=p.id.raw()-800u32}}default=>{}}};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+@direct_init
+public struct ToggleGroupApp { var mask:u32; var commands:u32; var focus:bool }
+impl Application for ToggleGroupApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { if(self.focus){var k=key("tgroup");ctx.focus(key_of("tg",((k.id()<<8u64)|0u64)))};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> { var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var o=vector<string_view>();o.push("X");o.push("Y");var n=toggle_group(b,key("tgroup"),ToggleGroupProps.make(o.as_span(),self.mask,CommandId.make(700u32),true));b.child(root,n);return Result.Ok<NodeId,UiError>(root) }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{var d=p.id.raw()-700u32;if(d<2u32){self.mask=self.mask^(1u32<<d)}}default=>{}}};return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func control_checks() : bool {
+    var mods=Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false}
+    var o=Options.make();o.width=220;o.height=80;o.headless=true;o.fixed_time=true;o.max_frames=2u32
+    var a=SliderApp{value:40.0f,commands:0u32,focus:false,disabled:false};headless_input_reset();headless_input_pointer(EventKind.Press,110.0f,20.0f,1u8,mods);headless_input_pointer(EventKind.Release,110.0f,20.0f,1u8,mods);var r=run_headless(&mut a,o);if(r is Result.Err||a.commands!=1u32||a.value!=50.0f){return fail("slider-click")}
+    var d=SliderApp{value:40.0f,commands:0u32,focus:false,disabled:false};headless_input_reset();headless_input_pointer(EventKind.Press,20.0f,20.0f,1u8,mods);headless_input_pointer(EventKind.PointerMove,110.0f,20.0f,1u8,mods);headless_input_pointer(EventKind.Release,110.0f,20.0f,1u8,mods);var dr=run_headless(&mut d,o);if(dr is Result.Err||d.commands!=2u32||d.value!=50.0f){return fail("slider-drag")}
+    var k=SliderApp{value:40.0f,commands:0u32,focus:true,disabled:false};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Right,mods,false,"");var kr=run_headless(&mut k,o);if(kr is Result.Err||k.commands!=1u32||k.value!=45.0f){return fail("slider-key")}
+    var h=SliderApp{value:40.0f,commands:0u32,focus:true,disabled:false};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.End,mods,false,"");var hr=run_headless(&mut h,o);if(hr is Result.Err||h.commands!=1u32||h.value!=100.0f){return fail("slider-end")}
+    var dis=SliderApp{value:40.0f,commands:0u32,focus:false,disabled:true};headless_input_reset();headless_input_pointer(EventKind.Press,110.0f,20.0f,1u8,mods);headless_input_pointer(EventKind.Release,110.0f,20.0f,1u8,mods);var disr=run_headless(&mut dis,o);if(disr is Result.Err||dis.commands!=0u32){return fail("slider-disabled")}
+    var s=SelectionApp{selected:0u32,commands:0u32,focus:true};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Down,mods,false,"");headless_input_key(EventKind.KeyDown,KeyCode.Down,mods,false,"");var sr=run_headless(&mut s,o);if(sr is Result.Err||s.commands!=2u32||s.selected!=2u32){return fail("radio-arrows")}
+    var sh=SelectionApp{selected:2u32,commands:0u32,focus:true};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Home,mods,false,"");var shr=run_headless(&mut sh,o);if(shr is Result.Err||sh.selected!=0u32){return fail("radio-home")}
+    var seg=SegmentedApp{selected:0u32,commands:0u32,focus:true};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Right,mods,false,"");var segr=run_headless(&mut seg,o);if(segr is Result.Err||seg.commands!=1u32||seg.selected!=1u32){return fail("segmented-arrow")}
+    var segh=SegmentedApp{selected:2u32,commands:0u32,focus:true};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Home,mods,false,"");var seghr=run_headless(&mut segh,o);if(seghr is Result.Err||segh.selected!=0u32){return fail("segmented-home")}
+    var tg=ToggleGroupApp{mask:0u32,commands:0u32,focus:true};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Right,mods,false,"");headless_input_key(EventKind.KeyDown,KeyCode.Space,mods,false,"");var tgr=run_headless(&mut tg,o);if(tgr is Result.Err||tg.commands!=1u32||tg.mask!=2u32){return fail("toggle-group")}
+    return true
+}
+func semantics_checks() : bool {
+    var b=ui_internal::new_view_builder(64u32,320.0f,240.0f);var root=ui_internal::view_root(&b)
+    var bt=button(&mut b,key("sem_btn"),ButtonProps.make("Save",CommandId.make(1u32),ButtonVariant.Primary,ControlSize.Md,0u32,true,false));b.child(root,bt)
+    var bs=ui_internal::view_semantics(&b,bt);if(bs is Option.None){return fail("sem-missing")};var Some(bsv)=bs else return false;if(bsv.role!=Role.Button||!bsv.states.busy||!bsv.actions.press||!bsv.states.focusable){return fail("sem-button")}
+    var cb=checkbox(&mut b,key("sem_cb"),CheckboxProps.make("Remember",CommandId.make(2u32),true));b.child(root,cb);var cs=ui_internal::view_semantics(&b,cb);if(cs is Option.None){return fail("sem-cb-missing")};var Some(csv)=cs else return false;if(csv.role!=Role.Checkbox||!csv.states.checked){return fail("sem-checkbox")}
+    var sl=slider(&mut b,key("sem_sl"),SliderProps.make("Volume",42.0f,0.0f,100.0f,5.0f,CommandId.make(3u32)));b.child(root,sl);var ss=ui_internal::view_semantics(&b,sl);if(ss is Option.None){return fail("sem-sl-missing")};var Some(ssv)=ss else return false;if(ssv.role!=Role.Slider||!ssv.actions.increment||!ssv.actions.decrement||ssv.value.size()==0u){return fail("sem-slider")}
+    return true
+}
+
+func bounds_overlap(a:Rect,b:Rect) : bool {
+    return a.x < b.x2() && b.x < a.x2() && a.y < b.y2() && b.y < a.y2()
+}
+func bounds_contains(outer:Rect,inner:Rect) : bool {
+    var e=0.5f
+    return inner.x >= outer.x-e && inner.y >= outer.y-e && inner.x2() <= outer.x2()+e && inner.y2() <= outer.y2()+e
+}
+func bounds_group(ls:&ui_internal::LayoutState,parent:Key,kids:&[Key]) : bool {
+    var po=ui_internal::layout_rect_for_key(ls,parent);if(po is Option.None){return fail("bounds-parent")};var Some(pr)=po else return false
+    var i:size_t=0u
+    while(i<kids.size()){
+        var a=ui_internal::layout_rect_for_key(ls,kids[i]);if(a is Option.None){return fail("bounds-child")};var Some(ar)=a else return false
+        if(!bounds_contains(pr,ar)){return fail("bounds-overflow")}
+        var j:size_t=i+1u
+        while(j<kids.size()){
+            var b=ui_internal::layout_rect_for_key(ls,kids[j]);if(b is Option.None){return fail("bounds-sibling")};var Some(br)=b else return false
+            if(bounds_overlap(ar,br)){return fail("bounds-overlap")}
+            j=j+1u
+        }
+        i=i+1u
+    }
+    return true
+}
+func bounds_tree(ls:&ui_internal::LayoutState) : bool {
+    unsafe {
+    var i:size_t=1u
+    while(i<ls.result.nodes.size()){
+        var n=ls.result.nodes.get_ptr(i)
+        if(n.parent != 0u32 && !n.is_overlay) {
+            var p=ls.result.nodes.get_ptr(n.parent as size_t)
+            if(!bounds_contains(p.rect,n.rect)){return fail("bounds-tree-overflow")}
+        }
+        var ca=n.first_child
+        while(ca != 0u32){
+            var a=ls.result.nodes.get_ptr(ca as size_t)
+            if(a.kind==ui_internal::ViewKind.Text || a.kind==ui_internal::ViewKind.RichText){
+                var cb=a.next_sibling
+                while(cb != 0u32){
+                    var b=ls.result.nodes.get_ptr(cb as size_t)
+                    if((b.kind==ui_internal::ViewKind.Text || b.kind==ui_internal::ViewKind.RichText) && bounds_overlap(a.rect,b.rect)){return fail("bounds-text-overlap")}
+                    cb=b.next_sibling
+                }
+            }
+            ca=a.next_sibling
+        }
+        i=i+1u
+    }
+    }
+    return true
+}
+func bounds_order(ls:&ui_internal::LayoutState,a:Key,b:Key) : bool {
+    var ao=ui_internal::layout_rect_for_key(ls,a);var bo=ui_internal::layout_rect_for_key(ls,b)
+    if(ao is Option.None||bo is Option.None){return fail("bounds-order-key")};var Some(ar)=ao else return false;var Some(br)=bo else return false
+    if(ar.y2() > br.y + 0.5f){return fail("bounds-order")}
+    return true
+}
+func check_gallery_bounds(dark:bool,compact:bool,scale:float) : bool {
+    var o=Options.make();o.width=480;o.height=1200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;if(dark){o.theme=ThemeMode.Dark}
+    var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)}
+    var fs=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("bounds-font")}
+    var b=ui_internal::new_view_builder(4096u32,480.0f,1200.0f)
+    var vp=Viewport{size:Size.new(480.0f,1200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
+    var fr=headless_make_frame(&o,vp,scale,0u64);b.frame_data=fr;b.viewport_data=vp
+    var vr=build_gallery(&mut b);if(vr is Result.Err){return fail("bounds-view")}
+    var ls=ui_internal::new_layout_state(4096u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,1200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    if(!bounds_tree(&ls)){return false}
+    var head=key("head");var title=key("title");var hb=key("head_badge")
+    var hk=vector<Key>();hk.push(title);hk.push(hb)
+    if(!bounds_group(&ls,head,hk.as_span())){return false}
+    if(!bounds_order(&ls,head,key("tones"))){return false}
+    if(!bounds_order(&ls,key("sec_primitives"),key("tones"))){return false}
+    if(!bounds_order(&ls,key("sec_controls"),key("controls"))){return false}
+    if(!bounds_order(&ls,key("sec_states"),key("states"))){return false}
+    var ck=vector<Key>();ck.push(key("g_btn_primary"));ck.push(key("g_btn_secondary"));ck.push(key("g_btn_danger"));ck.push(key("g_btn_loading"));ck.push(key("g_btn_disabled"))
+    if(!bounds_group(&ls,key("controls"),ck.as_span())){return false}
+    var sk=vector<Key>();sk.push(key("g_check"));sk.push(key("g_radio"));sk.push(key("g_switch"));sk.push(key("g_toggle"))
+    if(!bounds_group(&ls,key("checks"),sk.as_span())){return false}
+    var stk=vector<Key>();stk.push(key("g_state_default"));stk.push(key("g_state_hover"));stk.push(key("g_state_focus"));stk.push(key("g_state_pressed"));stk.push(key("g_state_disabled"));stk.push(key("g_state_loading"));stk.push(key("g_state_checked"))
+    if(!bounds_group(&ls,key("states"),stk.as_span())){return false}
+    var slk=key("g_slider");var sl=vector<Key>();sl.push(key_of("sl_track",slk.id()));sl.push(key_of("sl_label",slk.id()));sl.push(key_of("sl_val",slk.id()))
+    if(!bounds_group(&ls,slk,sl.as_span())){return false}
+    var tk=vector<Key>();tk.push(key("b1"));tk.push(key("b2"));tk.push(key("b3"));tk.push(key("b4"))
+    if(!bounds_group(&ls,key("tones"),tk.as_span())){return false}
+    fs.close()
+    return true
+}
+func gallery_bounds_checks() : bool {
+    if(!check_gallery_bounds(false,false,1.0f)){return fail("bounds-light-1x")}
+    if(!check_gallery_bounds(false,false,2.0f)){return fail("bounds-light-2x")}
+    if(!check_gallery_bounds(true,false,1.0f)){return fail("bounds-dark-1x")}
+    if(!check_gallery_bounds(true,false,2.0f)){return fail("bounds-dark-2x")}
+    if(!check_gallery_bounds(false,true,1.0f)){return fail("bounds-light-compact-1x")}
+    if(!check_gallery_bounds(false,true,2.0f)){return fail("bounds-light-compact-2x")}
+    if(!check_gallery_bounds(true,true,1.0f)){return fail("bounds-dark-compact-1x")}
+    if(!check_gallery_bounds(true,true,2.0f)){return fail("bounds-dark-compact-2x")}
+    return true
+}
+
 func render_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
-    var app=KitApp{dark:dark};var o=Options.make();o.width=480;o.height=560;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
+    var app=KitApp{dark:dark};var o=Options.make();o.width=480;o.height=1200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
     var out=path::PathBuf.from("/tmp/kit_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected}
     var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("gallery-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_gallery_hash(name)){unsafe{printf("gallery %s got=%llx want=%llx\n",name.data(),s.hash,expected_gallery_hash(name))};return fail("gallery-golden")};return true
 }
@@ -147,8 +374,12 @@ public func run() : bool {
     if(!catalog_snippets::check()){return false}
     if(!meta_checks()){return false}
     if(!builder_checks()){return false}
+    if(!command_checks()){return false}
+    if(!control_checks()){return false}
+    if(!semantics_checks()){return false}
     if(!missing_checks()){return false}
     if(!gallery()){return false}
+    if(!gallery_bounds_checks()){return false}
     return true
 }
 }

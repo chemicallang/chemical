@@ -380,7 +380,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) { return edit_checks() }
     if(filter.equals_with_len("ime", 3u)) { return ime_checks() }
     if(filter.equals_with_len("windows", 7u)) { return windows_checks() }
-    if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u)) { return kit_checks() }
+    if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u) || filter.equals_with_len("controls", 8u)) { return kit_checks() }
     if(filter.equals_with_len("shaper", 6u)) { return shaper_checks() }
     if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) { return complex_checks() }
     if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) { return icon_checks() }
@@ -472,7 +472,7 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui ime PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("windows", 7u)) {
             unsafe { write(1, "ui windows PASS\n" as *void, 17u) }
-        } else if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u)) {
+        } else if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u) || filter.equals_with_len("controls", 8u)) {
             unsafe { write(1, "ui kit PASS\n" as *void, 11u) }
         } else if(filter.equals_with_len("shaper", 6u)) {
             unsafe { write(1, "ui shaper PASS\n" as *void, 17u) }

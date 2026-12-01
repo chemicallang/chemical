@@ -3,6 +3,7 @@
 using std::Option;
 using std::Result;
 using std::Unit;
+using std::string;
 using std::string_view;
 using std::vector;
 
@@ -83,9 +84,8 @@ func badge_fg(t : BadgeTone) : ColorToken {
 }
 public func badge(b : &mut ViewBuilder, key : Key, props : BadgeProps) : NodeId {
     var pad=Space.XS
-    if(props.size==BadgeSize.Md){pad=Space.SM}
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var n=b.row(key,Style.new().height(Dim.Px(28.0f*ts)).padding_all(pad).align_items(Align.Center).background(badge_bg(props.tone)).foreground(badge_fg(props.tone)).radius(Radius.SM))
+    var n=b.row(key,Style.new().height(Dim.Px(32.0f*ts)).padding_all(pad).align_items(Align.Center).background(badge_bg(props.tone)).foreground(badge_fg(props.tone)).radius(Radius.SM))
     var t=b.text(key_of("badge_label",key.id()),props.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(badge_fg(props.tone)))
     b.child(n,t)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
@@ -311,4 +311,128 @@ public func code(b : &mut ViewBuilder, key : Key, props : CodeProps) : NodeId {
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Text,props.text))
     return n
+}
+
+// P4.3 controls. Builders publish CommandId and semantics; the host dispatches
+// CommandPayload on click/Space/Enter. No hidden control state.
+public enum ButtonVariant { Primary, Secondary, Ghost, Danger }
+public enum ControlSize { Sm, Md, Lg }
+@direct_init public struct ButtonProps {
+    var label : string_view
+    var variant : ButtonVariant
+    var size : ControlSize
+    var icon : u32
+    var loading : bool
+    var disabled : bool
+    var command : CommandId
+    var test_id : string_view
+    @make func make(label : string_view, command : CommandId, variant : ButtonVariant = ButtonVariant.Secondary, size : ControlSize = ControlSize.Md, icon : u32 = 0u32, loading : bool = false, disabled : bool = false, test_id : string_view = "") : ButtonProps {
+        return ButtonProps{label:label,variant:variant,size:size,icon:icon,loading:loading,disabled:disabled,command:command,test_id:test_id}
+    }
+}
+func button_bg(v : ButtonVariant) : ColorToken {
+    switch(v){ButtonVariant.Primary=>{return ColorToken.Primary}ButtonVariant.Danger=>{return ColorToken.Danger}ButtonVariant.Ghost=>{return ColorToken.Transparent}ButtonVariant.Secondary=>{return ColorToken.Secondary}}
+    return ColorToken.Secondary
+}
+func button_fg(v : ButtonVariant) : ColorToken {
+    switch(v){ButtonVariant.Primary=>{return ColorToken.OnPrimary}ButtonVariant.Danger=>{return ColorToken.OnDanger}ButtonVariant.Ghost=>{return ColorToken.Primary}ButtonVariant.Secondary=>{return ColorToken.OnSecondary}}
+    return ColorToken.OnSecondary
+}
+func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.XS};if(s==ControlSize.Lg){return Space.MD};return Space.SM }
+func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 28.0f};if(s==ControlSize.Lg){return 40.0f};return 34.0f }
+func control_states(b : &mut ViewBuilder, n : NodeId) {
+    var spec=AnimationSpec{duration:Duration{ms:0.0f},easing:Easing.Linear,delay:Duration{ms:0.0f},repeat:0u32,alternate:false}
+    b.animate_state(n,WidgetState.Focus,Style.new().border(Border{width:2.0f,color:ColorToken.FocusRing}),spec)
+    b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.SurfaceRaised),spec)
+    b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.SurfaceSunken),spec)
+}
+func control_sem(role : Role, label : string_view, disabled : bool, checked : bool, selected : bool) : Semantics {
+    var s=kit_sem(role,label);s.states.disabled=disabled;s.states.checked=checked;s.states.selected=selected;s.states.focusable=true;s.actions.press=true;s.actions.focus=true;return s
+}
+public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var st=Style.new().height(Dim.Px((control_h(props.size)+8.0f)*ts)).min_width(72.0f*ts).padding_all(control_pad(props.size)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).radius(Radius.MD)
+    var n=b.row(key,st)
+    if(props.icon!=0u32){var i=icon(b,key_of("btn_icon",key.id()),IconProps.make(IconId.make(props.icon),"",Space.SM,button_fg(props.variant)));b.child(n,i)}
+    var text=props.label
+    if(props.loading){text="…"}
+    var t=b.text(key_of("btn_label",key.id()),text,Style.new().height(Dim.Px(22.0f*ts)).max_width(160.0f*ts).text(TextRole.Label).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
+    b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};if(props.command.is_valid()){b.command(n,props.command)}
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    control_states(b,n);var sem=control_sem(Role.Button,props.label,props.disabled,false,false);sem.states.busy=props.loading;b.semantics(n,sem)
+    return n
+}
+@direct_init public struct IconButtonProps {
+    var icon : IconId
+    var label : string_view
+    var variant : ButtonVariant
+    var size : ControlSize
+    var disabled : bool
+    var command : CommandId
+    var test_id : string_view
+    @make func make(icon : IconId, label : string_view, command : CommandId, variant : ButtonVariant = ButtonVariant.Secondary, size : ControlSize = ControlSize.Md, disabled : bool = false, test_id : string_view = "") : IconButtonProps {
+        return IconButtonProps{icon:icon,label:label,variant:variant,size:size,disabled:disabled,command:command,test_id:test_id}
+    }
+}
+public func icon_button(b : &mut ViewBuilder, key : Key, props : IconButtonProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var n=b.row(key,Style.new().width(Dim.Px((control_h(props.size)+8.0f)*ts)).height(Dim.Px((control_h(props.size)+8.0f)*ts)).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).radius(Radius.MD))
+    var i=icon(b,key_of("ib_icon",key.id()),IconProps.make(props.icon,props.label,Space.MD,button_fg(props.variant)));b.child(n,i)
+    b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};if(props.command.is_valid()){b.command(n,props.command)}
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    control_states(b,n);b.semantics(n,control_sem(Role.Button,props.label,props.disabled,false,false));return n
+}
+@direct_init public struct ToggleProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : ToggleProps { return ToggleProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
+func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checked:bool,selected:bool,disabled:bool,command:CommandId,test_id:string_view) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var bg=ColorToken.Transparent;if(checked||selected){bg=ColorToken.Selection}
+    var n=b.row(key,Style.new().height(Dim.Px(32.0f*ts)).min_width(140.0f*ts).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).radius(Radius.SM))
+    var mark=ColorToken.BorderStrong;if(checked||selected){mark=ColorToken.Primary}
+    var dot=b.row(key_of("mark",key.id()),Style.new().width(Dim.Px(12.0f*ts)).height(Dim.Px(12.0f*ts)).radius(Radius.SM).background(mark));b.child(n,dot)
+    var t=b.text(key_of("label",key.id()),label,Style.new().height(Dim.Px(22.0f*ts)).max_width(160.0f*ts).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
+    b.focusable(n,0i32);if(disabled){b.disabled(n,true)};if(command.is_valid()){b.command(n,command)}
+    if(test_id.size()>0u){b.test_id(n,test_id)}
+    control_states(b,n);b.semantics(n,control_sem(role,label,disabled,checked,selected));return n
+}
+public func toggle(b:&mut ViewBuilder,key:Key,props:ToggleProps) : NodeId { return selection_row(b,key,props.label,Role.Switch,props.checked,false,props.disabled,props.command,props.test_id) }
+@direct_init public struct CheckboxProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : CheckboxProps { return CheckboxProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
+public func checkbox(b:&mut ViewBuilder,key:Key,props:CheckboxProps) : NodeId { return selection_row(b,key,props.label,Role.Checkbox,props.checked,false,props.disabled,props.command,props.test_id) }
+@direct_init public struct RadioProps { var label:string_view;var selected:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,selected:bool=false,disabled:bool=false,test_id:string_view="") : RadioProps { return RadioProps{label:label,selected:selected,disabled:disabled,command:command,test_id:test_id} } }
+public func radio(b:&mut ViewBuilder,key:Key,props:RadioProps) : NodeId { return selection_row(b,key,props.label,Role.Radio,false,props.selected,props.disabled,props.command,props.test_id) }
+@direct_init public struct SwitchProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : SwitchProps { return SwitchProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
+public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeId { return selection_row(b,key,props.label,Role.Switch,props.checked,false,props.disabled,props.command,props.test_id) }
+@direct_init public struct RadioGroupProps { var label:string_view;var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(label:string_view,options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="") : RadioGroupProps { return RadioGroupProps{label:label,options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id} } }
+public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : NodeId {
+    var c=b.column(key,Style.new().gap(Space.XS));var i:size_t=0u
+    while(i<props.options.size()){var opt=props.options[i];var cmd=CommandId.make(props.command_base.raw()+i as u32);var n=radio(b,key_of("radio",((key.id()<<8u64)|(i as u64))),RadioProps.make(opt,cmd,i==props.selected as size_t,props.disabled));b.control_meta(n,ControlMeta.make(ControlKind.RadioGroup,0.0f,0.0f,0.0f,0.0f,true));b.child(c,n);i=i+1u}
+    if(props.test_id.size()>0u){b.test_id(c,props.test_id)};b.semantics(c,control_sem(Role.Group,props.label,props.disabled,false,false));return c
+}
+@direct_init public struct SegmentedControlProps { var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="") : SegmentedControlProps { return SegmentedControlProps{options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id} } }
+public func segmented_control(b:&mut ViewBuilder,key:Key,props:SegmentedControlProps) : NodeId {
+    var r=b.row(key,Style.new().gap(Space.XS));var i:size_t=0u
+    while(i<props.options.size()){var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(i==props.selected as size_t){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).padding_all(Space.XS).background(bg).radius(Radius.SM));var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
+    if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+}
+@direct_init public struct ToggleGroupProps { var options:&[string_view];var selected_mask:u32;var multiple:bool;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected_mask:u32,command_base:CommandId,multiple:bool=false,disabled:bool=false,test_id:string_view="") : ToggleGroupProps { return ToggleGroupProps{options:options,selected_mask:selected_mask,multiple:multiple,disabled:disabled,command_base:command_base,test_id:test_id} } }
+public func toggle_group(b:&mut ViewBuilder,key:Key,props:ToggleGroupProps) : NodeId {
+    var r=b.row(key,Style.new().gap(Space.XS));var i:size_t=0u
+    while(i<props.options.size()){var bit=(1u32<<(i as u32));var on=(props.selected_mask&bit)!=0u32;var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(on){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("tg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).padding_all(Space.XS).background(bg).radius(Radius.SM));var t=b.text(key_of("tg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,on,on));b.control_meta(n,ControlMeta.make(ControlKind.ToggleGroup,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
+    if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+}
+@direct_init public struct SliderProps { var label:string_view;var value:float;var min_value:float;var max_value:float;var step:float;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,value:float,min_value:float,max_value:float,step:float,command:CommandId,disabled:bool=false,test_id:string_view="") : SliderProps { return SliderProps{label:label,value:value,min_value:min_value,max_value:max_value,step:step,disabled:disabled,command:command,test_id:test_id} } }
+public func slider_value(p:SliderProps) : float {
+    var v=p.value;if(v<p.min_value){v=p.min_value};if(v>p.max_value){v=p.max_value};if(p.step>0.0f){var n=(v-p.min_value)/p.step;var q=(n as i32) as float;if(n-q>=0.5f){q=q+1.0f};v=p.min_value+q*p.step;if(v>p.max_value){v=p.max_value}};return v
+}
+public func slider(b:&mut ViewBuilder,key:Key,props:SliderProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var v=slider_value(props)
+    var n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(36.0f*ts)).min_width(220.0f*ts).gap(Space.SM).align_items(Align.Center).background(ColorToken.Transparent))
+    var track_w=96.0f*ts;var track=b.row(key_of("sl_track",key.id()),Style.new().width(Dim.Px(track_w)).height(Dim.Px(4.0f)).background(ColorToken.BorderStrong).radius(Radius.Full))
+    var frac=0.0f;if(props.max_value>props.min_value){frac=(v-props.min_value)/(props.max_value-props.min_value)};if(frac<0.0f){frac=0.0f};if(frac>1.0f){frac=1.0f};var fill_w=frac*track_w;if(fill_w<4.0f){fill_w=4.0f}
+    var fill=b.row(key_of("sl_fill",key.id()),Style.new().width(Dim.Px(fill_w)).height(Dim.Px(4.0f)).background(ColorToken.Primary).radius(Radius.Full));b.child(track,fill);b.child(n,track)
+    var lab=b.text(key_of("sl_label",key.id()),props.label,Style.new().width(Dim.Px(80.0f*ts)).height(Dim.Px(22.0f*ts)).max_width(80.0f*ts).text(TextRole.Label).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,lab)
+    var vs=string();vs.append_float(v,0);var val=b.text(key_of("sl_val",key.id()),vs.to_view(),Style.new().width(Dim.Px(40.0f*ts)).height(Dim.Px(22.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,val)
+    b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};if(props.command.is_valid()){b.command(n,props.command)}
+    b.control_meta(n,ControlMeta.make(ControlKind.Slider,props.min_value,props.max_value,props.step,v,false))
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    control_states(b,n);var s=control_sem(Role.Slider,props.label,props.disabled,false,false);s.value=vs.to_view();s.actions.increment=true;s.actions.decrement=true;s.actions.set_value=true;b.semantics(n,s);return n
 }

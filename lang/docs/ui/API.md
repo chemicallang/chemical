@@ -532,7 +532,12 @@ public enum Breakpoint { Sm, Md, Lg, Xl }
     var bounds : Rect; var scale : float
 }
 public struct TimerId { /* private host-assigned */ }
-public struct CommandId { private var value : u32 }
+public struct CommandId {
+    private var value : u32
+    @make public func make(value : u32) : CommandId
+    public func raw(&self) : u32
+    public func is_valid(&self) : bool
+}
 @direct_init public struct Shortcut { var code : KeyCode; var mods : Modifiers }
 @direct_init public struct SourceLocation { var file : string_view; var line : u32; var col : u32 }
 public enum RetryHint { Never, Immediate, Backoff }
@@ -1131,7 +1136,11 @@ public struct Modifiers {
 }
 @direct_init public struct FocusPayload { var focused : bool }
 @direct_init public struct IndexPayload { var index : u32; var selected : bool }
-@direct_init public struct CommandPayload { var id : CommandId }
+@direct_init public struct CommandPayload {
+    var id : CommandId
+    var value : float       // slider value for control commands; 0 otherwise
+    var has_value : bool
+}
 @direct_init public struct ImagePayload { var handle : ImageHandle }
 @direct_init public struct FontPayload { var handle : FontHandle }
 @direct_init public struct TextChangePayload { var range : Range; var inserted : string_view }

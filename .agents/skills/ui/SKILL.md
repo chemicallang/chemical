@@ -100,3 +100,73 @@ Props: text, test_id
 Examples:
 - Code: `let n = code(b, key("c"), CodeProps.make("--focus-width: 2px;"))`
 - Short: `let n = code(b, key("c"), CodeProps.make("fn()"))`
+
+## Button
+Command-backed action button with variants and states.
+Props: label, command, variant, size, icon, loading, disabled, test_id
+Examples:
+- Primary: `let n = button(b, key("save"), ButtonProps.make("Save", CommandId.make(1u32), ButtonVariant.Primary))`
+- Danger: `let n = button(b, key("delete"), ButtonProps.make("Delete", CommandId.make(2u32), ButtonVariant.Danger, ControlSize.Sm))`
+
+## IconButton
+Command-backed icon-only action.
+Props: icon, label, command, variant, size, disabled, test_id
+Examples:
+- Settings: `let n = icon_button(b, key("settings"), IconButtonProps.make(IconId.make(1u32), "Settings", CommandId.make(3u32)))`
+- Danger: `let n = icon_button(b, key("trash"), IconButtonProps.make(IconId.make(2u32), "Delete", CommandId.make(4u32), ButtonVariant.Danger))`
+
+## Toggle
+Command-backed toggle row.
+Props: label, command, checked, disabled, test_id
+Examples:
+- Toggle: `let n = toggle(b, key("t"), ToggleProps.make("Enabled", CommandId.make(5u32), true))`
+- Disabled: `let n = toggle(b, key("t"), ToggleProps.make("Locked", CommandId.make(6u32), false, true))`
+
+## Checkbox
+Command-backed checkbox.
+Props: label, command, checked, disabled, test_id
+Examples:
+- Checkbox: `let n = checkbox(b, key("c"), CheckboxProps.make("Remember", CommandId.make(7u32), true))`
+- Disabled: `let n = checkbox(b, key("c"), CheckboxProps.make("Locked", CommandId.make(8u32), false, true))`
+
+## Radio
+Single radio option; RadioGroup coordinates selection.
+Props: label, command, selected, disabled, test_id
+Examples:
+- Radio: `let n = radio(b, key("r"), RadioProps.make("Option A", CommandId.make(9u32), true))`
+- Disabled: `let n = radio(b, key("r"), RadioProps.make("Locked", CommandId.make(10u32), false, true))`
+
+## RadioGroup
+Exclusive radio group with one command per option.
+Props: label, options, selected, command_base, disabled, test_id
+Examples:
+- Group: `let n = radio_group(b, key("rg"), RadioGroupProps.make("Choice", options, 0u32, CommandId.make(20u32)))`
+- Disabled: `let n = radio_group(b, key("rg"), RadioGroupProps.make("Choice", options, 1u32, CommandId.make(30u32), true))`
+
+## Switch
+Command-backed switch row.
+Props: label, command, checked, disabled, test_id
+Examples:
+- On: `let n = switch_control(b, key("s"), SwitchProps.make("Notifications", CommandId.make(40u32), true))`
+- Off: `let n = switch_control(b, key("s"), SwitchProps.make("Notifications", CommandId.make(41u32), false))`
+
+## Slider
+Command-backed clamped/stepped value slider.
+Props: label, value, min_value, max_value, step, command, disabled, test_id
+Examples:
+- Slider: `let n = slider(b, key("sl"), SliderProps.make("Volume", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(50u32)))`
+- Disabled: `let n = slider(b, key("sl"), SliderProps.make("Volume", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(51u32), true))`
+
+## SegmentedControl
+Horizontal exclusive segmented options.
+Props: options, selected, command_base, disabled, test_id
+Examples:
+- Segments: `let n = segmented_control(b, key("seg"), SegmentedControlProps.make(options, 0u32, CommandId.make(60u32)))`
+- Disabled: `let n = segmented_control(b, key("seg"), SegmentedControlProps.make(options, 1u32, CommandId.make(70u32), true))`
+
+## ToggleGroup
+Single or multiple toggle group with one command per option.
+Props: options, selected_mask, command_base, multiple, disabled, test_id
+Examples:
+- Group: `let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 1u32, CommandId.make(80u32)))`
+- Multiple: `let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 3u32, CommandId.make(90u32), true))`

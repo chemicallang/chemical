@@ -264,6 +264,8 @@ public struct KeyPayload { var code : KeyCode; var repeat : bool; var text : Opt
 public struct TextPayload { var text : string_view }
 @direct_init
 public struct FocusPayload { var focused : bool }
+@direct_init
+public struct CommandPayload { var id : CommandId; var value : float; var has_value : bool }
 
 public variant Payload {
     None()
@@ -272,6 +274,7 @@ public variant Payload {
     Key(value : KeyPayload)
     Text(value : TextPayload)
     Focus(value : FocusPayload)
+    Command(value : CommandPayload)
 }
 
 @direct_init
@@ -791,6 +794,101 @@ public func <A> headless_set_focus(app : &mut A, state : &mut HeadlessState, ctx
 }
 
 @retained
+public func headless_command_for_key(state : &HeadlessState, k : Key) : Option<CommandId> {
+    unsafe {
+    var i:u32=0u32
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy))){return Option.Some<CommandId>(m.command)}};i=i+1u}
+    return Option.None<CommandId>()
+    }
+}
+@retained
+public func headless_control_for_key(state : &HeadlessState, k : Key) : ControlMeta {
+    unsafe {
+    var i:u32=0u32
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);return m.control};i=i+1u}
+    }
+    return ControlMeta.none()
+}
+@retained
+public func headless_slider_clamp(cm : ControlMeta, v : float) : float {
+    var x=v
+    if(x<cm.min_value){x=cm.min_value}
+    if(x>cm.max_value){x=cm.max_value}
+    if(cm.step>0.0f){var n=(x-cm.min_value)/cm.step;var q=(n as i32) as float;if(n-q>=0.5f){q=q+1.0f};x=cm.min_value+q*cm.step;if(x>cm.max_value){x=cm.max_value}}
+    return x
+}
+@retained
+public func <A> headless_emit_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, payload : CommandPayload) : Result<Unit,UiError> where A : Application {
+    var e=headless_event_base(EventKind.Command,0.0f,0.0f,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+    e.key=k;e.payload=Payload.Command(payload)
+    return headless_call_update(app,state,ctx,&e)
+}
+@retained
+public func <A> headless_dispatch_command_at(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, x : float, mods : Modifiers, rect : Rect) : Result<Unit,UiError> where A : Application {
+    var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
+    var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
+    if(cm.kind==ControlKind.Slider){has=true;if(rect.w>0.0f){var f=(x-rect.x)/rect.w;if(f<0.0f){f=0.0f};if(f>1.0f){f=1.0f};val=headless_slider_clamp(cm,cm.min_value+f*(cm.max_value-cm.min_value))}}
+    return headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has})
+}
+@retained
+public func <A> headless_dispatch_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, mods : Modifiers) : Result<Unit,UiError> where A : Application {
+    var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
+    var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
+    if(cm.kind==ControlKind.Slider){has=true}
+    return headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has})
+}
+@retained
+public func <A> headless_emit_slider_key(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, cm : ControlMeta, code : KeyCode) : Result<bool,UiError> where A : Application {
+    var cmd_opt=headless_command_for_key(state,k);if(cmd_opt is Option.None){return Result.Ok<bool,UiError>(false)};var Some(cmd)=cmd_opt else return Result.Ok<bool,UiError>(false)
+    var step=cm.step;if(step<=0.0f){step=1.0f};var v=cm.value
+    if(code==KeyCode.Left||code==KeyCode.Down){v=v-step}
+    else if(code==KeyCode.Right||code==KeyCode.Up){v=v+step}
+    else if(code==KeyCode.Home){v=cm.min_value}
+    else if(code==KeyCode.End){v=cm.max_value}
+    else {return Result.Ok<bool,UiError>(false)}
+    v=headless_slider_clamp(cm,v)
+    var r=headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:v,has_value:true});if(r is Result.Err){var Err(e)=r else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
+    return Result.Ok<bool,UiError>(true)
+}
+@retained
+public func headless_nav_sibling(state : &HeadlessState, k : Key, code : KeyCode) : Option<Key> {
+    unsafe {
+    var cur:u32=0xFFFFFFFFu32;var i:u32=0u32
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)){cur=i;break};i=i+1u}
+    if(cur==0xFFFFFFFFu32){return Option.None<Key>()}
+    var cn=state.builder.node_base+(cur as size_t);var parent=cn.parent_index
+    var first:u32=0xFFFFFFFFu32;var last:u32=0xFFFFFFFFu32;var prev:u32=0xFFFFFFFFu32;var next:u32=0xFFFFFFFFu32
+    i=0u32
+    while(i<state.builder.node_count_value){
+        var vn=state.builder.node_base+(i as size_t)
+        if(vn.parent_index==parent && vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy))){if(first==0xFFFFFFFFu32){first=i};last=i;if(i<cur){prev=i};if(i>cur && next==0xFFFFFFFFu32){next=i}}}
+        i=i+1u
+    }
+    var target:u32=0xFFFFFFFFu32
+    if(code==KeyCode.Home){target=first}
+    else if(code==KeyCode.End){target=last}
+    else if(code==KeyCode.Left||code==KeyCode.Up){target=prev}
+    else if(code==KeyCode.Right||code==KeyCode.Down){target=next}
+    if(target==0xFFFFFFFFu32){return Option.None<Key>()}
+    return Option.Some<Key>((state.builder.node_base+(target as size_t)).key)
+    }
+}
+@retained
+public func <A> headless_navigate_key(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, code : KeyCode) : Result<bool,UiError> where A : Application {
+    if(state.focus_key is Option.None){return Result.Ok<bool,UiError>(false)}
+    var Some(fk)=state.focus_key else return Result.Ok<bool,UiError>(false)
+    var cm=headless_control_for_key(state,fk)
+    if(cm.kind==ControlKind.Slider){return headless_emit_slider_key(app,state,ctx,fk,cm,code)}
+    if(!cm.nav_group){return Result.Ok<bool,UiError>(false)}
+    var target=headless_nav_sibling(state,fk,code)
+    if(target is Option.None){return Result.Ok<bool,UiError>(false)}
+    var Some(tk)=target else return Result.Ok<bool,UiError>(false)
+    var fr=headless_set_focus(app,state,ctx,Option.Some<Key>(tk));if(fr is Result.Err){var Err(e)=fr else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
+    if(cm.kind==ControlKind.ToggleGroup){return Result.Ok<bool,UiError>(true)}
+    var r=headless_dispatch_command(app,state,ctx,tk,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});if(r is Result.Err){var Err(e)=r else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
+    return Result.Ok<bool,UiError>(true)
+}
+@retained
 public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx) : Result<u32, UiError> where A : Application {
     if(headless_queue_size() == 0u32) { return Result.Ok<u32,UiError>(0u32) }
     var count = 0u32
@@ -831,6 +929,13 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             ev.key = target_key
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "move corrupt")); return Result.Err<u32,UiError>(e) }
+            if(state.pressed_key is Option.Some && target_some) {
+                var Some(pk)=state.pressed_key else return Result.Ok<u32,UiError>(0u32)
+                if(pk.equals_key(target_key) && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
+                    var dr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+                    if(dr is Result.Err){var Err(e)=dr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"slider drag corrupt"));return Result.Err<u32,UiError>(e)}
+                }
+            }
             if(target_some) {
                 var en = headless_event_base(EventKind.PointerEnter, ev.local_x, ev.local_y, ev.modifiers)
                 en.key = target_key
@@ -856,6 +961,10 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             }
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "press corrupt")); return Result.Err<u32,UiError>(e) }
+            if(ev.kind == EventKind.Press && target_some && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
+                var pr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+                if(pr is Result.Err){var Err(e)=pr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"slider press corrupt"));return Result.Err<u32,UiError>(e)}
+            }
         } else if(ev.kind == EventKind.Release) {
             var pressed_some = state.pressed_key.is_some()
             var pressed_key = headless_option_key(state.pressed_key, zeroed<Key>())
@@ -879,6 +988,10 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
                 state.last_click_ms = when
                 var cr = headless_call_update(app, state, ctx, &ce)
                 if(cr is Result.Err) { var Err(e) = cr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "click corrupt")); return Result.Err<u32,UiError>(e) }
+                var slider_target=headless_control_for_key(state,release_key).kind==ControlKind.Slider
+                var cdr=Result.Ok<Unit,UiError>(Unit{})
+                if(!slider_target){cdr=headless_dispatch_command_at(app,state,ctx,release_key,ev.local_x,ev.modifiers,target_hit.bounds)}
+                if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command corrupt"));return Result.Err<u32,UiError>(e)}
             }
             state.pressed_key = Option.None<Key>()
             state.capture_key = Option.None<Key>()
@@ -911,6 +1024,15 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             } else if(ev.kind == EventKind.KeyDown && kp.code == KeyCode.Escape) {
                 var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
                 if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<u32,UiError>(e) }
+            }
+            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Left || kp.code == KeyCode.Right || kp.code == KeyCode.Up || kp.code == KeyCode.Down || kp.code == KeyCode.Home || kp.code == KeyCode.End)) {
+                var nr=headless_navigate_key(app,state,ctx,kp.code)
+                if(nr is Result.Err){var Err(e)=nr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"nav corrupt"));return Result.Err<u32,UiError>(e)}
+            }
+            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Space || kp.code == KeyCode.Enter)) {
+                var space_key=headless_option_key(state.focus_key,evkey)
+                var cdr=headless_dispatch_command(app,state,ctx,space_key,ev.modifiers)
+                if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<u32,UiError>(e)}
             }
             var _edit_key = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)
@@ -1323,6 +1445,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     } else {
         state.dirty = ctx.dirty_value; state.quit = ctx.quit_value
         state.theme = ctx.theme_value; state.frame.theme = ctx.frame_value.theme
+        state.focus_key = ctx.focus_value
     }
     var start_report = headless_report_take(&mut ctx)
     if(start_report.is_some()) { headless_set_error(&mut state, headless_option_error(start_report, UiError.make(ErrorCode.Internal, "reported error corrupt"))) }

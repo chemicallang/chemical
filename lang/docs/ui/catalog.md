@@ -376,3 +376,293 @@ let n = code(b, key("c"), CodeProps.make("--focus-width: 2px;"))
 ```chemical
 let n = code(b, key("c"), CodeProps.make("fn()"))
 ```
+
+## Button
+
+Command-backed action button with variants and states.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `variant` | `ButtonVariant` | false | `Secondary` |
+| `size` | `ControlSize` | false | `Md` |
+| `icon` | `u32` | false | `0` |
+| `loading` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, pressed, disabled, loading, dark, compact, text200
+
+Examples:
+
+**Primary**
+
+```chemical
+let n = button(b, key("save"), ButtonProps.make("Save", CommandId.make(1u32), ButtonVariant.Primary))
+```
+
+**Danger**
+
+```chemical
+let n = button(b, key("delete"), ButtonProps.make("Delete", CommandId.make(2u32), ButtonVariant.Danger, ControlSize.Sm))
+```
+
+## IconButton
+
+Command-backed icon-only action.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `icon` | `IconId` | true | `` |
+| `label` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `variant` | `ButtonVariant` | false | `Secondary` |
+| `size` | `ControlSize` | false | `Md` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, pressed, disabled, dark, compact, text200
+
+Examples:
+
+**Settings**
+
+```chemical
+let n = icon_button(b, key("settings"), IconButtonProps.make(IconId.make(1u32), "Settings", CommandId.make(3u32)))
+```
+
+**Danger**
+
+```chemical
+let n = icon_button(b, key("trash"), IconButtonProps.make(IconId.make(2u32), "Delete", CommandId.make(4u32), ButtonVariant.Danger))
+```
+
+## Toggle
+
+Command-backed toggle row.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `checked` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+Examples:
+
+**Toggle**
+
+```chemical
+let n = toggle(b, key("t"), ToggleProps.make("Enabled", CommandId.make(5u32), true))
+```
+
+**Disabled**
+
+```chemical
+let n = toggle(b, key("t"), ToggleProps.make("Locked", CommandId.make(6u32), false, true))
+```
+
+## Checkbox
+
+Command-backed checkbox.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `checked` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+Examples:
+
+**Checkbox**
+
+```chemical
+let n = checkbox(b, key("c"), CheckboxProps.make("Remember", CommandId.make(7u32), true))
+```
+
+**Disabled**
+
+```chemical
+let n = checkbox(b, key("c"), CheckboxProps.make("Locked", CommandId.make(8u32), false, true))
+```
+
+## Radio
+
+Single radio option; RadioGroup coordinates selection.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `selected` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, pressed, disabled, selected, dark, compact, text200
+
+Examples:
+
+**Radio**
+
+```chemical
+let n = radio(b, key("r"), RadioProps.make("Option A", CommandId.make(9u32), true))
+```
+
+**Disabled**
+
+```chemical
+let n = radio(b, key("r"), RadioProps.make("Locked", CommandId.make(10u32), false, true))
+```
+
+## RadioGroup
+
+Exclusive radio group with one command per option.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `options` | `&[string_view]` | true | `` |
+| `selected` | `u32` | false | `0` |
+| `command_base` | `CommandId` | true | `` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, disabled, selected, dark, compact, text200
+
+Examples:
+
+**Group**
+
+```chemical
+let n = radio_group(b, key("rg"), RadioGroupProps.make("Choice", options, 0u32, CommandId.make(20u32)))
+```
+
+**Disabled**
+
+```chemical
+let n = radio_group(b, key("rg"), RadioGroupProps.make("Choice", options, 1u32, CommandId.make(30u32), true))
+```
+
+## Switch
+
+Command-backed switch row.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `checked` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+Examples:
+
+**On**
+
+```chemical
+let n = switch_control(b, key("s"), SwitchProps.make("Notifications", CommandId.make(40u32), true))
+```
+
+**Off**
+
+```chemical
+let n = switch_control(b, key("s"), SwitchProps.make("Notifications", CommandId.make(41u32), false))
+```
+
+## Slider
+
+Command-backed clamped/stepped value slider.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `float` | true | `` |
+| `min_value` | `float` | true | `` |
+| `max_value` | `float` | true | `` |
+| `step` | `float` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, disabled, dark, compact, text200
+
+Examples:
+
+**Slider**
+
+```chemical
+let n = slider(b, key("sl"), SliderProps.make("Volume", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(50u32)))
+```
+
+**Disabled**
+
+```chemical
+let n = slider(b, key("sl"), SliderProps.make("Volume", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(51u32), true))
+```
+
+## SegmentedControl
+
+Horizontal exclusive segmented options.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `options` | `&[string_view]` | true | `` |
+| `selected` | `u32` | false | `0` |
+| `command_base` | `CommandId` | true | `` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, disabled, selected, dark, compact, text200
+
+Examples:
+
+**Segments**
+
+```chemical
+let n = segmented_control(b, key("seg"), SegmentedControlProps.make(options, 0u32, CommandId.make(60u32)))
+```
+
+**Disabled**
+
+```chemical
+let n = segmented_control(b, key("seg"), SegmentedControlProps.make(options, 1u32, CommandId.make(70u32), true))
+```
+
+## ToggleGroup
+
+Single or multiple toggle group with one command per option.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `options` | `&[string_view]` | true | `` |
+| `selected_mask` | `u32` | false | `0` |
+| `command_base` | `CommandId` | true | `` |
+| `multiple` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, hover, focus, disabled, checked, dark, compact, text200
+
+Examples:
+
+**Group**
+
+```chemical
+let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 1u32, CommandId.make(80u32)))
+```
+
+**Multiple**
+
+```chemical
+let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 3u32, CommandId.make(90u32), true))
+```

@@ -1039,5 +1039,849 @@
       "text",
       "code"
     ]
+  },
+  {
+    "name": "Button",
+    "module": "ui_kit",
+    "summary": "Command-backed action button with variants and states.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Primary",
+            "Secondary",
+            "Ghost",
+            "Danger"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "icon": {
+          "type": "u32"
+        },
+        "loading": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "variant=Secondary",
+      "size=Md",
+      "loading=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter activates",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "loading",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Primary",
+        "code": "let n = button(b, key(\"save\"), ButtonProps.make(\"Save\", CommandId.make(1u32), ButtonVariant.Primary))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = button(b, key(\"delete\"), ButtonProps.make(\"Delete\", CommandId.make(2u32), ButtonVariant.Danger, ControlSize.Sm))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Button",
+      "states": [
+        "disabled",
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "action",
+      "control"
+    ]
+  },
+  {
+    "name": "IconButton",
+    "module": "ui_kit",
+    "summary": "Command-backed icon-only action.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "icon": {
+          "type": "IconId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Primary",
+            "Secondary",
+            "Ghost",
+            "Danger"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "icon",
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "variant=Secondary",
+      "size=Md",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter activates",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Settings",
+        "code": "let n = icon_button(b, key(\"settings\"), IconButtonProps.make(IconId.make(1u32), \"Settings\", CommandId.make(3u32)))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = icon_button(b, key(\"trash\"), IconButtonProps.make(IconId.make(2u32), \"Delete\", CommandId.make(4u32), ButtonVariant.Danger))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Button",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "action",
+      "icon"
+    ]
+  },
+  {
+    "name": "Toggle",
+    "module": "ui_kit",
+    "summary": "Command-backed toggle row.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "checked": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "checked=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Toggle",
+        "code": "let n = toggle(b, key(\"t\"), ToggleProps.make(\"Enabled\", CommandId.make(5u32), true))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = toggle(b, key(\"t\"), ToggleProps.make(\"Locked\", CommandId.make(6u32), false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Switch",
+      "states": [
+        "checked",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Checkbox",
+    "module": "ui_kit",
+    "summary": "Command-backed checkbox.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "checked": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "checked=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Checkbox",
+        "code": "let n = checkbox(b, key(\"c\"), CheckboxProps.make(\"Remember\", CommandId.make(7u32), true))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = checkbox(b, key(\"c\"), CheckboxProps.make(\"Locked\", CommandId.make(8u32), false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Checkbox",
+      "states": [
+        "checked",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Radio",
+    "module": "ui_kit",
+    "summary": "Single radio option; RadioGroup coordinates selection.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "selected": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "selected=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter selects",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Radio",
+        "code": "let n = radio(b, key(\"r\"), RadioProps.make(\"Option A\", CommandId.make(9u32), true))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = radio(b, key(\"r\"), RadioProps.make(\"Locked\", CommandId.make(10u32), false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Radio",
+      "states": [
+        "selected",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "RadioGroup",
+    "module": "ui_kit",
+    "summary": "Exclusive radio group with one command per option.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "options": {
+          "type": "&[string_view]"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "options",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter selects",
+      "Arrow keys move"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Group",
+        "code": "let n = radio_group(b, key(\"rg\"), RadioGroupProps.make(\"Choice\", options, 0u32, CommandId.make(20u32)))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = radio_group(b, key(\"rg\"), RadioGroupProps.make(\"Choice\", options, 1u32, CommandId.make(30u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Switch",
+    "module": "ui_kit",
+    "summary": "Command-backed switch row.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "checked": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "checked=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "On",
+        "code": "let n = switch_control(b, key(\"s\"), SwitchProps.make(\"Notifications\", CommandId.make(40u32), true))"
+      },
+      {
+        "title": "Off",
+        "code": "let n = switch_control(b, key(\"s\"), SwitchProps.make(\"Notifications\", CommandId.make(41u32), false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Switch",
+      "states": [
+        "checked",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Slider",
+    "module": "ui_kit",
+    "summary": "Command-backed clamped/stepped value slider.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "float"
+        },
+        "min_value": {
+          "type": "float"
+        },
+        "max_value": {
+          "type": "float"
+        },
+        "step": {
+          "type": "float"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "min_value",
+        "max_value",
+        "step",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "value"
+    ],
+    "defaults": [
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys adjust",
+      "Home/End bounds"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Slider",
+        "code": "let n = slider(b, key(\"sl\"), SliderProps.make(\"Volume\", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(50u32)))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = slider(b, key(\"sl\"), SliderProps.make(\"Volume\", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(51u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Slider",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "value",
+      "control"
+    ]
+  },
+  {
+    "name": "SegmentedControl",
+    "module": "ui_kit",
+    "summary": "Horizontal exclusive segmented options.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "&[string_view]"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "options",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter selects",
+      "Arrow keys move"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Segments",
+        "code": "let n = segmented_control(b, key(\"seg\"), SegmentedControlProps.make(options, 0u32, CommandId.make(60u32)))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = segmented_control(b, key(\"seg\"), SegmentedControlProps.make(options, 1u32, CommandId.make(70u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "ToggleGroup",
+    "module": "ui_kit",
+    "summary": "Single or multiple toggle group with one command per option.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "&[string_view]"
+        },
+        "selected_mask": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "multiple": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "options",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected_mask"
+    ],
+    "defaults": [
+      "selected_mask=0",
+      "multiple=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Group",
+        "code": "let n = toggle_group(b, key(\"tg\"), ToggleGroupProps.make(options, 1u32, CommandId.make(80u32)))"
+      },
+      {
+        "title": "Multiple",
+        "code": "let n = toggle_group(b, key(\"tg\"), ToggleGroupProps.make(options, 3u32, CommandId.make(90u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
   }
 ]

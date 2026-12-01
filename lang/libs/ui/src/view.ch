@@ -99,6 +99,7 @@ public struct NodeMeta {
     var semantics : Semantics
     var has_semantics : bool
     var disabled : bool
+    var control : ControlMeta
     var virtual_axis : Axis
     var scroll_anchor : ScrollAnchor
     var span_start : u32
@@ -148,7 +149,7 @@ func empty_meta() : NodeMeta {
         style_anim_target : 0u32, style_anim_spec : empty_spec(), has_style_anim : false,
         state_anim_hover : 0u32, state_anim_focus : 0u32, state_anim_pressed : 0u32,
         state_anim_disabled : 0u32, state_anim_spec : empty_spec(), has_state_anim : false,
-        has_anim : false, anim_exit : false, disabled : false,
+        has_anim : false, anim_exit : false, disabled : false, control : ControlMeta.none(),
         error : UiError.make(ErrorCode.Internal, ""), error_code_value : ErrorCode.Internal,
         has_error : false, semantics : empty_semantics(), has_semantics : false,
         virtual_axis : Axis.Vertical, scroll_anchor : ScrollAnchor.Start(),
@@ -631,6 +632,10 @@ public struct ViewBuilder {
         var mp = self.meta_for(node)
         if(mp != null) { unsafe { mp.command = cmd; mp.has_command = true } } else { self.record(ErrorCode.StaleNode) }
     }
+    public func control_meta(&mut self, node : NodeId, meta : ControlMeta) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.control = meta } } else { self.record(ErrorCode.StaleNode) }
+    }
     public func semantics(&mut self, node : NodeId, sem : Semantics) {
         var mp = self.meta_for(node)
         if(mp == null) { self.record(ErrorCode.StaleNode); return }
@@ -912,6 +917,11 @@ public func view_semantics_label(b : &ViewBuilder, id : NodeId) : Option<string_
     if(!b.arena.contains(id)) { return Option.None<string_view>() }
     var n = unsafe(b.node_base + (id.index() - 1u32))
     unsafe { if(n.meta_index == VIEW_NONE) { return Option.None<string_view>() }; return Option.Some<string_view>(b.metas.get_ptr(n.meta_index as size_t).semantics.label) }
+}
+public func view_semantics(b : &ViewBuilder, id : NodeId) : Option<Semantics> {
+    if(!b.arena.contains(id)) { return Option.None<Semantics>() }
+    var n = unsafe(b.node_base + (id.index() - 1u32))
+    unsafe { if(n.meta_index == VIEW_NONE) { return Option.None<Semantics>() }; return Option.Some<Semantics>(b.metas.get_ptr(n.meta_index as size_t).semantics) }
 }
 public func view_image_placeholder(b : &ViewBuilder, id : NodeId) : bool {
     if(!b.arena.contains(id)) { return false }

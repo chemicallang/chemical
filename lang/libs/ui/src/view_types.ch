@@ -82,7 +82,11 @@ public struct FontHandle {
 }
 public struct CommandId {
     private var value : u32
-    func zero() : CommandId { return zeroed<CommandId>() }
+    func zero() : CommandId { return CommandId{value:0u32} }
+    @make public func make(value : u32) : CommandId { return CommandId{value:value} }
+    public func raw(&self) : u32 { return self.value }
+    public func is_valid(&self) : bool { return self.value != 0u32 }
+    public func equals_command(&self, other : CommandId) : bool { return self.value == other.value }
 }
 
 @direct_init
@@ -198,6 +202,24 @@ public struct Semantics {
     var active_descendant : Option<NodeId>
     var has_popup : bool
     var secure : bool
+}
+
+public enum ControlKind { None, Slider, RadioGroup, Segmented, ToggleGroup }
+
+@direct_init
+public struct ControlMeta {
+    var kind : ControlKind
+    var min_value : float
+    var max_value : float
+    var step : float
+    var value : float
+    var nav_group : bool
+    @make func make(kind : ControlKind, min_value : float, max_value : float, step : float, value : float, nav_group : bool) : ControlMeta {
+        return ControlMeta{kind:kind,min_value:min_value,max_value:max_value,step:step,value:value,nav_group:nav_group}
+    }
+    func none() : ControlMeta {
+        return ControlMeta{kind:ControlKind.None,min_value:0.0f,max_value:0.0f,step:0.0f,value:0.0f,nav_group:false}
+    }
 }
 
 public struct Component {

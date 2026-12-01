@@ -1,6 +1,8 @@
 // P4.1 compile-checked equivalents of the catalog examples.
 using std::Result;
 using std::Unit;
+using std::string_view;
+using std::vector;
 
 public namespace catalog_snippets {
 public func badge_primary(b : &mut ViewBuilder, parent : NodeId) : Result<NodeId,UiError> {
@@ -38,6 +40,17 @@ public func check() : bool {
     var _15=skeleton(&mut b,key("ex_skeleton"),SkeletonProps.make());b.child(col,_15)
     var _16=link(&mut b,key("ex_link"),LinkProps.make("Link","#docs"));b.child(col,_16)
     var _17=code(&mut b,key("ex_code"),CodeProps.make("fn()"));b.child(col,_17)
+    var _18=button(&mut b,key("ex_button"),ButtonProps.make("Save",CommandId.make(1u32),ButtonVariant.Primary));b.child(col,_18)
+    var _19=icon_button(&mut b,key("ex_icon_button"),IconButtonProps.make(IconId.make(1u32),"Settings",CommandId.make(2u32)));b.child(col,_19)
+    var _20=toggle(&mut b,key("ex_toggle"),ToggleProps.make("Toggle",CommandId.make(3u32),true));b.child(col,_20)
+    var _21=checkbox(&mut b,key("ex_check"),CheckboxProps.make("Check",CommandId.make(4u32),true));b.child(col,_21)
+    var _22=radio(&mut b,key("ex_radio"),RadioProps.make("Radio",CommandId.make(5u32),true));b.child(col,_22)
+    var _23=switch_control(&mut b,key("ex_switch"),SwitchProps.make("Switch",CommandId.make(6u32),true));b.child(col,_23)
+    var o=vector<string_view>();o.push("A");o.push("B")
+    var _24=radio_group(&mut b,key("ex_rg"),RadioGroupProps.make("Group",o.as_span(),0u32,CommandId.make(10u32)));b.child(col,_24)
+    var _25=segmented_control(&mut b,key("ex_seg"),SegmentedControlProps.make(o.as_span(),0u32,CommandId.make(20u32)));b.child(col,_25)
+    var _26=toggle_group(&mut b,key("ex_tg"),ToggleGroupProps.make(o.as_span(),1u32,CommandId.make(30u32)));b.child(col,_26)
+    var _27=slider(&mut b,key("ex_slider"),SliderProps.make("Value",40.0f,0.0f,100.0f,5.0f,CommandId.make(40u32)));b.child(col,_27)
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
 }

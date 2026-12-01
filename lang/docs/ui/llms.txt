@@ -69,3 +69,53 @@ States: default, dark, high-contrast, compact, text200
 Inline code text on a sunken surface.
 Props: text:string_view, test_id:string_view
 States: default, dark, high-contrast, compact, text200
+
+## Button
+Command-backed action button with variants and states.
+Props: label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, icon:u32, loading:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, loading, dark, compact, text200
+
+## IconButton
+Command-backed icon-only action.
+Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, dark, compact, text200
+
+## Toggle
+Command-backed toggle row.
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+## Checkbox
+Command-backed checkbox.
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+## Radio
+Single radio option; RadioGroup coordinates selection.
+Props: label:string_view, command:CommandId, selected:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, selected, dark, compact, text200
+
+## RadioGroup
+Exclusive radio group with one command per option.
+Props: label:string_view, options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, selected, dark, compact, text200
+
+## Switch
+Command-backed switch row.
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+## Slider
+Command-backed clamped/stepped value slider.
+Props: label:string_view, value:float, min_value:float, max_value:float, step:float, command:CommandId, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, dark, compact, text200
+
+## SegmentedControl
+Horizontal exclusive segmented options.
+Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, selected, dark, compact, text200
+
+## ToggleGroup
+Single or multiple toggle group with one command per option.
+Props: options:&[string_view], selected_mask:u32, command_base:CommandId, multiple:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, checked, dark, compact, text200

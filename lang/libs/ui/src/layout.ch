@@ -430,6 +430,57 @@ func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContex
             n.baseline_offset = m.first_baseline
             return Size.new(tw, th)
         }
+        if(layout_is_wrap(n.kind)) {
+            // Auto-height wrap needs a width estimate during intrinsic
+            // measurement; otherwise a column parent reserves the sum of all
+            // child heights and leaves a large empty band. Use the viewport
+            // minus page padding as the conservative content width; the actual
+            // placement repeats the same line-breaking calculation.
+            var avail = state.result.viewport.width - 2.0f * theme.space(Space.LG)
+            switch(n.spec.width) {
+                Px(v) => { avail = layout_finite(state, index, v, 32u32) }
+                Percent(v) => { avail = state.result.viewport.width * layout_finite(state, index, v, 33u32) }
+                default => {}
+            }
+            avail = avail - n.spec.padding.left - n.spec.padding.right
+            if(avail < 1.0f) { avail = 1.0f }
+            var gap = layout_finite(state, index, n.spec.gap, 34u32)
+            var line_w = 0.0f
+            var line_h = 0.0f
+            var total_h = 0.0f
+            var max_w = 0.0f
+            var line_count = 0u32
+            var cur = n.first_child
+            while(cur != 0u32) {
+                var cp = state.result.nodes.get_ptr(cur as size_t)
+                if(!layout_excluded(cp.kind, cp.spec.position)) {
+                    var cs = layout_intrinsic(state, cur, ctx, theme)
+                    var base = cs.width
+                    if(line_count > 0u32 && line_w + gap + base > avail) {
+                        total_h = total_h + line_h + gap
+                        if(line_w > max_w) { max_w = line_w }
+                        line_w = 0.0f; line_h = 0.0f; line_count = 0u32
+                    }
+                    if(line_count > 0u32) { line_w = line_w + gap }
+                    line_w = line_w + base
+                    if(cs.height > line_h) { line_h = cs.height }
+                    line_count = line_count + 1u32
+                }
+                cur = cp.next_sibling
+            }
+            if(line_count > 0u32) {
+                total_h = total_h + line_h
+                if(line_w > max_w) { max_w = line_w }
+            }
+            var total_w = max_w + n.spec.padding.left + n.spec.padding.right
+            total_h = total_h + n.spec.padding.top + n.spec.padding.bottom
+            if(n.spec.min_width > 0.0f && total_w < n.spec.min_width) { total_w = n.spec.min_width }
+            if(n.spec.max_width > 0.0f && total_w > n.spec.max_width) { total_w = n.spec.max_width }
+            n.intrinsic_width = total_w
+            n.intrinsic_height = total_h
+            n.baseline_offset = total_h
+            return Size.new(total_w, total_h)
+        }
         var content_w = 0.0f
         var content_h = 0.0f
         var count = 0u32

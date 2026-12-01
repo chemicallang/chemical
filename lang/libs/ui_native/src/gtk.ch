@@ -397,14 +397,18 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
 func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
     unsafe {
         var hp = host
-        var src = ui_internal::raster_buffer_bytes(&hp.buffer)
-        var n : size_t = (hp.width as size_t) * (hp.height as size_t) * 4u
+        var gp=GtkPresenter.new(&raw mut hp.buffer,hp.scale)
+        var acq=gp.acquire(gp.desc_value())
+        if(acq is Result.Err){return 1}
+        var Ok(surf)=acq else return 1
+        var src=unsafe(surf.data)
+        var n : size_t = surf.bytes
         var i : size_t = 0u
-        while(i + 3u < n && i + 3u < src.size()) {
-            var r = unsafe(src.data()[i])
-            var g = unsafe(src.data()[i + 1u])
-            var b = unsafe(src.data()[i + 2u])
-            var a = unsafe(src.data()[i + 3u])
+        while(i + 3u < n) {
+            var r = unsafe(src[i])
+            var g = unsafe(src[i + 1u])
+            var b = unsafe(src[i + 2u])
+            var a = unsafe(src[i + 3u])
             hp.bgra.mutable_data()[i] = b
             hp.bgra.mutable_data()[i + 1u] = g
             hp.bgra.mutable_data()[i + 2u] = r

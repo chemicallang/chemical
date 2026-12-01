@@ -685,6 +685,8 @@ public interface Presenter {
     func request_frame(&mut self)
     func set_cursor(&mut self, c : Cursor)
     func set_ime_rect(&mut self, r : Rect)
+    func close(&mut self)
+    func info(&self) : HostInfo
 }
 
 @direct_init
@@ -692,6 +694,27 @@ public struct HostCaps {
     var partial_present : bool; var vsync : bool; var multi_window : bool
     var ime : bool; var clipboard_images : bool; var drop_files : bool
     var native_menus : bool; var notifications : bool; var a11y : bool
+}
+
+@direct_init
+public struct HostInfo {
+    var backend : string_view; var scale : float; var monitors : u32; var caps : HostCaps
+}
+
+public enum HostInputKind { Pointer, Touch, DragEnter, DragOver, DragLeave, Drop, FileDrop, Key, Text }
+@direct_init
+public struct HostInput {
+    var kind : HostInputKind; var x : float; var y : float; var pointer_id : u32
+    var buttons : u32; var modifiers : Modifiers; var text : string_view
+    var files : [8]string_view; var file_count : u8
+}
+public struct HostInputQueue {
+    public func make(cap : u32) : HostInputQueue
+    public func push(&mut self, e : HostInput) : bool
+    public func pop(&mut self) : Option<HostInput>
+    public func size(&self) : u32
+    public func dropped_count(&self) : u32
+    public func clear(&mut self)
 }
 ```
 

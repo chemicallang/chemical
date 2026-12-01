@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-30
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 2 gate ready.** P2.11 is green; parent review/merge required before P3.1.
+> **Stage 3 started.** P3.1 is green; P3.2 not started.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -75,7 +75,7 @@
 | P2.10 Animation system | done | — (uncommitted) | ui-P2.10 | `evidence/P2.10/` | LLVM release 1k p50 993us/p95 1049us; TCC functional; full TCC/LLVM/ASAN/GTK PASS | limitations documented |
 | P2.11b Design-scene visual defects | done | — (uncommitted) | ui-P2.11b | `evidence/P2.11/` | cross-axis Fill fix; text/line boxes; full-width headers/actions; fixed sidebar/member rows; wrapped chat; framed labelled chart; all 15 PNGs reviewed | wrapped Fill text needs explicit width; no Stage 4 components |
 | P2.11 Design conformance, runtime themes and polish | done | — (uncommitted) | ui-P2.11 | `evidence/P2.11/` | runtime Light/Dark/HC/compact/text-scale; 3 primitive scenes + type sheet; contrast/token/golden audits; full TCC/LLVM/ASAN/GTK PASS | System→Light fallback; 2x type sheet, not full scenes; no OnSelection token |
-| P3.1 Platform interface | todo | — | — | — | — | |
+| P3.1 Platform interface and present contract | done | — (uncommitted) | ui-P3.1 | `evidence/P3.1/` | Surface/Presenter/HostCaps/HostInfo; checked desc/units; bounded input queue; deterministic headless double buffer; GTK GtkPresenter adapter; full TCC/LLVM/ASAN/GTK PASS | GTK partial_present=false; GTK drag/IME not wired; headless damage bound only |
 | P3.2 Linux host | todo | — | — | — | — | |
 | P3.3 Windows host | todo | — | — | — | — | |
 | P3.4 macOS host | todo | — | — | — | — | blocker risk |

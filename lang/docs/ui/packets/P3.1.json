@@ -1,0 +1,41 @@
+{
+  "packet": "P3.1",
+  "name": "Platform interface and present contract",
+  "state": "done",
+  "notes": "Added host-neutral SurfaceDesc/SurfaceFormat/Surface<'a>/Presenter/HostCaps/HostInfo, checked surface validation, logical/physical boundary, bounded HostInputQueue, deterministic double-buffered HeadlessPresenter, and GTK GtkPresenter adapter used by the cairo present path. Host/present contract tests, GTK contract smoke, full TCC/LLVM/ASAN, generators, API index and lint pass. GTK reports partial_present=false and no IME/file-drop caps; typed capabilities remain explicit.",
+  "commands": [
+    {"id":"host-tcc","run":"scripts/ui-test.sh --tcc --filter host","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"host-llvm","run":"scripts/ui-test.sh --llvm --filter host","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"host-asan","run":"scripts/ui-test.sh --llvm --filter host --sanitize=address,undefined","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"present-tcc","run":"scripts/ui-test.sh --tcc --filter present","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"gen-theme","run":"scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"gen-design","run":"scripts/ui-gen-design.sh --check","artifacts":["lang/docs/ui/design/"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/host_contract.ch",
+    "lang/libs/ui_host/src/headless_presenter.ch",
+    "lang/libs/ui_native/src/presenter.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/host.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P3.1/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P3.1","required":true,"files":["REPORT.md","host-tcc.log","host-llvm.log","host-asan.log","present-tcc.log","gtk.log","full-tcc.log","full-llvm.log","full-asan.log","api-index.log","gen-theme.log","gen-design.log","ui-lint.log"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "GTK partial_present=false (cairo full-frame present)",
+    "GTK drag/drop and IME mapping remain P3.2/P3.5",
+    "Headless records damage count/bounds rather than the full rect list",
+    "HostInfo is an additive backend/scale/monitor wrapper over the frozen HostCaps"
+  ]
+}

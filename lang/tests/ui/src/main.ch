@@ -156,6 +156,10 @@ func style_checks() : bool {
     return style_tests::run_style()
 }
 
+func host_checks() : bool {
+    return host_tests::run()
+}
+
 func theme_checks() : bool {
     style_store_reset()
     return style_tests::run_theme()
@@ -335,6 +339,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("view", 4u)) { return view_checks() }
     if(filter.equals_with_len("reconcile", 9u)) { return reconcile_checks() }
     if(filter.equals_with_len("style", 5u)) { return style_checks() }
+    if(filter.equals_with_len("host", 4u) || filter.equals_with_len("present", 7u)) { return host_checks() }
     if(filter.equals_with_len("theme", 5u)) { return theme_checks() }
     if(filter.equals_with_len("text_metrics", 12u)) { return text_metrics_checks() }
     if(filter.equals_with_len("font_metrics", 12u)) { return text_metrics_checks() }
@@ -406,6 +411,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui reconcile PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("style", 5u)) {
             unsafe { write(1, "ui style PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("host", 4u) || filter.equals_with_len("present", 7u)) {
+            unsafe { write(1, "ui host PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("theme", 5u)) {
             unsafe { write(1, "ui theme PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("text_metrics", 12u) || filter.equals_with_len("font_metrics", 12u)) {

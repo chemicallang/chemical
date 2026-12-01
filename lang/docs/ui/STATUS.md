@@ -77,7 +77,7 @@
 | P2.11 Design conformance, runtime themes and polish | done | — (uncommitted) | ui-P2.11 | `evidence/P2.11/` | runtime Light/Dark/HC/compact/text-scale; 3 primitive scenes + type sheet; contrast/token/golden audits; full TCC/LLVM/ASAN/GTK PASS | System→Light fallback; 2x type sheet, not full scenes; no OnSelection token |
 | P3.1 Platform interface and present contract | done | — (uncommitted) | ui-P3.1 | `evidence/P3.1/` | Surface/Presenter/HostCaps/HostInfo; checked desc/units; bounded input queue; deterministic headless double buffer; GTK GtkPresenter adapter; full TCC/LLVM/ASAN/GTK PASS | GTK partial_present=false; GTK drag/IME not wired; headless damage bound only |
 | P3.2a Linux GTK3 host hardening | done | — (uncommitted) | ui-P3.2a | `evidence/P3.2/` | Wayland GTK backend, scale 2, focus, cursor, clipboard binding, dirty/damage, two windows; TCC/LLVM/GTK/full PASS | clipboard manager BLOCKED; GTK ASAN leak detection BLOCKED by GTK/Pango/fontconfig |
-| P3.2b Wayland-native host | blocked | — | — | `evidence/P3.2/` | no `wayland-client` pkg-config or `wayland-client.h`; GTK3/Wayland fallback | native wl_shm/xdg-shell not implemented |
+| P3.2b Wayland-native host | blocked | e8ba7ad35 | — | `evidence/P3.2/` | no `wayland-client` pkg-config or `wayland-client.h`; GTK3/Wayland fallback | native wl_shm/xdg-shell not implemented |
 | P3.2 Linux host | partial | — | — | `evidence/P3.2/` | GTK3 hardening green; native Wayland blocked | Xvfb absent; no fake native host |
 | P3.3 Windows host | todo | — | — | — | — | |
 | P3.4 macOS host | todo | — | — | — | — | blocker risk |

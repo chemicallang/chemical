@@ -2,20 +2,109 @@
   "packet": "P3.6a",
   "name": "Multi-window registry, monitors, DPI and window state",
   "state": "blocked",
-  "notes": "Headless WindowId/WindowSpec/UiCtx registry is green: open/focus/close, size/title, stale/forged ids, generation alias avoidance, 16-window limit, WindowSpec defaults, and HeadlessPresenter resize/DPI. GTK simultaneous windows are blocked by the current process-global window_run/g_gtk_host/single drawing-area host; no two-window screenshot or fake host was produced. One-window GTK and two sequential windows remain green.",
+  "notes": "Headless WindowId/WindowSpec/UiCtx registry is green: open/focus/close, size/title, stale/forged ids, generation alias avoidance, 16-window limit, WindowSpec defaults, and HeadlessPresenter resize/DPI. GTK simultaneous windows are blocked by the current process-global window_run/g_gtk_host/single drawing-area host; no two-window screenshot or fake host was produced. One-window GTK and two sequential windows remain green. P3.2b per-window GTK refactor is blocked by the process-global window_run/gtk_main destroy semantics and single ui_native host; headless registry remains green.",
   "commands": [
-    {"id":"windows-tcc","run":"scripts/ui-test.sh --tcc --filter windows","artifacts":["lang/tests/ui/src/windows.ch"]},
-    {"id":"windows-llvm","run":"scripts/ui-test.sh --llvm --filter windows","artifacts":["lang/tests/ui/src/windows.ch"]},
-    {"id":"windows-asan","run":"scripts/ui-test.sh --llvm --filter windows --sanitize=address,undefined","artifacts":["lang/tests/ui/src/windows.ch"]},
-    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
-    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
-    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
-    {"id":"gtk","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
-    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
-    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+    {
+      "id": "windows-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter windows",
+      "artifacts": [
+        "lang/tests/ui/src/windows.ch"
+      ]
+    },
+    {
+      "id": "windows-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter windows",
+      "artifacts": [
+        "lang/tests/ui/src/windows.ch"
+      ]
+    },
+    {
+      "id": "windows-asan",
+      "run": "scripts/ui-test.sh --llvm --filter windows --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/windows.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-asan",
+      "run": "scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "gtk",
+      "run": "DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "ui-lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/PANIC_WHITELIST.md"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    }
   ],
-  "artifacts": ["lang/libs/ui/src/view_types.ch","lang/libs/ui/src/app.ch","lang/tests/ui/src/windows.ch","lang/tests/ui/src/main.ch","scripts/ui-test.sh","lang/docs/ui/evidence/P3.6a/REPORT.md"],
-  "evidence": {"dir":"lang/docs/ui/evidence/P3.6a","required":true,"files":["REPORT.md","windows-tcc.log","windows-llvm.log","windows-asan.log","full-tcc.log","full-llvm.log","full-asan.log","gtk.log","ui-lint.log","api-index.log","gen-theme.log","gen-design.log","one-window-hashes.txt"]},
-  "benchmarks": {"keys":[],"compare":false},
-  "stubs": ["GTK simultaneous windows blocked by global window_run/g_gtk_host/single host", "No per-window tree/presenter ownership in headless", "Monitor bounds/scale remain host-level", "Window min/max/fullscreen/maximize/minimize/normal state hooks not exposed", "P3.6b menus/dialogs/notifications pending"]
+  "artifacts": [
+    "lang/libs/ui/src/view_types.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/tests/ui/src/windows.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P3.6a/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.6a",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "windows-tcc.log",
+      "windows-llvm.log",
+      "windows-asan.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "gtk.log",
+      "ui-lint.log",
+      "api-index.log",
+      "gen-theme.log",
+      "gen-design.log",
+      "one-window-hashes.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "GTK simultaneous windows blocked by global window_run/g_gtk_host/single host",
+    "No per-window tree/presenter ownership in headless",
+    "Monitor bounds/scale remain host-level",
+    "Window min/max/fullscreen/maximize/minimize/normal state hooks not exposed",
+    "P3.6b menus/dialogs/notifications pending"
+  ]
 }

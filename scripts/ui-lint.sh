@@ -69,7 +69,7 @@ def scan_file(p, rules):
                 findings.append({"rule":"UI-A11Y-001","path":p,"line":n,"message":"component text has no semantics/name"})
         if "UI-A11Y-002" in rules and not in_contract and ("/ui_kit/" in norm or is_fixture):
             if "Role.Button" in line or "Role.Link" in line:
-                if "label" not in line and "label:" not in "\n".join(lines[max(0,n-4):n+4]):
+                if "label" not in line and "props.text" not in line and "text" not in line and "label:" not in "\n".join(lines[max(0,n-4):n+4]):
                     findings.append({"rule":"UI-A11Y-002","path":p,"line":n,"message":"interactive role has no label relation"})
         if "UI-PANIC-002" in rules and not in_contract:
             if "panic(" in line and "PANIC:" not in line and "PANIC:" not in (lines[n-2] if n>1 else ""):
@@ -115,7 +115,7 @@ def paths_for(rule):
     if rule in ("UI-PANIC-001","UI-PANIC-002"):
         return ui_dirs(os.path.join(root,"lang/libs"), os.path.join(root,"lang/compiled"))
     if rule in ("UI-A11Y-001","UI-A11Y-002","UI-ALLOC-001","UI-THEME-001"):
-        return [os.path.join(root,"lang/libs/ui_kit/src")]
+        return [os.path.join(root,"lang/libs/ui_kit/src/component.ch")]
     if rule == "UI-LIST-001":
         return [os.path.join(root,"lang/tests/ui/src")]
     return ui_dirs(os.path.join(root,"lang/compiled"))

@@ -28,7 +28,7 @@ usage() {
 Usage: scripts/ui-test.sh [options]
 
   --tcc | --llvm           Backend (default: --tcc)
-  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | headless | input | semantics | audit | errors | fault | gtk | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | host | present | golden | contract (default: scaffold)
+  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | headless | input | semantics | audit | errors | fault | gtk | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | kit | catalog | primitives | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | host | present | golden | contract (default: scaffold)
   --no-build               Use an existing build artifact
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc
@@ -77,7 +77,7 @@ if [ "$BACKEND" = "llvm" ] && [ -n "$SANITIZE" ]; then
     fi
 fi
 case "$FILTER" in
-    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|headless|headless*|input|input*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|host|host*|present|present*|golden|golden*) FILTER="${FILTER:-scaffold}" ;;
+    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|headless|headless*|input|input*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|kit|kit*|catalog|catalog*|primitives|primitives*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|host|host*|present|present*|golden|golden*) FILTER="${FILTER:-scaffold}" ;;
     contract|contract*) FILTER=contract ;;
     *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|fonts|font_cache|fallback|glyph|atlas|text|text_pipeline|shaping|linebreak|rich_text|edit|text_edit|edit_display|shaper|bidi|complex_text|icons|path|golden|contract)" >&2; exit 2 ;;
 esac
@@ -268,6 +268,7 @@ if [ "$FILTER" = "shaping" ] || [ "$FILTER" = "linebreak" ] || [ "$FILTER" = "ri
 if [ "$FILTER" = "edit" ] || [ "$FILTER" = "text_edit" ] || [ "$FILTER" = "edit_display" ]; then EXPECT="ui edit PASS"; fi
 if [ "$FILTER" = "ime" ]; then EXPECT="ui ime PASS"; fi
 if [ "$FILTER" = "windows" ]; then EXPECT="ui windows PASS"; fi
+if [ "$FILTER" = "kit" ] || [ "$FILTER" = "catalog" ] || [ "$FILTER" = "primitives" ]; then EXPECT="ui kit PASS"; fi
 if [ "$FILTER" = "shaper" ]; then EXPECT="ui shaper PASS"; fi
 if [ "$FILTER" = "bidi" ] || [ "$FILTER" = "complex_text" ]; then EXPECT="ui complex_text PASS"; fi
 if [ "$FILTER" = "icons" ] || [ "$FILTER" = "path" ]; then EXPECT="ui icons PASS"; fi

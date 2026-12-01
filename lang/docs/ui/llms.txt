@@ -14,3 +14,58 @@ States: default, dark, high-contrast, compact, text200
 Token-styled raised surface with free-form children.
 Props: label:string_view, padding:Space, elevation:Elevation, test_id:string_view
 States: default, dark, high-contrast, compact, text200
+
+## Text
+Token-styled text run.
+Props: text:string_view, role:TextRole, tone:ColorToken, align:TextAlign, wrap:WrapMode, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Heading
+Semantic heading levels H1-H4.
+Props: text:string_view, level:u8, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Label
+Form/field label text.
+Props: text:string_view, tone:ColorToken, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Icon
+Token-tinted icon with accessible label.
+Props: icon:IconId, label:string_view, size:Space, tone:ColorToken, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Image
+Token-framed image with alt text and fit.
+Props: src:ImageSource, alt:string_view, fit:ImageFit, width:float, height:float, radius:Radius, test_id:string_view
+States: default, dark, high-contrast, compact, text200, missing
+
+## Avatar
+Circular image with accessible name.
+Props: src:ImageSource, label:string_view, size:float, test_id:string_view
+States: default, dark, high-contrast, compact, text200, missing
+
+## Spacer
+Token-sized axis spacer.
+Props: axis:Axis, size:Space, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Surface
+Tone-only surface container with free children.
+Props: tone:SurfaceTone, padding:Space, radius:Radius, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Skeleton
+Static loading placeholder with no animation.
+Props: width:float, height:float, radius:Radius, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Link
+Link-styled text with destination metadata.
+Props: text:string_view, href:string_view, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Code
+Inline code text on a sunken surface.
+Props: text:string_view, test_id:string_view
+States: default, dark, high-contrast, compact, text200

@@ -221,5 +221,823 @@
       "surface",
       "container"
     ]
+  },
+  {
+    "name": "Text",
+    "module": "ui_kit",
+    "summary": "Token-styled text run.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Display",
+            "H1",
+            "H2",
+            "H3",
+            "H4",
+            "Body",
+            "BodyStrong",
+            "Label",
+            "Caption",
+            "Code"
+          ]
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "Start",
+            "Center",
+            "End"
+          ]
+        },
+        "wrap": {
+          "type": "string",
+          "enum": [
+            "NoWrap",
+            "Wrap"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "role",
+      "tone",
+      "align",
+      "wrap"
+    ],
+    "defaults": [
+      "role=Body",
+      "tone=OnSurface",
+      "align=Start",
+      "wrap=NoWrap"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Body",
+        "code": "let n = kit_text(b, key(\"t\"), TextProps.make(\"Hello\"))"
+      },
+      {
+        "title": "Wrap",
+        "code": "let n = kit_text(b, key(\"t\"), TextProps.make(\"Long text\", TextRole.Body, ColorToken.OnSurface, TextAlign.Start, WrapMode.Wrap))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Text",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text"
+    ]
+  },
+  {
+    "name": "Heading",
+    "module": "ui_kit",
+    "summary": "Semantic heading levels H1-H4.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "level"
+    ],
+    "defaults": [
+      "level=2"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "H2",
+        "code": "let n = heading(b, key(\"h\"), HeadingProps.make(\"Title\"))"
+      },
+      {
+        "title": "H4",
+        "code": "let n = heading(b, key(\"h\"), HeadingProps.make(\"Small\", 4u8))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Heading",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "heading"
+    ]
+  },
+  {
+    "name": "Label",
+    "module": "ui_kit",
+    "summary": "Form/field label text.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone"
+    ],
+    "defaults": [
+      "tone=OnSurfaceMuted"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Label",
+        "code": "let n = label(b, key(\"l\"), LabelProps.make(\"Email\"))"
+      },
+      {
+        "title": "Muted",
+        "code": "let n = label(b, key(\"l\"), LabelProps.make(\"Hint\", ColorToken.OnSurfaceFaint))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Label",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "form"
+    ]
+  },
+  {
+    "name": "Icon",
+    "module": "ui_kit",
+    "summary": "Token-tinted icon with accessible label.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "icon": {
+          "type": "IconId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "SM",
+            "MD",
+            "LG"
+          ]
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "icon",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "size",
+      "tone"
+    ],
+    "defaults": [
+      "size=MD",
+      "tone=OnSurface"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Search",
+        "code": "let n = icon(b, key(\"i\"), IconProps.make(ui_icons::find(\"search\")!, \"Search\"))"
+      },
+      {
+        "title": "Large",
+        "code": "let n = icon(b, key(\"i\"), IconProps.make(ui_icons::find(\"settings\")!, \"Settings\", Space.LG))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Image",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "icon",
+      "media"
+    ]
+  },
+  {
+    "name": "Image",
+    "module": "ui_kit",
+    "summary": "Token-framed image with alt text and fit.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "ImageSource"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "Contain",
+            "Cover",
+            "Fill",
+            "None",
+            "ScaleDown"
+          ]
+        },
+        "width": {
+          "type": "float"
+        },
+        "height": {
+          "type": "float"
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "Full"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "fit",
+      "radius"
+    ],
+    "defaults": [
+      "fit=Cover",
+      "width=96",
+      "height=64",
+      "radius=MD"
+    ],
+    "required_a11y": [
+      "alt"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200",
+      "missing"
+    ],
+    "examples": [
+      {
+        "title": "Cover",
+        "code": "let n = kit_image(b, key(\"img\"), ImageProps.make(ImageSource.Path(\"asset.png\"), \"Preview\"))"
+      },
+      {
+        "title": "Rounded",
+        "code": "let n = kit_image(b, key(\"img\"), ImageProps.make(ImageSource.Path(\"asset.png\"), \"Preview\", ImageFit.Contain, 64.0f, 64.0f, Radius.Full))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Image",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "image",
+      "media"
+    ]
+  },
+  {
+    "name": "Avatar",
+    "module": "ui_kit",
+    "summary": "Circular image with accessible name.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "ImageSource"
+        },
+        "label": {
+          "type": "string"
+        },
+        "size": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "size"
+    ],
+    "defaults": [
+      "size=32"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200",
+      "missing"
+    ],
+    "examples": [
+      {
+        "title": "Mina",
+        "code": "let n = avatar(b, key(\"av\"), AvatarProps.make(ImageSource.Path(\"avatar.png\"), \"Mina Lee\"))"
+      },
+      {
+        "title": "Large",
+        "code": "let n = avatar(b, key(\"av\"), AvatarProps.make(ImageSource.Path(\"avatar.png\"), \"Ada Chen\", 48.0f))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Image",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "image",
+      "avatar"
+    ]
+  },
+  {
+    "name": "Spacer",
+    "module": "ui_kit",
+    "summary": "Token-sized axis spacer.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "string",
+          "enum": [
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "axis",
+      "size"
+    ],
+    "defaults": [
+      "axis=Vertical",
+      "size=MD"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Vertical",
+        "code": "let n = spacer(b, key(\"s\"), SpacerProps.make())"
+      },
+      {
+        "title": "Horizontal",
+        "code": "let n = spacer(b, key(\"s\"), SpacerProps.make(Axis.Horizontal, Space.LG))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Unknown",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "spacing"
+    ]
+  },
+  {
+    "name": "Surface",
+    "module": "ui_kit",
+    "summary": "Tone-only surface container with free children.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Surface",
+            "Raised",
+            "Sunken"
+          ]
+        },
+        "padding": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XXS",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "XXL",
+            "XXXL"
+          ]
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "Full"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "tone",
+      "padding",
+      "radius"
+    ],
+    "defaults": [
+      "tone=Raised",
+      "padding=LG",
+      "radius=LG"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Raised",
+        "code": "let n = surface(b, key(\"s\"), SurfaceProps.make())"
+      },
+      {
+        "title": "Sunken",
+        "code": "let n = surface(b, key(\"s\"), SurfaceProps.make(SurfaceTone.Sunken, Space.MD, Radius.MD))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "surface",
+      "container"
+    ]
+  },
+  {
+    "name": "Skeleton",
+    "module": "ui_kit",
+    "summary": "Static loading placeholder with no animation.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "float"
+        },
+        "height": {
+          "type": "float"
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "Full"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "width",
+      "height",
+      "radius"
+    ],
+    "defaults": [
+      "width=120",
+      "height=12",
+      "radius=SM"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Line",
+        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make())"
+      },
+      {
+        "title": "Block",
+        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make(160.0f, 48.0f, Radius.MD))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "ProgressBar",
+      "states": [
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "loading",
+      "surface"
+    ]
+  },
+  {
+    "name": "Link",
+    "module": "ui_kit",
+    "summary": "Link-styled text with destination metadata.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "href"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Link",
+        "code": "let n = link(b, key(\"ln\"), LinkProps.make(\"Documentation\", \"https://example.com\"))"
+      },
+      {
+        "title": "Short",
+        "code": "let n = link(b, key(\"ln\"), LinkProps.make(\"Docs\", \"#docs\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Link",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "link"
+    ]
+  },
+  {
+    "name": "Code",
+    "module": "ui_kit",
+    "summary": "Inline code text on a sunken surface.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Code",
+        "code": "let n = code(b, key(\"c\"), CodeProps.make(\"--focus-width: 2px;\"))"
+      },
+      {
+        "title": "Short",
+        "code": "let n = code(b, key(\"c\"), CodeProps.make(\"fn()\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Text",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "code"
+    ]
   }
 ]

@@ -27,6 +27,17 @@ public func check() : bool {
     var _1=badge_primary(&mut b,col);var _2=badge_danger(&mut b,col)
     var _3=divider_horizontal(&mut b,col);var _4=divider_vertical(&mut b,col)
     var _5=card_basic(&mut b,col);var _6=card_compact(&mut b,col)
+    var _7=kit_text(&mut b,key("ex_text"),TextProps.make("Text"));b.child(col,_7)
+    var _8=heading(&mut b,key("ex_heading"),HeadingProps.make("Heading"));b.child(col,_8)
+    var _9=label(&mut b,key("ex_label"),LabelProps.make("Label"));b.child(col,_9)
+    var _10=icon(&mut b,key("ex_icon"),IconProps.make(IconId.make(1u32),"Icon"));b.child(col,_10)
+    var _11=kit_image(&mut b,key("ex_image"),ImageProps.make(ImageSource.Path("lang/tests/ui/fixtures/images/images_light_1x.png"),"Image"));b.child(col,_11)
+    var _12=avatar(&mut b,key("ex_avatar"),AvatarProps.make(ImageSource.Path("lang/tests/ui/fixtures/images/images_light_1x.png"),"Avatar"));b.child(col,_12)
+    var _13=spacer(&mut b,key("ex_spacer"),SpacerProps.make());b.child(col,_13)
+    var _14=surface(&mut b,key("ex_surface"),SurfaceProps.make());b.child(col,_14)
+    var _15=skeleton(&mut b,key("ex_skeleton"),SkeletonProps.make());b.child(col,_15)
+    var _16=link(&mut b,key("ex_link"),LinkProps.make("Link","#docs"));b.child(col,_16)
+    var _17=code(&mut b,key("ex_code"),CodeProps.make("fn()"));b.child(col,_17)
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
 }

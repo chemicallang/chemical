@@ -214,12 +214,18 @@ public struct ControlMeta {
     var step : float
     var value : float
     var nav_group : bool
+    var text_input : bool
+    var submit_enter : bool
+    var submit_ctrl_enter : bool
     @make func make(kind : ControlKind, min_value : float, max_value : float, step : float, value : float, nav_group : bool) : ControlMeta {
-        return ControlMeta{kind:kind,min_value:min_value,max_value:max_value,step:step,value:value,nav_group:nav_group}
+        return ControlMeta{kind:kind,min_value:min_value,max_value:max_value,step:step,value:value,nav_group:nav_group,text_input:false,submit_enter:false,submit_ctrl_enter:false}
     }
     func none() : ControlMeta {
-        return ControlMeta{kind:ControlKind.None,min_value:0.0f,max_value:0.0f,step:0.0f,value:0.0f,nav_group:false}
+        return ControlMeta{kind:ControlKind.None,min_value:0.0f,max_value:0.0f,step:0.0f,value:0.0f,nav_group:false,text_input:false,submit_enter:false,submit_ctrl_enter:false}
     }
+}
+public func text_input_meta(submit_enter : bool, submit_ctrl_enter : bool) : ControlMeta {
+    return ControlMeta{kind:ControlKind.None,min_value:0.0f,max_value:0.0f,step:0.0f,value:0.0f,nav_group:false,text_input:true,submit_enter:submit_enter,submit_ctrl_enter:submit_ctrl_enter}
 }
 
 public struct Component {

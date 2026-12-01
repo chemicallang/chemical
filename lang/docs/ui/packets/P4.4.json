@@ -1,0 +1,72 @@
+{
+  "packet": "P4.4",
+  "name": "Text input family",
+  "state": "done",
+  "notes": "Added controlled TextInput, TextArea, SearchField, PasswordField and NumberField over the P2.4 edit core. Fields expose label/hint/error/placeholder/prefix/suffix, count/max length, clear, read-only/disabled/secure/required/invalid, submit/change/clear commands, stable keys and a11y semantics. UiCtx gained begin_edit/set_edit_options; text_input_edit_key connects the focused row to the editable text node. Headless tests cover focus/click, typing, selection/backspace/undo, IME commit, clear, Enter/Ctrl+Enter submit, max/count, password redaction, number clamp/step/invalid, TextArea newlines, disabled/read-only, command counts and a11y. Catalog/docs now cover 29 components; the 8 form-matrix gallery goldens were inspected at light/dark, comfortable/compact, 1x/2x. TCC/LLVM/ASAN/full/design/controls, catalog, lint, API 474 and theme/design checks pass.",
+  "commands": [
+    {"id":"inputs-tcc","run":"scripts/ui-test.sh --tcc --filter inputs","artifacts":["lang/tests/ui/src/inputs.ch","lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"inputs-llvm","run":"scripts/ui-test.sh --llvm --filter inputs","artifacts":["lang/tests/ui/src/inputs.ch"]},
+    {"id":"inputs-asan","run":"scripts/ui-test.sh --llvm --filter inputs --sanitize=address,undefined","artifacts":["lang/tests/ui/src/inputs.ch"]},
+    {"id":"controls-tcc","run":"scripts/ui-test.sh --tcc --filter controls","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"controls-llvm","run":"scripts/ui-test.sh --llvm --filter controls","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"design","run":"scripts/ui-test.sh --tcc --filter design","artifacts":["lang/tests/ui/src/design_scenes.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json","lang/docs/ui/catalog.md","lang/docs/ui/llms.txt",".agents/skills/ui/SKILL.md","lang/libs/ui_kit/src/generated_catalog.ch"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"theme-check","run":"scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"design-gen-check","run":"scripts/ui-gen-design.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/libs/ui_kit/src/generated_catalog.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/tests/ui/src/inputs.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/src/catalog_snippets.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "scripts/ui_catalog.py",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/catalog.json",
+    "lang/docs/ui/catalog.md",
+    "lang/docs/ui/llms.txt",
+    ".agents/skills/ui/SKILL.md",
+    "lang/tests/ui/fixtures/kit/",
+    "lang/docs/ui/evidence/P4.4/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P4.4",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "inputs-tcc.log",
+      "inputs-llvm.log",
+      "inputs-asan.log",
+      "controls-tcc.log",
+      "controls-llvm.log",
+      "design.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "catalog-check.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "gallery-hashes.txt"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "Native GTK text command routing remains a host integration follow-up",
+    "TextArea newline rendering uses line boxes; full multiline caret/selection overlay is a follow-up",
+    "NumberField validation/clamp/step policy is app-owned; helpers are provided",
+    "No date/time/color pickers (P4.4b), menus, dialogs, charts or P4.5 work"
+  ]
+}

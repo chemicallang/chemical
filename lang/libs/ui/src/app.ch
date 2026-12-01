@@ -445,6 +445,21 @@ public struct UiCtx {
         var rr=edit_set_text(&mut self.edit_value,text); self.dirty_value=true; return rr
     }
 
+    public func begin_edit(&mut self, key : Key, text : string_view, secure : bool, read_only : bool, max_len : u32) : Result<Unit,UiError> {
+        if(!self.edit_active_value || !self.edit_key_value.equals_key(key)) {
+            self.edit_value=edit_empty_model(); self.edit_key_value=key; self.edit_active_value=true
+        }
+        var rr=edit_set_text(&mut self.edit_value,text)
+        if(rr is Result.Err){return rr}
+        self.edit_value.secure=secure; self.edit_value.read_only=read_only; self.edit_value.max_len=max_len
+        self.dirty_value=true
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func set_edit_options(&mut self, key : Key, secure : bool, read_only : bool, max_len : u32) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)) {
+            self.edit_value.secure=secure; self.edit_value.read_only=read_only; self.edit_value.max_len=max_len; self.dirty_value=true
+        }
+    }
     public func set_selection(&mut self, key : Key, anchor : u32, caret : u32) {
         if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_set_selection(&mut self.edit_value,anchor,caret);self.dirty_value=true}
     }
@@ -797,7 +812,7 @@ public func <A> headless_set_focus(app : &mut A, state : &mut HeadlessState, ctx
 public func headless_command_for_key(state : &HeadlessState, k : Key) : Option<CommandId> {
     unsafe {
     var i:u32=0u32
-    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy))){return Option.Some<CommandId>(m.command)}};i=i+1u}
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly))){return Option.Some<CommandId>(m.command)}};i=i+1u}
     return Option.None<CommandId>()
     }
 }
@@ -861,7 +876,7 @@ public func headless_nav_sibling(state : &HeadlessState, k : Key, code : KeyCode
     i=0u32
     while(i<state.builder.node_count_value){
         var vn=state.builder.node_base+(i as size_t)
-        if(vn.parent_index==parent && vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy))){if(first==0xFFFFFFFFu32){first=i};last=i;if(i<cur){prev=i};if(i>cur && next==0xFFFFFFFFu32){next=i}}}
+        if(vn.parent_index==parent && vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly))){if(first==0xFFFFFFFFu32){first=i};last=i;if(i<cur){prev=i};if(i>cur && next==0xFFFFFFFFu32){next=i}}}
         i=i+1u
     }
     var target:u32=0xFFFFFFFFu32
@@ -1031,8 +1046,19 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             }
             if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Space || kp.code == KeyCode.Enter)) {
                 var space_key=headless_option_key(state.focus_key,evkey)
-                var cdr=headless_dispatch_command(app,state,ctx,space_key,ev.modifiers)
-                if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<u32,UiError>(e)}
+                var cm=headless_control_for_key(state,space_key)
+                var do_command=true
+                if(cm.text_input) {
+                    if(kp.code == KeyCode.Space) { do_command=false }
+                    else if(kp.code == KeyCode.Enter) {
+                        if(cm.submit_ctrl_enter && !cm.submit_enter && !ev.modifiers.ctrl) { do_command=false }
+                        else if(!cm.submit_enter && !cm.submit_ctrl_enter) { do_command=false }
+                    }
+                }
+                if(do_command) {
+                    var cdr=headless_dispatch_command(app,state,ctx,space_key,ev.modifiers)
+                    if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<u32,UiError>(e)}
+                }
             }
             var _edit_key = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)

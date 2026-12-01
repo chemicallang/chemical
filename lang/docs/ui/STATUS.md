@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-12-01
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 4 in progress.** P4.2 text/icon/surface primitives are committed at `8d5170e5f`; P4.3 buttons/selection controls and the P4.3b gallery composition fix are green but uncommitted. P4.4 has not started. P3.6b menus/dialogs and GTK simultaneous windows remain pending/blocked.
+> **Stage 4 in progress.** P4.2 text/icon/surface primitives are committed at `8d5170e5f`; P4.3/P4.3b buttons, selection controls and gallery composition are committed at `da59fbab0`. P4.4 text inputs are green but uncommitted; P4.4b has not started. P3.6b menus/dialogs and GTK simultaneous windows remain pending/blocked.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -96,9 +96,9 @@
 | P3.15 GPU benchmarks/CI | todo | — | — | — | — | optional track |
 | P4.1 Component framework/catalog/docs | done | 41f643346 | ui-P4.1 | `evidence/P4.1/` | ComponentMeta/ComponentSpec, Badge/Divider/Card, catalog/llms/SKILL generator, lint rules, 1x/2x gallery; TCC/LLVM/ASAN/design PASS | only 3 samples; schema generated from Python metadata; full kit P4.2+ |
 | P4.2 Text/icon/surface primitives | done | 8d5170e5f | ui-P4.2 | `evidence/P4.2/` | 14 primitives, metadata/catalog, 8 gallery goldens, missing image/icon, 2x/compact; TCC/LLVM/ASAN/design PASS | no controls/charts; fixture images/Nearest; full kit P4.3+ |
-| P4.3 Buttons/selection controls | done | — (uncommitted) | ui-P4.3 | `evidence/P4.3/` | 10 controls + command dispatch (click/Space/Enter, radio/segmented arrows, slider drag/keys), 24 catalog components, state-strip gallery, TCC/LLVM/ASAN/design/full PASS | headless command routing only; GTK host hit-test routing pending; no invalid control state; no text inputs/charts |
-| P4.3b Control gallery composition/intrinsic sizing | done | — (uncommitted) | ui-P4.3b | `evidence/P4.3b/` | sectioned gallery, ViewKind.Wrap rows, wrap auto-height, control min widths, slider boxes, 8-mode bounds invariant; 8 goldens reviewed; TCC/LLVM/ASAN/full/design/catalog/lint/API PASS | no new tokens/API; GTK command routing remains P4.3 follow-up |
-| P4.4 Text inputs | todo | — | — | — | — | |
+| P4.3 Buttons/selection controls | done | da59fbab0 | ui-P4.3 | `evidence/P4.3/` | 10 controls + command dispatch (click/Space/Enter, radio/segmented arrows, slider drag/keys), 24 catalog components, state-strip gallery, TCC/LLVM/ASAN/design/full PASS | headless command routing only; GTK host hit-test routing pending; no invalid control state; no text inputs/charts |
+| P4.3b Control gallery composition/intrinsic sizing | done | da59fbab0 | ui-P4.3b | `evidence/P4.3b/` | sectioned gallery, ViewKind.Wrap rows, wrap auto-height, control min widths, slider boxes, 8-mode bounds invariant; 8 goldens reviewed; TCC/LLVM/ASAN/full/design/catalog/lint/API PASS | no new tokens/API; GTK command routing remains P4.3 follow-up |
+| P4.4 Text input family | done | — (uncommitted) | ui-P4.4 | `evidence/P4.4/` | TextInput/TextArea/SearchField/PasswordField/NumberField over P2.4; begin_edit/set_edit_options; 29 catalog components; form-matrix 8 goldens; inputs/controls/design/full TCC/LLVM/ASAN/catalog/lint/API PASS | native GTK text command routing pending; TextArea multiline caret overlay first line; no pickers/P4.4b |
 | P4.4b Date/time/color pickers | todo | — | — | — | — | |
 | P4.5 Menus/popovers/palette | todo | — | — | — | — | |
 | P4.6 Dialogs/overlays | todo | — | — | — | — | |

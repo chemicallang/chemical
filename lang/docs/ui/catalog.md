@@ -666,3 +666,197 @@ let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 1u32, CommandI
 ```chemical
 let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 3u32, CommandId.make(90u32), true))
 ```
+
+## TextInput
+
+Controlled single-line text field over the P2.4 edit core.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `change_command` | `CommandId` | true | `` |
+| `clear_command` | `CommandId` | true | `` |
+| `placeholder` | `string_view` | false | `` |
+| `hint` | `string_view` | false | `` |
+| `error` | `string_view` | false | `` |
+| `prefix` | `string_view` | false | `` |
+| `suffix` | `string_view` | false | `` |
+| `max_length` | `u32` | false | `0` |
+| `show_count` | `bool` | false | `false` |
+| `clearable` | `bool` | false | `false` |
+| `read_only` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `secure` | `bool` | false | `false` |
+| `required` | `bool` | false | `false` |
+| `invalid` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, focus, filled, error, disabled, read-only, secure, clear, count, dark, compact, text200
+
+Examples:
+
+**Name**
+
+```chemical
+let n = text_input(b, key("name"), TextInputProps.make("Name", "Ada", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(3u32), "Type your name", "Hint"))
+```
+
+**Error**
+
+```chemical
+let n = text_input(b, key("email"), TextInputProps.make("Email", "bad", CommandId.make(4u32), CommandId.make(5u32), CommandId.make(6u32), "Email", "", "Enter a valid email", "", "", 64u32, true, false, false, false, false, true, true))
+```
+
+## TextArea
+
+Multiline controlled text field with newline and wrap support.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `change_command` | `CommandId` | true | `` |
+| `clear_command` | `CommandId` | true | `` |
+| `rows` | `u32` | false | `3` |
+| `placeholder` | `string_view` | false | `` |
+| `hint` | `string_view` | false | `` |
+| `error` | `string_view` | false | `` |
+| `max_length` | `u32` | false | `0` |
+| `show_count` | `bool` | false | `false` |
+| `read_only` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `required` | `bool` | false | `false` |
+| `invalid` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, focus, filled, error, disabled, read-only, count, dark, compact, text200
+
+Examples:
+
+**Notes**
+
+```chemical
+let n = text_area(b, key("notes"), TextInputProps.make("Notes", "Line one\nLine two", CommandId.make(10u32), CommandId.make(11u32), CommandId.make(0u32)), 3u32)
+```
+
+**Error**
+
+```chemical
+let n = text_area(b, key("notes"), TextInputProps.make("Notes", "", CommandId.make(12u32), CommandId.make(13u32), CommandId.make(0u32), "", "", "Required", "", "", 0u32, false, false, false, false, false, true, true), 4u32)
+```
+
+## SearchField
+
+Search field with prefix and clear command.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `change_command` | `CommandId` | true | `` |
+| `clear_command` | `CommandId` | true | `` |
+| `placeholder` | `string_view` | false | `Search` |
+| `hint` | `string_view` | false | `` |
+| `error` | `string_view` | false | `` |
+| `max_length` | `u32` | false | `0` |
+| `show_count` | `bool` | false | `false` |
+| `read_only` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, focus, filled, clear, disabled, read-only, dark, compact, text200
+
+Examples:
+
+**Search**
+
+```chemical
+let n = search_field(b, key("search"), TextInputProps.make("Search", "chemical", CommandId.make(20u32), CommandId.make(21u32), CommandId.make(22u32), "Search"))
+```
+
+**Empty**
+
+```chemical
+let n = search_field(b, key("search"), TextInputProps.make("Search", "", CommandId.make(23u32), CommandId.make(24u32), CommandId.make(25u32), "Search docs"))
+```
+
+## PasswordField
+
+Secure text field; values are always redacted.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `change_command` | `CommandId` | true | `` |
+| `clear_command` | `CommandId` | true | `` |
+| `placeholder` | `string_view` | false | `Password` |
+| `hint` | `string_view` | false | `` |
+| `error` | `string_view` | false | `` |
+| `max_length` | `u32` | false | `0` |
+| `show_count` | `bool` | false | `false` |
+| `read_only` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `required` | `bool` | false | `false` |
+| `invalid` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, focus, filled, error, disabled, read-only, secure, dark, compact, text200
+
+Examples:
+
+**Password**
+
+```chemical
+let n = password_field(b, key("password"), TextInputProps.make("Password", "hunter2", CommandId.make(30u32), CommandId.make(31u32), CommandId.make(0u32), "Password"))
+```
+
+**Required**
+
+```chemical
+let n = password_field(b, key("password"), TextInputProps.make("Password", "", CommandId.make(32u32), CommandId.make(33u32), CommandId.make(0u32), "Password", "", "Required", "", "", 0u32, false, false, false, false, false, true, false))
+```
+
+## NumberField
+
+Numeric text field with min/max/step validation metadata.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `change_command` | `CommandId` | true | `` |
+| `clear_command` | `CommandId` | true | `` |
+| `min_value` | `float` | true | `` |
+| `max_value` | `float` | true | `` |
+| `step` | `float` | true | `` |
+| `placeholder` | `string_view` | false | `0` |
+| `hint` | `string_view` | false | `` |
+| `error` | `string_view` | false | `` |
+| `invalid` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `read_only` | `bool` | false | `false` |
+| `required` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, focus, filled, error, disabled, read-only, number-invalid, dark, compact, text200
+
+Examples:
+
+**Count**
+
+```chemical
+let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "42", CommandId.make(40u32), CommandId.make(41u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f))
+```
+
+**Invalid**
+
+```chemical
+let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "abc", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f, true))
+```

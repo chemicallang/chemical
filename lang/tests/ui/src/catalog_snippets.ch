@@ -24,7 +24,7 @@ public func card_compact(b : &mut ViewBuilder, parent : NodeId) : Result<NodeId,
     var c=card(b,key("example_card_compact"),CardProps.make("",Space.MD,Elevation.Medium));b.child(parent,c);return Result.Ok<NodeId,UiError>(c)
 }
 public func check() : bool {
-    var b=ui_internal::new_view_builder(64u32,320.0f,200.0f);var root=ui_internal::view_root(&b)
+    var b=ui_internal::new_view_builder(512u32,320.0f,200.0f);var root=ui_internal::view_root(&b)
     var col=b.column(key("examples"),Style.new().gap(Space.SM));b.child(root,col)
     var _1=badge_primary(&mut b,col);var _2=badge_danger(&mut b,col)
     var _3=divider_horizontal(&mut b,col);var _4=divider_vertical(&mut b,col)
@@ -51,6 +51,16 @@ public func check() : bool {
     var _25=segmented_control(&mut b,key("ex_seg"),SegmentedControlProps.make(o.as_span(),0u32,CommandId.make(20u32)));b.child(col,_25)
     var _26=toggle_group(&mut b,key("ex_tg"),ToggleGroupProps.make(o.as_span(),1u32,CommandId.make(30u32)));b.child(col,_26)
     var _27=slider(&mut b,key("ex_slider"),SliderProps.make("Value",40.0f,0.0f,100.0f,5.0f,CommandId.make(40u32)));b.child(col,_27)
+    return ui_internal::view_diagnostic_count(&b)==0u32
+}
+public func input_check() : bool {
+    var b=ui_internal::new_view_builder(512u32,360.0f,800.0f);var root=ui_internal::view_root(&b)
+    var col=b.column(key("input_examples"),Style.new().gap(Space.SM));b.child(root,col)
+    var _1=text_input(&mut b,key("ex_input"),TextInputProps.make("Name","Ada",CommandId.make(50u32),CommandId.make(51u32),CommandId.make(52u32),"Type your name","Hint"));b.child(col,_1)
+    var _2=text_area(&mut b,key("ex_area"),TextInputProps.make("Notes","Line one\nLine two",CommandId.make(53u32),CommandId.make(54u32),CommandId.make(0u32)),3u32);b.child(col,_2)
+    var _3=search_field(&mut b,key("ex_search"),TextInputProps.make("Search","chemical",CommandId.make(55u32),CommandId.make(56u32),CommandId.make(57u32),"Search"));b.child(col,_3)
+    var _4=password_field(&mut b,key("ex_password"),TextInputProps.make("Password","hunter2",CommandId.make(58u32),CommandId.make(59u32),CommandId.make(0u32),"Password"));b.child(col,_4)
+    var _5=number_field(&mut b,key("ex_number"),NumberFieldProps.make(TextInputProps.make("Count","42",CommandId.make(60u32),CommandId.make(61u32),CommandId.make(0u32),"0"),0.0f,100.0f,1.0f));b.child(col,_5)
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
 }

@@ -119,3 +119,28 @@ States: default, hover, focus, disabled, selected, dark, compact, text200
 Single or multiple toggle group with one command per option.
 Props: options:&[string_view], selected_mask:u32, command_base:CommandId, multiple:bool, disabled:bool, test_id:string_view
 States: default, hover, focus, disabled, checked, dark, compact, text200
+
+## TextInput
+Controlled single-line text field over the P2.4 edit core.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, secure, clear, count, dark, compact, text200
+
+## TextArea
+Multiline controlled text field with newline and wrap support.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, rows:u32, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, required:bool, invalid:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, count, dark, compact, text200
+
+## SearchField
+Search field with prefix and clear command.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, test_id:string_view
+States: empty, focus, filled, clear, disabled, read-only, dark, compact, text200
+
+## PasswordField
+Secure text field; values are always redacted.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, required:bool, invalid:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, secure, dark, compact, text200
+
+## NumberField
+Numeric text field with min/max/step validation metadata.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, min_value:float, max_value:float, step:float, placeholder:string_view, hint:string_view, error:string_view, invalid:bool, disabled:bool, read_only:bool, required:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, number-invalid, dark, compact, text200

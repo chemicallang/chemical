@@ -436,3 +436,145 @@ public func slider(b:&mut ViewBuilder,key:Key,props:SliderProps) : NodeId {
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     control_states(b,n);var s=control_sem(Role.Slider,props.label,props.disabled,false,false);s.value=vs.to_view();s.actions.increment=true;s.actions.decrement=true;s.actions.set_value=true;b.semantics(n,s);return n
 }
+
+// P4.4 text input family. The builder is controlled: `value` is the app's
+// value, while the P2.4 edit model is seeded by `text_input_begin` on focus.
+public struct TextInputProps {
+    var label : string_view
+    var hint : string_view
+    var error : string_view
+    var placeholder : string_view
+    var prefix : string_view
+    var suffix : string_view
+    var value : string_view
+    var max_length : u32
+    var show_count : bool
+    var clearable : bool
+    var read_only : bool
+    var disabled : bool
+    var secure : bool
+    var required : bool
+    var invalid : bool
+    var command : CommandId
+    var change_command : CommandId
+    var clear_command : CommandId
+    var test_id : string_view
+    @make func make(label : string_view, value : string_view, command : CommandId, change_command : CommandId, clear_command : CommandId, placeholder : string_view = "", hint : string_view = "", error : string_view = "", prefix : string_view = "", suffix : string_view = "", max_length : u32 = 0u32, show_count : bool = false, clearable : bool = false, read_only : bool = false, disabled : bool = false, secure : bool = false, required : bool = false, invalid : bool = false, test_id : string_view = "") : TextInputProps {
+        return TextInputProps{label:label,hint:hint,error:error,placeholder:placeholder,prefix:prefix,suffix:suffix,value:value,max_length:max_length,show_count:show_count,clearable:clearable,read_only:read_only,disabled:disabled,secure:secure,required:required,invalid:invalid,command:command,change_command:change_command,clear_command:clear_command,test_id:test_id}
+    }
+}
+public struct NumberFieldProps {
+    var input : TextInputProps
+    var min_value : float
+    var max_value : float
+    var step : float
+    var invalid : bool
+    @make func make(input : TextInputProps, min_value : float = 0.0f, max_value : float = 0.0f, step : float = 1.0f, invalid : bool = false) : NumberFieldProps {
+        return NumberFieldProps{input:input,min_value:min_value,max_value:max_value,step:step,invalid:invalid}
+    }
+}
+func text_mask_secret(value : string_view) : string {
+    var out=string()
+    var i:size_t=0u
+    while(i<value.size()) {
+        var b=unsafe(value.data()[i]) as u8
+        if((b & 0xC0u8) != 0x80u8) { out.append_view("*") }
+        i=i+1u
+    }
+    return out
+}
+func text_char_count(value : string_view) : u32 {
+    var n=0u32;var i:size_t=0u
+    while(i<value.size()){var b=unsafe(value.data()[i]) as u8;if((b & 0xC0u8)!=0x80u8){n=n+1u32};i=i+1u}
+    return n
+}
+func text_count_text(value : string_view, max_length : u32) : string {
+    var out=string(); out.append_uinteger(text_char_count(value) as ubigint)
+    if(max_length > 0u32) { out.append('/'); out.append_uinteger(max_length as ubigint) }
+    return out
+}
+public func number_parse(text : string_view) : Option<float> {
+    var r=text.to_float()
+    switch(r) { Ok(v)=>{ if(v==v) { return Option.Some<float>(v) } } Err(_)=>{ } }
+    return Option.None<float>()
+}
+public func number_clamp(value : float, min_value : float, max_value : float, step : float) : float {
+    var v=value
+    if(max_value>min_value) { if(v<min_value){v=min_value}; if(v>max_value){v=max_value} }
+    if(step>0.0f) { var n=(v-min_value)/step; var q=(n as i32) as float; if(n-q>=0.5f){q=q+1.0f}; v=min_value+q*step; if(max_value>min_value && v>max_value){v=max_value} }
+    return v
+}
+public func text_input_edit_key(key : Key) : Key { return key_of("value",key.id()) }
+public func text_input_begin(ctx : &mut UiCtx, key : Key, props : TextInputProps) : Result<Unit,UiError> {
+    var ek=text_input_edit_key(key)
+    var st=ctx.text_state(ek)
+    if(st is Option.Some) { ctx.set_edit_options(ek,props.secure,props.read_only,props.max_length); return Result.Ok<Unit,UiError>(Unit{}) }
+    return ctx.begin_edit(ek,props.value,props.secure,props.read_only,props.max_length)
+}
+func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : u32, role : Role, secure : bool, submit_enter : bool, submit_ctrl_enter : bool, force_invalid : bool) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var bad=props.invalid || force_invalid || props.error.size()>0u
+    var root=b.column(key_of("input",key.id()),Style.new().width(Dim.Fill()).gap(Space.XS))
+    if(props.label.size()>0u) {
+        var lab=string();lab.append_view(&props.label);if(props.required){lab.append_view(" *")}
+        var l=b.text(key_of("label",key.id()),lab.to_view(),Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,l)
+    }
+    var field_h=(38.0f*ts);if(rows>1u32){field_h=(rows as float*22.0f+16.0f)*ts}
+    var border_color=ColorToken.Border;if(bad){border_color=ColorToken.Danger}
+    var row=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.MD))
+    if(props.prefix.size()>0u) { var p=b.text(key_of("prefix",key.id()),props.prefix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,p) }
+    var shown=props.value
+    if(secure && shown.size()>0u) { var mask=text_mask_secret(shown);shown=mask.to_view() }
+    var placeholder=false
+    if(shown.size()==0u && props.placeholder.size()>0u) { shown=props.placeholder;placeholder=true }
+    var value_color=ColorToken.OnSurface;if(placeholder){value_color=ColorToken.OnSurfaceFaint}
+    var vstyle=Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(value_color)
+    if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*22.0f)*ts)).wrap(WrapMode.Wrap) }
+    else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis) }
+    var edit_key=text_input_edit_key(key)
+    var v=b.text(edit_key,"",vstyle)
+    if(rows>1u32) {
+        var lines=b.column(key_of("lines",key.id()),Style.new().width(Dim.Fill()).gap(Space.None))
+        var start:size_t=0u;var li:u32=0u
+        while(start<=shown.size()) {
+            var e=start;while(e<shown.size() && unsafe(shown.data()[e])!=10u8){e=e+1u}
+            var line=shown.subview(start,e)
+            var lk=edit_key;if(li>0u32){lk=key_of("line",(key.id()<<8u64)|(li as u64))}
+            var ln=b.text(lk,line,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(value_color).wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis));b.child(lines,ln)
+            if(e>=shown.size()){break};start=e+1u;li=li+1u
+        }
+        b.child(row,lines)
+    } else { v=b.text(edit_key,shown,vstyle);b.child(row,v) }
+    if(props.suffix.size()>0u) { var sf=b.text(key_of("suffix",key.id()),props.suffix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,sf) }
+    if(props.clearable && props.value.size()>0u && !props.read_only && !props.disabled) {
+        var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)
+    }
+    b.child(root,row)
+    if(props.show_count) { var cr=b.row(key_of("count_row",key.id()),Style.new().width(Dim.Fill()).justify(Justify.End));var ct=text_count_text(props.value,props.max_length);var cn=b.text(key_of("count",key.id()),ct.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(cr,cn);b.child(root,cr) }
+    if(props.error.size()>0u) { var er=b.text(key_of("error",key.id()),props.error,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Danger));b.child(root,er) }
+    else if(props.hint.size()>0u) { var hi=b.text(key_of("hint",key.id()),props.hint,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(root,hi) }
+    b.focusable(row,0i32);if(props.disabled){b.disabled(row,true)};if(props.command.is_valid()){b.command(row,props.command)}
+    b.control_meta(row,text_input_meta(submit_enter,submit_ctrl_enter));control_states(b,row)
+    var sem=kit_sem(role,props.label);sem.description=props.hint;sem.error=props.error;sem.value=shown;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;sem.states.required=props.required;sem.states.invalid=bad;sem.secure=secure;sem.actions.focus=true;sem.actions.set_value=true;b.semantics(row,sem)
+    if(props.test_id.size()>0u){b.test_id(root,props.test_id)}
+    return root
+}
+public func text_input(b : &mut ViewBuilder, key : Key, props : TextInputProps) : NodeId {
+    return text_field(b,key,props,1u32,Role.TextField,props.secure,true,false,false)
+}
+public func text_area(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : u32 = 3u32) : NodeId {
+    return text_field(b,key,props,rows,Role.MultilineTextField,false,false,true,false)
+}
+public func search_field(b : &mut ViewBuilder, key : Key, props : TextInputProps) : NodeId {
+    var p=props;p.clearable=true
+    return text_field(b,key,p,1u32,Role.SearchBox,false,true,false,false)
+}
+public func password_field(b : &mut ViewBuilder, key : Key, props : TextInputProps) : NodeId {
+    var p=props;p.secure=true
+    return text_field(b,key,p,1u32,Role.TextField,true,true,false,false)
+}
+public func number_field(b : &mut ViewBuilder, key : Key, props : NumberFieldProps) : NodeId {
+    var p=props.input;var bad=props.invalid
+    if(p.value.size()>0u && number_parse(p.value) is Option.None){bad=true}
+    return text_field(b,key,p,1u32,Role.Spinbutton,false,true,false,bad)
+}

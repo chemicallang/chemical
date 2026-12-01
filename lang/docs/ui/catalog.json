@@ -1883,5 +1883,629 @@
       "selection",
       "control"
     ]
+  },
+  {
+    "name": "TextInput",
+    "module": "ui_kit",
+    "summary": "Controlled single-line text field over the P2.4 edit core.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "suffix": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "clearable": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "secure": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "secure",
+      "clearable",
+      "invalid"
+    ],
+    "defaults": [
+      "max_length=0",
+      "show_count=false",
+      "clearable=false",
+      "read_only=false",
+      "disabled=false",
+      "secure=false",
+      "required=false",
+      "invalid=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "Ctrl+Z/Y undo/redo"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "secure",
+      "clear",
+      "count",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Name",
+        "code": "let n = text_input(b, key(\"name\"), TextInputProps.make(\"Name\", \"Ada\", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(3u32), \"Type your name\", \"Hint\"))"
+      },
+      {
+        "title": "Error",
+        "code": "let n = text_input(b, key(\"email\"), TextInputProps.make(\"Email\", \"bad\", CommandId.make(4u32), CommandId.make(5u32), CommandId.make(6u32), \"Email\", \"\", \"Enter a valid email\", \"\", \"\", 64u32, true, false, false, false, false, true, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "TextField",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid",
+        "secure"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "form"
+    ]
+  },
+  {
+    "name": "TextArea",
+    "module": "ui_kit",
+    "summary": "Multiline controlled text field with newline and wrap support.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "rows": {
+          "type": "u32"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "rows",
+      "invalid"
+    ],
+    "defaults": [
+      "rows=3",
+      "max_length=0",
+      "show_count=false",
+      "read_only=false",
+      "disabled=false",
+      "required=false",
+      "invalid=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Ctrl+Enter submits",
+      "newlines accepted"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "count",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Notes",
+        "code": "let n = text_area(b, key(\"notes\"), TextInputProps.make(\"Notes\", \"Line one\\nLine two\", CommandId.make(10u32), CommandId.make(11u32), CommandId.make(0u32)), 3u32)"
+      },
+      {
+        "title": "Error",
+        "code": "let n = text_area(b, key(\"notes\"), TextInputProps.make(\"Notes\", \"\", CommandId.make(12u32), CommandId.make(13u32), CommandId.make(0u32), \"\", \"\", \"Required\", \"\", \"\", 0u32, false, false, false, false, false, true, true), 4u32)"
+      }
+    ],
+    "a11y_contract": {
+      "role": "MultilineTextField",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "form"
+    ]
+  },
+  {
+    "name": "SearchField",
+    "module": "ui_kit",
+    "summary": "Search field with prefix and clear command.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "clear"
+    ],
+    "defaults": [
+      "placeholder=Search",
+      "clearable=true",
+      "max_length=0",
+      "show_count=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "clear command"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "clear",
+      "disabled",
+      "read-only",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Search",
+        "code": "let n = search_field(b, key(\"search\"), TextInputProps.make(\"Search\", \"chemical\", CommandId.make(20u32), CommandId.make(21u32), CommandId.make(22u32), \"Search\"))"
+      },
+      {
+        "title": "Empty",
+        "code": "let n = search_field(b, key(\"search\"), TextInputProps.make(\"Search\", \"\", CommandId.make(23u32), CommandId.make(24u32), CommandId.make(25u32), \"Search docs\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "SearchBox",
+      "states": [
+        "disabled",
+        "readonly"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "search"
+    ]
+  },
+  {
+    "name": "PasswordField",
+    "module": "ui_kit",
+    "summary": "Secure text field; values are always redacted.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "invalid"
+    ],
+    "defaults": [
+      "secure=true",
+      "placeholder=Password",
+      "max_length=0",
+      "show_count=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "secure redaction"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "secure",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Password",
+        "code": "let n = password_field(b, key(\"password\"), TextInputProps.make(\"Password\", \"hunter2\", CommandId.make(30u32), CommandId.make(31u32), CommandId.make(0u32), \"Password\"))"
+      },
+      {
+        "title": "Required",
+        "code": "let n = password_field(b, key(\"password\"), TextInputProps.make(\"Password\", \"\", CommandId.make(32u32), CommandId.make(33u32), CommandId.make(0u32), \"Password\", \"\", \"Required\", \"\", \"\", 0u32, false, false, false, false, false, true, false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "TextField",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid",
+        "secure"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "form",
+      "secure"
+    ]
+  },
+  {
+    "name": "NumberField",
+    "module": "ui_kit",
+    "summary": "Numeric text field with min/max/step validation metadata.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "min_value": {
+          "type": "float"
+        },
+        "max_value": {
+          "type": "float"
+        },
+        "step": {
+          "type": "float"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command",
+        "min_value",
+        "max_value",
+        "step"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "invalid"
+    ],
+    "defaults": [
+      "placeholder=0",
+      "invalid=false",
+      "disabled=false",
+      "read_only=false",
+      "required=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "Arrow/Home/End after commit"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "number-invalid",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Count",
+        "code": "let n = number_field(b, key(\"count\"), NumberFieldProps.make(TextInputProps.make(\"Count\", \"42\", CommandId.make(40u32), CommandId.make(41u32), CommandId.make(0u32), \"0\"), 0.0f, 100.0f, 1.0f))"
+      },
+      {
+        "title": "Invalid",
+        "code": "let n = number_field(b, key(\"count\"), NumberFieldProps.make(TextInputProps.make(\"Count\", \"abc\", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), \"0\"), 0.0f, 100.0f, 1.0f, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Spinbutton",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "number",
+      "form"
+    ]
   }
 ]

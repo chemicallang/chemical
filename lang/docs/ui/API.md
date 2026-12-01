@@ -1209,6 +1209,10 @@ public struct UiCtx {
     public func text_context(&self) : &TextContext
     public func text_state(&self, key : Key) : Option<&TextEditState>
     public func set_text(&mut self, key : Key, text : string_view) : Result<std::Unit, UiError>
+    public func begin_edit(&mut self, key : Key, text : string_view, secure : bool,
+                           read_only : bool, max_len : u32) : Result<std::Unit, UiError>
+    public func set_edit_options(&mut self, key : Key, secure : bool,
+                                 read_only : bool, max_len : u32)
     public func set_selection(&mut self, key : Key, anchor : u32, caret : u32)
     public func select_all(&mut self, key : Key)
     public func ime_rect(&mut self, key : Key, rect : Rect)

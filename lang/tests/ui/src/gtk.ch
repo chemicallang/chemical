@@ -115,6 +115,17 @@ func contract_smoke() : bool {
     p.close();p.close();if(!p.is_closed()){return fail("contract-close")}
     return true
 }
+func ime_bridge_smoke() : bool {
+    var b=GtkImeBridge.empty()
+    if(b.is_available()){return fail("ime-empty-available")}
+    b.focus_in();b.set_cursor(Rect.new(4.0f,5.0f,6.0f,7.0f));b.reset();b.focus_out()
+    b.on_commit("x\0" as *char)
+    if(!b.has_commit()){return fail("ime-commit")}
+    var c=b.take_commit()
+    if(!c.to_view().equals_with_len("x",1u)){return fail("ime-commit-value")}
+    b.close();b.close()
+    return true
+}
 func clipboard_smoke() : bool {
     if(!have_display()) { unsafe { printf("gtk clipboard BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
     var ok=window::raw::window_set_clipboard("chemical-ui-clipboard")
@@ -172,6 +183,7 @@ func real_smoke() : bool {
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
     if(!contract_smoke()){return false}
+    if(!ime_bridge_smoke()){return false}
     if(!clipboard_smoke()){return false}
     if(ui_native::gtk_cursor_kind(Cursor.Hand)!=window::CURSOR_HAND || ui_native::gtk_cursor_kind(Cursor.IBeam)!=window::CURSOR_IBEAM){return fail("cursor-map")}
     if(!two_windows_smoke()){return false}

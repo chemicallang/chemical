@@ -382,6 +382,15 @@ public struct HeadlessState {
     var buffer_ready : bool
 }
 
+@direct_init
+public struct WindowEntry {
+    var id : WindowId
+    var size : Size
+    var title : string
+    var focused : bool
+    var closed : bool
+}
+
 public struct UiCtx {
     internal var frame_value : FrameInfo
     internal var viewport_value : Viewport
@@ -407,6 +416,10 @@ public struct UiCtx {
     internal var edit_active_value : bool
     internal var edit_key_value : Key
     internal var clipboard_value : string
+    internal var window_value : WindowId
+    internal var window_ids_value : vector<WindowId>
+    internal var windows_value : vector<WindowEntry>
+    internal var focused_window_value : WindowId
 
     public func frame_info(&self) : &FrameInfo { return &self.frame_value }
     public func viewport(&self) : Viewport { return self.viewport_value }
@@ -505,6 +518,66 @@ public struct UiCtx {
     public func request_animation_frame(&mut self) {}
     public func request_frame(&mut self) {}
     public func request_quit(&mut self) { self.quit_value = true }
+    public func window(&self) : WindowId { return self.window_value }
+    public func open_window(&mut self, spec : WindowSpec) : Result<WindowId,UiError> {
+        unsafe {
+        if(self.windows_value.size() >= 16u32){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.ResourceExhausted,"window limit reached"))}
+        var sz=spec.size
+        if(sz.width<=0.0f||sz.height<=0.0f||sz.width!=sz.width||sz.height!=sz.height){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.InvalidArgument,"invalid window size"))}
+        var idx=(self.windows_value.size() as u32)+1u32
+        var id=WindowId.make(idx,1u32)
+        var title=string("Window")
+        if(spec.title.size()>0u){title.clear();title.append_view(&spec.title)}
+        self.windows_value.push(WindowEntry{id:id,size:sz,title:title,focused:false,closed:false})
+        self.window_ids_value.push(id)
+        return Result.Ok<WindowId,UiError>(id)
+    }
+        }
+
+    public func close_window(&mut self, window : WindowId) {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){
+            var e=self.windows_value.get_ptr(i)
+            if(e.id.equals_window(window) && !e.closed){e.closed=true;var j:size_t=0u;while(j<self.window_ids_value.size()){if(self.window_ids_value.get_ptr(j)[0].equals_window(window)){self.window_ids_value.remove(j);break};j=j+1u};if(self.focused_window_value.equals_window(window)){self.focused_window_value=zeroed<WindowId>()};return}
+            i=i+1u
+        }
+    }
+        }
+
+    public func focus_window(&mut self, window : WindowId) {
+        unsafe {
+        var found=false
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.focused=true;found=true}else{e.focused=false};i=i+1u}
+        if(found){self.focused_window_value=window}
+    }
+        }
+
+    public func windows(&self) : &[WindowId] { return self.window_ids_value.as_span() }
+    public func window_size(&self, window : WindowId) : Option<Size> {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){return Option.Some<Size>(e.size)};i=i+1u}
+        return Option.None<Size>()
+    }
+        }
+
+    public func set_window_size(&mut self, window : WindowId, size : Size) {
+        unsafe {
+        if(size.width<=0.0f||size.height<=0.0f||size.width!=size.width||size.height!=size.height){return}
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.size=size;self.dirty_value=true;return};i=i+1u}
+    }
+        }
+
+    public func set_window_title(&mut self, window : WindowId, title : string_view) {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.title.clear();e.title.append_view(&title);self.dirty_value=true;return};i=i+1u}
+    }
+        }
+
     public func report_error(&mut self, key : Key, err : UiError) { self.reported_error_value = Option.Some<UiError>(err) }
     public func set_theme(&mut self, theme : Theme) { self.theme_value = theme; self.dirty_value = true }
     public func set_theme_mode(&mut self, mode : ThemeMode) {
@@ -1080,7 +1153,7 @@ public func headless_font_set(options : &Options) : Result<TextFontSet, UiError>
 
 @retained
 public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, textctx : TextContext, stats : FrameStats, focus : Option<Key>, text_scale : float) : UiCtx {
-    return UiCtx {
+    var ctx=UiCtx {
         frame_value : frame, viewport_value : viewport,
         theme_value : theme, textctx_value : textctx,
         stats_value : stats, dirty_value : true, quit_value : false,
@@ -1092,8 +1165,12 @@ public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, te
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
         scroll_point_value : Point.zero(), has_scroll_value : false,
-        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string(),
+        window_value : WindowId.make(1u32,1u32), window_ids_value : vector<WindowId>(), windows_value : vector<WindowEntry>(), focused_window_value : WindowId.make(1u32,1u32)
     }
+    ctx.window_ids_value.push(WindowId.make(1u32,1u32))
+    ctx.windows_value.push(WindowEntry{id:WindowId.make(1u32,1u32),size:viewport.size,title:string("Window"),focused:true,closed:false})
+    return ctx
 }
 @retained
 public func ui_ctx_quit(ctx : &UiCtx) : bool { return ctx.quit_value }
@@ -1227,8 +1304,11 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
         scroll_point_value : Point.zero(), has_scroll_value : false,
-        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string(),
+        window_value : WindowId.make(1u32,1u32), window_ids_value : vector<WindowId>(), windows_value : vector<WindowEntry>(), focused_window_value : WindowId.make(1u32,1u32)
     }
+    ctx.window_ids_value.push(WindowId.make(1u32,1u32))
+    ctx.windows_value.push(WindowEntry{id:WindowId.make(1u32,1u32),size:state.viewport.size,title:string("Window"),focused:true,closed:false})
     var start_err = headless_fault_take(1u8)
     var start : Result<Unit,UiError>
     if(start_err is Option.Some) {

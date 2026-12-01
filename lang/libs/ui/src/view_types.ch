@@ -41,6 +41,11 @@ public enum Role {
 public struct WindowId {
     private var index_value : u32
     private var generation_value : u32
+    func make(index : u32, generation : u32) : WindowId { return WindowId{index_value:index,generation_value:generation} }
+    public func index(&self) : u32 { return self.index_value }
+    public func generation(&self) : u32 { return self.generation_value }
+    public func is_valid(&self) : bool { return self.index_value!=0u32 && self.generation_value!=0u32 }
+    public func equals_window(&self, other : WindowId) : bool { return self.index_value==other.index_value && self.generation_value==other.generation_value }
 }
 
 public struct CanvasId {
@@ -201,3 +206,20 @@ public struct Component {
     internal var name_value : string_view
 }
 
+
+@direct_init
+public struct WindowSpec {
+    var title : string_view
+    var size : Size
+    var min_size : Size
+    var max_size : Size
+    var position : Option<Point>
+    var resizable : bool
+    var decorated : bool
+    var always_on_top : bool
+    var transparent : bool
+    var start_visible : bool
+    @make func make() : WindowSpec {
+        return WindowSpec{title:"Window",size:Size.new(640.0f,480.0f),min_size:Size.new(0.0f,0.0f),max_size:Size.new(0.0f,0.0f),position:Option.None<Point>(),resizable:true,decorated:true,always_on_top:false,transparent:false,start_visible:true}
+    }
+}

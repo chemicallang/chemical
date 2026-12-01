@@ -438,6 +438,10 @@ public struct UiCtx {
     public func set_secure(&mut self, key : Key, secure : bool) {
         if(self.edit_active_value && self.edit_key_value.equals_key(key)){self.edit_value.secure=secure;self.dirty_value=true}
     }
+    public func ime_candidate(&mut self, key : Key, r : Rect) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_ime_candidate(&mut self.edit_value,r);self.dirty_value=true}
+    }
+    public func ime_rect(&mut self, key : Key, rect : Rect) { self.ime_candidate(key,rect) }
     public func ime(&mut self, ev : ImeTestEvent) : Result<Unit,UiError> {
         if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
         var r=edit_ime_apply(&mut self.edit_value,ev); self.dirty_value=true; return r

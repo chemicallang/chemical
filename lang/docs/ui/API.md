@@ -1203,6 +1203,7 @@ public struct UiCtx {
     public func set_selection(&mut self, key : Key, anchor : u32, caret : u32)
     public func select_all(&mut self, key : Key)
     public func ime_rect(&mut self, key : Key, rect : Rect)
+    public func ime_candidate(&mut self, key : Key, r : Rect)
     public func is_focused(&self, key : Key) : bool
     public func focus(&mut self, key : Key)
     public func scroll_offset(&self, key : Key) : Point

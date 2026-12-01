@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-30
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 3 in progress.** P3.2a is green; P3.2b/P3.3/P3.4 are blocked on missing platform SDKs/runners; no platform host is faked.
+> **Stage 3 in progress.** P3.5 mock IME is green; live GTK IME, P3.2b/P3.3/P3.4 and native platform hosts remain blocked; no fake composition or host is claimed.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -81,7 +81,7 @@
 | P3.2 Linux host | blocked | — | — | `evidence/P3.2/` | GTK3 hardening green; native Wayland blocked | Xvfb absent; no fake native host |
 | P3.3 Windows Win32 host | blocked | — | — | `evidence/P3.3/` | `window/win/win.ch` exists; no windows.h/SDK/import libs/runner/Wine; typed PlatformNotSupported stubs compile | no Win32 ui_native host |
 | P3.4 macOS Cocoa host | blocked | — | — | `evidence/P3.4/` | no macOS SDK/xcrun/Objective-C runner and no Cocoa window backend; typed PlatformNotSupported stubs compile | no Cocoa ui_native host |
-| P3.5 IME integration | todo | — | — | — | — | |
+| P3.5 IME and text input integration | done | — (uncommitted) | ui-P3.5 | `evidence/P3.5/` | mock 1k fuzz/no-duplicate, candidate/cursor, secure redaction, composition PNG; GTK IMContext bridge connected | live GTK composition BLOCKED; key filter not wired; platform IME blocked |
 | P3.6 Multi-window/DPI/menus | todo | — | — | — | — | |
 | P3.7 WASM host | todo | — | — | — | — | |
 | P3.8 Native a11y | todo | — | — | — | — | |

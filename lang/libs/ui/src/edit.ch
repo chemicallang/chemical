@@ -295,7 +295,7 @@ public func edit_snapshot(m : &EditModel) : TextEditState {
     var v=m.text.to_view()
     if(m.secure){v=string_view("••••")}
     var comp=Option.None<ImeComposition>()
-    if(m.comp_active){comp=Option.Some<ImeComposition>(ImeComposition{preedit:m.comp_preedit.to_view(),caret:m.comp_caret,anchor:m.comp_anchor,replace:m.comp_replace,candidate:m.comp_candidate})}
+    if(m.comp_active && !m.secure){comp=Option.Some<ImeComposition>(ImeComposition{preedit:m.comp_preedit.to_view(),caret:m.comp_caret,anchor:m.comp_anchor,replace:m.comp_replace,candidate:m.comp_candidate})}
     return TextEditState{text:v,anchor:m.anchor,caret:m.caret,composition:comp,secure:m.secure}
 }
 public func edit_raw_text(m : &EditModel) : string_view { return m.text.to_view() }
@@ -405,6 +405,16 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
             ui_internal::display_emit(&raw mut state.list,cmd)
         }
         li=li+1u
+    }
+    if(edit.comp_active) {
+        var co=edit.comp_candidate
+        if(co is Option.Some) {
+            var Some(cr0)=co else return
+            var cc=theme.color(ColorToken.Primary)
+            var edges:[4]Rect=[Rect.new(cr0.x,cr0.y,cr0.w,1.0f),Rect.new(cr0.x,cr0.y2()-1.0f,cr0.w,1.0f),Rect.new(cr0.x,cr0.y,1.0f,cr0.h),Rect.new(cr0.x2()-1.0f,cr0.y,1.0f,cr0.h)]
+            var ei:size_t=0u
+            while(ei<4u){var ec=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect);ec.rect=edges[ei];ec.color=cc;ec.opacity=1.0f;ec.transform=Transform2D.identity();ec.has_clip=false;ui_internal::display_emit(&raw mut state.list,ec);ei=ei+1u}
+        }
     }
     shape.close()
     }

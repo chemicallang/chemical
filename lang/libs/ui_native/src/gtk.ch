@@ -265,6 +265,7 @@ public struct GtkHost {
     var renders : u32
     var presents : u32
     var damage_rect : Rect
+    var ime_bridge : GtkImeBridge
 }
 
 @retained
@@ -751,7 +752,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         saved_first : false, saved_click : false, saved_resize : false,
         anim_scheduled : false, backend : backend, native_scale : native_scale, monitors : monitors,
         focused : true, dirty : true, renders : 0u32, presents : 0u32,
-        damage_rect : Rect.zero()
+        damage_rect : Rect.zero(), ime_bridge : GtkImeBridge.empty()
     }
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
     unsafe { g_gtk_host = &raw mut host as *mut void }
@@ -773,7 +774,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     win.on_focus(||(focused : bool) => {
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
-            if(hp != null) { hp.focused = focused; hp.dirty = true; gtk_widget_queue_draw(hp.area) }
+            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; hp.dirty = true; gtk_widget_queue_draw(hp.area) }
         }
     })
     var handle = unsafe(win.native_handle())
@@ -782,6 +783,15 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var area = unsafe(gtk_drawing_area_new())
     if(area == null) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK drawing area creation failed")) }
     host.area = area
+    var gdkwin = unsafe(window::gtk_widget_get_window(area))
+    host.ime_bridge = GtkImeBridge.new(gdkwin as *mut void)
+    if(host.ime_bridge.is_available()) {
+        unsafe {
+            var _ip=window::g_signal_connect_data(host.ime_bridge.context as *mut void,"preedit-changed\0" as *char,gtk_ime_preedit_cb as *mut void,&raw mut host.ime_bridge as *mut void,null,0)
+            var _ic=window::g_signal_connect_data(host.ime_bridge.context as *mut void,"commit\0" as *char,gtk_ime_commit_cb as *mut void,&raw mut host.ime_bridge as *mut void,null,0)
+            var _ie=window::g_signal_connect_data(host.ime_bridge.context as *mut void,"preedit-end\0" as *char,gtk_ime_preedit_end_cb as *mut void,&raw mut host.ime_bridge as *mut void,null,0)
+        }
+    }
     unsafe {
         gtk_container_add(handle as *mut GtkContainer, area)
         gtk_widget_set_hexpand(area, 1)
@@ -812,6 +822,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         }
     }
     if(unsafe(window::raw::window_quit_by_destroy()) == 0) { win.close() }
+    host.ime_bridge.close()
     host.font_set.close()
     return Result.Ok<Unit,UiError>(Unit{})
 }

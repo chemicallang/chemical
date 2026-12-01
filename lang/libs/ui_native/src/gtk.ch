@@ -257,8 +257,46 @@ public struct GtkHost {
     var saved_click : bool
     var saved_resize : bool
     var anim_scheduled : bool
+    var backend : string
+    var native_scale : float
+    var monitors : u32
+    var focused : bool
+    var dirty : bool
+    var renders : u32
+    var presents : u32
+    var damage_rect : Rect
 }
 
+@retained
+public func gtk_window_scale(w : &window::Window) : float { return w.scale_factor() as float }
+@retained
+public func gtk_window_monitors(w : &window::Window) : u32 { return w.monitor_count() as u32 }
+public func gtk_cursor_kind(c : Cursor) : int { return cursor_window_kind(c) }
+
+@retained
+public func backend_name() : string {
+    var w=environment::get("WAYLAND_DISPLAY")
+    if(w.is_some()){switch(w){Some(v)=>{if(v.size()>0u){return string("wayland")}}None()=>{}}}
+    var d=environment::get("DISPLAY")
+    if(d.is_some()){switch(d){Some(v)=>{if(v.size()>0u){return string("x11")}}None()=>{}}}
+    return string("unknown")
+}
+func cursor_window_kind(c : Cursor) : int {
+    switch(c) {
+        Cursor.Arrow=>{return window::CURSOR_ARROW}
+        Cursor.IBeam=>{return window::CURSOR_IBEAM}
+        Cursor.Hand=>{return window::CURSOR_HAND}
+        Cursor.Wait=>{return window::CURSOR_WAIT}
+        Cursor.Crosshair=>{return window::CURSOR_CROSS}
+        Cursor.Move=>{return window::CURSOR_MOVE}
+        Cursor.ResizeNS=>{return window::CURSOR_RESIZE_NS}
+        Cursor.ResizeEW=>{return window::CURSOR_RESIZE_EW}
+        Cursor.ResizeNESW=>{return window::CURSOR_RESIZE_NESW}
+        Cursor.ResizeNWSE=>{return window::CURSOR_RESIZE_NWSE}
+        Cursor.NotAllowed=>{return window::CURSOR_NO}
+    }
+    return window::CURSOR_ARROW
+}
 func host_options() : Options {
     return Options.make()
 }
@@ -269,8 +307,8 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
         var hp = host
         hp.width = w
         hp.height = h
-        var lw = w as float
-        var lh = h as float
+        var lw = (w as float) / hp.scale
+        var lh = (h as float) / hp.scale
         hp.viewport = Viewport { size : Size.new(lw, lh), safe_area : Insets.zero(), breakpoint : headless_breakpoint(lw) }
         hp.frame = headless_make_frame(&hp.options, hp.viewport, hp.scale, hp.frames as u64)
         var capacity = hp.options.limits.max_view_nodes
@@ -303,6 +341,7 @@ func host_error_view(host : *mut GtkHost) {
 func host_render(host : *mut GtkHost) : bool where A : Application {
     unsafe {
         var hp = host
+        if(!hp.dirty) { return false }
         var aw = gtk_widget_get_allocated_width(hp.area)
         var ah = gtk_widget_get_allocated_height(hp.area)
         if(aw <= 0 || ah <= 0) { return false }
@@ -311,6 +350,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         if(w != hp.width || h != hp.height) { host_reset(hp, w, h) }
         hp.frame.frame = hp.frames as u64
         hp.frame.viewport = hp.viewport
+        hp.frame.focused = hp.focused
         if(!hp.options.fixed_time) { hp.frame.now_ms = hp.frames as double * 16.0 } else { hp.frame.now_ms = 0.0 }
         var ctext=ui_internal::text_context_from_set(&raw mut hp.font_set); ctext.set_shaper(hp.options.shaper)
         var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ctext, headless_zero_stats(), hp.focus, hp.frame.text_scale)
@@ -353,6 +393,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
                 host_error_view(hp)
             } else {
                 var root = result_node(vr, zeroed<NodeId>())
+                if(root.is_valid() && hp.scale != 1.0f) { hp.builder.transform(root, Transform2D.scale(hp.scale,hp.scale)) }
                 if(!root.is_valid() || ui_internal::view_diagnostic_count(&hp.builder) != 0u32) {
                     hp.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "view rejected"))
                     host_error_view(hp)
@@ -389,6 +430,9 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
         var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut hp.buffer, &raw mut hp.display.atlas, &raw mut hp.display.list.mask_cache)
         var _rs = raster.render(&hp.display.list)
         hp.frames = hp.frames + 1u32
+        hp.renders = hp.renders + 1u32
+        hp.dirty = hp.display.anim.active()
+        hp.damage_rect = Rect.new(0.0f,0.0f,hp.width as float,hp.height as float)
         return true
     }
 }
@@ -397,18 +441,14 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
 func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
     unsafe {
         var hp = host
-        var gp=GtkPresenter.new(&raw mut hp.buffer,hp.scale)
-        var acq=gp.acquire(gp.desc_value())
-        if(acq is Result.Err){return 1}
-        var Ok(surf)=acq else return 1
-        var src=unsafe(surf.data)
-        var n : size_t = surf.bytes
+        var src = ui_internal::raster_buffer_bytes(&hp.buffer)
+        var n : size_t = (hp.width as size_t) * (hp.height as size_t) * 4u
         var i : size_t = 0u
-        while(i + 3u < n) {
-            var r = unsafe(src[i])
-            var g = unsafe(src[i + 1u])
-            var b = unsafe(src[i + 2u])
-            var a = unsafe(src[i + 3u])
+        while(i + 3u < n && i + 3u < src.size()) {
+            var r = unsafe(src.data()[i])
+            var g = unsafe(src.data()[i + 1u])
+            var b = unsafe(src.data()[i + 2u])
+            var a = unsafe(src.data()[i + 3u])
             hp.bgra.mutable_data()[i] = b
             hp.bgra.mutable_data()[i + 1u] = g
             hp.bgra.mutable_data()[i + 2u] = r
@@ -433,6 +473,7 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
             hp.saved_resize = true
         }
         cairo_surface_destroy(surface)
+        hp.presents = hp.presents + 1u32
         return 1
     }
 }
@@ -471,6 +512,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
         }
         var mapped = map_window_event(ev, hp.scale)
         if(mapped.is_some()) {
+            hp.dirty = true
             hp.pending.push(option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" }))
             gtk_widget_queue_draw(hp.area)
         }
@@ -481,7 +523,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
 public func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
     unsafe {
         var hp = host
-        if(w > 0 && h > 0) { gtk_widget_queue_draw(hp.area) }
+        if(w > 0 && h > 0) { hp.dirty = true; gtk_widget_queue_draw(hp.area) }
     }
 }
 
@@ -544,7 +586,7 @@ public func gtk_anim_timer(data : *mut void) : int {
         if(host == null) { return 0 }
         var hp = host
         hp.anim_scheduled = false
-        if(hp.display.anim.active() && !hp.quit_requested) { gtk_widget_queue_draw(hp.area) }
+        if(hp.display.anim.active() && !hp.quit_requested) { hp.dirty = true; gtk_widget_queue_draw(hp.area) }
         return 0
     }
 }
@@ -627,6 +669,35 @@ public func pss_kb() : u64 {
     }
 }
 
+public func gtk_host_info(host : *mut GtkHost) : HostInfo {
+    unsafe {
+        var hp=host
+        var caps=HostCaps{partial_present:false,vsync:true,multi_window:false,ime:false,
+            clipboard_images:false,drop_files:false,native_menus:false,notifications:false,a11y:false}
+        return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
+    }
+}
+public func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
+    unsafe {
+        var hp=host
+        if(hp.win!=null){var w=unsafe(&mut *hp.win);w.set_cursor(cursor_window_kind(c))}
+    }
+}
+public func gtk_host_clipboard_set(host : *mut GtkHost, text : string_view) : bool {
+    unsafe {
+        var hp=host
+        return window::raw::window_set_clipboard(text)
+    }
+}
+public func gtk_host_clipboard_get(host : *mut GtkHost) : Option<string> {
+    unsafe {
+        return window::raw::window_get_clipboard()
+    }
+}
+public func gtk_host_renders(host : *mut GtkHost) : u32 { unsafe{return host.renders} }
+public func gtk_host_presents(host : *mut GtkHost) : u32 { unsafe{return host.presents} }
+public func gtk_host_damage(host : *mut GtkHost) : Rect { unsafe{return host.damage_rect} }
+
 @retained
 public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
     var run_start_clock = unsafe(clock())
@@ -636,8 +707,13 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var created = window::Window.new("Chemical UI P1.14", options.width, options.height)
     if(created is Result.Err) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK3 window creation failed")) }
     var Ok(win) = created else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK3 window result corrupt"))
+    var native_scale = gtk_window_scale(&win)
     var scale = options.scale
-    if(scale <= 0.0f) { scale = 1.0f }
+    if(scale <= 0.0f || scale != scale) { scale = native_scale }
+    if(scale <= 0.0f || scale != scale) { scale = 1.0f }
+    var backend = backend_name()
+    var monitors = gtk_window_monitors(&win)
+    if(monitors == 0u32) { monitors = 1u32 }
     var logical_w = options.width as float
     var logical_h = options.height as float
     var physical_w = (logical_w * scale) as u32
@@ -673,8 +749,11 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         frames : 0u32, first_present_us : 0.0, first_present_clock : 0, first_pss_kb : 0u64, start_clock : run_start_clock,
         click_seen : false, resize_seen : false,
         saved_first : false, saved_click : false, saved_resize : false,
-        anim_scheduled : false
+        anim_scheduled : false, backend : backend, native_scale : native_scale, monitors : monitors,
+        focused : true, dirty : true, renders : 0u32, presents : 0u32,
+        damage_rect : Rect.zero()
     }
+    host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
     unsafe { g_gtk_host = &raw mut host as *mut void }
     win.on_event(||(ev : &window::Event) => {
         unsafe {
@@ -690,6 +769,12 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     })
     win.on_close(||() => {
         unsafe { window::raw::window_quit() }
+    })
+    win.on_focus(||(focused : bool) => {
+        unsafe {
+            var hp = g_gtk_host as *mut GtkHost
+            if(hp != null) { hp.focused = focused; hp.dirty = true; gtk_widget_queue_draw(hp.area) }
+        }
     })
     var handle = unsafe(win.native_handle())
     if(handle == null) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK window handle unavailable")) }
@@ -720,12 +805,14 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var _close = host.close_fn(host.app, &host.frame as *FrameInfo, &mut ctx as *mut UiCtx)
     if(options.debug) {
         unsafe {
-            printf("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f\n",
+            printf("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n",
                    host.first_present_us, host.first_pss_kb, host.frames,
-                   ((end_clock - host.first_present_clock) as double) / 1000.0)
+                   ((end_clock - host.first_present_clock) as double) / 1000.0,
+                   host.backend.data(), host.native_scale, host.monitors)
         }
     }
     if(unsafe(window::raw::window_quit_by_destroy()) == 0) { win.close() }
+    host.font_set.close()
     return Result.Ok<Unit,UiError>(Unit{})
 }
 

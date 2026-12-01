@@ -1,0 +1,15 @@
+{
+  "packet": "P3.2b",
+  "name": "Wayland-native host",
+  "state": "blocked",
+  "notes": "Native wl_shm/xdg-shell host cannot be built in this environment: pkg-config wayland-client is unavailable and /usr/include/wayland-client.h is absent. GTK3/Wayland is the accepted fallback; no fake native host was written.",
+  "commands": [],
+  "artifacts": [],
+  "evidence": {"dir":"lang/docs/ui/evidence/P3.2","required":true,"files":["REPORT.md","environment.txt"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "Missing wayland-client headers/libs: wayland-client.h, wayland-client pkg-config",
+    "No native wl_shm buffer/pool, xdg-shell, or frame callback implementation",
+    "GTK3 Wayland remains the supported fallback"
+  ]
+}

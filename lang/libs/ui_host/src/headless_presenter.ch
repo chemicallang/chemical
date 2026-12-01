@@ -1,6 +1,7 @@
 // P3.1 deterministic headless presenter. No OS types, no timers, no fake host.
 using std::Option;
 using std::Result;
+using std::string;
 using std::Unit;
 using std::string_view;
 using std::vector;
@@ -34,7 +35,7 @@ public struct HeadlessPresenter {
         self.front.resize(n as size_t);self.back.resize(n as size_t)
     }
     public func info(&self) : HostInfo {
-        return HostInfo{backend:"headless",scale:self.scale_value,monitors:1u32,caps:self.caps()}
+        return HostInfo{backend:string("headless"),scale:self.scale_value,monitors:1u32,caps:self.caps()}
     }
     public func caps(&self) : HostCaps { return host_caps_default() }
     public func is_closed(&self) : bool { return self.closed_value }

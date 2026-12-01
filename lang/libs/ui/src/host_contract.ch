@@ -3,6 +3,7 @@
 using std::Option;
 using std::Result;
 using std::Unit;
+using std::string;
 using std::string_view;
 using std::vector;
 
@@ -38,7 +39,7 @@ public struct HostCaps {
 
 @direct_init
 public struct HostInfo {
-    var backend : string_view
+    var backend : string
     var scale : float
     var monitors : u32
     var caps : HostCaps

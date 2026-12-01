@@ -698,7 +698,7 @@ public struct HostCaps {
 
 @direct_init
 public struct HostInfo {
-    var backend : string_view; var scale : float; var monitors : u32; var caps : HostCaps
+    var backend : string; var scale : float; var monitors : u32; var caps : HostCaps
 }
 
 public enum HostInputKind { Pointer, Touch, DragEnter, DragOver, DragLeave, Drop, FileDrop, Key, Text }

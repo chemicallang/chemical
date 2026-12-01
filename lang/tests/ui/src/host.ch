@@ -22,9 +22,10 @@ func surface_checks() : bool {
 }
 func presenter_checks() : bool {
     var p=HeadlessPresenter.new(8u32,4u32,2.0f)
-    if(p.info().backend.equals_with_len("headless",8u)!=true){return fail("backend")}
-    if(p.info().scale!=2.0f||p.info().monitors!=1u32){return fail("info")}
-    if(p.info().caps.vsync!=true||p.info().caps.partial_present!=false){return fail("caps")}
+    var hi=p.info()
+    if(hi.backend.equals_with_len("headless",8u)!=true){return fail("backend")}
+    if(hi.scale!=2.0f||hi.monitors!=1u32){return fail("info")}
+    if(hi.caps.vsync!=true||hi.caps.partial_present!=false){return fail("caps")}
     var d=p.desc_value()
     var acq=p.acquire(d);if(acq is Result.Err){return fail("acquire")};var Ok(s)=acq else return false
     if(s.bytes != 128u32){return fail("surface-bytes")}

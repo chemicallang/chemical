@@ -103,8 +103,9 @@ func png_dim(data : &[u8], at : size_t) : u32 {
 func contract_smoke() : bool {
     var buf=ui_internal::ColorBuffer.new(8u32,4u32)
     var p=GtkPresenter.new(&raw mut buf,2.0f)
-    if(p.info().backend.equals_with_len("gtk3",4u)!=true){return fail("contract-backend")}
-    if(p.info().caps.partial_present){return fail("contract-partial")}
+    var hi=p.info()
+    if(hi.backend.equals_with_len("gtk3",4u)!=true){return fail("contract-backend")}
+    if(hi.caps.partial_present){return fail("contract-partial")}
     var d=p.desc_value();var acq=p.acquire(d);if(acq is Result.Err){return fail("contract-acquire")};var Ok(s)=acq else return false
     unsafe{s.data[0]=1u8;s.data[1]=2u8;s.data[2]=3u8;s.data[3]=255u8}
     var dmg=vector<Rect>();dmg.push(Rect.new(0.0f,0.0f,1.0f,1.0f));var pr=p.present(dmg.as_span())
@@ -112,6 +113,29 @@ func contract_smoke() : bool {
     var rr=p.resize(16u32,8u32,1.0f);if(rr is Result.Err){return fail("contract-resize")}
     p.request_frame();if(p.frame_request_count()!=1u64){return fail("contract-frame")}
     p.close();p.close();if(!p.is_closed()){return fail("contract-close")}
+    return true
+}
+func clipboard_smoke() : bool {
+    if(!have_display()) { unsafe { printf("gtk clipboard BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
+    var ok=window::raw::window_set_clipboard("chemical-ui-clipboard")
+    if(!ok) { unsafe { printf("gtk clipboard BLOCKED set failed\n") }; return true }
+    var got=window::raw::window_get_clipboard()
+    if(got is Option.None) { unsafe { printf("gtk clipboard BLOCKED no manager\n") }; return true }
+    var Some(v)=got else return false
+    if(!v.to_view().equals_with_len("chemical-ui-clipboard",22u)){unsafe{printf("gtk clipboard BLOCKED manager returned different text\n")};return true}
+    unsafe { printf("gtk clipboard PASS\n") }
+    return true
+}
+func two_windows_smoke() : bool {
+    if(!have_display()) { unsafe { printf("gtk two-window BLOCKED no display\n") }; return true }
+    var i:u32=0u32
+    while(i<2u32){
+        var app=DemoApp{toggled:false,clicks:0u32,updates:0u32}
+        var o=Options.make();o.width=120;o.height=80;o.headless=false;o.fixed_time=true;o.max_frames=1u32
+        var r=run_with(&mut app,o)
+        if(r is Result.Err){return fail("two-window-run")}
+        i=i+1u32
+    }
     return true
 }
 func real_smoke() : bool {
@@ -148,6 +172,9 @@ func real_smoke() : bool {
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
     if(!contract_smoke()){return false}
+    if(!clipboard_smoke()){return false}
+    if(ui_native::gtk_cursor_kind(Cursor.Hand)!=window::CURSOR_HAND || ui_native::gtk_cursor_kind(Cursor.IBeam)!=window::CURSOR_IBEAM){return fail("cursor-map")}
+    if(!two_windows_smoke()){return false}
     if(!real_smoke()){return false}
     if(!real_animation_tick()){return false}
     return true

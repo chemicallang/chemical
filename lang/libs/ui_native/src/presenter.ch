@@ -2,11 +2,14 @@
 // existing CPU ColorBuffer through the host/present contract for the GTK draw
 // path. Widget/cairo code stays in gtk.ch.
 using std::Result;
+using std::string;
+using std::string_view;
 using std::Unit;
 using std::vector;
 
 public struct GtkPresenter {
     var buffer : *mut ui_internal::ColorBuffer
+    var backend_value : string
     var scale_value : float
     var closed_value : bool
     var presents : u64
@@ -18,15 +21,18 @@ public struct GtkPresenter {
     var ime_rect : Rect
 
     public func new(buffer : *mut ui_internal::ColorBuffer, scale : float) : GtkPresenter {
+        return GtkPresenter.new_backend(buffer,scale,"gtk3")
+    }
+    public func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
         var s=scale;if(s<=0.0f||s!=s){s=1.0f}
-        return GtkPresenter{buffer:buffer,scale_value:s,closed_value:false,presents:0u64,
-            frame_requests:0u64,last_damage_count:0u32,damage_dropped:0u32,
+        return GtkPresenter{buffer:buffer,backend_value:string(backend),scale_value:s,closed_value:false,presents:0u64,
+            frame_requests:0u64,last_damage_count:0u32,last_damage_bounds:Rect.zero(),damage_dropped:0u32,
             cursor:Cursor.Arrow,ime_rect:Rect.zero()}
     }
     public func info(&self) : HostInfo {
         var caps=HostCaps{partial_present:false,vsync:true,multi_window:false,ime:false,
             clipboard_images:false,drop_files:false,native_menus:false,notifications:false,a11y:false}
-        return HostInfo{backend:"gtk3",scale:self.scale_value,monitors:1u32,caps:caps}
+        return HostInfo{backend:self.backend_value.copy(),scale:self.scale_value,monitors:1u32,caps:caps}
     }
     public func caps(&self) : HostCaps { return self.info().caps }
     public func is_closed(&self) : bool { return self.closed_value }

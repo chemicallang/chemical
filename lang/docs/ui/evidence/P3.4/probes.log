@@ -1,0 +1,12 @@
+$ command -v xcrun
+MISSING
+$ command -v sw_vers
+MISSING
+$ clang --target=x86_64-apple-darwin -fsyntax-only -x objective-c /tmp/p34_cocoa_probe.m
+/tmp/p34_cocoa_probe.m:1:9: fatal error: 'Cocoa/Cocoa.h' file not found
+    1 | #import <Cocoa/Cocoa.h>
+      |         ^~~~~~~~~~~~~~~
+1 error generated.
+$ command -v objc
+MISSING
+$ find /usr -iname Cocoa.h

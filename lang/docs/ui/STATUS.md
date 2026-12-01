@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-11-30
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 3 in progress.** P3.2a is green; P3.2b is blocked on Wayland headers/libs; P3.3 not started.
+> **Stage 3 in progress.** P3.2a is green; P3.2b/P3.3/P3.4 are blocked on missing platform SDKs/runners; no platform host is faked.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -78,9 +78,9 @@
 | P3.1 Platform interface and present contract | done | — (uncommitted) | ui-P3.1 | `evidence/P3.1/` | Surface/Presenter/HostCaps/HostInfo; checked desc/units; bounded input queue; deterministic headless double buffer; GTK GtkPresenter adapter; full TCC/LLVM/ASAN/GTK PASS | GTK partial_present=false; GTK drag/IME not wired; headless damage bound only |
 | P3.2a Linux GTK3 host hardening | done | — (uncommitted) | ui-P3.2a | `evidence/P3.2/` | Wayland GTK backend, scale 2, focus, cursor, clipboard binding, dirty/damage, two windows; TCC/LLVM/GTK/full PASS | clipboard manager BLOCKED; GTK ASAN leak detection BLOCKED by GTK/Pango/fontconfig |
 | P3.2b Wayland-native host | blocked | e8ba7ad35 | — | `evidence/P3.2/` | no `wayland-client` pkg-config or `wayland-client.h`; GTK3/Wayland fallback | native wl_shm/xdg-shell not implemented |
-| P3.2 Linux host | partial | — | — | `evidence/P3.2/` | GTK3 hardening green; native Wayland blocked | Xvfb absent; no fake native host |
-| P3.3 Windows host | todo | — | — | — | — | |
-| P3.4 macOS host | todo | — | — | — | — | blocker risk |
+| P3.2 Linux host | blocked | — | — | `evidence/P3.2/` | GTK3 hardening green; native Wayland blocked | Xvfb absent; no fake native host |
+| P3.3 Windows Win32 host | blocked | — | — | `evidence/P3.3/` | `window/win/win.ch` exists; no windows.h/SDK/import libs/runner/Wine; typed PlatformNotSupported stubs compile | no Win32 ui_native host |
+| P3.4 macOS Cocoa host | blocked | — | — | `evidence/P3.4/` | no macOS SDK/xcrun/Objective-C runner and no Cocoa window backend; typed PlatformNotSupported stubs compile | no Cocoa ui_native host |
 | P3.5 IME integration | todo | — | — | — | — | |
 | P3.6 Multi-window/DPI/menus | todo | — | — | — | — | |
 | P3.7 WASM host | todo | — | — | — | — | |

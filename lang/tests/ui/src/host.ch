@@ -63,10 +63,18 @@ func queue_checks() : bool {
     if(v.kind!=HostInputKind.Pointer){return fail("queue-value")}
     return true
 }
+func platform_stub_checks() : bool {
+    if(windows_host_support()!=HostSupport.PlatformNotSupported){return fail("windows-stub")}
+    if(macos_host_support()!=HostSupport.PlatformNotSupported){return fail("macos-stub")}
+    if(windows_host_unavailable().code()!=ErrorCode.Platform){return fail("windows-error")}
+    if(macos_host_unavailable().code()!=ErrorCode.Platform){return fail("macos-error")}
+    return true
+}
 func run() : bool {
     if(!surface_checks()){return false}
     if(!presenter_checks()){return false}
     if(!queue_checks()){return false}
+    if(!platform_stub_checks()){return false}
     return true
 }
 }

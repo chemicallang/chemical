@@ -1,0 +1,34 @@
+{
+  "packet": "P3.3",
+  "name": "Windows Win32 host",
+  "state": "blocked",
+  "notes": "No Windows SDK headers, MinGW/MSVC import libraries, linker, runner, or Wine on this Linux host. window/win/win.ch exists but cannot be built/run; no Win32 ui_native host exists. Typed PlatformNotSupported stubs compile in ui_host. Linux/headless host contract still builds.",
+  "commands": [],
+  "artifacts": [
+    "lang/docs/ui/evidence/P3.3/BLOCKER.md",
+    "lang/libs/ui_host/src/platform_stubs.ch"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.3",
+    "required": true,
+    "files": [
+      "BLOCKER.md",
+      "host-compile.log",
+      "probes.log",
+      "host-tcc.log",
+      "host-llvm.log",
+      "ui-lint.log",
+      "api-index.log",
+      "ui-verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Missing windows.h and Windows SDK import libraries",
+    "No MinGW-w64 or Wine/Windows runner",
+    "No Win32 ui_native host implementation"
+  ]
+}

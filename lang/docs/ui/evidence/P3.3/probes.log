@@ -1,0 +1,14 @@
+$ command -v x86_64-w64-mingw32-gcc
+MISSING
+$ command -v clang-cl
+/usr/bin/clang-cl
+$ clang-cl /nologo /c /tmp/p33_windows_probe.c /Fo/tmp/p33_windows_probe.obj
+/tmp/p33_windows_probe.c(1,10): fatal error: 'windows.h' file not found
+    1 | #include <windows.h>
+      |          ^~~~~~~~~~~
+1 error generated.
+$ command -v wine
+MISSING
+$ command -v wine64
+MISSING
+$ find /usr -iname windows.h

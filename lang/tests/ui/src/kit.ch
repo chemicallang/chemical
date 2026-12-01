@@ -15,12 +15,13 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=29u32){return fail("meta-count")}
+    if(cs.size()!=33u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
     var found_button=false;var found_icon_button=false;var found_toggle=false;var found_checkbox=false;var found_radio=false;var found_radio_group=false;var found_switch=false;var found_slider=false;var found_seg=false;var found_toggle_group=false
     var found_text_input=false;var found_text_area=false;var found_search=false;var found_password=false;var found_number=false
+    var found_menu=false;var found_popover=false;var found_tooltip=false;var found_palette=false
     var i:size_t=0u
     while(i<cs.size()){
         unsafe {
@@ -54,11 +55,15 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("SearchField",11u)){found_search=true}
         if(c.name.equals_with_len("PasswordField",13u)){found_password=true}
         if(c.name.equals_with_len("NumberField",11u)){found_number=true}
+        if(c.name.equals_with_len("Menu",4u)){found_menu=true}
+        if(c.name.equals_with_len("Popover",7u)){found_popover=true}
+        if(c.name.equals_with_len("Tooltip",7u)){found_tooltip=true}
+        if(c.name.equals_with_len("CommandPalette",14u)){found_palette=true}
         if(c.a11y.role==Role.Unknown && !c.name.equals_with_len("Spacer",6u)){return fail("a11y-role")}
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}
@@ -169,6 +174,23 @@ public func build_gallery(b : &mut ViewBuilder) : Result<NodeId,UiError> {
     // State matrix is its own wrapped section, not a continuation of controls.
     b.child(page,gallery_section(b,key("sec_states"),"State matrix"))
     var states=b.wrap(key("states"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center));var _s1=button(b,key("g_state_default"),ButtonProps.make("Default",CommandId.make(140u32),ButtonVariant.Primary));b.child(states,_s1);var _s2=button(b,key("g_state_hover"),ButtonProps.make("Hover",CommandId.make(141u32),ButtonVariant.Primary));b.style(_s2,Style.new().background(ColorToken.PrimaryHover));b.child(states,_s2);var _s3=button(b,key("g_state_focus"),ButtonProps.make("Focus",CommandId.make(142u32),ButtonVariant.Primary));b.style(_s3,Style.new().border(Border{width:2.0f,color:ColorToken.FocusRing}));b.child(states,_s3);var _s4=button(b,key("g_state_pressed"),ButtonProps.make("Pressed",CommandId.make(143u32),ButtonVariant.Primary));b.style(_s4,Style.new().background(ColorToken.PrimaryPressed));b.child(states,_s4);var _s5=button(b,key("g_state_disabled"),ButtonProps.make("Disabled",CommandId.make(144u32),ButtonVariant.Primary,ControlSize.Md,0u32,false,true));b.child(states,_s5);var _s6=button(b,key("g_state_loading"),ButtonProps.make("Loading",CommandId.make(145u32),ButtonVariant.Primary,ControlSize.Md,0u32,true));b.child(states,_s6);var _s7=checkbox(b,key("g_state_checked"),CheckboxProps.make("Checked",CommandId.make(146u32),true));b.child(states,_s7);b.child(page,states)
+    // Overlay section: menu, anchored popover, tooltip and command palette.
+    b.child(page,gallery_section(b,key("sec_overlays"),"Overlays"))
+    var anchors=b.column(key("overlay_anchors"),Style.new().width(Dim.Fill()).gap(Space.XS))
+    var ma=key_of("g_menu_anchor",21u64);var pa=key_of("g_pop_anchor",22u64);var ta=key_of("g_tip_anchor",23u64);var pla=key_of("g_pal_anchor",28u64)
+    var ar1=b.row(key("ov_anchor_row1"),Style.new().width(Dim.Fill()).height(Dim.Px(48.0f)));var ma_btn=button(b,ma,ButtonProps.make("Menu",CommandId.make(400u32),ButtonVariant.Secondary));b.child(ar1,ma_btn);b.child(anchors,ar1)
+    var sp1=b.row(key("ov_space1"),Style.new().width(Dim.Fill()).height(Dim.Px(150.0f)));b.child(anchors,sp1)
+    var ar2=b.row(key("ov_anchor_row2"),Style.new().width(Dim.Fill()).height(Dim.Px(48.0f)));var pa_btn=button(b,pa,ButtonProps.make("Popover",CommandId.make(401u32),ButtonVariant.Secondary));b.child(ar2,pa_btn);b.child(anchors,ar2)
+    var sp2=b.row(key("ov_space2"),Style.new().width(Dim.Fill()).height(Dim.Px(150.0f)));b.child(anchors,sp2)
+    var ar3=b.row(key("ov_anchor_row3"),Style.new().width(Dim.Fill()).height(Dim.Px(48.0f)));var ta_btn=button(b,ta,ButtonProps.make("Tooltip",CommandId.make(402u32),ButtonVariant.Secondary));b.child(ar3,ta_btn);b.child(anchors,ar3)
+    var sp3=b.row(key("ov_space3"),Style.new().width(Dim.Fill()).height(Dim.Px(150.0f)));b.child(anchors,sp3)
+    var ar4=b.row(key("ov_anchor_row4"),Style.new().width(Dim.Fill()).height(Dim.Px(48.0f)));var pla_btn=button(b,pla,ButtonProps.make("Palette",CommandId.make(403u32),ButtonVariant.Secondary));b.child(ar4,pla_btn);b.child(anchors,ar4)
+    b.child(page,anchors)
+    var mi=vector<MenuEntry>();mi.push(MenuEntry.Item(MenuItemProps.make("New file",CommandId.make(410u32),"Ctrl+N",0u32,false,false,false,"")));mi.push(MenuEntry.Item(MenuItemProps.make("Open",CommandId.make(411u32),"Ctrl+O",0u32,true,false,false,"")));mi.push(MenuEntry.Separator());mi.push(MenuEntry.Item(MenuItemProps.make("Delete",CommandId.make(412u32),"Del",0u32,false,true,true,"")))
+    var mv=menu(b,key_of("g_menu",24u64),MenuProps.make(ma_btn,true,mi.as_span(),CommandId.make(413u32),0u32));if(mv.is_valid()){b.child(page,mv)}
+    var pv=popover(b,key_of("g_popover",25u64),PopoverProps.make(pa_btn,true,CommandId.make(420u32),OverlayPlacement.BottomStart,6.0f,260.0f,true));if(pv.is_valid()){b.child(page,pv);var pt=b.text(key_of("g_pop_text",25u64),"Anchored popover",Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurface));b.child(pv,pt)}
+    var tv=tooltip(b,key_of("g_tooltip",26u64),TooltipProps.make(ta_btn,true,"Tooltip content",OverlayPlacement.BottomStart,6.0f,220.0f,500u32,0.0));if(tv.is_valid()){b.child(page,tv)}
+    var pc=vector<PaletteCommand>();pc.push(PaletteCommand.make("Open file",CommandId.make(430u32),"File","Ctrl+O"));pc.push(PaletteCommand.make("Open settings",CommandId.make(431u32),"Settings","Ctrl+,"));pc.push(PaletteCommand.make("Close window",CommandId.make(432u32),"Window","Alt+F4"));var pal=command_palette(b,key_of("g_palette",27u64),CommandPaletteProps.make(true,"file",pc.as_span(),pla_btn,0u32,380.0f,OverlayPlacement.BottomStart));if(pal.is_valid()){b.child(page,pal)}
     return Result.Ok<NodeId,UiError>(root)
 }
 
@@ -184,14 +206,14 @@ impl Application for KitApp {
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func expected_gallery_hash(name:string_view) : u64 {
-    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x8f0ede330dcadb4eu64}
-    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0x7b1b01c0bdd2077cu64}
-    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0xd9b22041241d9e0eu64}
-    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xe9fac6fa98a313acu64}
-    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0xee862dcb1d64e93au64}
-    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0x181eda8048b488b4u64}
-    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0xfaed344703c521c7u64}
-    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0x948f37d441d3c637u64}
+    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0xcc8f5a2af15c1870u64}
+    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xeda4566dafad156cu64}
+    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0x866ecfdaa9cd200au64}
+    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xa3f1aa8b7d274ed1u64}
+    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0x8b82a716837247ecu64}
+    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0x4a2cf36dddd22ebcu64}
+    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x24a817ffd86b42dbu64}
+    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0xf735f998bc0c1ec6u64}
     return 0u64
 }
 
@@ -333,15 +355,15 @@ func bounds_order(ls:&ui_internal::LayoutState,a:Key,b:Key) : bool {
 }
 func check_gallery_bounds(dark:bool,compact:bool,scale:float) : bool {
     ui_internal::style_store_reset()
-    var o=Options.make();o.width=480;o.height=2200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;if(dark){o.theme=ThemeMode.Dark}
+    var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;if(dark){o.theme=ThemeMode.Dark}
     var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)}
     var fs=ui_internal::text_font_set_new()
     if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("bounds-font")}
-    var b=ui_internal::new_view_builder(4096u32,480.0f,2200.0f)
-    var vp=Viewport{size:Size.new(480.0f,2200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
+    var b=ui_internal::new_view_builder(4096u32,480.0f,3200.0f)
+    var vp=Viewport{size:Size.new(480.0f,3200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
     var fr=headless_make_frame(&o,vp,scale,0u64);b.frame_data=fr;b.viewport_data=vp
     var vr=build_gallery(&mut b);if(vr is Result.Err){return fail("bounds-view")}
-    var ls=ui_internal::new_layout_state(4096u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,2200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(4096u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,3200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!bounds_tree(&ls)){return false}
     var head=key("head");var title=key("title");var hb=key("head_badge")
     var hk=vector<Key>();hk.push(title);hk.push(hb)
@@ -351,6 +373,8 @@ func check_gallery_bounds(dark:bool,compact:bool,scale:float) : bool {
     if(!bounds_order(&ls,key("sec_controls"),key("controls"))){return false}
     if(!bounds_order(&ls,key("sec_inputs"),key("form_inputs"))){return false}
     if(!bounds_order(&ls,key("form_inputs"),key("sec_states"))){return false}
+    if(!bounds_order(&ls,key("sec_states"),key("sec_overlays"))){return false}
+    if(!bounds_order(&ls,key("sec_overlays"),key("overlay_anchors"))){return false}
     if(!bounds_order(&ls,key("sec_states"),key("states"))){return false}
     var ck=vector<Key>();ck.push(key("g_btn_primary"));ck.push(key("g_btn_secondary"));ck.push(key("g_btn_danger"));ck.push(key("g_btn_loading"));ck.push(key("g_btn_disabled"))
     if(!bounds_group(&ls,key("controls"),ck.as_span())){return false}
@@ -381,7 +405,7 @@ func gallery_bounds_checks() : bool {
 
 func render_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
     ui_internal::style_store_reset()
-    var app=KitApp{dark:dark};var o=Options.make();o.width=480;o.height=2200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
+    var app=KitApp{dark:dark};var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
     var out=path::PathBuf.from("/tmp/kit_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected}
     var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("gallery-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_gallery_hash(name)){unsafe{printf("gallery %s got=%llx want=%llx\n",name.data(),s.hash,expected_gallery_hash(name))};return fail("gallery-golden")};return true
 }
@@ -400,6 +424,7 @@ func gallery() : bool {
 public func run() : bool {
     if(!catalog_snippets::check()){return false}
     if(!catalog_snippets::input_check()){return false}
+    if(!catalog_snippets::overlay_check()){return false}
     if(!meta_checks()){return false}
     if(!builder_checks()){return false}
     if(!command_checks()){return false}

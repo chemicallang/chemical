@@ -2507,5 +2507,385 @@
       "number",
       "form"
     ]
+  },
+  {
+    "name": "Menu",
+    "module": "ui_kit",
+    "summary": "Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "NodeId"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "items": {
+          "type": "&[MenuEntry]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "width": {
+          "type": "float"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor",
+        "open",
+        "items",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open",
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "width=220",
+      "placement=BottomStart"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys move",
+      "Home/End bounds",
+      "Enter selects",
+      "Escape closes"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "hover",
+      "focus",
+      "selected",
+      "disabled",
+      "danger",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Menu",
+        "code": "let n = menu(b, key(\"menu\"), MenuProps.make(anchor, true, items, CommandId.make(1u32), 0u32))"
+      },
+      {
+        "title": "Closed",
+        "code": "let n = menu(b, key(\"menu\"), MenuProps.make(anchor, false, items, CommandId.make(2u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Menu",
+      "states": [
+        "disabled",
+        "checked",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "menu",
+      "command"
+    ]
+  },
+  {
+    "name": "Popover",
+    "module": "ui_kit",
+    "summary": "Anchored popover with placement, flip/clamp, modal focus trap and command close.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "NodeId"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "gap": {
+          "type": "float"
+        },
+        "width": {
+          "type": "float"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor",
+        "open",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "open",
+      "modal"
+    ],
+    "defaults": [
+      "placement=BottomStart",
+      "gap=6",
+      "width=240",
+      "modal=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "Tab trapped when modal",
+      "focus restored on close"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "modal",
+      "flip",
+      "clamp",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Popover",
+        "code": "let n = popover(b, key(\"pop\"), PopoverProps.make(anchor, true, CommandId.make(3u32)))"
+      },
+      {
+        "title": "Modal",
+        "code": "let n = popover(b, key(\"pop\"), PopoverProps.make(anchor, true, CommandId.make(4u32), OverlayPlacement.BottomStart, 6.0f, 260.0f, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "popover"
+    ]
+  },
+  {
+    "name": "Tooltip",
+    "module": "ui_kit",
+    "summary": "Hover/focus tooltip with deterministic delay, placement and max width.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "NodeId"
+        },
+        "visible": {
+          "type": "bool"
+        },
+        "text": {
+          "type": "string"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "gap": {
+          "type": "float"
+        },
+        "max_width": {
+          "type": "float"
+        },
+        "delay_ms": {
+          "type": "u32"
+        },
+        "shown_at_ms": {
+          "type": "double"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor",
+        "visible",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "visible",
+      "placement"
+    ],
+    "defaults": [
+      "placement=TopStart",
+      "gap=6",
+      "max_width=240",
+      "delay_ms=500"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "hover/focus delayed",
+      "no focus trap"
+    ],
+    "states": [
+      "hidden",
+      "visible",
+      "hover",
+      "focus",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tooltip",
+        "code": "let n = tooltip(b, key(\"tip\"), TooltipProps.make(anchor, true, \"Tooltip content\"))"
+      },
+      {
+        "title": "Delayed",
+        "code": "let n = tooltip(b, key(\"tip\"), TooltipProps.make(anchor, true, \"Delayed\", OverlayPlacement.TopStart, 6.0f, 220.0f, 500u32, 0.0))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Tooltip",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "tooltip"
+    ]
+  },
+  {
+    "name": "CommandPalette",
+    "module": "ui_kit",
+    "summary": "Searchable command palette with groups, shortcuts, empty state and command dispatch.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "query": {
+          "type": "string"
+        },
+        "commands": {
+          "type": "&[PaletteCommand]"
+        },
+        "anchor": {
+          "type": "NodeId"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "width": {
+          "type": "float"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "query",
+        "commands",
+        "anchor"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open",
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "width=380",
+      "placement=Center"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "type to filter",
+      "Arrow keys move",
+      "Enter selects",
+      "Escape closes",
+      "focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "query",
+      "empty",
+      "focus",
+      "selected",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Palette",
+        "code": "let n = command_palette(b, key(\"palette\"), CommandPaletteProps.make(true, \"file\", commands, anchor))"
+      },
+      {
+        "title": "Empty",
+        "code": "let n = command_palette(b, key(\"palette\"), CommandPaletteProps.make(true, \"zzz\", commands, anchor))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Menu",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "command",
+      "palette"
+    ]
   }
 ]

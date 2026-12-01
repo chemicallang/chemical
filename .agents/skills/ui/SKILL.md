@@ -205,3 +205,31 @@ Props: label, value, command, change_command, clear_command, min_value, max_valu
 Examples:
 - Count: `let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "42", CommandId.make(40u32), CommandId.make(41u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f))`
 - Invalid: `let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "abc", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f, true))`
+
+## Menu
+Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
+Props: anchor, open, items, close_command, selected, width, placement, test_id
+Examples:
+- Menu: `let n = menu(b, key("menu"), MenuProps.make(anchor, true, items, CommandId.make(1u32), 0u32))`
+- Closed: `let n = menu(b, key("menu"), MenuProps.make(anchor, false, items, CommandId.make(2u32)))`
+
+## Popover
+Anchored popover with placement, flip/clamp, modal focus trap and command close.
+Props: anchor, open, close_command, placement, gap, width, modal, test_id
+Examples:
+- Popover: `let n = popover(b, key("pop"), PopoverProps.make(anchor, true, CommandId.make(3u32)))`
+- Modal: `let n = popover(b, key("pop"), PopoverProps.make(anchor, true, CommandId.make(4u32), OverlayPlacement.BottomStart, 6.0f, 260.0f, true))`
+
+## Tooltip
+Hover/focus tooltip with deterministic delay, placement and max width.
+Props: anchor, visible, text, placement, gap, max_width, delay_ms, shown_at_ms, test_id
+Examples:
+- Tooltip: `let n = tooltip(b, key("tip"), TooltipProps.make(anchor, true, "Tooltip content"))`
+- Delayed: `let n = tooltip(b, key("tip"), TooltipProps.make(anchor, true, "Delayed", OverlayPlacement.TopStart, 6.0f, 220.0f, 500u32, 0.0))`
+
+## CommandPalette
+Searchable command palette with groups, shortcuts, empty state and command dispatch.
+Props: open, query, commands, anchor, selected, width, placement, test_id
+Examples:
+- Palette: `let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "file", commands, anchor))`
+- Empty: `let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "zzz", commands, anchor))`

@@ -122,6 +122,48 @@ func focus_record_before(a : HitRecord, b : HitRecord) : bool {
     return a.order < b.order
 }
 
+func hit_node_in_scope(b : &ViewBuilder, id : NodeId, scope : NodeId) : bool {
+    unsafe {
+        if(!id.is_valid() || !scope.is_valid()){return false}
+        var idx=id.index()
+        while(idx!=0u32 && (idx as size_t)<=b.node_count_value){
+            if(idx==scope.index()){return true}
+            var n=b.node_base+(idx-1u32)
+            idx=n.parent_index
+        }
+    }
+    return false
+}
+public func focus_next_in_scope(st : &DisplayState, b : &ViewBuilder, current : Option<Key>, backwards : bool, scope : NodeId) : Option<HitResult> {
+    var list = vector<HitRecord>()
+    var i : size_t = 0u
+    while(i < st.hits.size()) {
+        var r = record_at(st, i)
+        if(r.focusable && !r.disabled && hit_node_in_scope(b,r.node,scope)) { list.push(r) }
+        i = i + 1u
+    }
+    if(list.size() == 0u) { return Option.None<HitResult>() }
+    var a : size_t = 0u
+    while(a < list.size()) {
+        var b2 = a + 1u
+        while(b2 < list.size()) {
+            var rb = unsafe(list.get_ptr(b2)[0])
+            var ra = unsafe(list.get_ptr(a)[0])
+            if(focus_record_before(rb, ra)) { unsafe { list.get_ptr(a)[0] = rb; list.get_ptr(b2)[0] = ra } }
+            b2 = b2 + 1u
+        }
+        a = a + 1u
+    }
+    var cur = -1i32
+    switch(current) {
+        Some(ck) => { var j:size_t=0u; while(j<list.size()){var rj=unsafe(list.get_ptr(j)[0]);if(rj.key.equals_key(ck)){cur=j as i32;j=list.size()};j=j+1u} }
+        None() => { }
+    }
+    var next:size_t=0u
+    if(cur>=0i32){if(backwards){if(cur==0i32){next=list.size()-1u}else{next=(cur-1i32) as size_t}}else{next=((cur+1i32) as size_t)%list.size()}}
+    else {if(backwards){next=list.size()-1u}else{next=0u}}
+    return Option.Some<HitResult>(make_hit(unsafe(list.get_ptr(next)[0])))
+}
 public func focus_next(st : &DisplayState, current : Option<Key>, backwards : bool) : Option<HitResult> {
     var list = vector<HitRecord>()
     var i : size_t = 0u

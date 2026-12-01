@@ -799,6 +799,8 @@ public struct ViewBuilder {
     public func scoped_key(&self, parent : Key, label : string_view) : Key
     public func overlay(&mut self, key : Key, layer : OverlayLayer,
                         anchor : Option<NodeId>) : NodeId
+    public func overlay_options(&mut self, node : NodeId, placement : OverlayPlacement,
+                                gap : float, clamp : bool, flip : bool, trap : bool)
     public func component(&mut self, key : Key, name : string_view) : Component
     public func slot(&mut self, c : Component, name : string_view) : NodeId
 
@@ -954,6 +956,7 @@ public enum TextOverflow { Clip, Ellipsis }
 public variant Position { Relative() Absolute(top : Dim, right : Dim, bottom : Dim, left : Dim) }
 public enum WidgetState { Hover, Focus, Pressed, Disabled, Selected, Checked, Invalid }
 public enum OverlayLayer { Tooltip, Popover, Menu, Dialog, Toast }
+public enum OverlayPlacement { AnchorStart, BottomStart, BottomEnd, TopStart, TopEnd, RightStart, LeftStart, Center }
 public variant ScrollAnchor { Start() End() Center() Node(key : Key) }
 
 @direct_init

@@ -860,3 +860,128 @@ let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make(
 ```chemical
 let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "abc", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f, true))
 ```
+
+## Menu
+
+Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `anchor` | `NodeId` | true | `` |
+| `open` | `bool` | true | `` |
+| `items` | `&[MenuEntry]` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `selected` | `u32` | false | `0` |
+| `width` | `float` | false | `220` |
+| `placement` | `OverlayPlacement` | false | `BottomStart` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, hover, focus, selected, disabled, danger, dark, compact, text200
+
+Examples:
+
+**Menu**
+
+```chemical
+let n = menu(b, key("menu"), MenuProps.make(anchor, true, items, CommandId.make(1u32), 0u32))
+```
+
+**Closed**
+
+```chemical
+let n = menu(b, key("menu"), MenuProps.make(anchor, false, items, CommandId.make(2u32)))
+```
+
+## Popover
+
+Anchored popover with placement, flip/clamp, modal focus trap and command close.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `anchor` | `NodeId` | true | `` |
+| `open` | `bool` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `placement` | `OverlayPlacement` | false | `BottomStart` |
+| `gap` | `float` | false | `6` |
+| `width` | `float` | false | `240` |
+| `modal` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, focus, modal, flip, clamp, dark, compact, text200
+
+Examples:
+
+**Popover**
+
+```chemical
+let n = popover(b, key("pop"), PopoverProps.make(anchor, true, CommandId.make(3u32)))
+```
+
+**Modal**
+
+```chemical
+let n = popover(b, key("pop"), PopoverProps.make(anchor, true, CommandId.make(4u32), OverlayPlacement.BottomStart, 6.0f, 260.0f, true))
+```
+
+## Tooltip
+
+Hover/focus tooltip with deterministic delay, placement and max width.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `anchor` | `NodeId` | true | `` |
+| `visible` | `bool` | true | `` |
+| `text` | `string_view` | true | `` |
+| `placement` | `OverlayPlacement` | false | `TopStart` |
+| `gap` | `float` | false | `6` |
+| `max_width` | `float` | false | `240` |
+| `delay_ms` | `u32` | false | `500` |
+| `shown_at_ms` | `double` | false | `0` |
+| `test_id` | `string_view` | false | `` |
+
+States: hidden, visible, hover, focus, dark, compact, text200
+
+Examples:
+
+**Tooltip**
+
+```chemical
+let n = tooltip(b, key("tip"), TooltipProps.make(anchor, true, "Tooltip content"))
+```
+
+**Delayed**
+
+```chemical
+let n = tooltip(b, key("tip"), TooltipProps.make(anchor, true, "Delayed", OverlayPlacement.TopStart, 6.0f, 220.0f, 500u32, 0.0))
+```
+
+## CommandPalette
+
+Searchable command palette with groups, shortcuts, empty state and command dispatch.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `open` | `bool` | true | `` |
+| `query` | `string_view` | true | `` |
+| `commands` | `&[PaletteCommand]` | true | `` |
+| `anchor` | `NodeId` | true | `` |
+| `selected` | `u32` | false | `0` |
+| `width` | `float` | false | `380` |
+| `placement` | `OverlayPlacement` | false | `Center` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, query, empty, focus, selected, disabled, dark, compact, text200
+
+Examples:
+
+**Palette**
+
+```chemical
+let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "file", commands, anchor))
+```
+
+**Empty**
+
+```chemical
+let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "zzz", commands, anchor))
+```

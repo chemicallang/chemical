@@ -63,4 +63,16 @@ public func input_check() : bool {
     var _5=number_field(&mut b,key("ex_number"),NumberFieldProps.make(TextInputProps.make("Count","42",CommandId.make(60u32),CommandId.make(61u32),CommandId.make(0u32),"0"),0.0f,100.0f,1.0f));b.child(col,_5)
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
+public func overlay_check() : bool {
+    var b=ui_internal::new_view_builder(512u32,420.0f,600.0f);var root=ui_internal::view_root(&b)
+    var a=button(&mut b,key("ex_overlay_anchor"),ButtonProps.make("Anchor",CommandId.make(70u32)));b.child(root,a)
+    var items=vector<MenuEntry>();items.push(MenuEntry.Item(MenuItemProps.make("Open",CommandId.make(71u32),"Ctrl+O")));items.push(MenuEntry.Separator())
+    var m=menu(&mut b,key("ex_menu"),MenuProps.make(a,true,items.as_span(),CommandId.make(72u32),0u32));b.child(root,m)
+    var p=popover(&mut b,key("ex_popover"),PopoverProps.make(a,true,CommandId.make(73u32)));b.child(root,p)
+    var t=tooltip(&mut b,key("ex_tooltip"),TooltipProps.make(a,true,"Tip"));b.child(root,t)
+    var pc=vector<PaletteCommand>();pc.push(PaletteCommand.make("Open file",CommandId.make(74u32),"File","Ctrl+O"))
+    var pal=command_palette(&mut b,key("ex_palette"),CommandPaletteProps.make(true,"file",pc.as_span(),a));b.child(root,pal)
+    return ui_internal::view_diagnostic_count(&b)==0u32
+}
+
 }

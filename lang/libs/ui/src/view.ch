@@ -47,6 +47,11 @@ public struct NodeMeta {
     var canvas : CanvasId
     var overlay_layer : OverlayLayer
     var overlay_anchor : Option<NodeId>
+    var overlay_placement : OverlayPlacement
+    var overlay_gap : float
+    var overlay_clamp : bool
+    var overlay_flip : bool
+    var focus_trap : bool
     var component_root : NodeId
     var slot_name : string_view
     var test_id : string_view
@@ -135,6 +140,8 @@ func empty_meta() : NodeMeta {
         image : ImageSource.Placeholder(), image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest,
         nine_slice : NineSlice.none(), icon : IconId.zero(), canvas : CanvasId.zero(),
         overlay_layer : OverlayLayer.Popover, overlay_anchor : Option.None<NodeId>(),
+        overlay_placement : OverlayPlacement.AnchorStart, overlay_gap : 0.0f,
+        overlay_clamp : false, overlay_flip : false, focus_trap : false,
         component_root : zeroed<NodeId>(), slot_name : "", test_id : "",
         focusable : false, tab_index : 0i32, command : CommandId.zero(), has_command : false,
         grid_col : 0u16, grid_row : 0u16, grid_col_span : 1u16, grid_row_span : 1u16,
@@ -430,6 +437,10 @@ public struct ViewBuilder {
         return id
     }
 
+    public func overlay_options(&mut self, node : NodeId, placement : OverlayPlacement, gap : float, clamp : bool, flip : bool, trap : bool) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.overlay_placement = placement; mp.overlay_gap = gap; mp.overlay_clamp = clamp; mp.overlay_flip = flip; mp.focus_trap = trap } } else { self.record(ErrorCode.StaleNode) }
+    }
     public func component(&mut self, k : Key, name : string_view) : Component {
         var id = self.add_node(ui_internal::ViewKind.Component, k, 0u32)
         var n = self.copy_text(name)

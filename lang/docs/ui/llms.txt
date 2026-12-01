@@ -144,3 +144,23 @@ States: empty, focus, filled, error, disabled, read-only, secure, dark, compact,
 Numeric text field with min/max/step validation metadata.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, min_value:float, max_value:float, step:float, placeholder:string_view, hint:string_view, error:string_view, invalid:bool, disabled:bool, read_only:bool, required:bool, test_id:string_view
 States: empty, focus, filled, error, disabled, read-only, number-invalid, dark, compact, text200
+
+## Menu
+Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
+Props: anchor:NodeId, open:bool, items:&[MenuEntry], close_command:CommandId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
+States: closed, open, hover, focus, selected, disabled, danger, dark, compact, text200
+
+## Popover
+Anchored popover with placement, flip/clamp, modal focus trap and command close.
+Props: anchor:NodeId, open:bool, close_command:CommandId, placement:OverlayPlacement, gap:float, width:float, modal:bool, test_id:string_view
+States: closed, open, focus, modal, flip, clamp, dark, compact, text200
+
+## Tooltip
+Hover/focus tooltip with deterministic delay, placement and max width.
+Props: anchor:NodeId, visible:bool, text:string_view, placement:OverlayPlacement, gap:float, max_width:float, delay_ms:u32, shown_at_ms:double, test_id:string_view
+States: hidden, visible, hover, focus, dark, compact, text200
+
+## CommandPalette
+Searchable command palette with groups, shortcuts, empty state and command dispatch.
+Props: open:bool, query:string_view, commands:&[PaletteCommand], anchor:NodeId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
+States: closed, open, query, empty, focus, selected, disabled, dark, compact, text200

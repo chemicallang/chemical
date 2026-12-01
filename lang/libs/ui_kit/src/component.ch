@@ -578,3 +578,160 @@ public func number_field(b : &mut ViewBuilder, key : Key, props : NumberFieldPro
     if(p.value.size()>0u && number_parse(p.value) is Option.None){bad=true}
     return text_field(b,key,p,1u32,Role.Spinbutton,false,true,false,bad)
 }
+
+// P4.5 overlays: menu, popover, tooltip and command palette. Open/selected/
+// query state is controlled by the app; overlay placement and focus-trap flags
+// live on the overlay node metadata.
+public struct MenuItemProps {
+    var label : string_view
+    var shortcut : string_view
+    var icon : u32
+    var checked : bool
+    var disabled : bool
+    var danger : bool
+    var command : CommandId
+    var test_id : string_view
+    @make func make(label : string_view, command : CommandId, shortcut : string_view = "", icon : u32 = 0u32, checked : bool = false, disabled : bool = false, danger : bool = false, test_id : string_view = "") : MenuItemProps {
+        return MenuItemProps{label:label,shortcut:shortcut,icon:icon,checked:checked,disabled:disabled,danger:danger,command:command,test_id:test_id}
+    }
+}
+public variant MenuEntry {
+    Item(value : MenuItemProps)
+    Separator()
+}
+public struct MenuProps {
+    var anchor : NodeId
+    var open : bool
+    var selected : u32
+    var items : &[MenuEntry]
+    var width : float
+    var placement : OverlayPlacement
+    var close_command : CommandId
+    var test_id : string_view
+    @make func make(anchor : NodeId, open : bool, items : &[MenuEntry], close_command : CommandId, selected : u32 = 0u32, width : float = 220.0f, placement : OverlayPlacement = OverlayPlacement.BottomStart, test_id : string_view = "") : MenuProps {
+        return MenuProps{anchor:anchor,open:open,selected:selected,items:items,width:width,placement:placement,close_command:close_command,test_id:test_id}
+    }
+}
+public struct PopoverProps {
+    var anchor : NodeId
+    var open : bool
+    var placement : OverlayPlacement
+    var gap : float
+    var width : float
+    var modal : bool
+    var close_command : CommandId
+    var test_id : string_view
+    @make func make(anchor : NodeId, open : bool, close_command : CommandId, placement : OverlayPlacement = OverlayPlacement.BottomStart, gap : float = 6.0f, width : float = 240.0f, modal : bool = false, test_id : string_view = "") : PopoverProps {
+        return PopoverProps{anchor:anchor,open:open,placement:placement,gap:gap,width:width,modal:modal,close_command:close_command,test_id:test_id}
+    }
+}
+public struct TooltipProps {
+    var anchor : NodeId
+    var visible : bool
+    var text : string_view
+    var placement : OverlayPlacement
+    var gap : float
+    var max_width : float
+    var delay_ms : u32
+    var shown_at_ms : double
+    var test_id : string_view
+    @make func make(anchor : NodeId, visible : bool, text : string_view, placement : OverlayPlacement = OverlayPlacement.TopStart, gap : float = 6.0f, max_width : float = 240.0f, delay_ms : u32 = 500u32, shown_at_ms : double = 0.0, test_id : string_view = "") : TooltipProps {
+        return TooltipProps{anchor:anchor,visible:visible,text:text,placement:placement,gap:gap,max_width:max_width,delay_ms:delay_ms,shown_at_ms:shown_at_ms,test_id:test_id}
+    }
+}
+public struct PaletteCommand {
+    var label : string_view
+    var group : string_view
+    var shortcut : string_view
+    var icon : u32
+    var disabled : bool
+    var command : CommandId
+    var test_id : string_view
+    @make func make(label : string_view, command : CommandId, group : string_view = "", shortcut : string_view = "", icon : u32 = 0u32, disabled : bool = false, test_id : string_view = "") : PaletteCommand {
+        return PaletteCommand{label:label,group:group,shortcut:shortcut,icon:icon,disabled:disabled,command:command,test_id:test_id}
+    }
+}
+public struct CommandPaletteProps {
+    var open : bool
+    var query : string_view
+    var commands : &[PaletteCommand]
+    var anchor : NodeId
+    var selected : u32
+    var width : float
+    var placement : OverlayPlacement
+    var test_id : string_view
+    @make func make(open : bool, query : string_view, commands : &[PaletteCommand], anchor : NodeId, selected : u32 = 0u32, width : float = 380.0f, placement : OverlayPlacement = OverlayPlacement.Center, test_id : string_view = "") : CommandPaletteProps {
+        return CommandPaletteProps{open:open,query:query,commands:commands,anchor:anchor,selected:selected,width:width,placement:placement,test_id:test_id}
+    }
+}
+func overlay_anchor(a : NodeId) : Option<NodeId> { if(a.is_valid()){return Option.Some<NodeId>(a)};return Option.None<NodeId>() }
+func menu_item_row(b : &mut ViewBuilder, key : Key, item : MenuItemProps, selected : bool) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var bg=ColorToken.Transparent;if(selected){bg=ColorToken.Selection}
+    var fg=ColorToken.OnSurface;if(item.danger){fg=ColorToken.Danger}
+    var n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).radius(Radius.SM))
+    if(item.icon!=0u32){var ic=icon(b,key_of("mi_icon",key.id()),IconProps.make(IconId.make(item.icon),"",Space.SM,fg));b.child(n,ic)}
+    if(item.checked){var ck=b.text(key_of("mi_check",key.id()),"✓",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Primary));b.child(n,ck)}
+    var lab=b.text(key_of("mi_label",key.id()),item.label,Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(fg));b.child(n,lab)
+    if(item.shortcut.size()>0u){var sh=b.text(key_of("mi_shortcut",key.id()),item.shortcut,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,sh)}
+    b.focusable(n,0i32);if(item.disabled){b.disabled(n,true)};if(item.command.is_valid()){b.command(n,item.command)}
+    b.control_meta(n,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));control_states(b,n)
+    var sem=kit_sem(Role.MenuItem,item.label);sem.description=item.shortcut;sem.states.disabled=item.disabled;sem.states.checked=item.checked;sem.states.selected=selected;sem.actions.press=true;sem.actions.focus=true;b.semantics(n,sem)
+    if(item.test_id.size()>0u){b.test_id(n,item.test_id)}
+    return n
+}
+public func menu(b : &mut ViewBuilder, key : Key, props : MenuProps) : NodeId {
+    if(!props.open){return zeroed<NodeId>()}
+    var ov=b.overlay(key,OverlayLayer.Menu,overlay_anchor(props.anchor));b.style(ov,Style.new().width(Dim.Px(props.width)).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).radius(Radius.MD).shadow(Elevation.High).padding_all(Space.XS))
+    b.overlay_options(ov,props.placement,4.0f,true,true,true)
+    b.semantics(ov,kit_sem(Role.Menu,"Menu"))
+    var i:size_t=0u;var selected_index:u32=0u
+    while(i<props.items.size()){
+        var e=props.items[i]
+        switch(e){Item(item)=>{var n=menu_item_row(b,key_of("menu_item",(key.id()<<8u64)|(i as u64)),item,selected_index==props.selected);b.child(ov,n);selected_index=selected_index+1u32}Separator()=>{var sep=b.row(key_of("menu_sep",(key.id()<<8u64)|(i as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(1.0f)).background(ColorToken.Border));b.child(ov,sep);b.semantics(sep,kit_sem(Role.Separator,""))}}
+        i=i+1u
+    }
+    if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
+    return ov
+}
+public func popover(b : &mut ViewBuilder, key : Key, props : PopoverProps) : NodeId {
+    if(!props.open){return zeroed<NodeId>()}
+    var ov=b.overlay(key,OverlayLayer.Popover,overlay_anchor(props.anchor));b.style(ov,Style.new().width(Dim.Px(props.width)).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).radius(Radius.MD).shadow(Elevation.High).padding_all(Space.MD))
+    b.overlay_options(ov,props.placement,props.gap,true,true,props.modal)
+    var ps=kit_sem(Role.Group,"Popover");ps.states.modal=props.modal;b.semantics(ov,ps)
+    if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
+    return ov
+}
+public func tooltip_delay_elapsed(now_ms : double, shown_at_ms : double, delay_ms : u32) : bool { return now_ms - shown_at_ms >= delay_ms as double }
+public func tooltip(b : &mut ViewBuilder, key : Key, props : TooltipProps) : NodeId {
+    if(!props.visible || props.text.size()==0u){return zeroed<NodeId>()}
+    var ov=b.overlay(key,OverlayLayer.Tooltip,overlay_anchor(props.anchor));b.style(ov,Style.new().max_width(props.max_width).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).radius(Radius.SM).shadow(Elevation.Medium).padding_all(Space.XS))
+    b.overlay_options(ov,props.placement,props.gap,true,true,false)
+    var t=b.text(key_of("tooltip_text",key.id()),props.text,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(ov,t)
+    b.semantics(ov,kit_sem(Role.Tooltip,props.text))
+    if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
+    return ov
+}
+public func palette_matches(label : string_view, query : string_view) : bool {
+    if(query.size()==0u){return true}
+    return label.contains(&query)
+}
+public func command_palette(b : &mut ViewBuilder, key : Key, props : CommandPaletteProps) : NodeId {
+    if(!props.open){return zeroed<NodeId>()}
+    var ov=b.overlay(key,OverlayLayer.Popover,overlay_anchor(props.anchor));b.style(ov,Style.new().width(Dim.Px(props.width)).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).radius(Radius.LG).shadow(Elevation.High).padding_all(Space.SM).gap(Space.XS))
+    b.overlay_options(ov,props.placement,6.0f,true,true,true)
+    b.semantics(ov,kit_sem(Role.Menu,"Command palette"))
+    var sk=key_of("palette_search",key.id());var sp=TextInputProps.make("",props.query,CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Search commands","","","","",0u32,false,false,false,false,false,false,false,"");var search=text_input(b,sk,sp);b.child(ov,search)
+    var shown:u32=0u32;var last_group:string_view="";var sel:u32=0u32;var i:size_t=0u
+    while(i<props.commands.size()){
+        var c=props.commands[i]
+        if(palette_matches(c.label,props.query)){
+            if(c.group.size()>0u && !c.group.equals(&last_group)){var gh=b.text(key_of("palette_group",(key.id()<<8u64)|(i as u64)),c.group,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(ov,gh);last_group=c.group}
+            var n=menu_item_row(b,key_of("palette_item",(key.id()<<8u64)|(i as u64)),MenuItemProps.make(c.label,c.command,c.shortcut,c.icon,false,c.disabled,false,c.test_id),sel==props.selected);b.child(ov,n);shown=shown+1u32;sel=sel+1u32
+        }
+        i=i+1u
+    }
+    if(shown==0u32){var empty=b.text(key_of("palette_empty",key.id()),"No commands",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(ov,empty)}
+    if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
+    return ov
+}

@@ -673,7 +673,31 @@ public func headless_hit_focusable_current(state : &HeadlessState, p : Point) : 
     return ui_internal::hit_test_focusable(&state.display, &state.layout, p)
 }
 @retained
+func headless_focus_trap_scope(state : &HeadlessState, current : Option<Key>) : Option<NodeId> {
+    if(current is Option.None){return Option.None<NodeId>()}
+    var Some(ck)=current else return Option.None<NodeId>()
+    unsafe {
+        var i:u32=0u32
+        while(i<state.builder.node_count_value){
+            var vn=state.builder.node_base+(i as size_t)
+            if(vn.key.equals_key(ck)){
+                var idx=vn.parent_index
+                while(idx!=VIEW_NONE && idx<=state.builder.node_count_value){
+                    var n=state.builder.node_base+((idx-1u32) as size_t)
+                    if(n.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(n.meta_index as size_t);if(m.focus_trap){return Option.Some<NodeId>(n.id)}}
+                    idx=n.parent_index
+                }
+                return Option.None<NodeId>()
+            }
+            i=i+1u
+        }
+    }
+    return Option.None<NodeId>()
+}
+@retained
 public func headless_focus_next_current(state : &HeadlessState, current : Option<Key>, backwards : bool) : Option<HitResult> {
+    var scope=headless_focus_trap_scope(state,current)
+    if(scope is Option.Some){var Some(s)=scope else return Option.None<HitResult>();return ui_internal::focus_next_in_scope(&state.display,&state.builder,current,backwards,s)}
     return ui_internal::focus_next(&state.display, current, backwards)
 }
 @retained
@@ -899,7 +923,7 @@ public func <A> headless_navigate_key(app : &mut A, state : &mut HeadlessState, 
     if(target is Option.None){return Result.Ok<bool,UiError>(false)}
     var Some(tk)=target else return Result.Ok<bool,UiError>(false)
     var fr=headless_set_focus(app,state,ctx,Option.Some<Key>(tk));if(fr is Result.Err){var Err(e)=fr else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
-    if(cm.kind==ControlKind.ToggleGroup){return Result.Ok<bool,UiError>(true)}
+    if(cm.kind==ControlKind.ToggleGroup || cm.kind==ControlKind.Menu){return Result.Ok<bool,UiError>(true)}
     var r=headless_dispatch_command(app,state,ctx,tk,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});if(r is Result.Err){var Err(e)=r else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
     return Result.Ok<bool,UiError>(true)
 }

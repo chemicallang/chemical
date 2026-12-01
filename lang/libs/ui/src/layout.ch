@@ -688,6 +688,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
         var extra = layout_justify_extra(n.spec.justify, remaining, count)
         var cursor = content.y
         if(row) { cursor = content.x }
+        if(n.spec.justify == Justify.Center || n.spec.justify == Justify.End) { cursor = cursor + extra; extra = 0.0f }
         var max_baseline = 0.0f
         if(row && n.spec.align_items == Align.Baseline) {
             cur = n.first_child
@@ -755,9 +756,11 @@ func layout_place_stack(state : &mut LayoutState, index : u32, ctx : &LayoutCont
 func layout_place_absolute(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var parent = state.result.nodes.get_ptr(n.parent as size_t)
+        if(parent == null) { return }
+        var content = Rect.new(parent.rect.x + parent.spec.padding.left, parent.rect.y + parent.spec.padding.top,
+            parent.rect.w - parent.spec.padding.left - parent.spec.padding.right,
+            parent.rect.h - parent.spec.padding.top - parent.spec.padding.bottom)
         var top = 0.0f; var right = 0.0f; var bottom = 0.0f; var left = 0.0f
         switch(n.spec.position) {
             Absolute(t,r,b,l) => {
@@ -805,6 +808,8 @@ func layout_place_overlay(state : &mut LayoutState, index : u32, ctx : &LayoutCo
         }
         var w = layout_dim_value(state, index, n.spec.width, base.w, n.intrinsic_width)
         var h = layout_dim_value(state, index, n.spec.height, base.h, n.intrinsic_height)
+        switch(n.spec.width) { Fill() => { w = base.w } default => { } }
+        switch(n.spec.height) { Fill() => { h = base.h } default => { } }
         if(n.spec.min_width > 0.0f && w < n.spec.min_width) { w = n.spec.min_width }
         if(n.spec.max_width > 0.0f && w > n.spec.max_width) { w = n.spec.max_width }
         var gap=n.overlay_gap

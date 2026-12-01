@@ -15,13 +15,14 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=33u32){return fail("meta-count")}
+    if(cs.size()!=40u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
     var found_button=false;var found_icon_button=false;var found_toggle=false;var found_checkbox=false;var found_radio=false;var found_radio_group=false;var found_switch=false;var found_slider=false;var found_seg=false;var found_toggle_group=false
     var found_text_input=false;var found_text_area=false;var found_search=false;var found_password=false;var found_number=false
     var found_menu=false;var found_popover=false;var found_tooltip=false;var found_palette=false
+    var found_dialog=false;var found_alert=false;var found_confirm=false;var found_sheet=false;var found_toast=false;var found_toast_host=false;var found_scrim=false
     var i:size_t=0u
     while(i<cs.size()){
         unsafe {
@@ -59,11 +60,18 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("Popover",7u)){found_popover=true}
         if(c.name.equals_with_len("Tooltip",7u)){found_tooltip=true}
         if(c.name.equals_with_len("CommandPalette",14u)){found_palette=true}
+        if(c.name.equals_with_len("Dialog",6u)){found_dialog=true}
+        if(c.name.equals_with_len("AlertDialog",11u)){found_alert=true}
+        if(c.name.equals_with_len("ConfirmDialog",13u)){found_confirm=true}
+        if(c.name.equals_with_len("Sheet",5u)){found_sheet=true}
+        if(c.name.equals_with_len("Toast",5u)){found_toast=true}
+        if(c.name.equals_with_len("ToastHost",9u)){found_toast_host=true}
+        if(c.name.equals_with_len("Scrim",5u)){found_scrim=true}
         if(c.a11y.role==Role.Unknown && !c.name.equals_with_len("Spacer",6u)){return fail("a11y-role")}
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}
@@ -206,14 +214,14 @@ impl Application for KitApp {
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func expected_gallery_hash(name:string_view) : u64 {
-    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0xcc8f5a2af15c1870u64}
-    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xeda4566dafad156cu64}
-    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0x866ecfdaa9cd200au64}
-    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xa3f1aa8b7d274ed1u64}
-    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0x8b82a716837247ecu64}
-    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0x4a2cf36dddd22ebcu64}
-    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x24a817ffd86b42dbu64}
-    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0xf735f998bc0c1ec6u64}
+    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x4f7e63769d063ce0u64}
+    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xab4361b4f9adbeacu64}
+    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0x982e42c7e23ddcb7u64}
+    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xe5a47c597fbecb89u64}
+    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0x8f9a25de1b35f214u64}
+    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0xb8b3fa40f09cec44u64}
+    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x7f79bd3414d1852au64}
+    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0xc7b73b4b9a5d183eu64}
     return 0u64
 }
 
@@ -425,6 +433,7 @@ public func run() : bool {
     if(!catalog_snippets::check()){return false}
     if(!catalog_snippets::input_check()){return false}
     if(!catalog_snippets::overlay_check()){return false}
+    if(!catalog_snippets::modal_check()){return false}
     if(!meta_checks()){return false}
     if(!builder_checks()){return false}
     if(!command_checks()){return false}
@@ -432,7 +441,90 @@ public func run() : bool {
     if(!semantics_checks()){return false}
     if(!missing_checks()){return false}
     if(!gallery()){return false}
+    if(!modal_gallery()){return false}
     if(!gallery_bounds_checks()){return false}
     return true
 }
+}
+
+public namespace kit_tests {
+
+// P4.6 modal-surface gallery: dialog/confirm + toast, and sheet + toast.
+@direct_init
+public struct DialogGalleryApp { var none : u8 }
+impl Application for DialogGalleryApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var acts=vector<DialogAction>();acts.push(DialogAction.make("Cancel",CommandId.make(500u32),ButtonVariant.Ghost));acts.push(DialogAction.make("Delete",CommandId.make(501u32),ButtonVariant.Danger))
+        var d=confirm_dialog(b,key("g_dialog"),DialogProps.make(true,"Delete item","This action cannot be undone.",acts.as_span(),CommandId.make(502u32),420.0f,140.0f,true,true,true));b.child(root,d.root);var body=b.text(key("g_dialog_body"),"Deleting this item removes it from every collection.",Style.new().width(Dim.Fill()).height(Dim.Px(44.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(d.body,body)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+@direct_init
+public struct SheetGalleryApp { var none : u8 }
+impl Application for SheetGalleryApp {
+    public func on_start(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame:&FrameInfo, b:&mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var acts=vector<DialogAction>();acts.push(DialogAction.make("Cancel",CommandId.make(510u32),ButtonVariant.Ghost));acts.push(DialogAction.make("Apply",CommandId.make(511u32),ButtonVariant.Primary))
+        var s=sheet(b,key("g_sheet"),SheetProps.make(true,SheetSide.Bottom,360.0f,"Filters","Choose filters",acts.as_span(),CommandId.make(512u32),120.0f,true,true));b.child(root,s.root);var body_col=b.column(key("g_sheet_body_col"),Style.new().width(Dim.Fill()).gap(Space.None));b.child(s.body,body_col);var b1=b.text(key("g_sheet_body1"),"Status",Style.new().width(Dim.Fill()).height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface));b.child(body_col,b1);var b2=b.text(key("g_sheet_body2"),"Owner",Style.new().width(Dim.Fill()).height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface));b.child(body_col,b2);var b3=b.text(key("g_sheet_body3"),"Updated",Style.new().width(Dim.Fill()).height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface));b.child(body_col,b3)
+        var ts=vector<ToastData>();ts.push(ToastData.make("Saved","All changes saved",ToastTone.Success,"Undo",CommandId.make(514u32),CommandId.make(515u32),5000u32));ts.push(ToastData.make("Delete failed","Try again",ToastTone.Danger,"Retry",CommandId.make(516u32),CommandId.make(517u32),0u32));var th=toast_host(b,key("g_sheet_toasts"),ToastHostProps.make(ts.as_span(),3u32,OverlayPlacement.TopStart));b.child(root,th)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev:&UiEvent, ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame:&FrameInfo, canvas:CanvasPaint, p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func expected_modal_hash(name:string_view) : u64 {
+    if(name.equals_with_len("dialog_light_1x.png",19u)){return 0x5d35fd913f2b455fu64}
+    if(name.equals_with_len("dialog_light_2x.png",19u)){return 0xb4500e3b9021d5d3u64}
+    if(name.equals_with_len("dialog_dark_1x.png",18u)){return 0x8cd5c0860b16eeb6u64}
+    if(name.equals_with_len("dialog_dark_2x.png",18u)){return 0x5cdac1bf9f540115u64}
+    if(name.equals_with_len("dialog_light_compact_1x.png",27u)){return 0xd29a69546a3a44c7u64}
+    if(name.equals_with_len("dialog_light_compact_2x.png",27u)){return 0x926f600e65c09a13u64}
+    if(name.equals_with_len("dialog_dark_compact_1x.png",26u)){return 0xcd97900791b6d3f6u64}
+    if(name.equals_with_len("dialog_dark_compact_2x.png",26u)){return 0x22488518229af045u64}
+    if(name.equals_with_len("sheet_light_1x.png",18u)){return 0x0e0b19b03c034fabu64}
+    if(name.equals_with_len("sheet_light_2x.png",18u)){return 0x03c246b44fdcb8c1u64}
+    if(name.equals_with_len("sheet_dark_1x.png",17u)){return 0x5777f96f22060705u64}
+    if(name.equals_with_len("sheet_dark_2x.png",17u)){return 0xe0fe11372330633eu64}
+    if(name.equals_with_len("sheet_light_compact_1x.png",26u)){return 0xe996a3974ce2e079u64}
+    if(name.equals_with_len("sheet_light_compact_2x.png",26u)){return 0x765709aef402cdc8u64}
+    if(name.equals_with_len("sheet_dark_compact_1x.png",25u)){return 0x3a1f01b21339ea31u64}
+    if(name.equals_with_len("sheet_dark_compact_2x.png",25u)){return 0xdd3d6e831a23dff3u64}
+    return 0u64
+}
+func render_modal_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool,sheet_mode:bool) : bool {
+    ui_internal::style_store_reset()
+    var o=Options.make();o.width=520;o.height=600;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
+    var out=path::PathBuf.from("/tmp/modal_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected}
+    var shot=Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal,"modal"))
+    if(sheet_mode){var app=SheetGalleryApp{none:0u8};shot=run_headless_shot(&mut app,o,out.as_view())}else{var app=DialogGalleryApp{none:0u8};shot=run_headless_shot(&mut app,o,out.as_view())}
+    if(shot is Result.Err){return fail("modal-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_modal_hash(name)){unsafe{printf("modal %s got=%llx want=%llx\n",name.data(),s.hash,expected_modal_hash(name))};return fail("modal-golden")};return true
+}
+func modal_gallery() : bool {
+    var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    if(!render_modal_gallery("dialog_light_1x.png",false,false,1.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_light_2x.png",false,false,2.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_dark_1x.png",true,false,1.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_dark_2x.png",true,false,2.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_light_compact_1x.png",false,true,1.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_light_compact_2x.png",false,true,2.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_dark_compact_1x.png",true,true,1.0f,up,false)){return false}
+    if(!render_modal_gallery("dialog_dark_compact_2x.png",true,true,2.0f,up,false)){return false}
+    if(!render_modal_gallery("sheet_light_1x.png",false,false,1.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_light_2x.png",false,false,2.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_dark_1x.png",true,false,1.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_dark_2x.png",true,false,2.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_light_compact_1x.png",false,true,1.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_light_compact_2x.png",false,true,2.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_dark_compact_1x.png",true,true,1.0f,up,true)){return false}
+    if(!render_modal_gallery("sheet_dark_compact_2x.png",true,true,2.0f,up,true)){return false}
+    return true
+}
+
 }

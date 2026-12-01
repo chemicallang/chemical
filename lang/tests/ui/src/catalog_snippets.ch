@@ -75,4 +75,14 @@ public func overlay_check() : bool {
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
 
+public func modal_check() : bool {
+    var b=ui_internal::new_view_builder(512u32,520.0f,600.0f);var root=ui_internal::view_root(&b)
+    var acts=vector<DialogAction>();acts.push(DialogAction.make("Cancel",CommandId.make(80u32)));acts.push(DialogAction.make("Delete",CommandId.make(81u32),ButtonVariant.Danger))
+    var d=confirm_dialog(&mut b,key("ex_dialog"),DialogProps.make(true,"Delete","Cannot undo",acts.as_span(),CommandId.make(82u32)));b.child(root,d.root)
+    var sh=sheet(&mut b,key("ex_sheet"),SheetProps.make(true,SheetSide.Bottom,180.0f,"Details","",acts.as_span(),CommandId.make(83u32)));b.child(root,sh.root)
+    var ts=vector<ToastData>();ts.push(ToastData.make("Saved","",ToastTone.Success,"",CommandId.make(0u32),CommandId.make(84u32),1000u32));var th=toast_host(&mut b,key("ex_toasts"),ToastHostProps.make(ts.as_span(),3u32));b.child(root,th)
+    var sc=scrim(&mut b,key("ex_scrim"),true);b.child(root,sc)
+    return ui_internal::view_diagnostic_count(&b)==0u32
+}
+
 }

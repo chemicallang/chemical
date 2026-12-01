@@ -985,3 +985,193 @@ let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "file"
 ```chemical
 let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "zzz", commands, anchor))
 ```
+
+## Dialog
+
+Modal dialog with title, description, scrollable body, actions and scrim.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `open` | `bool` | true | `` |
+| `title` | `string_view` | true | `` |
+| `description` | `string_view` | true | `` |
+| `actions` | `&[DialogAction]` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `width` | `float` | false | `420` |
+| `body_height` | `float` | false | `220` |
+| `danger` | `bool` | false | `false` |
+| `modal` | `bool` | false | `true` |
+| `scrim` | `bool` | false | `true` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, focus, danger, modal, scrim, dark, compact, text200
+
+Examples:
+
+**Dialog**
+
+```chemical
+let d = dialog(b, key("dialog"), DialogProps.make(true, "Edit profile", "Update your details", actions, CommandId.make(1u32)))
+```
+
+**Danger**
+
+```chemical
+let d = confirm_dialog(b, key("confirm"), DialogProps.make(true, "Delete item", "Cannot be undone", actions, CommandId.make(2u32), 420.0f, 160.0f, true))
+```
+
+## AlertDialog
+
+Alert dialog variant with a modal scrim and explicit actions.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `open` | `bool` | true | `` |
+| `title` | `string_view` | true | `` |
+| `description` | `string_view` | true | `` |
+| `actions` | `&[DialogAction]` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `width` | `float` | false | `420` |
+| `body_height` | `float` | false | `180` |
+| `danger` | `bool` | false | `false` |
+| `modal` | `bool` | false | `true` |
+| `scrim` | `bool` | false | `true` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, focus, danger, modal, dark, compact, text200
+
+Examples:
+
+**Alert**
+
+```chemical
+let d = alert_dialog(b, key("alert"), DialogProps.make(true, "Heads up", "Something happened", actions, CommandId.make(3u32)))
+```
+
+## ConfirmDialog
+
+Confirmation dialog with danger styling and explicit confirm/cancel actions.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `open` | `bool` | true | `` |
+| `title` | `string_view` | true | `` |
+| `description` | `string_view` | true | `` |
+| `actions` | `&[DialogAction]` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `width` | `float` | false | `420` |
+| `body_height` | `float` | false | `160` |
+| `danger` | `bool` | false | `true` |
+| `modal` | `bool` | false | `true` |
+| `scrim` | `bool` | false | `true` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, focus, danger, modal, dark, compact, text200
+
+Examples:
+
+**Confirm**
+
+```chemical
+let d = confirm_dialog(b, key("confirm"), DialogProps.make(true, "Delete item", "Cannot be undone", actions, CommandId.make(4u32)))
+```
+
+## Sheet
+
+Side or bottom sheet with size, scrim, modal focus trap and actions.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `open` | `bool` | true | `` |
+| `side` | `SheetSide` | true | `` |
+| `size` | `float` | true | `` |
+| `title` | `string_view` | true | `` |
+| `description` | `string_view` | true | `` |
+| `actions` | `&[DialogAction]` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `body_height` | `float` | false | `240` |
+| `modal` | `bool` | false | `true` |
+| `scrim` | `bool` | false | `true` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, left, right, bottom, modal, dark, compact, text200
+
+Examples:
+
+**Sheet**
+
+```chemical
+let s = sheet(b, key("sheet"), SheetProps.make(true, SheetSide.Right, 240.0f, "Filters", "Choose filters", actions, CommandId.make(5u32)))
+```
+
+**Bottom**
+
+```chemical
+let s = sheet(b, key("sheet"), SheetProps.make(true, SheetSide.Bottom, 180.0f, "Details", "", actions, CommandId.make(6u32)))
+```
+
+## Toast
+
+Single toast row with tone, body, action and close command.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `body` | `string_view` | true | `` |
+| `tone` | `ToastTone` | true | `` |
+| `action_label` | `string_view` | true | `` |
+| `action_command` | `CommandId` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `duration_ms` | `u32` | false | `5000` |
+| `shown_at_ms` | `double` | false | `0` |
+| `paused` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: info, success, warning, danger, paused, dark, compact, text200
+
+Examples:
+
+**Toast**
+
+```chemical
+let t = toast(b, key("toast"), ToastData.make("Saved", "All changes saved", ToastTone.Success, "Undo", CommandId.make(7u32), CommandId.make(8u32)))
+```
+
+## ToastHost
+
+Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `toasts` | `&[ToastData]` | true | `` |
+| `max_visible` | `u32` | false | `3` |
+| `placement` | `OverlayPlacement` | false | `TopEnd` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, stack, limit, success, danger, dark, compact, text200
+
+Examples:
+
+**Stack**
+
+```chemical
+let t = toast_host(b, key("toasts"), ToastHostProps.make(toasts, 3u32))
+```
+
+## Scrim
+
+Full-window scrim overlay used by modal surfaces.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `open` | `bool` | true | `` |
+
+States: closed, open, dark, compact, text200
+
+Examples:
+
+**Scrim**
+
+```chemical
+let n = scrim(b, key("scrim"), true)
+```

@@ -735,3 +735,138 @@ public func command_palette(b : &mut ViewBuilder, key : Key, props : CommandPale
     if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
     return ov
 }
+
+// P4.6 modal surfaces: dialogs, sheets, scrim and toast host. All open state,
+// commands and veto/close decisions are controlled by the app.
+public struct DialogAction {
+    var label : string_view
+    var command : CommandId
+    var variant : ButtonVariant
+    var disabled : bool
+    var test_id : string_view
+    @make func make(label : string_view, command : CommandId, variant : ButtonVariant = ButtonVariant.Secondary, disabled : bool = false, test_id : string_view = "") : DialogAction {
+        return DialogAction{label:label,command:command,variant:variant,disabled:disabled,test_id:test_id}
+    }
+}
+public struct DialogProps {
+    var open : bool
+    var title : string_view
+    var description : string_view
+    var width : float
+    var body_height : float
+    var danger : bool
+    var modal : bool
+    var scrim : bool
+    var close_command : CommandId
+    var actions : &[DialogAction]
+    var test_id : string_view
+    @make func make(open : bool, title : string_view, description : string_view, actions : &[DialogAction], close_command : CommandId, width : float = 420.0f, body_height : float = 220.0f, danger : bool = false, modal : bool = true, scrim : bool = true, test_id : string_view = "") : DialogProps {
+        return DialogProps{open:open,title:title,description:description,width:width,body_height:body_height,danger:danger,modal:modal,scrim:scrim,close_command:close_command,actions:actions,test_id:test_id}
+    }
+}
+public struct DialogHandle { var root:NodeId; var panel:NodeId; var body:NodeId; var actions:NodeId }
+public struct SheetProps {
+    var open : bool
+    var side : SheetSide
+    var size : float
+    var title : string_view
+    var description : string_view
+    var body_height : float
+    var modal : bool
+    var scrim : bool
+    var close_command : CommandId
+    var actions : &[DialogAction]
+    var test_id : string_view
+    @make func make(open : bool, side : SheetSide, size : float, title : string_view, description : string_view, actions : &[DialogAction], close_command : CommandId, body_height : float = 240.0f, modal : bool = true, scrim : bool = true, test_id : string_view = "") : SheetProps {
+        return SheetProps{open:open,side:side,size:size,title:title,description:description,body_height:body_height,modal:modal,scrim:scrim,close_command:close_command,actions:actions,test_id:test_id}
+    }
+}
+public struct SheetHandle { var root:NodeId; var panel:NodeId; var body:NodeId; var actions:NodeId }
+public enum SheetSide { Left, Right, Bottom }
+public enum ToastTone { Info, Success, Warning, Danger }
+public struct ToastData {
+    var title : string_view
+    var body : string_view
+    var tone : ToastTone
+    var action_label : string_view
+    var action_command : CommandId
+    var close_command : CommandId
+    var duration_ms : u32
+    var shown_at_ms : double
+    var paused : bool
+    var test_id : string_view
+    @make func make(title : string_view, body : string_view, tone : ToastTone, action_label : string_view, action_command : CommandId, close_command : CommandId, duration_ms : u32 = 5000u32, shown_at_ms : double = 0.0, paused : bool = false, test_id : string_view = "") : ToastData {
+        return ToastData{title:title,body:body,tone:tone,action_label:action_label,action_command:action_command,close_command:close_command,duration_ms:duration_ms,shown_at_ms:shown_at_ms,paused:paused,test_id:test_id}
+    }
+}
+public struct ToastHostProps {
+    var toasts : &[ToastData]
+    var max_visible : u32
+    var placement : OverlayPlacement
+    var test_id : string_view
+    @make func make(toasts : &[ToastData], max_visible : u32 = 3u32, placement : OverlayPlacement = OverlayPlacement.TopEnd, test_id : string_view = "") : ToastHostProps {
+        return ToastHostProps{toasts:toasts,max_visible:max_visible,placement:placement,test_id:test_id}
+    }
+}
+func dialog_shell(b : &mut ViewBuilder, key : Key, props : DialogProps, kind : Role) : DialogHandle {
+    if(!props.open){return DialogHandle{root:zeroed<NodeId>(),panel:zeroed<NodeId>(),body:zeroed<NodeId>(),actions:zeroed<NodeId>()}}
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var ov=b.overlay(key,OverlayLayer.Dialog,Option.None<NodeId>());var scrim_color=ColorToken.Transparent;if(props.scrim){scrim_color=ColorToken.Scrim}
+    b.style(ov,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(scrim_color).padding_all(Space.LG).align_items(Align.Center).justify(Justify.Center));b.overlay_options(ov,OverlayPlacement.AnchorStart,0.0f,false,false,true)
+    var panel_color=ColorToken.BorderStrong;if(props.danger){panel_color=ColorToken.Danger}
+    var panel=b.column(key_of("dialog_panel",key.id()),Style.new().width(Dim.Px(props.width)).max_width(props.width).align_self(Align.Center).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:panel_color}).radius(Radius.LG).shadow(Elevation.High).padding_all(Space.LG).gap(Space.SM));b.child(ov,panel)
+    var title_row=b.row(key_of("dialog_title_row",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).align_items(Align.Center).justify(Justify.SpaceBetween));var title=b.text(key_of("dialog_title",key.id()),props.title,Style.new().height(Dim.Px(26.0f*ts)).text(TextRole.H3).foreground(ColorToken.OnSurface));b.child(title_row,title)
+    if(props.close_command.is_valid()){var cb=button(b,key_of("dialog_close",key.id()),ButtonProps.make("Close",props.close_command,ButtonVariant.Ghost,ControlSize.Sm));b.child(title_row,cb)};b.child(panel,title_row)
+    if(props.description.size()>0u){var desc=b.text(key_of("dialog_desc",key.id()),props.description,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(panel,desc)}
+    var body=b.scroll(key_of("dialog_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.body_height)).background(ColorToken.SurfaceSunken).radius(Radius.SM).padding_all(Space.SM),Axis.Vertical);b.child(panel,body)
+    var actions=b.row(key_of("dialog_actions",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(40.0f*ts)).gap(Space.SM).align_items(Align.Center).justify(Justify.End))
+    var i:size_t=0u;while(i<props.actions.size()){var a=props.actions[i];var ab=button(b,key_of("dialog_action",(key.id()<<8u64)|(i as u64)),ButtonProps.make(a.label,a.command,a.variant,ControlSize.Md,0u32,false,a.disabled));b.child(actions,ab);i=i+1u}
+    b.child(panel,actions)
+    var ps=kit_sem(kind,props.title);ps.description=props.description;ps.states.modal=props.modal;b.semantics(panel,ps)
+    if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
+    return DialogHandle{root:ov,panel:panel,body:body,actions:actions}
+}
+public func dialog(b : &mut ViewBuilder, key : Key, props : DialogProps) : DialogHandle { return dialog_shell(b,key,props,Role.Dialog) }
+public func alert_dialog(b : &mut ViewBuilder, key : Key, props : DialogProps) : DialogHandle { return dialog_shell(b,key,props,Role.AlertDialog) }
+public func confirm_dialog(b : &mut ViewBuilder, key : Key, props : DialogProps) : DialogHandle { var p=props;if(p.danger){return dialog_shell(b,key,p,Role.AlertDialog)};return dialog_shell(b,key,p,Role.AlertDialog) }
+public func scrim(b : &mut ViewBuilder, key : Key, open : bool) : NodeId {
+    if(!open){return zeroed<NodeId>()}
+    var ov=b.overlay(key,OverlayLayer.Dialog,Option.None<NodeId>());b.style(ov,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Scrim));b.overlay_options(ov,OverlayPlacement.AnchorStart,0.0f,false,false,false);b.semantics(ov,kit_sem(Role.Custom,"Scrim"));return ov
+}
+public func sheet(b : &mut ViewBuilder, key : Key, props : SheetProps) : SheetHandle {
+    if(!props.open){return SheetHandle{root:zeroed<NodeId>(),panel:zeroed<NodeId>(),body:zeroed<NodeId>(),actions:zeroed<NodeId>()}}
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var vp=b.frame_data.viewport.size
+    var ov=b.overlay(key,OverlayLayer.Dialog,Option.None<NodeId>());var sc=ColorToken.Transparent;if(props.scrim){sc=ColorToken.Scrim};b.style(ov,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(sc));b.overlay_options(ov,OverlayPlacement.AnchorStart,0.0f,false,false,true)
+    var panel_style=Style.new().background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).shadow(Elevation.High).padding_all(Space.LG).gap(Space.SM)
+    switch(props.side){
+        SheetSide.Bottom=>{panel_style=panel_style.width(Dim.Fill()).height(Dim.Px(props.size));b.style(ov,Style.new().justify(Justify.End))}
+        SheetSide.Left=>{panel_style=panel_style.width(Dim.Px(props.size)).height(Dim.Px(vp.height)).position(Position.Absolute(Dim.Px(0.0f),Dim.Auto(),Dim.Auto(),Dim.Px(0.0f)))}
+        SheetSide.Right=>{panel_style=panel_style.width(Dim.Px(props.size)).height(Dim.Px(vp.height)).position(Position.Absolute(Dim.Px(0.0f),Dim.Auto(),Dim.Auto(),Dim.Px(vp.width-props.size)))}
+    }
+    var panel=b.column(key_of("sheet_panel",key.id()),panel_style);b.child(ov,panel)
+    var title_row=b.row(key_of("sheet_title_row",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).align_items(Align.Center).justify(Justify.SpaceBetween));var title=b.text(key_of("sheet_title",key.id()),props.title,Style.new().height(Dim.Px(26.0f*ts)).text(TextRole.H3).foreground(ColorToken.OnSurface));b.child(title_row,title);if(props.close_command.is_valid()){var cb=button(b,key_of("sheet_close",key.id()),ButtonProps.make("Close",props.close_command,ButtonVariant.Ghost,ControlSize.Sm));b.child(title_row,cb)};b.child(panel,title_row)
+    if(props.description.size()>0u){var desc=b.text(key_of("sheet_desc",key.id()),props.description,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(panel,desc)}
+    var body=b.scroll(key_of("sheet_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.body_height)).background(ColorToken.SurfaceSunken).radius(Radius.SM).padding_all(Space.SM),Axis.Vertical);b.child(panel,body)
+    var actions=b.row(key_of("sheet_actions",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(40.0f*ts)).gap(Space.SM).align_items(Align.Center).justify(Justify.End));var i:size_t=0u;while(i<props.actions.size()){var a=props.actions[i];var ab=button(b,key_of("sheet_action",(key.id()<<8u64)|(i as u64)),ButtonProps.make(a.label,a.command,a.variant,ControlSize.Md,0u32,false,a.disabled));b.child(actions,ab);i=i+1u};b.child(panel,actions)
+    var ps=kit_sem(Role.Dialog,props.title);ps.description=props.description;ps.states.modal=props.modal;b.semantics(panel,ps)
+    if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
+    return SheetHandle{root:ov,panel:panel,body:body,actions:actions}
+}
+func toast_color(t : ToastTone) : ColorToken { switch(t){ToastTone.Success=>{return ColorToken.Success}ToastTone.Warning=>{return ColorToken.Warning}ToastTone.Danger=>{return ColorToken.Danger}ToastTone.Info=>{return ColorToken.Primary}};return ColorToken.Primary }
+public func toast_expired(now_ms : double, shown_at_ms : double, duration_ms : u32, paused : bool) : bool { if(paused || duration_ms==0u32){return false};return now_ms-shown_at_ms >= duration_ms as double }
+public func toast(b : &mut ViewBuilder, key : Key, props : ToastData) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var c=toast_color(props.tone)
+    var n=b.column(key,Style.new().width(Dim.Fill()).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:c}).radius(Radius.MD).shadow(Elevation.Medium).padding_all(Space.SM).gap(Space.XS))
+    var tr=b.row(key_of("toast_title_row",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.SpaceBetween));var t=b.text(key_of("toast_title",key.id()),props.title,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(tr,t)
+    if(props.close_command.is_valid()){var x=b.row(key_of("toast_close",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center));var xt=b.text(key_of("toast_close_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));b.child(x,xt);b.focusable(x,0i32);b.command(x,props.close_command);b.semantics(x,control_sem(Role.Button,"Close",false,false,false));b.child(tr,x)};b.child(n,tr)
+    if(props.body.size()>0u){var body=b.text(key_of("toast_body",key.id()),props.body,Style.new().width(Dim.Fill()).height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(n,body)}
+    if(props.action_label.size()>0u && props.action_command.is_valid()){var ar=b.row(key_of("toast_action_row",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(28.0f*ts)).justify(Justify.End));var ab=button(b,key_of("toast_action",key.id()),ButtonProps.make(props.action_label,props.action_command,ButtonVariant.Ghost,ControlSize.Sm));b.child(ar,ab);b.child(n,ar)}
+    var sem=kit_sem(Role.Status,props.title);sem.description=props.body;var live:u8=1u8;if(props.tone==ToastTone.Danger){live=2u8};sem.states.live=live;b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public func toast_host(b : &mut ViewBuilder, key : Key, props : ToastHostProps) : NodeId {
+    if(props.toasts.size()==0u){return zeroed<NodeId>()}
+    var ov=b.overlay(key,OverlayLayer.Toast,Option.None<NodeId>());b.style(ov,Style.new().width(Dim.Px(320.0f)).background(ColorToken.Transparent).gap(Space.SM));b.overlay_options(ov,props.placement,8.0f,true,true,false);b.semantics(ov,kit_sem(Role.Status,"Notifications"))
+    var n:u32=0u32;var i:size_t=0u;while(i<props.toasts.size() && n<props.max_visible){var t=toast(b,key_of("toast",(key.id()<<8u64)|(i as u64)),props.toasts[i]);b.child(ov,t);n=n+1u32;i=i+1u};if(props.test_id.size()>0u){b.test_id(ov,props.test_id)};return ov
+}

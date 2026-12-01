@@ -201,6 +201,10 @@ func overlays_checks() : bool {
     return overlay_tests::run()
 }
 
+func dialogs_checks() : bool {
+    return dialog_tests::run()
+}
+
 func semantics_checks() : bool {
     return semantics_tests::run_semantics_tests()
 }
@@ -377,6 +381,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("input", 5u)) { return input_checks() }
     if(filter.equals_with_len("inputs", 6u)) { return inputs_checks() }
     if(filter.equals_with_len("overlays", 8u)) { return overlays_checks() }
+    if(filter.equals_with_len("dialogs", 7u)) { return dialogs_checks() }
     if(filter.equals_with_len("semantics", 9u)) { return semantics_checks() }
     if(filter.equals_with_len("audit", 5u)) { return semantics_checks() }
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
@@ -401,7 +406,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && kit_checks() && inputs_checks() && overlays_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && kit_checks() && inputs_checks() && overlays_checks() && dialogs_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -460,6 +465,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui inputs PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("overlays", 8u)) {
             unsafe { write(1, "ui overlays PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("dialogs", 7u)) {
+            unsafe { write(1, "ui dialogs PASS\n" as *void, 16u) }
         } else if(filter.equals_with_len("semantics", 9u) || filter.equals_with_len("audit", 5u)) {
             unsafe { write(1, "ui semantics PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("errors", 6u) || filter.equals_with_len("fault", 5u)) {

@@ -233,3 +233,47 @@ Props: open, query, commands, anchor, selected, width, placement, test_id
 Examples:
 - Palette: `let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "file", commands, anchor))`
 - Empty: `let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "zzz", commands, anchor))`
+
+## Dialog
+Modal dialog with title, description, scrollable body, actions and scrim.
+Props: open, title, description, actions, close_command, width, body_height, danger, modal, scrim, test_id
+Examples:
+- Dialog: `let d = dialog(b, key("dialog"), DialogProps.make(true, "Edit profile", "Update your details", actions, CommandId.make(1u32)))`
+- Danger: `let d = confirm_dialog(b, key("confirm"), DialogProps.make(true, "Delete item", "Cannot be undone", actions, CommandId.make(2u32), 420.0f, 160.0f, true))`
+
+## AlertDialog
+Alert dialog variant with a modal scrim and explicit actions.
+Props: open, title, description, actions, close_command, width, body_height, danger, modal, scrim, test_id
+Examples:
+- Alert: `let d = alert_dialog(b, key("alert"), DialogProps.make(true, "Heads up", "Something happened", actions, CommandId.make(3u32)))`
+
+## ConfirmDialog
+Confirmation dialog with danger styling and explicit confirm/cancel actions.
+Props: open, title, description, actions, close_command, width, body_height, danger, modal, scrim, test_id
+Examples:
+- Confirm: `let d = confirm_dialog(b, key("confirm"), DialogProps.make(true, "Delete item", "Cannot be undone", actions, CommandId.make(4u32)))`
+
+## Sheet
+Side or bottom sheet with size, scrim, modal focus trap and actions.
+Props: open, side, size, title, description, actions, close_command, body_height, modal, scrim, test_id
+Examples:
+- Sheet: `let s = sheet(b, key("sheet"), SheetProps.make(true, SheetSide.Right, 240.0f, "Filters", "Choose filters", actions, CommandId.make(5u32)))`
+- Bottom: `let s = sheet(b, key("sheet"), SheetProps.make(true, SheetSide.Bottom, 180.0f, "Details", "", actions, CommandId.make(6u32)))`
+
+## Toast
+Single toast row with tone, body, action and close command.
+Props: title, body, tone, action_label, action_command, close_command, duration_ms, shown_at_ms, paused, test_id
+Examples:
+- Toast: `let t = toast(b, key("toast"), ToastData.make("Saved", "All changes saved", ToastTone.Success, "Undo", CommandId.make(7u32), CommandId.make(8u32)))`
+
+## ToastHost
+Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.
+Props: toasts, max_visible, placement, test_id
+Examples:
+- Stack: `let t = toast_host(b, key("toasts"), ToastHostProps.make(toasts, 3u32))`
+
+## Scrim
+Full-window scrim overlay used by modal surfaces.
+Props: open
+Examples:
+- Scrim: `let n = scrim(b, key("scrim"), true)`

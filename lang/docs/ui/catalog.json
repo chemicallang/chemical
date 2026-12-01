@@ -2887,5 +2887,657 @@
       "command",
       "palette"
     ]
+  },
+  {
+    "name": "Dialog",
+    "module": "ui_kit",
+    "summary": "Modal dialog with title, description, scrollable body, actions and scrim.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "danger": {
+          "type": "bool"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "danger",
+      "modal",
+      "scrim"
+    ],
+    "defaults": [
+      "width=420",
+      "body_height=220",
+      "danger=false",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap",
+      "Tab cycles actions"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "danger",
+      "modal",
+      "scrim",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Dialog",
+        "code": "let d = dialog(b, key(\"dialog\"), DialogProps.make(true, \"Edit profile\", \"Update your details\", actions, CommandId.make(1u32)))"
+      },
+      {
+        "title": "Danger",
+        "code": "let d = confirm_dialog(b, key(\"confirm\"), DialogProps.make(true, \"Delete item\", \"Cannot be undone\", actions, CommandId.make(2u32), 420.0f, 160.0f, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Dialog",
+      "states": [
+        "modal",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "modal",
+      "dialog"
+    ]
+  },
+  {
+    "name": "AlertDialog",
+    "module": "ui_kit",
+    "summary": "Alert dialog variant with a modal scrim and explicit actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "danger": {
+          "type": "bool"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "danger"
+    ],
+    "defaults": [
+      "width=420",
+      "body_height=180",
+      "danger=false",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "danger",
+      "modal",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Alert",
+        "code": "let d = alert_dialog(b, key(\"alert\"), DialogProps.make(true, \"Heads up\", \"Something happened\", actions, CommandId.make(3u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "AlertDialog",
+      "states": [
+        "modal"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "modal",
+      "alert"
+    ]
+  },
+  {
+    "name": "ConfirmDialog",
+    "module": "ui_kit",
+    "summary": "Confirmation dialog with danger styling and explicit confirm/cancel actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "danger": {
+          "type": "bool"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "danger"
+    ],
+    "defaults": [
+      "width=420",
+      "body_height=160",
+      "danger=true",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap",
+      "Enter confirms"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "danger",
+      "modal",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Confirm",
+        "code": "let d = confirm_dialog(b, key(\"confirm\"), DialogProps.make(true, \"Delete item\", \"Cannot be undone\", actions, CommandId.make(4u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "AlertDialog",
+      "states": [
+        "modal"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "modal",
+      "confirm"
+    ]
+  },
+  {
+    "name": "Sheet",
+    "module": "ui_kit",
+    "summary": "Side or bottom sheet with size, scrim, modal focus trap and actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "side": {
+          "type": "SheetSide"
+        },
+        "size": {
+          "type": "float"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "side",
+        "size",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "side",
+      "modal"
+    ],
+    "defaults": [
+      "body_height=240",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "left",
+      "right",
+      "bottom",
+      "modal",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Sheet",
+        "code": "let s = sheet(b, key(\"sheet\"), SheetProps.make(true, SheetSide.Right, 240.0f, \"Filters\", \"Choose filters\", actions, CommandId.make(5u32)))"
+      },
+      {
+        "title": "Bottom",
+        "code": "let s = sheet(b, key(\"sheet\"), SheetProps.make(true, SheetSide.Bottom, 180.0f, \"Details\", \"\", actions, CommandId.make(6u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Dialog",
+      "states": [
+        "modal"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "sheet",
+      "modal"
+    ]
+  },
+  {
+    "name": "Toast",
+    "module": "ui_kit",
+    "summary": "Single toast row with tone, body, action and close command.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "ToastTone"
+        },
+        "action_label": {
+          "type": "string"
+        },
+        "action_command": {
+          "type": "CommandId"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "duration_ms": {
+          "type": "u32"
+        },
+        "shown_at_ms": {
+          "type": "double"
+        },
+        "paused": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "tone",
+        "action_label",
+        "action_command",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone"
+    ],
+    "defaults": [
+      "duration_ms=5000",
+      "paused=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "action/close buttons focusable",
+      "auto-dismiss data-only"
+    ],
+    "states": [
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "paused",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Toast",
+        "code": "let t = toast(b, key(\"toast\"), ToastData.make(\"Saved\", \"All changes saved\", ToastTone.Success, \"Undo\", CommandId.make(7u32), CommandId.make(8u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "toast"
+    ]
+  },
+  {
+    "name": "ToastHost",
+    "module": "ui_kit",
+    "summary": "Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "toasts": {
+          "type": "&[ToastData]"
+        },
+        "max_visible": {
+          "type": "u32"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "toasts"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "placement"
+    ],
+    "defaults": [
+      "max_visible=3",
+      "placement=TopEnd"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "action/close buttons focusable",
+      "no focus trap"
+    ],
+    "states": [
+      "empty",
+      "stack",
+      "limit",
+      "success",
+      "danger",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Stack",
+        "code": "let t = toast_host(b, key(\"toasts\"), ToastHostProps.make(toasts, 3u32))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "toast",
+      "stack"
+    ]
+  },
+  {
+    "name": "Scrim",
+    "module": "ui_kit",
+    "summary": "Full-window scrim overlay used by modal surfaces.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        }
+      },
+      "required": [
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "no focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Scrim",
+        "code": "let n = scrim(b, key(\"scrim\"), true)"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Custom",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "scrim"
+    ]
   }
 ]

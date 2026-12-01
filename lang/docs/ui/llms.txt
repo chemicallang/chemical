@@ -164,3 +164,38 @@ States: hidden, visible, hover, focus, dark, compact, text200
 Searchable command palette with groups, shortcuts, empty state and command dispatch.
 Props: open:bool, query:string_view, commands:&[PaletteCommand], anchor:NodeId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
 States: closed, open, query, empty, focus, selected, disabled, dark, compact, text200
+
+## Dialog
+Modal dialog with title, description, scrollable body, actions and scrim.
+Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, focus, danger, modal, scrim, dark, compact, text200
+
+## AlertDialog
+Alert dialog variant with a modal scrim and explicit actions.
+Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, focus, danger, modal, dark, compact, text200
+
+## ConfirmDialog
+Confirmation dialog with danger styling and explicit confirm/cancel actions.
+Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, focus, danger, modal, dark, compact, text200
+
+## Sheet
+Side or bottom sheet with size, scrim, modal focus trap and actions.
+Props: open:bool, side:SheetSide, size:float, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, body_height:float, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, left, right, bottom, modal, dark, compact, text200
+
+## Toast
+Single toast row with tone, body, action and close command.
+Props: title:string_view, body:string_view, tone:ToastTone, action_label:string_view, action_command:CommandId, close_command:CommandId, duration_ms:u32, shown_at_ms:double, paused:bool, test_id:string_view
+States: info, success, warning, danger, paused, dark, compact, text200
+
+## ToastHost
+Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.
+Props: toasts:&[ToastData], max_visible:u32, placement:OverlayPlacement, test_id:string_view
+States: empty, stack, limit, success, danger, dark, compact, text200
+
+## Scrim
+Full-window scrim overlay used by modal surfaces.
+Props: open:bool
+States: closed, open, dark, compact, text200

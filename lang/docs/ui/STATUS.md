@@ -84,7 +84,7 @@
 | P3.5 IME and text input integration | done | — (uncommitted) | ui-P3.5 | `evidence/P3.5/` | mock 1k fuzz/no-duplicate, candidate/cursor, secure redaction, composition PNG; GTK IMContext bridge connected | live GTK composition BLOCKED; key filter not wired; platform IME blocked |
 | P3.6a Multi-window registry/monitors/DPI | blocked | — | — | `evidence/P3.6a/` | headless WindowId/WindowSpec/UiCtx registry, stale/forged ids, 16-window limit, DPI resize; TCC/LLVM/ASAN PASS | GTK simultaneous windows blocked by global host; no per-window tree |
 | P3.6b Menus/dialogs/notifications | todo | — | — | — | — | pending; tray v1.1 |
-| P3.6 Multi-window/DPI/menus | blocked | — | — | `evidence/P3.6a/` | headless registry green; GTK simultaneous and P3.6b pending | no fake two-window host |
+| P3.6 Multi-window/DPI/menus | blocked | 4d360d07b | — | `evidence/P3.6a/` | headless registry green; GTK simultaneous and P3.6b pending | no fake two-window host |
 | P3.7 WASM host | todo | — | — | — | — | |
 | P3.8 Native a11y | todo | — | — | — | — | |
 | P3.9 Frame pacing/damage | todo | — | — | — | — | stage gate |

@@ -3539,5 +3539,745 @@
       "overlay",
       "scrim"
     ]
+  },
+  {
+    "name": "Grid",
+    "module": "ui_kit",
+    "summary": "Token-gap grid layout with fixed/fractional/auto tracks.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "&[GridTrack]"
+        },
+        "rows": {
+          "type": "&[GridTrack]"
+        },
+        "gap": {
+          "type": "Space"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "columns",
+      "rows"
+    ],
+    "defaults": [
+      "gap=SM"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "compact",
+      "dark",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Grid",
+        "code": "let n = layout_grid(b, key(\"grid\"), GridProps.make(cols, rows))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Grid",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout"
+    ]
+  },
+  {
+    "name": "Wrap",
+    "module": "ui_kit",
+    "summary": "Wrapping layout row with token gap and alignment.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "gap": {
+          "type": "Space"
+        },
+        "align": {
+          "type": "Align"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "align"
+    ],
+    "defaults": [
+      "gap=SM",
+      "align=Start"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "compact",
+      "dark",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Wrap",
+        "code": "let n = layout_wrap(b, key(\"wrap\"), WrapProps.make())"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout"
+    ]
+  },
+  {
+    "name": "SplitPane",
+    "module": "ui_kit",
+    "summary": "Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "SplitAxis"
+        },
+        "ratio": {
+          "type": "float"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "min_ratio": {
+          "type": "float"
+        },
+        "max_ratio": {
+          "type": "float"
+        },
+        "step": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "axis",
+        "ratio",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "first",
+        "required": false,
+        "description": "first pane"
+      },
+      {
+        "name": "second",
+        "required": false,
+        "description": "second pane"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "axis"
+    ],
+    "defaults": [
+      "min_ratio=0.2",
+      "max_ratio=0.8",
+      "step=0.05"
+    ],
+    "required_a11y": [],
+    "keyboard": [
+      "Arrow keys adjust ratio",
+      "Home/End bounds"
+    ],
+    "states": [
+      "horizontal",
+      "vertical",
+      "min",
+      "max",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Split",
+        "code": "let s = split_pane(b, key(\"split\"), SplitPaneProps.make(SplitAxis.Horizontal, 0.5f, CommandId.make(1u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Separator",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "split"
+    ]
+  },
+  {
+    "name": "Sidebar",
+    "module": "ui_kit",
+    "summary": "Collapsible sectioned navigation with active/disabled items and keyboard navigation.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "collapsed": {
+          "type": "bool"
+        },
+        "sections": {
+          "type": "&[SidebarSection]"
+        },
+        "toggle_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "collapsed",
+        "sections",
+        "toggle_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "collapsed"
+    ],
+    "defaults": [
+      "width=220"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys move",
+      "Enter selects",
+      "toggle command"
+    ],
+    "states": [
+      "expanded",
+      "collapsed",
+      "active",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Sidebar",
+        "code": "let s = sidebar(b, key(\"sidebar\"), SidebarProps.make(false, sections, CommandId.make(2u32)))"
+      },
+      {
+        "title": "Collapsed",
+        "code": "let s = sidebar(b, key(\"sidebar\"), SidebarProps.make(true, sections, CommandId.make(3u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "sidebar"
+    ]
+  },
+  {
+    "name": "Shell",
+    "module": "ui_kit",
+    "summary": "Responsive page shell with header, nav, content, aside and footer slots.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "sidebar_collapsed": {
+          "type": "bool"
+        },
+        "show_aside": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "header",
+        "required": false,
+        "description": "header"
+      },
+      {
+        "name": "nav",
+        "required": false,
+        "description": "navigation"
+      },
+      {
+        "name": "content",
+        "required": false,
+        "description": "main content"
+      },
+      {
+        "name": "aside",
+        "required": false,
+        "description": "aside"
+      },
+      {
+        "name": "footer",
+        "required": false,
+        "description": "footer"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "sidebar_collapsed",
+      "show_aside"
+    ],
+    "defaults": [
+      "sidebar_collapsed=false",
+      "show_aside=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "640",
+      "1024",
+      "1440",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Shell",
+        "code": "let s = shell(b, key(\"shell\"), ShellProps.make(\"App\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Main",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "navigation",
+      "shell"
+    ]
+  },
+  {
+    "name": "Tabs",
+    "module": "ui_kit",
+    "summary": "Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "selected": {
+          "type": "u32"
+        },
+        "items": {
+          "type": "&[TabItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "selected",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Left/Right move",
+      "Home/End bounds",
+      "Enter selects"
+    ],
+    "states": [
+      "default",
+      "selected",
+      "disabled",
+      "badge",
+      "overflow",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tabs",
+        "code": "let n = tabs(b, key(\"tabs\"), TabsProps.make(0u32, tabs_list))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Tab",
+      "states": [
+        "selected",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "tabs"
+    ]
+  },
+  {
+    "name": "Navbar",
+    "module": "ui_kit",
+    "summary": "Responsive top navigation with active/disabled links.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "&[NavItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "active"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses links"
+    ],
+    "states": [
+      "640",
+      "1024",
+      "1440",
+      "active",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Navbar",
+        "code": "let n = navbar(b, key(\"nav\"), NavbarProps.make(\"App\", items))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation"
+    ]
+  },
+  {
+    "name": "Breadcrumb",
+    "module": "ui_kit",
+    "summary": "Breadcrumb trail with max-item truncation and ellipsis.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "&[Crumb]"
+        },
+        "max_items": {
+          "type": "u32"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "max_items"
+    ],
+    "defaults": [
+      "max_items=4"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses crumbs"
+    ],
+    "states": [
+      "full",
+      "truncated",
+      "ellipsis",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Breadcrumb",
+        "code": "let n = breadcrumb(b, key(\"crumbs\"), BreadcrumbProps.make(items, 3u32))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "breadcrumb"
+    ]
+  },
+  {
+    "name": "Pagination",
+    "module": "ui_kit",
+    "summary": "Bounded page navigation with previous/next and numbered page commands.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "u32"
+        },
+        "page_count": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "page_count",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "page"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses pages",
+      "Enter selects"
+    ],
+    "states": [
+      "first",
+      "middle",
+      "last",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Pagination",
+        "code": "let n = pagination(b, key(\"pages\"), PaginationProps.make(2u32, 20u32, CommandId.make(4u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "pagination"
+    ]
+  },
+  {
+    "name": "Toolbar",
+    "module": "ui_kit",
+    "summary": "Wrapping command toolbar with disabled actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "&[ToolbarItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses actions",
+      "Enter activates"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "wrap",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Toolbar",
+        "code": "let n = toolbar(b, key(\"toolbar\"), ToolbarProps.make(items))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Toolbar",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "toolbar"
+    ]
+  },
+  {
+    "name": "StatusBar",
+    "module": "ui_kit",
+    "summary": "Compact status strip with live-region semantics.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "&[StatusItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "StatusBar",
+        "code": "let n = status_bar(b, key(\"status\"), StatusBarProps.make(items))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "status"
+    ]
   }
 ]

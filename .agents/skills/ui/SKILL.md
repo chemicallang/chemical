@@ -277,3 +277,70 @@ Full-window scrim overlay used by modal surfaces.
 Props: open
 Examples:
 - Scrim: `let n = scrim(b, key("scrim"), true)`
+
+## Grid
+Token-gap grid layout with fixed/fractional/auto tracks.
+Props: columns, rows, gap, test_id
+Examples:
+- Grid: `let n = layout_grid(b, key("grid"), GridProps.make(cols, rows))`
+
+## Wrap
+Wrapping layout row with token gap and alignment.
+Props: gap, align, test_id
+Examples:
+- Wrap: `let n = layout_wrap(b, key("wrap"), WrapProps.make())`
+
+## SplitPane
+Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.
+Props: axis, ratio, command, min_ratio, max_ratio, step, test_id
+Examples:
+- Split: `let s = split_pane(b, key("split"), SplitPaneProps.make(SplitAxis.Horizontal, 0.5f, CommandId.make(1u32)))`
+
+## Sidebar
+Collapsible sectioned navigation with active/disabled items and keyboard navigation.
+Props: collapsed, sections, toggle_command, width, test_id
+Examples:
+- Sidebar: `let s = sidebar(b, key("sidebar"), SidebarProps.make(false, sections, CommandId.make(2u32)))`
+- Collapsed: `let s = sidebar(b, key("sidebar"), SidebarProps.make(true, sections, CommandId.make(3u32)))`
+
+## Shell
+Responsive page shell with header, nav, content, aside and footer slots.
+Props: title, sidebar_collapsed, show_aside, test_id
+Examples:
+- Shell: `let s = shell(b, key("shell"), ShellProps.make("App"))`
+
+## Tabs
+Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.
+Props: selected, items, test_id
+Examples:
+- Tabs: `let n = tabs(b, key("tabs"), TabsProps.make(0u32, tabs_list))`
+
+## Navbar
+Responsive top navigation with active/disabled links.
+Props: title, items, test_id
+Examples:
+- Navbar: `let n = navbar(b, key("nav"), NavbarProps.make("App", items))`
+
+## Breadcrumb
+Breadcrumb trail with max-item truncation and ellipsis.
+Props: items, max_items, test_id
+Examples:
+- Breadcrumb: `let n = breadcrumb(b, key("crumbs"), BreadcrumbProps.make(items, 3u32))`
+
+## Pagination
+Bounded page navigation with previous/next and numbered page commands.
+Props: page, page_count, command_base, test_id
+Examples:
+- Pagination: `let n = pagination(b, key("pages"), PaginationProps.make(2u32, 20u32, CommandId.make(4u32)))`
+
+## Toolbar
+Wrapping command toolbar with disabled actions.
+Props: items, test_id
+Examples:
+- Toolbar: `let n = toolbar(b, key("toolbar"), ToolbarProps.make(items))`
+
+## StatusBar
+Compact status strip with live-region semantics.
+Props: items, test_id
+Examples:
+- StatusBar: `let n = status_bar(b, key("status"), StatusBarProps.make(items))`

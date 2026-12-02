@@ -1175,3 +1175,236 @@ Examples:
 ```chemical
 let n = scrim(b, key("scrim"), true)
 ```
+
+## Grid
+
+Token-gap grid layout with fixed/fractional/auto tracks.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `columns` | `&[GridTrack]` | true | `` |
+| `rows` | `&[GridTrack]` | true | `` |
+| `gap` | `Space` | false | `SM` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, compact, dark, text200
+
+Examples:
+
+**Grid**
+
+```chemical
+let n = layout_grid(b, key("grid"), GridProps.make(cols, rows))
+```
+
+## Wrap
+
+Wrapping layout row with token gap and alignment.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `gap` | `Space` | false | `SM` |
+| `align` | `Align` | false | `Start` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, compact, dark, text200
+
+Examples:
+
+**Wrap**
+
+```chemical
+let n = layout_wrap(b, key("wrap"), WrapProps.make())
+```
+
+## SplitPane
+
+Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `axis` | `SplitAxis` | true | `` |
+| `ratio` | `float` | true | `` |
+| `command` | `CommandId` | true | `` |
+| `min_ratio` | `float` | false | `0.2` |
+| `max_ratio` | `float` | false | `0.8` |
+| `step` | `float` | false | `0.05` |
+| `test_id` | `string_view` | false | `` |
+
+States: horizontal, vertical, min, max, dark, compact, text200
+
+Examples:
+
+**Split**
+
+```chemical
+let s = split_pane(b, key("split"), SplitPaneProps.make(SplitAxis.Horizontal, 0.5f, CommandId.make(1u32)))
+```
+
+## Sidebar
+
+Collapsible sectioned navigation with active/disabled items and keyboard navigation.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `collapsed` | `bool` | true | `` |
+| `sections` | `&[SidebarSection]` | true | `` |
+| `toggle_command` | `CommandId` | true | `` |
+| `width` | `float` | false | `220` |
+| `test_id` | `string_view` | false | `` |
+
+States: expanded, collapsed, active, disabled, dark, compact, text200
+
+Examples:
+
+**Sidebar**
+
+```chemical
+let s = sidebar(b, key("sidebar"), SidebarProps.make(false, sections, CommandId.make(2u32)))
+```
+
+**Collapsed**
+
+```chemical
+let s = sidebar(b, key("sidebar"), SidebarProps.make(true, sections, CommandId.make(3u32)))
+```
+
+## Shell
+
+Responsive page shell with header, nav, content, aside and footer slots.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `sidebar_collapsed` | `bool` | false | `false` |
+| `show_aside` | `bool` | false | `true` |
+| `test_id` | `string_view` | false | `` |
+
+States: 640, 1024, 1440, dark, compact, text200
+
+Examples:
+
+**Shell**
+
+```chemical
+let s = shell(b, key("shell"), ShellProps.make("App"))
+```
+
+## Tabs
+
+Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `selected` | `u32` | true | `` |
+| `items` | `&[TabItem]` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, selected, disabled, badge, overflow, dark, compact, text200
+
+Examples:
+
+**Tabs**
+
+```chemical
+let n = tabs(b, key("tabs"), TabsProps.make(0u32, tabs_list))
+```
+
+## Navbar
+
+Responsive top navigation with active/disabled links.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `items` | `&[NavItem]` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: 640, 1024, 1440, active, disabled, dark, compact, text200
+
+Examples:
+
+**Navbar**
+
+```chemical
+let n = navbar(b, key("nav"), NavbarProps.make("App", items))
+```
+
+## Breadcrumb
+
+Breadcrumb trail with max-item truncation and ellipsis.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `items` | `&[Crumb]` | true | `` |
+| `max_items` | `u32` | false | `4` |
+| `test_id` | `string_view` | false | `` |
+
+States: full, truncated, ellipsis, dark, compact, text200
+
+Examples:
+
+**Breadcrumb**
+
+```chemical
+let n = breadcrumb(b, key("crumbs"), BreadcrumbProps.make(items, 3u32))
+```
+
+## Pagination
+
+Bounded page navigation with previous/next and numbered page commands.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `page` | `u32` | true | `` |
+| `page_count` | `u32` | true | `` |
+| `command_base` | `CommandId` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: first, middle, last, disabled, dark, compact, text200
+
+Examples:
+
+**Pagination**
+
+```chemical
+let n = pagination(b, key("pages"), PaginationProps.make(2u32, 20u32, CommandId.make(4u32)))
+```
+
+## Toolbar
+
+Wrapping command toolbar with disabled actions.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `items` | `&[ToolbarItem]` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, disabled, wrap, dark, compact, text200
+
+Examples:
+
+**Toolbar**
+
+```chemical
+let n = toolbar(b, key("toolbar"), ToolbarProps.make(items))
+```
+
+## StatusBar
+
+Compact status strip with live-region semantics.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `items` | `&[StatusItem]` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, dark, compact, text200
+
+Examples:
+
+**StatusBar**
+
+```chemical
+let n = status_bar(b, key("status"), StatusBarProps.make(items))
+```

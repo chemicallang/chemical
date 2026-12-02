@@ -102,7 +102,7 @@
 | P4.4b Date/time/color pickers | todo | — | — | — | — | |
 | P4.5 Menus/popovers/tooltips/command palette | done | d22b6de19 | ui-P4.5 | `evidence/P4.5/` | Menu/MenuItem/Separator, Popover, Tooltip, CommandPalette; placement/flip/clamp, focus trap/restore, keyboard/mouse/command tests, 33 catalog components, 8 overlay/form gallery modes; TCC/LLVM/ASAN/full/design/controls/inputs/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/restore; palette empty in tests not gallery; no P4.6 |
 | P4.6 Dialogs, sheets, toasts, overlays | done | — (uncommitted) | ui-P4.6 | `evidence/P4.6/` | Dialog/AlertDialog/ConfirmDialog, Sheet left/right/bottom, Scrim, Toast/ToastHost; modal scrim, body slots, actions, close/veto, focus trap/restore, toast tones/limit/expiry/pause; 40 catalog components; 8 kit + 16 modal gallery images; TCC/LLVM/ASAN/full/design/controls/inputs/overlays/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/veto/timers/restore; no native OS dialogs; no P4.7 |
-| P4.7 Layout/navigation | todo | — | — | — | — | |
+| P4.7 Layout/navigation | done | pending | ui-P4.7 | — | — | |
 | P4.8 Virtual list/table/tree | todo | — | — | — | — | |
 | P4.9 Forms/validation | todo | — | — | — | — | |
 | P4.10 Feedback/status | todo | — | — | — | — | |

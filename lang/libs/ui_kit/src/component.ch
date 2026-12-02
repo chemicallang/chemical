@@ -870,3 +870,119 @@ public func toast_host(b : &mut ViewBuilder, key : Key, props : ToastHostProps) 
     var ov=b.overlay(key,OverlayLayer.Toast,Option.None<NodeId>());b.style(ov,Style.new().width(Dim.Px(320.0f)).background(ColorToken.Transparent).gap(Space.SM));b.overlay_options(ov,props.placement,8.0f,true,true,false);b.semantics(ov,kit_sem(Role.Status,"Notifications"))
     var n:u32=0u32;var i:size_t=0u;while(i<props.toasts.size() && n<props.max_visible){var t=toast(b,key_of("toast",(key.id()<<8u64)|(i as u64)),props.toasts[i]);b.child(ov,t);n=n+1u32;i=i+1u};if(props.test_id.size()>0u){b.test_id(ov,props.test_id)};return ov
 }
+
+// P4.7 layout and navigation components. All selection/open/ratio state is
+// controlled by props/commands; responsive decisions use the frame viewport.
+public struct GridProps { var columns : &[GridTrack]; var rows : &[GridTrack]; var gap : Space; var test_id : string_view
+    @make func make(columns : &[GridTrack], rows : &[GridTrack], gap : Space = Space.SM, test_id : string_view = "") : GridProps { return GridProps{columns:columns,rows:rows,gap:gap,test_id:test_id} }
+}
+public func layout_grid(b : &mut ViewBuilder, key : Key, props : GridProps) : NodeId { var n=b.grid(key,Style.new().width(Dim.Fill()).gap(props.gap),GridTracks{columns:props.columns,rows:props.rows,gap:props.gap});if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n }
+public struct WrapProps { var gap : Space; var align : Align; var test_id : string_view
+    @make func make(gap : Space = Space.SM, align : Align = Align.Start, test_id : string_view = "") : WrapProps { return WrapProps{gap:gap,align:align,test_id:test_id} }
+}
+public func layout_wrap(b : &mut ViewBuilder, key : Key, props : WrapProps) : NodeId { var n=b.wrap(key,Style.new().width(Dim.Fill()).gap(props.gap).align_items(props.align));if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n }
+public enum SplitAxis { Horizontal, Vertical }
+public struct SplitPaneProps { var axis : SplitAxis; var ratio : float; var min_ratio : float; var max_ratio : float; var step : float; var command : CommandId; var test_id : string_view
+    @make func make(axis : SplitAxis, ratio : float, command : CommandId, min_ratio : float = 0.2f, max_ratio : float = 0.8f, step : float = 0.05f, test_id : string_view = "") : SplitPaneProps { return SplitPaneProps{axis:axis,ratio:ratio,min_ratio:min_ratio,max_ratio:max_ratio,step:step,command:command,test_id:test_id} }
+}
+public struct SplitHandle { var root:NodeId; var first:NodeId; var second:NodeId; var divider:NodeId }
+public func split_clamp(r : float, min_ratio : float, max_ratio : float) : float { var v=r;if(v<min_ratio){v=min_ratio};if(v>max_ratio){v=max_ratio};return v }
+public func split_ratio_at(x : float, track_x : float, track_w : float, min_ratio : float, max_ratio : float) : float { if(track_w<=0.0f){return min_ratio};return split_clamp((x-track_x)/track_w,min_ratio,max_ratio) }
+public func split_pane(b : &mut ViewBuilder, key : Key, props : SplitPaneProps) : SplitHandle {
+    var r=split_clamp(props.ratio,props.min_ratio,props.max_ratio);var root : NodeId;var first : NodeId;var second : NodeId;var div : NodeId
+    if(props.axis==SplitAxis.Horizontal){root=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Fill()).gap(Space.None));first=b.column(key_of("split_first",key.id()),Style.new().width(Dim.Percent(r*100.0f)).height(Dim.Fill()));div=b.row(key_of("split_divider",key.id()),Style.new().width(Dim.Px(6.0f)).height(Dim.Fill()).background(ColorToken.BorderStrong));second=b.column(key_of("split_second",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()))}
+    else {root=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Fill()).gap(Space.None));first=b.column(key_of("split_first",key.id()),Style.new().width(Dim.Fill()).height(Dim.Percent(r*100.0f)));div=b.row(key_of("split_divider",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(6.0f)).background(ColorToken.BorderStrong));second=b.column(key_of("split_second",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()))}
+    b.child(root,first);b.child(root,div);b.child(root,second);b.focusable(div,0i32);if(props.command.is_valid()){b.command(div,props.command)};b.control_meta(div,ControlMeta.make(ControlKind.Slider,props.min_ratio,props.max_ratio,props.step,r,false));var s=control_sem(Role.Separator,"Resize panes",false,false,false);s.actions.increment=true;s.actions.decrement=true;s.value="";b.semantics(div,s)
+    if(props.test_id.size()>0u){b.test_id(root,props.test_id)}
+    return SplitHandle{root:root,first:first,second:second,divider:div}
+}
+public struct SidebarItem { var label:string_view;var command:CommandId;var active:bool;var disabled:bool;var icon:u32;var badge:string_view;var test_id:string_view
+    @make func make(label:string_view,command:CommandId,active:bool=false,disabled:bool=false,icon:u32=0u32,badge:string_view="",test_id:string_view="") : SidebarItem { return SidebarItem{label:label,command:command,active:active,disabled:disabled,icon:icon,badge:badge,test_id:test_id} }
+}
+public struct SidebarSection { var title:string_view;var items:&[SidebarItem]
+    @make func make(title:string_view,items:&[SidebarItem]) : SidebarSection { return SidebarSection{title:title,items:items} }
+}
+public struct SidebarProps { var collapsed:bool;var sections:&[SidebarSection];var width:float;var toggle_command:CommandId;var test_id:string_view
+    @make func make(collapsed:bool,sections:&[SidebarSection],toggle_command:CommandId,width:float=220.0f,test_id:string_view="") : SidebarProps { return SidebarProps{collapsed:collapsed,sections:sections,width:width,toggle_command:toggle_command,test_id:test_id} }
+}
+public struct SidebarHandle { var root:NodeId;var content:NodeId;var toggle:NodeId }
+public func sidebar(b : &mut ViewBuilder, key : Key, props : SidebarProps) : SidebarHandle {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var w=props.width;if(props.collapsed){w=52.0f}
+    var just=Justify.Start;if(props.collapsed){just=Justify.Center};var toggle_label:string_view="Menu";if(props.collapsed){toggle_label="≡"}
+    var root=b.column(key,Style.new().width(Dim.Px(w)).height(Dim.Fill()).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).padding_all(Space.XS).gap(Space.XS));var toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).align_items(Align.Center).justify(just).background(ColorToken.SurfaceSunken).radius(Radius.SM));var tt=b.text(key_of("sidebar_toggle_text",key.id()),toggle_label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(toggle,tt);b.focusable(toggle,0i32);if(props.toggle_command.is_valid()){b.command(toggle,props.toggle_command)};b.semantics(toggle,control_sem(Role.Button,"Toggle sidebar",false,false,false));b.child(root,toggle)
+    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(root,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).radius(Radius.SM));if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,ColorToken.OnSurface));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(root,row);j=j+1u};i=i+1u}
+    if(props.test_id.size()>0u){b.test_id(root,props.test_id)};b.semantics(root,kit_sem(Role.Navigation,"Sidebar"));return SidebarHandle{root:root,content:root,toggle:toggle}
+}
+public struct ShellProps { var title:string_view;var sidebar_collapsed:bool;var show_aside:bool;var test_id:string_view
+    @make func make(title:string_view,sidebar_collapsed:bool=false,show_aside:bool=true,test_id:string_view="") : ShellProps { return ShellProps{title:title,sidebar_collapsed:sidebar_collapsed,show_aside:show_aside,test_id:test_id} }
+}
+public struct ShellHandle { var root:NodeId;var header:NodeId;var nav:NodeId;var content:NodeId;var aside:NodeId;var footer:NodeId }
+public func shell(b : &mut ViewBuilder, key : Key, props : ShellProps) : ShellHandle {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var vw=b.frame_data.viewport.size.width;var compact=vw<1024.0f;var pad=Space.MD;if(vw<640.0f){pad=Space.SM}else if(vw>=1440.0f){pad=Space.LG}
+    var root=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var header=b.row(key_of("shell_header",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(48.0f*ts)).padding_all(pad).align_items(Align.Center).justify(Justify.SpaceBetween).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var ht=b.text(key_of("shell_title",key.id()),props.title,Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.H3).foreground(ColorToken.OnSurface));b.child(header,ht);b.child(root,header)
+    var body=b.row(key_of("shell_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()))
+    var nav_w=220.0f;if(props.sidebar_collapsed || compact){nav_w=52.0f}
+    var nav=b.column(key_of("shell_nav",key.id()),Style.new().width(Dim.Px(nav_w)).height(Dim.Fill()).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).padding_all(Space.XS).gap(Space.XS));b.child(body,nav)
+    var content=b.column(key_of("shell_content",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(pad).gap(Space.SM));b.child(body,content)
+    var aside_w=0.0f;var aside_pad=Space.None;if(props.show_aside && !compact){aside_w=240.0f;aside_pad=pad}
+    var aside=b.column(key_of("shell_aside",key.id()),Style.new().width(Dim.Px(aside_w)).height(Dim.Fill()).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).padding_all(aside_pad).gap(Space.SM));b.child(body,aside)
+    b.child(root,body);var footer=b.row(key_of("shell_footer",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding_all(pad).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));b.child(root,footer)
+    if(props.test_id.size()>0u){b.test_id(root,props.test_id)};return ShellHandle{root:root,header:header,nav:nav,content:content,aside:aside,footer:footer}
+}
+public struct TabItem { var label:string_view;var badge:string_view;var command:CommandId;var disabled:bool;var test_id:string_view
+    @make func make(label:string_view,command:CommandId,badge:string_view="",disabled:bool=false,test_id:string_view="") : TabItem { return TabItem{label:label,badge:badge,command:command,disabled:disabled,test_id:test_id} }
+}
+public struct TabsProps { var selected:u32;var items:&[TabItem];var test_id:string_view
+    @make func make(selected:u32,items:&[TabItem],test_id:string_view="") : TabsProps { return TabsProps{selected:selected,items:items,test_id:test_id} }
+}
+public func tabs(b : &mut ViewBuilder, key : Key, props : TabsProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Center));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var bg=ColorToken.Transparent;if(i==props.selected as size_t){bg=ColorToken.Selection};var t=b.row(key_of("tab",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(32.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).radius(Radius.SM));var l=b.text(key_of("tab_label",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(t,l);if(it.badge.size()>0u){var bd=b.text(key_of("tab_badge",(key.id()<<8u64)|(i as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(t,bd)};b.focusable(t,0i32);if(it.disabled){b.disabled(t,true)};if(it.command.is_valid()){b.command(t,it.command)};b.control_meta(t,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.semantics(t,control_sem(Role.Tab,it.label,it.disabled,false,i==props.selected as size_t));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+}
+public struct NavItem { var label:string_view;var command:CommandId;var active:bool;var disabled:bool
+    @make func make(label:string_view,command:CommandId,active:bool=false,disabled:bool=false) : NavItem { return NavItem{label:label,command:command,active:active,disabled:disabled} }
+}
+public struct NavbarProps { var title:string_view;var items:&[NavItem];var test_id:string_view
+    @make func make(title:string_view,items:&[NavItem],test_id:string_view="") : NavbarProps { return NavbarProps{title:title,items:items,test_id:test_id} }
+}
+public func navbar(b : &mut ViewBuilder, key : Key, props : NavbarProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(44.0f*ts)).padding_all(Space.SM).gap(Space.SM).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var t=b.text(key_of("nav_title",key.id()),props.title,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(r,t);if(b.frame_data.viewport.size.width>=640.0f){var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var n=b.row(key_of("nav_item",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(28.0f*ts)).padding_all(Space.XS).background(bg).radius(Radius.SM));var l=b.text(key_of("nav_label",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(n,l);b.focusable(n,0i32);if(it.disabled){b.disabled(n,true)};if(it.command.is_valid()){b.command(n,it.command)};b.semantics(n,control_sem(Role.Link,it.label,it.disabled,false,it.active));b.child(r,n);i=i+1u}};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+}
+public struct Crumb { var label:string_view;var command:CommandId
+    @make func make(label:string_view,command:CommandId) : Crumb { return Crumb{label:label,command:command} }
+}
+public struct BreadcrumbProps { var items:&[Crumb];var max_items:u32;var test_id:string_view
+    @make func make(items:&[Crumb],max_items:u32=4u32,test_id:string_view="") : BreadcrumbProps { return BreadcrumbProps{items:items,max_items:max_items,test_id:test_id} }
+}
+public func breadcrumb(b : &mut ViewBuilder, key : Key, props : BreadcrumbProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var max=props.max_items;if(b.frame_data.viewport.size.width<640.0f && max>2u32){max=2u32};var r=b.wrap(key,Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Center));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var show=i==0u || i+1u==props.items.size() || i<max;if(show){if(i>0u){var sep=b.text(key_of("crumb_sep",(key.id()<<8u64)|(i as u64)),"/",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceFaint));b.child(r,sep)};var crumb_color=ColorToken.OnSurfaceMuted;if(i+1u==props.items.size()){crumb_color=ColorToken.OnSurface};var n=b.text(key_of("crumb",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(crumb_color));b.child(r,n)}else if(i==max){var el=b.text(key_of("crumb_ellipsis",key.id()),"…",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceFaint));b.child(r,el)};i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Navigation,"Breadcrumb"));return r
+}
+public struct PaginationProps { var page:u32;var page_count:u32;var command_base:CommandId;var test_id:string_view
+    @make func make(page:u32,page_count:u32,command_base:CommandId,test_id:string_view="") : PaginationProps { return PaginationProps{page:page,page_count:page_count,command_base:command_base,test_id:test_id} }
+}
+func page_text(v:u32) : string { var s=string();s.append_uinteger(v as ubigint);return s }
+public func pagination(b : &mut ViewBuilder, key : Key, props : PaginationProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).gap(Space.XS).align_items(Align.Center));var total=props.page_count;if(total==0u32){total=1u32};var cur=props.page;if(cur>=total){cur=total-1u32};var prev=b.row(key_of("page_prev",key.id()),Style.new().height(Dim.Px(28.0f*ts)).padding_all(Space.XS).background(ColorToken.SurfaceRaised).radius(Radius.SM));var prev_color=ColorToken.OnSurface;if(cur==0u32){prev_color=ColorToken.OnSurfaceFaint};var pt=b.text(key_of("page_prev_text",key.id()),"Prev",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(prev_color));b.child(prev,pt);b.focusable(prev,0i32);if(cur>0u32){b.command(prev,CommandId.make(props.command_base.raw()+cur-1u32))}else{b.disabled(prev,true)};b.semantics(prev,control_sem(Role.Button,"Previous page",cur==0u32,false,false));b.child(r,prev)
+    var start=0u32;var end=total;if(total>7u32){if(cur>3u32){start=cur-3u32};end=start+7u32;if(end>total){end=total;start=end-7u32}}
+    var p=start;while(p<end){var txt=page_text(p+1u32);var bg=ColorToken.SurfaceRaised;if(p==cur){bg=ColorToken.Primary};var n=b.row(key_of("page_num",(key.id()<<8u64)|(p as u64)),Style.new().height(Dim.Px(28.0f*ts)).padding_all(Space.XS).background(bg).radius(Radius.SM));var num_color=ColorToken.OnSurface;if(p==cur){num_color=ColorToken.OnPrimary};var t=b.text(key_of("page_num_text",(key.id()<<8u64)|(p as u64)),txt.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(num_color));b.child(n,t);b.focusable(n,0i32);b.command(n,CommandId.make(props.command_base.raw()+p));b.semantics(n,control_sem(Role.Button,txt.to_view(),false,false,p==cur));b.child(r,n);p=p+1u}
+    var next=b.row(key_of("page_next",key.id()),Style.new().height(Dim.Px(28.0f*ts)).padding_all(Space.XS).background(ColorToken.SurfaceRaised).radius(Radius.SM));var next_color=ColorToken.OnSurface;if(cur+1u>=total){next_color=ColorToken.OnSurfaceFaint};var nt=b.text(key_of("page_next_text",key.id()),"Next",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(next_color));b.child(next,nt);b.focusable(next,0i32);if(cur+1u<total){b.command(next,CommandId.make(props.command_base.raw()+cur+1u32))}else{b.disabled(next,true)};b.semantics(next,control_sem(Role.Button,"Next page",cur+1u>=total,false,false));b.child(r,next)
+    if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+}
+public struct ToolbarItem { var label:string_view;var command:CommandId;var disabled:bool
+    @make func make(label:string_view,command:CommandId,disabled:bool=false) : ToolbarItem { return ToolbarItem{label:label,command:command,disabled:disabled} }
+}
+public struct ToolbarProps { var items:&[ToolbarItem];var test_id:string_view
+    @make func make(items:&[ToolbarItem],test_id:string_view="") : ToolbarProps { return ToolbarProps{items:items,test_id:test_id} }
+}
+public func toolbar(b : &mut ViewBuilder, key : Key, props : ToolbarProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).padding_all(Space.XS));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var n=b.row(key_of("tool",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(28.0f*ts)).padding_all(Space.XS).background(ColorToken.SurfaceSunken).radius(Radius.SM));var t=b.text(key_of("tool_label",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(n,t);b.focusable(n,0i32);if(it.disabled){b.disabled(n,true)};if(it.command.is_valid()){b.command(n,it.command)};b.semantics(n,control_sem(Role.Button,it.label,it.disabled,false,false));b.child(r,n);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+}
+public struct StatusItem { var text:string_view;var tone:ColorToken
+    @make func make(text:string_view,tone:ColorToken=ColorToken.OnSurfaceMuted) : StatusItem { return StatusItem{text:text,tone:tone} }
+}
+public struct StatusBarProps { var items:&[StatusItem];var test_id:string_view
+    @make func make(items:&[StatusItem],test_id:string_view="") : StatusBarProps { return StatusBarProps{items:items,test_id:test_id} }
+}
+public func status_bar(b : &mut ViewBuilder, key : Key, props : StatusBarProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).height(Dim.Px(24.0f*ts)).padding_all(Space.XS).gap(Space.MD).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
+}

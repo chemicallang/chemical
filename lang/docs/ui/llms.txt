@@ -199,3 +199,58 @@ States: empty, stack, limit, success, danger, dark, compact, text200
 Full-window scrim overlay used by modal surfaces.
 Props: open:bool
 States: closed, open, dark, compact, text200
+
+## Grid
+Token-gap grid layout with fixed/fractional/auto tracks.
+Props: columns:&[GridTrack], rows:&[GridTrack], gap:Space, test_id:string_view
+States: default, compact, dark, text200
+
+## Wrap
+Wrapping layout row with token gap and alignment.
+Props: gap:Space, align:Align, test_id:string_view
+States: default, compact, dark, text200
+
+## SplitPane
+Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.
+Props: axis:SplitAxis, ratio:float, command:CommandId, min_ratio:float, max_ratio:float, step:float, test_id:string_view
+States: horizontal, vertical, min, max, dark, compact, text200
+
+## Sidebar
+Collapsible sectioned navigation with active/disabled items and keyboard navigation.
+Props: collapsed:bool, sections:&[SidebarSection], toggle_command:CommandId, width:float, test_id:string_view
+States: expanded, collapsed, active, disabled, dark, compact, text200
+
+## Shell
+Responsive page shell with header, nav, content, aside and footer slots.
+Props: title:string_view, sidebar_collapsed:bool, show_aside:bool, test_id:string_view
+States: 640, 1024, 1440, dark, compact, text200
+
+## Tabs
+Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.
+Props: selected:u32, items:&[TabItem], test_id:string_view
+States: default, selected, disabled, badge, overflow, dark, compact, text200
+
+## Navbar
+Responsive top navigation with active/disabled links.
+Props: title:string_view, items:&[NavItem], test_id:string_view
+States: 640, 1024, 1440, active, disabled, dark, compact, text200
+
+## Breadcrumb
+Breadcrumb trail with max-item truncation and ellipsis.
+Props: items:&[Crumb], max_items:u32, test_id:string_view
+States: full, truncated, ellipsis, dark, compact, text200
+
+## Pagination
+Bounded page navigation with previous/next and numbered page commands.
+Props: page:u32, page_count:u32, command_base:CommandId, test_id:string_view
+States: first, middle, last, disabled, dark, compact, text200
+
+## Toolbar
+Wrapping command toolbar with disabled actions.
+Props: items:&[ToolbarItem], test_id:string_view
+States: default, disabled, wrap, dark, compact, text200
+
+## StatusBar
+Compact status strip with live-region semantics.
+Props: items:&[StatusItem], test_id:string_view
+States: default, dark, compact, text200

@@ -85,4 +85,20 @@ public func modal_check() : bool {
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
 
+public func nav_check() : bool {
+    var b=ui_internal::new_view_builder(512u32,1024.0f,700.0f);var root=ui_internal::view_root(&b)
+    var cols=vector<GridTrack>();cols.push(GridTrack.Fr(1.0f));cols.push(GridTrack.Fr(1.0f));var rows=vector<GridTrack>();rows.push(GridTrack.Auto());var g=layout_grid(&mut b,key("ex_grid"),GridProps.make(cols.as_span(),rows.as_span()));b.child(root,g)
+    var wr=layout_wrap(&mut b,key("ex_wrap"),WrapProps.make());b.child(root,wr)
+    var sp=split_pane(&mut b,key("ex_split"),SplitPaneProps.make(SplitAxis.Horizontal,0.5f,CommandId.make(90u32)));b.child(root,sp.root)
+    var items=vector<SidebarItem>();items.push(SidebarItem.make("Home",CommandId.make(91u32),true));var secs=vector<SidebarSection>();secs.push(SidebarSection.make("Main",items.as_span()));var sh=sidebar(&mut b,key("ex_sidebar"),SidebarProps.make(false,secs.as_span(),CommandId.make(92u32)));b.child(root,sh.root)
+    var shell_h=shell(&mut b,key("ex_shell"),ShellProps.make("App"));b.child(root,shell_h.root)
+    var tabs_v=vector<TabItem>();tabs_v.push(TabItem.make("Overview",CommandId.make(93u32)));var tb=tabs(&mut b,key("ex_tabs"),TabsProps.make(0u32,tabs_v.as_span()));b.child(root,tb)
+    var navs=vector<NavItem>();navs.push(NavItem.make("Home",CommandId.make(94u32),true));var nb=navbar(&mut b,key("ex_navbar"),NavbarProps.make("App",navs.as_span()));b.child(root,nb)
+    var crumbs=vector<Crumb>();crumbs.push(Crumb.make("Home",CommandId.make(95u32)));var bc=breadcrumb(&mut b,key("ex_crumb"),BreadcrumbProps.make(crumbs.as_span()));b.child(root,bc)
+    var pg=pagination(&mut b,key("ex_page"),PaginationProps.make(0u32,5u32,CommandId.make(96u32)));b.child(root,pg)
+    var tools=vector<ToolbarItem>();tools.push(ToolbarItem.make("Save",CommandId.make(97u32)));var tool=toolbar(&mut b,key("ex_toolbar"),ToolbarProps.make(tools.as_span()));b.child(root,tool)
+    var stats=vector<StatusItem>();stats.push(StatusItem.make("Ready"));var st=status_bar(&mut b,key("ex_status"),StatusBarProps.make(stats.as_span()));b.child(root,st)
+    return ui_internal::view_diagnostic_count(&b)==0u32
+}
+
 }

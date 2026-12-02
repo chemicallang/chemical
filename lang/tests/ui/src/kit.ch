@@ -15,7 +15,7 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=40u32){return fail("meta-count")}
+    if(cs.size()!=51u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
@@ -23,6 +23,7 @@ func meta_checks() : bool {
     var found_text_input=false;var found_text_area=false;var found_search=false;var found_password=false;var found_number=false
     var found_menu=false;var found_popover=false;var found_tooltip=false;var found_palette=false
     var found_dialog=false;var found_alert=false;var found_confirm=false;var found_sheet=false;var found_toast=false;var found_toast_host=false;var found_scrim=false
+    var found_grid=false;var found_wrap=false;var found_split=false;var found_sidebar=false;var found_shell=false;var found_tabs=false;var found_navbar=false;var found_breadcrumb=false;var found_pagination=false;var found_toolbar=false;var found_status=false
     var i:size_t=0u
     while(i<cs.size()){
         unsafe {
@@ -67,11 +68,22 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("Toast",5u)){found_toast=true}
         if(c.name.equals_with_len("ToastHost",9u)){found_toast_host=true}
         if(c.name.equals_with_len("Scrim",5u)){found_scrim=true}
+        if(c.name.equals_with_len("Grid",4u)){found_grid=true}
+        if(c.name.equals_with_len("Wrap",4u)){found_wrap=true}
+        if(c.name.equals_with_len("SplitPane",9u)){found_split=true}
+        if(c.name.equals_with_len("Sidebar",7u)){found_sidebar=true}
+        if(c.name.equals_with_len("Shell",5u)){found_shell=true}
+        if(c.name.equals_with_len("Tabs",4u)){found_tabs=true}
+        if(c.name.equals_with_len("Navbar",6u)){found_navbar=true}
+        if(c.name.equals_with_len("Breadcrumb",10u)){found_breadcrumb=true}
+        if(c.name.equals_with_len("Pagination",10u)){found_pagination=true}
+        if(c.name.equals_with_len("Toolbar",7u)){found_toolbar=true}
+        if(c.name.equals_with_len("StatusBar",9u)){found_status=true}
         if(c.a11y.role==Role.Unknown && !c.name.equals_with_len("Spacer",6u)){return fail("a11y-role")}
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}
@@ -434,6 +446,7 @@ public func run() : bool {
     if(!catalog_snippets::input_check()){return false}
     if(!catalog_snippets::overlay_check()){return false}
     if(!catalog_snippets::modal_check()){return false}
+    if(!catalog_snippets::nav_check()){return false}
     if(!meta_checks()){return false}
     if(!builder_checks()){return false}
     if(!command_checks()){return false}
@@ -442,6 +455,7 @@ public func run() : bool {
     if(!missing_checks()){return false}
     if(!gallery()){return false}
     if(!modal_gallery()){return false}
+    if(!nav_gallery()){return false}
     if(!gallery_bounds_checks()){return false}
     return true
 }
@@ -524,6 +538,80 @@ func modal_gallery() : bool {
     if(!render_modal_gallery("sheet_light_compact_2x.png",false,true,2.0f,up,true)){return false}
     if(!render_modal_gallery("sheet_dark_compact_1x.png",true,true,1.0f,up,true)){return false}
     if(!render_modal_gallery("sheet_dark_compact_2x.png",true,true,2.0f,up,true)){return false}
+    return true
+}
+
+}
+
+public namespace kit_tests {
+
+// P4.7 responsive navigation gallery at 640/1024/1440.
+@direct_init
+public struct NavGalleryApp { var none:u8 }
+impl Application for NavGalleryApp {
+    public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var sh=shell(b,key("navg_shell"),ShellProps.make("Workspace"));b.child(root,sh.root)
+        var ni=vector<SidebarItem>();ni.push(SidebarItem.make("Home",CommandId.make(1000u32),true));ni.push(SidebarItem.make("Projects",CommandId.make(1001u32),false));ni.push(SidebarItem.make("Reports",CommandId.make(1002u32),false,true));var secs=vector<SidebarSection>();secs.push(SidebarSection.make("Main",ni.as_span()));var collapsed=frame.viewport.size.width<1024.0f;var side=sidebar(b,key("navg_side"),SidebarProps.make(collapsed,secs.as_span(),CommandId.make(1003u32)));b.child(sh.nav,side.root)
+        var navs=vector<NavItem>();navs.push(NavItem.make("Home",CommandId.make(1010u32),true));navs.push(NavItem.make("Library",CommandId.make(1011u32),false));navs.push(NavItem.make("Settings",CommandId.make(1012u32),false));var nb=navbar(b,key("navg_nav"),NavbarProps.make("Workspace",navs.as_span()));b.child(sh.content,nb)
+        var crumbs=vector<Crumb>();crumbs.push(Crumb.make("Home",CommandId.make(1020u32)));crumbs.push(Crumb.make("Projects",CommandId.make(1021u32)));crumbs.push(Crumb.make("Alpha",CommandId.make(1022u32)));crumbs.push(Crumb.make("Reports",CommandId.make(1023u32)));var maxc=4u32;if(frame.viewport.size.width<=640.0f){maxc=2u32}else if(frame.viewport.size.width<1024.0f){maxc=3u32};var bc=breadcrumb(b,key("navg_crumb"),BreadcrumbProps.make(crumbs.as_span(),maxc));b.child(sh.content,bc)
+        var tabs_v=vector<TabItem>();tabs_v.push(TabItem.make("Overview",CommandId.make(1030u32),"12"));tabs_v.push(TabItem.make("Activity",CommandId.make(1031u32)));tabs_v.push(TabItem.make("Settings",CommandId.make(1032u32),"3"));var tb=tabs(b,key("navg_tabs"),TabsProps.make(0u32,tabs_v.as_span()));b.child(sh.content,tb)
+        var cols=vector<GridTrack>();cols.push(GridTrack.Fr(1.0f));cols.push(GridTrack.Fr(1.0f));var rows=vector<GridTrack>();rows.push(GridTrack.Auto());var g=layout_grid(b,key("navg_grid"),GridProps.make(cols.as_span(),rows.as_span()));b.child(sh.content,g);var c1=card(b,key("navg_card1"),CardProps.make("Revenue"));b.child(g,c1);b.grid_cell(c1,0u16,0u16,1u16,1u16);var t1=b.text(key("navg_card1_text"),"$48,210",Style.new().height(Dim.Px(24.0f)).text(TextRole.H3));b.child(c1,t1);var c2=card(b,key("navg_card2"),CardProps.make("Users"));b.child(g,c2);b.grid_cell(c2,1u16,0u16,1u16,1u16);var t2=b.text(key("navg_card2_text"),"12,840",Style.new().height(Dim.Px(24.0f)).text(TextRole.H3));b.child(c2,t2)
+        var ti=vector<ToolbarItem>();ti.push(ToolbarItem.make("Refresh",CommandId.make(1050u32)));ti.push(ToolbarItem.make("Export",CommandId.make(1051u32)));var tool=toolbar(b,key("navg_tool"),ToolbarProps.make(ti.as_span()));b.child(sh.content,tool)
+        var pg=pagination(b,key("navg_page"),PaginationProps.make(2u32,20u32,CommandId.make(1060u32)));b.child(sh.content,pg)
+        var si=vector<StatusItem>();si.push(StatusItem.make("Ready"));si.push(StatusItem.make("3 selected",ColorToken.Primary));var st=status_bar(b,key("navg_status"),StatusBarProps.make(si.as_span()));b.child(sh.footer,st)
+        if(frame.viewport.size.width>=1024.0f){var aside1=b.text(key("navg_aside1"),"Details panel",Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(sh.aside,aside1);var aside2=b.text(key("navg_aside2"),"Related items",Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(sh.aside,aside2)}
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self,frame:&FrameInfo,canvas:CanvasPaint,p:&mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func expected_nav_hash(name:string_view) : u64 {
+    if(name.equals_with_len("nav_640_light_1x.png",20u)){return 0x73717c58fc283c07u64}
+    if(name.equals_with_len("nav_640_light_2x.png",20u)){return 0xc96764e86cdb9f6bu64}
+    if(name.equals_with_len("nav_640_dark_1x.png",19u)){return 0x9af4ba845fcbd202u64}
+    if(name.equals_with_len("nav_640_dark_2x.png",19u)){return 0x5658e2a1f6f4f668u64}
+    if(name.equals_with_len("nav_640_light_compact_1x.png",28u)){return 0x9d19d8cc6f6202fbu64}
+    if(name.equals_with_len("nav_640_light_compact_2x.png",28u)){return 0x199c63836c91113du64}
+    if(name.equals_with_len("nav_640_dark_compact_1x.png",27u)){return 0xef8b11342c45ca40u64}
+    if(name.equals_with_len("nav_640_dark_compact_2x.png",27u)){return 0x933dc3bca27a9f6bu64}
+    if(name.equals_with_len("nav_1024_light_1x.png",21u)){return 0x5680db4068026ad7u64}
+    if(name.equals_with_len("nav_1024_light_2x.png",21u)){return 0x057e1f6a58b0bb23u64}
+    if(name.equals_with_len("nav_1024_dark_1x.png",20u)){return 0x5caba113f875fe71u64}
+    if(name.equals_with_len("nav_1024_dark_2x.png",20u)){return 0x3678f812f7001ee4u64}
+    if(name.equals_with_len("nav_1024_light_compact_1x.png",29u)){return 0x5646378d192ee923u64}
+    if(name.equals_with_len("nav_1024_light_compact_2x.png",29u)){return 0xd164c2d68435e075u64}
+    if(name.equals_with_len("nav_1024_dark_compact_1x.png",28u)){return 0xb06b5d786fba2d2fu64}
+    if(name.equals_with_len("nav_1024_dark_compact_2x.png",28u)){return 0xf9b04e0b4aca3cafu64}
+    if(name.equals_with_len("nav_1440_light_1x.png",21u)){return 0x2ad613593a0d99d3u64}
+    if(name.equals_with_len("nav_1440_light_2x.png",21u)){return 0x1e4bd2d94f54fe57u64}
+    if(name.equals_with_len("nav_1440_dark_1x.png",20u)){return 0xe9cdd7a4710760f9u64}
+    if(name.equals_with_len("nav_1440_dark_2x.png",20u)){return 0xb567d416408c96c4u64}
+    if(name.equals_with_len("nav_1440_light_compact_1x.png",29u)){return 0x8fc9409de653b7b3u64}
+    if(name.equals_with_len("nav_1440_light_compact_2x.png",29u)){return 0x0e65c32a987adb95u64}
+    if(name.equals_with_len("nav_1440_dark_compact_1x.png",28u)){return 0xadfb942c34794d5fu64}
+    if(name.equals_with_len("nav_1440_dark_compact_2x.png",28u)){return 0xc5ae5ba4e1f71cf3u64}
+    return 0u64
+}
+func render_nav_gallery(name:string_view,width:i32,dark:bool,compact:bool,scale:float,update:bool) : bool {
+    ui_internal::style_store_reset();var o=Options.make();o.width=width;o.height=720;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
+    var out=path::PathBuf.from("/tmp/nav_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected};var app=NavGalleryApp{none:0u8};var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("nav-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_nav_hash(name)){unsafe{printf("nav %s got=%llx\\n",name.data(),s.hash)};return fail("nav-golden")};return true
+}
+func nav_name(w:string_view,s:string_view) : string { var out=string("nav_");out.append_view(&w);out.append_view(&s);return out }
+func nav_gallery() : bool {
+    var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var widths=vector<i32>();widths.push(640);widths.push(1024);widths.push(1440);var wi:size_t=0u
+    while(wi<widths.size()){var w=unsafe(widths.get_ptr(wi)[0]);var wname:string_view="640";if(w==1024){wname="1024"}else if(w==1440){wname="1440"}
+        var n1=nav_name(wname,"_light_1x.png");if(!render_nav_gallery(n1.to_view(),w,false,false,1.0f,up)){return false}
+        var n2=nav_name(wname,"_light_2x.png");if(!render_nav_gallery(n2.to_view(),w,false,false,2.0f,up)){return false}
+        var n3=nav_name(wname,"_dark_1x.png");if(!render_nav_gallery(n3.to_view(),w,true,false,1.0f,up)){return false}
+        var n4=nav_name(wname,"_dark_2x.png");if(!render_nav_gallery(n4.to_view(),w,true,false,2.0f,up)){return false}
+        var n5=nav_name(wname,"_light_compact_1x.png");if(!render_nav_gallery(n5.to_view(),w,false,true,1.0f,up)){return false}
+        var n6=nav_name(wname,"_light_compact_2x.png");if(!render_nav_gallery(n6.to_view(),w,false,true,2.0f,up)){return false}
+        var n7=nav_name(wname,"_dark_compact_1x.png");if(!render_nav_gallery(n7.to_view(),w,true,true,1.0f,up)){return false}
+        var n8=nav_name(wname,"_dark_compact_2x.png");if(!render_nav_gallery(n8.to_view(),w,true,true,2.0f,up)){return false}
+        wi=wi+1u}
     return true
 }
 

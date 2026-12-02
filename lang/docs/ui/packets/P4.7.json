@@ -1,0 +1,15 @@
+{
+  "packet": "P4.7",
+  "name": "Layout and navigation components",
+  "state": "done",
+  "commands": [
+    {"id":"nav-tcc","run":"scripts/ui-test.sh --tcc --filter navigation","artifacts":["lang/libs/ui_kit/src/component.ch"]},
+    {"id":"nav-llvm","run":"scripts/ui-test.sh --llvm --filter navigation","artifacts":["lang/libs/ui_kit/src/component.ch"]},
+    {"id":"catalog","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]}
+  ],
+  "artifacts":["lang/libs/ui_kit/src/component.ch","lang/tests/ui/src/kit.ch","lang/tests/ui/fixtures/kit/nav_1024_light_1x.png"],
+  "evidence":{"dir":"lang/docs/ui/evidence/P4.7","required":true,"files":["REPORT.md"]},
+  "benchmarks":{"keys":[],"compare":false},
+  "stubs":["native GTK command routing pending"]
+}

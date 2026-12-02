@@ -15,7 +15,7 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=51u32){return fail("meta-count")}
+    if(cs.size()!=54u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
@@ -24,6 +24,7 @@ func meta_checks() : bool {
     var found_menu=false;var found_popover=false;var found_tooltip=false;var found_palette=false
     var found_dialog=false;var found_alert=false;var found_confirm=false;var found_sheet=false;var found_toast=false;var found_toast_host=false;var found_scrim=false
     var found_grid=false;var found_wrap=false;var found_split=false;var found_sidebar=false;var found_shell=false;var found_tabs=false;var found_navbar=false;var found_breadcrumb=false;var found_pagination=false;var found_toolbar=false;var found_status=false
+    var found_virtual=false;var found_table=false;var found_tree=false
     var i:size_t=0u
     while(i<cs.size()){
         unsafe {
@@ -79,11 +80,14 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("Pagination",10u)){found_pagination=true}
         if(c.name.equals_with_len("Toolbar",7u)){found_toolbar=true}
         if(c.name.equals_with_len("StatusBar",9u)){found_status=true}
+        if(c.name.equals_with_len("VirtualList",11u)){found_virtual=true}
+        if(c.name.equals_with_len("Table",5u)){found_table=true}
+        if(c.name.equals_with_len("Tree",4u)){found_tree=true}
         if(c.a11y.role==Role.Unknown && !c.name.equals_with_len("Spacer",6u)){return fail("a11y-role")}
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status||!found_virtual||!found_table||!found_tree){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}
@@ -447,6 +451,7 @@ public func run() : bool {
     if(!catalog_snippets::overlay_check()){return false}
     if(!catalog_snippets::modal_check()){return false}
     if(!catalog_snippets::nav_check()){return false}
+    if(!catalog_snippets::data_check()){return false}
     if(!meta_checks()){return false}
     if(!builder_checks()){return false}
     if(!command_checks()){return false}
@@ -456,6 +461,8 @@ public func run() : bool {
     if(!gallery()){return false}
     if(!modal_gallery()){return false}
     if(!nav_gallery()){return false}
+    if(!table_gallery()){return false}
+    if(!tree_gallery()){return false}
     if(!gallery_bounds_checks()){return false}
     return true
 }
@@ -612,6 +619,76 @@ func nav_gallery() : bool {
         var n7=nav_name(wname,"_dark_compact_1x.png");if(!render_nav_gallery(n7.to_view(),w,true,true,1.0f,up)){return false}
         var n8=nav_name(wname,"_dark_compact_2x.png");if(!render_nav_gallery(n8.to_view(),w,true,true,2.0f,up)){return false}
         wi=wi+1u}
+    return true
+}
+
+}
+
+public namespace kit_tests {
+
+// P4.8 100k table gallery, anchored at row 50k.
+@direct_init
+public struct TableGalleryApp { var source:data_tests::BigTable; var compact:bool }
+impl Application for TableGalleryApp {
+    public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder):Result<NodeId,UiError>{var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var row_h=32.0f;var head_h=32.0f;if(self.compact){row_h=32.0f;head_h=30.0f};var cols=vector<DataColumn>();cols.push(DataColumn.make("name","Name",Dim.Fill(),TextAlign.Start,true,true));cols.push(DataColumn.make("owner","Owner",Dim.Fill(),TextAlign.Start,false,false));cols.push(DataColumn.make("status","Status",Dim.Fill(),TextAlign.Start,false,false));var p=TableProps.make(cols.as_span(),CommandId.make(3000u32),row_h,head_h,360.0f,50000.0f*row_h,0.0f,50000u32,2u32,SelectionMode.Single,"name",false,"row",true,false,"");var t=table_view(b,key("g_table"),&self.source,p);b.child(root,t);return Result.Ok<NodeId,UiError>(root)}
+    public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func paint(&self,frame:&FrameInfo,canvas:CanvasPaint,p:&mut Painter):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
+}
+func expected_table_hash(name:string_view) : u64 {
+    if(name.equals_with_len("table_light_1x.png",18u)){return 0x8fec309a39ccada1u64}
+    if(name.equals_with_len("table_light_2x.png",18u)){return 0xa8e6a0dd584047a8u64}
+    if(name.equals_with_len("table_light_compact_1x.png",26u)){return 0xd9e76896e6651d59u64}
+    if(name.equals_with_len("table_light_compact_2x.png",26u)){return 0x036940f948e2f4bbu64}
+    if(name.equals_with_len("table_dark_1x.png",17u)){return 0xa7084ba1bac2a8b3u64}
+    if(name.equals_with_len("table_dark_2x.png",17u)){return 0x907b4d6cf86ec227u64}
+    if(name.equals_with_len("table_dark_compact_1x.png",25u)){return 0x29c1f87e5a006e48u64}
+    if(name.equals_with_len("table_dark_compact_2x.png",25u)){return 0x7c7a6633fd81d17eu64}
+    return 0u64
+}
+func render_table_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
+    ui_internal::style_store_reset();var o=Options.make();o.width=900;o.height=420;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};o.theme_override=Option.Some<Theme>(th);var out=path::PathBuf.from("/tmp/table_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected};var app=TableGalleryApp{source:data_tests::BigTable{n:100000u64},compact:compact};var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("table-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_table_hash(name)){unsafe{printf("table %s got=%llx\n",name.data(),s.hash)};return fail("table-golden")};return true
+}
+func table_gallery() : bool {
+    var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var names=vector<string_view>();names.push("table_light_1x.png");names.push("table_light_2x.png");names.push("table_dark_1x.png");names.push("table_dark_2x.png");names.push("table_light_compact_1x.png");names.push("table_light_compact_2x.png");names.push("table_dark_compact_1x.png");names.push("table_dark_compact_2x.png")
+    var i:size_t=0u;while(i<names.size()){var n=unsafe(names.get_ptr(i)[0]);var dark_tag=string_view("dark");var compact_tag=string_view("compact");var two_tag=string_view("2x");var dark=n.contains(&dark_tag);var compact=n.contains(&compact_tag);var sc=1.0f;if(n.contains(&two_tag)){sc=2.0f};if(!render_table_gallery(n,dark,compact,sc,up)){return false};i=i+1u}
+    return true
+}
+
+}
+
+public namespace kit_tests {
+
+// P4.8b tree gallery, expanded 100k flattened source.
+@direct_init
+public struct TreeGalleryApp { var source:data_tests::BigTree; var compact:bool }
+impl Application for TreeGalleryApp {
+    public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder):Result<NodeId,UiError>{var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var p=TreeProps.make(CommandId.make(5000u32),self.source.row_height,360.0f,0.0f,3u32,2u32,SelectionMode.Single);var t=tree_view(b,key("g_tree"),&self.source,p);b.child(root,t);return Result.Ok<NodeId,UiError>(root)}
+    public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func paint(&self,frame:&FrameInfo,canvas:CanvasPaint,p:&mut Painter):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
+}
+func expected_tree_hash(name:string_view) : u64 {
+    if(name.equals_with_len("tree_light_1x.png",17u)){return 0xaf478d944aafb33au64}
+    if(name.equals_with_len("tree_light_2x.png",17u)){return 0xa23f8d32494cea6au64}
+    if(name.equals_with_len("tree_light_compact_1x.png",25u)){return 0xaf478d944aafb33au64}
+    if(name.equals_with_len("tree_light_compact_2x.png",25u)){return 0xa23f8d32494cea6au64}
+    if(name.equals_with_len("tree_dark_1x.png",16u)){return 0x440ba344dc868a80u64}
+    if(name.equals_with_len("tree_dark_2x.png",16u)){return 0x7d136fe04ee494c9u64}
+    if(name.equals_with_len("tree_dark_compact_1x.png",24u)){return 0x440ba344dc868a80u64}
+    if(name.equals_with_len("tree_dark_compact_2x.png",24u)){return 0x7d136fe04ee494c9u64}
+    return 0u64
+}
+func render_tree_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
+    ui_internal::style_store_reset();var o=Options.make();o.width=700;o.height=420;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};o.theme_override=Option.Some<Theme>(th);var out=path::PathBuf.from("/tmp/tree_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected};var rh=26.0f;if(compact){rh=26.0f};var app=TreeGalleryApp{source:data_tests::BigTree{n:100000u64,expanded_flag:true,row_height:rh},compact:compact};var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("tree-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_tree_hash(name)){unsafe{printf("tree %s got=%llx\n",name.data(),s.hash)};return fail("tree-golden")};return true
+}
+func tree_gallery() : bool {
+    var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var names=vector<string_view>();names.push("tree_light_1x.png");names.push("tree_light_2x.png");names.push("tree_dark_1x.png");names.push("tree_dark_2x.png");names.push("tree_light_compact_1x.png");names.push("tree_light_compact_2x.png");names.push("tree_dark_compact_1x.png");names.push("tree_dark_compact_2x.png")
+    var i:size_t=0u;while(i<names.size()){var n=unsafe(names.get_ptr(i)[0]);var dt=string_view("dark");var ct=string_view("compact");var two=string_view("2x");var dark=n.contains(&dt);var compact=n.contains(&ct);var sc=1.0f;if(n.contains(&two)){sc=2.0f};if(!render_tree_gallery(n,dark,compact,sc,up)){return false};i=i+1u}
     return true
 }
 

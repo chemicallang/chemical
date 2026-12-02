@@ -205,7 +205,7 @@ public struct Semantics {
     var secure : bool
 }
 
-public enum ControlKind { None, Slider, RadioGroup, Segmented, ToggleGroup, Menu }
+public enum ControlKind { None, Slider, RadioGroup, Segmented, ToggleGroup, Menu, Tree }
 
 @direct_init
 public struct ControlMeta {

@@ -344,3 +344,21 @@ Compact status strip with live-region semantics.
 Props: items, test_id
 Examples:
 - StatusBar: `let n = status_bar(b, key("status"), StatusBarProps.make(items))`
+
+## VirtualList
+Fixed or variable-height virtual list; only visible plus overscan items are built.
+Props: row_height, viewport_height, offset_y, selected, overscan, variable, test_id
+Examples:
+- Virtual list: `let n = virtual_list_view(b, key("list"), source, VirtualListProps.make(28.0f, 320.0f, offset))`
+
+## Table
+Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.
+Props: columns, row_height, header_height, viewport_height, offset_y, offset_x, selected, overscan, test_id
+Examples:
+- Table: `let n = table_view(b, key("table"), source, TableProps.make(columns))`
+
+## Tree
+Virtualized flattened tree rows with expand/collapse source state and selection.
+Props: row_height, viewport_height, offset_y, selected, overscan, test_id
+Examples:
+- Tree: `let n = tree_view(b, key("tree"), source, TreeProps.make())`

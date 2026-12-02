@@ -768,6 +768,24 @@ public interface ItemSource {
     func extent(&self, index : size_t) : float
 }
 
+public enum SelectionMode { None, Single, Multiple }
+@direct_init public struct TableColumn {
+    var id : string_view
+    var title : string_view
+    var width : Dim
+    var align : TextAlign
+    var sortable : bool
+}
+public variant SortSpec { Ascending(column : string_view) Descending(column : string_view) }
+public interface TableSource {
+    func count(&self) : size_t
+    func row_key(&self, index : size_t) : Key
+    func row_extent(&self, index : size_t) : float
+    func cell(&self, b : &mut ViewBuilder, row : size_t, column : string_view) : NodeId
+    func sort(&mut self, spec : SortSpec)
+    func filter(&mut self, query : string_view)
+}
+
 public namespace ui_internal {
 
 public func new_view_builder(capacity : u32, width : float, height : float) : ViewBuilder {

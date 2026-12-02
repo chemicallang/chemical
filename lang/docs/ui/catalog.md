@@ -1408,3 +1408,76 @@ Examples:
 ```chemical
 let n = status_bar(b, key("status"), StatusBarProps.make(items))
 ```
+
+## VirtualList
+
+Fixed or variable-height virtual list; only visible plus overscan items are built.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `row_height` | `float` | true | `` |
+| `viewport_height` | `float` | true | `` |
+| `offset_y` | `float` | true | `` |
+| `selected` | `u32` | false | `0` |
+| `overscan` | `u32` | false | `2` |
+| `variable` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: fixed, variable, overscan, selected, 100k, dark, compact, text200
+
+Examples:
+
+**Virtual list**
+
+```chemical
+let n = virtual_list_view(b, key("list"), source, VirtualListProps.make(28.0f, 320.0f, offset))
+```
+
+## Table
+
+Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `columns` | `&[DataColumn]` | true | `` |
+| `row_height` | `float` | false | `32` |
+| `header_height` | `float` | false | `32` |
+| `viewport_height` | `float` | false | `320` |
+| `offset_y` | `float` | false | `0` |
+| `offset_x` | `float` | false | `0` |
+| `selected` | `u32` | false | `0` |
+| `overscan` | `u32` | false | `2` |
+| `test_id` | `string_view` | false | `` |
+
+States: 100k, sticky-header, scroll, sort, filter, selected, empty, loading, dark, compact, text200
+
+Examples:
+
+**Table**
+
+```chemical
+let n = table_view(b, key("table"), source, TableProps.make(columns))
+```
+
+## Tree
+
+Virtualized flattened tree rows with expand/collapse source state and selection.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `row_height` | `float` | false | `28` |
+| `viewport_height` | `float` | false | `320` |
+| `offset_y` | `float` | false | `0` |
+| `selected` | `u32` | false | `0` |
+| `overscan` | `u32` | false | `2` |
+| `test_id` | `string_view` | false | `` |
+
+States: 10k, 100k, expanded, collapsed, selected, dark, compact, text200
+
+Examples:
+
+**Tree**
+
+```chemical
+let n = tree_view(b, key("tree"), source, TreeProps.make())
+```

@@ -101,4 +101,24 @@ public func nav_check() : bool {
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
 
+public struct SnippetSource { var n:size_t }
+impl ItemSource for SnippetSource {
+    func count(&self):size_t{return self.n}
+    func key(&self,index:size_t):Key{return key_of("snippet_row",index as u64)}
+    func item(&self,b:&mut ViewBuilder,index:size_t):NodeId{var t=b.text(key_of("snippet_text",index as u64),"Row",Style.new().height(Dim.Px(20.0f)));return t}
+    func extent(&self,index:size_t):float{return 28.0f}
+}
+public struct SnippetTable { var n:size_t }
+impl TableSource for SnippetTable {
+    func count(&self):size_t{return self.n}
+    func row_key(&self,index:size_t):Key{return key_of("snippet_trow",index as u64)}
+    func row_extent(&self,index:size_t):float{return 32.0f}
+    func cell(&self,b:&mut ViewBuilder,row:size_t,col:string_view):NodeId{return b.text(key_of("snippet_cell",row as u64),"R",Style.new().height(Dim.Px(18.0f)))}
+    func sort(&mut self,spec:SortSpec){ }
+    func filter(&mut self,query:string_view){ }
+}
+public func data_check() : bool {
+    var b=ui_internal::new_view_builder(512u32,900.0f,500.0f);var root=ui_internal::view_root(&b);var src=SnippetSource{n:100000u64};var vl=virtual_list_view(&mut b,key("ex_virtual"),&src,VirtualListProps.make(28.0f,200.0f,100.0f));b.child(root,vl);var cols=vector<DataColumn>();cols.push(DataColumn.make("name","Name"));var tsrc=SnippetTable{n:100000u64};var tv=table_view(&mut b,key("ex_table"),&tsrc,TableProps.make(cols.as_span(),CommandId.make(1u32)));b.child(root,tv);return ui_internal::view_diagnostic_count(&b)==0u32
+}
+
 }

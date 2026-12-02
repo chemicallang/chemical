@@ -4279,5 +4279,260 @@
       "navigation",
       "status"
     ]
+  },
+  {
+    "name": "VirtualList",
+    "module": "ui_kit",
+    "summary": "Fixed or variable-height virtual list; only visible plus overscan items are built.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "row_height": {
+          "type": "float"
+        },
+        "viewport_height": {
+          "type": "float"
+        },
+        "offset_y": {
+          "type": "float"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "overscan": {
+          "type": "u32"
+        },
+        "variable": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "row_height",
+        "viewport_height",
+        "offset_y"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "fixed",
+      "variable"
+    ],
+    "defaults": [
+      "selected=0",
+      "overscan=2",
+      "variable=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow/Home/End row navigation app-controlled"
+    ],
+    "states": [
+      "fixed",
+      "variable",
+      "overscan",
+      "selected",
+      "100k",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Virtual list",
+        "code": "let n = virtual_list_view(b, key(\"list\"), source, VirtualListProps.make(28.0f, 320.0f, offset))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "List",
+      "states": [
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "data",
+      "virtual"
+    ]
+  },
+  {
+    "name": "Table",
+    "module": "ui_kit",
+    "summary": "Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "&[DataColumn]"
+        },
+        "row_height": {
+          "type": "float"
+        },
+        "header_height": {
+          "type": "float"
+        },
+        "viewport_height": {
+          "type": "float"
+        },
+        "offset_y": {
+          "type": "float"
+        },
+        "offset_x": {
+          "type": "float"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "overscan": {
+          "type": "u32"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "sort",
+      "filter",
+      "selected"
+    ],
+    "defaults": [
+      "row_height=32",
+      "header_height=32",
+      "viewport_height=320",
+      "offset_y=0",
+      "offset_x=0",
+      "selected=0",
+      "overscan=2"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "app-controlled row navigation"
+    ],
+    "states": [
+      "100k",
+      "sticky-header",
+      "scroll",
+      "sort",
+      "filter",
+      "selected",
+      "empty",
+      "loading",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Table",
+        "code": "let n = table_view(b, key(\"table\"), source, TableProps.make(columns))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Table",
+      "states": [
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "data",
+      "table",
+      "virtual"
+    ]
+  },
+  {
+    "name": "Tree",
+    "module": "ui_kit",
+    "summary": "Virtualized flattened tree rows with expand/collapse source state and selection.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "row_height": {
+          "type": "float"
+        },
+        "viewport_height": {
+          "type": "float"
+        },
+        "offset_y": {
+          "type": "float"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "overscan": {
+          "type": "u32"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "expanded"
+    ],
+    "defaults": [
+      "row_height=28",
+      "viewport_height=320",
+      "offset_y=0",
+      "selected=0",
+      "overscan=2"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "app-controlled expand/collapse and row navigation"
+    ],
+    "states": [
+      "10k",
+      "100k",
+      "expanded",
+      "collapsed",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tree",
+        "code": "let n = tree_view(b, key(\"tree\"), source, TreeProps.make())"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Tree",
+      "states": [
+        "expanded",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "data",
+      "tree",
+      "virtual"
+    ]
   }
 ]

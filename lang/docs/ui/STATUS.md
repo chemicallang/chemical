@@ -1,9 +1,9 @@
 # Chemical UI — status
 
-**Updated by:** the parent agent after every packet · **Date:** 2026-12-01
+**Updated by:** the parent agent after every packet · **Date:** 2026-12-02
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 4 in progress.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b are committed at `da59fbab0`; P4.4 text inputs are committed at `0cbce6e3b`; P4.5 overlays are committed at `d22b6de19`. P4.6 dialogs/sheets/toasts are green but uncommitted; P4.4b and P4.7 have not started. P3.6b native menus/dialogs/notifications and GTK simultaneous windows remain pending/blocked.
+> **Stage 4 in progress.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`. P4.8 virtual/table/tree core and P4.8b interactions are implemented (uncommitted, documented limitations); P4.9 has not started.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -101,9 +101,10 @@
 | P4.4 Text input family | done | 0cbce6e3b | ui-P4.4 | `evidence/P4.4/` | TextInput/TextArea/SearchField/PasswordField/NumberField over P2.4; begin_edit/set_edit_options; 29 catalog components; form-matrix 8 goldens; inputs/controls/design/full TCC/LLVM/ASAN/catalog/lint/API PASS | native GTK text command routing pending; TextArea multiline caret overlay first line; no pickers/P4.4b |
 | P4.4b Date/time/color pickers | todo | — | — | — | — | |
 | P4.5 Menus/popovers/tooltips/command palette | done | d22b6de19 | ui-P4.5 | `evidence/P4.5/` | Menu/MenuItem/Separator, Popover, Tooltip, CommandPalette; placement/flip/clamp, focus trap/restore, keyboard/mouse/command tests, 33 catalog components, 8 overlay/form gallery modes; TCC/LLVM/ASAN/full/design/controls/inputs/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/restore; palette empty in tests not gallery; no P4.6 |
-| P4.6 Dialogs, sheets, toasts, overlays | done | — (uncommitted) | ui-P4.6 | `evidence/P4.6/` | Dialog/AlertDialog/ConfirmDialog, Sheet left/right/bottom, Scrim, Toast/ToastHost; modal scrim, body slots, actions, close/veto, focus trap/restore, toast tones/limit/expiry/pause; 40 catalog components; 8 kit + 16 modal gallery images; TCC/LLVM/ASAN/full/design/controls/inputs/overlays/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/veto/timers/restore; no native OS dialogs; no P4.7 |
-| P4.7 Layout/navigation | done | f9e1adb60 | ui-P4.7 | — | — | |
-| P4.8 Virtual list/table/tree | todo | — | — | — | — | |
+| P4.6 Dialogs, sheets, toasts, overlays | done | 2e2a4998d | ui-P4.6 | `evidence/P4.6/` | Dialog/AlertDialog/ConfirmDialog, Sheet left/right/bottom, Scrim, Toast/ToastHost; modal scrim, body slots, actions, close/veto, focus trap/restore, toast tones/limit/expiry/pause; 40 catalog components; 8 kit + 16 modal gallery images; TCC/LLVM/ASAN/full/design/controls/inputs/overlays/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/veto/timers/restore; no native OS dialogs; no P4.7 |
+| P4.7 Layout and navigation | done | f9e1adb60 | ui-P4.7 | `evidence/P4.7/` | Grid/Wrap/SplitPane/Sidebar/Shell/Tabs/Navbar/Breadcrumb/Pagination/Toolbar/StatusBar; 640/1024/1440 responsive; 24 nav goldens; TCC/LLVM/ASAN/full/design PASS | SplitPane headless interaction remains follow-up |
+| P4.8 Virtual list/table/tree | done | — (uncommitted) | ui-P4.8 | `evidence/P4.8/` | fixed-height VirtualList, 100k Table with sort/filter/resize handles/pinned visual/row keyboard+selection, 100k Tree with expand/collapse+keyboard, 8 table + 8 tree goldens; release build/layout p50=120us p95=251us p99=251us, RSS 20.0MB; TCC/LLVM/ASAN/full/design PASS | pinned visual only, single selection, command-only resize, variable O(n) scan, tree compact row height |
+| P4.8b Table/tree interactions | done | — (uncommitted) | ui-P4.8b | `evidence/P4.8b/` | sort/filter UI, resize handles, row keyboard/selection/activate/scroll-into-view, empty/loading/error, table/tree a11y, tree expand/collapse/keys, 16 goldens; table/tree/virtual/kit TCC/LLVM/ASAN/full/design PASS | pinned fixed-pane, multi/range selection, pointer resize, variable 100k remain |
 | P4.9 Forms/validation | todo | — | — | — | — | |
 | P4.10 Feedback/status | todo | — | — | — | — | |
 | P4.11 Patterns/guidelines | todo | — | — | — | — | |

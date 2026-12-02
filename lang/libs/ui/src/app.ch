@@ -904,8 +904,8 @@ public func headless_nav_sibling(state : &HeadlessState, k : Key, code : KeyCode
         i=i+1u
     }
     var target:u32=0xFFFFFFFFu32
-    if(code==KeyCode.Home){target=first}
-    else if(code==KeyCode.End){target=last}
+    if(code==KeyCode.Home || code==KeyCode.PageUp){target=first}
+    else if(code==KeyCode.End || code==KeyCode.PageDown){target=last}
     else if(code==KeyCode.Left||code==KeyCode.Up){target=prev}
     else if(code==KeyCode.Right||code==KeyCode.Down){target=next}
     if(target==0xFFFFFFFFu32){return Option.None<Key>()}
@@ -924,6 +924,7 @@ public func <A> headless_navigate_key(app : &mut A, state : &mut HeadlessState, 
     var Some(tk)=target else return Result.Ok<bool,UiError>(false)
     var fr=headless_set_focus(app,state,ctx,Option.Some<Key>(tk));if(fr is Result.Err){var Err(e)=fr else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
     if(cm.kind==ControlKind.ToggleGroup || cm.kind==ControlKind.Menu){return Result.Ok<bool,UiError>(true)}
+    if(cm.kind==ControlKind.Tree && (code==KeyCode.Left || code==KeyCode.Right)){return Result.Ok<bool,UiError>(false)}
     var r=headless_dispatch_command(app,state,ctx,tk,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});if(r is Result.Err){var Err(e)=r else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
     return Result.Ok<bool,UiError>(true)
 }
@@ -1064,7 +1065,7 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
                 var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
                 if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<u32,UiError>(e) }
             }
-            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Left || kp.code == KeyCode.Right || kp.code == KeyCode.Up || kp.code == KeyCode.Down || kp.code == KeyCode.Home || kp.code == KeyCode.End)) {
+            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Left || kp.code == KeyCode.Right || kp.code == KeyCode.Up || kp.code == KeyCode.Down || kp.code == KeyCode.Home || kp.code == KeyCode.End || kp.code == KeyCode.PageUp || kp.code == KeyCode.PageDown)) {
                 var nr=headless_navigate_key(app,state,ctx,kp.code)
                 if(nr is Result.Err){var Err(e)=nr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"nav corrupt"));return Result.Err<u32,UiError>(e)}
             }

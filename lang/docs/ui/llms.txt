@@ -254,3 +254,18 @@ States: default, disabled, wrap, dark, compact, text200
 Compact status strip with live-region semantics.
 Props: items:&[StatusItem], test_id:string_view
 States: default, dark, compact, text200
+
+## VirtualList
+Fixed or variable-height virtual list; only visible plus overscan items are built.
+Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, variable:bool, test_id:string_view
+States: fixed, variable, overscan, selected, 100k, dark, compact, text200
+
+## Table
+Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.
+Props: columns:&[DataColumn], row_height:float, header_height:float, viewport_height:float, offset_y:float, offset_x:float, selected:u32, overscan:u32, test_id:string_view
+States: 100k, sticky-header, scroll, sort, filter, selected, empty, loading, dark, compact, text200
+
+## Tree
+Virtualized flattened tree rows with expand/collapse source state and selection.
+Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, test_id:string_view
+States: 10k, 100k, expanded, collapsed, selected, dark, compact, text200

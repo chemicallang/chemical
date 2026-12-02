@@ -1,0 +1,71 @@
+{
+  "packet": "P4.8b",
+  "name": "Table and tree interactions",
+  "state": "done",
+  "notes": "Completed table header sort/filter UI, resize handles, pinned visual columns, row keyboard navigation/selection/activate, empty/loading/error and a11y roles; tree expand/collapse, keyboard navigation, selection and 100k virtualization. Added 16 table/tree goldens and headless interaction tests. Release build+layout p50=120us p95=251us p99=251us, max RSS 20.0MB; TCC/LLVM/ASAN/full/design/kit/virtual/tree all pass. Documented limitations: pinned visual only, single-row selection, command-only resize, variable-height O(n) scan, tree compact row height unchanged.",
+  "commands": [
+    {"id":"table-tcc","run":"scripts/ui-test.sh --tcc --filter table","artifacts":["lang/tests/ui/src/table.ch","lang/tests/ui/src/main.ch"]},
+    {"id":"table-llvm","run":"scripts/ui-test.sh --llvm --filter table","artifacts":["lang/tests/ui/src/table.ch"]},
+    {"id":"table-asan","run":"scripts/ui-test.sh --llvm --filter table --sanitize=address,undefined","artifacts":["lang/tests/ui/src/table.ch"]},
+    {"id":"tree-tcc","run":"scripts/ui-test.sh --tcc --filter tree","artifacts":["lang/tests/ui/src/table.ch"]},
+    {"id":"virtual-tcc","run":"scripts/ui-test.sh --tcc --filter virtual","artifacts":["lang/tests/ui/src/table.ch"]},
+    {"id":"kit-tcc","run":"scripts/ui-test.sh --tcc --filter kit","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"design","run":"scripts/ui-test.sh --tcc --filter design","artifacts":["lang/tests/ui/src/design_scenes.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"theme-check","run":"scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"design-gen-check","run":"scripts/ui-gen-design.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/view.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/tests/ui/src/table.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/fixtures/kit/",
+    "lang/docs/ui/evidence/P4.8b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P4.8b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "table-tcc.log",
+      "table-llvm.log",
+      "table-asan.log",
+      "tree-tcc.log",
+      "virtual-tcc.log",
+      "kit-tcc.log",
+      "design.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "table-perf-release.log",
+      "gallery-hashes.txt",
+      "gallery-sha256-all.txt"
+    ]
+  },
+  "benchmarks": {"keys": ["table_100k_build_layout_us"], "compare": false},
+  "stubs": [
+    "Pinned columns are visual only; body still scrolls horizontally",
+    "Selection is single-row; multi/range selection not implemented",
+    "Column resize is command/helper driven; pointer drag not wired",
+    "Variable-height VirtualList uses an O(n) prefix scan; 100k gate is fixed-height",
+    "Tree compact row height uses comfortable height to avoid text clipping",
+    "Native GTK command routing remains pending"
+  ]
+}

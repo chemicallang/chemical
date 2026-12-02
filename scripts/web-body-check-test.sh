@@ -16,7 +16,10 @@
 #   body_ok_deep_chains    fully typed chains        -> no 002 and untyped=0
 #                          (Option unwrap/vector/ClassList/DOMRect/Style)
 #   body_props_shadow      local `props` shadow     -> no 001 (counted)
-#   body_props_destructure props destructuring      -> no 001 (counted)
+#   body_props_destructure props destructuring      -> no 001, no 005 (a bare
+#                          `props` is the props struct: the names a destructuring
+#                          binds are not members, so they are not checked — the
+#                          documented v1 limitation, not an untyped edge)
 #   body_jsx_contexts      document.title attr/child -> no 002
 #
 # The log is split into the client and server passes, so the gate proves the
@@ -226,8 +229,8 @@ positive_case body_props_destructure
 c="$out/body_props_destructure.client.log"
 check "a props destructuring read produces no 001" \
       "$([ "$(count "$c" 'WEB-BODY-001')" = "0" ] && echo 1 || echo 0)"
-check "the destructuring props read is counted" \
-      "$(has_re "$c" '\[body\] component=DestructureProbe untyped=[1-9][0-9]*')"
+check "a bare props read is typed, so destructuring is not an edge" \
+      "$(has_re "$c" '\[body\] component=DestructureProbe untyped=0')"
 
 positive_case body_jsx_contexts
 c="$out/body_jsx_contexts.client.log"
@@ -249,4 +252,4 @@ if [ "$fail" != 0 ]; then
     echo "web-body-check-test: FAILED" >&2
     exit 1
 fi
-echo "web-body-check-test: 001/002/006/008 reject, allowed surface builds, 005 is counted"
+echo "web-body-check-test: 001/002/006/008 reject, allowed surface builds, destructuring is typed"

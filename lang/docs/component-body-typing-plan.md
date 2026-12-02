@@ -47,6 +47,12 @@ local arrays. They are pinned per component in
 and gated by `scripts/web-component-typing-test.sh`, so the count cannot grow
 silently. Removing them needs the minimal typing listed in §11 Phase 5b.
 
+**Strict-005 slice 1 (2026-12-02).** The first group of §11 Phase 5b typing
+follow-ups landed: the corpus edge count went from **489 to 124** with strict typed
+rules still green on both `--web` sides, and the per-component baseline was re-pinned.
+Strict-005 is still **not** green and still not claimed; the remaining classes are
+listed under Phase 5b.
+
 **LSP stays deferred.** The editor does not surface these diagnostics in this branch; a parse smoke test is added and the limitation is documented.
 
 ### Non-goals
@@ -457,7 +463,7 @@ resolve_member(type, name, is_root):
 | `WEB-BODY-001` | `props.X` not declared, with the declared list | implemented (same `is_implicit_jsx_prop_name` set as call sites) |
 | `WEB-BODY-002` | direct member of an ambient root does not exist, with the closest names | implemented |
 | `WEB-BODY-004` | client-only global in render | already shipped (`hydration_safety.ch`) |
-| `WEB-BODY-005` | untyped edge | counted; Phase 5b pins a per-component baseline (`web-component-typing-test.sh`) instead of pretending strict-005 is green |
+| `WEB-BODY-005` | untyped edge | counted; Phase 5b pins a per-component baseline (`web-component-typing-test.sh`). The first strict-005 typing slice took the corpus from **489 to 124** edges; strict-005 is still not claimed |
 | `WEB-BODY-006` | hook conditional/inside handler | implemented |
 | `WEB-BODY-008` | closed host name with no provider | implemented |
 | `WEB-BODY-003` | call arity/argument types | v1.1 |
@@ -465,7 +471,7 @@ resolve_member(type, name, is_root):
 
 - Messages name the component, the component's file/line, the offending name, and the declared members or the closest matches. One report per component + name.
 - `WEB-BODY-008` fires only for the closed host list (`document`, `window`, `localStorage`, `navigator`, `fetch`, `location`, `history`, `WebSocket`, `sessionStorage`, …). Every other unknown free identifier is a counted edge. This keeps `Math`, `console`, hooks and framework globals from becoming errors.
-- `WEB-BODY-005` is counted. Phase 5b measured the corpus (489 edges) and pins a per-component baseline; strict-005 waits for the §11 Phase 5b typing follow-ups.
+- `WEB-BODY-005` is counted. Phase 5b measured the corpus (489 edges) and pins a per-component baseline; the first typing slice (2026-12-02) took it to 124. Strict-005 still waits on the remaining §11 Phase 5b follow-ups.
 - Add the `WEB-BODY-*` codes to the same place `WEB-CLIENT-001` lives (`compiler/typeverify/TypeVerify.cpp` around `:5050`) if codes are centrally enumerated.
 
 ### 7.5 Additional checker mechanics
@@ -582,14 +588,35 @@ The measurement method (cold/warm, plugin build, index-call count, peak RSS, fai
 - Unknown locals, arrow/event parameters, refs and unmodelled container members remain `WEB-BODY-005` edges. Chains rooted at props fields or non-provider linked types are also counted (a JS body may use JS string/array methods the Chemical surface does not model).
 - `components/chemical.mod` imports `dom` unconditionally. The server and native jobs index it declarations-only and run the same checker; only a job with no indexed provider skips. `window.__*` and `$__uni_*` members are counted (`005`), not `002`, because they are the conventional dynamic-global escape hatch (tests and app state); typed `Window` members are still checked.
 - **Strict typed rules are green** over `lang/libs/components`: 196 components, zero `001/002/006/008` on both `--web` sides. `scripts/web-component-typing-test.sh` is the gate.
-- **Strict `005` is not green and is not claimed.** The measured total is 489 edges. Each component's count is pinned in `lang/tests/web/component-body-baseline.txt`; the gate fails if any count grows or a new component enters above zero.
-- **Top 005 edge classes (why strict-005 is blocked):**
+- **Strict `005` is not green and is not claimed.** The measured total is **124** edges (489 before the 2026-12-02 typing slice). Each component's count is pinned in `lang/tests/web/component-body-baseline.txt`; the gate fails if any count grows or a new component enters above zero.
+
+  **Landed in the 2026-12-02 slice** (all measured by the same gate, `005` total 489 -> 124):
+  a bare `props` read is the props struct (a spread/pass-through, not an edge); a JSX `on*`
+  handler's first parameter, whether inline or a declared local passed by name, is
+  `dom::Event`; `ref={x}` gives `x.current` the attached `dom::Element` (needs a provider
+  *type* index, `universal_index_type_lookup`); locals are inferred from their initializer
+  (two seeding passes, so `var all = e.currentTarget.querySelectorAll(...)` types after `e`);
+  a callback argument's parameters come from the callee's declared function parameter
+  (`addEventListener("keydown", handler)`); the JS string/array/runtime surface
+  (`length`, `map`, `toLowerCase`, ...) and JS globals/constructors resolve; a call to a
+  declared local callable is a known call (arity is `WEB-BODY-003`, v1.1); an untyped
+  component's `props` is outside the checked surface; and `$__uni_*` / `__*` plus runtime
+  factories (`createContext`, `useMemo`, `new Date()`) resolve as *dynamic* instead of being
+  counted. Each of those is a check the checker still does not perform, so the decision log
+  records them rather than treating the lower count as coverage.
+
+  **Still blocking strict-005:** error-event fields (`e.lineno`, `e.filename`, `e.colno`,
+  `e.reason`, `e.message`, `e.stack`) need the `dom::Event` model and the JS backend's
+  `rt.dom.*` mapping extended; array-method callback parameters are still untyped
+  (`.map((c) => c.p)`); `Element.contains`/`DOMRect.width` and a few chains are not on the
+  modelled surface; and one `Date` initializer shape escapes the dynamic-factory rule.
+- **Top 005 edge classes (why strict-005 was blocked before the slice):**
   1. arrow/event parameters — `(e) => e.key.length`, `e.target.closest(...)`, `e.currentTarget.querySelectorAll(...)`;
   2. `useRef` locals — `const el = ref.current; el.querySelectorAll(...)`;
   3. local arrays/objects — `var list = []; list.length`, `var next = errors.concat(...)`;
   4. local function/closure calls — `close()`, `focusables()`, `setValue(...)`;
   5. props-field JS methods — `props.title.toLowerCase()`, `props.errors.map(...)` where the Chemical field type is not the JS built-in being called.
-- **Minimal typing to remove those classes:** (a) bind `on*` JSX lambda params to `Event`/`PointerEvent` (and `window.onerror`/`unhandledrejection` handlers to their real shapes) and add the remaining browser fields (`shiftKey`, error-event fields); (b) give `useRef<T>` a `Ref<T>` with `current: T`; (c) infer local bindings from typed expressions and array literals; (d) seed local function/closure signatures from the body; (e) treat JS built-ins on strings/arrays as a small closed surface rather than linked Chemical structs. These are additive follow-ups; none is claimed here.
+- **Minimal typing to remove those classes** — first slice landed 2026-12-02 (489 -> 124 edges): (a) **done for JSX and declared handlers** (`on*` params are `dom::Event`; `addEventListener` callbacks come from the callee's declared parameter type); error-event fields still need the `dom::Event`/`rt.dom` extension; (b) **done** — `ref={x}` types `x.current` as `dom::Element`, `useRef(…)` itself stays untyped; (c) **done for typed initializers and array literals**, array-ness propagates through array-returning methods; (d) **partly** — a call to a declared local callable is a known call, but its arity/argument types are `WEB-BODY-003` (v1.1); (e) **done** — the JS string/array/runtime surface plus ECMAScript globals resolve instead of counting. What remains is listed under Phase 5b's strict-005 blockers above.
 - **Local WebView limitation:** `./scripts/test.sh --tcc --universal --no-run` compiles (and this host's run succeeds), but running the headed/hidden WebView needs a display/xvfb and GTK/WebKit development packages, which this host lacks. `.github/workflows/universal.yml` is the authoritative WebView run; `lang/tests/universal_webview/src/tests_document.ch` + `DocumentFixture` are compiled into the suite and gated there.
 
 Every phase also runs the workflow gates in [`component-body-typing-workflow.md`](component-body-typing-workflow.md) §5, records a §9 row, and satisfies the workflow's §11 definition of done. The workflow's §4 holes **H1–H25** are assigned to these phases; none may be dropped without a written decision here.
@@ -616,6 +643,11 @@ Every phase also runs the workflow gates in [`component-body-typing-workflow.md`
 | backend flag | implement **JS library mode** in `do_library_job`/`do_js_job`; exclude Interpretation from `target_data.js` |
 | untyped edges | Phase 5b: strict **typed** rules (001/002/006/008) over the corpus; `WEB-BODY-005` stays counted with a per-component baseline. Strict-005 is an explicit non-claim until the §11 Phase 5b typing follow-ups land |
 | unknown-global rule | only a closed host-name list produces 008; everything else is counted |
+| bare `props` read | typed as the props struct (spread/pass-through); destructured names are still not members and are not checked (documented limitation) |
+| `$__uni_*` / `__*` members | resolved as the framework's dynamic members, not counted (was: counted 005) |
+| untyped component `props` | outside the checked surface: no props declaration exists, so no 001 and no 005 |
+| runtime objects (`createContext`, `useMemo`, `new Date()`) | dynamic: their members are the runtime's shape, so they resolve and are not checked |
+| local callables | a call to a declared local is a known call; signature checks are `WEB-BODY-003` (v1.1), not 005 |
 | `.ext` / annotations | rejected; declarations stay Chemical |
 | generic `lookup_type` | rejected; the index is the only ambient source |
 | LSP | explicitly not wired in v1 |

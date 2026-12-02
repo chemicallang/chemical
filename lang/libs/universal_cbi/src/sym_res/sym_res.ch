@@ -56,10 +56,12 @@ public unsafe func universal_symResNode(visitor : *mut SymResLinkBody, node : *m
         // the index is built from marked provider modules before this component
         // is linked. Runs after props resolution so the later member checks can
         // use `propsStruct`.
-        body_check(root.signature.js_body, &root.signature.name, &root.signature.propsName,
-                   root.signature.propsStruct, diagnoser, loc);
-
+        // The job builder is what turns an indexed provider type declaration
+        // (`Event`, `Element`) into the linked type a handler parameter or a
+        // `ref` local is bound to.
         var builder = resolver.getJobBuilder()
+        body_check(root.signature.js_body, &root.signature.name, &root.signature.propsName,
+                   root.signature.propsStruct, &raw mut builder, diagnoser, loc);
 
         // creating the component function
         // func name(page : &mut HtmlPage, attrs : SsrAttributeList) : void

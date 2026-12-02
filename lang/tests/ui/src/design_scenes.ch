@@ -121,7 +121,18 @@ func settings_scene(b : &mut ViewBuilder, root : NodeId) {
     var danger=b.row(key("danger"),Style.new().width(Dim.Px(966.0f)).padding_all(Space.LG).gap(Space.MD).align_items(Align.Center).justify(Justify.SpaceBetween).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Danger}).radius(Radius.LG));title_block_role(b,danger,key("danger_t"),"Danger zone","These actions cannot be undone.",TextRole.H3);button(b,danger,key("leave"),"Leave workspace",true);b.child(content,danger)
 }
 
-func dashboard_scene(b : &mut ViewBuilder, root : NodeId) {
+func dashboard_chart() : Chart {
+    var c=Chart.make(ChartKind.Area,"",150.0f)
+    c.show_legend=false;c.show_tooltip=false;c.animated=false
+    var p=vector<ChartPoint>()
+    var vals:[24]float=[38.0f,42.0f,40.0f,48.0f,55.0f,51.0f,60.0f,64.0f,58.0f,62.0f,70.0f,74.0f,68.0f,72.0f,80.0f,76.0f,84.0f,88.0f,82.0f,86.0f,92.0f,90.0f,96.0f,100.0f]
+    var i:size_t=0u
+    while(i<24u){p.push(ChartPoint.make(i as float,vals[i]));i=i+1u}
+    c.add_series(ChartSeries.make("Requests",p,ColorToken.Chart1))
+    c.set_domain(0.0f,23.0f,0.0f,110.0f)
+    return c
+}
+func dashboard_scene(b : &mut ViewBuilder, root : NodeId, chart : &Chart) {
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
     var shell=b.column(key("dash_shell"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.XL).gap(Space.LG));b.child(root,shell)
     var head=b.row(key("dash_head"),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center));title_block(b,head,key("dash_title"),"Dashboard","Release health across 12 services, refreshed 40 seconds ago.");var acts=b.row(key("dash_actions"),Style.new().gap(Space.SM));button(b,acts,key("export"),"Export",false);button(b,acts,key("alert"),"New alert",true);b.child(head,acts);b.child(shell,head)
@@ -132,10 +143,9 @@ func dashboard_scene(b : &mut ViewBuilder, root : NodeId) {
     rowline(b,releases,key("rel1"),"edge-router v2.14.3","Healthy   12 min ago",ColorToken.Success);rowline(b,releases,key("rel2"),"auth-api v8.2.0","Healthy   38 min ago",ColorToken.Success);rowline(b,releases,key("rel3"),"worker-pool v5.9.1","Canary   1 hr ago",ColorToken.Warning);rowline(b,releases,key("rel4"),"search-index v1.21.4","Healthy   2 hr ago",ColorToken.Success);rowline(b,releases,key("rel5"),"billing v3.7.2","Rolled back   3 hr ago",ColorToken.Danger);rowline(b,releases,key("rel6"),"notifications v4.0.0","Healthy   4 hr ago",ColorToken.Success)
     var right=b.column(key("dash_right"),Style.new().width(Dim.Px(340.0f)).gap(Space.LG));b.child(main,right)
     b.child(shell,main)
-    var chart=card(b,right,key("chart_card"),Dim.Fill(),0.0f);card_title(b,chart,key("chart_t"),"Request volume","2.84M total")
-    var plot=b.row(key("plot_frame"),Style.new().width(Dim.Px(300.0f)).height(Dim.Px(152.0f)).background(ColorToken.SurfaceSunken).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.SM));var cv=b.canvas(key("chart"),Style.new().width(Dim.Px(300.0f)).height(Dim.Px(150.0f)),CanvasId.zero());b.child(plot,cv);b.child(chart,plot)
-    var xaxis=b.row(key("xaxis"),Style.new().width(Dim.Px(300.0f)).justify(Justify.SpaceBetween).align_items(Align.Center));var x0=b.text(key("x0"),"00:00",Style.new().height(Dim.Px(18.0f*b.frame_data.text_scale)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceFaint));b.child(xaxis,x0);var x1=b.text(key("x1"),"12:00",Style.new().height(Dim.Px(18.0f*b.frame_data.text_scale)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceFaint));b.child(xaxis,x1);var x2=b.text(key("x2"),"24:00",Style.new().height(Dim.Px(18.0f*b.frame_data.text_scale)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceFaint));b.child(xaxis,x2);b.child(chart,xaxis)
-    var yinfo=b.text(key("yinfo"),"Requests per 5 min · p95 184ms",Style.new().height(Dim.Px(18.0f*b.frame_data.text_scale)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(chart,yinfo)
+    var chart_card=card(b,right,key("chart_card"),Dim.Fill(),0.0f);card_title(b,chart_card,key("chart_t"),"Request volume","2.84M total")
+    var cv=chart_view(b,key("chart"),chart);b.style(cv,Style.new().width(Dim.Px(300.0f)));b.child(chart_card,cv)
+    var yinfo=b.text(key("yinfo"),"Requests per 5 min · p95 184ms",Style.new().height(Dim.Px(18.0f*b.frame_data.text_scale)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(chart_card,yinfo)
     var activity=card(b,right,key("activity_card"),Dim.Fill(),0.0f);card_title(b,activity,key("activity_t"),"Activity","Live");var a1=b.row(key("act1"),Style.new().gap(Space.SM).align_items(Align.Center));var im1=b.image_ex(key("act_im1"),ImageSource.Path(avatar_path()),ImageFit.Cover,ImageFilter.Bilinear,NineSlice.none(),Style.new().width(Dim.Px(24.0f)).height(Dim.Px(24.0f)).radius(Radius.Full));b.child(a1,im1);var at1=b.text(key("act_t1"),"Mina Lee promoted v2.14.3",Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(a1,at1);b.child(activity,a1)
     var a2=b.row(key("act2"),Style.new().gap(Space.SM).align_items(Align.Center));var im2=b.image_ex(key("act_im2"),ImageSource.Path(avatar_path()),ImageFit.Cover,ImageFilter.Bilinear,NineSlice.none(),Style.new().width(Dim.Px(24.0f)).height(Dim.Px(24.0f)).radius(Radius.Full));b.child(a2,im2);var at2=b.text(key("act_t2"),"Jon Rivera opened an incident",Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(a2,at2);b.child(activity,a2)
 }
@@ -175,27 +185,23 @@ func type_scale_scene(b : &mut ViewBuilder, root : NodeId) {
     while(i<8u){var r=b.row(key_of("type_row",i as u64),Style.new().width(Dim.Fill()).height(Dim.Px(56.0f*ts)).gap(Space.LG).align_items(Align.Center).background(ColorToken.SurfaceRaised).padding_all(Space.MD).radius(Radius.SM));var l=b.text(key_of("type_label",i as u64),names[i],Style.new().width(Dim.Px(180.0f)).height(Dim.Px(56.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(r,l);var t=b.text(key_of("type_text",i as u64),names[i],Style.new().height(Dim.Px(56.0f*ts)).text(roles[i]).foreground(ColorToken.OnSurface));b.child(r,t);var sw=b.row(key_of("type_sw",i as u64),Style.new().width(Dim.Px(120.0f*ts)).height(Dim.Px(28.0f*ts)).background(ColorToken.Primary).radius(Radius.SM));b.child(r,sw);b.child(c,r);i=i+1u}
 }
 
-func build_scene(app_scene : u8, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+func build_scene(app_scene : u8, b : &mut ViewBuilder, chart : &Chart) : Result<NodeId,UiError> {
     var root=ui_internal::view_root(b)
-    if(app_scene==0u8){settings_scene(b,root)}else if(app_scene==1u8){dashboard_scene(b,root)}else if(app_scene==2u8){chat_scene(b,root)}else{type_scale_scene(b,root)}
+    if(app_scene==0u8){settings_scene(b,root)}else if(app_scene==1u8){dashboard_scene(b,root,chart)}else if(app_scene==2u8){chat_scene(b,root)}else{type_scale_scene(b,root)}
     return Result.Ok<NodeId,UiError>(root)
 }
 
 @direct_init
-public struct SceneApp { var scene : u8 }
+public struct SceneApp { var scene : u8; var chart : Chart }
 impl Application for SceneApp {
     public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
-        var r=build_scene(self.scene,b)
+        var r=build_scene(self.scene,b,&self.chart)
         return r
     }
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> {
-        if(canvas.key.equals_key(key("chart"))) {
-            var theme=Theme.light();if(frame.theme==ThemeMode.Dark){theme=Theme.dark()}else if(frame.theme==ThemeMode.HighContrast){theme=Theme.high_contrast()}
-            var stops=vector<GradientStop>();stops.push(GradientStop{offset:0.0f,color:theme.color(ColorToken.Chart1)});stops.push(GradientStop{offset:1.0f,color:theme.color(ColorToken.Chart6)})
-            p.gradient_rect(canvas.bounds,Gradient.Linear(Point.new(canvas.bounds.x,canvas.bounds.y),Point.new(canvas.bounds.x2(),canvas.bounds.y),stops))
-        }
+        if(canvas.key.equals_key(key_of("plot",key("chart").id()))) { chart_paint(&self.chart,canvas,p) }
         return Result.Ok<Unit,UiError>(Unit{})
     }
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
@@ -210,7 +216,7 @@ func render_one(scene : u8, name : string, mode : ThemeMode, density : Density, 
     var out=string("lang/tests/ui/fixtures/design/");out.append_view(&name.to_view());out.append_view(".png")
     var dest=path::PathBuf.from(out.to_view());var tmp=path::PathBuf.from("/tmp/ui_design_scene.png");var target=tmp;if(update){target=dest}
     var o=Options.make();o.width=w;o.height=h;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.theme=mode;o.theme_override=Option.Some<Theme>(variant_theme(mode,density,scale));o.font_size_scale=scale;o.font_file=assert_font()
-    var app=SceneApp{scene:scene};var shot=run_headless_shot(&mut app,o,target.as_view());if(shot is Result.Err){var Err(e)=shot else return false;unsafe{printf("render fail scene=%d code=%d\n",scene as int,e.code() as int)};return fail("render")};var Ok(s)=shot else return false;if(!update && s.hash != design_hashes::expected(name.to_view())){return fail("golden")};return true
+    var app=SceneApp{scene:scene,chart:dashboard_chart()};var shot=run_headless_shot(&mut app,o,target.as_view());if(shot is Result.Err){var Err(e)=shot else return false;unsafe{printf("render fail scene=%d code=%d\n",scene as int,e.code() as int)};return fail("render")};var Ok(s)=shot else return false;if(!update && s.hash != design_hashes::expected(name.to_view())){return fail("golden")};return true
 }
 func layout_contract() : bool {
     var fs=ui_internal::text_font_set_new()

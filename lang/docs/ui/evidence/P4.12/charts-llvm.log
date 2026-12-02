@@ -1,0 +1,3 @@
+ui charts PASS
+chart_10k_paint_us p50=776 p95=928 p99=928
+ui-test: PASS (llvm, filter=charts)

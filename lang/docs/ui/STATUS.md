@@ -109,7 +109,7 @@
 | P4.10 Feedback/status | done | — (uncommitted) | ui-P4.10 | `evidence/P4.10/` | Alert/Callout, ProgressBar determinate+indeterminate, Spinner, Skeleton static+animated, EmptyState, ErrorState, Stat, Kbd, StatusDot; tones/variants/sizes, action/close/retry commands, live/progress semantics, reduced motion; 63 catalog components, 8 feedback goldens; TCC/LLVM/ASAN feedback/kit/design/controls/table/full PASS | native GTK routing; Alert text Dismiss; no charts/forms/native menus |
 | P4.10b Feedback clipping fix | done | — (uncommitted) | ui-P4.10b | `evidence/P4.10b/` | unique feedback child keys, Body line boxes, viewport-bounded wrapped text, card/action spacing; layout bounds/no-overlap invariant at 1x/2x/compact; 8 feedback goldens re-reviewed; TCC/LLVM/ASAN/full PASS | same P4.10 limitations; no new components/tokens |
 | P4.11 Patterns/guidelines | todo | — | — | — | — | |
-| P4.12 Charts (v1) | todo | — | — | — | — | stage gate |
+| P4.12 Charts (v1) | done | pending | ui-P4.12 | — | — | stage gate |
 | P5.1 Debug server | todo | — | — | — | — | |
 | P5.2 Input/clock/animation | todo | — | — | — | — | |
 | P5.3 Screenshot/capture/replay | todo | — | — | — | — | |

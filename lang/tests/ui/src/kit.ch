@@ -464,6 +464,7 @@ public func run() : bool {
     if(!table_gallery()){return false}
     if(!tree_gallery()){return false}
     if(!feedback_gallery()){return false}
+    if(!chart_gallery()){return false}
     if(!gallery_bounds_checks()){return false}
     return true
 }
@@ -738,6 +739,89 @@ func feedback_gallery() : bool {
     var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
     var names=vector<string_view>();names.push("feedback_light_1x.png");names.push("feedback_light_2x.png");names.push("feedback_dark_1x.png");names.push("feedback_dark_2x.png");names.push("feedback_light_compact_1x.png");names.push("feedback_light_compact_2x.png");names.push("feedback_dark_compact_1x.png");names.push("feedback_dark_compact_2x.png")
     var i:size_t=0u;while(i<names.size()){var n=unsafe(names.get_ptr(i)[0]);var dt=string_view("dark");var ct=string_view("compact");var two=string_view("2x");var dark=n.contains(&dt);var compact=n.contains(&ct);var sc=1.0f;if(n.contains(&two)){sc=2.0f};if(!render_feedback_gallery(n,dark,compact,sc,up)){return false};i=i+1u}
+    return true
+}
+
+}
+
+public namespace kit_tests {
+
+// P4.12 chart gallery: all chart kinds plus loading/empty/error.
+func cg_points(n:size_t,phase:float) : vector<ChartPoint> {
+    var v=vector<ChartPoint>();var i:size_t=0u
+    while(i<n){var x=i as float;var y=45.0f+((i%17u) as float)*2.0f+phase;v.push(ChartPoint.make(x,y));i=i+1u}
+    return v
+}
+func cg_line() : Chart { var c=Chart.make(ChartKind.Line,"",150.0f);c.show_legend=true;c.add_series(ChartSeries.make("Web",cg_points(24u,0.0f),ColorToken.Chart1));c.add_series(ChartSeries.make("API",cg_points(24u,8.0f),ColorToken.Chart2));return c }
+func cg_area() : Chart { var c=Chart.make(ChartKind.Area,"",150.0f);c.show_legend=false;c.add_series(ChartSeries.make("Requests",cg_points(24u,0.0f),ColorToken.Chart1));return c }
+func cg_bar() : Chart { var c=Chart.make(ChartKind.Bar,"",150.0f);c.labels.push("Web");c.labels.push("API");c.labels.push("Data");var a=vector<ChartPoint>();a.push(ChartPoint.make(0.0f,40.0f));a.push(ChartPoint.make(1.0f,65.0f));a.push(ChartPoint.make(2.0f,30.0f));c.add_series(ChartSeries.make("Now",a,ColorToken.Chart1));var b=vector<ChartPoint>();b.push(ChartPoint.make(0.0f,22.0f));b.push(ChartPoint.make(1.0f,28.0f));b.push(ChartPoint.make(2.0f,18.0f));c.add_series(ChartSeries.make("Prev",b,ColorToken.Chart2));return c }
+func cg_stack() : Chart { var c=cg_bar();c.bar_mode=ChartBarMode.Stacked;return c }
+func cg_scatter() : Chart { var c=Chart.make(ChartKind.Scatter,"",150.0f);c.add_series(ChartSeries.make("Samples",cg_points(36u,0.0f),ColorToken.Chart4));return c }
+func cg_pie() : Chart { var c=Chart.make(ChartKind.Pie,"",150.0f);c.labels.push("Web");c.labels.push("API");c.labels.push("Data");c.values.push(50.0f);c.values.push(30.0f);c.values.push(20.0f);return c }
+func cg_donut() : Chart { var c=Chart.make(ChartKind.Donut,"",150.0f);c.labels.push("Web");c.labels.push("API");c.labels.push("Data");c.values.push(45.0f);c.values.push(35.0f);c.values.push(20.0f);return c }
+func cg_heat() : Chart { var c=Chart.make(ChartKind.Heatmap,"",150.0f);c.rows=3u32;c.cols=6u32;var i:u32=0u32;while(i<18u32){c.values.push((i*7u32%13u32) as float);i=i+1u32};return c }
+func cg_load() : Chart { var c=Chart.make(ChartKind.Line,"",150.0f);c.state=ChartState.Loading;return c }
+func cg_empty() : Chart { var c=Chart.make(ChartKind.Bar,"",150.0f);c.state=ChartState.Empty;return c }
+func cg_error() : Chart { var c=Chart.make(ChartKind.Line,"",150.0f);c.state=ChartState.Error;c.error_text="Chart unavailable";return c }
+func cg_card(b:&mut ViewBuilder,row:NodeId,idx:u32,label:string_view,c:&Chart) {
+    var card=b.column(key_of("chart_card",idx as u64),Style.new().width(Dim.Fill()).padding_all(Space.SM).gap(Space.XS).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.MD))
+    var lt=b.text(key_of("chart_label",idx as u64),label,Style.new().text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(card,lt)
+    var cv=chart_view(b,key_of("gchart",idx as u64),c);b.child(card,cv);b.child(row,card)
+}
+@direct_init
+public struct ChartGalleryApp {
+    var compact:bool;var line:Chart;var area:Chart;var bar:Chart;var stack:Chart;var scatter:Chart
+    var pie:Chart;var donut:Chart;var heat:Chart;var loading:Chart;var empty:Chart;var error:Chart
+}
+impl Application for ChartGalleryApp {
+    public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder):Result<NodeId,UiError>{
+        var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var pad=Space.LG;var gap=Space.MD;if(self.compact){gap=Space.SM}
+        var col=b.column(key("chart_gallery"),Style.new().width(Dim.Fill()).padding_all(pad).gap(gap));b.child(root,col)
+        var title=b.text(key("chart_gallery_title"),"Charts v1",Style.new().height(Dim.Px(40.0f)).text(TextRole.H2).foreground(ColorToken.OnSurface));b.child(col,title)
+        var r0=b.row(key("chart_row0"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Start));cg_card(b,r0,0u32,"Line",&self.line);cg_card(b,r0,1u32,"Area",&self.area);cg_card(b,r0,2u32,"Bar grouped",&self.bar);b.child(col,r0)
+        var r1=b.row(key("chart_row1"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Start));cg_card(b,r1,3u32,"Bar stacked",&self.stack);cg_card(b,r1,4u32,"Scatter",&self.scatter);cg_card(b,r1,5u32,"Pie",&self.pie);b.child(col,r1)
+        var r2=b.row(key("chart_row2"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Start));cg_card(b,r2,6u32,"Donut",&self.donut);cg_card(b,r2,7u32,"Heatmap",&self.heat);cg_card(b,r2,8u32,"Loading",&self.loading);b.child(col,r2)
+        var r3=b.row(key("chart_row3"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Start));cg_card(b,r3,9u32,"Empty",&self.empty);cg_card(b,r3,10u32,"Error",&self.error);b.child(col,r3)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func paint(&self,frame:&FrameInfo,canvas:CanvasPaint,p:&mut Painter):Result<Unit,UiError>{
+        if(canvas.key.equals_key(key_of("plot",key_of("gchart",0u64).id()))){chart_paint(&self.line,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",1u64).id()))){chart_paint(&self.area,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",2u64).id()))){chart_paint(&self.bar,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",3u64).id()))){chart_paint(&self.stack,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",4u64).id()))){chart_paint(&self.scatter,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",5u64).id()))){chart_paint(&self.pie,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",6u64).id()))){chart_paint(&self.donut,canvas,p)}
+        else if(canvas.key.equals_key(key_of("plot",key_of("gchart",7u64).id()))){chart_paint(&self.heat,canvas,p)}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
+}
+func expected_chart_hash(name:string_view) : u64 {
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xf0b158268790f711u64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x8b3eb61e2a0891bfu64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x0860b18d8a2884edu64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x52825c64fefbe83bu64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0x8ee3fa49a971d09au64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x4eda8b28626d02d6u64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x49fe065b3ab40111u64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0xe0b8b09d71b3b5bfu64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x11454b5e548c0eedu64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x175fac7e30d6d03bu64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xc11d0d5a26b9f09au64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0xa9a7ea48714a82d6u64}
+    return 0u64
+}
+func render_chart_gallery(name:string_view,dark:bool,hc:bool,compact:bool,scale:float,update:bool) : bool {
+    ui_internal::style_store_reset();var o=Options.make();o.width=1200;o.height=1120;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark}else if(hc){o.theme=ThemeMode.HighContrast};var th=Theme.light();if(dark){th=Theme.dark()}else if(hc){th=Theme.high_contrast()};o.theme_override=Option.Some<Theme>(th);var out=path::PathBuf.from("/tmp/chart_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected};var app=ChartGalleryApp{compact:compact,line:cg_line(),area:cg_area(),bar:cg_bar(),stack:cg_stack(),scatter:cg_scatter(),pie:cg_pie(),donut:cg_donut(),heat:cg_heat(),loading:cg_load(),empty:cg_empty(),error:cg_error()};var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("chart-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_chart_hash(name)){unsafe{printf("chart %s got=%llx\n",name.data(),s.hash)};return fail("chart-golden")};return true
+}
+func chart_gallery() : bool {
+    var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var names=vector<string_view>();names.push("chart_light_1x.png");names.push("chart_light_2x.png");names.push("chart_dark_1x.png");names.push("chart_dark_2x.png");names.push("chart_hc_1x.png");names.push("chart_hc_2x.png");names.push("chart_light_compact_1x.png");names.push("chart_light_compact_2x.png");names.push("chart_dark_compact_1x.png");names.push("chart_dark_compact_2x.png");names.push("chart_hc_compact_1x.png");names.push("chart_hc_compact_2x.png")
+    var i:size_t=0u;while(i<names.size()){var n=unsafe(names.get_ptr(i)[0]);var dt=string_view("dark");var ht=string_view("hc");var ct=string_view("compact");var two=string_view("2x");var dark=n.contains(&dt);var hc=n.contains(&ht);var compact=n.contains(&ct);var sc=1.0f;if(n.contains(&two)){sc=2.0f};if(!render_chart_gallery(n,dark,hc,compact,sc,up)){return false};i=i+1u}
     return true
 }
 

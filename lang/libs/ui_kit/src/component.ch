@@ -276,14 +276,16 @@ public func surface(b : &mut ViewBuilder, key : Key, props : SurfaceProps) : Nod
     var height : float
     var radius : Radius
     var test_id : string_view
-    @make func make(width : float = 120.0f, height : float = 12.0f, radius : Radius = Radius.SM, test_id : string_view = "") : SkeletonProps {
-        return SkeletonProps{width:width,height:height,radius:radius,test_id:test_id}
+    var animated : bool
+    @make func make(width : float = 120.0f, height : float = 12.0f, radius : Radius = Radius.SM, test_id : string_view = "", animated : bool = false) : SkeletonProps {
+        return SkeletonProps{width:width,height:height,radius:radius,test_id:test_id,animated:animated}
     }
 }
 public func skeleton(b : &mut ViewBuilder, key : Key, props : SkeletonProps) : NodeId {
     var n=b.row(key,Style.new().width(Dim.Px(props.width)).height(Dim.Px(props.height)).background(ColorToken.SurfaceSunken).radius(props.radius))
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
-    b.semantics(n,kit_sem(Role.ProgressBar,"Loading"))
+    if(props.animated && !b.frame_data.reduced_motion){b.animate_spec(n,AnimProperty.Opacity,0.55f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}
+    var sem=kit_sem(Role.ProgressBar,"Loading");sem.states.busy=true;b.semantics(n,sem)
     return n
 }
 @direct_init public struct LinkProps {
@@ -1042,4 +1044,173 @@ public struct TreeProps {
 }
 public func <S : TreeSource> tree_view(b : &mut ViewBuilder, key : Key, source : &S, props : TreeProps) : NodeId {
     var total=source.count() as u32;var n=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)));var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);var i=v[0];while(i<=v[1] && i<total){var row=source.item(b,i as size_t);if(i==props.selected){b.style(row,Style.new().background(ColorToken.Selection))};b.child(n,row);b.focusable(row,0i32);b.command(row,CommandId.make(props.command_base.raw()+i));b.control_meta(row,ControlMeta.make(ControlKind.Tree,0.0f,0.0f,0.0f,0.0f,true));var ts=control_sem(Role.TreeItem,"Tree item",false,false,i==props.selected);ts.level=source.depth(i as size_t) as u8;ts.states.expanded=source.expanded(i as size_t);b.semantics(row,ts);i=i+1u};b.semantics(n,kit_sem(Role.Tree,"Tree"));if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n
+}
+// P4.10 feedback and status components. All visuals are token-backed; motion
+// is opt-in and disabled by the frame's reduced-motion flag.
+public enum FeedbackTone { Neutral, Info, Success, Warning, Danger }
+public enum FeedbackVariant { Soft, Outline }
+public enum StatDeltaTone { Neutral, Positive, Negative }
+
+func feedback_color(tone : FeedbackTone) : ColorToken {
+    if(tone==FeedbackTone.Success){return ColorToken.Success}
+    if(tone==FeedbackTone.Warning){return ColorToken.Warning}
+    if(tone==FeedbackTone.Danger){return ColorToken.Danger}
+    if(tone==FeedbackTone.Info){return ColorToken.Primary}
+    return ColorToken.OnSurfaceMuted
+}
+func feedback_live(tone : FeedbackTone) : u8 {
+    if(tone==FeedbackTone.Danger || tone==FeedbackTone.Warning){return 2u8}
+    if(tone==FeedbackTone.Info || tone==FeedbackTone.Success){return 1u8}
+    return 0u8
+}
+func feedback_size_padding(size : ControlSize) : Space {
+    if(size==ControlSize.Sm){return Space.XS}
+    if(size==ControlSize.Lg){return Space.MD}
+    return Space.SM
+}
+func feedback_scale(b : &ViewBuilder) : float { var s=b.frame_data.scale;if(s<=0.0f){s=1.0f};return s }
+func feedback_panel(b : &mut ViewBuilder, key : Key, tone : FeedbackTone, variant : FeedbackVariant, size : ControlSize, title : string_view, body : string_view, icon : string_view, test_id : string_view) : NodeId {
+    var bg=ColorToken.SurfaceRaised;var border=feedback_color(tone)
+    if(variant==FeedbackVariant.Outline){bg=ColorToken.Transparent}
+    var sc=feedback_scale(b);var pad=feedback_size_padding(size);var tw=feedback_text_width(b,pad,160.0f)
+    var n=b.row(key,Style.new().width(Dim.Fill()).background(bg).border(Border{width:1.0f,color:border}).radius(Radius.MD).padding(Insets{left:feedback_space_px(pad),top:feedback_space_px(pad),right:feedback_space_px(pad),bottom:feedback_space_px(pad)+6.0f}).gap(Space.SM).align_items(Align.Start))
+    var accent=b.row(key_of("feedback_accent",key.id()),Style.new().width(Dim.Px(4.0f)).height(Dim.Fill()).background(border).radius(Radius.Full))
+    b.child(n,accent)
+    var content=b.column(key_of("feedback_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.XXS))
+    if(icon.size()>0u){var ic=b.text(key_of("feedback_icon",key.id()),icon,Style.new().text(TextRole.BodyStrong).foreground(border));b.child(content,ic)}
+    if(title.size()>0u){var t=b.text(key_of("feedback_title",key.id()),title,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.BodyStrong).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(content,t)}
+    if(body.size()>0u){var d=b.text(key_of("feedback_body",key.id()),body,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(content,d)}
+    b.child(n,content)
+    if(test_id.size()>0u){b.test_id(n,test_id)}
+    return n
+}
+func feedback_space_px(s : Space) : float {
+    if(s==Space.XXS){return 2.0f};if(s==Space.XS){return 4.0f};if(s==Space.SM){return 8.0f};if(s==Space.MD){return 12.0f};if(s==Space.LG){return 16.0f};if(s==Space.XL){return 24.0f};if(s==Space.XXL){return 32.0f};if(s==Space.XXXL){return 48.0f};return 0.0f
+}
+func feedback_text_width(b : &ViewBuilder, pad : Space, reserve : float) : float {
+    var w=b.frame_data.viewport.size.width - 2.0f*feedback_space_px(pad) - 4.0f - reserve
+    if(w<80.0f){w=80.0f};return w
+}
+public struct AlertProps {
+    var title:string_view;var body:string_view;var tone:FeedbackTone;var variant:FeedbackVariant;var size:ControlSize;var icon:string_view;var action_label:string_view;var action_command:CommandId;var close_command:CommandId;var test_id:string_view
+    @make func make(title:string_view,action_command:CommandId,close_command:CommandId,body:string_view="",tone:FeedbackTone=FeedbackTone.Info,variant:FeedbackVariant=FeedbackVariant.Soft,size:ControlSize=ControlSize.Md,icon:string_view="",action_label:string_view="",test_id:string_view="") : AlertProps { return AlertProps{title:title,body:body,tone:tone,variant:variant,size:size,icon:icon,action_label:action_label,action_command:action_command,close_command:close_command,test_id:test_id} }
+}
+public func alert(b : &mut ViewBuilder, key : Key, props : AlertProps) : NodeId {
+    var n=feedback_panel(b,key,props.tone,props.variant,props.size,props.title,props.body,props.icon,props.test_id)
+    var actions=b.row(key_of("alert_actions",key.id()),Style.new().gap(Space.XS).align_items(Align.Center))
+    if(props.action_label.size()>0u && props.action_command.is_valid()){var a=button(b,key_of("alert_action",key.id()),ButtonProps.make(props.action_label,props.action_command,ButtonVariant.Ghost,ControlSize.Sm));b.child(actions,a)}
+    if(props.close_command.is_valid()){var c=button(b,key_of("alert_close",key.id()),ButtonProps.make("Dismiss",props.close_command,ButtonVariant.Ghost,ControlSize.Sm));b.child(actions,c)}
+    if(props.action_label.size()>0u || props.close_command.is_valid()){b.child(n,actions)}
+    var sem=kit_sem(Role.Alert,props.title);sem.description=props.body;sem.states.live=feedback_live(props.tone);sem.states.busy=false;b.semantics(n,sem)
+    return n
+}
+public struct CalloutProps {
+    var title:string_view;var body:string_view;var tone:FeedbackTone;var variant:FeedbackVariant;var size:ControlSize;var icon:string_view;var test_id:string_view
+    @make func make(title:string_view,body:string_view="",tone:FeedbackTone=FeedbackTone.Neutral,variant:FeedbackVariant=FeedbackVariant.Soft,size:ControlSize=ControlSize.Md,icon:string_view="",test_id:string_view="") : CalloutProps { return CalloutProps{title:title,body:body,tone:tone,variant:variant,size:size,icon:icon,test_id:test_id} }
+}
+public func callout(b : &mut ViewBuilder, key : Key, props : CalloutProps) : NodeId {
+    var n=feedback_panel(b,key,props.tone,props.variant,props.size,props.title,props.body,props.icon,props.test_id)
+    var sem=kit_sem(Role.Status,props.title);sem.description=props.body;sem.states.live=feedback_live(props.tone);b.semantics(n,sem)
+    return n
+}
+public struct ProgressBarProps {
+    var value:float;var max_value:float;var indeterminate:bool;var label:string_view;var value_label:string_view;var show_value:bool;var tone:FeedbackTone;var height:float;var test_id:string_view
+    @make func make(value:float=0.0f,max_value:float=100.0f,indeterminate:bool=false,label:string_view="Progress",value_label:string_view="",show_value:bool=true,tone:FeedbackTone=FeedbackTone.Info,height:float=8.0f,test_id:string_view="") : ProgressBarProps { return ProgressBarProps{value:value,max_value:max_value,indeterminate:indeterminate,label:label,value_label:value_label,show_value:show_value,tone:tone,height:height,test_id:test_id} }
+}
+public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarProps) : NodeId {
+    var maxv=props.max_value;if(maxv<=0.0f){maxv=100.0f};var v=props.value;if(v<0.0f){v=0.0f};if(v>maxv){v=maxv};var ratio=0.0f;if(!props.indeterminate){ratio=v/maxv}
+    var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.SM))
+    if(props.label.size()>0u || props.show_value){var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(24.0f)).justify(Justify.SpaceBetween).align_items(Align.Center));if(props.label.size()>0u){var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,l)};if(props.show_value){var vs=props.value_label;if(vs.size()==0u && !props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");vs=s.to_view()};if(vs.size()>0u){var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(head,vt)}};b.child(n,head)}
+    var track=b.row(key_of("progress_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.height)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
+    if(props.indeterminate){var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(32.0f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill);if(!b.frame_data.reduced_motion){b.animate_spec(fill,AnimProperty.TranslateX,16.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}}else{var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(ratio*100.0f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill)}
+    var gaprow=b.row(key_of("progress_gap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(4.0f)));b.child(n,gaprow)
+    b.child(n,track)
+    var sem=kit_sem(Role.ProgressBar,props.label);sem.states.busy=props.indeterminate;if(!props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");sem.value=s.to_view()}else{sem.value="indeterminate"};b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct SpinnerProps {
+    var size:float;var label:string_view;var tone:FeedbackTone;var animated:bool;var test_id:string_view
+    @make func make(size:float=24.0f,label:string_view="Loading",tone:FeedbackTone=FeedbackTone.Info,animated:bool=true,test_id:string_view="") : SpinnerProps { return SpinnerProps{size:size,label:label,tone:tone,animated:animated,test_id:test_id} }
+}
+public func spinner(b : &mut ViewBuilder, key : Key, props : SpinnerProps) : NodeId {
+    var s=props.size;if(s<8.0f){s=8.0f};var n=b.row(key,Style.new().width(Dim.Px(s)).height(Dim.Px(s)).align_items(Align.Center).justify(Justify.Center).radius(Radius.Full).background(ColorToken.SurfaceSunken))
+    var ring=b.row(key_of("spinner_ring",key.id()),Style.new().width(Dim.Px(s*0.72f)).height(Dim.Px(s*0.72f)).radius(Radius.Full).background(feedback_color(props.tone)))
+    var hole=b.row(key_of("spinner_hole",key.id()),Style.new().width(Dim.Px(s*0.48f)).height(Dim.Px(s*0.48f)).radius(Radius.Full).background(ColorToken.Surface))
+    b.child(ring,hole);b.child(n,ring)
+    if(props.animated && !b.frame_data.reduced_motion){b.animate_spec(n,AnimProperty.Rotate,360.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.Linear,delay:Duration{ms:0.0f},repeat:1000u32,alternate:false})}
+    var sem=kit_sem(Role.ProgressBar,props.label);sem.states.busy=true;sem.value="indeterminate";b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct EmptyStateProps {
+    var title:string_view;var body:string_view;var icon:string_view;var action_label:string_view;var action_command:CommandId;var test_id:string_view
+    @make func make(title:string_view,action_command:CommandId,body:string_view="",icon:string_view="○",action_label:string_view="",test_id:string_view="") : EmptyStateProps { return EmptyStateProps{title:title,body:body,icon:icon,action_label:action_label,action_command:action_command,test_id:test_id} }
+}
+public func empty_state(b : &mut ViewBuilder, key : Key, props : EmptyStateProps) : NodeId {
+    var sc=feedback_scale(b);var tw=feedback_text_width(b,Space.XL,0.0f);var n=b.column(key,Style.new().width(Dim.Fill()).padding_all(Space.XL).gap(Space.SM).align_items(Align.Center).justify(Justify.Center).background(ColorToken.Surface))
+    if(props.icon.size()>0u){var ic=b.text(key_of("empty_icon",key.id()),props.icon,Style.new().text(TextRole.H2).foreground(ColorToken.OnSurfaceFaint));b.child(n,ic)}
+    var t=b.text(key_of("empty_title",key.id()),props.title,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.H4).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(n,t)
+    if(props.body.size()>0u){var d=b.text(key_of("empty_body",key.id()),props.body,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(n,d)}
+    if(props.action_label.size()>0u && props.action_command.is_valid()){var eg=b.row(key_of("empty_action_gap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(6.0f)));b.child(n,eg);var a=button(b,key_of("empty_action",key.id()),ButtonProps.make(props.action_label,props.action_command,ButtonVariant.Primary,ControlSize.Sm));b.child(n,a)}
+    var sem=kit_sem(Role.Status,props.title);sem.description=props.body;b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct ErrorStateProps {
+    var title:string_view;var body:string_view;var details:string_view;var retry_label:string_view;var retry_command:CommandId;var test_id:string_view
+    @make func make(title:string_view,retry_command:CommandId,body:string_view="",details:string_view="",retry_label:string_view="Retry",test_id:string_view="") : ErrorStateProps { return ErrorStateProps{title:title,body:body,details:details,retry_label:retry_label,retry_command:retry_command,test_id:test_id} }
+}
+public func error_state(b : &mut ViewBuilder, key : Key, props : ErrorStateProps) : NodeId {
+    var sc=feedback_scale(b);var tw=feedback_text_width(b,Space.XL,0.0f);var n=b.column(key,Style.new().width(Dim.Fill()).padding_all(Space.XL).gap(Space.SM).align_items(Align.Center).justify(Justify.Center).background(ColorToken.Surface).border(Border{width:1.0f,color:ColorToken.Danger}).radius(Radius.MD))
+    var ic=b.text(key_of("error_icon",key.id()),"!",Style.new().text(TextRole.H2).foreground(ColorToken.Danger));b.child(n,ic)
+    var t=b.text(key_of("error_title",key.id()),props.title,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.H4).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(n,t)
+    if(props.body.size()>0u){var d=b.text(key_of("error_body",key.id()),props.body,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(n,d)}
+    if(props.details.size()>0u){var det=b.text(key_of("error_details",key.id()),props.details,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.Code).foreground(ColorToken.Danger).wrap(WrapMode.Wrap));b.child(n,det)}
+    if(props.retry_label.size()>0u && props.retry_command.is_valid()){var rg=b.row(key_of("error_retry_gap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(6.0f)));b.child(n,rg);var a=button(b,key_of("error_retry",key.id()),ButtonProps.make(props.retry_label,props.retry_command,ButtonVariant.Danger,ControlSize.Sm));b.child(n,a)}
+    var sem=kit_sem(Role.Alert,props.title);sem.description=props.body;sem.states.live=2u8;b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct StatProps {
+    var label:string_view;var value:string_view;var delta:string_view;var delta_tone:StatDeltaTone;var size:ControlSize;var test_id:string_view
+    @make func make(label:string_view,value:string_view,delta:string_view="",delta_tone:StatDeltaTone=StatDeltaTone.Neutral,size:ControlSize=ControlSize.Md,test_id:string_view="") : StatProps { return StatProps{label:label,value:value,delta:delta,delta_tone:delta_tone,size:size,test_id:test_id} }
+}
+func stat_delta_color(t : StatDeltaTone) : ColorToken {
+    if(t==StatDeltaTone.Positive){return ColorToken.Success}
+    if(t==StatDeltaTone.Negative){return ColorToken.Danger}
+    return ColorToken.OnSurfaceMuted
+}
+public func stat(b : &mut ViewBuilder, key : Key, props : StatProps) : NodeId {
+    var sc=feedback_scale(b);var n=b.column(key,Style.new().gap(Space.XXS))
+    var l=b.text(key_of("stat_label",key.id()),props.label,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,l)
+    var vr=TextRole.H3;if(props.size==ControlSize.Sm){vr=TextRole.H4}else if(props.size==ControlSize.Lg){vr=TextRole.H2}
+    var vh=32.0f;if(props.size==ControlSize.Sm){vh=26.0f}else if(props.size==ControlSize.Lg){vh=40.0f}
+    var v=b.text(key_of("stat_value",key.id()),props.value,Style.new().text(vr).foreground(ColorToken.OnSurface));b.child(n,v)
+    if(props.delta.size()>0u){var d=b.text(key_of("stat_delta",key.id()),props.delta,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(stat_delta_color(props.delta_tone)));b.child(n,d)}
+    var sem=kit_sem(Role.Status,props.label);sem.value=props.value;sem.description=props.delta;b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct KbdProps { var text:string_view;var test_id:string_view
+    @make func make(text:string_view,test_id:string_view="") : KbdProps { return KbdProps{text:text,test_id:test_id} }
+}
+public func kbd(b : &mut ViewBuilder, key : Key, props : KbdProps) : NodeId {
+    var n=b.text(key,props.text,Style.new().padding(Insets{left:4.0f,top:2.0f,right:4.0f,bottom:2.0f}).background(ColorToken.SurfaceSunken).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.XS).text(TextRole.Code).foreground(ColorToken.OnSurfaceMuted))
+    var sem=kit_sem(Role.Text,props.text);b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct StatusDotProps { var tone:FeedbackTone;var label:string_view;var pulse:bool;var test_id:string_view
+    @make func make(tone:FeedbackTone,label:string_view,pulse:bool=false,test_id:string_view="") : StatusDotProps { return StatusDotProps{tone:tone,label:label,pulse:pulse,test_id:test_id} }
+}
+public func status_dot(b : &mut ViewBuilder, key : Key, props : StatusDotProps) : NodeId {
+    var n=b.row(key,Style.new().gap(Space.XXS).align_items(Align.Center))
+    var dot=b.row(key_of("status_dot_mark",key.id()),Style.new().width(Dim.Px(8.0f)).height(Dim.Px(8.0f)).radius(Radius.Full).background(feedback_color(props.tone)))
+    b.child(n,dot)
+    if(props.label.size()>0u){var l=b.text(key_of("status_dot_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,l)}
+    if(props.pulse && !b.frame_data.reduced_motion){b.animate_spec(dot,AnimProperty.Opacity,0.5f,AnimationSpec{duration:Duration{ms:800.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}
+    var sem=kit_sem(Role.Status,props.label);sem.states.live=feedback_live(props.tone);b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
 }

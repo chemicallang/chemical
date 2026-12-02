@@ -81,11 +81,11 @@ Examples:
 - Sunken: `let n = surface(b, key("s"), SurfaceProps.make(SurfaceTone.Sunken, Space.MD, Radius.MD))`
 
 ## Skeleton
-Static loading placeholder with no animation.
-Props: width, height, radius, test_id
+Static or animated loading placeholder; motion respects reduced-motion.
+Props: width, height, radius, test_id, animated
 Examples:
-- Line: `let n = skeleton(b, key("sk"), SkeletonProps.make())`
-- Block: `let n = skeleton(b, key("sk"), SkeletonProps.make(160.0f, 48.0f, Radius.MD))`
+- Animated: `let n = skeleton(b, key("sk"), SkeletonProps.make(120.0f, 12.0f, Radius.SM, "", true))`
+- Static: `let n = skeleton(b, key("sk"), SkeletonProps.make(160.0f, 48.0f, Radius.MD, "", false))`
 
 ## Link
 Link-styled text with destination metadata.
@@ -362,3 +362,66 @@ Virtualized flattened tree rows with expand/collapse source state and selection.
 Props: row_height, viewport_height, offset_y, selected, overscan, test_id
 Examples:
 - Tree: `let n = tree_view(b, key("tree"), source, TreeProps.make())`
+
+## Alert
+Inline alert with tone, variant, icon, action and dismiss command.
+Props: title, action_command, close_command, body, tone, variant, size, icon, action_label, test_id
+Examples:
+- Success: `let n = alert(b, key("alert"), AlertProps.make("Saved", CommandId.make(1u32), CommandId.make(2u32), "All changes saved", FeedbackTone.Success, FeedbackVariant.Soft, ControlSize.Md, "✓", "Undo"))`
+- Danger: `let n = alert(b, key("alert"), AlertProps.make("Failed", CommandId.make(3u32), CommandId.make(4u32), "Retry the request", FeedbackTone.Danger, FeedbackVariant.Outline, ControlSize.Sm, "!", "Retry"))`
+
+## Callout
+Non-modal callout for contextual guidance with tone and variant.
+Props: title, body, tone, variant, size, icon, test_id
+Examples:
+- Info: `let n = callout(b, key("callout"), CalloutProps.make("Tip", "Use keyboard shortcuts", FeedbackTone.Info))`
+- Warning: `let n = callout(b, key("callout"), CalloutProps.make("Careful", "This cannot be undone", FeedbackTone.Warning, FeedbackVariant.Outline, ControlSize.Sm, "!"))`
+
+## ProgressBar
+Determinate or indeterminate progress bar with value and busy semantics.
+Props: value, max_value, indeterminate, label, value_label, show_value, tone, height, test_id
+Examples:
+- Determinate: `let n = progress_bar(b, key("progress"), ProgressBarProps.make(40.0f, 100.0f, false, "Upload"))`
+- Indeterminate: `let n = progress_bar(b, key("progress"), ProgressBarProps.make(0.0f, 100.0f, true, "Syncing", "", false))`
+
+## Spinner
+Indeterminate loading spinner; rotation stops under reduced-motion.
+Props: size, label, tone, animated, test_id
+Examples:
+- Loading: `let n = spinner(b, key("spinner"), SpinnerProps.make(24.0f, "Loading"))`
+- Static: `let n = spinner(b, key("spinner"), SpinnerProps.make(16.0f, "Syncing", FeedbackTone.Neutral, false))`
+
+## EmptyState
+Centered empty-state card with icon, copy and optional action.
+Props: title, action_command, body, icon, action_label, test_id
+Examples:
+- Empty: `let n = empty_state(b, key("empty"), EmptyStateProps.make("No results", CommandId.make(5u32), "Try another search", "○", "Reset"))`
+- No action: `let n = empty_state(b, key("empty"), EmptyStateProps.make("No data", CommandId.make(0u32)))`
+
+## ErrorState
+Error card with details and retry action; assertive live region.
+Props: title, retry_command, body, details, retry_label, test_id
+Examples:
+- Error: `let n = error_state(b, key("error"), ErrorStateProps.make("Request failed", CommandId.make(6u32), "Check your connection", "HTTP 503"))`
+- No retry: `let n = error_state(b, key("error"), ErrorStateProps.make("Unavailable", CommandId.make(0u32), "Try again later"))`
+
+## Stat
+Label/value/delta metric with semantic value and delta tone.
+Props: label, value, delta, delta_tone, size, test_id
+Examples:
+- Revenue: `let n = stat(b, key("stat"), StatProps.make("Revenue", "$42k", "+12%", StatDeltaTone.Positive))`
+- Negative: `let n = stat(b, key("stat"), StatProps.make("Churn", "2.4%", "+0.3%", StatDeltaTone.Negative, ControlSize.Sm))`
+
+## Kbd
+Keyboard shortcut keycap text.
+Props: text, test_id
+Examples:
+- Shortcut: `let n = kbd(b, key("kbd"), KbdProps.make("Ctrl + K"))`
+- Escape: `let n = kbd(b, key("kbd"), KbdProps.make("Esc"))`
+
+## StatusDot
+Tone-colored status dot with optional label and pulse.
+Props: tone, label, pulse, test_id
+Examples:
+- Online: `let n = status_dot(b, key("dot"), StatusDotProps.make(FeedbackTone.Success, "Online"))`
+- Warning: `let n = status_dot(b, key("dot"), StatusDotProps.make(FeedbackTone.Warning, "Degraded", true))`

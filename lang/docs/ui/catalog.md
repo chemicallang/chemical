@@ -301,7 +301,7 @@ let n = surface(b, key("s"), SurfaceProps.make(SurfaceTone.Sunken, Space.MD, Rad
 
 ## Skeleton
 
-Static loading placeholder with no animation.
+Static or animated loading placeholder; motion respects reduced-motion.
 
 | prop | type | required | default |
 |---|---|---|---|
@@ -309,21 +309,22 @@ Static loading placeholder with no animation.
 | `height` | `float` | false | `12` |
 | `radius` | `Radius` | false | `SM` |
 | `test_id` | `string_view` | false | `` |
+| `animated` | `bool` | false | `false` |
 
-States: default, dark, high-contrast, compact, text200
+States: static, animated, reduced-motion, dark, high-contrast, compact, text200
 
 Examples:
 
-**Line**
+**Animated**
 
 ```chemical
-let n = skeleton(b, key("sk"), SkeletonProps.make())
+let n = skeleton(b, key("sk"), SkeletonProps.make(120.0f, 12.0f, Radius.SM, "", true))
 ```
 
-**Block**
+**Static**
 
 ```chemical
-let n = skeleton(b, key("sk"), SkeletonProps.make(160.0f, 48.0f, Radius.MD))
+let n = skeleton(b, key("sk"), SkeletonProps.make(160.0f, 48.0f, Radius.MD, "", false))
 ```
 
 ## Link
@@ -1480,4 +1481,266 @@ Examples:
 
 ```chemical
 let n = tree_view(b, key("tree"), source, TreeProps.make())
+```
+
+## Alert
+
+Inline alert with tone, variant, icon, action and dismiss command.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `action_command` | `CommandId` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `body` | `string_view` | false | `` |
+| `tone` | `FeedbackTone` | false | `Info` |
+| `variant` | `FeedbackVariant` | false | `Soft` |
+| `size` | `ControlSize` | false | `Md` |
+| `icon` | `string_view` | false | `` |
+| `action_label` | `string_view` | false | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: info, success, warning, danger, soft, outline, action, dismiss, dark, compact, text200
+
+Examples:
+
+**Success**
+
+```chemical
+let n = alert(b, key("alert"), AlertProps.make("Saved", CommandId.make(1u32), CommandId.make(2u32), "All changes saved", FeedbackTone.Success, FeedbackVariant.Soft, ControlSize.Md, "✓", "Undo"))
+```
+
+**Danger**
+
+```chemical
+let n = alert(b, key("alert"), AlertProps.make("Failed", CommandId.make(3u32), CommandId.make(4u32), "Retry the request", FeedbackTone.Danger, FeedbackVariant.Outline, ControlSize.Sm, "!", "Retry"))
+```
+
+## Callout
+
+Non-modal callout for contextual guidance with tone and variant.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `body` | `string_view` | false | `` |
+| `tone` | `FeedbackTone` | false | `Neutral` |
+| `variant` | `FeedbackVariant` | false | `Soft` |
+| `size` | `ControlSize` | false | `Md` |
+| `icon` | `string_view` | false | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: neutral, info, success, warning, danger, soft, outline, dark, compact, text200
+
+Examples:
+
+**Info**
+
+```chemical
+let n = callout(b, key("callout"), CalloutProps.make("Tip", "Use keyboard shortcuts", FeedbackTone.Info))
+```
+
+**Warning**
+
+```chemical
+let n = callout(b, key("callout"), CalloutProps.make("Careful", "This cannot be undone", FeedbackTone.Warning, FeedbackVariant.Outline, ControlSize.Sm, "!"))
+```
+
+## ProgressBar
+
+Determinate or indeterminate progress bar with value and busy semantics.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `value` | `float` | false | `0` |
+| `max_value` | `float` | false | `100` |
+| `indeterminate` | `bool` | false | `false` |
+| `label` | `string_view` | false | `Progress` |
+| `value_label` | `string_view` | false | `` |
+| `show_value` | `bool` | false | `true` |
+| `tone` | `FeedbackTone` | false | `Info` |
+| `height` | `float` | false | `8` |
+| `test_id` | `string_view` | false | `` |
+
+States: determinate, indeterminate, zero, complete, dark, compact, text200
+
+Examples:
+
+**Determinate**
+
+```chemical
+let n = progress_bar(b, key("progress"), ProgressBarProps.make(40.0f, 100.0f, false, "Upload"))
+```
+
+**Indeterminate**
+
+```chemical
+let n = progress_bar(b, key("progress"), ProgressBarProps.make(0.0f, 100.0f, true, "Syncing", "", false))
+```
+
+## Spinner
+
+Indeterminate loading spinner; rotation stops under reduced-motion.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `size` | `float` | false | `24` |
+| `label` | `string_view` | false | `Loading` |
+| `tone` | `FeedbackTone` | false | `Info` |
+| `animated` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: animated, reduced-motion, dark, compact, text200
+
+Examples:
+
+**Loading**
+
+```chemical
+let n = spinner(b, key("spinner"), SpinnerProps.make(24.0f, "Loading"))
+```
+
+**Static**
+
+```chemical
+let n = spinner(b, key("spinner"), SpinnerProps.make(16.0f, "Syncing", FeedbackTone.Neutral, false))
+```
+
+## EmptyState
+
+Centered empty-state card with icon, copy and optional action.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `action_command` | `CommandId` | true | `` |
+| `body` | `string_view` | false | `` |
+| `icon` | `string_view` | false | `○` |
+| `action_label` | `string_view` | false | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, action, dark, compact, text200
+
+Examples:
+
+**Empty**
+
+```chemical
+let n = empty_state(b, key("empty"), EmptyStateProps.make("No results", CommandId.make(5u32), "Try another search", "○", "Reset"))
+```
+
+**No action**
+
+```chemical
+let n = empty_state(b, key("empty"), EmptyStateProps.make("No data", CommandId.make(0u32)))
+```
+
+## ErrorState
+
+Error card with details and retry action; assertive live region.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `retry_command` | `CommandId` | true | `` |
+| `body` | `string_view` | false | `` |
+| `details` | `string_view` | false | `` |
+| `retry_label` | `string_view` | false | `Retry` |
+| `test_id` | `string_view` | false | `` |
+
+States: error, details, retry, dark, compact, text200
+
+Examples:
+
+**Error**
+
+```chemical
+let n = error_state(b, key("error"), ErrorStateProps.make("Request failed", CommandId.make(6u32), "Check your connection", "HTTP 503"))
+```
+
+**No retry**
+
+```chemical
+let n = error_state(b, key("error"), ErrorStateProps.make("Unavailable", CommandId.make(0u32), "Try again later"))
+```
+
+## Stat
+
+Label/value/delta metric with semantic value and delta tone.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `delta` | `string_view` | false | `` |
+| `delta_tone` | `StatDeltaTone` | false | `Neutral` |
+| `size` | `ControlSize` | false | `Md` |
+| `test_id` | `string_view` | false | `` |
+
+States: neutral, positive, negative, sm, md, lg, dark, compact, text200
+
+Examples:
+
+**Revenue**
+
+```chemical
+let n = stat(b, key("stat"), StatProps.make("Revenue", "$42k", "+12%", StatDeltaTone.Positive))
+```
+
+**Negative**
+
+```chemical
+let n = stat(b, key("stat"), StatProps.make("Churn", "2.4%", "+0.3%", StatDeltaTone.Negative, ControlSize.Sm))
+```
+
+## Kbd
+
+Keyboard shortcut keycap text.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `text` | `string_view` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, dark, compact, text200
+
+Examples:
+
+**Shortcut**
+
+```chemical
+let n = kbd(b, key("kbd"), KbdProps.make("Ctrl + K"))
+```
+
+**Escape**
+
+```chemical
+let n = kbd(b, key("kbd"), KbdProps.make("Esc"))
+```
+
+## StatusDot
+
+Tone-colored status dot with optional label and pulse.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `tone` | `FeedbackTone` | true | `Neutral` |
+| `label` | `string_view` | true | `` |
+| `pulse` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: neutral, info, success, warning, danger, pulse, reduced-motion, dark, compact, text200
+
+Examples:
+
+**Online**
+
+```chemical
+let n = status_dot(b, key("dot"), StatusDotProps.make(FeedbackTone.Success, "Online"))
+```
+
+**Warning**
+
+```chemical
+let n = status_dot(b, key("dot"), StatusDotProps.make(FeedbackTone.Warning, "Degraded", true))
 ```

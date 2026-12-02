@@ -56,9 +56,9 @@ Props: tone:SurfaceTone, padding:Space, radius:Radius, test_id:string_view
 States: default, dark, high-contrast, compact, text200
 
 ## Skeleton
-Static loading placeholder with no animation.
-Props: width:float, height:float, radius:Radius, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Static or animated loading placeholder; motion respects reduced-motion.
+Props: width:float, height:float, radius:Radius, test_id:string_view, animated:bool
+States: static, animated, reduced-motion, dark, high-contrast, compact, text200
 
 ## Link
 Link-styled text with destination metadata.
@@ -269,3 +269,48 @@ States: 100k, sticky-header, scroll, sort, filter, selected, empty, loading, dar
 Virtualized flattened tree rows with expand/collapse source state and selection.
 Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, test_id:string_view
 States: 10k, 100k, expanded, collapsed, selected, dark, compact, text200
+
+## Alert
+Inline alert with tone, variant, icon, action and dismiss command.
+Props: title:string_view, action_command:CommandId, close_command:CommandId, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, action_label:string_view, test_id:string_view
+States: info, success, warning, danger, soft, outline, action, dismiss, dark, compact, text200
+
+## Callout
+Non-modal callout for contextual guidance with tone and variant.
+Props: title:string_view, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, test_id:string_view
+States: neutral, info, success, warning, danger, soft, outline, dark, compact, text200
+
+## ProgressBar
+Determinate or indeterminate progress bar with value and busy semantics.
+Props: value:float, max_value:float, indeterminate:bool, label:string_view, value_label:string_view, show_value:bool, tone:FeedbackTone, height:float, test_id:string_view
+States: determinate, indeterminate, zero, complete, dark, compact, text200
+
+## Spinner
+Indeterminate loading spinner; rotation stops under reduced-motion.
+Props: size:float, label:string_view, tone:FeedbackTone, animated:bool, test_id:string_view
+States: animated, reduced-motion, dark, compact, text200
+
+## EmptyState
+Centered empty-state card with icon, copy and optional action.
+Props: title:string_view, action_command:CommandId, body:string_view, icon:string_view, action_label:string_view, test_id:string_view
+States: empty, action, dark, compact, text200
+
+## ErrorState
+Error card with details and retry action; assertive live region.
+Props: title:string_view, retry_command:CommandId, body:string_view, details:string_view, retry_label:string_view, test_id:string_view
+States: error, details, retry, dark, compact, text200
+
+## Stat
+Label/value/delta metric with semantic value and delta tone.
+Props: label:string_view, value:string_view, delta:string_view, delta_tone:StatDeltaTone, size:ControlSize, test_id:string_view
+States: neutral, positive, negative, sm, md, lg, dark, compact, text200
+
+## Kbd
+Keyboard shortcut keycap text.
+Props: text:string_view, test_id:string_view
+States: default, dark, compact, text200
+
+## StatusDot
+Tone-colored status dot with optional label and pulse.
+Props: tone:FeedbackTone, label:string_view, pulse:bool, test_id:string_view
+States: neutral, info, success, warning, danger, pulse, reduced-motion, dark, compact, text200

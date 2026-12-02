@@ -853,7 +853,7 @@
   {
     "name": "Skeleton",
     "module": "ui_kit",
-    "summary": "Static loading placeholder with no animation.",
+    "summary": "Static or animated loading placeholder; motion respects reduced-motion.",
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -878,6 +878,9 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "animated": {
+          "type": "bool"
         }
       },
       "required": [],
@@ -888,17 +891,21 @@
     "variants": [
       "width",
       "height",
-      "radius"
+      "radius",
+      "animated"
     ],
     "defaults": [
       "width=120",
       "height=12",
-      "radius=SM"
+      "radius=SM",
+      "animated=false"
     ],
     "required_a11y": [],
     "keyboard": [],
     "states": [
-      "default",
+      "static",
+      "animated",
+      "reduced-motion",
       "dark",
       "high-contrast",
       "compact",
@@ -906,12 +913,12 @@
     ],
     "examples": [
       {
-        "title": "Line",
-        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make())"
+        "title": "Animated",
+        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make(120.0f, 12.0f, Radius.SM, \"\", true))"
       },
       {
-        "title": "Block",
-        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make(160.0f, 48.0f, Radius.MD))"
+        "title": "Static",
+        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make(160.0f, 48.0f, Radius.MD, \"\", false))"
       }
     ],
     "a11y_contract": {
@@ -923,7 +930,8 @@
     },
     "tags": [
       "loading",
-      "surface"
+      "surface",
+      "feedback"
     ]
   },
   {
@@ -4533,6 +4541,785 @@
       "data",
       "tree",
       "virtual"
+    ]
+  },
+  {
+    "name": "Alert",
+    "module": "ui_kit",
+    "summary": "Inline alert with tone, variant, icon, action and dismiss command.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "action_command": {
+          "type": "CommandId"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Soft",
+            "Outline"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action_label": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "action_command",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "tone=Info",
+      "variant=Soft",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses action/close",
+      "Enter/Space activates"
+    ],
+    "states": [
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "soft",
+      "outline",
+      "action",
+      "dismiss",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Success",
+        "code": "let n = alert(b, key(\"alert\"), AlertProps.make(\"Saved\", CommandId.make(1u32), CommandId.make(2u32), \"All changes saved\", FeedbackTone.Success, FeedbackVariant.Soft, ControlSize.Md, \"\u2713\", \"Undo\"))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = alert(b, key(\"alert\"), AlertProps.make(\"Failed\", CommandId.make(3u32), CommandId.make(4u32), \"Retry the request\", FeedbackTone.Danger, FeedbackVariant.Outline, ControlSize.Sm, \"!\", \"Retry\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Alert",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "alert"
+    ]
+  },
+  {
+    "name": "Callout",
+    "module": "ui_kit",
+    "summary": "Non-modal callout for contextual guidance with tone and variant.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Soft",
+            "Outline"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "tone=Neutral",
+      "variant=Soft",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "neutral",
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "soft",
+      "outline",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Info",
+        "code": "let n = callout(b, key(\"callout\"), CalloutProps.make(\"Tip\", \"Use keyboard shortcuts\", FeedbackTone.Info))"
+      },
+      {
+        "title": "Warning",
+        "code": "let n = callout(b, key(\"callout\"), CalloutProps.make(\"Careful\", \"This cannot be undone\", FeedbackTone.Warning, FeedbackVariant.Outline, ControlSize.Sm, \"!\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "callout"
+    ]
+  },
+  {
+    "name": "ProgressBar",
+    "module": "ui_kit",
+    "summary": "Determinate or indeterminate progress bar with value and busy semantics.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "float"
+        },
+        "max_value": {
+          "type": "float"
+        },
+        "indeterminate": {
+          "type": "bool"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value_label": {
+          "type": "string"
+        },
+        "show_value": {
+          "type": "bool"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "height": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "indeterminate"
+    ],
+    "defaults": [
+      "value=0",
+      "max_value=100",
+      "indeterminate=false",
+      "show_value=true",
+      "tone=Info",
+      "height=8"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "determinate",
+      "indeterminate",
+      "zero",
+      "complete",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Determinate",
+        "code": "let n = progress_bar(b, key(\"progress\"), ProgressBarProps.make(40.0f, 100.0f, false, \"Upload\"))"
+      },
+      {
+        "title": "Indeterminate",
+        "code": "let n = progress_bar(b, key(\"progress\"), ProgressBarProps.make(0.0f, 100.0f, true, \"Syncing\", \"\", false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "ProgressBar",
+      "states": [
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "progress"
+    ]
+  },
+  {
+    "name": "Spinner",
+    "module": "ui_kit",
+    "summary": "Indeterminate loading spinner; rotation stops under reduced-motion.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "float"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "animated": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "size",
+      "tone",
+      "animated"
+    ],
+    "defaults": [
+      "size=24",
+      "label=Loading",
+      "tone=Info",
+      "animated=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "animated",
+      "reduced-motion",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Loading",
+        "code": "let n = spinner(b, key(\"spinner\"), SpinnerProps.make(24.0f, \"Loading\"))"
+      },
+      {
+        "title": "Static",
+        "code": "let n = spinner(b, key(\"spinner\"), SpinnerProps.make(16.0f, \"Syncing\", FeedbackTone.Neutral, false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "ProgressBar",
+      "states": [
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "loading",
+      "spinner"
+    ]
+  },
+  {
+    "name": "EmptyState",
+    "module": "ui_kit",
+    "summary": "Centered empty-state card with icon, copy and optional action.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "action_command": {
+          "type": "CommandId"
+        },
+        "body": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action_label": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "action_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "icon",
+      "action"
+    ],
+    "defaults": [
+      "icon=\u25cb"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses action",
+      "Enter/Space activates"
+    ],
+    "states": [
+      "empty",
+      "action",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Empty",
+        "code": "let n = empty_state(b, key(\"empty\"), EmptyStateProps.make(\"No results\", CommandId.make(5u32), \"Try another search\", \"\u25cb\", \"Reset\"))"
+      },
+      {
+        "title": "No action",
+        "code": "let n = empty_state(b, key(\"empty\"), EmptyStateProps.make(\"No data\", CommandId.make(0u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "empty",
+      "status"
+    ]
+  },
+  {
+    "name": "ErrorState",
+    "module": "ui_kit",
+    "summary": "Error card with details and retry action; assertive live region.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "retry_command": {
+          "type": "CommandId"
+        },
+        "body": {
+          "type": "string"
+        },
+        "details": {
+          "type": "string"
+        },
+        "retry_label": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "retry_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "details",
+      "retry"
+    ],
+    "defaults": [
+      "retry_label=Retry"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses retry",
+      "Enter/Space activates"
+    ],
+    "states": [
+      "error",
+      "details",
+      "retry",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Error",
+        "code": "let n = error_state(b, key(\"error\"), ErrorStateProps.make(\"Request failed\", CommandId.make(6u32), \"Check your connection\", \"HTTP 503\"))"
+      },
+      {
+        "title": "No retry",
+        "code": "let n = error_state(b, key(\"error\"), ErrorStateProps.make(\"Unavailable\", CommandId.make(0u32), \"Try again later\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Alert",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "error",
+      "status"
+    ]
+  },
+  {
+    "name": "Stat",
+    "module": "ui_kit",
+    "summary": "Label/value/delta metric with semantic value and delta tone.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "delta": {
+          "type": "string"
+        },
+        "delta_tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Positive",
+            "Negative"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "delta_tone",
+      "size"
+    ],
+    "defaults": [
+      "delta_tone=Neutral",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "neutral",
+      "positive",
+      "negative",
+      "sm",
+      "md",
+      "lg",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Revenue",
+        "code": "let n = stat(b, key(\"stat\"), StatProps.make(\"Revenue\", \"$42k\", \"+12%\", StatDeltaTone.Positive))"
+      },
+      {
+        "title": "Negative",
+        "code": "let n = stat(b, key(\"stat\"), StatProps.make(\"Churn\", \"2.4%\", \"+0.3%\", StatDeltaTone.Negative, ControlSize.Sm))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "metric"
+    ]
+  },
+  {
+    "name": "Kbd",
+    "module": "ui_kit",
+    "summary": "Keyboard shortcut keycap text.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Shortcut",
+        "code": "let n = kbd(b, key(\"kbd\"), KbdProps.make(\"Ctrl + K\"))"
+      },
+      {
+        "title": "Escape",
+        "code": "let n = kbd(b, key(\"kbd\"), KbdProps.make(\"Esc\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Text",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "keyboard"
+    ]
+  },
+  {
+    "name": "StatusDot",
+    "module": "ui_kit",
+    "summary": "Tone-colored status dot with optional label and pulse.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "pulse": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tone",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "pulse"
+    ],
+    "defaults": [
+      "tone=Neutral",
+      "pulse=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "neutral",
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "pulse",
+      "reduced-motion",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Online",
+        "code": "let n = status_dot(b, key(\"dot\"), StatusDotProps.make(FeedbackTone.Success, \"Online\"))"
+      },
+      {
+        "title": "Warning",
+        "code": "let n = status_dot(b, key(\"dot\"), StatusDotProps.make(FeedbackTone.Warning, \"Degraded\", true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "indicator"
     ]
   }
 ]

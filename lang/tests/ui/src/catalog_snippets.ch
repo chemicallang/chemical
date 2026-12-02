@@ -117,6 +117,23 @@ impl TableSource for SnippetTable {
     func sort(&mut self,spec:SortSpec){ }
     func filter(&mut self,query:string_view){ }
 }
+public func feedback_check() : bool {
+    var b=ui_internal::new_view_builder(512u32,900.0f,900.0f);var root=ui_internal::view_root(&b)
+    var col=b.column(key("feedback_examples"),Style.new().gap(Space.SM));b.child(root,col)
+    var _1=alert(&mut b,key("ex_alert"),AlertProps.make("Saved",CommandId.make(100u32),CommandId.make(101u32),"All changes saved",FeedbackTone.Success,FeedbackVariant.Soft,ControlSize.Md,"✓","Undo"));b.child(col,_1)
+    var _2=callout(&mut b,key("ex_callout"),CalloutProps.make("Tip","Use keyboard shortcuts",FeedbackTone.Info));b.child(col,_2)
+    var _3=progress_bar(&mut b,key("ex_progress"),ProgressBarProps.make(40.0f,100.0f,false,"Upload"));b.child(col,_3)
+    var _4=progress_bar(&mut b,key("ex_indeterminate"),ProgressBarProps.make(0.0f,100.0f,true,"Syncing","",false));b.child(col,_4)
+    var _5=spinner(&mut b,key("ex_spinner"),SpinnerProps.make(24.0f,"Loading"));b.child(col,_5)
+    var _6=skeleton(&mut b,key("ex_skeleton_anim"),SkeletonProps.make(120.0f,12.0f,Radius.SM,"",true));b.child(col,_6)
+    var _7=skeleton(&mut b,key("ex_skeleton_static"),SkeletonProps.make(160.0f,48.0f,Radius.MD,"",false));b.child(col,_7)
+    var _8=empty_state(&mut b,key("ex_empty"),EmptyStateProps.make("No results",CommandId.make(102u32),"Try another search","○","Reset"));b.child(col,_8)
+    var _9=error_state(&mut b,key("ex_error"),ErrorStateProps.make("Request failed",CommandId.make(103u32),"Check your connection","HTTP 503"));b.child(col,_9)
+    var _10=stat(&mut b,key("ex_stat"),StatProps.make("Revenue","$42k","+12%",StatDeltaTone.Positive));b.child(col,_10)
+    var _11=kbd(&mut b,key("ex_kbd"),KbdProps.make("Ctrl + K"));b.child(col,_11)
+    var _12=status_dot(&mut b,key("ex_dot"),StatusDotProps.make(FeedbackTone.Success,"Online"));b.child(col,_12)
+    return ui_internal::view_diagnostic_count(&b)==0u32
+}
 public func data_check() : bool {
     var b=ui_internal::new_view_builder(512u32,900.0f,500.0f);var root=ui_internal::view_root(&b);var src=SnippetSource{n:100000u64};var vl=virtual_list_view(&mut b,key("ex_virtual"),&src,VirtualListProps.make(28.0f,200.0f,100.0f));b.child(root,vl);var cols=vector<DataColumn>();cols.push(DataColumn.make("name","Name"));var tsrc=SnippetTable{n:100000u64};var tv=table_view(&mut b,key("ex_table"),&tsrc,TableProps.make(cols.as_span(),CommandId.make(1u32)));b.child(root,tv);return ui_internal::view_diagnostic_count(&b)==0u32
 }

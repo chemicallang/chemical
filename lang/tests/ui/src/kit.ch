@@ -15,7 +15,7 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=54u32){return fail("meta-count")}
+    if(cs.size()!=63u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
@@ -463,6 +463,7 @@ public func run() : bool {
     if(!nav_gallery()){return false}
     if(!table_gallery()){return false}
     if(!tree_gallery()){return false}
+    if(!feedback_gallery()){return false}
     if(!gallery_bounds_checks()){return false}
     return true
 }
@@ -689,6 +690,54 @@ func tree_gallery() : bool {
     var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
     var names=vector<string_view>();names.push("tree_light_1x.png");names.push("tree_light_2x.png");names.push("tree_dark_1x.png");names.push("tree_dark_2x.png");names.push("tree_light_compact_1x.png");names.push("tree_light_compact_2x.png");names.push("tree_dark_compact_1x.png");names.push("tree_dark_compact_2x.png")
     var i:size_t=0u;while(i<names.size()){var n=unsafe(names.get_ptr(i)[0]);var dt=string_view("dark");var ct=string_view("compact");var two=string_view("2x");var dark=n.contains(&dt);var compact=n.contains(&ct);var sc=1.0f;if(n.contains(&two)){sc=2.0f};if(!render_tree_gallery(n,dark,compact,sc,up)){return false};i=i+1u}
+    return true
+}
+
+}
+
+public namespace kit_tests {
+
+// P4.10 feedback gallery: tones, variants, determinate/indeterminate progress,
+// spinner, skeleton, stats, keyboard hints, status dots, empty/error states.
+@direct_init
+public struct FeedbackGalleryApp { var compact:bool }
+impl Application for FeedbackGalleryApp {
+    public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder):Result<NodeId,UiError>{
+        var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var pad=Space.LG;var gap=Space.MD;if(self.compact){pad=Space.MD;gap=Space.SM}
+        var col=b.column(key("feedback_gallery"),Style.new().width(Dim.Fill()).padding_all(pad).gap(gap));b.child(root,col)
+        var r1=b.row(key("fb_alerts"),Style.new().width(Dim.Fill()).gap(Space.SM));var a1=alert(b,key_of("fb_alert_success",1u64),AlertProps.make("Saved",CommandId.make(8001u32),CommandId.make(8002u32),"All changes saved",FeedbackTone.Success,FeedbackVariant.Soft,ControlSize.Md,"✓","Undo"));b.child(r1,a1);var a2=alert(b,key_of("fb_alert_danger",2u64),AlertProps.make("Upload failed",CommandId.make(8003u32),CommandId.make(8004u32),"Check the file and try again",FeedbackTone.Danger,FeedbackVariant.Outline,ControlSize.Md,"!","Retry"));b.child(r1,a2);b.child(col,r1)
+        var r2=b.row(key("fb_callouts"),Style.new().width(Dim.Fill()).gap(Space.SM));var c1=callout(b,key_of("fb_callout_info",3u64),CalloutProps.make("Tip","Use keyboard shortcuts to move faster",FeedbackTone.Info,FeedbackVariant.Soft,ControlSize.Md,"i"));b.child(r2,c1);var c2=callout(b,key_of("fb_callout_warning",4u64),CalloutProps.make("Careful","This action cannot be undone",FeedbackTone.Warning,FeedbackVariant.Outline,ControlSize.Md,"!"));b.child(r2,c2);b.child(col,r2)
+        var r3=b.row(key("fb_progress"),Style.new().width(Dim.Fill()).gap(Space.LG).align_items(Align.Center));var p1=progress_bar(b,key_of("fb_progress_det",7u64),ProgressBarProps.make(64.0f,100.0f,false,"Upload","64%",true,FeedbackTone.Info,8.0f));b.child(r3,p1);var p2=progress_bar(b,key_of("fb_progress_ind",8u64),ProgressBarProps.make(0.0f,100.0f,true,"Syncing","",false,FeedbackTone.Success,8.0f));b.child(r3,p2);var sp=spinner(b,key_of("fb_spinner",9u64),SpinnerProps.make(24.0f,"Loading",FeedbackTone.Info,true));b.child(r3,sp);b.child(col,r3)
+        var r4=b.row(key("fb_skeletons"),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Center));var s1=skeleton(b,key_of("fb_skel_anim",10u64),SkeletonProps.make(160.0f,12.0f,Radius.SM,"",true));b.child(r4,s1);var s2=skeleton(b,key_of("fb_skel_static",11u64),SkeletonProps.make(120.0f,12.0f,Radius.SM,"",false));b.child(r4,s2);b.child(col,r4)
+        var r5=b.row(key("fb_stats"),Style.new().width(Dim.Fill()).height(Dim.Px(76.0f)).gap(Space.XL));var st1=stat(b,key_of("fb_stat_rev",12u64),StatProps.make("Revenue","$42k","+12%",StatDeltaTone.Positive,ControlSize.Md));b.child(r5,st1);var st2=stat(b,key_of("fb_stat_churn",13u64),StatProps.make("Churn","2.4%","+0.3%",StatDeltaTone.Negative,ControlSize.Md));b.child(r5,st2);var st3=stat(b,key_of("fb_stat_users",14u64),StatProps.make("Users","12,480","flat",StatDeltaTone.Neutral,ControlSize.Md));b.child(r5,st3);b.child(col,r5)
+        var r6=b.row(key("fb_status"),Style.new().width(Dim.Fill()).gap(Space.LG).align_items(Align.Center));var k1=kbd(b,key_of("fb_kbd",15u64),KbdProps.make("Ctrl + K"));b.child(r6,k1);var d1=status_dot(b,key_of("fb_dot_ok",16u64),StatusDotProps.make(FeedbackTone.Success,"Online"));b.child(r6,d1);var d2=status_dot(b,key_of("fb_dot_warn",17u64),StatusDotProps.make(FeedbackTone.Warning,"Degraded"));b.child(r6,d2);var d3=status_dot(b,key_of("fb_dot_danger",18u64),StatusDotProps.make(FeedbackTone.Danger,"Offline"));b.child(r6,d3);b.child(col,r6)
+        var r7=b.row(key("fb_states"),Style.new().width(Dim.Fill()).gap(Space.MD));var e=empty_state(b,key_of("fb_empty",5u64),EmptyStateProps.make("No results",CommandId.make(8005u32),"Try another search","○","Reset"));b.child(r7,e);var x=error_state(b,key_of("fb_error",6u64),ErrorStateProps.make("Request failed",CommandId.make(8006u32),"Check your connection","HTTP 503","Retry"));b.child(r7,x);b.child(col,r7)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func paint(&self,frame:&FrameInfo,canvas:CanvasPaint,p:&mut Painter):Result<Unit,UiError>{return Result.Ok<Unit,UiError>(Unit{})}
+    public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
+}
+func expected_feedback_hash(name:string_view) : u64 {
+    if(name.equals_with_len("feedback_light_1x.png",21u)){return 0x46cbc661b5d5cc40u64}
+    if(name.equals_with_len("feedback_light_2x.png",21u)){return 0x2c28e6d55e2d527du64}
+    if(name.equals_with_len("feedback_light_compact_1x.png",29u)){return 0xad029f2701dec070u64}
+    if(name.equals_with_len("feedback_light_compact_2x.png",29u)){return 0x7f0ba8c3d40ddafdu64}
+    if(name.equals_with_len("feedback_dark_1x.png",20u)){return 0xa43635d3a688995eu64}
+    if(name.equals_with_len("feedback_dark_2x.png",20u)){return 0x96376dee7ac31fd5u64}
+    if(name.equals_with_len("feedback_dark_compact_1x.png",28u)){return 0x312c9a17228e8b1eu64}
+    if(name.equals_with_len("feedback_dark_compact_2x.png",28u)){return 0xf02e9f225e6612d5u64}
+    return 0u64
+}
+func render_feedback_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
+    ui_internal::style_store_reset();var o=Options.make();o.width=900;o.height=820;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};o.theme_override=Option.Some<Theme>(th);var out=path::PathBuf.from("/tmp/feedback_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected};var app=FeedbackGalleryApp{compact:compact};var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("feedback-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_feedback_hash(name)){unsafe{printf("feedback %s got=%llx\n",name.data(),s.hash)};return fail("feedback-golden")};return true
+}
+func feedback_gallery() : bool {
+    var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var names=vector<string_view>();names.push("feedback_light_1x.png");names.push("feedback_light_2x.png");names.push("feedback_dark_1x.png");names.push("feedback_dark_2x.png");names.push("feedback_light_compact_1x.png");names.push("feedback_light_compact_2x.png");names.push("feedback_dark_compact_1x.png");names.push("feedback_dark_compact_2x.png")
+    var i:size_t=0u;while(i<names.size()){var n=unsafe(names.get_ptr(i)[0]);var dt=string_view("dark");var ct=string_view("compact");var two=string_view("2x");var dark=n.contains(&dt);var compact=n.contains(&ct);var sc=1.0f;if(n.contains(&two)){sc=2.0f};if(!render_feedback_gallery(n,dark,compact,sc,up)){return false};i=i+1u}
     return true
 }
 

@@ -1,0 +1,64 @@
+{
+  "packet": "P4.10b",
+  "name": "Feedback clipping fix",
+  "state": "done",
+  "notes": "Fixed feedback card clipping caused by duplicate child keys across sibling cards and undersized body line boxes/card padding. Alert/Callout now use Body line boxes, explicit title/icon line boxes, viewport-bounded wrapped text width and extra card bottom padding; EmptyState/ErrorState actions have separation spacers. Added layout bounds/no-overlap invariants for title/body/actions and related feedback components across 1x/2x and comfortable/compact. Regenerated 8 feedback goldens and inspected all modes. Feedback/kit/full TCC+LLVM/ASAN, design, controls, table, catalog, lint, API, theme and design checks pass.",
+  "commands": [
+    {"id":"feedback-tcc","run":"scripts/ui-test.sh --tcc --filter feedback","artifacts":["lang/tests/ui/src/feedback.ch","lang/libs/ui_kit/src/component.ch"]},
+    {"id":"feedback-llvm","run":"scripts/ui-test.sh --llvm --filter feedback","artifacts":["lang/tests/ui/src/feedback.ch"]},
+    {"id":"feedback-asan","run":"scripts/ui-test.sh --llvm --filter feedback --sanitize=address,undefined","artifacts":["lang/tests/ui/src/feedback.ch"]},
+    {"id":"kit-tcc","run":"scripts/ui-test.sh --tcc --filter kit","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"design","run":"scripts/ui-test.sh --tcc --filter design","artifacts":["lang/tests/ui/src/design_scenes.ch"]},
+    {"id":"controls","run":"scripts/ui-test.sh --tcc --filter controls","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"table","run":"scripts/ui-test.sh --tcc --filter table","artifacts":["lang/tests/ui/src/table.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"theme-check","run":"scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"design-gen-check","run":"scripts/ui-gen-design.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/tests/ui/src/feedback.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/fixtures/kit/",
+    "lang/docs/ui/evidence/P4.10b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P4.10b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "feedback-tcc.log",
+      "feedback-llvm.log",
+      "feedback-asan.log",
+      "kit-tcc.log",
+      "design.log",
+      "controls.log",
+      "table.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "gallery-hashes.txt",
+      "gallery-sha256-all.txt"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "Native GTK command routing remains pending",
+    "Alert uses a visible Dismiss text button rather than icon-only close",
+    "Indeterminate progress uses deterministic fill translation",
+    "Skeleton/spinner motion is visual only",
+    "No charts (P4.12), forms/pickers (P4.9), or native menus started"
+  ]
+}

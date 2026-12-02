@@ -27,7 +27,8 @@ Usage: scripts/ui-verify.sh [options]
   --packet <ID>       Verify lang/docs/ui/packets/<ID>.json and its evidence
   --evidence <dir>    Override the manifest's evidence directory
   --self-test         bad_packet.json must fail, good_packet.json must pass;
-                      also validates STATUS.json and the schemas
+                      also validates STATUS.json, the schemas, and every
+                      lang/docs/ui/packets/P*.json manifest
   --write-status      Regenerate STATUS.json from STATUS.md (no verification)
   --json              Print one JSON result object
   --help              Show this help
@@ -280,7 +281,18 @@ if [ "$SELF_TEST" = "1" ]; then
     if [ "$good_rc" -ne 0 ]; then
         echo "ui-verify: self-test FAIL: good packet was rejected" >&2; exit 1
     fi
-    echo "ui-verify: self-test PASS (bad red, good green)"
+    # Every shipped manifest must satisfy the schema and its evidence checks, so a
+    # malformed or desynced manifest fails here (and in CI) rather than only when
+    # someone happens to request that packet.
+    for manifest in "$ROOT"/lang/docs/ui/packets/P*.json; do
+        id="$(basename "$manifest" .json)"
+        if ! verify_one "$manifest" >/dev/null 2>&1; then
+            echo "ui-verify: self-test FAIL: manifest $id does not verify" >&2
+            verify_one "$manifest" >&2 || true
+            exit 1
+        fi
+    done
+    echo "ui-verify: self-test PASS (bad red, good green, $(ls "$ROOT"/lang/docs/ui/packets/P*.json | wc -l | tr -d ' ') manifests valid)"
     if [ "$JSON" = "1" ]; then
         printf '{"self_test":"pass","bad_packet":"reject","good_packet":"accept","status":"pass"}\n' >&3
     fi

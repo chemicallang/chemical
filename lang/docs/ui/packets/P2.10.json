@@ -2,7 +2,7 @@
   "packet": "P2.10",
   "name": "Animation system, layout/color integration, reduced motion and host scheduling",
   "state": "done",
-  "notes": "P2.10a core plus P2.10b integration complete: multiple keyed properties, layout width/height/basis/inset animation, sRGB color/radius style animation, hover/focus/pressed/disabled transitions, headless scheduling and bounded GTK request-frame ticks. TCC/LLVM/ASAN full suites, GTK, lint and API index pass. LLVM release 1k ticks p50=993us p95=1049us; TCC functional.",
+  "notes": "P2.10a core plus P2.10b integration complete: multiple keyed properties, layout width/height/basis/inset animation, sRGB color/radius style animation, hover/focus/pressed/disabled transitions, headless scheduling and bounded GTK request-frame ticks. TCC/LLVM/ASAN full suites, GTK, lint and API index pass. LLVM release 1k ticks p50=993us p95=1049us; TCC release functional p50=13209us p95=13577us. Raw release numbers: release-llvm.log / release-tcc.log.",
   "commands": [
     {
       "id": "animation-tcc",
@@ -122,17 +122,7 @@
     "keys": [
       "animation_1k_ticks_us"
     ],
-    "compare": false,
-    "release": {
-      "llvm": {
-        "p50_us": 993.0,
-        "p95_us": 1049.0
-      },
-      "tcc_functional": {
-        "p50_us": 13209.0,
-        "p95_us": 13577.0
-      }
-    }
+    "compare": false
   },
   "stubs": [
     "Spring is a deterministic damped-cosine approximation",

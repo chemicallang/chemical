@@ -1,0 +1,52 @@
+{
+  "app": "ui_dashboard",
+  "backend": "llvm",
+  "mode": "release_fast",
+  "machine": {
+    "os": "Linux 7.0.0-44-generic x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics"
+  },
+  "binary_bytes": 2989072,
+  "startup_ms": 80,
+  "rss_kb": 41004,
+  "frame_us": {
+    "overview": {
+      "frames": 5,
+      "p50": 85801,
+      "p95": 89190,
+      "p99": 89190
+    },
+    "table": {
+      "frames": 5,
+      "p50": 55478,
+      "p95": 56402,
+      "p99": 56402
+    }
+  },
+  "scroll_update_us": {
+    "iterations": 31,
+    "p50": 0,
+    "p95": 0,
+    "p99": 5,
+    "note": "100k order table scroll offset/clamp path; p99 5 us, well under 8 ms."
+  },
+  "chart_10k_paint_us": {
+    "iterations": 31,
+    "p50": 318,
+    "p95": 401,
+    "p99": 520
+  },
+  "combined_chart_scroll_us": {
+    "iterations": 31,
+    "p50": 311,
+    "p95": 375,
+    "p99": 541,
+    "note": "10k-point chart paint plus a 100k-table scroll update; not a full rebuild."
+  },
+  "tcc": {
+    "release_binary_bytes": 3883068,
+    "headless_startup_ms": 460,
+    "rss_kb": 41692
+  },
+  "notes": "Medians of three benchmark invocations. Full headless frames are reported honestly (overview p99 89,190 us; table p99 56,402 us). scroll_update is the app event path (p99 5 us); chart and combined figures are paint/update timings. The headless loop has no damage-only scroll path, so no full-rebuild 8 ms scroll claim is made. No budget was invented or changed."
+}

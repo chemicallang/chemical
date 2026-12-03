@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 4 in progress / Stage 7 started.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is implemented and reviewed (uncommitted); P7.2 has not started. P4.9/P4.11 remain todo.
+> **Stage 4 in progress / Stage 7 started.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is implemented (uncommitted); P7.3 has not started. P4.9/P4.11 remain todo.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -126,9 +126,9 @@
 | P6.5 Cross-platform CI | todo | — | — | — | — | |
 | P6.6 A11y automation | todo | — | — | — | — | |
 | P6.7 Comparison report | todo | — | — | — | — | stage gate |
-| P7.1 Settings app | done | — (uncommitted) | ui-P7.1 | `evidence/P7.1/` | real sidebar/search/command-palette Settings app; profile validation/save/discard; appearance segmented controls and single labelled accent chooser; notifications; sessions/2FA/delete confirm; 7 screenshots; audit 0 errors (8/11/9 justified target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.0MB, frame p50 48.9ms/p99 63.8ms; TCC/LLVM/ASAN/full/design/semantics/kit PASS | headless text-scale propagation gap; 44px target warnings; GTK automation not scripted; no network/real deletion |
-| P7.1b Settings visual fixes | done | — (uncommitted) | ui-P7.1b | `evidence/P7.1b/` | danger foreground states, segmented appearance controls, single accent chooser, warning dialog body, section-header sidebar, regenerated screenshots/hashes, audit 0 errors; all suites PASS | no scripted native GTK interaction |
-| P7.2 Dashboard app | todo | — | — | — | — | |
+| P7.1 Settings app | done | e1fd767b8 | ui-P7.1 | `evidence/P7.1/` | real sidebar/search/command-palette Settings app; profile validation/save/discard; appearance segmented controls and single labelled accent chooser; notifications; sessions/2FA/delete confirm; 7 screenshots; audit 0 errors (8/11/9 justified target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.0MB, frame p50 48.9ms/p99 63.8ms; TCC/LLVM/ASAN/full/design/semantics/kit PASS | headless text-scale propagation gap; 44px target warnings; GTK automation not scripted; no network/real deletion |
+| P7.1b Settings visual fixes | done | e1fd767b8 | ui-P7.1b | `evidence/P7.1b/` | danger foreground states, segmented appearance controls, single accent chooser, warning dialog body, section-header sidebar, regenerated screenshots/hashes, audit 0 errors; all suites PASS | no scripted native GTK interaction |
+| P7.2 Analytics Dashboard app | done | — (uncommitted) | ui-P7.2 | `evidence/P7.2/` | real responsive sidebar dashboard; 24h/7d/30d filter; deterministic 100k release data; KPI + P4.12 line/area/bar charts; virtualized sortable/searchable table with pinned/selected/pin/resize; loading/empty/error; refresh/export; 12 screenshots; audit 0 errors (6-11 target warnings); LLVM release 2.99MB, startup 80ms, RSS 41.0MB, full frame overview/table p99 89.2/56.4ms, scroll update 5us p99, chart10k p99 520us, combined 541us; TCC/LLVM/ASAN/full/catalog/lint/API/theme/design PASS | damage-only scroll path missing; full-frame scroll not claimed; 44px warnings; runtime 200% text reflow gap; no network/real export; GTK automation not scripted |
 | P7.3 Chat app | todo | — | — | — | — | |
 | P7.4 API gap fixes | todo | — | — | — | — | |
 | P7.5 Perf hardening | todo | — | — | — | — | |

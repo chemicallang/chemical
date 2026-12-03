@@ -1,0 +1,78 @@
+{
+  "packet": "P7.2",
+  "name": "Analytics Dashboard example app",
+  "state": "done",
+  "notes": "Real public-component Analytics Dashboard: responsive sidebar shell, 24h/7d/30d segmented range, deterministic local demo telemetry, four KPI cards, P4.12 line/area/bar charts, virtualized 100k release table with visible-only cells, sort/search/pinned column/selected row/pin action/resize commands, loading/empty/error states, refresh/export commands, keyboard/focus and a11y semantics. Audit has 0 errors; 6-11 remaining findings per scene are justified UI-A11Y-006 preferred-44px target warnings. Twelve deterministic screenshots, TCC/LLVM builds, dashboard/full TCC+LLVM+ASAN suites, catalog/lint/API/theme checks and measured bench.json are included. P7.1 is committed; P7.2 is uncommitted; P7.3 was not started.",
+  "commands": [
+    {"id":"dashboard-tcc","run":"scripts/ui-test.sh --tcc --filter dashboard","artifacts":["lang/libs/ui_dashboard/src/dashboard.ch","lang/tests/ui/src/dashboard.ch"]},
+    {"id":"dashboard-llvm","run":"scripts/ui-test.sh --llvm --filter dashboard","artifacts":["lang/libs/ui_dashboard/src/dashboard.ch"]},
+    {"id":"dashboard-asan","run":"scripts/ui-test.sh --llvm --filter dashboard --sanitize=address,undefined","artifacts":["lang/libs/ui_dashboard/src/dashboard.ch"]},
+    {"id":"dashboard-tour","run":"scripts/ui-test.sh --tcc --filter dashboard_tour","artifacts":["lang/compiled/ui_dashboard/screenshots/"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"theme-check","run":"scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"design-gen-check","run":"scripts/ui-gen-design.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_dashboard/chemical.mod",
+    "lang/libs/ui_dashboard/src/dashboard.ch",
+    "lang/compiled/ui_dashboard/chemical.mod",
+    "lang/compiled/ui_dashboard/src/main.ch",
+    "lang/compiled/ui_dashboard/README.md",
+    "lang/compiled/ui_dashboard/bench.json",
+    "lang/compiled/ui_dashboard/screenshots/",
+    "lang/compiled/ui_dashboard_bench/chemical.mod",
+    "lang/compiled/ui_dashboard_bench/src/main.ch",
+    "lang/tests/ui/src/dashboard.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/chemical.mod",
+    "scripts/ui-test.sh",
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/docs/ui/evidence/P7.2/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.2",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "dashboard-tcc.log",
+      "dashboard-llvm.log",
+      "dashboard-asan.log",
+      "dashboard-tour.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "tcc-build.log",
+      "llvm-build.log",
+      "bench-build.log",
+      "tcc-headless.log",
+      "llvm-headless.log",
+      "bench-run.log",
+      "gtk-run.log",
+      "screenshot-hashes.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": ["startup_ms", "frame_us", "scroll_update_us", "chart_10k_paint_us", "combined_chart_scroll_us", "rss_kb", "binary_bytes"],
+    "compare": false
+  },
+  "stubs": [
+    "Audit has 0 errors; 6/7/10/11 remaining UI-A11Y-006 warnings are preferred-44px target warnings for dense table/controls (minimum 24px passes)",
+    "Headless has no damage-only scroll path; full table frame is 55.5ms p50 / 56.4ms p99 while the 100k scroll event/update path is 5us p99; budget is reported honestly, not redefined",
+    "Runtime 200% text reflow is not exposed by headless set_text_scale; compact/200 screenshot uses 2x raster, with the API gap recorded for P7.4",
+    "Native GTK interaction is not scripted; app launched and was terminated after a 10s sanity timeout",
+    "Export is a local demo command with a status message; no network or remote account operation",
+    "Table resize handles are non-focusable to meet the 24px target; resize is exposed as an app command, not keyboard UI"
+  ]
+}

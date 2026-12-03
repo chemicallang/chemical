@@ -17,6 +17,7 @@ import window
 import ui_kit
 import ui_charts
 import ui_settings
+import ui_dashboard
 import ui_host
 import ui_native
 import ui_web

@@ -5,4 +5,4 @@ source "src"
 import std
 import ui
 import ui_host
-import ui_chat
+import "../../examples/ui_chat"

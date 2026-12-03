@@ -6,7 +6,7 @@
 
 ## Delivered
 
-- `lang/libs/ui_dashboard/src/dashboard.ch` — app library using public
+- `lang/examples/ui_dashboard/src/dashboard.ch` — app library using public
   `ui`, `ui_kit`, `ui_charts`, and `ui_host` APIs. No `ui::raw`, no panic/unwrap/
   unreachable/unsafe in the app source.
 - `lang/compiled/ui_dashboard/` — TCC/LLVM application entry.

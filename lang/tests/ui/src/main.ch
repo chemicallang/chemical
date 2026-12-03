@@ -211,6 +211,7 @@ func navigation_checks() : bool {
 
 func dashboard_checks() : bool { return dashboard_tests::run() }
 func chat_checks() : bool { return chat_tests::run() }
+func media_checks() : bool { return media_tests::run() }
 func settings_checks() : bool {
     style_store_reset()
     var r=settings_tests::run()
@@ -426,6 +427,8 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("dashboard_tour", 14u)) { return dashboard_tests::tour() }
     if(filter.equals_with_len("chat", 4u)) { return chat_checks() }
     if(filter.equals_with_len("chat_tour", 9u)) { return chat_tests::tour() }
+    if(filter.equals_with_len("media", 5u)) { return media_checks() }
+    if(filter.equals_with_len("media_tour", 10u)) { return media_tests::tour() }
     if(filter.equals_with_len("semantics", 9u)) { return semantics_checks() }
     if(filter.equals_with_len("audit", 5u)) { return semantics_checks() }
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
@@ -450,7 +453,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && kit_checks() && inputs_checks() && overlays_checks() && dialogs_checks() && navigation_checks() && table_checks() && feedback_checks() && chart_checks() && settings_checks() && dashboard_checks() && chat_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && kit_checks() && inputs_checks() && overlays_checks() && dialogs_checks() && navigation_checks() && table_checks() && feedback_checks() && chart_checks() && settings_checks() && dashboard_checks() && chat_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks() && media_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -527,6 +530,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui dashboard PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("chat", 4u) || filter.equals_with_len("chat_tour", 9u)) {
             unsafe { write(1, "ui chat PASS\n" as *void, 13u) }
+        } else if(filter.equals_with_len("media", 5u) || filter.equals_with_len("media_tour", 10u)) {
+            unsafe { write(1, "ui media PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("semantics", 9u) || filter.equals_with_len("audit", 5u)) {
             unsafe { write(1, "ui semantics PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("errors", 6u) || filter.equals_with_len("fault", 5u)) {

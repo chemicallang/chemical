@@ -6,9 +6,9 @@
 
 ## Delivered
 
-- `lang/libs/ui_chat/src/chat.ch` — app model, deterministic 10k message data,
+- `lang/examples/ui_chat/src/chat.ch` — app model, deterministic 10k message data,
   channel/DM state, commands and `ItemSource`.
-- `lang/libs/ui_chat/src/ui.ch` — real chat UI using public `ui_kit` components.
+- `lang/examples/ui_chat/src/ui.ch` — real chat UI using public `ui_kit` components.
 - `lang/compiled/ui_chat/` — TCC/LLVM application entry.
 - `lang/compiled/ui_chat_bench/` — LLVM release benchmark app.
 - `lang/tests/ui/src/chat.ch` — semantic audit, interactions, virtualization and

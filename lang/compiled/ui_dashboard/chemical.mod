@@ -9,4 +9,4 @@ import ui_charts
 import ui_host
 import ui_fonts
 import ui_images
-import ui_dashboard
+import "../../examples/ui_dashboard"

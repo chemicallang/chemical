@@ -7,4 +7,4 @@ import ui
 import ui_kit
 import ui_host
 import ui_fonts
-import ui_settings
+import "../../examples/ui_settings"

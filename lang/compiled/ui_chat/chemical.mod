@@ -8,4 +8,4 @@ import ui_kit
 import ui_host
 import ui_fonts
 import ui_images
-import ui_chat
+import "../../examples/ui_chat"

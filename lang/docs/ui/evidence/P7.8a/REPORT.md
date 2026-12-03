@@ -62,16 +62,16 @@ now-playing cover and playlist thumbnails carry image alt names.
 
 | file | review | FNV-1a |
 |---|---|---|
-| `library_light.png` | Album grid, cover art, now-playing panel and visualizer | `0xbf16764c64ceda82` |
-| `library_dark.png` | Dark cover/panel contrast and token styling | `0x9f3ae95f7e598c9e` |
-| `library_hc.png` | High-contrast album grid, active nav and visualizer | `0x9fd2d55858818c63` |
-| `playlist_10000.png` | Anchored near track 9,990 in the 10k virtualized list | `0x2f97ab6880574486` |
-| `now_playing.png` | Metadata, progress/seek, transport and volume | `0xe1f4498cdad0a540` |
-| `visualizer.png` | Canvas waveform with simulated playback | `0x73bceb0fe6bcf8cd` |
-| `context_menu.png` | Play/queue/favorite/reorder context actions | `0xa0adbb969f642406` |
-| `playlist_1024.png` | Responsive 1024 playlist/now-playing | `0x1138c0418b6d526b` |
-| `library_640.png` | Responsive 640 album/now-playing stack | `0x7abc5babbaeba7fd` |
-| `compact_200.png` | Compact 2× raster capture with fallback visualizer | `0xb9de6ec9f019f37f` |
+| `library_light.png` | Album grid, cover art, now-playing panel and visualizer | `0x611191b8e657b8d9` |
+| `library_dark.png` | Dark cover/panel contrast and token styling | `0x190aa76d4ae36383` |
+| `library_hc.png` | High-contrast album grid, active nav and visualizer | `0x6eee6e18b1460a99` |
+| `playlist_10000.png` | Anchored near track 9,990 in the 10k virtualized list | `0x9bf8a7b35e68a165` |
+| `now_playing.png` | Metadata, progress/seek, transport and volume | `0x405da5086719a130` |
+| `visualizer.png` | Canvas waveform with simulated playback | `0x5e777071a7619a61` |
+| `context_menu.png` | Play/queue/favorite/reorder context actions | `0xfb94bb4fea8be561` |
+| `playlist_1024.png` | Responsive 1024 playlist/now-playing | `0x4307a473a0543ea3` |
+| `library_640.png` | Responsive 640 album/now-playing stack | `0x567ce96e54edd46e` |
+| `compact_200.png` | Compact 2× raster capture with fallback visualizer | `0x9a1e501575a6b827` |
 | `loading_light.png` | Loading state | `0x9f8ca7fcc83a1678` |
 | `empty_light.png` | Empty filter/library with action | `0xc4e9ad260ed863c1` |
 | `error_light.png` | Error state with Retry | `0x38825ef7e2733cbd` |
@@ -85,15 +85,15 @@ Final LLVM release measurements:
 
 | metric | value |
 |---|---:|
-| LLVM binary | 2,933,688 bytes |
-| headless startup (median of 3) | 80 ms |
-| max RSS (median) | 40,724 KB |
-| full playlist frame (5 runs) | p50 79,459 µs; p95/p99 82,241 µs |
+| LLVM binary | 2,933,744 bytes |
+| headless startup (median of 3) | 70 ms |
+| max RSS (median) | 40,672 KB |
+| full playlist frame (5 runs) | p50 72,265 µs; p95/p99 76,166 µs |
 | 10k scroll update (31 iterations) | p50/p95/p99 **0 µs** (below timer resolution) |
 | visualizer paint (31 iterations) | p50 6 µs; p95/p99 **10 µs** |
 | image cache | 6 covers, 294,912 bytes, 50 hits, 6 misses, 50 dedup |
-| TCC binary | 3,792,092 bytes |
-| TCC startup / RSS | 470 ms / 41,680 KB |
+| TCC binary | 3,793,004 bytes |
+| TCC startup / RSS | 430 ms / 41,616 KB |
 
 Scroll and visualizer event paths are well under 8ms. The headless full frame is
 a full-tree rebuild and is not claimed as a damage-only scroll frame; this is a

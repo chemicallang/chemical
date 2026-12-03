@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 4 in progress / Stage 7 started.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is implemented (uncommitted); P7.8b has not started. P4.9/P4.11 remain todo.
+> **Stage 4 in progress / Stage 7 started.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P4.9/P4.11 remain todo.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -134,8 +134,8 @@
 | P7.5 Perf hardening | todo | — | — | — | — | |
 | P7.6 Safety hardening | todo | — | — | — | — | |
 | P7.7 Docs/README | todo | — | — | — | — | |
-| P7.8a Media Library example | done | — (uncommitted) | ui-P7.8a | `evidence/P7.8a/` | real album grid with six committed PNG covers/cache; search; visible-only 10k playlist; now-playing; simulated transport/seek/volume; context menu; keyboard reorder; palette/toasts; loading/empty/error; light/dark/compact/200; CPU Canvas visualizer with narrow fallback; 13 screenshots; audit 0 errors (3/4/10 target warnings); LLVM release 2.93MB, startup 80ms, RSS 40.7MB, full frame p50 79.5ms/p99 82.2ms, scroll update <1us, visualizer p99 10us; TCC/LLVM/ASAN/full/catalog/lint/API/theme PASS | damage-only scroll path missing; full-frame scroll not claimed; 44px warnings; runtime 200% reflow gap; no audio/network/real files; context menu/reorder API gaps |
-| P7.8b Example benchmark packaging | todo | — | — | — | — | |
+| P7.8a Media Library example | done | f62aabf39 | ui-P7.8a | `evidence/P7.8a/` | real album grid with six committed PNG covers/cache; search; visible-only 10k playlist; now-playing; simulated transport/seek/volume; context menu; keyboard reorder; palette/toasts; loading/empty/error; light/dark/compact/200; CPU Canvas visualizer with narrow fallback; 13 screenshots; audit 0 errors (3/4/10 target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.7MB, full frame p50 72.3ms/p99 76.2ms, scroll update <1us, visualizer p99 10us; TCC/LLVM/ASAN/full/catalog/lint/API/theme PASS | damage-only scroll path missing; full-frame scroll not claimed; 44px warnings; runtime 200% reflow gap; no audio/network/real files; context menu/reorder API gaps; now-playing seek-bar overflow fixed in P7.8b |
+| P7.8b Example benchmark packaging | done | — | ui-P7.8b | `evidence/P7.8b/` | four self-contained examples under `lang/examples` with app/bench/README/bench.json/screenshots; duplicate `lang/compiled/ui_*` trees removed; tests and packets point at examples; root README; Media now-playing seek-bar overflow fixed; 44 screenshots; TCC/LLVM builds, headless and 8s GTK smoke for all four; media/full TCC+LLVM+ASAN, four tours, catalog/lint/API/theme/design PASS; LLVM 2.93-2.99MB, frames settings 48.9/63.8ms, dashboard 89.2/56.4ms, chat 45.9/60.4ms, media 72.3/76.2ms; no build artifacts tracked | no damage-only full-frame path; 200% reflow; seek bar is a fixed card-width workaround (P7.4); no repo creation/push (P7.9) |
 | P7.9 Publish ui-examples repo | todo | — | — | — | — | stage gate; gh push |
 | P8.1 Release audit | todo | — | — | — | — | |
 | P8.2a Bundles/assets/templates | todo | — | — | — | — | |

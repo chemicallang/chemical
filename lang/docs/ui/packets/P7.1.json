@@ -8,7 +8,7 @@
       "id": "settings-tcc",
       "run": "scripts/ui-test.sh --tcc --filter settings",
       "artifacts": [
-        "lang/libs/ui_settings/src/settings.ch",
+        "lang/examples/ui_settings/src/settings.ch",
         "lang/tests/ui/src/settings.ch"
       ]
     },
@@ -16,21 +16,21 @@
       "id": "settings-llvm",
       "run": "scripts/ui-test.sh --llvm --filter settings",
       "artifacts": [
-        "lang/libs/ui_settings/src/settings.ch"
+        "lang/examples/ui_settings/src/settings.ch"
       ]
     },
     {
       "id": "settings-asan",
       "run": "scripts/ui-test.sh --llvm --filter settings --sanitize=address,undefined",
       "artifacts": [
-        "lang/libs/ui_settings/src/settings.ch"
+        "lang/examples/ui_settings/src/settings.ch"
       ]
     },
     {
       "id": "settings-tour",
       "run": "scripts/ui-test.sh --tcc --filter settings_tour",
       "artifacts": [
-        "lang/compiled/ui_settings/screenshots/"
+        "lang/examples/ui_settings/screenshots/"
       ]
     },
     {
@@ -128,13 +128,13 @@
     }
   ],
   "artifacts": [
-    "lang/libs/ui_settings/chemical.mod",
-    "lang/libs/ui_settings/src/settings.ch",
-    "lang/compiled/ui_settings/chemical.mod",
-    "lang/compiled/ui_settings/src/main.ch",
-    "lang/compiled/ui_settings/README.md",
-    "lang/compiled/ui_settings/bench.json",
-    "lang/compiled/ui_settings/screenshots/",
+    "lang/examples/ui_settings/chemical.mod",
+    "lang/examples/ui_settings/src/settings.ch",
+    "lang/examples/ui_settings/app/chemical.mod",
+    "lang/examples/ui_settings/app/src/main.ch",
+    "lang/examples/ui_settings/README.md",
+    "lang/examples/ui_settings/bench.json",
+    "lang/examples/ui_settings/screenshots/",
     "lang/tests/ui/src/settings.ch",
     "lang/tests/ui/src/main.ch",
     "lang/tests/ui/src/semantics.ch",

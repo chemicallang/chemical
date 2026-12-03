@@ -44,8 +44,8 @@ func interaction_checks() : bool {
     return true
 }
 func shot(app:&mut ui_chat::ChatApp,name:string_view,w:i32,h:i32,scale:float) : bool {
-    var o=copts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/compiled/ui_chat/screenshots/");var _=fs::create_dir_all(&p.as_path())
-    var out=string("lang/compiled/ui_chat/screenshots/");out.append_view(&name);out.append_view(".png")
+    var o=copts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_chat/screenshots/");var _=fs::create_dir_all(&p.as_path())
+    var out=string("lang/examples/ui_chat/screenshots/");out.append_view(&name);out.append_view(".png")
     var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return cfail("shot")};return true
 }
 public func tour() : bool {

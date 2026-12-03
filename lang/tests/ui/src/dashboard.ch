@@ -52,8 +52,8 @@ func chart_perf() : bool {
     var times:[7]i64;var i:size_t=0u;while(i<7u){var t=std::chrono::Instant.now();chart_paint(&c,cp,&mut p);times[i]=t.elapsed().as_micros();i=i+1u};var j=0u;while(j<7u){var k=j+1u;while(k<7u){if(times[k]<times[j]){var z=times[j];times[j]=times[k];times[k]=z};k=k+1u};j=j+1u};unsafe{printf("dashboard_chart_10k_us p50=%ld p95=%ld p99=%ld\n",times[3],times[5],times[6])};if(times[6]>4000i64){return dfail("chart-budget")};return true
 }
 func shot(app:&mut ui_dashboard::DashboardApp,name:string_view,w:i32,h:i32,scale:float) : bool {
-    var o=dopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/compiled/ui_dashboard/screenshots/");var _=fs::create_dir_all(&p.as_path())
-    var out=string("lang/compiled/ui_dashboard/screenshots/");out.append_view(&name);out.append_view(".png")
+    var o=dopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_dashboard/screenshots/");var _=fs::create_dir_all(&p.as_path())
+    var out=string("lang/examples/ui_dashboard/screenshots/");out.append_view(&name);out.append_view(".png")
     var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return dfail("shot")};return true
 }
 public func tour() : bool {

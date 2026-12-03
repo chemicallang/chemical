@@ -1,0 +1,44 @@
+{
+  "app": "ui_media",
+  "backend": "llvm",
+  "mode": "release_fast",
+  "machine": {
+    "os": "Linux 7.0.0-44-generic x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics"
+  },
+  "binary_bytes": 2933744,
+  "startup_ms": 70,
+  "rss_kb": 40672,
+  "frame_us": {
+    "frames": 5,
+    "p50": 72265,
+    "p95": 76166,
+    "p99": 76166
+  },
+  "scroll_update_us": {
+    "iterations": 31,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "note": "10k playlist scroll offset/clamp path; below the integer microsecond timer."
+  },
+  "visualizer_paint_us": {
+    "iterations": 31,
+    "p50": 6,
+    "p95": 10,
+    "p99": 10
+  },
+  "image_cache": {
+    "entries": 6,
+    "bytes": 294912,
+    "hits": 50,
+    "misses": 6,
+    "dedup": 50
+  },
+  "tcc": {
+    "release_binary_bytes": 3793004,
+    "headless_startup_ms": 430,
+    "rss_kb": 41616
+  },
+  "notes": "Medians of three benchmark invocations. Full headless frame is a full-tree rebuild (p50 72,265 us; p99 76,166 us). scroll_update is the app event path and visualizer_paint is the CPU Canvas paint path; both are below 1 ms. No damage-only full-frame scroll claim is made. No budget was invented or changed."
+}

@@ -111,14 +111,14 @@ def paths_for(rule):
         return [path]
     if rule == "UI-KEY-001":
         # scaffold/list code only; not every app in the tree
-        return [p for p in [os.path.join(root,"lang/tests/ui/src")] if os.path.exists(p)] + ui_dirs(os.path.join(root,"lang/compiled"))
+        return [p for p in [os.path.join(root,"lang/tests/ui/src")] if os.path.exists(p)] + ui_dirs(os.path.join(root,"lang/compiled")) + ui_dirs(os.path.join(root,"lang/examples"))
     if rule in ("UI-PANIC-001","UI-PANIC-002"):
-        return ui_dirs(os.path.join(root,"lang/libs"), os.path.join(root,"lang/compiled"))
+        return ui_dirs(os.path.join(root,"lang/libs"), os.path.join(root,"lang/compiled"), os.path.join(root,"lang/examples"))
     if rule in ("UI-A11Y-001","UI-A11Y-002","UI-ALLOC-001","UI-THEME-001"):
         return [os.path.join(root,"lang/libs/ui_kit/src/component.ch")]
     if rule == "UI-LIST-001":
         return [os.path.join(root,"lang/tests/ui/src")]
-    return ui_dirs(os.path.join(root,"lang/compiled"))
+    return ui_dirs(os.path.join(root,"lang/compiled"), os.path.join(root,"lang/examples"))
 
 rules=["UI-KEY-001","UI-LIST-001","UI-RAW-001","UI-A11Y-001","UI-A11Y-002","UI-PANIC-001","UI-PANIC-002","UI-ALLOC-001","UI-THEME-001"]
 

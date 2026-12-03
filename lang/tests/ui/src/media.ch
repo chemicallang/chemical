@@ -46,13 +46,13 @@ func interaction_checks() : bool {
     return true
 }
 func image_cache_check() : bool {
-    var s=ui_images::image("lang/libs/ui_media/assets/covers/cover_0.png");if(s is ImageState.Failed){return mfail("image-load")};var st=ui_images::stats();if(st.entries==0u32){return mfail("image-cache")};unsafe{printf("media_image_cache entries=%u bytes=%lu hits=%lu misses=%lu\n",st.entries as int,st.bytes as long,st.hits as long,st.misses as long)};return true
+    var s=ui_images::image("lang/examples/ui_media/assets/covers/cover_0.png");if(s is ImageState.Failed){return mfail("image-load")};var st=ui_images::stats();if(st.entries==0u32){return mfail("image-cache")};unsafe{printf("media_image_cache entries=%u bytes=%lu hits=%lu misses=%lu\n",st.entries as int,st.bytes as long,st.hits as long,st.misses as long)};return true
 }
 func visualizer_perf() : bool {
     var app=app_make();app.playing=true;var ds=DisplayState.new(8192u32);var th=Theme.light();var p=ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(320.0f,96.0f));var cp=CanvasPaint{node:zeroed<NodeId>(),key:ui_media::k_visualizer(),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,320.0f,96.0f),scale:1.0f};var times:[31]i64=zeroed:unsafe<[31]i64>();var i:size_t=0u;while(i<31u){var t=std::chrono::Instant.now();app.paint_visualizer(cp,&mut p,(i as double)*16.0);times[i]=t.elapsed().as_micros();i=i+1u};i=0u;while(i<31u){var j=i+1u;while(j<31u){if(times[j]<times[i]){var z=times[i];times[i]=times[j];times[j]=z};j=j+1u};i=i+1u};unsafe{printf("media_visualizer_us p50=%ld p95=%ld p99=%ld\n",times[15],times[29],times[30])};if(times[30]>8000i64){return mfail("visualizer-budget")};return true
 }
 func shot(app:&mut ui_media::MediaApp,name:string_view,w:i32,h:i32,scale:float) : bool {
-    var o=mopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/compiled/ui_media/screenshots/");var _=fs::create_dir_all(&p.as_path());var out=string("lang/compiled/ui_media/screenshots/");out.append_view(&name);out.append_view(".png");var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return mfail("shot")};return true
+    var o=mopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_media/screenshots/");var _=fs::create_dir_all(&p.as_path());var out=string("lang/examples/ui_media/screenshots/");out.append_view(&name);out.append_view(".png");var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return mfail("shot")};return true
 }
 public func tour() : bool {
     var a=app_make();if(!shot(&mut a,"library_light",1440,900,1.0f)){return false}

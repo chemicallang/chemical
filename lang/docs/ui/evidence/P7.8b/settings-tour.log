@@ -1,0 +1,2 @@
+ui settings PASS
+ui-test: PASS (tcc, filter=settings_tour)

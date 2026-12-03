@@ -572,3 +572,40 @@ public func FRAM_chunked_terminator_split_across_segments(env : &mut TestEnv) {
     stop.shutdown()
     thread.join()
 }
+// (appended) Regression test for the chunk-size hex parse bug: HTTP chunk sizes
+// are hexadecimal (RFC 7230 §4.1), but the parser used parse_decimal, so any
+// chunk whose size contained a hex digit a-f (e.g. 10 -> "a") failed with
+// "bad chunk size" and the request was never delivered. This test sends a
+// chunked body whose chunk size is "a" (10 bytes): with the bug the server
+// never answers OBSERVED, with the fix it answers OBSERVED:10:0123456789.
+@test
+@test.timeout(120000)
+public func FRAM_chunked_hex_chunk_size_delivers_payload(env : &mut TestEnv) {
+    const PORT : uint = 19896u
+
+    var cfg = server::ServerConfig()
+    cfg.addr = framing_addr(PORT)
+    cfg.header_timeout_secs = FRAM_HEADER_TIMEOUT
+    var bound = server.Server.bind(cfg)
+    if(bound is Result.Err) {
+        env.error("could not bind 127.0.0.1:19896")
+        return
+    }
+    var Ok(srv) = bound else unsafe { unreachable }
+    srv.router.add("POST", "/echo", ||(req) => { return framing_handler(req) })
+    var stop = srv.handle()
+    var thread = srv.serve_async()
+    std::concurrent.sleep_ms(200u)
+
+    // chunk size "a" = 10 bytes; a decimal parser rejects the 'a' and returns
+    // the sentinel, so the handler is never reached and no OBSERVED marker
+    // appears. The body is exactly 10 bytes ("0123456789").
+    var req = string("POST /echo HTTP/1.1\r\nHost: 127.0.0.1\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\na\r\n0123456789\r\n0\r\n\r\n")
+    var resp = string::empty_str()
+    var el = raw_exchange(PORT, &req, 3000, &raw mut resp)
+
+    framing_check(env, "chunked hex chunk size", &resp, "OBSERVED:10:0123456789", el)
+
+    stop.shutdown()
+    thread.join()
+}

@@ -146,6 +146,31 @@ func take_line(stream : &mut Stream, buf : &mut net::Buffer, limit : usize, budg
     }
 }
 
+// Hexadecimal parse of an HTTP chunk size (RFC 7230 §4.1: chunk-size is HEXDIG).
+// Returns the u64-max sentinel on malformed input, matching parse_decimal's
+// convention, so callers can use the same error path.
+func parse_hex(v : string_view) : u64 {
+    var val : u64 = 0
+    var seen = false
+    var i = 0u
+    while(i < v.size()) {
+        var c = v.at(i)
+        if(c == ' ' || c == '\t') { i += 1u; continue }
+        var digit : u64 = 0
+        if(c >= '0' && c <= '9') { digit = (c as u64) - ('0' as u64) }
+        else if(c >= 'a' && c <= 'f') { digit = (c as u64) - ('a' as u64) + 10u64 }
+        else if(c >= 'A' && c <= 'F') { digit = (c as u64) - ('A' as u64) + 10u64 }
+        else { return 0xFFFFFFFFFFFFFFFFu64 }
+        // Guard against overflow: a chunk size that overflows u64 is malformed.
+        if(val > (0xFFFFFFFFFFFFFFFFu64 / 16u64)) { return 0xFFFFFFFFFFFFFFFFu64 }
+        val = val * 16u64 + digit
+        seen = true
+        i += 1u
+    }
+    if(!seen) { return 0xFFFFFFFFFFFFFFFFu64 }
+    return val
+}
+
 // Decimal parse of a header value, saturating at `usize` max. Returns NPOS-like
 // `std::NPOS` on malformed input.
 func parse_decimal(v : string_view) : u64 {
@@ -220,7 +245,7 @@ func take_chunked(stream : &mut Stream, buf : &mut net::Buffer, body : *mut Requ
         while(size_end < text.size() && text.at(size_end) != ';') { size_end += 1u }
         var text_view = text.to_view()
         var size_str = text_view.subview(0u, size_end)
-        var size = parse_decimal(size_str)
+        var size = parse_hex(size_str)
         if(size == 0xFFFFFFFFFFFFFFFFu64) { return Result.Err(HttpError.Protocol(http_make_string("bad chunk size"))) }
         if(size == 0u) {
             // trailer section: lines until an empty one

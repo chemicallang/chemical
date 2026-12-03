@@ -1,0 +1,67 @@
+// P7.3 Chat app interaction, semantics, virtualization and screenshot tour.
+using std::Option;
+using std::Result;
+using std::string;
+using std::string_view;
+using std::Unit;
+using std::vector;
+
+public namespace chat_tests {
+func cfail(name:*char):bool{unsafe{printf("chat FAIL %s\n",name)};return false}
+func copts(w:i32,h:i32) : Options { var o=Options.make();o.width=w;o.height=h;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";return o }
+func run_app(app:&mut ui_chat::ChatApp,w:i32,h:i32) : bool { return run_headless(app,copts(w,h)) is Result.Ok }
+func app_make() : ui_chat::ChatApp { return ui_chat::ChatApp.make() }
+func audit_ok(app:&mut ui_chat::ChatApp,w:i32,h:i32) : bool {
+    var o=copts(w,h);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return cfail("audit-font")}
+    var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var r=app.view(&fr,&mut b);if(r is Result.Err){return cfail("audit-view")}
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());fs.close()
+    unsafe{printf("chat audit %dx%d findings=%u errors=%u warnings=%u\n",w,h,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
+    if(ui_internal::audit_error_count(&audit)!=0u32){return cfail("audit-errors")};return true
+}
+func semantics_check() : bool {
+    var a=app_make();if(!audit_ok(&mut a,1440,900)){return false}
+    var b=app_make();b.theme_mode=ThemeMode.Dark;if(!audit_ok(&mut b,1440,900)){return false}
+    var c=app_make();c.density=Density.Compact;if(!audit_ok(&mut c,1024,768)){return false}
+    var d=app_make();if(!audit_ok(&mut d,640,900)){return false}
+    var e=app_make();e.data_state=ui_chat::STATE_LOADING;if(!audit_ok(&mut e,1440,900)){return false}
+    var f=app_make();f.data_state=ui_chat::STATE_EMPTY;if(!audit_ok(&mut f,1440,900)){return false}
+    var g=app_make();g.data_state=ui_chat::STATE_ERROR;if(!audit_ok(&mut g,1440,900)){return false}
+    return true
+}
+func interaction_checks() : bool {
+    var ch=app_make();ch.dispatch_command(ui_chat::CMD_CHANNEL_BASE+2u32);if(ch.channel!=2u8){return cfail("channel")}
+    var snd=app_make();snd.start_focus=1u8;headless_input_reset();headless_input_text("hello chat");headless_input_key(EventKind.KeyDown,KeyCode.Enter,Modifiers{shift:false,ctrl:true,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut snd,1440,900)){return cfail("send-run")};if(snd.send_count!=1u32){return cfail("send")};if(snd.last_sent.size()==0u){return cfail("sent-text")};if(!snd.toast_open){return cfail("send-toast")}
+    var sr=app_make();sr.start_focus=2u8;headless_input_reset();headless_input_text("Maya");if(!run_app(&mut sr,1440,900)){return cfail("search-run")};if(sr.search_query.size()==0u){return cfail("search-query")};if(sr.order.size()>=10000u){return cfail("search-filter")}
+    var pal=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.K,Modifiers{shift:false,ctrl:true,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut pal,1440,900)){return cfail("palette-run")};if(!pal.palette_open){return cfail("palette")}
+    var th=app_make();th.dispatch_command(ui_chat::CMD_TAB_THREAD);if(!th.thread_open){return cfail("thread-open")};th.dispatch_command(ui_chat::CMD_TAB_THREAD);if(th.thread_open){return cfail("thread-close")}
+    var ctx=app_make();ctx.dispatch_command(ui_chat::CMD_CONTEXT);if(!ctx.context_open){return cfail("context")};ctx.dispatch_command(ui_chat::CMD_REACT);if(!ctx.has_reaction){return cfail("reaction")}
+    var dlg=app_make();dlg.dispatch_command(ui_chat::CMD_LEAVE);if(!dlg.confirm_open){return cfail("dialog-open")};dlg.dispatch_command(ui_chat::CMD_CANCEL_LEAVE);if(dlg.confirm_open){return cfail("dialog-cancel")}
+    var kb=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Down,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut kb,1440,900)){return cfail("key-run")};if(kb.selected_message!=1u32){return cfail("key-down")}
+    var st=app_make();st.dispatch_command(ui_chat::CMD_STATE+1u32);if(st.data_state!=ui_chat::STATE_LOADING){return cfail("loading")};st.dispatch_command(ui_chat::CMD_STATE+2u32);if(st.data_state!=ui_chat::STATE_EMPTY){return cfail("empty")};st.dispatch_command(ui_chat::CMD_STATE+3u32);if(st.data_state!=ui_chat::STATE_ERROR){return cfail("error")}
+    var vis=visible_fixed(10000u32,76.0f,0.0f,460.0f,3u32);if(vis[1]-vis[0]>20u32){return cfail("visible-window")}
+    return true
+}
+func shot(app:&mut ui_chat::ChatApp,name:string_view,w:i32,h:i32,scale:float) : bool {
+    var o=copts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/compiled/ui_chat/screenshots/");var _=fs::create_dir_all(&p.as_path())
+    var out=string("lang/compiled/ui_chat/screenshots/");out.append_view(&name);out.append_view(".png")
+    var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return cfail("shot")};return true
+}
+public func tour() : bool {
+    var a=app_make();if(!shot(&mut a,"conversation_light",1440,900,1.0f)){return false}
+    var d=app_make();d.theme_mode=ThemeMode.Dark;if(!shot(&mut d,"conversation_dark",1440,900,1.0f)){return false}
+    var z=app_make();z.selected_message=9990u32;z.chat_offset=9990.0f*76.0f-240.0f;if(!shot(&mut z,"messages_10000",1440,900,1.0f)){return false}
+    var c=app_make();c.start_focus=1u8;c.composer=string("Drafting a reply to the release thread…");if(!shot(&mut c,"composer_ime",1440,900,1.0f)){return false}
+    var p=app_make();p.start_focus=3u8;p.palette_open=true;if(!shot(&mut p,"command_palette",1440,900,1.0f)){return false}
+    var t=app_make();t.thread_open=true;t.thread_message=42u32;if(!shot(&mut t,"thread_split",1440,900,1.0f)){return false}
+    var m=app_make();if(!shot(&mut m,"conversation_1024",1024,768,1.0f)){return false}
+    var s=app_make();if(!shot(&mut s,"conversation_640",640,900,1.0f)){return false}
+    var k=app_make();k.density=Density.Compact;if(!shot(&mut k,"compact_200",1440,900,2.0f)){return false}
+    var l=app_make();l.data_state=ui_chat::STATE_LOADING;if(!shot(&mut l,"loading_light",1440,900,1.0f)){return false}
+    var e=app_make();e.data_state=ui_chat::STATE_EMPTY;if(!shot(&mut e,"empty_light",1440,900,1.0f)){return false}
+    var r=app_make();r.data_state=ui_chat::STATE_ERROR;if(!shot(&mut r,"error_light",1440,900,1.0f)){return false}
+    return true
+}
+func run() : bool { if(!semantics_check()){return false};if(!interaction_checks()){return false};return true }
+}

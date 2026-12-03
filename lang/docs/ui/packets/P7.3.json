@@ -1,0 +1,78 @@
+{
+  "packet": "P7.3",
+  "name": "Chat example app",
+  "state": "done",
+  "notes": "Real public-component Chat workspace: channel/DM sidebar, conversation header, Channel/Threads tabs, visible-only 10k virtualized message list with text avatars, composer/text-area IME path, search, command palette, thread split pane with replies/files, context menu/reactions, leave dialog, toasts, unread badges, loading/empty/error states, light/dark/compact/200, keyboard/focus and a11y. No code editor, no color emoji, no network. Audit has 0 errors; 5-6 remaining findings per scene are justified UI-A11Y-006 preferred-44px target warnings. Twelve screenshots, TCC/LLVM builds, chat and full TCC+LLVM+ASAN suites, catalog/lint/API/theme checks and measured bench.json are included. P7.2 is committed; P7.3 is uncommitted; P7.4 was not started.",
+  "commands": [
+    {"id":"chat-tcc","run":"scripts/ui-test.sh --tcc --filter chat","artifacts":["lang/libs/ui_chat/src/chat.ch","lang/libs/ui_chat/src/ui.ch","lang/tests/ui/src/chat.ch"]},
+    {"id":"chat-llvm","run":"scripts/ui-test.sh --llvm --filter chat","artifacts":["lang/libs/ui_chat/src/chat.ch"]},
+    {"id":"chat-asan","run":"scripts/ui-test.sh --llvm --filter chat --sanitize=address,undefined","artifacts":["lang/libs/ui_chat/src/chat.ch"]},
+    {"id":"chat-tour","run":"scripts/ui-test.sh --tcc --filter chat_tour","artifacts":["lang/compiled/ui_chat/screenshots/"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"theme-check","run":"scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"design-gen-check","run":"scripts/ui-gen-design.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_chat/chemical.mod",
+    "lang/libs/ui_chat/src/chat.ch",
+    "lang/libs/ui_chat/src/ui.ch",
+    "lang/compiled/ui_chat/chemical.mod",
+    "lang/compiled/ui_chat/src/main.ch",
+    "lang/compiled/ui_chat/README.md",
+    "lang/compiled/ui_chat/bench.json",
+    "lang/compiled/ui_chat/screenshots/",
+    "lang/compiled/ui_chat_bench/chemical.mod",
+    "lang/compiled/ui_chat_bench/src/main.ch",
+    "lang/tests/ui/src/chat.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/chemical.mod",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P7.3/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.3",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "chat-tcc.log",
+      "chat-llvm.log",
+      "chat-asan.log",
+      "chat-tour.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "tcc-build.log",
+      "llvm-build.log",
+      "bench-build.log",
+      "tcc-headless.log",
+      "llvm-headless.log",
+      "bench-run.log",
+      "gtk-run.log",
+      "screenshot-hashes.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": ["startup_ms", "frame_us", "scroll_update_us", "keystroke_update_us", "rss_kb", "binary_bytes"],
+    "compare": false
+  },
+  "stubs": [
+    "Audit has 0 errors; 5/6 remaining UI-A11Y-006 warnings are preferred-44px target warnings for dense controls/rows (minimum 24px passes)",
+    "Headless has no damage-only scroll path; full conversation frame is 45.9ms p50 / 60.4ms p99 while the 10k scroll and keystroke update paths are below 1us; no full-frame 8ms claim is made",
+    "Runtime 200% text reflow is not exposed by headless set_text_scale; compact/200 screenshot uses a 2x raster capture, recorded for P7.4",
+    "Native GTK IME composition is not scripted; headless text commits cover the composer edit path",
+    "No color emoji or code editor by design; avatars are text initials",
+    "No network or real conversation persistence; simulated local demo data"
+  ]
+}

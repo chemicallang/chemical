@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 4 in progress / Stage 7 started.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P4.9/P4.11 remain todo.
+> **Stages 0–2 complete; Stage 3 Linux partial; Stage 4 mostly complete; four apps published private; Stage 5/6/8 and P4.9/P4.11 open.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P4.9/P4.11 remain todo.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 

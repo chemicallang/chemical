@@ -15,12 +15,13 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=63u32){return fail("meta-count")}
+    if(cs.size()!=68u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
     var found_button=false;var found_icon_button=false;var found_toggle=false;var found_checkbox=false;var found_radio=false;var found_radio_group=false;var found_switch=false;var found_slider=false;var found_seg=false;var found_toggle_group=false
     var found_text_input=false;var found_text_area=false;var found_search=false;var found_password=false;var found_number=false
+    var found_form=false;var found_form_section=false;var found_form_field=false;var found_form_actions=false;var found_form_summary=false
     var found_menu=false;var found_popover=false;var found_tooltip=false;var found_palette=false
     var found_dialog=false;var found_alert=false;var found_confirm=false;var found_sheet=false;var found_toast=false;var found_toast_host=false;var found_scrim=false
     var found_grid=false;var found_wrap=false;var found_split=false;var found_sidebar=false;var found_shell=false;var found_tabs=false;var found_navbar=false;var found_breadcrumb=false;var found_pagination=false;var found_toolbar=false;var found_status=false
@@ -58,6 +59,11 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("SearchField",11u)){found_search=true}
         if(c.name.equals_with_len("PasswordField",13u)){found_password=true}
         if(c.name.equals_with_len("NumberField",11u)){found_number=true}
+        if(c.name.equals_with_len("Form",4u)){found_form=true;if(c.props.size()!=6u||c.examples.size()<2u||c.a11y.role!=Role.Form){return fail("form-meta")}}
+        if(c.name.equals_with_len("FormSection",11u)){found_form_section=true;if(c.props.size()!=3u||c.a11y.role!=Role.Group){return fail("form-section-meta")}}
+        if(c.name.equals_with_len("FormField",9u)){found_form_field=true;if(c.props.size()!=6u||c.examples.size()<2u||c.a11y.role!=Role.Group){return fail("form-field-meta")}}
+        if(c.name.equals_with_len("FormActions",11u)){found_form_actions=true;if(c.props.size()!=9u||c.examples.size()<2u||c.a11y.role!=Role.Toolbar){return fail("form-actions-meta")}}
+        if(c.name.equals_with_len("FormErrorSummary",16u)){found_form_summary=true;if(c.props.size()!=5u||c.a11y.role!=Role.Alert){return fail("form-summary-meta")}}
         if(c.name.equals_with_len("Menu",4u)){found_menu=true}
         if(c.name.equals_with_len("Popover",7u)){found_popover=true}
         if(c.name.equals_with_len("Tooltip",7u)){found_tooltip=true}
@@ -87,7 +93,7 @@ func meta_checks() : bool {
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status||!found_virtual||!found_table||!found_tree){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_form||!found_form_section||!found_form_field||!found_form_actions||!found_form_summary||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status||!found_virtual||!found_table||!found_tree){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}
@@ -448,6 +454,7 @@ func gallery() : bool {
 public func run() : bool {
     if(!catalog_snippets::check()){return false}
     if(!catalog_snippets::input_check()){return false}
+    if(!catalog_snippets::forms_check()){return false}
     if(!catalog_snippets::overlay_check()){return false}
     if(!catalog_snippets::modal_check()){return false}
     if(!catalog_snippets::nav_check()){return false}

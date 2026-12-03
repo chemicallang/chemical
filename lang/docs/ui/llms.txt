@@ -145,6 +145,31 @@ Numeric text field with min/max/step validation metadata.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, min_value:float, max_value:float, step:float, placeholder:string_view, hint:string_view, error:string_view, invalid:bool, disabled:bool, read_only:bool, required:bool, test_id:string_view
 States: empty, focus, filled, error, disabled, read-only, number-invalid, dark, compact, text200
 
+## Form
+Form container with title, description, body slot and Role.Form semantics.
+Props: title:string_view, description:string_view, surface:bool, disabled:bool, read_only:bool, test_id:string_view
+States: default, error, disabled, read-only, dark, compact, text200
+
+## FormSection
+Titled form section that groups related fields with Role.Group semantics.
+Props: title:string_view, description:string_view, test_id:string_view
+States: default, dark, compact, text200
+
+## FormField
+Text-input field composition with required/optional marker, help/error text, autofocus intent and label/description relations.
+Props: input:TextInputProps, optional:bool, autofocus:bool, multiline:bool, rows:u32, test_id:string_view
+States: default, required, optional, error, disabled, read-only, multiline, dark, compact, text200
+
+## FormActions
+Submit/cancel command row for a form with disabled states and alignment.
+Props: submit_label:string_view, submit_command:CommandId, cancel_label:string_view, cancel_command:CommandId, submit_disabled:bool, cancel_disabled:bool, submit_variant:ButtonVariant, align:Justify, test_id:string_view
+States: default, disabled, dark, compact, text200
+
+## FormErrorSummary
+Dismissible validation summary that reuses Alert and lists each field error with an optional focus command.
+Props: errors:&[FormError], title:string_view, body:string_view, close_command:CommandId, test_id:string_view
+States: empty, errors, dismiss, dark, compact, text200
+
 ## Menu
 Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
 Props: anchor:NodeId, open:bool, items:&[MenuEntry], close_command:CommandId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view

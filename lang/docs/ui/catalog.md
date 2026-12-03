@@ -862,6 +862,144 @@ let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make(
 let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "abc", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f, true))
 ```
 
+## Form
+
+Form container with title, description, body slot and Role.Form semantics.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `description` | `string_view` | false | `` |
+| `surface` | `bool` | false | `true` |
+| `disabled` | `bool` | false | `false` |
+| `read_only` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, error, disabled, read-only, dark, compact, text200
+
+Examples:
+
+**Form**
+
+```chemical
+let f = form(b, key_of("form", 1u64), FormProps.make("Profile", "Update your details"))
+```
+
+**Plain**
+
+```chemical
+let f = form(b, key_of("form", 2u64), FormProps.make("Filters", "", false))
+```
+
+## FormSection
+
+Titled form section that groups related fields with Role.Group semantics.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `title` | `string_view` | true | `` |
+| `description` | `string_view` | false | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, dark, compact, text200
+
+Examples:
+
+**Identity**
+
+```chemical
+let s = form_section(b, key_of("identity", 1u64), FormSectionProps.make("Identity", "Public profile fields"))
+```
+
+## FormField
+
+Text-input field composition with required/optional marker, help/error text, autofocus intent and label/description relations.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `input` | `TextInputProps` | true | `` |
+| `optional` | `bool` | false | `false` |
+| `autofocus` | `bool` | false | `false` |
+| `multiline` | `bool` | false | `false` |
+| `rows` | `u32` | false | `3` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, required, optional, error, disabled, read-only, multiline, dark, compact, text200
+
+Examples:
+
+**Required**
+
+```chemical
+let f = form_field(b, key("name"), FormFieldProps.make(TextInputProps.make("Display name", "Ada", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(0u32), "", "Visible to teammates"), false, true))
+```
+
+**Optional**
+
+```chemical
+let f = form_field(b, key("role"), FormFieldProps.make(TextInputProps.make("Role", "Engineer", CommandId.make(3u32), CommandId.make(4u32), CommandId.make(0u32)), true))
+```
+
+## FormActions
+
+Submit/cancel command row for a form with disabled states and alignment.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `submit_label` | `string_view` | true | `` |
+| `submit_command` | `CommandId` | true | `` |
+| `cancel_label` | `string_view` | false | `Cancel` |
+| `cancel_command` | `CommandId` | true | `` |
+| `submit_disabled` | `bool` | false | `false` |
+| `cancel_disabled` | `bool` | false | `false` |
+| `submit_variant` | `ButtonVariant` | false | `Primary` |
+| `align` | `Justify` | false | `End` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, disabled, dark, compact, text200
+
+Examples:
+
+**Save**
+
+```chemical
+let a = form_actions(b, key("actions"), FormActionsProps.make("Save", CommandId.make(10u32), CommandId.make(11u32), "Cancel"))
+```
+
+**Destructive**
+
+```chemical
+let a = form_actions(b, key("actions"), FormActionsProps.make("Delete", CommandId.make(12u32), CommandId.make(13u32), "Keep", false, false, ButtonVariant.Danger))
+```
+
+## FormErrorSummary
+
+Dismissible validation summary that reuses Alert and lists each field error with an optional focus command.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `errors` | `&[FormError]` | true | `` |
+| `title` | `string_view` | false | `Please fix the following errors` |
+| `body` | `string_view` | false | `` |
+| `close_command` | `CommandId` | true | `` |
+| `test_id` | `string_view` | false | `` |
+
+States: empty, errors, dismiss, dark, compact, text200
+
+Examples:
+
+**Errors**
+
+```chemical
+let s = form_error_summary(b, key("errors"), FormErrorSummaryProps.make(errors, CommandId.make(0u32)))
+```
+
+**Dismiss**
+
+```chemical
+let s = form_error_summary(b, key("errors"), FormErrorSummaryProps.make(errors, CommandId.make(20u32), "Fix these fields"))
+```
+
 ## Menu
 
 Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.

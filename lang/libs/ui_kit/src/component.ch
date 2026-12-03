@@ -530,9 +530,10 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var bad=props.invalid || force_invalid || props.error.size()>0u
     var root=b.column(key_of("input",key.id()),Style.new().width(Dim.Fill()).gap(Space.XS))
+    var label_node=zeroed<NodeId>()
     if(props.label.size()>0u) {
         var lab=string();lab.append_view(&props.label);if(props.required){lab.append_view(" *")}
-        var l=b.text(key_of("label",key.id()),lab.to_view(),Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,l)
+        var l=b.text(key_of("label",key.id()),lab.to_view(),Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,l);label_node=l
     }
     var field_h=(38.0f*ts);if(rows>1u32){field_h=(rows as float*22.0f+16.0f)*ts}
     var border_color=ColorToken.Border;if(bad){border_color=ColorToken.Danger}
@@ -565,12 +566,16 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
         var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)
     }
     b.child(root,row)
+    var desc_node=zeroed<NodeId>()
     if(props.show_count) { var cr=b.row(key_of("count_row",key.id()),Style.new().width(Dim.Fill()).justify(Justify.End));var ct=text_count_text(props.value,props.max_length);var cn=b.text(key_of("count",key.id()),ct.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(cr,cn);b.child(root,cr) }
-    if(props.error.size()>0u) { var er=b.text(key_of("error",key.id()),props.error,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Danger));b.child(root,er) }
-    else if(props.hint.size()>0u) { var hi=b.text(key_of("hint",key.id()),props.hint,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(root,hi) }
+    if(props.error.size()>0u) { var er=b.text(key_of("error",key.id()),props.error,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Danger));b.child(root,er);desc_node=er }
+    else if(props.hint.size()>0u) { var hi=b.text(key_of("hint",key.id()),props.hint,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(root,hi);desc_node=hi }
     b.focusable(row,0i32);if(props.disabled){b.disabled(row,true)};if(props.command.is_valid()){b.command(row,props.command)}
     b.control_meta(row,text_input_meta(submit_enter,submit_ctrl_enter));control_states(b,row)
-    var sem=kit_sem(role,props.label);sem.description=props.hint;sem.error=props.error;sem.value=shown;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;sem.states.required=props.required;sem.states.invalid=bad;sem.secure=secure;sem.actions.focus=true;sem.actions.set_value=true;b.semantics(row,sem)
+    var sem=kit_sem(role,props.label);sem.description=props.hint;sem.error=props.error;sem.value=shown;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;sem.states.required=props.required;sem.states.invalid=bad;sem.secure=secure;sem.actions.focus=true;sem.actions.set_value=true
+    if(label_node.is_valid()){sem.labelled_by=Option.Some<NodeId>(label_node)}
+    if(desc_node.is_valid()){sem.described_by=Option.Some<NodeId>(desc_node)}
+    b.semantics(row,sem)
     if(props.test_id.size()>0u){b.test_id(root,props.test_id)}
     return root
 }
@@ -592,6 +597,155 @@ public func number_field(b : &mut ViewBuilder, key : Key, props : NumberFieldPro
     var p=props.input;var bad=props.invalid
     if(p.value.size()>0u && number_parse(p.value) is Option.None){bad=true}
     return text_field(b,key,p,1u32,Role.Spinbutton,false,true,false,bad)
+}
+
+// P4.9 forms: pure composition over the input/button/alert components. Field
+// state (value, errors, disabled) is controlled by the app; the helpers only
+// publish structure, required/optional text, and a11y relations.
+public struct FormProps {
+    var title : string_view
+    var description : string_view
+    var surface : bool
+    var disabled : bool
+    var read_only : bool
+    var test_id : string_view
+    @make func make(title : string_view, description : string_view = "", surface : bool = true, disabled : bool = false, read_only : bool = false, test_id : string_view = "") : FormProps {
+        return FormProps{title:title,description:description,surface:surface,disabled:disabled,read_only:read_only,test_id:test_id}
+    }
+}
+public struct FormHandle { var root : NodeId; var body : NodeId }
+public func form(b : &mut ViewBuilder, key : Key, props : FormProps) : FormHandle {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var st=Style.new().width(Dim.Fill()).gap(Space.MD)
+    if(props.surface){st=st.padding_all(Space.LG).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.LG)}
+    var root=b.column(key,st)
+    if(props.title.size()>0u){var t=b.text(key_of("title",key.id()),props.title,Style.new().width(Dim.Fill()).text(TextRole.H3).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(root,t)}
+    if(props.description.size()>0u){var d=b.text(key_of("desc",key.id()),props.description,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(root,d)}
+    var body=b.column(key_of("body",key.id()),Style.new().width(Dim.Fill()).gap(Space.MD));b.child(root,body)
+    var sem=kit_sem(Role.Form,props.title);sem.description=props.description;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;b.semantics(root,sem)
+    if(props.test_id.size()>0u){b.test_id(root,props.test_id)}
+    return FormHandle{root:root,body:body}
+}
+public struct FormSectionProps {
+    var title : string_view
+    var description : string_view
+    var test_id : string_view
+    @make func make(title : string_view, description : string_view = "", test_id : string_view = "") : FormSectionProps {
+        return FormSectionProps{title:title,description:description,test_id:test_id}
+    }
+}
+public func form_section(b : &mut ViewBuilder, key : Key, props : FormSectionProps) : NodeId {
+    var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.SM))
+    if(props.title.size()>0u){var t=b.text(key_of("title",key.id()),props.title,Style.new().width(Dim.Fill()).text(TextRole.H4).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(n,t)}
+    if(props.description.size()>0u){var d=b.text(key_of("desc",key.id()),props.description,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(n,d)}
+    var sem=kit_sem(Role.Group,props.title);sem.description=props.description;b.semantics(n,sem)
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct FormFieldProps {
+    var input : TextInputProps
+    var optional : bool
+    var autofocus : bool
+    var multiline : bool
+    var rows : u32
+    var test_id : string_view
+    @make func make(input : TextInputProps, optional : bool = false, autofocus : bool = false, multiline : bool = false, rows : u32 = 3u32, test_id : string_view = "") : FormFieldProps {
+        return FormFieldProps{input:input,optional:optional,autofocus:autofocus,multiline:multiline,rows:rows,test_id:test_id}
+    }
+}
+public struct FormFieldHandle { var root : NodeId; var input_key : Key; var focus_key : Option<Key> }
+public func form_field(b : &mut ViewBuilder, key : Key, props : FormFieldProps) : FormFieldHandle {
+    var p=props.input
+    var label_store=string()
+    if(props.optional && !p.required && p.label.size()>0u){
+        label_store.append_view(&p.label);label_store.append_view(" (optional)");p.label=label_store.to_view()
+    }
+    var root : NodeId
+    if(props.multiline){root=text_area(b,key,p,props.rows)}else{root=text_input(b,key,p)}
+    if(p.label.size()>0u){
+        var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+        var lc=ui_internal::view_child_at(b,root,0u32)
+        if(lc is Option.Some){
+            var Some(ln)=lc else return FormFieldHandle{root:root,input_key:key,focus_key:Option.None<Key>()}
+            b.style(ln,Style.new().height(Dim.Px(24.0f*ts)))
+        }
+    }
+    if(props.test_id.size()>0u){b.test_id(root,props.test_id)}
+    var fk=Option.None<Key>()
+    if(props.autofocus){fk=Option.Some<Key>(key)}
+    return FormFieldHandle{root:root,input_key:key,focus_key:fk}
+}
+public struct FormActionsProps {
+    var submit_label : string_view
+    var submit_command : CommandId
+    var cancel_label : string_view
+    var cancel_command : CommandId
+    var submit_disabled : bool
+    var cancel_disabled : bool
+    var submit_variant : ButtonVariant
+    var align : Justify
+    var test_id : string_view
+    @make func make(submit_label : string_view, submit_command : CommandId, cancel_command : CommandId, cancel_label : string_view = "Cancel", submit_disabled : bool = false, cancel_disabled : bool = false, submit_variant : ButtonVariant = ButtonVariant.Primary, align : Justify = Justify.End, test_id : string_view = "") : FormActionsProps {
+        return FormActionsProps{submit_label:submit_label,submit_command:submit_command,cancel_label:cancel_label,cancel_command:cancel_command,submit_disabled:submit_disabled,cancel_disabled:cancel_disabled,submit_variant:submit_variant,align:align,test_id:test_id}
+    }
+}
+public func form_actions(b : &mut ViewBuilder, key : Key, props : FormActionsProps) : NodeId {
+    var n=b.row(key,Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center).justify(props.align))
+    if(props.cancel_label.size()>0u && props.cancel_command.is_valid()){
+        var ck=key_of("cancel",(key.id()<<1u64)|0u64)
+        var c=button(b,ck,ButtonProps.make(props.cancel_label,props.cancel_command,ButtonVariant.Ghost,ControlSize.Md,0u32,false,props.cancel_disabled));b.child(n,c)
+    }
+    if(props.submit_label.size()>0u && props.submit_command.is_valid()){
+        var sk=key_of("submit",(key.id()<<1u64)|1u64)
+        var s=button(b,sk,ButtonProps.make(props.submit_label,props.submit_command,props.submit_variant,ControlSize.Md,0u32,false,props.submit_disabled));b.child(n,s)
+    }
+    b.semantics(n,kit_sem(Role.Toolbar,"Form actions"))
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
+}
+public struct FormError {
+    var field_label : string_view
+    var message : string_view
+    var command : CommandId
+    @make func make(field_label : string_view, message : string_view, command : CommandId) : FormError {
+        return FormError{field_label:field_label,message:message,command:command}
+    }
+}
+public struct FormErrorSummaryProps {
+    var errors : &[FormError]
+    var title : string_view
+    var body : string_view
+    var close_command : CommandId
+    var test_id : string_view
+    @make func make(errors : &[FormError], close_command : CommandId, title : string_view = "Please fix the following errors", body : string_view = "", test_id : string_view = "") : FormErrorSummaryProps {
+        return FormErrorSummaryProps{errors:errors,title:title,body:body,close_command:close_command,test_id:test_id}
+    }
+}
+public func form_error_summary(b : &mut ViewBuilder, key : Key, props : FormErrorSummaryProps) : NodeId {
+    if(props.errors.size()==0u){return zeroed<NodeId>()}
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XS))
+    var summary=alert(b,key_of("alert",key.id()),AlertProps.make(props.title,CommandId.make(0u32),props.close_command,props.body,FeedbackTone.Danger,FeedbackVariant.Soft,ControlSize.Md,"!","",""))
+    b.child(n,summary)
+    var list=b.column(key_of("errors",key.id()),Style.new().width(Dim.Fill()).gap(Space.XXS));b.child(n,list)
+    var i:size_t=0u
+    while(i<props.errors.size()){
+        var e=props.errors[i]
+        var line=string()
+        if(e.field_label.size()>0u){line.append_view(&e.field_label);line.append_view(": ")}
+        line.append_view(&e.message)
+        var row=b.row(key_of("error",(key.id()<<8u64)|(i as u64)),Style.new().width(Dim.Fill()).padding_all(Space.XS).gap(Space.XS).align_items(Align.Start).radius(Radius.SM))
+        var mark=b.text(key_of("mark",(key.id()<<8u64)|(i as u64)),"•",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Danger));b.child(row,mark)
+        var t=b.text(key_of("text",(key.id()<<8u64)|(i as u64)),line.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.Danger).wrap(WrapMode.Wrap));b.child(row,t)
+        b.focusable(row,0i32)
+        if(e.command.is_valid()){b.command(row,e.command)}
+        var sem=kit_sem(Role.ListItem,line.to_view());sem.description=e.field_label;sem.actions.focus=true;if(e.command.is_valid()){sem.actions.press=true};b.semantics(row,sem)
+        b.child(list,row)
+        i=i+1u
+    }
+    b.semantics(n,kit_sem(Role.Group,"Validation summary"))
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    return n
 }
 
 // P4.5 overlays: menu, popover, tooltip and command palette. Open/selected/
@@ -1086,8 +1240,9 @@ func feedback_scale(b : &ViewBuilder) : float { var s=b.frame_data.scale;if(s<=0
 func feedback_panel(b : &mut ViewBuilder, key : Key, tone : FeedbackTone, variant : FeedbackVariant, size : ControlSize, title : string_view, body : string_view, icon : string_view, test_id : string_view) : NodeId {
     var bg=ColorToken.SurfaceRaised;var border=feedback_color(tone)
     if(variant==FeedbackVariant.Outline){bg=ColorToken.Transparent}
-    var sc=feedback_scale(b);var pad=feedback_size_padding(size);var tw=feedback_text_width(b,pad,160.0f)
-    var n=b.row(key,Style.new().width(Dim.Fill()).background(bg).border(Border{width:1.0f,color:border}).radius(Radius.MD).padding(Insets{left:feedback_space_px(pad),top:feedback_space_px(pad),right:feedback_space_px(pad),bottom:feedback_space_px(pad)+6.0f}).gap(Space.SM).align_items(Align.Start))
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var sc=feedback_scale(b);var pad=feedback_size_padding(size);var tw=feedback_text_width(b,pad,160.0f);var bp=feedback_space_px(pad)
+    var n=b.row(key,Style.new().width(Dim.Fill()).background(bg).border(Border{width:1.0f,color:border}).radius(Radius.MD).padding(Insets{left:bp*ts,top:bp*ts,right:bp*ts,bottom:(bp+6.0f)*ts}).gap(Space.SM).align_items(Align.Start))
     var accent=b.row(key_of("feedback_accent",key.id()),Style.new().width(Dim.Px(4.0f)).height(Dim.Fill()).background(border).radius(Radius.Full))
     b.child(n,accent)
     var content=b.column(key_of("feedback_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.XXS))

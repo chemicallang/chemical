@@ -134,6 +134,19 @@ public func feedback_check() : bool {
     var _12=status_dot(&mut b,key("ex_dot"),StatusDotProps.make(FeedbackTone.Success,"Online"));b.child(col,_12)
     return ui_internal::view_diagnostic_count(&b)==0u32
 }
+public func forms_check() : bool {
+    var b=ui_internal::new_view_builder(1024u32,900.0f,900.0f);var root=ui_internal::view_root(&b)
+    var f=form(&mut b,key_of("ex_form",1u64),FormProps.make("Profile","Update your details"))
+    var sec=form_section(&mut b,key_of("ex_form_section",2u64),FormSectionProps.make("Identity"));b.child(f.body,sec)
+    var f1=form_field(&mut b,key_of("ex_form_name",1u64),FormFieldProps.make(TextInputProps.make("Display name","Ada",CommandId.make(1u32),CommandId.make(2u32),CommandId.make(0u32),"","Visible to teammates"),false,true));b.child(sec,f1.root)
+    var f2=form_field(&mut b,key_of("ex_form_role",2u64),FormFieldProps.make(TextInputProps.make("Role","Engineer",CommandId.make(3u32),CommandId.make(4u32),CommandId.make(0u32)),true));b.child(sec,f2.root)
+    var act=form_actions(&mut b,key_of("ex_form_actions",3u64),FormActionsProps.make("Save",CommandId.make(10u32),CommandId.make(11u32),"Cancel"));b.child(f.body,act)
+    var errs=vector<FormError>();errs.push(FormError.make("Email","Enter a valid email",CommandId.make(20u32)))
+    var sum=form_error_summary(&mut b,key_of("ex_form_errors",4u64),FormErrorSummaryProps.make(errs.as_span(),CommandId.make(0u32)))
+    if(sum.is_valid()){b.child(f.body,sum)}
+    b.child(root,f.root)
+    return ui_internal::view_diagnostic_count(&b)==0u32
+}
 public func data_check() : bool {
     var b=ui_internal::new_view_builder(512u32,900.0f,500.0f);var root=ui_internal::view_root(&b);var src=SnippetSource{n:100000u64};var vl=virtual_list_view(&mut b,key("ex_virtual"),&src,VirtualListProps.make(28.0f,200.0f,100.0f));b.child(root,vl);var cols=vector<DataColumn>();cols.push(DataColumn.make("name","Name"));var tsrc=SnippetTable{n:100000u64};var tv=table_view(&mut b,key("ex_table"),&tsrc,TableProps.make(cols.as_span(),CommandId.make(1u32)));b.child(root,tv);return ui_internal::view_diagnostic_count(&b)==0u32
 }

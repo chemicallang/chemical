@@ -40,14 +40,10 @@ func sk_palette_search() : Key { return key_of("palette_search",sk_palette().id(
 func input_props(label:string_view,value:string_view,hint:string_view,error:string_view,required:bool,submit:CommandId,change:CommandId,clear:CommandId,test_id:string_view) : TextInputProps {
     return TextInputProps.make(label,value,submit,change,clear,"",hint,error,"","",0u32,false,false,false,false,false,required,error.size()>0u,test_id)
 }
-func settings_field(b:&mut ViewBuilder,parent:NodeId,k:Key,label:string_view,value:string_view,hint:string_view,error:string_view,required:bool) {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var lab=string();lab.append_view(&label);if(required){lab.append_view(" *")}
-    var lt=b.text(key_of("field_label",k.id()),lab.to_view(),Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(parent,lt)
-    var n=text_input(b,k,input_props("",value,hint,error,required,CommandId.make(0u32),CommandId.make(CMD_SEARCH_CHANGE),CommandId.make(0u32),""))
-    var fld=ui_internal::view_child_at(b,n,0u32)
-    if(fld is Option.Some){var Some(fn)=fld else return;var sem=kit_sem(Role.TextField,label);sem.description=hint;sem.error=error;sem.states.required=required;sem.states.invalid=error.size()>0u;sem.actions.focus=true;sem.actions.set_value=true;b.semantics(fn,sem)}
-    b.child(parent,n)
+func settings_field(b:&mut ViewBuilder,parent:NodeId,k:Key,label:string_view,value:string_view,hint:string_view,error:string_view,required:bool,optional:bool) {
+    var p=input_props(label,value,hint,error,required,CommandId.make(0u32),CommandId.make(CMD_SEARCH_CHANGE),CommandId.make(0u32),"")
+    var f=form_field(b,k,FormFieldProps.make(p,optional,false,false,3u32,""))
+    b.child(parent,f.root)
 }
 func panel(b:&mut ViewBuilder,key:Key,title:string_view,subtitle:string_view) : NodeId {
     var c=b.column(key,Style.new().width(Dim.Fill()).padding_all(Space.LG).gap(Space.MD).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.LG))
@@ -281,21 +277,27 @@ impl Application for SettingsApp {
 }
 
 func (app:&SettingsApp) profile_view(b:&mut ViewBuilder,parent:NodeId) {
-    var c=panel(b,key_of("profile_panel",30u64),"Profile","Your identity and locale. Changes are saved locally in this example.")
+    var form_key=key_of("profile_form",30u64)
+    var f=form(b,form_key,FormProps.make("Profile","Your identity and locale. Changes are saved locally in this example.",true,false,false,"profile_panel"))
     var row=b.row(key("profile_row"),Style.new().width(Dim.Fill()).gap(Space.MD))
-    var left=b.column(key("profile_left"),Style.new().width(Dim.Fill()).gap(Space.SM));var right=b.column(key("profile_right"),Style.new().width(Dim.Fill()).gap(Space.SM))
-    settings_field(b,left,sk_name(),"Display name",app.name.to_view(),"Visible to teammates",app.name_error.to_view(),true)
-    settings_field(b,left,sk_email(),"Email",app.email.to_view(),"Used for notifications",app.email_error.to_view(),true)
-    settings_field(b,right,sk_role(),"Role",app.role.to_view(),"Your primary role", "",false)
-    settings_field(b,right,sk_timezone(),"Time zone",app.timezone.to_view(),"Used for scheduling", "",false)
+    var left=form_section(b,key_of("profile_left",31u64),FormSectionProps.make("Identity",""));var right=form_section(b,key_of("profile_right",32u64),FormSectionProps.make("Locale",""))
+    settings_field(b,left,sk_name(),"Display name",app.name.to_view(),"Visible to teammates",app.name_error.to_view(),true,false)
+    settings_field(b,left,sk_email(),"Email",app.email.to_view(),"Used for notifications",app.email_error.to_view(),true,false)
+    settings_field(b,right,sk_role(),"Role",app.role.to_view(),"Your primary role","",false,true)
+    settings_field(b,right,sk_timezone(),"Time zone",app.timezone.to_view(),"Used for scheduling","",false,true)
     var large=app.text_scale>1.25f
-    if(large){b.child(c,left);b.child(c,right)}else{b.child(row,left);b.child(row,right);b.child(c,row)}
+    if(large){b.child(f.body,left);b.child(f.body,right)}else{b.child(row,left);b.child(row,right);b.child(f.body,row)}
+    var errs=vector<FormError>()
+    if(app.name_error.size()>0u){errs.push(FormError.make("Display name",app.name_error.to_view(),CommandId.make(0u32)))}
+    if(app.email_error.size()>0u){errs.push(FormError.make("Email",app.email_error.to_view(),CommandId.make(0u32)))}
+    var summary=form_error_summary(b,key_of("profile_errors",34u64),FormErrorSummaryProps.make(errs.as_span(),CommandId.make(0u32),"Please fix the following errors","","profile_errors"))
+    if(summary.is_valid()){b.child(f.body,summary)}
     var status_row=b.row(key("profile_status_row"),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center))
     if(large){status_row=b.column(key("profile_status_row"),Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Start))}
-    var dirty=app.is_dirty();var state_text=string();if(dirty){state_text=string("Unsaved changes")}else{state_text=string("All changes saved")};var sc=ColorToken.OnSurfaceMuted;if(dirty){sc=ColorToken.Warning};var st=b.text(key("profile_status"),state_text.to_view(),Style.new().text(TextRole.Caption).foreground(sc));b.child(status_row,st)
-    var buttons=b.row(key("profile_buttons"),Style.new().gap(Space.SM));var save=button(b,key_of("profile_save",5u64),ButtonProps.make("Save changes",CommandId.make(CMD_SAVE),ButtonVariant.Primary,ControlSize.Md));b.child(buttons,save);var disc=button(b,key_of("profile_discard",6u64),ButtonProps.make("Discard",CommandId.make(CMD_DISCARD),ButtonVariant.Ghost,ControlSize.Md));b.child(buttons,disc);b.child(status_row,buttons);b.child(c,status_row)
-    if(app.save_status.size()>0u){var color=ColorToken.Success;if(app.name_error.size()>0u || app.email_error.size()>0u){color=ColorToken.Danger};var msg=b.text(key("profile_save_status"),app.save_status.to_view(),Style.new().text(TextRole.Caption).foreground(color));b.child(c,msg)}
-    b.child(parent,c)
+    var dirty=app.is_dirty();var state_text=string();if(dirty){state_text=string("Unsaved changes")}else{state_text=string("All changes saved")};var sc=ColorToken.OnSurfaceMuted;if(dirty){sc=ColorToken.Warning};var st=b.text(key("profile_status"),state_text.to_view(),Style.new().text(TextRole.Caption).foreground(sc));b.child(status_row,st);b.child(f.body,status_row)
+    var actions=form_actions(b,key_of("profile_actions",33u64),FormActionsProps.make("Save changes",CommandId.make(CMD_SAVE),CommandId.make(CMD_DISCARD),"Discard",false,false,ButtonVariant.Primary,Justify.End,"profile_actions"));b.child(f.body,actions)
+    if(app.save_status.size()>0u){var color=ColorToken.Success;if(app.name_error.size()>0u || app.email_error.size()>0u){color=ColorToken.Danger};var msg=b.text(key("profile_save_status"),app.save_status.to_view(),Style.new().text(TextRole.Caption).foreground(color));b.child(f.body,msg)}
+    b.child(parent,f.root)
 }
 func (app:&SettingsApp) appearance_view(b:&mut ViewBuilder,parent:NodeId) {
     var c=panel(b,key_of("appearance_panel",31u64),"Appearance","Theme, density, text scale and motion preferences.")

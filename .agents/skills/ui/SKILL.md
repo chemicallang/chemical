@@ -206,6 +206,40 @@ Examples:
 - Count: `let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "42", CommandId.make(40u32), CommandId.make(41u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f))`
 - Invalid: `let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "abc", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f, true))`
 
+## Form
+Form container with title, description, body slot and Role.Form semantics.
+Props: title, description, surface, disabled, read_only, test_id
+Examples:
+- Form: `let f = form(b, key_of("form", 1u64), FormProps.make("Profile", "Update your details"))`
+- Plain: `let f = form(b, key_of("form", 2u64), FormProps.make("Filters", "", false))`
+
+## FormSection
+Titled form section that groups related fields with Role.Group semantics.
+Props: title, description, test_id
+Examples:
+- Identity: `let s = form_section(b, key_of("identity", 1u64), FormSectionProps.make("Identity", "Public profile fields"))`
+
+## FormField
+Text-input field composition with required/optional marker, help/error text, autofocus intent and label/description relations.
+Props: input, optional, autofocus, multiline, rows, test_id
+Examples:
+- Required: `let f = form_field(b, key("name"), FormFieldProps.make(TextInputProps.make("Display name", "Ada", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(0u32), "", "Visible to teammates"), false, true))`
+- Optional: `let f = form_field(b, key("role"), FormFieldProps.make(TextInputProps.make("Role", "Engineer", CommandId.make(3u32), CommandId.make(4u32), CommandId.make(0u32)), true))`
+
+## FormActions
+Submit/cancel command row for a form with disabled states and alignment.
+Props: submit_label, submit_command, cancel_label, cancel_command, submit_disabled, cancel_disabled, submit_variant, align, test_id
+Examples:
+- Save: `let a = form_actions(b, key("actions"), FormActionsProps.make("Save", CommandId.make(10u32), CommandId.make(11u32), "Cancel"))`
+- Destructive: `let a = form_actions(b, key("actions"), FormActionsProps.make("Delete", CommandId.make(12u32), CommandId.make(13u32), "Keep", false, false, ButtonVariant.Danger))`
+
+## FormErrorSummary
+Dismissible validation summary that reuses Alert and lists each field error with an optional focus command.
+Props: errors, title, body, close_command, test_id
+Examples:
+- Errors: `let s = form_error_summary(b, key("errors"), FormErrorSummaryProps.make(errors, CommandId.make(0u32)))`
+- Dismiss: `let s = form_error_summary(b, key("errors"), FormErrorSummaryProps.make(errors, CommandId.make(20u32), "Fix these fields"))`
+
 ## Menu
 Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
 Props: anchor, open, items, close_command, selected, width, placement, test_id

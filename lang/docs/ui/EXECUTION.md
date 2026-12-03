@@ -425,6 +425,9 @@ Deliver:
   `evidence/schema.json`; `STATUS.schema.json`; `STUBS.md` table schema.
   `ui-verify` validates evidence hashes/commit/artifacts and runs
   `--self-test` against `lang/tests/ui/fixtures/bad_packet.json` (must fail).
+  `--self-test` also validates `STATUS.json` and every
+  `lang/docs/ui/packets/P*.json` manifest, so a malformed or desynced manifest
+  goes red in CI instead of only when that packet is requested.
 - `STATUS.md` + `STATUS.json` + `STUBS.md` (each scaffold `NotImplemented` maps
   to the packet that removes it).
 - CI workflow `ui.yml`: Linux + macOS + Windows compile/smoke, contract-snippet

@@ -1,0 +1,4 @@
+5462c729cd1d577044fca36364972d63a37a02577555c8a4591062e4de81ac35  lang/tests/ui/fixtures/kit/gallery_dark_1x.png
+ef1960710d8a04608bfb7c6f2c6305c57a727f36b730f0534b6012ecba73590b  lang/tests/ui/fixtures/kit/gallery_dark_2x.png
+f397b0c16683b87c5f8b983292b3990d041b867a1a6aead74df744a85d37303d  lang/tests/ui/fixtures/kit/gallery_light_1x.png
+87e85b621955d7423de0ca7621f5caeb2ef1c369f9fbbc70f4333f3c158e790b  lang/tests/ui/fixtures/kit/gallery_light_2x.png

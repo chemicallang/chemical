@@ -1,0 +1,38 @@
+{
+  "app": "ui_chat",
+  "backend": "llvm",
+  "mode": "release_fast",
+  "machine": {
+    "os": "Linux 7.0.0-44-generic x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics"
+  },
+  "binary_bytes": 2936064,
+  "startup_ms": 60,
+  "rss_kb": 40464,
+  "frame_us": {
+    "frames": 5,
+    "p50": 45937,
+    "p95": 60370,
+    "p99": 60370
+  },
+  "scroll_update_us": {
+    "iterations": 31,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "note": "10k message-list scroll offset/clamp path; below the integer microsecond timer."
+  },
+  "keystroke_update_us": {
+    "iterations": 31,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "note": "Composer character append path; below the integer microsecond timer."
+  },
+  "tcc": {
+    "release_binary_bytes": 3805404,
+    "headless_startup_ms": 320,
+    "rss_kb": 41136
+  },
+  "notes": "Medians of three benchmark invocations. Full headless frame is a full-tree rebuild (p50 45,937 us; p99 60,370 us). scroll_update and keystroke_update are the app event paths, both below 1 us. The headless loop has no damage-only full-frame scroll path, so no full-rebuild 8 ms claim is made. No budget was invented or changed."
+}

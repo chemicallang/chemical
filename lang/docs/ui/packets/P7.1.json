@@ -1,0 +1,194 @@
+{
+  "packet": "P7.1",
+  "name": "Settings example app",
+  "state": "done",
+  "notes": "Real public-component Settings app with sidebar navigation, search/command palette, validated profile form, appearance (theme/density/text scale/reduced motion/accent), notifications, security sessions/2FA and a delete confirmation dialog. Audit has 0 errors; 8/11/9 remaining findings are justified UI-A11Y-006 preferred-44px target warnings for 1x/compact density (minimum 24px passes). Fixed duplicate semantic keys, semantics background inheritance and gamma luminance in the kit, and the ui_host headless-flag length. Seven screenshots, TCC/LLVM builds, full suites, catalog/lint/API/theme checks and measured bench.json are included.",
+  "commands": [
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch",
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-asan",
+      "run": "scripts/ui-test.sh --llvm --filter settings --sanitize=address,undefined",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-tour",
+      "run": "scripts/ui-test.sh --tcc --filter settings_tour",
+      "artifacts": [
+        "lang/examples/ui_settings/screenshots/"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/libs/ui/src/semantics.ch",
+        "lang/tests/ui/src/semantics.ch"
+      ]
+    },
+    {
+      "id": "semantics-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter semantics",
+      "artifacts": [
+        "lang/libs/ui/src/semantics.ch"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter kit",
+      "artifacts": [
+        "lang/tests/ui/src/kit.ch"
+      ]
+    },
+    {
+      "id": "kit-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter kit",
+      "artifacts": [
+        "lang/tests/ui/src/kit.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-asan",
+      "run": "scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "lint-fixtures",
+      "run": "scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/tests/ui/fixtures/lint/"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "theme-check",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    },
+    {
+      "id": "design-gen-check",
+      "run": "scripts/ui-gen-design.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/examples/ui_settings/chemical.mod",
+    "lang/examples/ui_settings/src/settings.ch",
+    "lang/examples/ui_settings/app/chemical.mod",
+    "lang/examples/ui_settings/app/src/main.ch",
+    "lang/examples/ui_settings/README.md",
+    "lang/examples/ui_settings/bench.json",
+    "lang/examples/ui_settings/screenshots/",
+    "lang/tests/ui/src/settings.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/semantics.ch",
+    "lang/libs/ui/src/semantics.ch",
+    "lang/libs/ui_host/src/host.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P7.1/REPORT.md",
+    "lang/docs/ui/evidence/P7.1b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.1",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "settings-tcc.log",
+      "settings-llvm.log",
+      "settings-asan.log",
+      "settings-tour.log",
+      "semantics-tcc.log",
+      "semantics-llvm.log",
+      "kit-tcc.log",
+      "kit-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "tcc-build.log",
+      "llvm-build.log",
+      "tcc-headless.log",
+      "llvm-headless.log",
+      "bench-build.log",
+      "bench-run.log",
+      "gtk-run.log",
+      "screenshot-hashes.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "startup_ms",
+      "frame_us",
+      "rss_kb",
+      "binary_bytes"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Audit has 0 errors; 8/11/9 remaining UI-A11Y-006 warnings are preferred-44px target warnings justified by 1x/compact density (minimum 24px passes)",
+    "Headless UiCtx.set_text_scale does not propagate into FrameInfo.text_scale; 200% screenshot uses 2x raster",
+    "Native GTK interaction automation is not scripted; app was launched and terminated after a 10s sanity run",
+    "No remote account/network operations; deletion is local demo state"
+  ]
+}

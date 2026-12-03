@@ -1,0 +1,6 @@
+ui gtk PASS
+gtk clipboard BLOCKED manager returned different text
+ui_native gtk startup_us=180 pss_kb=76280 frames=4 idle_cpu_ms=84.883
+gtk real PASS clicks=1 updates=2 size=640x480 resize=420x300
+gtk anim PASS views=8
+ui-test: PASS (llvm, filter=gtk)

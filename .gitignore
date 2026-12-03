@@ -51,3 +51,8 @@ lang/tests/web/fixtures/js_abi_spike/js.txt
 lang/libs/*/build/
 lang/libs/*/*.def
 
+
+# Example app libraries are built in place too.
+lang/examples/*/build/
+lang/examples/*/app/build/
+lang/examples/*/bench/build/

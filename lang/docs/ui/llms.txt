@@ -1,0 +1,316 @@
+# Chemical UI catalog (P4.1)
+
+## Badge
+Compact status/category label.
+Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Divider
+Horizontal or vertical separator.
+Props: axis:DividerAxis, inset:bool, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Card
+Token-styled raised surface with free-form children.
+Props: label:string_view, padding:Space, elevation:Elevation, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Text
+Token-styled text run.
+Props: text:string_view, role:TextRole, tone:ColorToken, align:TextAlign, wrap:WrapMode, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Heading
+Semantic heading levels H1-H4.
+Props: text:string_view, level:u8, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Label
+Form/field label text.
+Props: text:string_view, tone:ColorToken, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Icon
+Token-tinted icon with accessible label.
+Props: icon:IconId, label:string_view, size:Space, tone:ColorToken, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Image
+Token-framed image with alt text and fit.
+Props: src:ImageSource, alt:string_view, fit:ImageFit, width:float, height:float, radius:Radius, test_id:string_view
+States: default, dark, high-contrast, compact, text200, missing
+
+## Avatar
+Circular image with accessible name.
+Props: src:ImageSource, label:string_view, size:float, test_id:string_view
+States: default, dark, high-contrast, compact, text200, missing
+
+## Spacer
+Token-sized axis spacer.
+Props: axis:Axis, size:Space, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Surface
+Tone-only surface container with free children.
+Props: tone:SurfaceTone, padding:Space, radius:Radius, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Skeleton
+Static or animated loading placeholder; motion respects reduced-motion.
+Props: width:float, height:float, radius:Radius, test_id:string_view, animated:bool
+States: static, animated, reduced-motion, dark, high-contrast, compact, text200
+
+## Link
+Link-styled text with destination metadata.
+Props: text:string_view, href:string_view, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Code
+Inline code text on a sunken surface.
+Props: text:string_view, test_id:string_view
+States: default, dark, high-contrast, compact, text200
+
+## Button
+Command-backed action button with variants and states.
+Props: label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, icon:u32, loading:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, loading, dark, compact, text200
+
+## IconButton
+Command-backed icon-only action.
+Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, dark, compact, text200
+
+## Toggle
+Command-backed toggle row.
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+## Checkbox
+Command-backed checkbox.
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+## Radio
+Single radio option; RadioGroup coordinates selection.
+Props: label:string_view, command:CommandId, selected:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, selected, dark, compact, text200
+
+## RadioGroup
+Exclusive radio group with one command per option.
+Props: label:string_view, options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, selected, dark, compact, text200
+
+## Switch
+Command-backed switch row.
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+
+## Slider
+Command-backed clamped/stepped value slider.
+Props: label:string_view, value:float, min_value:float, max_value:float, step:float, command:CommandId, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, dark, compact, text200
+
+## SegmentedControl
+Horizontal exclusive segmented options.
+Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, selected, dark, compact, text200
+
+## ToggleGroup
+Single or multiple toggle group with one command per option.
+Props: options:&[string_view], selected_mask:u32, command_base:CommandId, multiple:bool, disabled:bool, test_id:string_view
+States: default, hover, focus, disabled, checked, dark, compact, text200
+
+## TextInput
+Controlled single-line text field over the P2.4 edit core.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, secure, clear, count, dark, compact, text200
+
+## TextArea
+Multiline controlled text field with newline and wrap support.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, rows:u32, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, required:bool, invalid:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, count, dark, compact, text200
+
+## SearchField
+Search field with prefix and clear command.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, test_id:string_view
+States: empty, focus, filled, clear, disabled, read-only, dark, compact, text200
+
+## PasswordField
+Secure text field; values are always redacted.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, required:bool, invalid:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, secure, dark, compact, text200
+
+## NumberField
+Numeric text field with min/max/step validation metadata.
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, min_value:float, max_value:float, step:float, placeholder:string_view, hint:string_view, error:string_view, invalid:bool, disabled:bool, read_only:bool, required:bool, test_id:string_view
+States: empty, focus, filled, error, disabled, read-only, number-invalid, dark, compact, text200
+
+## Menu
+Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
+Props: anchor:NodeId, open:bool, items:&[MenuEntry], close_command:CommandId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
+States: closed, open, hover, focus, selected, disabled, danger, dark, compact, text200
+
+## Popover
+Anchored popover with placement, flip/clamp, modal focus trap and command close.
+Props: anchor:NodeId, open:bool, close_command:CommandId, placement:OverlayPlacement, gap:float, width:float, modal:bool, test_id:string_view
+States: closed, open, focus, modal, flip, clamp, dark, compact, text200
+
+## Tooltip
+Hover/focus tooltip with deterministic delay, placement and max width.
+Props: anchor:NodeId, visible:bool, text:string_view, placement:OverlayPlacement, gap:float, max_width:float, delay_ms:u32, shown_at_ms:double, test_id:string_view
+States: hidden, visible, hover, focus, dark, compact, text200
+
+## CommandPalette
+Searchable command palette with groups, shortcuts, empty state and command dispatch.
+Props: open:bool, query:string_view, commands:&[PaletteCommand], anchor:NodeId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
+States: closed, open, query, empty, focus, selected, disabled, dark, compact, text200
+
+## Dialog
+Modal dialog with title, description, scrollable body, actions and scrim.
+Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, focus, danger, modal, scrim, dark, compact, text200
+
+## AlertDialog
+Alert dialog variant with a modal scrim and explicit actions.
+Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, focus, danger, modal, dark, compact, text200
+
+## ConfirmDialog
+Confirmation dialog with danger styling and explicit confirm/cancel actions.
+Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, focus, danger, modal, dark, compact, text200
+
+## Sheet
+Side or bottom sheet with size, scrim, modal focus trap and actions.
+Props: open:bool, side:SheetSide, size:float, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, body_height:float, modal:bool, scrim:bool, test_id:string_view
+States: closed, open, left, right, bottom, modal, dark, compact, text200
+
+## Toast
+Single toast row with tone, body, action and close command.
+Props: title:string_view, body:string_view, tone:ToastTone, action_label:string_view, action_command:CommandId, close_command:CommandId, duration_ms:u32, shown_at_ms:double, paused:bool, test_id:string_view
+States: info, success, warning, danger, paused, dark, compact, text200
+
+## ToastHost
+Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.
+Props: toasts:&[ToastData], max_visible:u32, placement:OverlayPlacement, test_id:string_view
+States: empty, stack, limit, success, danger, dark, compact, text200
+
+## Scrim
+Full-window scrim overlay used by modal surfaces.
+Props: open:bool
+States: closed, open, dark, compact, text200
+
+## Grid
+Token-gap grid layout with fixed/fractional/auto tracks.
+Props: columns:&[GridTrack], rows:&[GridTrack], gap:Space, test_id:string_view
+States: default, compact, dark, text200
+
+## Wrap
+Wrapping layout row with token gap and alignment.
+Props: gap:Space, align:Align, test_id:string_view
+States: default, compact, dark, text200
+
+## SplitPane
+Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.
+Props: axis:SplitAxis, ratio:float, command:CommandId, min_ratio:float, max_ratio:float, step:float, test_id:string_view
+States: horizontal, vertical, min, max, dark, compact, text200
+
+## Sidebar
+Collapsible sectioned navigation with active/disabled items and keyboard navigation.
+Props: collapsed:bool, sections:&[SidebarSection], toggle_command:CommandId, width:float, test_id:string_view
+States: expanded, collapsed, active, disabled, dark, compact, text200
+
+## Shell
+Responsive page shell with header, nav, content, aside and footer slots.
+Props: title:string_view, sidebar_collapsed:bool, show_aside:bool, test_id:string_view
+States: 640, 1024, 1440, dark, compact, text200
+
+## Tabs
+Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.
+Props: selected:u32, items:&[TabItem], test_id:string_view
+States: default, selected, disabled, badge, overflow, dark, compact, text200
+
+## Navbar
+Responsive top navigation with active/disabled links.
+Props: title:string_view, items:&[NavItem], test_id:string_view
+States: 640, 1024, 1440, active, disabled, dark, compact, text200
+
+## Breadcrumb
+Breadcrumb trail with max-item truncation and ellipsis.
+Props: items:&[Crumb], max_items:u32, test_id:string_view
+States: full, truncated, ellipsis, dark, compact, text200
+
+## Pagination
+Bounded page navigation with previous/next and numbered page commands.
+Props: page:u32, page_count:u32, command_base:CommandId, test_id:string_view
+States: first, middle, last, disabled, dark, compact, text200
+
+## Toolbar
+Wrapping command toolbar with disabled actions.
+Props: items:&[ToolbarItem], test_id:string_view
+States: default, disabled, wrap, dark, compact, text200
+
+## StatusBar
+Compact status strip with live-region semantics.
+Props: items:&[StatusItem], test_id:string_view
+States: default, dark, compact, text200
+
+## VirtualList
+Fixed or variable-height virtual list; only visible plus overscan items are built.
+Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, variable:bool, test_id:string_view
+States: fixed, variable, overscan, selected, 100k, dark, compact, text200
+
+## Table
+Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.
+Props: columns:&[DataColumn], row_height:float, header_height:float, viewport_height:float, offset_y:float, offset_x:float, selected:u32, overscan:u32, test_id:string_view
+States: 100k, sticky-header, scroll, sort, filter, selected, empty, loading, dark, compact, text200
+
+## Tree
+Virtualized flattened tree rows with expand/collapse source state and selection.
+Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, test_id:string_view
+States: 10k, 100k, expanded, collapsed, selected, dark, compact, text200
+
+## Alert
+Inline alert with tone, variant, icon, action and dismiss command.
+Props: title:string_view, action_command:CommandId, close_command:CommandId, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, action_label:string_view, test_id:string_view
+States: info, success, warning, danger, soft, outline, action, dismiss, dark, compact, text200
+
+## Callout
+Non-modal callout for contextual guidance with tone and variant.
+Props: title:string_view, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, test_id:string_view
+States: neutral, info, success, warning, danger, soft, outline, dark, compact, text200
+
+## ProgressBar
+Determinate or indeterminate progress bar with value and busy semantics.
+Props: value:float, max_value:float, indeterminate:bool, label:string_view, value_label:string_view, show_value:bool, tone:FeedbackTone, height:float, test_id:string_view
+States: determinate, indeterminate, zero, complete, dark, compact, text200
+
+## Spinner
+Indeterminate loading spinner; rotation stops under reduced-motion.
+Props: size:float, label:string_view, tone:FeedbackTone, animated:bool, test_id:string_view
+States: animated, reduced-motion, dark, compact, text200
+
+## EmptyState
+Centered empty-state card with icon, copy and optional action.
+Props: title:string_view, action_command:CommandId, body:string_view, icon:string_view, action_label:string_view, test_id:string_view
+States: empty, action, dark, compact, text200
+
+## ErrorState
+Error card with details and retry action; assertive live region.
+Props: title:string_view, retry_command:CommandId, body:string_view, details:string_view, retry_label:string_view, test_id:string_view
+States: error, details, retry, dark, compact, text200
+
+## Stat
+Label/value/delta metric with semantic value and delta tone.
+Props: label:string_view, value:string_view, delta:string_view, delta_tone:StatDeltaTone, size:ControlSize, test_id:string_view
+States: neutral, positive, negative, sm, md, lg, dark, compact, text200
+
+## Kbd
+Keyboard shortcut keycap text.
+Props: text:string_view, test_id:string_view
+States: default, dark, compact, text200
+
+## StatusDot
+Tone-colored status dot with optional label and pulse.
+Props: tone:FeedbackTone, label:string_view, pulse:bool, test_id:string_view
+States: neutral, info, success, warning, danger, pulse, reduced-motion, dark, compact, text200

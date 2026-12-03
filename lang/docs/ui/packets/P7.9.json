@@ -1,0 +1,12 @@
+{
+  "packet":"P7.9",
+  "name":"Publish chemicallang/ui-examples (private)",
+  "state":"done",
+  "commands":[
+    {"id":"repo-view","run":"gh repo view chemicallang/ui-examples --json nameWithOwner,isPrivate,url,defaultBranchRef","artifacts":["lang/docs/ui/evidence/P7.9/repo.json"]}
+  ],
+  "artifacts":["lang/examples/README.md","lang/docs/ui/evidence/P7.9/REPORT.md"],
+  "evidence":{"dir":"lang/docs/ui/evidence/P7.9","required":true,"files":["REPORT.md","repo.json"]},
+  "benchmarks":{"keys":[],"compare":false},
+  "stubs":["public visibility at P8.1","Windows/macOS host parity"]
+}

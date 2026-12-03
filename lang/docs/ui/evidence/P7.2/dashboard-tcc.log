@@ -1,0 +1,10 @@
+ui dashboard PASS
+dashboard audit 1440x900 findings=10 errors=0 warnings=10
+dashboard audit 1440x900 findings=10 errors=0 warnings=10
+dashboard audit 1024x768 findings=10 errors=0 warnings=10
+dashboard audit 640x900 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 findings=6 errors=0 warnings=6
+dashboard audit 1440x900 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 findings=7 errors=0 warnings=7
+dashboard_chart_10k_us p50=2143 p95=2192 p99=2245
+ui-test: PASS (tcc, filter=dashboard)

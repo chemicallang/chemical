@@ -339,6 +339,7 @@ public struct Window {
         }
     }
 
+    @retained
     public func scale_factor(&self) : double {
         unsafe {
             var st = self.state
@@ -351,6 +352,7 @@ public struct Window {
     // These are process-global in the native backend; the instance methods are
     // ergonomic forwarding wrappers so a caller never needs `window::raw`.
 
+    @retained
     public func monitor_count(&self) : int {
         return raw::window_monitor_count()
     }
@@ -359,6 +361,7 @@ public struct Window {
         return raw::window_monitor_bounds(index)
     }
 
+    @retained
     public func monitor_scale(&self, index : int) : double {
         return raw::window_monitor_scale(index)
     }

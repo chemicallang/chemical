@@ -156,6 +156,10 @@ func style_checks() : bool {
     return style_tests::run_style()
 }
 
+func host_checks() : bool {
+    return host_tests::run()
+}
+
 func theme_checks() : bool {
     style_store_reset()
     return style_tests::run_theme()
@@ -189,6 +193,53 @@ func input_checks() : bool {
     return input_tests::run_input_tests()
 }
 
+func inputs_checks() : bool {
+    return text_input_tests::run()
+}
+
+func overlays_checks() : bool {
+    return overlay_tests::run()
+}
+
+func dialogs_checks() : bool {
+    return dialog_tests::run()
+}
+
+func navigation_checks() : bool {
+    return nav_tests::run()
+}
+
+func dashboard_checks() : bool { return dashboard_tests::run() }
+func chat_checks() : bool { return chat_tests::run() }
+func media_checks() : bool { return media_tests::run() }
+func settings_checks() : bool {
+    style_store_reset()
+    var r=settings_tests::run()
+    style_store_reset()
+    return r
+}
+
+func chart_checks() : bool {
+    style_store_reset()
+    var r=chart_tests::run()
+    style_store_reset()
+    return r
+}
+
+func feedback_checks() : bool {
+    style_store_reset()
+    var r=feedback_tests::run()
+    style_store_reset()
+    return r
+}
+
+func table_checks() : bool {
+    style_store_reset()
+    var r=data_tests::run()
+    style_store_reset()
+    return r
+}
+
 func semantics_checks() : bool {
     return semantics_tests::run_semantics_tests()
 }
@@ -213,6 +264,19 @@ func edit_checks() : bool {
     return edit_tests::run_edit_tests()
 }
 
+func kit_checks() : bool {
+    style_store_reset()
+    return kit_tests::run()
+}
+
+func windows_checks() : bool {
+    return windows_tests::run()
+}
+
+func ime_checks() : bool {
+    return ime_tests::run()
+}
+
 func shaper_checks() : bool {
     return shaper_tests::run_shaper_tests()
 }
@@ -222,6 +286,7 @@ func complex_checks() : bool {
 }
 
 func icon_checks() : bool {
+    style_store_reset()
     return icon_tests::run_icon_tests()
 }
 
@@ -335,6 +400,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("view", 4u)) { return view_checks() }
     if(filter.equals_with_len("reconcile", 9u)) { return reconcile_checks() }
     if(filter.equals_with_len("style", 5u)) { return style_checks() }
+    if(filter.equals_with_len("host", 4u) || filter.equals_with_len("present", 7u)) { return host_checks() }
     if(filter.equals_with_len("theme", 5u)) { return theme_checks() }
     if(filter.equals_with_len("text_metrics", 12u)) { return text_metrics_checks() }
     if(filter.equals_with_len("font_metrics", 12u)) { return text_metrics_checks() }
@@ -348,6 +414,21 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("raster", 6u)) { return raster_checks() }
     if(filter.equals_with_len("headless", 8u)) { return headless_checks() }
     if(filter.equals_with_len("input", 5u)) { return input_checks() }
+    if(filter.equals_with_len("inputs", 6u)) { return inputs_checks() }
+    if(filter.equals_with_len("overlays", 8u)) { return overlays_checks() }
+    if(filter.equals_with_len("dialogs", 7u)) { return dialogs_checks() }
+    if(filter.equals_with_len("navigation", 10u)) { return navigation_checks() }
+    if(filter.equals_with_len("table", 5u) || filter.equals_with_len("virtual", 7u) || filter.equals_with_len("tree", 4u)) { return table_checks() }
+    if(filter.equals_with_len("feedback", 8u)) { return feedback_checks() }
+    if(filter.equals_with_len("charts", 6u) || filter.equals_with_len("chart", 5u)) { return chart_checks() }
+    if(filter.equals_with_len("settings", 8u)) { return settings_checks() }
+    if(filter.equals_with_len("settings_tour", 13u)) { return settings_tests::tour() }
+    if(filter.equals_with_len("dashboard", 9u)) { return dashboard_checks() }
+    if(filter.equals_with_len("dashboard_tour", 14u)) { return dashboard_tests::tour() }
+    if(filter.equals_with_len("chat", 4u)) { return chat_checks() }
+    if(filter.equals_with_len("chat_tour", 9u)) { return chat_tests::tour() }
+    if(filter.equals_with_len("media", 5u)) { return media_checks() }
+    if(filter.equals_with_len("media_tour", 10u)) { return media_tests::tour() }
     if(filter.equals_with_len("semantics", 9u)) { return semantics_checks() }
     if(filter.equals_with_len("audit", 5u)) { return semantics_checks() }
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
@@ -361,6 +442,9 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("text_pipeline", 13u) || filter.equals_with_len("text", 4u)) { return text_pipeline_checks() }
     if(filter.equals_with_len("shaping", 7u) || filter.equals_with_len("linebreak", 9u) || filter.equals_with_len("rich_text", 9u)) { return shaping_checks() }
     if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) { return edit_checks() }
+    if(filter.equals_with_len("ime", 3u)) { return ime_checks() }
+    if(filter.equals_with_len("windows", 7u)) { return windows_checks() }
+    if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u) || filter.equals_with_len("controls", 8u)) { return kit_checks() }
     if(filter.equals_with_len("shaper", 6u)) { return shaper_checks() }
     if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) { return complex_checks() }
     if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) { return icon_checks() }
@@ -369,7 +453,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && kit_checks() && inputs_checks() && overlays_checks() && dialogs_checks() && navigation_checks() && table_checks() && feedback_checks() && chart_checks() && settings_checks() && dashboard_checks() && chat_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks() && media_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -406,6 +490,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui reconcile PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("style", 5u)) {
             unsafe { write(1, "ui style PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("host", 4u) || filter.equals_with_len("present", 7u)) {
+            unsafe { write(1, "ui host PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("theme", 5u)) {
             unsafe { write(1, "ui theme PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("text_metrics", 12u) || filter.equals_with_len("font_metrics", 12u)) {
@@ -422,6 +508,30 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui headless PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("input", 5u)) {
             unsafe { write(1, "ui input PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("inputs", 6u)) {
+            unsafe { write(1, "ui inputs PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("overlays", 8u)) {
+            unsafe { write(1, "ui overlays PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("dialogs", 7u)) {
+            unsafe { write(1, "ui dialogs PASS\n" as *void, 16u) }
+        } else if(filter.equals_with_len("navigation", 10u)) {
+            unsafe { write(1, "ui navigation PASS\n" as *void, 19u) }
+        } else if(filter.equals_with_len("table", 5u) || filter.equals_with_len("virtual", 7u) || filter.equals_with_len("tree", 4u)) {
+            unsafe { write(1, "ui table PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("feedback", 8u)) {
+            unsafe { write(1, "ui feedback PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("charts", 6u) || filter.equals_with_len("chart", 5u)) {
+            unsafe { write(1, "ui charts PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("settings", 8u)) {
+            unsafe { write(1, "ui settings PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("settings_tour", 13u)) {
+            unsafe { write(1, "ui settings PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("dashboard", 9u) || filter.equals_with_len("dashboard_tour", 14u)) {
+            unsafe { write(1, "ui dashboard PASS\n" as *void, 18u) }
+        } else if(filter.equals_with_len("chat", 4u) || filter.equals_with_len("chat_tour", 9u)) {
+            unsafe { write(1, "ui chat PASS\n" as *void, 13u) }
+        } else if(filter.equals_with_len("media", 5u) || filter.equals_with_len("media_tour", 10u)) {
+            unsafe { write(1, "ui media PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("semantics", 9u) || filter.equals_with_len("audit", 5u)) {
             unsafe { write(1, "ui semantics PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("errors", 6u) || filter.equals_with_len("fault", 5u)) {
@@ -446,6 +556,12 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui shaping PASS\n" as *void, 16u) }
         } else if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) {
             unsafe { write(1, "ui edit PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("ime", 3u)) {
+            unsafe { write(1, "ui ime PASS\n" as *void, 13u) }
+        } else if(filter.equals_with_len("windows", 7u)) {
+            unsafe { write(1, "ui windows PASS\n" as *void, 17u) }
+        } else if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u) || filter.equals_with_len("controls", 8u)) {
+            unsafe { write(1, "ui kit PASS\n" as *void, 11u) }
         } else if(filter.equals_with_len("shaper", 6u)) {
             unsafe { write(1, "ui shaper PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) {

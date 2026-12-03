@@ -137,7 +137,7 @@ impl Application for EditDisplayApp {
     public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
         var r=ctx.set_text(key("field"),"Hello world"); if(r is Result.Err){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"edit-set"))}
         ctx.focus(key("field")); ctx.set_selection(key("field"),2u32,6u32)
-        if(self.composition){var _=ctx.ime(ImeTestEvent.Preedit("world",1u32,0u32,Range{start:6u32,end:11u32}))}
+        if(self.composition){var _=ctx.ime(ImeTestEvent.Preedit("world",1u32,0u32,Range{start:6u32,end:11u32}));ctx.ime_candidate(key("field"),Rect.new(150.0f,34.0f,70.0f,18.0f))}
         return Result.Ok<Unit,UiError>(Unit{})
     }
     public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {

@@ -20,7 +20,7 @@ public func <A> run(app : &mut A, argc : int, argv : **char) : int where A : App
     var i = 1
     while(i < argc) {
         var arg = unsafe(std::string_view.make_no_len(unsafe(argv[i])))
-        if(arg.equals_with_len("--ui-headless", 12u)) { options.headless = true; options.max_frames = 1u32 }
+        if(arg.equals_with_len("--ui-headless", 13u)) { options.headless = true; options.max_frames = 1u32 }
         i = i + 1
     }
     var r = run_with(app, options)

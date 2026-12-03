@@ -1,0 +1,38 @@
+{
+  "packet": "P3.2a",
+  "name": "Linux GTK3 host hardening",
+  "state": "done",
+  "notes": "GTK host now reports Wayland/X11/unknown backend, native scale and monitors; propagates focus and FrameInfo.focused; maps cursors; wires clipboard get/set through window bindings; tracks dirty/render/present/damage; scales logical content to physical DPI; keeps per-window state and clears the global host on exit; two sequential windows pass. Clipboard round-trip is BLOCKED by the local manager. GTK ASAN leak detection is blocked by GTK/Pango/fontconfig global allocations; full LLVM ASAN is clean.",
+  "commands": [
+    {"id":"host-tcc","run":"scripts/ui-test.sh --tcc --filter host","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"host-llvm","run":"scripts/ui-test.sh --llvm --filter host","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"host-asan","run":"scripts/ui-test.sh --llvm --filter host --sanitize=address,undefined","artifacts":["lang/tests/ui/src/host.ch"]},
+    {"id":"gtk-tcc","run":"DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-llvm","run":"DISPLAY=:0 scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-asan","run":"DISPLAY=:0 scripts/ui-test.sh --llvm --filter gtk --sanitize=address,undefined","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/src/presenter.ch",
+    "lang/libs/window/src/safe.ch",
+    "lang/libs/ui/src/host_contract.ch",
+    "lang/libs/ui_host/src/headless_presenter.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/host.ch",
+    "lang/docs/ui/evidence/P3.2/REPORT.md"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P3.2","required":true,"files":["REPORT.md","host-tcc.log","host-llvm.log","host-asan.log","gtk-tcc.log","gtk-llvm.log","gtk-asan.log","full-tcc.log","full-llvm.log","full-asan.log","api-index.log","ui-lint.log","gen-theme.log","gen-design.log","gtk-screenshot-hashes.txt","environment.txt"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": [
+    "GTK clipboard manager returns different text; round-trip BLOCKED",
+    "GTK ASAN LeakSanitizer blocked by GTK/Pango/fontconfig global allocations",
+    "GTK drag/drop and IME mapping remain P3.2b/P3.5",
+    "Xvfb absent; real-window tests use DISPLAY=:0 / Wayland",
+    "Native Wayland blocked by missing wayland-client headers/libs"
+  ]
+}

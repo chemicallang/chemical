@@ -70,6 +70,11 @@ public struct LayoutNode {
     var scroll_anchor : ScrollAnchor
     var overlay_layer : OverlayLayer
     var overlay_anchor : Option<NodeId>
+    var overlay_placement : OverlayPlacement
+    var overlay_gap : float
+    var overlay_clamp : bool
+    var overlay_flip : bool
+    var focus_trap : bool
     var is_overlay : bool
     var line_index : u32
     var z_index : i32
@@ -215,6 +220,8 @@ func layout_empty_node() : LayoutNode {
         grid_col_span : 1u16, grid_row_span : 1u16, has_grid_cell : false,
         scroll_axis : Axis.Vertical, scroll_anchor : ScrollAnchor.Start(),
         overlay_layer : OverlayLayer.Tooltip, overlay_anchor : Option.None<NodeId>(),
+        overlay_placement : OverlayPlacement.AnchorStart, overlay_gap : 0.0f,
+        overlay_clamp : false, overlay_flip : false, focus_trap : false,
         is_overlay : false, line_index : 0u32, z_index : 0i32, clip : Rect.zero(), has_clip : false,
         scroll_content_width : 0.0f, scroll_content_height : 0.0f,
         scroll_max_x : 0.0f, scroll_max_y : 0.0f, scroll_x : 0.0f, scroll_y : 0.0f,
@@ -345,6 +352,11 @@ func layout_flatten_node(state : &mut LayoutState, b : &ViewBuilder, id : NodeId
             n.scroll_anchor = m.scroll_anchor
             n.overlay_layer = m.overlay_layer
             n.overlay_anchor = m.overlay_anchor
+            n.overlay_placement = m.overlay_placement
+            n.overlay_gap = m.overlay_gap
+            n.overlay_clamp = m.overlay_clamp
+            n.overlay_flip = m.overlay_flip
+            n.focus_trap = m.focus_trap
         }
         n.is_overlay = vn.kind == ViewKind.Overlay
         var rs = style_resolve(Style { id : vn.style_index }, theme)
@@ -430,6 +442,57 @@ func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContex
             n.baseline_offset = m.first_baseline
             return Size.new(tw, th)
         }
+        if(layout_is_wrap(n.kind)) {
+            // Auto-height wrap needs a width estimate during intrinsic
+            // measurement; otherwise a column parent reserves the sum of all
+            // child heights and leaves a large empty band. Use the viewport
+            // minus page padding as the conservative content width; the actual
+            // placement repeats the same line-breaking calculation.
+            var avail = state.result.viewport.width - 2.0f * theme.space(Space.LG)
+            switch(n.spec.width) {
+                Px(v) => { avail = layout_finite(state, index, v, 32u32) }
+                Percent(v) => { avail = state.result.viewport.width * layout_finite(state, index, v, 33u32) }
+                default => {}
+            }
+            avail = avail - n.spec.padding.left - n.spec.padding.right
+            if(avail < 1.0f) { avail = 1.0f }
+            var gap = layout_finite(state, index, n.spec.gap, 34u32)
+            var line_w = 0.0f
+            var line_h = 0.0f
+            var total_h = 0.0f
+            var max_w = 0.0f
+            var line_count = 0u32
+            var cur = n.first_child
+            while(cur != 0u32) {
+                var cp = state.result.nodes.get_ptr(cur as size_t)
+                if(!layout_excluded(cp.kind, cp.spec.position)) {
+                    var cs = layout_intrinsic(state, cur, ctx, theme)
+                    var base = cs.width
+                    if(line_count > 0u32 && line_w + gap + base > avail) {
+                        total_h = total_h + line_h + gap
+                        if(line_w > max_w) { max_w = line_w }
+                        line_w = 0.0f; line_h = 0.0f; line_count = 0u32
+                    }
+                    if(line_count > 0u32) { line_w = line_w + gap }
+                    line_w = line_w + base
+                    if(cs.height > line_h) { line_h = cs.height }
+                    line_count = line_count + 1u32
+                }
+                cur = cp.next_sibling
+            }
+            if(line_count > 0u32) {
+                total_h = total_h + line_h
+                if(line_w > max_w) { max_w = line_w }
+            }
+            var total_w = max_w + n.spec.padding.left + n.spec.padding.right
+            total_h = total_h + n.spec.padding.top + n.spec.padding.bottom
+            if(n.spec.min_width > 0.0f && total_w < n.spec.min_width) { total_w = n.spec.min_width }
+            if(n.spec.max_width > 0.0f && total_w > n.spec.max_width) { total_w = n.spec.max_width }
+            n.intrinsic_width = total_w
+            n.intrinsic_height = total_h
+            n.baseline_offset = total_h
+            return Size.new(total_w, total_h)
+        }
         var content_w = 0.0f
         var content_h = 0.0f
         var count = 0u32
@@ -438,6 +501,7 @@ func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContex
         var stack = layout_is_stack(n.kind)
         while(cur != 0u32) {
             var cp = state.result.nodes.get_ptr(cur as size_t)
+            if(layout_is_overlay(cp.kind)) { var _ovsz=layout_intrinsic(state,cur,ctx,theme) }
             if(!layout_excluded(cp.kind, cp.spec.position)) {
                 var cs = layout_intrinsic(state, cur, ctx, theme)
                 if(stack) {
@@ -624,6 +688,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
         var extra = layout_justify_extra(n.spec.justify, remaining, count)
         var cursor = content.y
         if(row) { cursor = content.x }
+        if(n.spec.justify == Justify.Center || n.spec.justify == Justify.End) { cursor = cursor + extra; extra = 0.0f }
         var max_baseline = 0.0f
         if(row && n.spec.align_items == Align.Baseline) {
             cur = n.first_child
@@ -691,9 +756,11 @@ func layout_place_stack(state : &mut LayoutState, index : u32, ctx : &LayoutCont
 func layout_place_absolute(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var parent = state.result.nodes.get_ptr(n.parent as size_t)
+        if(parent == null) { return }
+        var content = Rect.new(parent.rect.x + parent.spec.padding.left, parent.rect.y + parent.spec.padding.top,
+            parent.rect.w - parent.spec.padding.left - parent.spec.padding.right,
+            parent.rect.h - parent.spec.padding.top - parent.spec.padding.bottom)
         var top = 0.0f; var right = 0.0f; var bottom = 0.0f; var left = 0.0f
         switch(n.spec.position) {
             Absolute(t,r,b,l) => {
@@ -741,9 +808,33 @@ func layout_place_overlay(state : &mut LayoutState, index : u32, ctx : &LayoutCo
         }
         var w = layout_dim_value(state, index, n.spec.width, base.w, n.intrinsic_width)
         var h = layout_dim_value(state, index, n.spec.height, base.h, n.intrinsic_height)
+        switch(n.spec.width) { Fill() => { w = base.w } default => { } }
+        switch(n.spec.height) { Fill() => { h = base.h } default => { } }
         if(n.spec.min_width > 0.0f && w < n.spec.min_width) { w = n.spec.min_width }
         if(n.spec.max_width > 0.0f && w > n.spec.max_width) { w = n.spec.max_width }
-        n.rect = Rect.new(base.x, base.y, w, h)
+        var gap=n.overlay_gap
+        var x=base.x;var y=base.y2()+gap
+        var placement=n.overlay_placement
+        if(placement==OverlayPlacement.AnchorStart){y=base.y}
+        else if(placement==OverlayPlacement.TopStart || placement==OverlayPlacement.TopEnd){y=base.y-h-gap}
+        else if(placement==OverlayPlacement.RightStart){x=base.x2()+gap;y=base.y}
+        else if(placement==OverlayPlacement.LeftStart){x=base.x-w-gap;y=base.y}
+        else if(placement==OverlayPlacement.Center){x=(ctx.viewport.width-w)*0.5f;y=(ctx.viewport.height-h)*0.5f}
+        if(placement==OverlayPlacement.BottomEnd){x=base.x2()-w}
+        if(placement==OverlayPlacement.TopEnd){x=base.x2()-w}
+        if(n.overlay_flip && placement!=OverlayPlacement.Center){
+            if((placement==OverlayPlacement.BottomStart || placement==OverlayPlacement.BottomEnd) && y+h>ctx.viewport.height && base.y-h-gap>=0.0f){y=base.y-h-gap}
+            else if((placement==OverlayPlacement.TopStart || placement==OverlayPlacement.TopEnd) && y<0.0f && base.y2()+h+gap<=ctx.viewport.height){y=base.y2()+gap}
+            else if(placement==OverlayPlacement.RightStart && x+w>ctx.viewport.width && base.x-w-gap>=0.0f){x=base.x-w-gap}
+            else if(placement==OverlayPlacement.LeftStart && x<0.0f && base.x2()+w+gap<=ctx.viewport.width){x=base.x2()+gap}
+        }
+        if(n.overlay_clamp){
+            if(x<0.0f){x=0.0f}
+            if(y<0.0f){y=0.0f}
+            if(x+w>ctx.viewport.width){x=ctx.viewport.width-w;if(x<0.0f){x=0.0f}}
+            if(y+h>ctx.viewport.height){y=ctx.viewport.height-h;if(y<0.0f){y=0.0f}}
+        }
+        n.rect = Rect.new(x, y, w, h)
         n.baseline_offset = n.rect.h
         n.baseline = n.rect.y + n.rect.h
         n.dirty = false

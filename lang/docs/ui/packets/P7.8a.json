@@ -1,0 +1,169 @@
+{
+  "packet": "P7.8a",
+  "name": "Media Library example app",
+  "state": "done",
+  "notes": "Real public-component Media Library: six real committed PNG cover assets with image-cache loading, album/artist grid, search, 10k visible-only playlist, now-playing panel, simulated transport/progress/seek/volume, context menu, keyboard reorder, command palette, toasts, loading/empty/error, light/dark/compact/200, CPU Canvas visualizer at wide layout with a token-styled narrow/2x fallback. No audio playback, network, code editor or color emoji. Audit has 0 errors; 3-10 remaining findings per scene are justified UI-A11Y-006 preferred-44px target warnings. Thirteen screenshots, TCC/LLVM builds, media/full TCC+LLVM+ASAN suites, catalog/lint/API/theme checks and measured bench.json are included. P7.3 is committed; P7.8a is committed at f62aabf39. P7.8b repackaged the four examples and fixed the now-playing progress-bar overflow.",
+  "commands": [
+    {
+      "id": "media-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter media",
+      "artifacts": [
+        "lang/examples/ui_media/src/media.ch",
+        "lang/examples/ui_media/src/ui.ch",
+        "lang/tests/ui/src/media.ch"
+      ]
+    },
+    {
+      "id": "media-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter media",
+      "artifacts": [
+        "lang/examples/ui_media/src/media.ch"
+      ]
+    },
+    {
+      "id": "media-asan",
+      "run": "scripts/ui-test.sh --llvm --filter media --sanitize=address,undefined",
+      "artifacts": [
+        "lang/examples/ui_media/src/media.ch"
+      ]
+    },
+    {
+      "id": "media-tour",
+      "run": "scripts/ui-test.sh --tcc --filter media_tour",
+      "artifacts": [
+        "lang/examples/ui_media/screenshots/"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-asan",
+      "run": "scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "lint-fixtures",
+      "run": "scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/tests/ui/fixtures/lint/"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "theme-check",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    },
+    {
+      "id": "design-gen-check",
+      "run": "scripts/ui-gen-design.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/examples/ui_media/chemical.mod",
+    "lang/examples/ui_media/src/media.ch",
+    "lang/examples/ui_media/src/ui.ch",
+    "lang/examples/ui_media/assets/covers/",
+    "lang/examples/ui_media/app/chemical.mod",
+    "lang/examples/ui_media/app/src/main.ch",
+    "lang/examples/ui_media/README.md",
+    "lang/examples/ui_media/bench.json",
+    "lang/examples/ui_media/screenshots/",
+    "lang/examples/ui_media/bench/chemical.mod",
+    "lang/examples/ui_media/bench/src/main.ch",
+    "lang/tests/ui/src/media.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/chemical.mod",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P7.8a/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.8a",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "media-tcc.log",
+      "media-llvm.log",
+      "media-asan.log",
+      "media-tour.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "tcc-build.log",
+      "llvm-build.log",
+      "bench-build.log",
+      "tcc-headless.log",
+      "llvm-headless.log",
+      "bench-run.log",
+      "gtk-run.log",
+      "screenshot-hashes.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "startup_ms",
+      "frame_us",
+      "scroll_update_us",
+      "visualizer_paint_us",
+      "image_cache",
+      "rss_kb",
+      "binary_bytes"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Audit has 0 errors; 3/4/10 remaining UI-A11Y-006 warnings are preferred-44px target warnings for dense controls/rows (minimum 24px passes)",
+    "Headless has no damage-only scroll path; full playlist frame is 72.3ms p50 / 76.2ms p99 while scroll update is below 1us and visualizer paint is 10us p99",
+    "Runtime 200% text reflow is not exposed by headless set_text_scale; compact/200 screenshot uses a 2x raster capture, recorded for P7.4",
+    "No audio backend; transport/progress/seek/volume are simulated; no network or real media persistence",
+    "Context menu anchors to the playlist panel rather than the exact virtual row; reorder is keyboard/context-command only",
+    "Canvas visualizer uses a token-styled fallback strip at narrow/2x layouts to avoid scale-dependent canvas bounds",
+    "No code editor or color emoji by design"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "packet": "P3.6b",
+  "name": "Menus, dialogs and notifications",
+  "state": "todo",
+  "notes": "Pending; no menus/dialogs/notifications work started in P3.6a. Tray is v1.1 and not blocking.",
+  "commands": [],
+  "artifacts": [],
+  "evidence": {"dir":"lang/docs/ui/evidence/P3.6b","required":false,"files":[]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": ["Menus/dialogs/notifications not started", "Tray is v1.1"]
+}

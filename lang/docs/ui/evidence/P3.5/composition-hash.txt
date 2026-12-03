@@ -1,0 +1,1 @@
+334a2d8dc0032ec38a88d6ec9deee848545fdecc8c6b558697aaf23396708000  lang/tests/ui/fixtures/edit/composition_1x.png

@@ -1,9 +1,9 @@
 # Chemical UI — status
 
-**Updated by:** the parent agent after every packet · **Date:** 2026-11-30
+**Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 2 gate ready.** P2.11 is green; parent review/merge required before P3.1.
+> **Stages 0–2 complete; Stage 3 Linux partial; Stage 4 mostly complete; four apps published private; Stage 5/6/8 and P4.9/P4.11 open.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P4.9/P4.11 remain todo.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -75,12 +75,16 @@
 | P2.10 Animation system | done | — (uncommitted) | ui-P2.10 | `evidence/P2.10/` | LLVM release 1k p50 993us/p95 1049us; TCC functional; full TCC/LLVM/ASAN/GTK PASS | limitations documented |
 | P2.11b Design-scene visual defects | done | — (uncommitted) | ui-P2.11b | `evidence/P2.11/` | cross-axis Fill fix; text/line boxes; full-width headers/actions; fixed sidebar/member rows; wrapped chat; framed labelled chart; all 15 PNGs reviewed | wrapped Fill text needs explicit width; no Stage 4 components |
 | P2.11 Design conformance, runtime themes and polish | done | — (uncommitted) | ui-P2.11 | `evidence/P2.11/` | runtime Light/Dark/HC/compact/text-scale; 3 primitive scenes + type sheet; contrast/token/golden audits; full TCC/LLVM/ASAN/GTK PASS | System→Light fallback; 2x type sheet, not full scenes; no OnSelection token |
-| P3.1 Platform interface | todo | — | — | — | — | |
-| P3.2 Linux host | todo | — | — | — | — | |
-| P3.3 Windows host | todo | — | — | — | — | |
-| P3.4 macOS host | todo | — | — | — | — | blocker risk |
-| P3.5 IME integration | todo | — | — | — | — | |
-| P3.6 Multi-window/DPI/menus | todo | — | — | — | — | |
+| P3.1 Platform interface and present contract | done | — (uncommitted) | ui-P3.1 | `evidence/P3.1/` | Surface/Presenter/HostCaps/HostInfo; checked desc/units; bounded input queue; deterministic headless double buffer; GTK GtkPresenter adapter; full TCC/LLVM/ASAN/GTK PASS | GTK partial_present=false; GTK drag/IME not wired; headless damage bound only |
+| P3.2a Linux GTK3 host hardening | done | — (uncommitted) | ui-P3.2a | `evidence/P3.2/` | Wayland GTK backend, scale 2, focus, cursor, clipboard binding, dirty/damage, two windows; TCC/LLVM/GTK/full PASS | clipboard manager BLOCKED; GTK ASAN leak detection BLOCKED by GTK/Pango/fontconfig |
+| P3.2b Wayland-native host | blocked | e8ba7ad35 | — | `evidence/P3.2/` | no `wayland-client` pkg-config or `wayland-client.h`; GTK3/Wayland fallback | native wl_shm/xdg-shell not implemented |
+| P3.2 Linux host | blocked | — | — | `evidence/P3.2/` | GTK3 hardening green; native Wayland blocked | Xvfb absent; no fake native host |
+| P3.3 Windows Win32 host | blocked | — | — | `evidence/P3.3/` | `window/win/win.ch` exists; no windows.h/SDK/import libs/runner/Wine; typed PlatformNotSupported stubs compile | no Win32 ui_native host |
+| P3.4 macOS Cocoa host | blocked | — | — | `evidence/P3.4/` | no macOS SDK/xcrun/Objective-C runner and no Cocoa window backend; typed PlatformNotSupported stubs compile | no Cocoa ui_native host |
+| P3.5 IME and text input integration | done | — (uncommitted) | ui-P3.5 | `evidence/P3.5/` | mock 1k fuzz/no-duplicate, candidate/cursor, secure redaction, composition PNG; GTK IMContext bridge connected | live GTK composition BLOCKED; key filter not wired; platform IME blocked |
+| P3.6a Multi-window registry/monitors/DPI | blocked | — | — | `evidence/P3.6a/` | headless WindowId/WindowSpec/UiCtx registry, stale/forged ids, 16-window limit, DPI resize; TCC/LLVM/ASAN PASS | GTK simultaneous windows blocked by global host; no per-window tree |
+| P3.6b Menus/dialogs/notifications | todo | — | — | — | — | pending; tray v1.1 |
+| P3.6 Multi-window/DPI/menus | blocked | 4d360d07b | — | `evidence/P3.6a/` | headless registry green; GTK simultaneous and P3.6b pending | no fake two-window host |
 | P3.7 WASM host | todo | — | — | — | — | |
 | P3.8 Native a11y | todo | — | — | — | — | |
 | P3.9 Frame pacing/damage | todo | — | — | — | — | stage gate |
@@ -90,19 +94,22 @@
 | P3.13 WASM GPU backend | todo | — | — | — | — | |
 | P3.14 GPU parity/device loss | todo | — | — | — | — | |
 | P3.15 GPU benchmarks/CI | todo | — | — | — | — | optional track |
-| P4.1 Component framework | todo | — | — | — | — | |
-| P4.2 Primitives | todo | — | — | — | — | |
-| P4.3 Buttons/selection | todo | — | — | — | — | |
-| P4.4 Text inputs | todo | — | — | — | — | |
+| P4.1 Component framework/catalog/docs | done | 41f643346 | ui-P4.1 | `evidence/P4.1/` | ComponentMeta/ComponentSpec, Badge/Divider/Card, catalog/llms/SKILL generator, lint rules, 1x/2x gallery; TCC/LLVM/ASAN/design PASS | only 3 samples; schema generated from Python metadata; full kit P4.2+ |
+| P4.2 Text/icon/surface primitives | done | 8d5170e5f | ui-P4.2 | `evidence/P4.2/` | 14 primitives, metadata/catalog, 8 gallery goldens, missing image/icon, 2x/compact; TCC/LLVM/ASAN/design PASS | no controls/charts; fixture images/Nearest; full kit P4.3+ |
+| P4.3 Buttons/selection controls | done | da59fbab0 | ui-P4.3 | `evidence/P4.3/` | 10 controls + command dispatch (click/Space/Enter, radio/segmented arrows, slider drag/keys), 24 catalog components, state-strip gallery, TCC/LLVM/ASAN/design/full PASS | headless command routing only; GTK host hit-test routing pending; no invalid control state; no text inputs/charts |
+| P4.3b Control gallery composition/intrinsic sizing | done | da59fbab0 | ui-P4.3b | `evidence/P4.3b/` | sectioned gallery, ViewKind.Wrap rows, wrap auto-height, control min widths, slider boxes, 8-mode bounds invariant; 8 goldens reviewed; TCC/LLVM/ASAN/full/design/catalog/lint/API PASS | no new tokens/API; GTK command routing remains P4.3 follow-up |
+| P4.4 Text input family | done | 0cbce6e3b | ui-P4.4 | `evidence/P4.4/` | TextInput/TextArea/SearchField/PasswordField/NumberField over P2.4; begin_edit/set_edit_options; 29 catalog components; form-matrix 8 goldens; inputs/controls/design/full TCC/LLVM/ASAN/catalog/lint/API PASS | native GTK text command routing pending; TextArea multiline caret overlay first line; no pickers/P4.4b |
 | P4.4b Date/time/color pickers | todo | — | — | — | — | |
-| P4.5 Menus/popovers/palette | todo | — | — | — | — | |
-| P4.6 Dialogs/overlays | todo | — | — | — | — | |
-| P4.7 Layout/navigation | todo | — | — | — | — | |
-| P4.8 Virtual list/table/tree | todo | — | — | — | — | |
+| P4.5 Menus/popovers/tooltips/command palette | done | d22b6de19 | ui-P4.5 | `evidence/P4.5/` | Menu/MenuItem/Separator, Popover, Tooltip, CommandPalette; placement/flip/clamp, focus trap/restore, keyboard/mouse/command tests, 33 catalog components, 8 overlay/form gallery modes; TCC/LLVM/ASAN/full/design/controls/inputs/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/restore; palette empty in tests not gallery; no P4.6 |
+| P4.6 Dialogs, sheets, toasts, overlays | done | 2e2a4998d | ui-P4.6 | `evidence/P4.6/` | Dialog/AlertDialog/ConfirmDialog, Sheet left/right/bottom, Scrim, Toast/ToastHost; modal scrim, body slots, actions, close/veto, focus trap/restore, toast tones/limit/expiry/pause; 40 catalog components; 8 kit + 16 modal gallery images; TCC/LLVM/ASAN/full/design/controls/inputs/overlays/catalog/lint/API PASS | native GTK command routing pending; app-controlled close/veto/timers/restore; no native OS dialogs; no P4.7 |
+| P4.7 Layout and navigation | done | f9e1adb60 | ui-P4.7 | `evidence/P4.7/` | Grid/Wrap/SplitPane/Sidebar/Shell/Tabs/Navbar/Breadcrumb/Pagination/Toolbar/StatusBar; 640/1024/1440 responsive; 24 nav goldens; TCC/LLVM/ASAN/full/design PASS | SplitPane headless interaction remains follow-up |
+| P4.8 Virtual list/table/tree | done | 9fd4d32fb | ui-P4.8 | `evidence/P4.8/` | fixed-height VirtualList, 100k Table with sort/filter/resize handles/pinned visual/row keyboard+selection, 100k Tree with expand/collapse+keyboard, 8 table + 8 tree goldens; release build/layout p50=120us p95=251us p99=251us, RSS 20.0MB; TCC/LLVM/ASAN/full/design PASS | pinned visual only, single selection, command-only resize, variable O(n) scan, tree compact row height |
+| P4.8b Table/tree interactions | done | 9fd4d32fb | ui-P4.8b | `evidence/P4.8b/` | sort/filter UI, resize handles, row keyboard/selection/activate/scroll-into-view, empty/loading/error, table/tree a11y, tree expand/collapse/keys, 16 goldens; table/tree/virtual/kit TCC/LLVM/ASAN/full/design PASS | pinned fixed-pane, multi/range selection, pointer resize, variable 100k remain |
 | P4.9 Forms/validation | todo | — | — | — | — | |
-| P4.10 Feedback/status | todo | — | — | — | — | |
+| P4.10 Feedback/status | done | — (uncommitted) | ui-P4.10 | `evidence/P4.10/` | Alert/Callout, ProgressBar determinate+indeterminate, Spinner, Skeleton static+animated, EmptyState, ErrorState, Stat, Kbd, StatusDot; tones/variants/sizes, action/close/retry commands, live/progress semantics, reduced motion; 63 catalog components, 8 feedback goldens; TCC/LLVM/ASAN feedback/kit/design/controls/table/full PASS | native GTK routing; Alert text Dismiss; no charts/forms/native menus |
+| P4.10b Feedback clipping fix | done | — (uncommitted) | ui-P4.10b | `evidence/P4.10b/` | unique feedback child keys, Body line boxes, viewport-bounded wrapped text, card/action spacing; layout bounds/no-overlap invariant at 1x/2x/compact; 8 feedback goldens re-reviewed; TCC/LLVM/ASAN/full PASS | same P4.10 limitations; no new components/tokens |
 | P4.11 Patterns/guidelines | todo | — | — | — | — | |
-| P4.12 Charts (v1) | todo | — | — | — | — | stage gate |
+| P4.12 Charts (v1) | done | 126e1c8da | ui-P4.12 | — | — | stage gate |
 | P5.1 Debug server | todo | — | — | — | — | |
 | P5.2 Input/clock/animation | todo | — | — | — | — | |
 | P5.3 Screenshot/capture/replay | todo | — | — | — | — | |
@@ -119,15 +126,16 @@
 | P6.5 Cross-platform CI | todo | — | — | — | — | |
 | P6.6 A11y automation | todo | — | — | — | — | |
 | P6.7 Comparison report | todo | — | — | — | — | stage gate |
-| P7.1 Settings app | todo | — | — | — | — | |
-| P7.2 Dashboard app | todo | — | — | — | — | |
-| P7.3 Chat app | todo | — | — | — | — | |
+| P7.1 Settings app | done | e1fd767b8 | ui-P7.1 | `evidence/P7.1/` | real sidebar/search/command-palette Settings app; profile validation/save/discard; appearance segmented controls and single labelled accent chooser; notifications; sessions/2FA/delete confirm; 7 screenshots; audit 0 errors (8/11/9 justified target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.0MB, frame p50 48.9ms/p99 63.8ms; TCC/LLVM/ASAN/full/design/semantics/kit PASS | headless text-scale propagation gap; 44px target warnings; GTK automation not scripted; no network/real deletion |
+| P7.1b Settings visual fixes | done | e1fd767b8 | ui-P7.1b | `evidence/P7.1b/` | danger foreground states, segmented appearance controls, single accent chooser, warning dialog body, section-header sidebar, regenerated screenshots/hashes, audit 0 errors; all suites PASS | no scripted native GTK interaction |
+| P7.2 Analytics Dashboard app | done | 5575a1d5d | ui-P7.2 | `evidence/P7.2/` | real responsive sidebar dashboard; 24h/7d/30d filter; deterministic 100k release data; KPI + P4.12 line/area/bar charts; virtualized sortable/searchable table with pinned/selected/pin/resize; loading/empty/error; refresh/export; 12 screenshots; audit 0 errors (6-11 target warnings); LLVM release 2.99MB, startup 80ms, RSS 41.0MB, full frame overview/table p99 89.2/56.4ms, scroll update 5us p99, chart10k p99 520us, combined 541us; TCC/LLVM/ASAN/full/catalog/lint/API/theme/design PASS | damage-only scroll path missing; full-frame scroll not claimed; 44px warnings; runtime 200% text reflow gap; no network/real export; GTK automation not scripted |
+| P7.3 Chat app | done | 18e1f6e78 | ui-P7.3 | `evidence/P7.3/` | real workspace/channel/DM chat; conversation header, Channel/Threads tabs, visible-only 10k virtualized messages, composer TextArea/IME path, search, command palette, thread split/replies/files, context menu/reactions, leave dialog, toasts/unread, loading/empty/error, light/dark/compact/200, keyboard/focus/a11y; 12 screenshots; audit 0 errors (5/6 target warnings); LLVM release 2.94MB, startup 60ms, RSS 40.5MB, full frame p50 45.9ms/p99 60.4ms, scroll/keystroke update <1us; TCC/LLVM/ASAN/full/catalog/lint/API/theme PASS | damage-only scroll path missing; full-frame scroll not claimed; 44px warnings; runtime 200% reflow gap; native IME/GTK not scripted; no network/real files; no code editor/emoji by design |
 | P7.4 API gap fixes | todo | — | — | — | — | |
 | P7.5 Perf hardening | todo | — | — | — | — | |
 | P7.6 Safety hardening | todo | — | — | — | — | |
 | P7.7 Docs/README | todo | — | — | — | — | |
-| P7.8a Media Library example | todo | — | — | — | — | |
-| P7.8b Example benchmark packaging | todo | — | — | — | — | |
+| P7.8a Media Library example | done | f62aabf39 | ui-P7.8a | `evidence/P7.8a/` | real album grid with six committed PNG covers/cache; search; visible-only 10k playlist; now-playing; simulated transport/seek/volume; context menu; keyboard reorder; palette/toasts; loading/empty/error; light/dark/compact/200; CPU Canvas visualizer with narrow fallback; 13 screenshots; audit 0 errors (3/4/10 target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.7MB, full frame p50 72.3ms/p99 76.2ms, scroll update <1us, visualizer p99 10us; TCC/LLVM/ASAN/full/catalog/lint/API/theme PASS | damage-only scroll path missing; full-frame scroll not claimed; 44px warnings; runtime 200% reflow gap; no audio/network/real files; context menu/reorder API gaps; now-playing seek-bar overflow fixed in P7.8b |
+| P7.8b Example benchmark packaging | done | — | ui-P7.8b | `evidence/P7.8b/` | four self-contained examples under `lang/examples` with app/bench/README/bench.json/screenshots; duplicate `lang/compiled/ui_*` trees removed; tests and packets point at examples; root README; Media now-playing seek-bar overflow fixed; 44 screenshots; TCC/LLVM builds, headless and 8s GTK smoke for all four; media/full TCC+LLVM+ASAN, four tours, catalog/lint/API/theme/design PASS; LLVM 2.93-2.99MB, frames settings 48.9/63.8ms, dashboard 89.2/56.4ms, chat 45.9/60.4ms, media 72.3/76.2ms; no build artifacts tracked | no damage-only full-frame path; 200% reflow; seek bar is a fixed card-width workaround (P7.4); no repo creation/push (P7.9) |
 | P7.9 Publish ui-examples repo | todo | — | — | — | — | stage gate; gh push |
 | P8.1 Release audit | todo | — | — | — | — | |
 | P8.2a Bundles/assets/templates | todo | — | — | — | — | |

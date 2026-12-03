@@ -1,0 +1,5325 @@
+[
+  {
+    "name": "Badge",
+    "module": "ui_kit",
+    "summary": "Compact status/category label.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Primary",
+            "Success",
+            "Danger",
+            "Warning"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "size"
+    ],
+    "defaults": [
+      "tone=Neutral",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Primary",
+        "code": "let n = badge(b, key(\"badge\"), BadgeProps.make(\"New\", BadgeTone.Primary))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = badge(b, key(\"badge\"), BadgeProps.make(\"Error\", BadgeTone.Danger, BadgeSize.Sm))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "status",
+      "label"
+    ]
+  },
+  {
+    "name": "Divider",
+    "module": "ui_kit",
+    "summary": "Horizontal or vertical separator.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "string",
+          "enum": [
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        "inset": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "axis"
+    ],
+    "defaults": [
+      "axis=Horizontal",
+      "inset=false"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Horizontal",
+        "code": "let n = divider(b, key(\"div\"), DividerProps.make())"
+      },
+      {
+        "title": "Vertical",
+        "code": "let n = divider(b, key(\"div\"), DividerProps.make(DividerAxis.Vertical))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Separator",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "separator"
+    ]
+  },
+  {
+    "name": "Card",
+    "module": "ui_kit",
+    "summary": "Token-styled raised surface with free-form children.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "padding": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XXS",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "XXL",
+            "XXXL"
+          ]
+        },
+        "elevation": {
+          "type": "string",
+          "enum": [
+            "None",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "padding",
+      "elevation"
+    ],
+    "defaults": [
+      "padding=LG",
+      "elevation=Low"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Basic",
+        "code": "let c = card(b, key(\"card\"), CardProps.make(\"Account\")); b.child(c, b.text(key(\"t\"), \"Ada\", Style.new().text(TextRole.Body)))"
+      },
+      {
+        "title": "Compact",
+        "code": "let c = card(b, key(\"card\"), CardProps.make(\"\", Space.MD, Elevation.Medium))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "surface",
+      "container"
+    ]
+  },
+  {
+    "name": "Text",
+    "module": "ui_kit",
+    "summary": "Token-styled text run.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Display",
+            "H1",
+            "H2",
+            "H3",
+            "H4",
+            "Body",
+            "BodyStrong",
+            "Label",
+            "Caption",
+            "Code"
+          ]
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "Start",
+            "Center",
+            "End"
+          ]
+        },
+        "wrap": {
+          "type": "string",
+          "enum": [
+            "NoWrap",
+            "Wrap"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "role",
+      "tone",
+      "align",
+      "wrap"
+    ],
+    "defaults": [
+      "role=Body",
+      "tone=OnSurface",
+      "align=Start",
+      "wrap=NoWrap"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Body",
+        "code": "let n = kit_text(b, key(\"t\"), TextProps.make(\"Hello\"))"
+      },
+      {
+        "title": "Wrap",
+        "code": "let n = kit_text(b, key(\"t\"), TextProps.make(\"Long text\", TextRole.Body, ColorToken.OnSurface, TextAlign.Start, WrapMode.Wrap))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Text",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text"
+    ]
+  },
+  {
+    "name": "Heading",
+    "module": "ui_kit",
+    "summary": "Semantic heading levels H1-H4.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "level"
+    ],
+    "defaults": [
+      "level=2"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "H2",
+        "code": "let n = heading(b, key(\"h\"), HeadingProps.make(\"Title\"))"
+      },
+      {
+        "title": "H4",
+        "code": "let n = heading(b, key(\"h\"), HeadingProps.make(\"Small\", 4u8))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Heading",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "heading"
+    ]
+  },
+  {
+    "name": "Label",
+    "module": "ui_kit",
+    "summary": "Form/field label text.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone"
+    ],
+    "defaults": [
+      "tone=OnSurfaceMuted"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Label",
+        "code": "let n = label(b, key(\"l\"), LabelProps.make(\"Email\"))"
+      },
+      {
+        "title": "Muted",
+        "code": "let n = label(b, key(\"l\"), LabelProps.make(\"Hint\", ColorToken.OnSurfaceFaint))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Label",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "form"
+    ]
+  },
+  {
+    "name": "Icon",
+    "module": "ui_kit",
+    "summary": "Token-tinted icon with accessible label.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "icon": {
+          "type": "IconId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "SM",
+            "MD",
+            "LG"
+          ]
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "icon",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "size",
+      "tone"
+    ],
+    "defaults": [
+      "size=MD",
+      "tone=OnSurface"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Search",
+        "code": "let n = icon(b, key(\"i\"), IconProps.make(ui_icons::find(\"search\")!, \"Search\"))"
+      },
+      {
+        "title": "Large",
+        "code": "let n = icon(b, key(\"i\"), IconProps.make(ui_icons::find(\"settings\")!, \"Settings\", Space.LG))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Image",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "icon",
+      "media"
+    ]
+  },
+  {
+    "name": "Image",
+    "module": "ui_kit",
+    "summary": "Token-framed image with alt text and fit.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "ImageSource"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "Contain",
+            "Cover",
+            "Fill",
+            "None",
+            "ScaleDown"
+          ]
+        },
+        "width": {
+          "type": "float"
+        },
+        "height": {
+          "type": "float"
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "Full"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "fit",
+      "radius"
+    ],
+    "defaults": [
+      "fit=Cover",
+      "width=96",
+      "height=64",
+      "radius=MD"
+    ],
+    "required_a11y": [
+      "alt"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200",
+      "missing"
+    ],
+    "examples": [
+      {
+        "title": "Cover",
+        "code": "let n = kit_image(b, key(\"img\"), ImageProps.make(ImageSource.Path(\"asset.png\"), \"Preview\"))"
+      },
+      {
+        "title": "Rounded",
+        "code": "let n = kit_image(b, key(\"img\"), ImageProps.make(ImageSource.Path(\"asset.png\"), \"Preview\", ImageFit.Contain, 64.0f, 64.0f, Radius.Full))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Image",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "image",
+      "media"
+    ]
+  },
+  {
+    "name": "Avatar",
+    "module": "ui_kit",
+    "summary": "Circular image with accessible name.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "ImageSource"
+        },
+        "label": {
+          "type": "string"
+        },
+        "size": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "size"
+    ],
+    "defaults": [
+      "size=32"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200",
+      "missing"
+    ],
+    "examples": [
+      {
+        "title": "Mina",
+        "code": "let n = avatar(b, key(\"av\"), AvatarProps.make(ImageSource.Path(\"avatar.png\"), \"Mina Lee\"))"
+      },
+      {
+        "title": "Large",
+        "code": "let n = avatar(b, key(\"av\"), AvatarProps.make(ImageSource.Path(\"avatar.png\"), \"Ada Chen\", 48.0f))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Image",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "image",
+      "avatar"
+    ]
+  },
+  {
+    "name": "Spacer",
+    "module": "ui_kit",
+    "summary": "Token-sized axis spacer.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "string",
+          "enum": [
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "axis",
+      "size"
+    ],
+    "defaults": [
+      "axis=Vertical",
+      "size=MD"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Vertical",
+        "code": "let n = spacer(b, key(\"s\"), SpacerProps.make())"
+      },
+      {
+        "title": "Horizontal",
+        "code": "let n = spacer(b, key(\"s\"), SpacerProps.make(Axis.Horizontal, Space.LG))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Unknown",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "spacing"
+    ]
+  },
+  {
+    "name": "Surface",
+    "module": "ui_kit",
+    "summary": "Tone-only surface container with free children.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Surface",
+            "Raised",
+            "Sunken"
+          ]
+        },
+        "padding": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XXS",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "XXL",
+            "XXXL"
+          ]
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "Full"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "tone",
+      "padding",
+      "radius"
+    ],
+    "defaults": [
+      "tone=Raised",
+      "padding=LG",
+      "radius=LG"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Raised",
+        "code": "let n = surface(b, key(\"s\"), SurfaceProps.make())"
+      },
+      {
+        "title": "Sunken",
+        "code": "let n = surface(b, key(\"s\"), SurfaceProps.make(SurfaceTone.Sunken, Space.MD, Radius.MD))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "surface",
+      "container"
+    ]
+  },
+  {
+    "name": "Skeleton",
+    "module": "ui_kit",
+    "summary": "Static or animated loading placeholder; motion respects reduced-motion.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "float"
+        },
+        "height": {
+          "type": "float"
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "Full"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        },
+        "animated": {
+          "type": "bool"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "width",
+      "height",
+      "radius",
+      "animated"
+    ],
+    "defaults": [
+      "width=120",
+      "height=12",
+      "radius=SM",
+      "animated=false"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "static",
+      "animated",
+      "reduced-motion",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Animated",
+        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make(120.0f, 12.0f, Radius.SM, \"\", true))"
+      },
+      {
+        "title": "Static",
+        "code": "let n = skeleton(b, key(\"sk\"), SkeletonProps.make(160.0f, 48.0f, Radius.MD, \"\", false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "ProgressBar",
+      "states": [
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "loading",
+      "surface",
+      "feedback"
+    ]
+  },
+  {
+    "name": "Link",
+    "module": "ui_kit",
+    "summary": "Link-styled text with destination metadata.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "href"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Link",
+        "code": "let n = link(b, key(\"ln\"), LinkProps.make(\"Documentation\", \"https://example.com\"))"
+      },
+      {
+        "title": "Short",
+        "code": "let n = link(b, key(\"ln\"), LinkProps.make(\"Docs\", \"#docs\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Link",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "link"
+    ]
+  },
+  {
+    "name": "Code",
+    "module": "ui_kit",
+    "summary": "Inline code text on a sunken surface.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "high-contrast",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Code",
+        "code": "let n = code(b, key(\"c\"), CodeProps.make(\"--focus-width: 2px;\"))"
+      },
+      {
+        "title": "Short",
+        "code": "let n = code(b, key(\"c\"), CodeProps.make(\"fn()\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Text",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "text",
+      "code"
+    ]
+  },
+  {
+    "name": "Button",
+    "module": "ui_kit",
+    "summary": "Command-backed action button with variants and states.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Primary",
+            "Secondary",
+            "Ghost",
+            "Danger"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "icon": {
+          "type": "u32"
+        },
+        "loading": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "variant=Secondary",
+      "size=Md",
+      "loading=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter activates",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "loading",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Primary",
+        "code": "let n = button(b, key(\"save\"), ButtonProps.make(\"Save\", CommandId.make(1u32), ButtonVariant.Primary))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = button(b, key(\"delete\"), ButtonProps.make(\"Delete\", CommandId.make(2u32), ButtonVariant.Danger, ControlSize.Sm))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Button",
+      "states": [
+        "disabled",
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "action",
+      "control"
+    ]
+  },
+  {
+    "name": "IconButton",
+    "module": "ui_kit",
+    "summary": "Command-backed icon-only action.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "icon": {
+          "type": "IconId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Primary",
+            "Secondary",
+            "Ghost",
+            "Danger"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "icon",
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "variant=Secondary",
+      "size=Md",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter activates",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Settings",
+        "code": "let n = icon_button(b, key(\"settings\"), IconButtonProps.make(IconId.make(1u32), \"Settings\", CommandId.make(3u32)))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = icon_button(b, key(\"trash\"), IconButtonProps.make(IconId.make(2u32), \"Delete\", CommandId.make(4u32), ButtonVariant.Danger))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Button",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "action",
+      "icon"
+    ]
+  },
+  {
+    "name": "Toggle",
+    "module": "ui_kit",
+    "summary": "Command-backed toggle row.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "checked": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "checked=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Toggle",
+        "code": "let n = toggle(b, key(\"t\"), ToggleProps.make(\"Enabled\", CommandId.make(5u32), true))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = toggle(b, key(\"t\"), ToggleProps.make(\"Locked\", CommandId.make(6u32), false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Switch",
+      "states": [
+        "checked",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Checkbox",
+    "module": "ui_kit",
+    "summary": "Command-backed checkbox.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "checked": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "checked=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Checkbox",
+        "code": "let n = checkbox(b, key(\"c\"), CheckboxProps.make(\"Remember\", CommandId.make(7u32), true))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = checkbox(b, key(\"c\"), CheckboxProps.make(\"Locked\", CommandId.make(8u32), false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Checkbox",
+      "states": [
+        "checked",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Radio",
+    "module": "ui_kit",
+    "summary": "Single radio option; RadioGroup coordinates selection.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "selected": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "selected=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter selects",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Radio",
+        "code": "let n = radio(b, key(\"r\"), RadioProps.make(\"Option A\", CommandId.make(9u32), true))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = radio(b, key(\"r\"), RadioProps.make(\"Locked\", CommandId.make(10u32), false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Radio",
+      "states": [
+        "selected",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "RadioGroup",
+    "module": "ui_kit",
+    "summary": "Exclusive radio group with one command per option.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "options": {
+          "type": "&[string_view]"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "options",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter selects",
+      "Arrow keys move"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Group",
+        "code": "let n = radio_group(b, key(\"rg\"), RadioGroupProps.make(\"Choice\", options, 0u32, CommandId.make(20u32)))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = radio_group(b, key(\"rg\"), RadioGroupProps.make(\"Choice\", options, 1u32, CommandId.make(30u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Switch",
+    "module": "ui_kit",
+    "summary": "Command-backed switch row.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "checked": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [
+      "checked=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "pressed",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "On",
+        "code": "let n = switch_control(b, key(\"s\"), SwitchProps.make(\"Notifications\", CommandId.make(40u32), true))"
+      },
+      {
+        "title": "Off",
+        "code": "let n = switch_control(b, key(\"s\"), SwitchProps.make(\"Notifications\", CommandId.make(41u32), false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Switch",
+      "states": [
+        "checked",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "Slider",
+    "module": "ui_kit",
+    "summary": "Command-backed clamped/stepped value slider.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "float"
+        },
+        "min_value": {
+          "type": "float"
+        },
+        "max_value": {
+          "type": "float"
+        },
+        "step": {
+          "type": "float"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "min_value",
+        "max_value",
+        "step",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "value"
+    ],
+    "defaults": [
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys adjust",
+      "Home/End bounds"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Slider",
+        "code": "let n = slider(b, key(\"sl\"), SliderProps.make(\"Volume\", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(50u32)))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = slider(b, key(\"sl\"), SliderProps.make(\"Volume\", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(51u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Slider",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "value",
+      "control"
+    ]
+  },
+  {
+    "name": "SegmentedControl",
+    "module": "ui_kit",
+    "summary": "Horizontal exclusive segmented options.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "&[string_view]"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "options",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter selects",
+      "Arrow keys move"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Segments",
+        "code": "let n = segmented_control(b, key(\"seg\"), SegmentedControlProps.make(options, 0u32, CommandId.make(60u32)))"
+      },
+      {
+        "title": "Disabled",
+        "code": "let n = segmented_control(b, key(\"seg\"), SegmentedControlProps.make(options, 1u32, CommandId.make(70u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "ToggleGroup",
+    "module": "ui_kit",
+    "summary": "Single or multiple toggle group with one command per option.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "&[string_view]"
+        },
+        "selected_mask": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "multiple": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "options",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected_mask"
+    ],
+    "defaults": [
+      "selected_mask=0",
+      "multiple=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Space/Enter toggles",
+      "Tab focuses"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "checked",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Group",
+        "code": "let n = toggle_group(b, key(\"tg\"), ToggleGroupProps.make(options, 1u32, CommandId.make(80u32)))"
+      },
+      {
+        "title": "Multiple",
+        "code": "let n = toggle_group(b, key(\"tg\"), ToggleGroupProps.make(options, 3u32, CommandId.make(90u32), true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "selection",
+      "control"
+    ]
+  },
+  {
+    "name": "TextInput",
+    "module": "ui_kit",
+    "summary": "Controlled single-line text field over the P2.4 edit core.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "suffix": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "clearable": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "secure": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "secure",
+      "clearable",
+      "invalid"
+    ],
+    "defaults": [
+      "max_length=0",
+      "show_count=false",
+      "clearable=false",
+      "read_only=false",
+      "disabled=false",
+      "secure=false",
+      "required=false",
+      "invalid=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "Ctrl+Z/Y undo/redo"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "secure",
+      "clear",
+      "count",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Name",
+        "code": "let n = text_input(b, key(\"name\"), TextInputProps.make(\"Name\", \"Ada\", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(3u32), \"Type your name\", \"Hint\"))"
+      },
+      {
+        "title": "Error",
+        "code": "let n = text_input(b, key(\"email\"), TextInputProps.make(\"Email\", \"bad\", CommandId.make(4u32), CommandId.make(5u32), CommandId.make(6u32), \"Email\", \"\", \"Enter a valid email\", \"\", \"\", 64u32, true, false, false, false, false, true, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "TextField",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid",
+        "secure"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "form"
+    ]
+  },
+  {
+    "name": "TextArea",
+    "module": "ui_kit",
+    "summary": "Multiline controlled text field with newline and wrap support.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "rows": {
+          "type": "u32"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "rows",
+      "invalid"
+    ],
+    "defaults": [
+      "rows=3",
+      "max_length=0",
+      "show_count=false",
+      "read_only=false",
+      "disabled=false",
+      "required=false",
+      "invalid=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Ctrl+Enter submits",
+      "newlines accepted"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "count",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Notes",
+        "code": "let n = text_area(b, key(\"notes\"), TextInputProps.make(\"Notes\", \"Line one\\nLine two\", CommandId.make(10u32), CommandId.make(11u32), CommandId.make(0u32)), 3u32)"
+      },
+      {
+        "title": "Error",
+        "code": "let n = text_area(b, key(\"notes\"), TextInputProps.make(\"Notes\", \"\", CommandId.make(12u32), CommandId.make(13u32), CommandId.make(0u32), \"\", \"\", \"Required\", \"\", \"\", 0u32, false, false, false, false, false, true, true), 4u32)"
+      }
+    ],
+    "a11y_contract": {
+      "role": "MultilineTextField",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "form"
+    ]
+  },
+  {
+    "name": "SearchField",
+    "module": "ui_kit",
+    "summary": "Search field with prefix and clear command.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "clear"
+    ],
+    "defaults": [
+      "placeholder=Search",
+      "clearable=true",
+      "max_length=0",
+      "show_count=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "clear command"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "clear",
+      "disabled",
+      "read-only",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Search",
+        "code": "let n = search_field(b, key(\"search\"), TextInputProps.make(\"Search\", \"chemical\", CommandId.make(20u32), CommandId.make(21u32), CommandId.make(22u32), \"Search\"))"
+      },
+      {
+        "title": "Empty",
+        "code": "let n = search_field(b, key(\"search\"), TextInputProps.make(\"Search\", \"\", CommandId.make(23u32), CommandId.make(24u32), CommandId.make(25u32), \"Search docs\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "SearchBox",
+      "states": [
+        "disabled",
+        "readonly"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "search"
+    ]
+  },
+  {
+    "name": "PasswordField",
+    "module": "ui_kit",
+    "summary": "Secure text field; values are always redacted.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "u32"
+        },
+        "show_count": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "invalid"
+    ],
+    "defaults": [
+      "secure=true",
+      "placeholder=Password",
+      "max_length=0",
+      "show_count=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "secure redaction"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "secure",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Password",
+        "code": "let n = password_field(b, key(\"password\"), TextInputProps.make(\"Password\", \"hunter2\", CommandId.make(30u32), CommandId.make(31u32), CommandId.make(0u32), \"Password\"))"
+      },
+      {
+        "title": "Required",
+        "code": "let n = password_field(b, key(\"password\"), TextInputProps.make(\"Password\", \"\", CommandId.make(32u32), CommandId.make(33u32), CommandId.make(0u32), \"Password\", \"\", \"Required\", \"\", \"\", 0u32, false, false, false, false, false, true, false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "TextField",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid",
+        "secure"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "form",
+      "secure"
+    ]
+  },
+  {
+    "name": "NumberField",
+    "module": "ui_kit",
+    "summary": "Numeric text field with min/max/step validation metadata.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "change_command": {
+          "type": "CommandId"
+        },
+        "clear_command": {
+          "type": "CommandId"
+        },
+        "min_value": {
+          "type": "float"
+        },
+        "max_value": {
+          "type": "float"
+        },
+        "step": {
+          "type": "float"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "read_only": {
+          "type": "bool"
+        },
+        "required": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "command",
+        "change_command",
+        "clear_command",
+        "min_value",
+        "max_value",
+        "step"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "invalid"
+    ],
+    "defaults": [
+      "placeholder=0",
+      "invalid=false",
+      "disabled=false",
+      "read_only=false",
+      "required=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses",
+      "Enter submits",
+      "Arrow/Home/End after commit"
+    ],
+    "states": [
+      "empty",
+      "focus",
+      "filled",
+      "error",
+      "disabled",
+      "read-only",
+      "number-invalid",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Count",
+        "code": "let n = number_field(b, key(\"count\"), NumberFieldProps.make(TextInputProps.make(\"Count\", \"42\", CommandId.make(40u32), CommandId.make(41u32), CommandId.make(0u32), \"0\"), 0.0f, 100.0f, 1.0f))"
+      },
+      {
+        "title": "Invalid",
+        "code": "let n = number_field(b, key(\"count\"), NumberFieldProps.make(TextInputProps.make(\"Count\", \"abc\", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), \"0\"), 0.0f, 100.0f, 1.0f, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Spinbutton",
+      "states": [
+        "disabled",
+        "readonly",
+        "required",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "input",
+      "number",
+      "form"
+    ]
+  },
+  {
+    "name": "Menu",
+    "module": "ui_kit",
+    "summary": "Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "NodeId"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "items": {
+          "type": "&[MenuEntry]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "width": {
+          "type": "float"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor",
+        "open",
+        "items",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open",
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "width=220",
+      "placement=BottomStart"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys move",
+      "Home/End bounds",
+      "Enter selects",
+      "Escape closes"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "hover",
+      "focus",
+      "selected",
+      "disabled",
+      "danger",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Menu",
+        "code": "let n = menu(b, key(\"menu\"), MenuProps.make(anchor, true, items, CommandId.make(1u32), 0u32))"
+      },
+      {
+        "title": "Closed",
+        "code": "let n = menu(b, key(\"menu\"), MenuProps.make(anchor, false, items, CommandId.make(2u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Menu",
+      "states": [
+        "disabled",
+        "checked",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "menu",
+      "command"
+    ]
+  },
+  {
+    "name": "Popover",
+    "module": "ui_kit",
+    "summary": "Anchored popover with placement, flip/clamp, modal focus trap and command close.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "NodeId"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "gap": {
+          "type": "float"
+        },
+        "width": {
+          "type": "float"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor",
+        "open",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "open",
+      "modal"
+    ],
+    "defaults": [
+      "placement=BottomStart",
+      "gap=6",
+      "width=240",
+      "modal=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "Tab trapped when modal",
+      "focus restored on close"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "modal",
+      "flip",
+      "clamp",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Popover",
+        "code": "let n = popover(b, key(\"pop\"), PopoverProps.make(anchor, true, CommandId.make(3u32)))"
+      },
+      {
+        "title": "Modal",
+        "code": "let n = popover(b, key(\"pop\"), PopoverProps.make(anchor, true, CommandId.make(4u32), OverlayPlacement.BottomStart, 6.0f, 260.0f, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "popover"
+    ]
+  },
+  {
+    "name": "Tooltip",
+    "module": "ui_kit",
+    "summary": "Hover/focus tooltip with deterministic delay, placement and max width.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "NodeId"
+        },
+        "visible": {
+          "type": "bool"
+        },
+        "text": {
+          "type": "string"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "gap": {
+          "type": "float"
+        },
+        "max_width": {
+          "type": "float"
+        },
+        "delay_ms": {
+          "type": "u32"
+        },
+        "shown_at_ms": {
+          "type": "double"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor",
+        "visible",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "visible",
+      "placement"
+    ],
+    "defaults": [
+      "placement=TopStart",
+      "gap=6",
+      "max_width=240",
+      "delay_ms=500"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "hover/focus delayed",
+      "no focus trap"
+    ],
+    "states": [
+      "hidden",
+      "visible",
+      "hover",
+      "focus",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tooltip",
+        "code": "let n = tooltip(b, key(\"tip\"), TooltipProps.make(anchor, true, \"Tooltip content\"))"
+      },
+      {
+        "title": "Delayed",
+        "code": "let n = tooltip(b, key(\"tip\"), TooltipProps.make(anchor, true, \"Delayed\", OverlayPlacement.TopStart, 6.0f, 220.0f, 500u32, 0.0))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Tooltip",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "tooltip"
+    ]
+  },
+  {
+    "name": "CommandPalette",
+    "module": "ui_kit",
+    "summary": "Searchable command palette with groups, shortcuts, empty state and command dispatch.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "query": {
+          "type": "string"
+        },
+        "commands": {
+          "type": "&[PaletteCommand]"
+        },
+        "anchor": {
+          "type": "NodeId"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "width": {
+          "type": "float"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "query",
+        "commands",
+        "anchor"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open",
+      "selected"
+    ],
+    "defaults": [
+      "selected=0",
+      "width=380",
+      "placement=Center"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "type to filter",
+      "Arrow keys move",
+      "Enter selects",
+      "Escape closes",
+      "focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "query",
+      "empty",
+      "focus",
+      "selected",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Palette",
+        "code": "let n = command_palette(b, key(\"palette\"), CommandPaletteProps.make(true, \"file\", commands, anchor))"
+      },
+      {
+        "title": "Empty",
+        "code": "let n = command_palette(b, key(\"palette\"), CommandPaletteProps.make(true, \"zzz\", commands, anchor))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Menu",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "command",
+      "palette"
+    ]
+  },
+  {
+    "name": "Dialog",
+    "module": "ui_kit",
+    "summary": "Modal dialog with title, description, scrollable body, actions and scrim.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "danger": {
+          "type": "bool"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "danger",
+      "modal",
+      "scrim"
+    ],
+    "defaults": [
+      "width=420",
+      "body_height=220",
+      "danger=false",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap",
+      "Tab cycles actions"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "danger",
+      "modal",
+      "scrim",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Dialog",
+        "code": "let d = dialog(b, key(\"dialog\"), DialogProps.make(true, \"Edit profile\", \"Update your details\", actions, CommandId.make(1u32)))"
+      },
+      {
+        "title": "Danger",
+        "code": "let d = confirm_dialog(b, key(\"confirm\"), DialogProps.make(true, \"Delete item\", \"Cannot be undone\", actions, CommandId.make(2u32), 420.0f, 160.0f, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Dialog",
+      "states": [
+        "modal",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "modal",
+      "dialog"
+    ]
+  },
+  {
+    "name": "AlertDialog",
+    "module": "ui_kit",
+    "summary": "Alert dialog variant with a modal scrim and explicit actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "danger": {
+          "type": "bool"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "danger"
+    ],
+    "defaults": [
+      "width=420",
+      "body_height=180",
+      "danger=false",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "danger",
+      "modal",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Alert",
+        "code": "let d = alert_dialog(b, key(\"alert\"), DialogProps.make(true, \"Heads up\", \"Something happened\", actions, CommandId.make(3u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "AlertDialog",
+      "states": [
+        "modal"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "modal",
+      "alert"
+    ]
+  },
+  {
+    "name": "ConfirmDialog",
+    "module": "ui_kit",
+    "summary": "Confirmation dialog with danger styling and explicit confirm/cancel actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "danger": {
+          "type": "bool"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "danger"
+    ],
+    "defaults": [
+      "width=420",
+      "body_height=160",
+      "danger=true",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap",
+      "Enter confirms"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "focus",
+      "danger",
+      "modal",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Confirm",
+        "code": "let d = confirm_dialog(b, key(\"confirm\"), DialogProps.make(true, \"Delete item\", \"Cannot be undone\", actions, CommandId.make(4u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "AlertDialog",
+      "states": [
+        "modal"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "modal",
+      "confirm"
+    ]
+  },
+  {
+    "name": "Sheet",
+    "module": "ui_kit",
+    "summary": "Side or bottom sheet with size, scrim, modal focus trap and actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        },
+        "side": {
+          "type": "SheetSide"
+        },
+        "size": {
+          "type": "float"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "&[DialogAction]"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "body_height": {
+          "type": "float"
+        },
+        "modal": {
+          "type": "bool"
+        },
+        "scrim": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "open",
+        "side",
+        "size",
+        "title",
+        "description",
+        "actions",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "body",
+        "required": false,
+        "description": "scrollable body content"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "side",
+      "modal"
+    ],
+    "defaults": [
+      "body_height=240",
+      "modal=true",
+      "scrim=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Escape closes",
+      "focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "left",
+      "right",
+      "bottom",
+      "modal",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Sheet",
+        "code": "let s = sheet(b, key(\"sheet\"), SheetProps.make(true, SheetSide.Right, 240.0f, \"Filters\", \"Choose filters\", actions, CommandId.make(5u32)))"
+      },
+      {
+        "title": "Bottom",
+        "code": "let s = sheet(b, key(\"sheet\"), SheetProps.make(true, SheetSide.Bottom, 180.0f, \"Details\", \"\", actions, CommandId.make(6u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Dialog",
+      "states": [
+        "modal"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "sheet",
+      "modal"
+    ]
+  },
+  {
+    "name": "Toast",
+    "module": "ui_kit",
+    "summary": "Single toast row with tone, body, action and close command.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "ToastTone"
+        },
+        "action_label": {
+          "type": "string"
+        },
+        "action_command": {
+          "type": "CommandId"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "duration_ms": {
+          "type": "u32"
+        },
+        "shown_at_ms": {
+          "type": "double"
+        },
+        "paused": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "tone",
+        "action_label",
+        "action_command",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone"
+    ],
+    "defaults": [
+      "duration_ms=5000",
+      "paused=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "action/close buttons focusable",
+      "auto-dismiss data-only"
+    ],
+    "states": [
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "paused",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Toast",
+        "code": "let t = toast(b, key(\"toast\"), ToastData.make(\"Saved\", \"All changes saved\", ToastTone.Success, \"Undo\", CommandId.make(7u32), CommandId.make(8u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "toast"
+    ]
+  },
+  {
+    "name": "ToastHost",
+    "module": "ui_kit",
+    "summary": "Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "toasts": {
+          "type": "&[ToastData]"
+        },
+        "max_visible": {
+          "type": "u32"
+        },
+        "placement": {
+          "type": "OverlayPlacement"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "toasts"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "placement"
+    ],
+    "defaults": [
+      "max_visible=3",
+      "placement=TopEnd"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "action/close buttons focusable",
+      "no focus trap"
+    ],
+    "states": [
+      "empty",
+      "stack",
+      "limit",
+      "success",
+      "danger",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Stack",
+        "code": "let t = toast_host(b, key(\"toasts\"), ToastHostProps.make(toasts, 3u32))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "toast",
+      "stack"
+    ]
+  },
+  {
+    "name": "Scrim",
+    "module": "ui_kit",
+    "summary": "Full-window scrim overlay used by modal surfaces.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "bool"
+        }
+      },
+      "required": [
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "no focus trap"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Scrim",
+        "code": "let n = scrim(b, key(\"scrim\"), true)"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Custom",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "overlay",
+      "scrim"
+    ]
+  },
+  {
+    "name": "Grid",
+    "module": "ui_kit",
+    "summary": "Token-gap grid layout with fixed/fractional/auto tracks.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "&[GridTrack]"
+        },
+        "rows": {
+          "type": "&[GridTrack]"
+        },
+        "gap": {
+          "type": "Space"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "columns",
+      "rows"
+    ],
+    "defaults": [
+      "gap=SM"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "compact",
+      "dark",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Grid",
+        "code": "let n = layout_grid(b, key(\"grid\"), GridProps.make(cols, rows))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Grid",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout"
+    ]
+  },
+  {
+    "name": "Wrap",
+    "module": "ui_kit",
+    "summary": "Wrapping layout row with token gap and alignment.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "gap": {
+          "type": "Space"
+        },
+        "align": {
+          "type": "Align"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": true,
+    "variants": [
+      "align"
+    ],
+    "defaults": [
+      "gap=SM",
+      "align=Start"
+    ],
+    "required_a11y": [],
+    "keyboard": [],
+    "states": [
+      "default",
+      "compact",
+      "dark",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Wrap",
+        "code": "let n = layout_wrap(b, key(\"wrap\"), WrapProps.make())"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout"
+    ]
+  },
+  {
+    "name": "SplitPane",
+    "module": "ui_kit",
+    "summary": "Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "SplitAxis"
+        },
+        "ratio": {
+          "type": "float"
+        },
+        "command": {
+          "type": "CommandId"
+        },
+        "min_ratio": {
+          "type": "float"
+        },
+        "max_ratio": {
+          "type": "float"
+        },
+        "step": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "axis",
+        "ratio",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "first",
+        "required": false,
+        "description": "first pane"
+      },
+      {
+        "name": "second",
+        "required": false,
+        "description": "second pane"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "axis"
+    ],
+    "defaults": [
+      "min_ratio=0.2",
+      "max_ratio=0.8",
+      "step=0.05"
+    ],
+    "required_a11y": [],
+    "keyboard": [
+      "Arrow keys adjust ratio",
+      "Home/End bounds"
+    ],
+    "states": [
+      "horizontal",
+      "vertical",
+      "min",
+      "max",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Split",
+        "code": "let s = split_pane(b, key(\"split\"), SplitPaneProps.make(SplitAxis.Horizontal, 0.5f, CommandId.make(1u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Separator",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "split"
+    ]
+  },
+  {
+    "name": "Sidebar",
+    "module": "ui_kit",
+    "summary": "Collapsible sectioned navigation with active/disabled items and keyboard navigation.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "collapsed": {
+          "type": "bool"
+        },
+        "sections": {
+          "type": "&[SidebarSection]"
+        },
+        "toggle_command": {
+          "type": "CommandId"
+        },
+        "width": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "collapsed",
+        "sections",
+        "toggle_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "collapsed"
+    ],
+    "defaults": [
+      "width=220"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys move",
+      "Enter selects",
+      "toggle command"
+    ],
+    "states": [
+      "expanded",
+      "collapsed",
+      "active",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Sidebar",
+        "code": "let s = sidebar(b, key(\"sidebar\"), SidebarProps.make(false, sections, CommandId.make(2u32)))"
+      },
+      {
+        "title": "Collapsed",
+        "code": "let s = sidebar(b, key(\"sidebar\"), SidebarProps.make(true, sections, CommandId.make(3u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "sidebar"
+    ]
+  },
+  {
+    "name": "Shell",
+    "module": "ui_kit",
+    "summary": "Responsive page shell with header, nav, content, aside and footer slots.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "sidebar_collapsed": {
+          "type": "bool"
+        },
+        "show_aside": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [
+      {
+        "name": "header",
+        "required": false,
+        "description": "header"
+      },
+      {
+        "name": "nav",
+        "required": false,
+        "description": "navigation"
+      },
+      {
+        "name": "content",
+        "required": false,
+        "description": "main content"
+      },
+      {
+        "name": "aside",
+        "required": false,
+        "description": "aside"
+      },
+      {
+        "name": "footer",
+        "required": false,
+        "description": "footer"
+      }
+    ],
+    "children": false,
+    "variants": [
+      "sidebar_collapsed",
+      "show_aside"
+    ],
+    "defaults": [
+      "sidebar_collapsed=false",
+      "show_aside=true"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "640",
+      "1024",
+      "1440",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Shell",
+        "code": "let s = shell(b, key(\"shell\"), ShellProps.make(\"App\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Main",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "layout",
+      "navigation",
+      "shell"
+    ]
+  },
+  {
+    "name": "Tabs",
+    "module": "ui_kit",
+    "summary": "Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "selected": {
+          "type": "u32"
+        },
+        "items": {
+          "type": "&[TabItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "selected",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Left/Right move",
+      "Home/End bounds",
+      "Enter selects"
+    ],
+    "states": [
+      "default",
+      "selected",
+      "disabled",
+      "badge",
+      "overflow",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tabs",
+        "code": "let n = tabs(b, key(\"tabs\"), TabsProps.make(0u32, tabs_list))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Tab",
+      "states": [
+        "selected",
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "tabs"
+    ]
+  },
+  {
+    "name": "Navbar",
+    "module": "ui_kit",
+    "summary": "Responsive top navigation with active/disabled links.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "&[NavItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "active"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses links"
+    ],
+    "states": [
+      "640",
+      "1024",
+      "1440",
+      "active",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Navbar",
+        "code": "let n = navbar(b, key(\"nav\"), NavbarProps.make(\"App\", items))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation"
+    ]
+  },
+  {
+    "name": "Breadcrumb",
+    "module": "ui_kit",
+    "summary": "Breadcrumb trail with max-item truncation and ellipsis.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "&[Crumb]"
+        },
+        "max_items": {
+          "type": "u32"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "max_items"
+    ],
+    "defaults": [
+      "max_items=4"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses crumbs"
+    ],
+    "states": [
+      "full",
+      "truncated",
+      "ellipsis",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Breadcrumb",
+        "code": "let n = breadcrumb(b, key(\"crumbs\"), BreadcrumbProps.make(items, 3u32))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "breadcrumb"
+    ]
+  },
+  {
+    "name": "Pagination",
+    "module": "ui_kit",
+    "summary": "Bounded page navigation with previous/next and numbered page commands.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "u32"
+        },
+        "page_count": {
+          "type": "u32"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "page_count",
+        "command_base"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "page"
+    ],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses pages",
+      "Enter selects"
+    ],
+    "states": [
+      "first",
+      "middle",
+      "last",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Pagination",
+        "code": "let n = pagination(b, key(\"pages\"), PaginationProps.make(2u32, 20u32, CommandId.make(4u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Navigation",
+      "states": [
+        "disabled",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "pagination"
+    ]
+  },
+  {
+    "name": "Toolbar",
+    "module": "ui_kit",
+    "summary": "Wrapping command toolbar with disabled actions.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "&[ToolbarItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses actions",
+      "Enter activates"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "wrap",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Toolbar",
+        "code": "let n = toolbar(b, key(\"toolbar\"), ToolbarProps.make(items))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Toolbar",
+      "states": [
+        "disabled"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "toolbar"
+    ]
+  },
+  {
+    "name": "StatusBar",
+    "module": "ui_kit",
+    "summary": "Compact status strip with live-region semantics.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "&[StatusItem]"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "StatusBar",
+        "code": "let n = status_bar(b, key(\"status\"), StatusBarProps.make(items))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "navigation",
+      "status"
+    ]
+  },
+  {
+    "name": "VirtualList",
+    "module": "ui_kit",
+    "summary": "Fixed or variable-height virtual list; only visible plus overscan items are built.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "row_height": {
+          "type": "float"
+        },
+        "viewport_height": {
+          "type": "float"
+        },
+        "offset_y": {
+          "type": "float"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "overscan": {
+          "type": "u32"
+        },
+        "variable": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "row_height",
+        "viewport_height",
+        "offset_y"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "fixed",
+      "variable"
+    ],
+    "defaults": [
+      "selected=0",
+      "overscan=2",
+      "variable=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow/Home/End row navigation app-controlled"
+    ],
+    "states": [
+      "fixed",
+      "variable",
+      "overscan",
+      "selected",
+      "100k",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Virtual list",
+        "code": "let n = virtual_list_view(b, key(\"list\"), source, VirtualListProps.make(28.0f, 320.0f, offset))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "List",
+      "states": [
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "data",
+      "virtual"
+    ]
+  },
+  {
+    "name": "Table",
+    "module": "ui_kit",
+    "summary": "Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "&[DataColumn]"
+        },
+        "row_height": {
+          "type": "float"
+        },
+        "header_height": {
+          "type": "float"
+        },
+        "viewport_height": {
+          "type": "float"
+        },
+        "offset_y": {
+          "type": "float"
+        },
+        "offset_x": {
+          "type": "float"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "overscan": {
+          "type": "u32"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "sort",
+      "filter",
+      "selected"
+    ],
+    "defaults": [
+      "row_height=32",
+      "header_height=32",
+      "viewport_height=320",
+      "offset_y=0",
+      "offset_x=0",
+      "selected=0",
+      "overscan=2"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "app-controlled row navigation"
+    ],
+    "states": [
+      "100k",
+      "sticky-header",
+      "scroll",
+      "sort",
+      "filter",
+      "selected",
+      "empty",
+      "loading",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Table",
+        "code": "let n = table_view(b, key(\"table\"), source, TableProps.make(columns))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Table",
+      "states": [
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "data",
+      "table",
+      "virtual"
+    ]
+  },
+  {
+    "name": "Tree",
+    "module": "ui_kit",
+    "summary": "Virtualized flattened tree rows with expand/collapse source state and selection.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "row_height": {
+          "type": "float"
+        },
+        "viewport_height": {
+          "type": "float"
+        },
+        "offset_y": {
+          "type": "float"
+        },
+        "selected": {
+          "type": "u32"
+        },
+        "overscan": {
+          "type": "u32"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "expanded"
+    ],
+    "defaults": [
+      "row_height=28",
+      "viewport_height=320",
+      "offset_y=0",
+      "selected=0",
+      "overscan=2"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "app-controlled expand/collapse and row navigation"
+    ],
+    "states": [
+      "10k",
+      "100k",
+      "expanded",
+      "collapsed",
+      "selected",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tree",
+        "code": "let n = tree_view(b, key(\"tree\"), source, TreeProps.make())"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Tree",
+      "states": [
+        "expanded",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "data",
+      "tree",
+      "virtual"
+    ]
+  },
+  {
+    "name": "Alert",
+    "module": "ui_kit",
+    "summary": "Inline alert with tone, variant, icon, action and dismiss command.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "action_command": {
+          "type": "CommandId"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Soft",
+            "Outline"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action_label": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "action_command",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "tone=Info",
+      "variant=Soft",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses action/close",
+      "Enter/Space activates"
+    ],
+    "states": [
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "soft",
+      "outline",
+      "action",
+      "dismiss",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Success",
+        "code": "let n = alert(b, key(\"alert\"), AlertProps.make(\"Saved\", CommandId.make(1u32), CommandId.make(2u32), \"All changes saved\", FeedbackTone.Success, FeedbackVariant.Soft, ControlSize.Md, \"\u2713\", \"Undo\"))"
+      },
+      {
+        "title": "Danger",
+        "code": "let n = alert(b, key(\"alert\"), AlertProps.make(\"Failed\", CommandId.make(3u32), CommandId.make(4u32), \"Retry the request\", FeedbackTone.Danger, FeedbackVariant.Outline, ControlSize.Sm, \"!\", \"Retry\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Alert",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "alert"
+    ]
+  },
+  {
+    "name": "Callout",
+    "module": "ui_kit",
+    "summary": "Non-modal callout for contextual guidance with tone and variant.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Soft",
+            "Outline"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "variant",
+      "size"
+    ],
+    "defaults": [
+      "tone=Neutral",
+      "variant=Soft",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "neutral",
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "soft",
+      "outline",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Info",
+        "code": "let n = callout(b, key(\"callout\"), CalloutProps.make(\"Tip\", \"Use keyboard shortcuts\", FeedbackTone.Info))"
+      },
+      {
+        "title": "Warning",
+        "code": "let n = callout(b, key(\"callout\"), CalloutProps.make(\"Careful\", \"This cannot be undone\", FeedbackTone.Warning, FeedbackVariant.Outline, ControlSize.Sm, \"!\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "callout"
+    ]
+  },
+  {
+    "name": "ProgressBar",
+    "module": "ui_kit",
+    "summary": "Determinate or indeterminate progress bar with value and busy semantics.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "float"
+        },
+        "max_value": {
+          "type": "float"
+        },
+        "indeterminate": {
+          "type": "bool"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value_label": {
+          "type": "string"
+        },
+        "show_value": {
+          "type": "bool"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "height": {
+          "type": "float"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "indeterminate"
+    ],
+    "defaults": [
+      "value=0",
+      "max_value=100",
+      "indeterminate=false",
+      "show_value=true",
+      "tone=Info",
+      "height=8"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "determinate",
+      "indeterminate",
+      "zero",
+      "complete",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Determinate",
+        "code": "let n = progress_bar(b, key(\"progress\"), ProgressBarProps.make(40.0f, 100.0f, false, \"Upload\"))"
+      },
+      {
+        "title": "Indeterminate",
+        "code": "let n = progress_bar(b, key(\"progress\"), ProgressBarProps.make(0.0f, 100.0f, true, \"Syncing\", \"\", false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "ProgressBar",
+      "states": [
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "progress"
+    ]
+  },
+  {
+    "name": "Spinner",
+    "module": "ui_kit",
+    "summary": "Indeterminate loading spinner; rotation stops under reduced-motion.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "float"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "animated": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "size",
+      "tone",
+      "animated"
+    ],
+    "defaults": [
+      "size=24",
+      "label=Loading",
+      "tone=Info",
+      "animated=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "animated",
+      "reduced-motion",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Loading",
+        "code": "let n = spinner(b, key(\"spinner\"), SpinnerProps.make(24.0f, \"Loading\"))"
+      },
+      {
+        "title": "Static",
+        "code": "let n = spinner(b, key(\"spinner\"), SpinnerProps.make(16.0f, \"Syncing\", FeedbackTone.Neutral, false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "ProgressBar",
+      "states": [
+        "busy"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "loading",
+      "spinner"
+    ]
+  },
+  {
+    "name": "EmptyState",
+    "module": "ui_kit",
+    "summary": "Centered empty-state card with icon, copy and optional action.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "action_command": {
+          "type": "CommandId"
+        },
+        "body": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action_label": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "action_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "icon",
+      "action"
+    ],
+    "defaults": [
+      "icon=\u25cb"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses action",
+      "Enter/Space activates"
+    ],
+    "states": [
+      "empty",
+      "action",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Empty",
+        "code": "let n = empty_state(b, key(\"empty\"), EmptyStateProps.make(\"No results\", CommandId.make(5u32), \"Try another search\", \"\u25cb\", \"Reset\"))"
+      },
+      {
+        "title": "No action",
+        "code": "let n = empty_state(b, key(\"empty\"), EmptyStateProps.make(\"No data\", CommandId.make(0u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "empty",
+      "status"
+    ]
+  },
+  {
+    "name": "ErrorState",
+    "module": "ui_kit",
+    "summary": "Error card with details and retry action; assertive live region.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "retry_command": {
+          "type": "CommandId"
+        },
+        "body": {
+          "type": "string"
+        },
+        "details": {
+          "type": "string"
+        },
+        "retry_label": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "retry_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "details",
+      "retry"
+    ],
+    "defaults": [
+      "retry_label=Retry"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses retry",
+      "Enter/Space activates"
+    ],
+    "states": [
+      "error",
+      "details",
+      "retry",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Error",
+        "code": "let n = error_state(b, key(\"error\"), ErrorStateProps.make(\"Request failed\", CommandId.make(6u32), \"Check your connection\", \"HTTP 503\"))"
+      },
+      {
+        "title": "No retry",
+        "code": "let n = error_state(b, key(\"error\"), ErrorStateProps.make(\"Unavailable\", CommandId.make(0u32), \"Try again later\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Alert",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "error",
+      "status"
+    ]
+  },
+  {
+    "name": "Stat",
+    "module": "ui_kit",
+    "summary": "Label/value/delta metric with semantic value and delta tone.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "delta": {
+          "type": "string"
+        },
+        "delta_tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Positive",
+            "Negative"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "delta_tone",
+      "size"
+    ],
+    "defaults": [
+      "delta_tone=Neutral",
+      "size=Md"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "neutral",
+      "positive",
+      "negative",
+      "sm",
+      "md",
+      "lg",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Revenue",
+        "code": "let n = stat(b, key(\"stat\"), StatProps.make(\"Revenue\", \"$42k\", \"+12%\", StatDeltaTone.Positive))"
+      },
+      {
+        "title": "Negative",
+        "code": "let n = stat(b, key(\"stat\"), StatProps.make(\"Churn\", \"2.4%\", \"+0.3%\", StatDeltaTone.Negative, ControlSize.Sm))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "metric"
+    ]
+  },
+  {
+    "name": "Kbd",
+    "module": "ui_kit",
+    "summary": "Keyboard shortcut keycap text.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [],
+    "defaults": [],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "default",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Shortcut",
+        "code": "let n = kbd(b, key(\"kbd\"), KbdProps.make(\"Ctrl + K\"))"
+      },
+      {
+        "title": "Escape",
+        "code": "let n = kbd(b, key(\"kbd\"), KbdProps.make(\"Esc\"))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Text",
+      "states": [],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "keyboard"
+    ]
+  },
+  {
+    "name": "StatusDot",
+    "module": "ui_kit",
+    "summary": "Tone-colored status dot with optional label and pulse.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": [
+            "Neutral",
+            "Info",
+            "Success",
+            "Warning",
+            "Danger"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "pulse": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tone",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "tone",
+      "pulse"
+    ],
+    "defaults": [
+      "tone=Neutral",
+      "pulse=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [],
+    "states": [
+      "neutral",
+      "info",
+      "success",
+      "warning",
+      "danger",
+      "pulse",
+      "reduced-motion",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Online",
+        "code": "let n = status_dot(b, key(\"dot\"), StatusDotProps.make(FeedbackTone.Success, \"Online\"))"
+      },
+      {
+        "title": "Warning",
+        "code": "let n = status_dot(b, key(\"dot\"), StatusDotProps.make(FeedbackTone.Warning, \"Degraded\", true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Status",
+      "states": [
+        "live"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "feedback",
+      "status",
+      "indicator"
+    ]
+  }
+]

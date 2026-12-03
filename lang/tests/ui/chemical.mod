@@ -15,6 +15,11 @@ import environment
 import ui
 import window
 import ui_kit
+import ui_charts
+import "../../examples/ui_settings"
+import "../../examples/ui_dashboard"
+import "../../examples/ui_chat"
+import "../../examples/ui_media"
 import ui_host
 import ui_native
 import ui_web

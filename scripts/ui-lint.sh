@@ -60,6 +60,26 @@ def scan_file(p, rules):
                 prev=lines[n-2].strip() if n>1 else ""
                 if "unsafe" not in line and "host boundary" not in prev and "host boundary" not in line:
                     findings.append({"rule":"UI-RAW-001","path":p,"line":n,"message":"raw pointer in app/view code without an unsafe host-boundary comment"})
+        if "UI-LIST-001" in rules and not in_contract:
+            if re.search(r'(while|for)\s*\(.*(?:<\s*(?:2[0-9][0-9]|[0-9]{3,})|1000)', line) and "virtual_list" not in "\n".join(lines[n-1:n+12]):
+                findings.append({"rule":"UI-LIST-001","path":p,"line":n,"message":"large non-virtualized repeated list"})
+        if "UI-A11Y-001" in rules and not in_contract and ("/ui_kit/" in norm or is_fixture):
+            # A component file that emits text must publish semantics somewhere.
+            if "b.text" in line and "examples.push" not in line and "code:" not in line and "b.semantics" not in "\n".join(lines):
+                findings.append({"rule":"UI-A11Y-001","path":p,"line":n,"message":"component text has no semantics/name"})
+        if "UI-A11Y-002" in rules and not in_contract and ("/ui_kit/" in norm or is_fixture):
+            if "Role.Button" in line or "Role.Link" in line:
+                if "label" not in line and "props.text" not in line and "text" not in line and "label:" not in "\n".join(lines[max(0,n-4):n+4]):
+                    findings.append({"rule":"UI-A11Y-002","path":p,"line":n,"message":"interactive role has no label relation"})
+        if "UI-PANIC-002" in rules and not in_contract:
+            if "panic(" in line and "PANIC:" not in line and "PANIC:" not in (lines[n-2] if n>1 else ""):
+                findings.append({"rule":"UI-PANIC-002","path":p,"line":n,"message":"panic without PANIC: justification"})
+        if "UI-ALLOC-001" in rules and not in_contract and ("/ui_kit/" in norm or is_fixture):
+            if "malloc(" in line or "realloc(" in line:
+                findings.append({"rule":"UI-ALLOC-001","path":p,"line":n,"message":"infallible growth/allocation in kit hot path"})
+        if "UI-THEME-001" in rules and not in_contract and ("/ui_kit/" in norm or is_fixture):
+            if re.search(r'Color\s*\{|Color\.(new|rgba|from_u32)', line):
+                findings.append({"rule":"UI-THEME-001","path":p,"line":n,"message":"raw color in kit component; use ColorToken"})
     return findings
 
 def all_ch(d):
@@ -91,12 +111,16 @@ def paths_for(rule):
         return [path]
     if rule == "UI-KEY-001":
         # scaffold/list code only; not every app in the tree
-        return [p for p in [os.path.join(root,"lang/tests/ui/src")] if os.path.exists(p)] + ui_dirs(os.path.join(root,"lang/compiled"))
-    if rule == "UI-PANIC-001":
-        return ui_dirs(os.path.join(root,"lang/libs"), os.path.join(root,"lang/compiled"))
-    return ui_dirs(os.path.join(root,"lang/compiled"))
+        return [p for p in [os.path.join(root,"lang/tests/ui/src")] if os.path.exists(p)] + ui_dirs(os.path.join(root,"lang/compiled")) + ui_dirs(os.path.join(root,"lang/examples"))
+    if rule in ("UI-PANIC-001","UI-PANIC-002"):
+        return ui_dirs(os.path.join(root,"lang/libs"), os.path.join(root,"lang/compiled"), os.path.join(root,"lang/examples"))
+    if rule in ("UI-A11Y-001","UI-A11Y-002","UI-ALLOC-001","UI-THEME-001"):
+        return [os.path.join(root,"lang/libs/ui_kit/src/component.ch")]
+    if rule == "UI-LIST-001":
+        return [os.path.join(root,"lang/tests/ui/src")]
+    return ui_dirs(os.path.join(root,"lang/compiled"), os.path.join(root,"lang/examples"))
 
-rules=["UI-KEY-001","UI-PANIC-001","UI-RAW-001"]
+rules=["UI-KEY-001","UI-LIST-001","UI-RAW-001","UI-A11Y-001","UI-A11Y-002","UI-PANIC-001","UI-PANIC-002","UI-ALLOC-001","UI-THEME-001"]
 
 if fixtures:
     clean = os.path.join(root,"lang/tests/ui/fixtures/lint/clean")
@@ -105,6 +129,12 @@ if fixtures:
         "bad_unchecked": ("UI-PANIC-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_unchecked")),
         "bad_panic": ("UI-PANIC-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_panic")),
         "bad_raw": ("UI-RAW-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_raw")),
+        "bad_list": ("UI-LIST-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_list")),
+        "bad_a11y": ("UI-A11Y-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_a11y")),
+        "bad_a11y2": ("UI-A11Y-002", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_a11y2")),
+        "bad_panic2": ("UI-PANIC-002", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_panic2")),
+        "bad_alloc": ("UI-ALLOC-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_alloc")),
+        "bad_theme": ("UI-THEME-001", os.path.join(root,"lang/tests/ui/fixtures/lint/bad_theme")),
     }
     ok=True
     clean_findings=scan([clean], rules)

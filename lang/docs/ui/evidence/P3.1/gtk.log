@@ -1,0 +1,5 @@
+ui gtk PASS
+ui_native gtk startup_us=495 pss_kb=77628 frames=9 idle_cpu_ms=330.603
+gtk real PASS clicks=1 updates=2 size=640x480 resize=420x300
+gtk anim PASS views=16
+ui-test: PASS (tcc, filter=gtk)

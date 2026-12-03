@@ -264,6 +264,8 @@ public struct KeyPayload { var code : KeyCode; var repeat : bool; var text : Opt
 public struct TextPayload { var text : string_view }
 @direct_init
 public struct FocusPayload { var focused : bool }
+@direct_init
+public struct CommandPayload { var id : CommandId; var value : float; var has_value : bool }
 
 public variant Payload {
     None()
@@ -272,6 +274,7 @@ public variant Payload {
     Key(value : KeyPayload)
     Text(value : TextPayload)
     Focus(value : FocusPayload)
+    Command(value : CommandPayload)
 }
 
 @direct_init
@@ -382,6 +385,15 @@ public struct HeadlessState {
     var buffer_ready : bool
 }
 
+@direct_init
+public struct WindowEntry {
+    var id : WindowId
+    var size : Size
+    var title : string
+    var focused : bool
+    var closed : bool
+}
+
 public struct UiCtx {
     internal var frame_value : FrameInfo
     internal var viewport_value : Viewport
@@ -407,6 +419,10 @@ public struct UiCtx {
     internal var edit_active_value : bool
     internal var edit_key_value : Key
     internal var clipboard_value : string
+    internal var window_value : WindowId
+    internal var window_ids_value : vector<WindowId>
+    internal var windows_value : vector<WindowEntry>
+    internal var focused_window_value : WindowId
 
     public func frame_info(&self) : &FrameInfo { return &self.frame_value }
     public func viewport(&self) : Viewport { return self.viewport_value }
@@ -429,6 +445,21 @@ public struct UiCtx {
         var rr=edit_set_text(&mut self.edit_value,text); self.dirty_value=true; return rr
     }
 
+    public func begin_edit(&mut self, key : Key, text : string_view, secure : bool, read_only : bool, max_len : u32) : Result<Unit,UiError> {
+        if(!self.edit_active_value || !self.edit_key_value.equals_key(key)) {
+            self.edit_value=edit_empty_model(); self.edit_key_value=key; self.edit_active_value=true
+        }
+        var rr=edit_set_text(&mut self.edit_value,text)
+        if(rr is Result.Err){return rr}
+        self.edit_value.secure=secure; self.edit_value.read_only=read_only; self.edit_value.max_len=max_len
+        self.dirty_value=true
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func set_edit_options(&mut self, key : Key, secure : bool, read_only : bool, max_len : u32) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)) {
+            self.edit_value.secure=secure; self.edit_value.read_only=read_only; self.edit_value.max_len=max_len; self.dirty_value=true
+        }
+    }
     public func set_selection(&mut self, key : Key, anchor : u32, caret : u32) {
         if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_set_selection(&mut self.edit_value,anchor,caret);self.dirty_value=true}
     }
@@ -438,6 +469,10 @@ public struct UiCtx {
     public func set_secure(&mut self, key : Key, secure : bool) {
         if(self.edit_active_value && self.edit_key_value.equals_key(key)){self.edit_value.secure=secure;self.dirty_value=true}
     }
+    public func ime_candidate(&mut self, key : Key, r : Rect) {
+        if(self.edit_active_value && self.edit_key_value.equals_key(key)){edit_ime_candidate(&mut self.edit_value,r);self.dirty_value=true}
+    }
+    public func ime_rect(&mut self, key : Key, rect : Rect) { self.ime_candidate(key,rect) }
     public func ime(&mut self, ev : ImeTestEvent) : Result<Unit,UiError> {
         if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
         var r=edit_ime_apply(&mut self.edit_value,ev); self.dirty_value=true; return r
@@ -501,6 +536,66 @@ public struct UiCtx {
     public func request_animation_frame(&mut self) {}
     public func request_frame(&mut self) {}
     public func request_quit(&mut self) { self.quit_value = true }
+    public func window(&self) : WindowId { return self.window_value }
+    public func open_window(&mut self, spec : WindowSpec) : Result<WindowId,UiError> {
+        unsafe {
+        if(self.windows_value.size() >= 16u32){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.ResourceExhausted,"window limit reached"))}
+        var sz=spec.size
+        if(sz.width<=0.0f||sz.height<=0.0f||sz.width!=sz.width||sz.height!=sz.height){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.InvalidArgument,"invalid window size"))}
+        var idx=(self.windows_value.size() as u32)+1u32
+        var id=WindowId.make(idx,1u32)
+        var title=string("Window")
+        if(spec.title.size()>0u){title.clear();title.append_view(&spec.title)}
+        self.windows_value.push(WindowEntry{id:id,size:sz,title:title,focused:false,closed:false})
+        self.window_ids_value.push(id)
+        return Result.Ok<WindowId,UiError>(id)
+    }
+        }
+
+    public func close_window(&mut self, window : WindowId) {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){
+            var e=self.windows_value.get_ptr(i)
+            if(e.id.equals_window(window) && !e.closed){e.closed=true;var j:size_t=0u;while(j<self.window_ids_value.size()){if(self.window_ids_value.get_ptr(j)[0].equals_window(window)){self.window_ids_value.remove(j);break};j=j+1u};if(self.focused_window_value.equals_window(window)){self.focused_window_value=zeroed<WindowId>()};return}
+            i=i+1u
+        }
+    }
+        }
+
+    public func focus_window(&mut self, window : WindowId) {
+        unsafe {
+        var found=false
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.focused=true;found=true}else{e.focused=false};i=i+1u}
+        if(found){self.focused_window_value=window}
+    }
+        }
+
+    public func windows(&self) : &[WindowId] { return self.window_ids_value.as_span() }
+    public func window_size(&self, window : WindowId) : Option<Size> {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){return Option.Some<Size>(e.size)};i=i+1u}
+        return Option.None<Size>()
+    }
+        }
+
+    public func set_window_size(&mut self, window : WindowId, size : Size) {
+        unsafe {
+        if(size.width<=0.0f||size.height<=0.0f||size.width!=size.width||size.height!=size.height){return}
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.size=size;self.dirty_value=true;return};i=i+1u}
+    }
+        }
+
+    public func set_window_title(&mut self, window : WindowId, title : string_view) {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.title.clear();e.title.append_view(&title);self.dirty_value=true;return};i=i+1u}
+    }
+        }
+
     public func report_error(&mut self, key : Key, err : UiError) { self.reported_error_value = Option.Some<UiError>(err) }
     public func set_theme(&mut self, theme : Theme) { self.theme_value = theme; self.dirty_value = true }
     public func set_theme_mode(&mut self, mode : ThemeMode) {
@@ -578,7 +673,31 @@ public func headless_hit_focusable_current(state : &HeadlessState, p : Point) : 
     return ui_internal::hit_test_focusable(&state.display, &state.layout, p)
 }
 @retained
+func headless_focus_trap_scope(state : &HeadlessState, current : Option<Key>) : Option<NodeId> {
+    if(current is Option.None){return Option.None<NodeId>()}
+    var Some(ck)=current else return Option.None<NodeId>()
+    unsafe {
+        var i:u32=0u32
+        while(i<state.builder.node_count_value){
+            var vn=state.builder.node_base+(i as size_t)
+            if(vn.key.equals_key(ck)){
+                var idx=vn.parent_index
+                while(idx!=VIEW_NONE && idx<=state.builder.node_count_value){
+                    var n=state.builder.node_base+((idx-1u32) as size_t)
+                    if(n.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(n.meta_index as size_t);if(m.focus_trap){return Option.Some<NodeId>(n.id)}}
+                    idx=n.parent_index
+                }
+                return Option.None<NodeId>()
+            }
+            i=i+1u
+        }
+    }
+    return Option.None<NodeId>()
+}
+@retained
 public func headless_focus_next_current(state : &HeadlessState, current : Option<Key>, backwards : bool) : Option<HitResult> {
+    var scope=headless_focus_trap_scope(state,current)
+    if(scope is Option.Some){var Some(s)=scope else return Option.None<HitResult>();return ui_internal::focus_next_in_scope(&state.display,&state.builder,current,backwards,s)}
     return ui_internal::focus_next(&state.display, current, backwards)
 }
 @retained
@@ -714,6 +833,102 @@ public func <A> headless_set_focus(app : &mut A, state : &mut HeadlessState, ctx
 }
 
 @retained
+public func headless_command_for_key(state : &HeadlessState, k : Key) : Option<CommandId> {
+    unsafe {
+    var i:u32=0u32
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly))){return Option.Some<CommandId>(m.command)}};i=i+1u}
+    return Option.None<CommandId>()
+    }
+}
+@retained
+public func headless_control_for_key(state : &HeadlessState, k : Key) : ControlMeta {
+    unsafe {
+    var i:u32=0u32
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);return m.control};i=i+1u}
+    }
+    return ControlMeta.none()
+}
+@retained
+public func headless_slider_clamp(cm : ControlMeta, v : float) : float {
+    var x=v
+    if(x<cm.min_value){x=cm.min_value}
+    if(x>cm.max_value){x=cm.max_value}
+    if(cm.step>0.0f){var n=(x-cm.min_value)/cm.step;var q=(n as i32) as float;if(n-q>=0.5f){q=q+1.0f};x=cm.min_value+q*cm.step;if(x>cm.max_value){x=cm.max_value}}
+    return x
+}
+@retained
+public func <A> headless_emit_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, payload : CommandPayload) : Result<Unit,UiError> where A : Application {
+    var e=headless_event_base(EventKind.Command,0.0f,0.0f,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+    e.key=k;e.payload=Payload.Command(payload)
+    return headless_call_update(app,state,ctx,&e)
+}
+@retained
+public func <A> headless_dispatch_command_at(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, x : float, mods : Modifiers, rect : Rect) : Result<Unit,UiError> where A : Application {
+    var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
+    var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
+    if(cm.kind==ControlKind.Slider){has=true;if(rect.w>0.0f){var f=(x-rect.x)/rect.w;if(f<0.0f){f=0.0f};if(f>1.0f){f=1.0f};val=headless_slider_clamp(cm,cm.min_value+f*(cm.max_value-cm.min_value))}}
+    return headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has})
+}
+@retained
+public func <A> headless_dispatch_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, mods : Modifiers) : Result<Unit,UiError> where A : Application {
+    var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
+    var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
+    if(cm.kind==ControlKind.Slider){has=true}
+    return headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has})
+}
+@retained
+public func <A> headless_emit_slider_key(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, cm : ControlMeta, code : KeyCode) : Result<bool,UiError> where A : Application {
+    var cmd_opt=headless_command_for_key(state,k);if(cmd_opt is Option.None){return Result.Ok<bool,UiError>(false)};var Some(cmd)=cmd_opt else return Result.Ok<bool,UiError>(false)
+    var step=cm.step;if(step<=0.0f){step=1.0f};var v=cm.value
+    if(code==KeyCode.Left||code==KeyCode.Down){v=v-step}
+    else if(code==KeyCode.Right||code==KeyCode.Up){v=v+step}
+    else if(code==KeyCode.Home){v=cm.min_value}
+    else if(code==KeyCode.End){v=cm.max_value}
+    else {return Result.Ok<bool,UiError>(false)}
+    v=headless_slider_clamp(cm,v)
+    var r=headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:v,has_value:true});if(r is Result.Err){var Err(e)=r else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
+    return Result.Ok<bool,UiError>(true)
+}
+@retained
+public func headless_nav_sibling(state : &HeadlessState, k : Key, code : KeyCode) : Option<Key> {
+    unsafe {
+    var cur:u32=0xFFFFFFFFu32;var i:u32=0u32
+    while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)){cur=i;break};i=i+1u}
+    if(cur==0xFFFFFFFFu32){return Option.None<Key>()}
+    var cn=state.builder.node_base+(cur as size_t);var parent=cn.parent_index
+    var first:u32=0xFFFFFFFFu32;var last:u32=0xFFFFFFFFu32;var prev:u32=0xFFFFFFFFu32;var next:u32=0xFFFFFFFFu32
+    i=0u32
+    while(i<state.builder.node_count_value){
+        var vn=state.builder.node_base+(i as size_t)
+        if(vn.parent_index==parent && vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly))){if(first==0xFFFFFFFFu32){first=i};last=i;if(i<cur){prev=i};if(i>cur && next==0xFFFFFFFFu32){next=i}}}
+        i=i+1u
+    }
+    var target:u32=0xFFFFFFFFu32
+    if(code==KeyCode.Home || code==KeyCode.PageUp){target=first}
+    else if(code==KeyCode.End || code==KeyCode.PageDown){target=last}
+    else if(code==KeyCode.Left||code==KeyCode.Up){target=prev}
+    else if(code==KeyCode.Right||code==KeyCode.Down){target=next}
+    if(target==0xFFFFFFFFu32){return Option.None<Key>()}
+    return Option.Some<Key>((state.builder.node_base+(target as size_t)).key)
+    }
+}
+@retained
+public func <A> headless_navigate_key(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, code : KeyCode) : Result<bool,UiError> where A : Application {
+    if(state.focus_key is Option.None){return Result.Ok<bool,UiError>(false)}
+    var Some(fk)=state.focus_key else return Result.Ok<bool,UiError>(false)
+    var cm=headless_control_for_key(state,fk)
+    if(cm.kind==ControlKind.Slider){return headless_emit_slider_key(app,state,ctx,fk,cm,code)}
+    if(!cm.nav_group){return Result.Ok<bool,UiError>(false)}
+    var target=headless_nav_sibling(state,fk,code)
+    if(target is Option.None){return Result.Ok<bool,UiError>(false)}
+    var Some(tk)=target else return Result.Ok<bool,UiError>(false)
+    var fr=headless_set_focus(app,state,ctx,Option.Some<Key>(tk));if(fr is Result.Err){var Err(e)=fr else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
+    if(cm.kind==ControlKind.ToggleGroup || cm.kind==ControlKind.Menu){return Result.Ok<bool,UiError>(true)}
+    if(cm.kind==ControlKind.Tree && (code==KeyCode.Left || code==KeyCode.Right)){return Result.Ok<bool,UiError>(false)}
+    var r=headless_dispatch_command(app,state,ctx,tk,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false});if(r is Result.Err){var Err(e)=r else return Result.Ok<bool,UiError>(false);return Result.Err<bool,UiError>(e)}
+    return Result.Ok<bool,UiError>(true)
+}
+@retained
 public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx) : Result<u32, UiError> where A : Application {
     if(headless_queue_size() == 0u32) { return Result.Ok<u32,UiError>(0u32) }
     var count = 0u32
@@ -754,6 +969,13 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             ev.key = target_key
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "move corrupt")); return Result.Err<u32,UiError>(e) }
+            if(state.pressed_key is Option.Some && target_some) {
+                var Some(pk)=state.pressed_key else return Result.Ok<u32,UiError>(0u32)
+                if(pk.equals_key(target_key) && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
+                    var dr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+                    if(dr is Result.Err){var Err(e)=dr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"slider drag corrupt"));return Result.Err<u32,UiError>(e)}
+                }
+            }
             if(target_some) {
                 var en = headless_event_base(EventKind.PointerEnter, ev.local_x, ev.local_y, ev.modifiers)
                 en.key = target_key
@@ -779,6 +1001,10 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             }
             var r = headless_call_update(app, state, ctx, &ev)
             if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "press corrupt")); return Result.Err<u32,UiError>(e) }
+            if(ev.kind == EventKind.Press && target_some && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
+                var pr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+                if(pr is Result.Err){var Err(e)=pr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"slider press corrupt"));return Result.Err<u32,UiError>(e)}
+            }
         } else if(ev.kind == EventKind.Release) {
             var pressed_some = state.pressed_key.is_some()
             var pressed_key = headless_option_key(state.pressed_key, zeroed<Key>())
@@ -802,6 +1028,10 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
                 state.last_click_ms = when
                 var cr = headless_call_update(app, state, ctx, &ce)
                 if(cr is Result.Err) { var Err(e) = cr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "click corrupt")); return Result.Err<u32,UiError>(e) }
+                var slider_target=headless_control_for_key(state,release_key).kind==ControlKind.Slider
+                var cdr=Result.Ok<Unit,UiError>(Unit{})
+                if(!slider_target){cdr=headless_dispatch_command_at(app,state,ctx,release_key,ev.local_x,ev.modifiers,target_hit.bounds)}
+                if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command corrupt"));return Result.Err<u32,UiError>(e)}
             }
             state.pressed_key = Option.None<Key>()
             state.capture_key = Option.None<Key>()
@@ -834,6 +1064,26 @@ public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessStat
             } else if(ev.kind == EventKind.KeyDown && kp.code == KeyCode.Escape) {
                 var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
                 if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<u32,UiError>(e) }
+            }
+            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Left || kp.code == KeyCode.Right || kp.code == KeyCode.Up || kp.code == KeyCode.Down || kp.code == KeyCode.Home || kp.code == KeyCode.End || kp.code == KeyCode.PageUp || kp.code == KeyCode.PageDown)) {
+                var nr=headless_navigate_key(app,state,ctx,kp.code)
+                if(nr is Result.Err){var Err(e)=nr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"nav corrupt"));return Result.Err<u32,UiError>(e)}
+            }
+            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Space || kp.code == KeyCode.Enter)) {
+                var space_key=headless_option_key(state.focus_key,evkey)
+                var cm=headless_control_for_key(state,space_key)
+                var do_command=true
+                if(cm.text_input) {
+                    if(kp.code == KeyCode.Space) { do_command=false }
+                    else if(kp.code == KeyCode.Enter) {
+                        if(cm.submit_ctrl_enter && !cm.submit_enter && !ev.modifiers.ctrl) { do_command=false }
+                        else if(!cm.submit_enter && !cm.submit_ctrl_enter) { do_command=false }
+                    }
+                }
+                if(do_command) {
+                    var cdr=headless_dispatch_command(app,state,ctx,space_key,ev.modifiers)
+                    if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<u32,UiError>(e)}
+                }
             }
             var _edit_key = ctx.edit_event(&ev)
             var r = headless_call_update(app, state, ctx, &ev)
@@ -1076,7 +1326,7 @@ public func headless_font_set(options : &Options) : Result<TextFontSet, UiError>
 
 @retained
 public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, textctx : TextContext, stats : FrameStats, focus : Option<Key>, text_scale : float) : UiCtx {
-    return UiCtx {
+    var ctx=UiCtx {
         frame_value : frame, viewport_value : viewport,
         theme_value : theme, textctx_value : textctx,
         stats_value : stats, dirty_value : true, quit_value : false,
@@ -1088,8 +1338,12 @@ public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, te
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
         scroll_point_value : Point.zero(), has_scroll_value : false,
-        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string(),
+        window_value : WindowId.make(1u32,1u32), window_ids_value : vector<WindowId>(), windows_value : vector<WindowEntry>(), focused_window_value : WindowId.make(1u32,1u32)
     }
+    ctx.window_ids_value.push(WindowId.make(1u32,1u32))
+    ctx.windows_value.push(WindowEntry{id:WindowId.make(1u32,1u32),size:viewport.size,title:string("Window"),focused:true,closed:false})
+    return ctx
 }
 @retained
 public func ui_ctx_quit(ctx : &UiCtx) : bool { return ctx.quit_value }
@@ -1223,8 +1477,11 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         event_scroll_value : Point.zero(),
         scroll_key_value : zeroed<Key>(),
         scroll_point_value : Point.zero(), has_scroll_value : false,
-        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string()
+        edit_value : edit_empty_model(), edit_active_value : false, edit_key_value : zeroed<Key>(), clipboard_value : string(),
+        window_value : WindowId.make(1u32,1u32), window_ids_value : vector<WindowId>(), windows_value : vector<WindowEntry>(), focused_window_value : WindowId.make(1u32,1u32)
     }
+    ctx.window_ids_value.push(WindowId.make(1u32,1u32))
+    ctx.windows_value.push(WindowEntry{id:WindowId.make(1u32,1u32),size:state.viewport.size,title:string("Window"),focused:true,closed:false})
     var start_err = headless_fault_take(1u8)
     var start : Result<Unit,UiError>
     if(start_err is Option.Some) {
@@ -1239,6 +1496,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     } else {
         state.dirty = ctx.dirty_value; state.quit = ctx.quit_value
         state.theme = ctx.theme_value; state.frame.theme = ctx.frame_value.theme
+        state.focus_key = ctx.focus_value
     }
     var start_report = headless_report_take(&mut ctx)
     if(start_report.is_some()) { headless_set_error(&mut state, headless_option_error(start_report, UiError.make(ErrorCode.Internal, "reported error corrupt"))) }

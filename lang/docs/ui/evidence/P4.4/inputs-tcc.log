@@ -1,0 +1,2 @@
+ui inputs PASS
+ui-test: PASS (tcc, filter=inputs)

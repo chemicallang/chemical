@@ -532,7 +532,12 @@ public enum Breakpoint { Sm, Md, Lg, Xl }
     var bounds : Rect; var scale : float
 }
 public struct TimerId { /* private host-assigned */ }
-public struct CommandId { private var value : u32 }
+public struct CommandId {
+    private var value : u32
+    @make public func make(value : u32) : CommandId
+    public func raw(&self) : u32
+    public func is_valid(&self) : bool
+}
 @direct_init public struct Shortcut { var code : KeyCode; var mods : Modifiers }
 @direct_init public struct SourceLocation { var file : string_view; var line : u32; var col : u32 }
 public enum RetryHint { Never, Immediate, Backoff }
@@ -685,6 +690,8 @@ public interface Presenter {
     func request_frame(&mut self)
     func set_cursor(&mut self, c : Cursor)
     func set_ime_rect(&mut self, r : Rect)
+    func close(&mut self)
+    func info(&self) : HostInfo
 }
 
 @direct_init
@@ -692,6 +699,27 @@ public struct HostCaps {
     var partial_present : bool; var vsync : bool; var multi_window : bool
     var ime : bool; var clipboard_images : bool; var drop_files : bool
     var native_menus : bool; var notifications : bool; var a11y : bool
+}
+
+@direct_init
+public struct HostInfo {
+    var backend : string; var scale : float; var monitors : u32; var caps : HostCaps
+}
+
+public enum HostInputKind { Pointer, Touch, DragEnter, DragOver, DragLeave, Drop, FileDrop, Key, Text }
+@direct_init
+public struct HostInput {
+    var kind : HostInputKind; var x : float; var y : float; var pointer_id : u32
+    var buttons : u32; var modifiers : Modifiers; var text : string_view
+    var files : [8]string_view; var file_count : u8
+}
+public struct HostInputQueue {
+    public func make(cap : u32) : HostInputQueue
+    public func push(&mut self, e : HostInput) : bool
+    public func pop(&mut self) : Option<HostInput>
+    public func size(&self) : u32
+    public func dropped_count(&self) : u32
+    public func clear(&mut self)
 }
 ```
 
@@ -771,6 +799,8 @@ public struct ViewBuilder {
     public func scoped_key(&self, parent : Key, label : string_view) : Key
     public func overlay(&mut self, key : Key, layer : OverlayLayer,
                         anchor : Option<NodeId>) : NodeId
+    public func overlay_options(&mut self, node : NodeId, placement : OverlayPlacement,
+                                gap : float, clamp : bool, flip : bool, trap : bool)
     public func component(&mut self, key : Key, name : string_view) : Component
     public func slot(&mut self, c : Component, name : string_view) : NodeId
 
@@ -926,6 +956,7 @@ public enum TextOverflow { Clip, Ellipsis }
 public variant Position { Relative() Absolute(top : Dim, right : Dim, bottom : Dim, left : Dim) }
 public enum WidgetState { Hover, Focus, Pressed, Disabled, Selected, Checked, Invalid }
 public enum OverlayLayer { Tooltip, Popover, Menu, Dialog, Toast }
+public enum OverlayPlacement { AnchorStart, BottomStart, BottomEnd, TopStart, TopEnd, RightStart, LeftStart, Center }
 public variant ScrollAnchor { Start() End() Center() Node(key : Key) }
 
 @direct_init
@@ -1108,7 +1139,11 @@ public struct Modifiers {
 }
 @direct_init public struct FocusPayload { var focused : bool }
 @direct_init public struct IndexPayload { var index : u32; var selected : bool }
-@direct_init public struct CommandPayload { var id : CommandId }
+@direct_init public struct CommandPayload {
+    var id : CommandId
+    var value : float       // slider value for control commands; 0 otherwise
+    var has_value : bool
+}
 @direct_init public struct ImagePayload { var handle : ImageHandle }
 @direct_init public struct FontPayload { var handle : FontHandle }
 @direct_init public struct TextChangePayload { var range : Range; var inserted : string_view }
@@ -1177,9 +1212,14 @@ public struct UiCtx {
     public func text_context(&self) : &TextContext
     public func text_state(&self, key : Key) : Option<&TextEditState>
     public func set_text(&mut self, key : Key, text : string_view) : Result<std::Unit, UiError>
+    public func begin_edit(&mut self, key : Key, text : string_view, secure : bool,
+                           read_only : bool, max_len : u32) : Result<std::Unit, UiError>
+    public func set_edit_options(&mut self, key : Key, secure : bool,
+                                 read_only : bool, max_len : u32)
     public func set_selection(&mut self, key : Key, anchor : u32, caret : u32)
     public func select_all(&mut self, key : Key)
     public func ime_rect(&mut self, key : Key, rect : Rect)
+    public func ime_candidate(&mut self, key : Key, r : Rect)
     public func is_focused(&self, key : Key) : bool
     public func focus(&mut self, key : Key)
     public func scroll_offset(&self, key : Key) : Point

@@ -207,7 +207,7 @@ func sem_meta_of(b : &ViewBuilder, id : NodeId) : NodeMeta {
 func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutState,
                theme : &Theme, index : u32, parent : i32, depth : u32,
                parent_tr : Transform2D, parent_clip : Rect, has_parent_clip : bool,
-               focus_key : Option<Key>) {
+               parent_bg : Color, focus_key : Option<Key>) {
     if(index == 0u32 || index as size_t >= layout.result.nodes.size()) { return }
     var n = sem_node_at(layout, index)
     var meta = sem_meta_of(b, n.id)
@@ -252,6 +252,10 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     var clipped = has_clip && !dev.intersects(dev_clip)
     var include = has_explicit || focusable || role == Role.Text || role == Role.Image || role == Role.ScrollView
     if(clipped && !focusable && !sem_role_interactive(role)) { include = false }
+    var bg = parent_bg
+    var rs = style_resolve(Style { id : n.style_id }, theme)
+    bg = rs.background
+    if(bg.a == 0u8) { bg = parent_bg }
     if(include) {
         sem.states.focusable = focusable
         sem.states.disabled = disabled
@@ -262,9 +266,6 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
         }
         if(focusable) { sem.actions.focus = true }
         if(sem_role_interactive(role) && !disabled) { sem.actions.press = true }
-        var rs = style_resolve(Style { id : n.style_id }, theme)
-        var bg = rs.background
-        if(bg.a == 0u8) { bg = theme.color(ColorToken.Surface) }
         var fg = rs.foreground
         if(fg.a == 0u8) { fg = theme.color(ColorToken.OnSurface) }
         sem.label = sem_copy(tree, sem.label)
@@ -290,7 +291,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     var cur = n.first_child
     while(cur != 0u32) {
         var cp = sem_node_at(layout, cur)
-        if(cp.kind != ViewKind.Overlay) { sem_visit(tree, b, layout, theme, cur, parent, depth, tr, clip, has_clip, focus_key) }
+        if(cp.kind != ViewKind.Overlay) { sem_visit(tree, b, layout, theme, cur, parent, depth, tr, clip, has_clip, bg, focus_key) }
         cur = cp.next_sibling
     }
     var layer = 0u32
@@ -299,7 +300,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
         while(cur != 0u32) {
             var cp = sem_node_at(layout, cur)
             if(cp.kind == ViewKind.Overlay && (cp.overlay_layer as u32) == layer) {
-                sem_visit(tree, b, layout, theme, cur, parent, depth, tr, Rect.zero(), false, focus_key)
+                sem_visit(tree, b, layout, theme, cur, parent, depth, tr, Rect.zero(), false, bg, focus_key)
             }
             cur = cp.next_sibling
         }
@@ -313,7 +314,7 @@ public func semantics_build(b : &ViewBuilder, layout : &LayoutState, theme : &Th
     tree.viewport = viewport
     tree.focused_key = focus_key
     sem_visit(&mut tree, b, layout, theme, layout.result.root_index, -1i32, 0u32,
-              Transform2D.identity(), sem_clip_rect(viewport), true, focus_key)
+              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key)
     return tree
 }
 
@@ -400,9 +401,11 @@ public func semantics_snapshot(tree : &SemanticsTree) : string {
 }
 
 func sem_lum_channel(v : u8) : float {
-    // Deterministic 8-bit sRGB approximation; exact ICC conversion is not
-    // required by the audit contract and no float power helper is linked.
-    return (v as float) / 255.0f
+    // Deterministic gamma-like sRGB approximation without a libm dependency.
+    // Linear byte ratios underestimate mid-tone contrast badly; this curve is
+    // monotonic and keeps the audit meaningful while remaining portable.
+    var q=(v as u32)*(v as u32)
+    return (q as float)/65025.0f
 }
 func sem_luminance(c : Color) : float {
     return 0.2126f * sem_lum_channel(c.r) + 0.7152f * sem_lum_channel(c.g) + 0.0722f * sem_lum_channel(c.b)

@@ -1,0 +1,18 @@
+P7.8b benchmark summary (LLVM release_fast, Linux x86-64)
+Measured by the per-app bench runners; full-frame rows are full headless
+rebuilds, not damage-only scroll. Raw values: lang/examples/ui_<app>/bench.json.
+
+app         LLVM binary   startup   RSS        frame / key paths
+settings     2,927,248 B   70 ms    40,048 KB  frame p50 48,895 us p99 63,790 us
+dashboard    2,989,064 B   80 ms    41,004 KB  overview p99 89,190 us; table p99 56,402 us; 100k scroll p99 5 us; chart10k p99 520 us
+chat         2,936,064 B   60 ms    40,464 KB  frame p50 45,937 us p99 60,370 us; 10k scroll/keystroke <1 us
+media        2,933,744 B   70 ms    40,672 KB  frame p50 72,265 us p99 76,166 us; 10k scroll <1 us; visualizer p99 10 us; cache 6/294,912 B/50 hits/6 misses
+
+TCC release binaries: settings 3,784,060 B; dashboard 3,883,116 B;
+chat 3,805,404 B; media 3,793,004 B. TCC startup/RSS from bench.json:
+settings 420 ms/40,948 KB; dashboard 460 ms/41,692 KB; chat 320 ms/41,136 KB;
+media 430 ms/41,616 KB.
+
+No budgets were written or suppressed. Full frames remain over 8 ms; event
+paths are the claimed fast paths. Final ad-hoc reruns on a loaded host varied
+and are not used as the recorded benchmark source.

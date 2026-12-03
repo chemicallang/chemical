@@ -1,0 +1,24 @@
+{
+  "packet": "P4.2",
+  "name": "Text, icon and surface primitives",
+  "state": "done",
+  "notes": "Added 14 ui_kit primitives (Text, Heading, Label, Icon, Image, Avatar, Divider, Spacer, Badge, Card, Surface, Skeleton, Link, Code) with token-only styling, keyed builders, children/slots, a11y metadata, missing image/icon tests, catalog metadata/examples, 8 gallery goldens across light/dark/compact/1x/2x, and lint/catalog checks. TCC/LLVM/ASAN, kit/primitives, design, full, lint and API pass.",
+  "commands": [
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json","lang/docs/ui/catalog.md","lang/docs/ui/llms.txt",".agents/skills/ui/SKILL.md","lang/libs/ui_kit/src/generated_catalog.ch"]},
+    {"id":"kit-tcc","run":"scripts/ui-test.sh --tcc --filter kit","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"kit-llvm","run":"scripts/ui-test.sh --llvm --filter kit","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"kit-asan","run":"scripts/ui-test.sh --llvm --filter kit --sanitize=address,undefined","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"primitives-tcc","run":"scripts/ui-test.sh --tcc --filter primitives","artifacts":["lang/tests/ui/src/kit.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"design","run":"scripts/ui-test.sh --tcc --filter design","artifacts":["lang/tests/ui/src/design_scenes.ch"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+  ],
+  "artifacts": ["lang/libs/ui_kit/src/component.ch","lang/libs/ui_kit/src/generated_catalog.ch","lang/tests/ui/src/kit.ch","lang/tests/ui/src/catalog_snippets.ch","lang/tests/ui/src/main.ch","scripts/ui-catalog.sh","scripts/ui_catalog.py","scripts/ui-lint.sh","lang/docs/ui/catalog.json","lang/docs/ui/catalog.md","lang/docs/ui/llms.txt",".agents/skills/ui/SKILL.md","lang/tests/ui/fixtures/kit/","lang/docs/ui/evidence/P4.2/REPORT.md"],
+  "evidence": {"dir":"lang/docs/ui/evidence/P4.2","required":true,"files":["REPORT.md","kit-tcc.log","kit-llvm.log","kit-asan.log","primitives-tcc.log","full-tcc.log","full-llvm.log","full-asan.log","design.log","ui-lint.log","ui-lint-fixtures.log","api-index.log","catalog-check.log","gallery-hashes.txt"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": ["No controls/charts/Stage 4 components", "Images use fixture assets and Nearest filtering for cross-backend determinism", "Spacer has no semantics", "Catalog schema generated from Python metadata"]
+}

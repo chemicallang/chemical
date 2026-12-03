@@ -1,0 +1,5 @@
+Xvfb: absent (command -v Xvfb exit 1)
+wayland-client pkg-config: absent (exit 1)
+/usr/include/wayland-client.h: absent
+WAYLAND_DISPLAY=wayland-0
+DISPLAY=:0

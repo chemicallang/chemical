@@ -1,0 +1,14 @@
+{
+  "packet":"P4.12",
+  "name":"Charts v1",
+  "state":"done",
+  "commands":[
+    {"id":"charts-llvm","run":"scripts/ui-test.sh --llvm --filter charts","artifacts":["lang/libs/ui_charts/src/charts.ch"]},
+    {"id":"catalog","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/ui_api_index.json"]}
+  ],
+  "artifacts":["lang/libs/ui_charts/src/charts.ch","lang/tests/ui/src/charts.ch","lang/tests/ui/fixtures/kit/chart_light_1x.png"],
+  "evidence":{"dir":"lang/docs/ui/evidence/P4.12","required":true,"files":["REPORT.md"]},
+  "benchmarks":{"keys":["chart_10k_paint_us"],"compare":false},
+  "stubs":["native GTK command routing pending"]
+}

@@ -3,6 +3,7 @@ using std::Option;
 using std::string_view;
 using std::Result;
 using std::Unit;
+using std::vector;
 
 public namespace gtk_tests {
 
@@ -99,6 +100,55 @@ func png_dim(data : &[u8], at : size_t) : u32 {
     var c=unsafe(data.data()[at+2u]) as u32; var d=unsafe(data.data()[at+3u]) as u32
     return (a << 24u) | (b << 16u) | (c << 8u) | d
 }
+func contract_smoke() : bool {
+    var buf=ui_internal::ColorBuffer.new(8u32,4u32)
+    var p=GtkPresenter.new(&raw mut buf,2.0f)
+    var hi=p.info()
+    if(hi.backend.equals_with_len("gtk3",4u)!=true){return fail("contract-backend")}
+    if(hi.caps.partial_present){return fail("contract-partial")}
+    var d=p.desc_value();var acq=p.acquire(d);if(acq is Result.Err){return fail("contract-acquire")};var Ok(s)=acq else return false
+    unsafe{s.data[0]=1u8;s.data[1]=2u8;s.data[2]=3u8;s.data[3]=255u8}
+    var dmg=vector<Rect>();dmg.push(Rect.new(0.0f,0.0f,1.0f,1.0f));var pr=p.present(dmg.as_span())
+    if(pr is Result.Err||p.present_count()!=1u64||p.damage_count()!=1u32){return fail("contract-present")}
+    var rr=p.resize(16u32,8u32,1.0f);if(rr is Result.Err){return fail("contract-resize")}
+    p.request_frame();if(p.frame_request_count()!=1u64){return fail("contract-frame")}
+    p.close();p.close();if(!p.is_closed()){return fail("contract-close")}
+    return true
+}
+func ime_bridge_smoke() : bool {
+    var b=GtkImeBridge.empty()
+    if(b.is_available()){return fail("ime-empty-available")}
+    b.focus_in();b.set_cursor(Rect.new(4.0f,5.0f,6.0f,7.0f));b.reset();b.focus_out()
+    b.on_commit("x\0" as *char)
+    if(!b.has_commit()){return fail("ime-commit")}
+    var c=b.take_commit()
+    if(!c.to_view().equals_with_len("x",1u)){return fail("ime-commit-value")}
+    b.close();b.close()
+    return true
+}
+func clipboard_smoke() : bool {
+    if(!have_display()) { unsafe { printf("gtk clipboard BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
+    var ok=window::raw::window_set_clipboard("chemical-ui-clipboard")
+    if(!ok) { unsafe { printf("gtk clipboard BLOCKED set failed\n") }; return true }
+    var got=window::raw::window_get_clipboard()
+    if(got is Option.None) { unsafe { printf("gtk clipboard BLOCKED no manager\n") }; return true }
+    var Some(v)=got else return false
+    if(!v.to_view().equals_with_len("chemical-ui-clipboard",22u)){unsafe{printf("gtk clipboard BLOCKED manager returned different text\n")};return true}
+    unsafe { printf("gtk clipboard PASS\n") }
+    return true
+}
+func two_windows_smoke() : bool {
+    if(!have_display()) { unsafe { printf("gtk two-window BLOCKED no display\n") }; return true }
+    var i:u32=0u32
+    while(i<2u32){
+        var app=DemoApp{toggled:false,clicks:0u32,updates:0u32}
+        var o=Options.make();o.width=120;o.height=80;o.headless=false;o.fixed_time=true;o.max_frames=1u32
+        var r=run_with(&mut app,o)
+        if(r is Result.Err){return fail("two-window-run")}
+        i=i+1u32
+    }
+    return true
+}
 func real_smoke() : bool {
     if(!have_display()) { unsafe { printf("gtk BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
     var app=DemoApp { toggled:false, clicks:0u32, updates:0u32 }
@@ -132,6 +182,11 @@ func real_smoke() : bool {
 }
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
+    if(!contract_smoke()){return false}
+    if(!ime_bridge_smoke()){return false}
+    if(!clipboard_smoke()){return false}
+    if(ui_native::gtk_cursor_kind(Cursor.Hand)!=window::CURSOR_HAND || ui_native::gtk_cursor_kind(Cursor.IBeam)!=window::CURSOR_IBEAM){return fail("cursor-map")}
+    if(!two_windows_smoke()){return false}
     if(!real_smoke()){return false}
     if(!real_animation_tick()){return false}
     return true

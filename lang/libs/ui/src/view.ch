@@ -47,6 +47,11 @@ public struct NodeMeta {
     var canvas : CanvasId
     var overlay_layer : OverlayLayer
     var overlay_anchor : Option<NodeId>
+    var overlay_placement : OverlayPlacement
+    var overlay_gap : float
+    var overlay_clamp : bool
+    var overlay_flip : bool
+    var focus_trap : bool
     var component_root : NodeId
     var slot_name : string_view
     var test_id : string_view
@@ -99,6 +104,7 @@ public struct NodeMeta {
     var semantics : Semantics
     var has_semantics : bool
     var disabled : bool
+    var control : ControlMeta
     var virtual_axis : Axis
     var scroll_anchor : ScrollAnchor
     var span_start : u32
@@ -134,6 +140,8 @@ func empty_meta() : NodeMeta {
         image : ImageSource.Placeholder(), image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest,
         nine_slice : NineSlice.none(), icon : IconId.zero(), canvas : CanvasId.zero(),
         overlay_layer : OverlayLayer.Popover, overlay_anchor : Option.None<NodeId>(),
+        overlay_placement : OverlayPlacement.AnchorStart, overlay_gap : 0.0f,
+        overlay_clamp : false, overlay_flip : false, focus_trap : false,
         component_root : zeroed<NodeId>(), slot_name : "", test_id : "",
         focusable : false, tab_index : 0i32, command : CommandId.zero(), has_command : false,
         grid_col : 0u16, grid_row : 0u16, grid_col_span : 1u16, grid_row_span : 1u16,
@@ -148,7 +156,7 @@ func empty_meta() : NodeMeta {
         style_anim_target : 0u32, style_anim_spec : empty_spec(), has_style_anim : false,
         state_anim_hover : 0u32, state_anim_focus : 0u32, state_anim_pressed : 0u32,
         state_anim_disabled : 0u32, state_anim_spec : empty_spec(), has_state_anim : false,
-        has_anim : false, anim_exit : false, disabled : false,
+        has_anim : false, anim_exit : false, disabled : false, control : ControlMeta.none(),
         error : UiError.make(ErrorCode.Internal, ""), error_code_value : ErrorCode.Internal,
         has_error : false, semantics : empty_semantics(), has_semantics : false,
         virtual_axis : Axis.Vertical, scroll_anchor : ScrollAnchor.Start(),
@@ -429,6 +437,10 @@ public struct ViewBuilder {
         return id
     }
 
+    public func overlay_options(&mut self, node : NodeId, placement : OverlayPlacement, gap : float, clamp : bool, flip : bool, trap : bool) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.overlay_placement = placement; mp.overlay_gap = gap; mp.overlay_clamp = clamp; mp.overlay_flip = flip; mp.focus_trap = trap } } else { self.record(ErrorCode.StaleNode) }
+    }
     public func component(&mut self, k : Key, name : string_view) : Component {
         var id = self.add_node(ui_internal::ViewKind.Component, k, 0u32)
         var n = self.copy_text(name)
@@ -631,6 +643,10 @@ public struct ViewBuilder {
         var mp = self.meta_for(node)
         if(mp != null) { unsafe { mp.command = cmd; mp.has_command = true } } else { self.record(ErrorCode.StaleNode) }
     }
+    public func control_meta(&mut self, node : NodeId, meta : ControlMeta) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.control = meta } } else { self.record(ErrorCode.StaleNode) }
+    }
     public func semantics(&mut self, node : NodeId, sem : Semantics) {
         var mp = self.meta_for(node)
         if(mp == null) { self.record(ErrorCode.StaleNode); return }
@@ -750,6 +766,24 @@ public interface ItemSource {
     func key(&self, index : size_t) : Key
     func item(&self, b : &mut ViewBuilder, index : size_t) : NodeId
     func extent(&self, index : size_t) : float
+}
+
+public enum SelectionMode { None, Single, Multiple }
+@direct_init public struct TableColumn {
+    var id : string_view
+    var title : string_view
+    var width : Dim
+    var align : TextAlign
+    var sortable : bool
+}
+public variant SortSpec { Ascending(column : string_view) Descending(column : string_view) }
+public interface TableSource {
+    func count(&self) : size_t
+    func row_key(&self, index : size_t) : Key
+    func row_extent(&self, index : size_t) : float
+    func cell(&self, b : &mut ViewBuilder, row : size_t, column : string_view) : NodeId
+    func sort(&mut self, spec : SortSpec)
+    func filter(&mut self, query : string_view)
 }
 
 public namespace ui_internal {
@@ -912,6 +946,11 @@ public func view_semantics_label(b : &ViewBuilder, id : NodeId) : Option<string_
     if(!b.arena.contains(id)) { return Option.None<string_view>() }
     var n = unsafe(b.node_base + (id.index() - 1u32))
     unsafe { if(n.meta_index == VIEW_NONE) { return Option.None<string_view>() }; return Option.Some<string_view>(b.metas.get_ptr(n.meta_index as size_t).semantics.label) }
+}
+public func view_semantics(b : &ViewBuilder, id : NodeId) : Option<Semantics> {
+    if(!b.arena.contains(id)) { return Option.None<Semantics>() }
+    var n = unsafe(b.node_base + (id.index() - 1u32))
+    unsafe { if(n.meta_index == VIEW_NONE) { return Option.None<Semantics>() }; return Option.Some<Semantics>(b.metas.get_ptr(n.meta_index as size_t).semantics) }
 }
 public func view_image_placeholder(b : &ViewBuilder, id : NodeId) : bool {
     if(!b.arena.contains(id)) { return false }

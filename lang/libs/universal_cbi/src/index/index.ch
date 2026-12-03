@@ -31,6 +31,11 @@ public struct AmbientConflict {
 public struct Index {
     var ambient : std::unordered_map<std::string, AmbientEntry>
     var conflicts : std::vector<AmbientConflict>
+    // Provider *types* by name (`Event`, `Element`, ...). The body checker
+    // needs a type (not just a value root) to bind an event handler parameter
+    // or a `ref` local; the declaration node plus the job builder produce the
+    // linked type on demand. Same lifetime as `ambient`: one job.
+    var types : std::unordered_map<std::string, *mut StructDefinition>
 }
 
 @never_destructed
@@ -59,6 +64,18 @@ public func universal_index_lookup(name : &std::string_view) : *mut AmbientEntry
         unsafe {
         var key = index_string(name)
         return universal_index.ambient.get_ptr(&key)
+
+        }
+}
+
+// The provider struct declaration indexed under `name`, or null. The caller
+// turns it into a type with the job builder.
+public func universal_index_type_lookup(name : &std::string_view) : *mut StructDefinition {
+        unsafe {
+        var key = index_string(name)
+        const found = universal_index.types.get_ptr(&key)
+        if(found == null) { return null }
+        return *found
 
         }
 }
@@ -120,12 +137,14 @@ public unsafe func universal_job_begin(job : *mut LabJob) {
         if(!universal_index_ready) {
             universal_index = Index {
                 ambient : std::unordered_map<std::string, AmbientEntry>(),
-                conflicts : std::vector<AmbientConflict>()
+                conflicts : std::vector<AmbientConflict>(),
+                types : std::unordered_map<std::string, *mut StructDefinition>()
             }
             universal_index_ready = true
         } else {
             universal_index.ambient.clear()
             universal_index.conflicts.clear()
+            universal_index.types.clear()
         }
 
         var client : int = 0
@@ -162,11 +181,17 @@ public unsafe func universal_index_module(module : *mut Module, declarations : *
             const node = declarations.get(i as uint)
             switch(node.getKind()) {
                 ASTNodeKind.StructDecl => {
+                    const def = node as *mut StructDefinition
+                    const decl_name = def.getName()
                     if(debug) {
-                        printf("StructDecl:")
-                        const def = node as *mut StructDefinition
-                        const decl_name = def.getName()
-                        printf("%.*s", decl_name.size() as int, decl_name.data())
+                        printf("StructDecl:%.*s", decl_name.size() as int, decl_name.data())
+                    }
+                    // Provider types are rememberable by name so the checker can
+                    // bind an event/ref value: `Event` is not a callable root,
+                    // so it has no ambient entry of its own.
+                    var type_key = index_string(&decl_name)
+                    if(universal_index.types.get_ptr(&type_key) == null) {
+                        universal_index.types.insert(type_key, def)
                     }
                 }
                 ASTNodeKind.VariantDecl => {

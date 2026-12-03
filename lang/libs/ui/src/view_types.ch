@@ -15,6 +15,7 @@ public enum WrapMode { NoWrap, Wrap, WrapReverse }
 public enum TextOverflow { Clip, Ellipsis }
 public enum WidgetState { Hover, Focus, Pressed, Disabled, Selected, Checked, Invalid }
 public enum OverlayLayer { Tooltip, Popover, Menu, Dialog, Toast }
+public enum OverlayPlacement { AnchorStart, BottomStart, BottomEnd, TopStart, TopEnd, RightStart, LeftStart, Center }
 public enum Easing { Linear, EaseIn, EaseOut, EaseInOut, Spring }
 public enum AnimProperty { Opacity, TranslateX, TranslateY, Scale, Rotate, Background, Width, Height, Foreground, Border, Radius, Basis, InsetTop, InsetRight, InsetBottom, InsetLeft }
 public enum Cursor { Arrow, IBeam, Hand, Wait, Crosshair, Move, ResizeNS, ResizeEW, ResizeNESW, ResizeNWSE, NotAllowed }
@@ -41,6 +42,11 @@ public enum Role {
 public struct WindowId {
     private var index_value : u32
     private var generation_value : u32
+    func make(index : u32, generation : u32) : WindowId { return WindowId{index_value:index,generation_value:generation} }
+    public func index(&self) : u32 { return self.index_value }
+    public func generation(&self) : u32 { return self.generation_value }
+    public func is_valid(&self) : bool { return self.index_value!=0u32 && self.generation_value!=0u32 }
+    public func equals_window(&self, other : WindowId) : bool { return self.index_value==other.index_value && self.generation_value==other.generation_value }
 }
 
 public struct CanvasId {
@@ -77,7 +83,11 @@ public struct FontHandle {
 }
 public struct CommandId {
     private var value : u32
-    func zero() : CommandId { return zeroed<CommandId>() }
+    func zero() : CommandId { return CommandId{value:0u32} }
+    @make public func make(value : u32) : CommandId { return CommandId{value:value} }
+    public func raw(&self) : u32 { return self.value }
+    public func is_valid(&self) : bool { return self.value != 0u32 }
+    public func equals_command(&self, other : CommandId) : bool { return self.value == other.value }
 }
 
 @direct_init
@@ -195,9 +205,50 @@ public struct Semantics {
     var secure : bool
 }
 
+public enum ControlKind { None, Slider, RadioGroup, Segmented, ToggleGroup, Menu, Tree }
+
+@direct_init
+public struct ControlMeta {
+    var kind : ControlKind
+    var min_value : float
+    var max_value : float
+    var step : float
+    var value : float
+    var nav_group : bool
+    var text_input : bool
+    var submit_enter : bool
+    var submit_ctrl_enter : bool
+    @make func make(kind : ControlKind, min_value : float, max_value : float, step : float, value : float, nav_group : bool) : ControlMeta {
+        return ControlMeta{kind:kind,min_value:min_value,max_value:max_value,step:step,value:value,nav_group:nav_group,text_input:false,submit_enter:false,submit_ctrl_enter:false}
+    }
+    func none() : ControlMeta {
+        return ControlMeta{kind:ControlKind.None,min_value:0.0f,max_value:0.0f,step:0.0f,value:0.0f,nav_group:false,text_input:false,submit_enter:false,submit_ctrl_enter:false}
+    }
+}
+public func text_input_meta(submit_enter : bool, submit_ctrl_enter : bool) : ControlMeta {
+    return ControlMeta{kind:ControlKind.None,min_value:0.0f,max_value:0.0f,step:0.0f,value:0.0f,nav_group:false,text_input:true,submit_enter:submit_enter,submit_ctrl_enter:submit_ctrl_enter}
+}
+
 public struct Component {
     internal var root : NodeId
     internal var key_value : Key
     internal var name_value : string_view
 }
 
+
+@direct_init
+public struct WindowSpec {
+    var title : string_view
+    var size : Size
+    var min_size : Size
+    var max_size : Size
+    var position : Option<Point>
+    var resizable : bool
+    var decorated : bool
+    var always_on_top : bool
+    var transparent : bool
+    var start_visible : bool
+    @make func make() : WindowSpec {
+        return WindowSpec{title:"Window",size:Size.new(640.0f,480.0f),min_size:Size.new(0.0f,0.0f),max_size:Size.new(0.0f,0.0f),position:Option.None<Point>(),resizable:true,decorated:true,always_on_top:false,transparent:false,start_visible:true}
+    }
+}

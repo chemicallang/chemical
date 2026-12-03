@@ -119,6 +119,10 @@ func has_code(codes : &vector<string_view>, code : string_view) : bool {
     while(i < codes.size()) { var c = unsafe(codes.get_ptr(i)[0]); if(c.equals(&code)) { return true }; i=i+1u }
     return false
 }
+func nested_background_contrast() : bool {
+    var b=new_view_builder(32u32,240.0f,120.0f);var root=ui_internal::view_root(&b);var row=b.row(key("nested_bg"),Style.new().width(Dim.Px(120.0f)).height(Dim.Px(44.0f)).background(ColorToken.Primary));b.child(root,row);var t=b.text(key("nested_text"),"Nested",Style.new().text(TextRole.Body).foreground(ColorToken.OnPrimary));b.child(row,t)
+    var theme=Theme.light();var lc=new_layout_context(empty_text_context(),240.0f,120.0f);var ls=new_layout_state(32u32);var _=layout_run(&mut ls,&b,&lc,&theme);var tr=semantics_build(&b,&ls,&theme,Size.new(240.0f,120.0f),Option.None<Key>());var r=semantics_audit(&tr,AuditOptions.make());var i=0u32;while(i<audit_finding_count(&r)){var f=audit_finding(&r,i);var c=string_view("UI-A11Y-007");if(f.code.equals(&c)){return false};i=i+1u32};return true
+}
 func audit_checks() : bool {
     var b=new_view_builder(128u32,320.0f,200.0f); bad_scene(&mut b); var theme=Theme.light(); var lc=new_layout_context(empty_text_context(),320.0f,200.0f); var ls=new_layout_state(128u32); var _=layout_run(&mut ls,&b,&lc,&theme); var t=semantics_build(&b,&ls,&theme,Size.new(320.0f,200.0f),Option.None<Key>())
     var r=semantics_audit(&t,AuditOptions.make())
@@ -136,7 +140,8 @@ func audit_checks() : bool {
     if(!has_code(&codes, "UI-A11Y-012")) { return fail("audit-testid") }
     if(!has_code(&codes, "UI-A11Y-011")) { return fail("audit-key") }
     var good=build(320.0f,200.0f); var gr=semantics_audit(&good,AuditOptions.make())
-    if(!gr.passed) { return fail("audit-good") }
+    if(!gr.passed) { var gi=0u32;while(gi<audit_finding_count(&gr)){var gf=audit_finding(&gr,gi);unsafe{printf("good finding %s %s\n",gf.code.data(),gf.message.data())};var gj=0u32;while(gj<semantics_count(&good)){var gn=semantics_node_at(&good,gj);if(gn.key.equals_key(gf.key)){unsafe{printf("  role=%u fg=%u,%u,%u bg=%u,%u,%u label=%s\n",gn.semantics.role as u32,gn.foreground.r,gn.foreground.g,gn.foreground.b,gn.background.r,gn.background.g,gn.background.b,gn.semantics.label.data())};break};gj=gj+1u32}gi=gi+1u32};return fail("audit-good") }
+    if(!nested_background_contrast()) { return fail("audit-nested-bg") }
     return true
 }
 func snapshot_check(update : bool) : bool {

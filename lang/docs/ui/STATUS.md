@@ -1,9 +1,9 @@
 # Chemical UI — status
 
-**Updated by:** the parent agent after every packet · **Date:** 2026-12-02
+**Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stage 4 in progress.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.10 feedback/status and P4.10b clipping fix are implemented (uncommitted, documented limitations); P4.9 remains todo; P4.11/P4.12 have not started.
+> **Stage 4 in progress / Stage 7 started.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is implemented and reviewed (uncommitted); P7.2 has not started. P4.9/P4.11 remain todo.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -126,7 +126,8 @@
 | P6.5 Cross-platform CI | todo | — | — | — | — | |
 | P6.6 A11y automation | todo | — | — | — | — | |
 | P6.7 Comparison report | todo | — | — | — | — | stage gate |
-| P7.1 Settings app | todo | — | — | — | — | |
+| P7.1 Settings app | done | — (uncommitted) | ui-P7.1 | `evidence/P7.1/` | real sidebar/search/command-palette Settings app; profile validation/save/discard; appearance segmented controls and single labelled accent chooser; notifications; sessions/2FA/delete confirm; 7 screenshots; audit 0 errors (8/11/9 justified target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.0MB, frame p50 48.9ms/p99 63.8ms; TCC/LLVM/ASAN/full/design/semantics/kit PASS | headless text-scale propagation gap; 44px target warnings; GTK automation not scripted; no network/real deletion |
+| P7.1b Settings visual fixes | done | — (uncommitted) | ui-P7.1b | `evidence/P7.1b/` | danger foreground states, segmented appearance controls, single accent chooser, warning dialog body, section-header sidebar, regenerated screenshots/hashes, audit 0 errors; all suites PASS | no scripted native GTK interaction |
 | P7.2 Dashboard app | todo | — | — | — | — | |
 | P7.3 Chat app | todo | — | — | — | — | |
 | P7.4 API gap fixes | todo | — | — | — | — | |

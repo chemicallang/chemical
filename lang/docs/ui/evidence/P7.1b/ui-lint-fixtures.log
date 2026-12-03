@@ -1,0 +1,2 @@
+ui-lint fixtures: clean=pass bad_key=fail bad_unchecked=fail bad_panic=fail bad_raw=fail bad_list=fail bad_a11y=fail bad_a11y2=fail bad_panic2=fail bad_alloc=fail bad_theme=fail
+ui-lint: PASS

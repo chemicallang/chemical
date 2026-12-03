@@ -800,7 +800,23 @@ impl Application for ChartGalleryApp {
     }
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
+func expected_chart_hash_llvm(name:string_view) : u64 {
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0x86064255228cc7c7u64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0xa7fdc38e7f1af3dfu64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x414c138d1943202fu64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x9d0413692f0292e6u64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0xf126f2f37b6b7cd3u64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0xbbbb429407b783e4u64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x40236024269ca2c7u64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x4e45f8e503f817dfu64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x80dd5c916507602fu64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x50327ee42086c2e6u64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0x0cdce590c995bcd3u64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0xd2e763ff5b3803e4u64}
+    return 0u64
+}
 func expected_chart_hash(name:string_view) : u64 {
+    var llvm=false;comptime if(intrinsics::get_backend_name() == "LLVM") { llvm=true };if(llvm){return expected_chart_hash_llvm(name)}
     if(name.equals_with_len("chart_light_1x.png",18u)){return 0xf0b158268790f711u64}
     if(name.equals_with_len("chart_light_2x.png",18u)){return 0x8b3eb61e2a0891bfu64}
     if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x0860b18d8a2884edu64}

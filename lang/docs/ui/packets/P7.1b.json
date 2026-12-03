@@ -1,0 +1,76 @@
+{
+  "packet": "P7.1b",
+  "name": "Settings visual review fixes",
+  "state": "done",
+  "notes": "P7.1b closes the parent visual review: danger Button/Confirm foreground and hover/pressed/disabled state contrast use OnDanger with a regression test; Appearance uses compact segmented Theme/Density/Text-scale rows and one labelled accent swatch chooser with a selected ring (no duplicate radio list); the confirmation dialog body shows warning copy instead of an empty gray block; the sidebar uses a transparent section header instead of the pale Menu bar. All seven screenshots were regenerated and reviewed at light/dark/compact/200%; audit has 0 errors (8/11/9 justified preferred-44px warnings). All settings, semantics, kit, full TCC/LLVM/ASAN, catalog, lint, API, theme/design and build/run checks are green. No commit by the agent; P7.2 was not started.",
+  "commands": [
+    {"id":"settings-tcc","run":"scripts/ui-test.sh --tcc --filter settings","artifacts":["lang/libs/ui_settings/src/settings.ch","lang/tests/ui/src/settings.ch"]},
+    {"id":"settings-llvm","run":"scripts/ui-test.sh --llvm --filter settings","artifacts":["lang/libs/ui_settings/src/settings.ch"]},
+    {"id":"settings-asan","run":"scripts/ui-test.sh --llvm --filter settings --sanitize=address,undefined","artifacts":["lang/libs/ui_settings/src/settings.ch"]},
+    {"id":"settings-tour","run":"scripts/ui-test.sh --tcc --filter settings_tour","artifacts":["lang/compiled/ui_settings/screenshots/"]},
+    {"id":"semantics-tcc","run":"scripts/ui-test.sh --tcc --filter semantics","artifacts":["lang/libs/ui/src/semantics.ch","lang/tests/ui/src/semantics.ch"]},
+    {"id":"semantics-llvm","run":"scripts/ui-test.sh --llvm --filter semantics","artifacts":["lang/libs/ui/src/semantics.ch"]},
+    {"id":"kit-tcc","run":"scripts/ui-test.sh --tcc --filter kit","artifacts":["lang/libs/ui_kit/src/component.ch","lang/tests/ui/src/kit.ch"]},
+    {"id":"kit-llvm","run":"scripts/ui-test.sh --llvm --filter kit","artifacts":["lang/libs/ui_kit/src/component.ch","lang/tests/ui/src/kit.ch"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"theme-check","run":"./scripts/ui-gen-theme.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]},
+    {"id":"design-gen-check","run":"./scripts/ui-gen-design.sh --check","artifacts":["lang/libs/ui/src/theme.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/libs/ui_settings/src/settings.ch",
+    "lang/tests/ui/src/settings.ch",
+    "lang/compiled/ui_settings/screenshots/",
+    "lang/compiled/ui_settings/bench.json",
+    "lang/compiled/ui_settings/README.md",
+    "lang/docs/ui/evidence/P7.1b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.1b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "settings-tcc.log",
+      "settings-llvm.log",
+      "settings-asan.log",
+      "settings-tour.log",
+      "semantics-tcc.log",
+      "semantics-llvm.log",
+      "kit-tcc.log",
+      "kit-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "catalog-check.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-gen-check.log",
+      "tcc-build.log",
+      "llvm-build.log",
+      "tcc-headless.log",
+      "llvm-headless.log",
+      "bench-build.log",
+      "bench-run.log",
+      "gtk-run.log",
+      "screenshot-hashes.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": ["startup_ms", "frame_us", "rss_kb", "binary_bytes"],
+    "compare": false
+  },
+  "stubs": [
+    "Audit has 0 errors; 8/11/9 remaining UI-A11Y-006 warnings are preferred-44px target warnings justified by 1x/compact density (minimum 24px passes)",
+    "Headless UiCtx.set_text_scale does not propagate into FrameInfo.text_scale; 200% screenshot uses 2x raster",
+    "Native GTK interaction automation is not scripted; app was launched and terminated after a 10s sanity run",
+    "No remote account/network operations; deletion is local demo state"
+  ]
+}

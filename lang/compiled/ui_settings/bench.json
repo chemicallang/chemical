@@ -1,0 +1,24 @@
+{
+  "app": "ui_settings",
+  "backend": "llvm",
+  "mode": "release_fast",
+  "machine": {
+    "os": "Linux 7.0.0-44-generic x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics"
+  },
+  "binary_bytes": 2927248,
+  "startup_ms": 70,
+  "rss_kb": 40048,
+  "headless_frame_us": {
+    "frames": 5,
+    "p50": 48895,
+    "p95": 63790,
+    "p99": 63790
+  },
+  "tcc": {
+    "release_binary_bytes": 3784012,
+    "headless_startup_ms": 420,
+    "rss_kb": 40948
+  },
+  "notes": "Measured with /usr/bin/time on the final LLVM release app in --ui-headless mode (3 startup runs; medians). Frame timings are full headless build+layout+paint+raster frames of the Settings app (5 runs per invocation; three invocations; medians reported). No budget was invented or changed."
+}

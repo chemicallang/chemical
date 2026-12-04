@@ -1,0 +1,278 @@
+{
+  "packet": "P4.4b",
+  "name": "Date/time/color pickers",
+  "state": "review",
+  "notes": "Added controlled Calendar, DatePicker, DateRangePicker, TimePicker and ColorPicker components in ui_kit/src/pickers.ch with civil UiDate/UiTime values, UTC/fixed-offset-only time semantics, min/max validation, selected/today/outside-month/range states, command-backed day/hour/minute/swatch cells, keyboard date helpers, layout bounds and deterministic goldens. Dashboard now has a visible Custom range control and a real DateRangePicker panel wired to open/prev/next/day/apply/cancel commands; the existing 24h/7d/30d commands are unchanged. Settings appearance keeps its token swatches; ColorPicker is exercised in the picker gallery (no Settings change). Component metadata count is 73. TCC/LLVM/ASAN pickers, related component suites, full TCC/LLVM suites, catalog, lint, API-index and verify pass.",
+  "commands": [
+    {
+      "id": "pickers-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter pickers",
+      "artifacts": [
+        "lang/libs/ui_kit/src/pickers.ch",
+        "lang/tests/ui/src/pickers.ch",
+        "lang/tests/ui/src/main.ch",
+        "scripts/ui-test.sh"
+      ]
+    },
+    {
+      "id": "pickers-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter pickers",
+      "artifacts": [
+        "lang/libs/ui_kit/src/pickers.ch",
+        "lang/tests/ui/src/pickers.ch"
+      ]
+    },
+    {
+      "id": "pickers-asan",
+      "run": "scripts/ui-test.sh --llvm --filter pickers --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/pickers.ch"
+      ]
+    },
+    {
+      "id": "inputs-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter inputs",
+      "artifacts": [
+        "lang/tests/ui/src/inputs.ch"
+      ]
+    },
+    {
+      "id": "inputs-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter inputs",
+      "artifacts": [
+        "lang/tests/ui/src/inputs.ch"
+      ]
+    },
+    {
+      "id": "forms-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter forms",
+      "artifacts": [
+        "lang/tests/ui/src/forms.ch"
+      ]
+    },
+    {
+      "id": "forms-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter forms",
+      "artifacts": [
+        "lang/tests/ui/src/forms.ch"
+      ]
+    },
+    {
+      "id": "overlays-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter overlays",
+      "artifacts": [
+        "lang/tests/ui/src/overlays.ch"
+      ]
+    },
+    {
+      "id": "overlays-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter overlays",
+      "artifacts": [
+        "lang/tests/ui/src/overlays.ch"
+      ]
+    },
+    {
+      "id": "navigation-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter navigation",
+      "artifacts": [
+        "lang/tests/ui/src/navigation.ch"
+      ]
+    },
+    {
+      "id": "navigation-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter navigation",
+      "artifacts": [
+        "lang/tests/ui/src/navigation.ch"
+      ]
+    },
+    {
+      "id": "dashboard-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter dashboard",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/dashboard.ch",
+        "lang/tests/ui/src/dashboard.ch"
+      ]
+    },
+    {
+      "id": "dashboard-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter dashboard",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/dashboard.ch",
+        "lang/tests/ui/src/dashboard.ch"
+      ]
+    },
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter kit",
+      "artifacts": [
+        "lang/tests/ui/src/kit.ch",
+        "lang/libs/ui_kit/src/generated_catalog.ch"
+      ]
+    },
+    {
+      "id": "kit-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter kit",
+      "artifacts": [
+        "lang/tests/ui/src/kit.ch",
+        "lang/libs/ui_kit/src/generated_catalog.ch"
+      ]
+    },
+    {
+      "id": "design-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter design",
+      "artifacts": [
+        "lang/tests/ui/src/design_scenes.ch"
+      ]
+    },
+    {
+      "id": "design-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter design",
+      "artifacts": [
+        "lang/tests/ui/src/design_scenes.ch"
+      ]
+    },
+    {
+      "id": "dashboard-tour",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter dashboard_tour",
+      "artifacts": [
+        "lang/examples/ui_dashboard/screenshots/overview_custom_range.png"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json",
+        "lang/docs/ui/catalog.md",
+        "lang/docs/ui/llms.txt",
+        ".agents/skills/ui/SKILL.md",
+        "lang/libs/ui_kit/src/generated_catalog.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "lint-fixtures",
+      "run": "scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/tests/ui/fixtures/lint/"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_kit/src/pickers.ch",
+    "lang/libs/ui_kit/src/generated_catalog.ch",
+    "lang/libs/ui/src/view.ch",
+    "lang/tests/ui/src/pickers.ch",
+    "lang/tests/ui/src/dashboard.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/fixtures/pickers/",
+    "lang/examples/ui_dashboard/src/dashboard.ch",
+    "lang/examples/ui_dashboard/screenshots/",
+    "scripts/ui-test.sh",
+    "scripts/ui_catalog.py",
+    "lang/docs/ui/catalog.json",
+    "lang/docs/ui/catalog.md",
+    "lang/docs/ui/llms.txt",
+    ".agents/skills/ui/SKILL.md",
+    "lang/docs/ui/evidence/P4.4b/REPORT.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P4.4b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/pickers-tcc.log",
+      "logs/pickers-llvm.log",
+      "logs/pickers-asan.log",
+      "logs/inputs-tcc.log",
+      "logs/inputs-llvm.log",
+      "logs/forms-tcc.log",
+      "logs/forms-llvm.log",
+      "logs/overlays-tcc.log",
+      "logs/overlays-llvm.log",
+      "logs/navigation-tcc.log",
+      "logs/navigation-llvm.log",
+      "logs/dashboard-tcc.log",
+      "logs/dashboard-llvm.log",
+      "logs/settings-tcc.log",
+      "logs/settings-llvm.log",
+      "logs/kit-tcc.log",
+      "logs/kit-llvm.log",
+      "logs/design-tcc.log",
+      "logs/design-llvm.log",
+      "logs/dashboard-tour.log",
+      "logs/full-tcc.log",
+      "logs/full-llvm.log",
+      "logs/catalog-check.log",
+      "logs/ui-lint.log",
+      "logs/ui-lint-fixtures.log",
+      "logs/api-index.log",
+      "goldens/pickers_light_1x.png",
+      "goldens/pickers_dark_1x.png",
+      "goldens/pickers_light_compact_1x.png",
+      "goldens/pickers_light_text200_1x.png",
+      "goldens/pickers-sha256.txt",
+      "dashboard/overview_custom_range.png",
+      "logs/verify-packet.log",
+      "logs/verify-selftest.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Dates are civil proleptic-Gregorian values (years 1..9999); no timezone database and no DST rules are consulted.",
+    "TimePicker accepts UTC or a fixed offset only; there is no named-zone or DST selection.",
+    "Calendar renders a single fixed six-week month grid; multi-month/range-calendar layouts are not included.",
+    "Range hover is a controlled UiDate prop; pointer-hover-to-command wiring remains app-owned.",
+    "ColorPicker parses #RGB/#RRGGBB/rgb() and token swatches; custom colours are shown as text because Style.background is token-only.",
+    "No ColorPicker change was made to Settings appearance; its token swatches remain and the picker is exercised in the component gallery.",
+    "Native GTK command routing remains the existing host integration follow-up."
+  ]
+}

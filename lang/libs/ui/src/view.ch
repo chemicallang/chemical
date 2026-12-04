@@ -811,6 +811,18 @@ public func reset_view_builder(b : &mut ViewBuilder) {
     b.root = b.add_node(ViewKind.Root, key("root"), 0u32)
 }
 public func view_root(b : &ViewBuilder) : NodeId { return b.root }
+public func view_node_for_key(b : &ViewBuilder, k : Key) : Option<NodeId> {
+    unsafe {
+    if(b.node_base == null) { return Option.None<NodeId>() }
+    var i : u32 = 1u32
+    while(i <= b.node_count_value) {
+        var n = b.node_base + (i - 1u32)
+        if(n.key.equals_key(k)) { return Option.Some<NodeId>(n.id) }
+        i = i + 1u32
+    }
+    }
+    return Option.None<NodeId>()
+}
 public func view_node_count(b : &ViewBuilder) : u32 { return b.node_count_value }
 public func view_arena_capacity(b : &ViewBuilder) : u32 { return b.arena.capacity() }
 public func view_arena_live(b : &ViewBuilder) : u32 { return b.arena.len() }

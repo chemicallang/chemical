@@ -15,7 +15,7 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func meta_checks() : bool {
     var cs=components()
-    if(cs.size()!=68u32){return fail("meta-count")}
+    if(cs.size()!=73u32){return fail("meta-count")}
     var found_badge=false;var found_div=false;var found_card=false
     var found_text=false;var found_heading=false;var found_label=false;var found_icon=false;var found_image=false
     var found_avatar=false;var found_spacer=false;var found_surface=false;var found_skeleton=false;var found_link=false;var found_code=false
@@ -26,6 +26,7 @@ func meta_checks() : bool {
     var found_dialog=false;var found_alert=false;var found_confirm=false;var found_sheet=false;var found_toast=false;var found_toast_host=false;var found_scrim=false
     var found_grid=false;var found_wrap=false;var found_split=false;var found_sidebar=false;var found_shell=false;var found_tabs=false;var found_navbar=false;var found_breadcrumb=false;var found_pagination=false;var found_toolbar=false;var found_status=false
     var found_virtual=false;var found_table=false;var found_tree=false
+    var found_calendar=false;var found_date_picker=false;var found_date_range=false;var found_time_picker=false;var found_color_picker=false
     var i:size_t=0u
     while(i<cs.size()){
         unsafe {
@@ -89,11 +90,16 @@ func meta_checks() : bool {
         if(c.name.equals_with_len("VirtualList",11u)){found_virtual=true}
         if(c.name.equals_with_len("Table",5u)){found_table=true}
         if(c.name.equals_with_len("Tree",4u)){found_tree=true}
+        if(c.name.equals_with_len("Calendar",8u)){found_calendar=true;if(c.props.size()!=12u||c.examples.size()<2u||c.a11y.role!=Role.Group){return fail("calendar-meta")}}
+        if(c.name.equals_with_len("DatePicker",10u)){found_date_picker=true;if(c.props.size()!=15u||c.examples.size()<2u||c.a11y.role!=Role.Button){return fail("date-picker-meta")}}
+        if(c.name.equals_with_len("DateRangePicker",15u)){found_date_range=true;if(c.props.size()!=18u||c.examples.size()<2u||c.a11y.role!=Role.Group){return fail("date-range-meta")}}
+        if(c.name.equals_with_len("TimePicker",10u)){found_time_picker=true;if(c.props.size()!=12u||c.examples.size()<2u||c.a11y.role!=Role.Group){return fail("time-picker-meta")}}
+        if(c.name.equals_with_len("ColorPicker",11u)){found_color_picker=true;if(c.props.size()!=9u||c.examples.size()<2u||c.a11y.role!=Role.Group){return fail("color-picker-meta")}}
         if(c.a11y.role==Role.Unknown && !c.name.equals_with_len("Spacer",6u)){return fail("a11y-role")}
         }
         i=i+1u
     }
-    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_form||!found_form_section||!found_form_field||!found_form_actions||!found_form_summary||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status||!found_virtual||!found_table||!found_tree){return fail("meta-names")}
+    if(!found_badge||!found_div||!found_card||!found_text||!found_heading||!found_label||!found_icon||!found_image||!found_avatar||!found_spacer||!found_surface||!found_skeleton||!found_link||!found_code||!found_button||!found_icon_button||!found_toggle||!found_checkbox||!found_radio||!found_radio_group||!found_switch||!found_slider||!found_seg||!found_toggle_group||!found_text_input||!found_text_area||!found_search||!found_password||!found_number||!found_form||!found_form_section||!found_form_field||!found_form_actions||!found_form_summary||!found_menu||!found_popover||!found_tooltip||!found_palette||!found_dialog||!found_alert||!found_confirm||!found_sheet||!found_toast||!found_toast_host||!found_scrim||!found_grid||!found_wrap||!found_split||!found_sidebar||!found_shell||!found_tabs||!found_navbar||!found_breadcrumb||!found_pagination||!found_toolbar||!found_status||!found_virtual||!found_table||!found_tree||!found_calendar||!found_date_picker||!found_date_range||!found_time_picker||!found_color_picker){return fail("meta-names")}
     var bp=BadgeProps.make("New");if(bp.tone!=BadgeTone.Neutral||bp.size!=BadgeSize.Md){return fail("badge-defaults")}
     var dp=DividerProps.make();if(dp.axis!=DividerAxis.Horizontal||dp.inset){return fail("divider-defaults")}
     var cp=CardProps.make();if(cp.padding!=Space.LG||cp.elevation!=Elevation.Low){return fail("card-defaults")}

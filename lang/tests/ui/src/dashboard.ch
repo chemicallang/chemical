@@ -31,11 +31,19 @@ func semantics_check() : bool {
     var e=app_make();e.data_state=ui_dashboard::STATE_LOADING;if(!audit_ok(&mut e,1440,900)){return false}
     var f=app_make();f.data_state=ui_dashboard::STATE_EMPTY;if(!audit_ok(&mut f,1440,900)){return false}
     var g=app_make();g.data_state=ui_dashboard::STATE_ERROR;if(!audit_ok(&mut g,1440,900)){return false}
+    var h=app_make();h.custom_active=true;h.custom_open=true;if(!audit_ok(&mut h,1440,900)){return false}
+    var i=app_make();i.custom_active=true;i.custom_open=true;if(!audit_ok(&mut i,640,1000)){return false}
     return true
 }
 func interaction_checks() : bool {
     var nav=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Digit2,Modifiers{shift:false,ctrl:false,alt:true,meta:false,caps:false},false,"");if(!run_app(&mut nav,1440,900)){return dfail("nav-run")};if(nav.page!=1u8){return dfail("nav-page")}
     var rg=app_make();rg.dispatch_command(ui_dashboard::CMD_RANGE+1u32);if(rg.range!=1u8){return dfail("range")};if(rg.line.count()!=1u){return dfail("range-chart")}
+    var cr=app_make();cr.dispatch_command(ui_dashboard::CMD_RANGE_CUSTOM);if(!cr.custom_active||!cr.custom_open){return dfail("custom-open")}
+    cr.dispatch_command(ui_dashboard::CMD_CUSTOM_DAY+0u32);if(!cr.custom_start.is_set()){return dfail("custom-start")}
+    cr.dispatch_command(ui_dashboard::CMD_CUSTOM_DAY+10u32);if(!cr.custom_end.is_set()){return dfail("custom-end")}
+    cr.dispatch_command(ui_dashboard::CMD_CUSTOM_APPLY);if(cr.custom_open){return dfail("custom-apply")};if(cr.status_message.size()==0u){return dfail("custom-status")}
+    var ci=app_make();ci.dispatch_command(ui_dashboard::CMD_RANGE_CUSTOM);ci.dispatch_command(ui_dashboard::CMD_CUSTOM_DAY+20u32);ci.dispatch_command(ui_dashboard::CMD_CUSTOM_DAY+5u32);if(date_range_valid(&ci.custom_start,&ci.custom_end)){return dfail("custom-order")};ci.dispatch_command(ui_dashboard::CMD_CUSTOM_APPLY);if(!ci.custom_open){return dfail("custom-invalid-apply")}
+    var cc=app_make();cc.dispatch_command(ui_dashboard::CMD_RANGE_CUSTOM);cc.dispatch_command(ui_dashboard::CMD_CUSTOM_CANCEL);if(cc.custom_active||cc.custom_open){return dfail("custom-cancel")}
     var sr=app_make();sr.dispatch_command(ui_dashboard::CMD_TABLE_BASE+1u32);if(sr.table_sort_col!=1u8){return dfail("sort")};if(sr.order.size()!=100000u){return dfail("sort-size")}
     var fl=app_make();fl.start_focus=1u8;headless_input_reset();headless_input_text("api");if(!run_app(&mut fl,1440,900)){return dfail("filter-run")};if(fl.search_query.size()==0u){return dfail("filter-query")};if(fl.order.size()>=100000u){return dfail("filter-size")}
     var se=app_make();se.dispatch_command(ui_dashboard::CMD_TABLE_ROW+123u32);if(se.table_selected!=123u32){return dfail("select")};se.dispatch_command(ui_dashboard::CMD_PIN);if(!se.has_pinned){return dfail("pin")};se.dispatch_command(ui_dashboard::CMD_PIN);if(se.has_pinned){return dfail("unpin")}
@@ -67,6 +75,7 @@ public func tour() : bool {
     var s=app_make();s.page=1u8;if(!shot(&mut s,"releases_640",640,1000,1.0f)){return false}
     var c=app_make();c.density=Density.Compact;c.page=1u8;if(!shot(&mut c,"compact_200",1200,900,2.0f)){return false}
     var l=app_make();l.data_state=ui_dashboard::STATE_LOADING;if(!shot(&mut l,"loading_light",1440,900,1.0f)){return false}
+    var cr=app_make();cr.custom_active=true;cr.custom_open=true;if(!shot(&mut cr,"overview_custom_range",1440,1100,1.0f)){return false}
     var e=app_make();e.data_state=ui_dashboard::STATE_EMPTY;if(!shot(&mut e,"empty_light",1440,900,1.0f)){return false}
     var r=app_make();r.data_state=ui_dashboard::STATE_ERROR;if(!shot(&mut r,"error_light",1440,900,1.0f)){return false}
     return true

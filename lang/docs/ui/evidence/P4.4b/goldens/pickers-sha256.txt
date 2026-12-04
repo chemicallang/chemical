@@ -1,0 +1,4 @@
+ae4d53113180ffadb08af5cbc121ee7e3680f1307f19d8336b7fb1ae0be9f1e0  lang/tests/ui/fixtures/pickers/pickers_dark_1x.png
+e685163bb623fef8be290a4dbe7b9bf967bae1af6460ffccd2c322e5dd5aa8de  lang/tests/ui/fixtures/pickers/pickers_light_1x.png
+50bafbb7eb50a1156208d0eafe18b8d836477b367c88d27b1fb92a447b28f9ac  lang/tests/ui/fixtures/pickers/pickers_light_compact_1x.png
+4f38cfb4cf9eee4c07e1c2a7bafda58823caa9f7d5c838dbd96ea3475ac8766e  lang/tests/ui/fixtures/pickers/pickers_light_text200_1x.png

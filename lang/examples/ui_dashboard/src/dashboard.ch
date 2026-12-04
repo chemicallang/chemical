@@ -16,6 +16,13 @@ const STATE_ERROR : u8 = 3u8
 const CMD_NAV_OVERVIEW : u32 = 101u32
 const CMD_NAV_RELEASES : u32 = 102u32
 const CMD_RANGE : u32 = 110u32
+const CMD_RANGE_CUSTOM : u32 = 113u32
+const CMD_CUSTOM_PREV : u32 = 114u32
+const CMD_CUSTOM_NEXT : u32 = 115u32
+const CMD_CUSTOM_APPLY : u32 = 116u32
+const CMD_CUSTOM_CANCEL : u32 = 117u32
+const CMD_CUSTOM_OPEN : u32 = 118u32
+const CMD_CUSTOM_DAY : u32 = 150000u32
 const CMD_REFRESH : u32 = 120u32
 const CMD_EXPORT : u32 = 121u32
 const CMD_SEARCH : u32 = 122u32
@@ -129,6 +136,12 @@ public func perf_chart(n:u32) : Chart {
 public struct DashboardApp {
     var page : u8
     var range : u8
+    var custom_active : bool
+    var custom_open : bool
+    var custom_month : UiDate
+    var custom_start : UiDate
+    var custom_end : UiDate
+    var custom_hover : UiDate
     var data_state : u8
     var theme_mode : ThemeMode
     var density : Density
@@ -165,7 +178,7 @@ public struct DashboardApp {
     @make func make() : DashboardApp {
         var order=vector<u32>();order.reserve(100000u);var i:u32=0u32;while(i<100000u32){order.push(i);i=i+1u32}
         var app=DashboardApp {
-            page:0u8,range:0u8,data_state:STATE_READY,theme_mode:ThemeMode.Light,density:Density.Comfortable,text_scale:1.0f,reduced:false,
+            page:0u8,range:0u8,custom_active:false,custom_open:false,custom_month:UiDate.make(2026i32,11u8,1u8),custom_start:UiDate.make(2026i32,11u8,1u8),custom_end:UiDate.make(2026i32,11u8,30u8),custom_hover:UiDate.make(0i32,0u8,0u8),data_state:STATE_READY,theme_mode:ThemeMode.Light,density:Density.Comfortable,text_scale:1.0f,reduced:false,
             search_query:string(),table_offset:0.0f,table_selected:0u32,table_sort_col:0u8,table_sort_desc:false,
             table_widths:[130.0f,190.0f,95.0f,95.0f],order:order,pinned_release:0u32,has_pinned:false,
             command_count:0u32,last_command:0u32,status_message:string(),export_note:string(),
@@ -234,7 +247,14 @@ public struct DashboardApp {
         if(id==CMD_NAV_OVERVIEW){self.page=0u8}
         else if(id==CMD_NAV_RELEASES){self.page=1u8}
         else if(id==CMD_TOGGLE_SIDEBAR){self.sidebar_collapsed=!self.sidebar_collapsed}
-        else if(id>=CMD_RANGE && id<CMD_RANGE+3u32){self.range=(id-CMD_RANGE) as u8;self.rebuild_charts();self.recompute_metrics();self.status_message=string("Range updated.")}
+        else if(id>=CMD_RANGE && id<CMD_RANGE+3u32){self.custom_active=false;self.custom_open=false;self.range=(id-CMD_RANGE) as u8;self.rebuild_charts();self.recompute_metrics();self.status_message=string("Range updated.")}
+        else if(id==CMD_RANGE_CUSTOM){self.custom_active=true;self.custom_open=true;self.status_message=string("Custom range selected.")}
+        else if(id==CMD_CUSTOM_OPEN){self.custom_active=true;self.custom_open=true}
+        else if(id==CMD_CUSTOM_PREV){self.custom_month=self.custom_month.add_months(-1i32)}
+        else if(id==CMD_CUSTOM_NEXT){self.custom_month=self.custom_month.add_months(1i32)}
+        else if(id==CMD_CUSTOM_CANCEL){self.custom_active=false;self.custom_open=false;self.status_message=string("Custom range cancelled.")}
+        else if(id==CMD_CUSTOM_APPLY){if(date_range_valid(&self.custom_start,&self.custom_end)){self.custom_active=true;self.custom_open=false;var txt=date_range_text(&self.custom_start,&self.custom_end);var msg=string("Custom range applied: ");msg.append_view(&txt.to_view());self.status_message=msg}else{self.status_message=string("Custom range is invalid: end date must be on or after start date.")}}
+        else if(id>=CMD_CUSTOM_DAY && id<CMD_CUSTOM_DAY+42u32){var d=calendar_cell_date(self.custom_month,id-CMD_CUSTOM_DAY);if(d.valid()){self.custom_hover=d;if(!self.custom_start.is_set() || (self.custom_start.is_set() && self.custom_end.is_set())){self.custom_start=d;self.custom_end=UiDate.make(0i32,0u8,0u8)}else{self.custom_end=d};self.status_message=string("Pick another day or apply the range.")}}
         else if(id==CMD_REFRESH){self.data_state=STATE_READY;self.rebuild_order();self.rebuild_charts();self.status_message=string("Demo data refreshed.")}
         else if(id==CMD_EXPORT){self.export_note=string("Export prepared locally: 100,000 deterministic demo rows.");self.status_message=string("Export command completed (demo).")}
         else if(id==CMD_SEARCH){self.palette_open=true;self.palette_query=self.search_query.copy()}
@@ -332,7 +352,7 @@ func (app:&DashboardApp) header_view(b:&mut ViewBuilder,parent:NodeId,bp:Breakpo
     if(sm){b.child(title_col,badge_node);b.child(title_row,title_col)}else{b.child(title_row,title_col);b.child(title_row,badge_node)};b.child(head,title_row)
     var controls_row=b.row(key("dashboard_controls"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
     if(sm){controls_row=b.column(key("dashboard_controls"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Start))}
-    var ranges=vector<string_view>();ranges.push("24h");ranges.push("7d ");ranges.push("30d")
+    var ranges=vector<string_view>();ranges.push("24h");ranges.push("7 days");ranges.push("30 days")
     var range=segmented_control(b,key_of("dashboard_range",9u64),SegmentedControlProps.make(ranges.as_span(),range_index(app.range),CommandId.make(CMD_RANGE),false,"dashboard_range"));b.child(controls_row,range)
     var buttons=b.row(key("dashboard_buttons"),Style.new().gap(Space.SM).align_items(Align.Center))
     var refresh=button(b,key_of("dashboard_refresh",10u64),ButtonProps.make("Refresh",CommandId.make(CMD_REFRESH),ButtonVariant.Primary,ControlSize.Sm));b.child(buttons,refresh)
@@ -340,6 +360,14 @@ func (app:&DashboardApp) header_view(b:&mut ViewBuilder,parent:NodeId,bp:Breakpo
     b.child(controls_row,buttons)
     var search=search_field(b,sk_search(),input_props("Search releases","","","","",false,CommandId.make(CMD_SEARCH),CommandId.make(CMD_SEARCH_CHANGE),CommandId.make(CMD_SEARCH_CLEAR),"dashboard_search"))
     b.child(controls_row,search);b.child(head,controls_row)
+    var customrow=b.row(key("dashboard_custom_row"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
+    var cv=ButtonVariant.Secondary;if(app.custom_active){cv=ButtonVariant.Primary}
+    var customb=button(b,key_of("dashboard_custom",12u64),ButtonProps.make("Custom range",CommandId.make(CMD_RANGE_CUSTOM),cv,ControlSize.Sm));b.child(customrow,customb)
+    b.child(head,customrow)
+    if(app.custom_active){
+        var rp=DateRangePickerProps.make("Custom range",app.custom_start,app.custom_end,app.custom_hover,app.custom_month,app.custom_open,UiDate.make(0i32,0u8,0u8),UiDate.make(0i32,0u8,0u8),CommandId.make(CMD_CUSTOM_DAY),CommandId.make(CMD_CUSTOM_PREV),CommandId.make(CMD_CUSTOM_NEXT),CommandId.make(CMD_CUSTOM_OPEN),CommandId.make(CMD_CUSTOM_APPLY),CommandId.make(CMD_CUSTOM_CANCEL),true,false,false,"dashboard_custom_range")
+        var rnode=date_range_picker(b,key("dashboard_custom_range"),rp);b.child(head,rnode)
+    }
     if(app.status_message.size()>0u){var msg=b.text(key("dashboard_status"),app.status_message.to_view(),Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,msg)}
     b.child(parent,head)
 }

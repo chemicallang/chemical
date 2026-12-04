@@ -397,6 +397,41 @@ Props: row_height, viewport_height, offset_y, selected, overscan, test_id
 Examples:
 - Tree: `let n = tree_view(b, key("tree"), source, TreeProps.make())`
 
+## Calendar
+Month grid with weekday headers, selected/today/outside-month cells, min/max bounds and controlled keyboard navigation helpers.
+Props: month, selected, today, min_date, max_date, command_base, prev_command, next_command, show_outside, invalid, disabled, test_id
+Examples:
+- Month: `let n = calendar(b, key("cal"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(100u32), CommandId.make(200u32), CommandId.make(201u32)))`
+- Bounded: `let n = calendar(b, key("cal"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(110u32), CommandId.make(210u32), CommandId.make(211u32), false, false, true))`
+
+## DatePicker
+Controlled date field with an anchored calendar popover, ISO value and UTC-only civil date model.
+Props: label, value, month, open, min_date, max_date, command_base, prev_command, next_command, open_command, close_command, show_outside, invalid, disabled, test_id
+Examples:
+- Date: `let n = date_picker(b, key("date"), DatePickerProps.make("Start date", value, month, true, min_date, max_date, CommandId.make(300u32), CommandId.make(400u32), CommandId.make(401u32), CommandId.make(402u32), CommandId.make(403u32)))`
+- Invalid: `let n = date_picker(b, key("date"), DatePickerProps.make("Start date", value, month, false, min_date, max_date, CommandId.make(310u32), CommandId.make(410u32), CommandId.make(411u32), CommandId.make(412u32), CommandId.make(413u32), true, true, false))`
+
+## DateRangePicker
+Controlled start/end range panel with order validation, preview hover and open/apply/cancel commands.
+Props: label, start, end, hover, month, open, min_date, max_date, command_base, prev_command, next_command, open_command, apply_command, cancel_command, show_outside, invalid, disabled, test_id
+Examples:
+- Range: `let n = date_range_picker(b, key("range"), DateRangePickerProps.make("Date range", start, end, hover, month, true, min_date, max_date, CommandId.make(500u32), CommandId.make(600u32), CommandId.make(601u32), CommandId.make(602u32), CommandId.make(603u32), CommandId.make(604u32)))`
+- Invalid: `let n = date_range_picker(b, key("range"), DateRangePickerProps.make("Date range", end, start, hover, month, true, min_date, max_date, CommandId.make(510u32), CommandId.make(610u32), CommandId.make(611u32), CommandId.make(612u32), CommandId.make(613u32), CommandId.make(614u32)))`
+
+## TimePicker
+Controlled hour/minute picker with 12/24-hour display, minute step, fixed UTC offset and validation.
+Props: label, value, format, minute_step, offset_minutes, open, command_base, open_command, close_command, invalid, disabled, test_id
+Examples:
+- 24-hour: `let n = time_picker(b, key("time"), TimePickerProps.make("Start time", value, TimeFormat.H24, 15u8, 0i32, true, CommandId.make(700u32), CommandId.make(701u32), CommandId.make(702u32)))`
+- 12-hour offset: `let n = time_picker(b, key("time"), TimePickerProps.make("Start time", value, TimeFormat.H12, 30u8, 330i32, false, CommandId.make(710u32), CommandId.make(711u32), CommandId.make(712u32)))`
+
+## ColorPicker
+Token swatches plus a controlled custom #RRGGBB/rgb() field with parse validation and command dispatch.
+Props: label, value, selected_token, tokens, command_base, input, invalid, disabled, test_id
+Examples:
+- Tokens: `let n = color_picker(b, key("color"), ColorPickerProps.make("Accent", "", 0i32, tokens, CommandId.make(800u32), input))`
+- Custom: `let n = color_picker(b, key("color"), ColorPickerProps.make("Accent", "#1D4ED8", -1i32, tokens, CommandId.make(810u32), input, false, false))`
+
 ## Alert
 Inline alert with tone, variant, icon, action and dismiss command.
 Props: title, action_command, close_command, body, tone, variant, size, icon, action_label, test_id

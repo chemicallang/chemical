@@ -4980,6 +4980,607 @@
     ]
   },
   {
+    "name": "Calendar",
+    "module": "ui_kit",
+    "summary": "Month grid with weekday headers, selected/today/outside-month cells, min/max bounds and controlled keyboard navigation helpers.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "UiDate"
+        },
+        "selected": {
+          "type": "UiDate"
+        },
+        "today": {
+          "type": "UiDate"
+        },
+        "min_date": {
+          "type": "UiDate"
+        },
+        "max_date": {
+          "type": "UiDate"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "prev_command": {
+          "type": "CommandId"
+        },
+        "next_command": {
+          "type": "CommandId"
+        },
+        "show_outside": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "month",
+        "selected",
+        "today",
+        "min_date",
+        "max_date",
+        "command_base",
+        "prev_command",
+        "next_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "selected",
+      "today",
+      "outside-month",
+      "invalid"
+    ],
+    "defaults": [
+      "show_outside=true",
+      "invalid=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys move by day/week",
+      "Home/End start/end of week",
+      "PageUp/PageDown previous/next month",
+      "Enter selects the focused day"
+    ],
+    "states": [
+      "default",
+      "selected",
+      "today",
+      "outside-month",
+      "min",
+      "max",
+      "invalid",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Month",
+        "code": "let n = calendar(b, key(\"cal\"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(100u32), CommandId.make(200u32), CommandId.make(201u32)))"
+      },
+      {
+        "title": "Bounded",
+        "code": "let n = calendar(b, key(\"cal\"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(110u32), CommandId.make(210u32), CommandId.make(211u32), false, false, true))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled",
+        "selected",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "date",
+      "calendar",
+      "picker"
+    ]
+  },
+  {
+    "name": "DatePicker",
+    "module": "ui_kit",
+    "summary": "Controlled date field with an anchored calendar popover, ISO value and UTC-only civil date model.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "UiDate"
+        },
+        "month": {
+          "type": "UiDate"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "min_date": {
+          "type": "UiDate"
+        },
+        "max_date": {
+          "type": "UiDate"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "prev_command": {
+          "type": "CommandId"
+        },
+        "next_command": {
+          "type": "CommandId"
+        },
+        "open_command": {
+          "type": "CommandId"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "show_outside": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "month",
+        "open",
+        "min_date",
+        "max_date",
+        "command_base",
+        "prev_command",
+        "next_command",
+        "open_command",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open",
+      "invalid",
+      "disabled"
+    ],
+    "defaults": [
+      "show_outside=true",
+      "invalid=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Enter/Space opens",
+      "Escape closes",
+      "Calendar arrows/Home/End/PageUp/PageDown"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "selected",
+      "invalid",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Date",
+        "code": "let n = date_picker(b, key(\"date\"), DatePickerProps.make(\"Start date\", value, month, true, min_date, max_date, CommandId.make(300u32), CommandId.make(400u32), CommandId.make(401u32), CommandId.make(402u32), CommandId.make(403u32)))"
+      },
+      {
+        "title": "Invalid",
+        "code": "let n = date_picker(b, key(\"date\"), DatePickerProps.make(\"Start date\", value, month, false, min_date, max_date, CommandId.make(310u32), CommandId.make(410u32), CommandId.make(411u32), CommandId.make(412u32), CommandId.make(413u32), true, true, false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Button",
+      "states": [
+        "disabled",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "date",
+      "picker",
+      "popover"
+    ]
+  },
+  {
+    "name": "DateRangePicker",
+    "module": "ui_kit",
+    "summary": "Controlled start/end range panel with order validation, preview hover and open/apply/cancel commands.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "start": {
+          "type": "UiDate"
+        },
+        "end": {
+          "type": "UiDate"
+        },
+        "hover": {
+          "type": "UiDate"
+        },
+        "month": {
+          "type": "UiDate"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "min_date": {
+          "type": "UiDate"
+        },
+        "max_date": {
+          "type": "UiDate"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "prev_command": {
+          "type": "CommandId"
+        },
+        "next_command": {
+          "type": "CommandId"
+        },
+        "open_command": {
+          "type": "CommandId"
+        },
+        "apply_command": {
+          "type": "CommandId"
+        },
+        "cancel_command": {
+          "type": "CommandId"
+        },
+        "show_outside": {
+          "type": "bool"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "start",
+        "end",
+        "hover",
+        "month",
+        "open",
+        "min_date",
+        "max_date",
+        "command_base",
+        "prev_command",
+        "next_command",
+        "open_command",
+        "apply_command",
+        "cancel_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "open",
+      "start",
+      "end",
+      "hover",
+      "invalid"
+    ],
+    "defaults": [
+      "show_outside=true",
+      "invalid=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Arrow keys move days",
+      "Home/End week bounds",
+      "PageUp/PageDown month",
+      "Apply requires start <= end"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "start",
+      "end",
+      "in-range",
+      "hover-preview",
+      "invalid-order",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Range",
+        "code": "let n = date_range_picker(b, key(\"range\"), DateRangePickerProps.make(\"Date range\", start, end, hover, month, true, min_date, max_date, CommandId.make(500u32), CommandId.make(600u32), CommandId.make(601u32), CommandId.make(602u32), CommandId.make(603u32), CommandId.make(604u32)))"
+      },
+      {
+        "title": "Invalid",
+        "code": "let n = date_range_picker(b, key(\"range\"), DateRangePickerProps.make(\"Date range\", end, start, hover, month, true, min_date, max_date, CommandId.make(510u32), CommandId.make(610u32), CommandId.make(611u32), CommandId.make(612u32), CommandId.make(613u32), CommandId.make(614u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "date",
+      "range",
+      "picker",
+      "dashboard"
+    ]
+  },
+  {
+    "name": "TimePicker",
+    "module": "ui_kit",
+    "summary": "Controlled hour/minute picker with 12/24-hour display, minute step, fixed UTC offset and validation.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "UiTime"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "H12",
+            "H24"
+          ]
+        },
+        "minute_step": {
+          "type": "u8"
+        },
+        "offset_minutes": {
+          "type": "i32"
+        },
+        "open": {
+          "type": "bool"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "open_command": {
+          "type": "CommandId"
+        },
+        "close_command": {
+          "type": "CommandId"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "format",
+        "minute_step",
+        "offset_minutes",
+        "open",
+        "command_base",
+        "open_command",
+        "close_command"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "format",
+      "minute_step",
+      "offset"
+    ],
+    "defaults": [
+      "invalid=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Enter/Space opens",
+      "Escape closes",
+      "Hour/minute cells are focusable buttons"
+    ],
+    "states": [
+      "closed",
+      "open",
+      "h12",
+      "h24",
+      "utc",
+      "fixed-offset",
+      "invalid-step",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "24-hour",
+        "code": "let n = time_picker(b, key(\"time\"), TimePickerProps.make(\"Start time\", value, TimeFormat.H24, 15u8, 0i32, true, CommandId.make(700u32), CommandId.make(701u32), CommandId.make(702u32)))"
+      },
+      {
+        "title": "12-hour offset",
+        "code": "let n = time_picker(b, key(\"time\"), TimePickerProps.make(\"Start time\", value, TimeFormat.H12, 30u8, 330i32, false, CommandId.make(710u32), CommandId.make(711u32), CommandId.make(712u32)))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled",
+        "invalid"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "time",
+      "picker",
+      "utc"
+    ]
+  },
+  {
+    "name": "ColorPicker",
+    "module": "ui_kit",
+    "summary": "Token swatches plus a controlled custom #RRGGBB/rgb() field with parse validation and command dispatch.",
+    "props_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "selected_token": {
+          "type": "i32"
+        },
+        "tokens": {
+          "type": "&[ColorToken]"
+        },
+        "command_base": {
+          "type": "CommandId"
+        },
+        "input": {
+          "type": "TextInputProps"
+        },
+        "invalid": {
+          "type": "bool"
+        },
+        "disabled": {
+          "type": "bool"
+        },
+        "test_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "selected_token",
+        "tokens",
+        "command_base",
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "slots": [],
+    "children": false,
+    "variants": [
+      "token",
+      "custom",
+      "invalid"
+    ],
+    "defaults": [
+      "invalid=false",
+      "disabled=false"
+    ],
+    "required_a11y": [
+      "name"
+    ],
+    "keyboard": [
+      "Tab focuses swatches and input",
+      "Enter/Space selects a swatch",
+      "Input accepts hex/rgb text"
+    ],
+    "states": [
+      "token",
+      "custom",
+      "selected",
+      "invalid",
+      "disabled",
+      "dark",
+      "compact",
+      "text200"
+    ],
+    "examples": [
+      {
+        "title": "Tokens",
+        "code": "let n = color_picker(b, key(\"color\"), ColorPickerProps.make(\"Accent\", \"\", 0i32, tokens, CommandId.make(800u32), input))"
+      },
+      {
+        "title": "Custom",
+        "code": "let n = color_picker(b, key(\"color\"), ColorPickerProps.make(\"Accent\", \"#1D4ED8\", -1i32, tokens, CommandId.make(810u32), input, false, false))"
+      }
+    ],
+    "a11y_contract": {
+      "role": "Group",
+      "states": [
+        "disabled",
+        "invalid",
+        "selected"
+      ],
+      "relations": []
+    },
+    "tags": [
+      "color",
+      "picker",
+      "token",
+      "form"
+    ]
+  },
+  {
     "name": "Alert",
     "module": "ui_kit",
     "summary": "Inline alert with tone, variant, icon, action and dismiss command.",

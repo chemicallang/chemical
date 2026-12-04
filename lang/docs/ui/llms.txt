@@ -295,6 +295,31 @@ Virtualized flattened tree rows with expand/collapse source state and selection.
 Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, test_id:string_view
 States: 10k, 100k, expanded, collapsed, selected, dark, compact, text200
 
+## Calendar
+Month grid with weekday headers, selected/today/outside-month cells, min/max bounds and controlled keyboard navigation helpers.
+Props: month:UiDate, selected:UiDate, today:UiDate, min_date:UiDate, max_date:UiDate, command_base:CommandId, prev_command:CommandId, next_command:CommandId, show_outside:bool, invalid:bool, disabled:bool, test_id:string_view
+States: default, selected, today, outside-month, min, max, invalid, disabled, dark, compact, text200
+
+## DatePicker
+Controlled date field with an anchored calendar popover, ISO value and UTC-only civil date model.
+Props: label:string_view, value:UiDate, month:UiDate, open:bool, min_date:UiDate, max_date:UiDate, command_base:CommandId, prev_command:CommandId, next_command:CommandId, open_command:CommandId, close_command:CommandId, show_outside:bool, invalid:bool, disabled:bool, test_id:string_view
+States: closed, open, selected, invalid, disabled, dark, compact, text200
+
+## DateRangePicker
+Controlled start/end range panel with order validation, preview hover and open/apply/cancel commands.
+Props: label:string_view, start:UiDate, end:UiDate, hover:UiDate, month:UiDate, open:bool, min_date:UiDate, max_date:UiDate, command_base:CommandId, prev_command:CommandId, next_command:CommandId, open_command:CommandId, apply_command:CommandId, cancel_command:CommandId, show_outside:bool, invalid:bool, disabled:bool, test_id:string_view
+States: closed, open, start, end, in-range, hover-preview, invalid-order, disabled, dark, compact, text200
+
+## TimePicker
+Controlled hour/minute picker with 12/24-hour display, minute step, fixed UTC offset and validation.
+Props: label:string_view, value:UiTime, format:TimeFormat, minute_step:u8, offset_minutes:i32, open:bool, command_base:CommandId, open_command:CommandId, close_command:CommandId, invalid:bool, disabled:bool, test_id:string_view
+States: closed, open, h12, h24, utc, fixed-offset, invalid-step, disabled, dark, compact, text200
+
+## ColorPicker
+Token swatches plus a controlled custom #RRGGBB/rgb() field with parse validation and command dispatch.
+Props: label:string_view, value:string_view, selected_token:i32, tokens:&[ColorToken], command_base:CommandId, input:TextInputProps, invalid:bool, disabled:bool, test_id:string_view
+States: token, custom, selected, invalid, disabled, dark, compact, text200
+
 ## Alert
 Inline alert with tone, variant, icon, action and dismiss command.
 Props: title:string_view, action_command:CommandId, close_command:CommandId, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, action_label:string_view, test_id:string_view

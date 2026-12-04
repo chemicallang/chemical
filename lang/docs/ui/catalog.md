@@ -1621,6 +1621,187 @@ Examples:
 let n = tree_view(b, key("tree"), source, TreeProps.make())
 ```
 
+## Calendar
+
+Month grid with weekday headers, selected/today/outside-month cells, min/max bounds and controlled keyboard navigation helpers.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `month` | `UiDate` | true | `` |
+| `selected` | `UiDate` | true | `` |
+| `today` | `UiDate` | true | `` |
+| `min_date` | `UiDate` | true | `` |
+| `max_date` | `UiDate` | true | `` |
+| `command_base` | `CommandId` | true | `` |
+| `prev_command` | `CommandId` | true | `` |
+| `next_command` | `CommandId` | true | `` |
+| `show_outside` | `bool` | false | `true` |
+| `invalid` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: default, selected, today, outside-month, min, max, invalid, disabled, dark, compact, text200
+
+Examples:
+
+**Month**
+
+```chemical
+let n = calendar(b, key("cal"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(100u32), CommandId.make(200u32), CommandId.make(201u32)))
+```
+
+**Bounded**
+
+```chemical
+let n = calendar(b, key("cal"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(110u32), CommandId.make(210u32), CommandId.make(211u32), false, false, true))
+```
+
+## DatePicker
+
+Controlled date field with an anchored calendar popover, ISO value and UTC-only civil date model.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `UiDate` | true | `` |
+| `month` | `UiDate` | true | `` |
+| `open` | `bool` | true | `` |
+| `min_date` | `UiDate` | true | `` |
+| `max_date` | `UiDate` | true | `` |
+| `command_base` | `CommandId` | true | `` |
+| `prev_command` | `CommandId` | true | `` |
+| `next_command` | `CommandId` | true | `` |
+| `open_command` | `CommandId` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `show_outside` | `bool` | false | `true` |
+| `invalid` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, selected, invalid, disabled, dark, compact, text200
+
+Examples:
+
+**Date**
+
+```chemical
+let n = date_picker(b, key("date"), DatePickerProps.make("Start date", value, month, true, min_date, max_date, CommandId.make(300u32), CommandId.make(400u32), CommandId.make(401u32), CommandId.make(402u32), CommandId.make(403u32)))
+```
+
+**Invalid**
+
+```chemical
+let n = date_picker(b, key("date"), DatePickerProps.make("Start date", value, month, false, min_date, max_date, CommandId.make(310u32), CommandId.make(410u32), CommandId.make(411u32), CommandId.make(412u32), CommandId.make(413u32), true, true, false))
+```
+
+## DateRangePicker
+
+Controlled start/end range panel with order validation, preview hover and open/apply/cancel commands.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `start` | `UiDate` | true | `` |
+| `end` | `UiDate` | true | `` |
+| `hover` | `UiDate` | true | `` |
+| `month` | `UiDate` | true | `` |
+| `open` | `bool` | true | `` |
+| `min_date` | `UiDate` | true | `` |
+| `max_date` | `UiDate` | true | `` |
+| `command_base` | `CommandId` | true | `` |
+| `prev_command` | `CommandId` | true | `` |
+| `next_command` | `CommandId` | true | `` |
+| `open_command` | `CommandId` | true | `` |
+| `apply_command` | `CommandId` | true | `` |
+| `cancel_command` | `CommandId` | true | `` |
+| `show_outside` | `bool` | false | `true` |
+| `invalid` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, start, end, in-range, hover-preview, invalid-order, disabled, dark, compact, text200
+
+Examples:
+
+**Range**
+
+```chemical
+let n = date_range_picker(b, key("range"), DateRangePickerProps.make("Date range", start, end, hover, month, true, min_date, max_date, CommandId.make(500u32), CommandId.make(600u32), CommandId.make(601u32), CommandId.make(602u32), CommandId.make(603u32), CommandId.make(604u32)))
+```
+
+**Invalid**
+
+```chemical
+let n = date_range_picker(b, key("range"), DateRangePickerProps.make("Date range", end, start, hover, month, true, min_date, max_date, CommandId.make(510u32), CommandId.make(610u32), CommandId.make(611u32), CommandId.make(612u32), CommandId.make(613u32), CommandId.make(614u32)))
+```
+
+## TimePicker
+
+Controlled hour/minute picker with 12/24-hour display, minute step, fixed UTC offset and validation.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `UiTime` | true | `` |
+| `format` | `TimeFormat` | true | `` |
+| `minute_step` | `u8` | true | `` |
+| `offset_minutes` | `i32` | true | `` |
+| `open` | `bool` | true | `` |
+| `command_base` | `CommandId` | true | `` |
+| `open_command` | `CommandId` | true | `` |
+| `close_command` | `CommandId` | true | `` |
+| `invalid` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: closed, open, h12, h24, utc, fixed-offset, invalid-step, disabled, dark, compact, text200
+
+Examples:
+
+**24-hour**
+
+```chemical
+let n = time_picker(b, key("time"), TimePickerProps.make("Start time", value, TimeFormat.H24, 15u8, 0i32, true, CommandId.make(700u32), CommandId.make(701u32), CommandId.make(702u32)))
+```
+
+**12-hour offset**
+
+```chemical
+let n = time_picker(b, key("time"), TimePickerProps.make("Start time", value, TimeFormat.H12, 30u8, 330i32, false, CommandId.make(710u32), CommandId.make(711u32), CommandId.make(712u32)))
+```
+
+## ColorPicker
+
+Token swatches plus a controlled custom #RRGGBB/rgb() field with parse validation and command dispatch.
+
+| prop | type | required | default |
+|---|---|---|---|
+| `label` | `string_view` | true | `` |
+| `value` | `string_view` | true | `` |
+| `selected_token` | `i32` | true | `` |
+| `tokens` | `&[ColorToken]` | true | `` |
+| `command_base` | `CommandId` | true | `` |
+| `input` | `TextInputProps` | true | `` |
+| `invalid` | `bool` | false | `false` |
+| `disabled` | `bool` | false | `false` |
+| `test_id` | `string_view` | false | `` |
+
+States: token, custom, selected, invalid, disabled, dark, compact, text200
+
+Examples:
+
+**Tokens**
+
+```chemical
+let n = color_picker(b, key("color"), ColorPickerProps.make("Accent", "", 0i32, tokens, CommandId.make(800u32), input))
+```
+
+**Custom**
+
+```chemical
+let n = color_picker(b, key("color"), ColorPickerProps.make("Accent", "#1D4ED8", -1i32, tokens, CommandId.make(810u32), input, false, false))
+```
+
 ## Alert
 
 Inline alert with tone, variant, icon, action and dismiss command.

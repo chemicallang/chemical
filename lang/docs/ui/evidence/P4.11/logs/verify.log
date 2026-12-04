@@ -1,0 +1,4 @@
+PASS P4.11 (done)
+ui-verify: PASS P4.11
+ui-verify: STATUS.json matches STATUS.md (131 entries)
+ui-verify: self-test PASS (bad red, good green, 83 manifests valid)

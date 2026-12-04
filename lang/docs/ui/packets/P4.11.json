@@ -1,0 +1,245 @@
+{
+  "packet": "P4.11",
+  "name": "Page patterns, guidelines, templates",
+  "state": "done",
+  "notes": "Added ui_patterns (dashboard shell, settings, auth, chat, master-detail, data table, state pages) as generic composition helpers over ui_kit with slot NodeIds and command-backed actions. Added GUIDELINES.md with spacing/type/color/hierarchy/density/responsive/motion/a11y do/don't rules and copyable snippets for every pattern, plus 28 real gallery screenshots (7 patterns x light/dark/compact/200% text). Added the headless patterns filter, form/table/list/semantics/command/bounds checks, deterministic FNV goldens, and the P4.11 packet/status. Fixed split_pane percent conversion and 200% sidebar section-header clipping; no existing golden or catalog/API baseline changed. Honest note: the first full TCC run hit an existing dashboard chart p99 budget (4108us > 4000us); the immediate rerun passed (3322us) with no budget/test change.",
+  "commands": [
+    {
+      "id": "patterns-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter patterns",
+      "artifacts": [
+        "lang/tests/ui/src/patterns.ch",
+        "lang/tests/ui/src/main.ch",
+        "scripts/ui-test.sh",
+        "lang/libs/ui_patterns/src/patterns.ch"
+      ]
+    },
+    {
+      "id": "patterns-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter patterns",
+      "artifacts": [
+        "lang/tests/ui/src/patterns.ch"
+      ]
+    },
+    {
+      "id": "patterns-asan",
+      "run": "scripts/ui-test.sh --llvm --filter patterns --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/patterns.ch"
+      ]
+    },
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter settings",
+      "artifacts": [
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter settings",
+      "artifacts": [
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "forms-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter forms",
+      "artifacts": [
+        "lang/tests/ui/src/forms.ch"
+      ]
+    },
+    {
+      "id": "forms-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter forms",
+      "artifacts": [
+        "lang/tests/ui/src/forms.ch"
+      ]
+    },
+    {
+      "id": "table-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter table",
+      "artifacts": [
+        "lang/tests/ui/src/table.ch"
+      ]
+    },
+    {
+      "id": "table-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter table",
+      "artifacts": [
+        "lang/tests/ui/src/table.ch"
+      ]
+    },
+    {
+      "id": "chat-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter chat",
+      "artifacts": [
+        "lang/tests/ui/src/chat.ch"
+      ]
+    },
+    {
+      "id": "chat-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter chat",
+      "artifacts": [
+        "lang/tests/ui/src/chat.ch"
+      ]
+    },
+    {
+      "id": "dashboard-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter dashboard",
+      "artifacts": [
+        "lang/tests/ui/src/dashboard.ch"
+      ]
+    },
+    {
+      "id": "dashboard-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter dashboard",
+      "artifacts": [
+        "lang/tests/ui/src/dashboard.ch"
+      ]
+    },
+    {
+      "id": "navigation-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter navigation",
+      "artifacts": [
+        "lang/tests/ui/src/navigation.ch"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter kit",
+      "artifacts": [
+        "lang/tests/ui/src/kit.ch"
+      ]
+    },
+    {
+      "id": "feedback-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter feedback",
+      "artifacts": [
+        "lang/tests/ui/src/feedback.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json",
+        "lang/docs/ui/catalog.md",
+        "lang/docs/ui/llms.txt",
+        ".agents/skills/ui/SKILL.md",
+        "lang/libs/ui_kit/src/generated_catalog.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "lint-fixtures",
+      "run": "scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/tests/ui/fixtures/lint/"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "design-gen-check",
+      "run": "scripts/ui-gen-design.sh --check",
+      "artifacts": [
+        "lang/docs/ui/tokens.json",
+        "lang/docs/ui/design/"
+      ]
+    },
+    {
+      "id": "theme-check",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch",
+        "lang/docs/ui/tokens.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_patterns/chemical.mod",
+    "lang/libs/ui_patterns/src/patterns.ch",
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/tests/ui/chemical.mod",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/patterns.ch",
+    "lang/tests/ui/fixtures/patterns/",
+    "lang/docs/ui/GUIDELINES.md",
+    "lang/docs/ui/patterns/",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P4.11/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P4.11",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "gallery-hashes.txt",
+      "gallery-sha256-all.txt",
+      "logs/patterns-tcc.log",
+      "logs/patterns-llvm.log",
+      "logs/patterns-asan.log",
+      "logs/settings-tcc.log",
+      "logs/settings-llvm.log",
+      "logs/forms-tcc.log",
+      "logs/forms-llvm.log",
+      "logs/table-tcc.log",
+      "logs/table-llvm.log",
+      "logs/chat-tcc.log",
+      "logs/chat-llvm.log",
+      "logs/dashboard-tcc.log",
+      "logs/dashboard-llvm.log",
+      "logs/navigation-tcc.log",
+      "logs/kit-tcc.log",
+      "logs/feedback-tcc.log",
+      "logs/full-tcc.log",
+      "logs/full-llvm.log",
+      "logs/catalog-check.log",
+      "logs/ui-lint.log",
+      "logs/ui-lint-fixtures.log",
+      "logs/api-index.log",
+      "logs/design-gen-check.log",
+      "logs/theme-check.log",
+      "logs/verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Patterns are composition helpers, not catalog components or frozen API.md declarations.",
+    "data_table_page returns a table slot; the app builds its own monomorphised table_view.",
+    "Settings/auth patterns compose text fields; other controls go directly in the returned form-body slots.",
+    "Native GTK command routing remains pending (same P4.9/P4.10 limitation).",
+    "Page headers reserve wrapped line boxes at 200%; exceptionally long titles beyond them need app sizing.",
+    "Tour screenshots for the four example apps are not regenerated by this packet."
+  ]
+}

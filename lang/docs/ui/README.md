@@ -22,6 +22,7 @@ validating, and committing each packet before the next one starts.
 | [`PROTOCOL.md`](PROTOCOL.md) | JSON-RPC schema, auth/limits/redaction, CLI commands, WASM bridge. |
 | [`CATALOG.md`](CATALOG.md) | ComponentMeta schema, API index, data views, test harness, goldens, lint rules. |
 | [`DESIGN.md`](DESIGN.md) | Exact v1 tokens: colors, spacing, type, elevation, motion, breakpoints, audit rules. |
+| [`GUIDELINES.md`](GUIDELINES.md) | Page-pattern hierarchy, spacing/density, type, colour, responsive, motion, a11y and do/don't rules with gallery screenshots + snippets. |
 | [`BENCHMARKS.md`](BENCHMARKS.md) | Hard performance budgets, scenarios, measurement method, CI gates, comparison policy. |
 | [`EXECUTION.md`](EXECUTION.md) | The packet list, per-packet acceptance criteria, parent/subagent loop, anti-skip rules. |
 | [`RESEARCH.md`](RESEARCH.md) | Condensed web/codebase research and the decisions it forced. |

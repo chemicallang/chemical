@@ -15,6 +15,7 @@ import environment
 import ui
 import window
 import ui_kit
+import ui_patterns
 import ui_charts
 import "../../examples/ui_settings"
 import "../../examples/ui_dashboard"

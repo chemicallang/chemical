@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stages 0–2 complete; Stage 3 Linux partial; Stage 4 mostly complete; four apps published private; Stage 5/6/8 open; P4.11 is awaiting review.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P4.9 and P4.11 are implemented (uncommitted); P4.11 awaits review.
+> **Stages 0–2 complete; Stage 3 Linux partial; Stage 4 mostly complete; four apps published private; Stage 5/6/8 open; P4.11 is awaiting review.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P4.9 and P4.11 are committed.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -108,7 +108,7 @@
 | P4.9 Forms/validation | done | ed4b77f03 | ui-P4.9 | `evidence/P4.9/` | Form/FormSection/FormField/FormActions/FormErrorSummary; required/optional markers, hint/error/invalid, disabled/read-only, autofocus intent, submit/cancel commands, label/description relations; Settings profile uses the new primitives; 68 catalog components, 10 form goldens (light/dark/compact/200% text); TCC/LLVM/ASAN/forms/settings/inputs/kit/design/full/catalog/lint/API PASS | autofocus intent only; empty summary returns invalid NodeId; FormField covers text inputs, other controls go in FormSection; native GTK routing pending |
 | P4.10 Feedback/status | done | — (uncommitted) | ui-P4.10 | `evidence/P4.10/` | Alert/Callout, ProgressBar determinate+indeterminate, Spinner, Skeleton static+animated, EmptyState, ErrorState, Stat, Kbd, StatusDot; tones/variants/sizes, action/close/retry commands, live/progress semantics, reduced motion; 63 catalog components, 8 feedback goldens; TCC/LLVM/ASAN feedback/kit/design/controls/table/full PASS | native GTK routing; Alert text Dismiss; no charts/forms/native menus |
 | P4.10b Feedback clipping fix | done | — (uncommitted) | ui-P4.10b | `evidence/P4.10b/` | unique feedback child keys, Body line boxes, viewport-bounded wrapped text, card/action spacing; layout bounds/no-overlap invariant at 1x/2x/compact; 8 feedback goldens re-reviewed; TCC/LLVM/ASAN/full PASS | same P4.10 limitations; no new components/tokens |
-| P4.11 Patterns/guidelines | done | — | — | `evidence/P4.11/` | new 28-pattern goldens; no existing golden churn | ui_patterns + GUIDELINES + gallery |
+| P4.11 Patterns/guidelines | done | fd9a9e3bc | ui-P4.11 | `evidence/P4.11/` | new 28-pattern goldens; no existing golden churn | ui_patterns + GUIDELINES + gallery |
 | P4.12 Charts (v1) | done | 126e1c8da | ui-P4.12 | — | — | stage gate |
 | P5.1 Debug server | todo | — | — | — | — | |
 | P5.2 Input/clock/animation | todo | — | — | — | — | |

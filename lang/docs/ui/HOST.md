@@ -132,6 +132,17 @@ with a per-window session API or add a UI-specific host. The old functions may
 remain for compatibility; the UI host must not use `window_run` as its frame
 loop.
 
+**Linux GTK3 input routing (P3.2c):** GTK raw pointer/key/scroll events are
+normalized into `UiEvent`s and dispatched through the same hit-test, focus,
+hover, click/double-click, command, slider, scroll-ownership, Tab/arrow and
+Space/Enter pipeline used by headless (`headless_dispatch_event`). GTK therefore
+fires `EventKind.Command` for real buttons, toggles, tables and other command
+targets; it does not have a separate widget-level routing path. Printable ASCII
+key presses additionally become `TextInput` (`EVENT_CHAR`, `event.length == 1`)
+on Linux, matching Windows. `HostCaps` is unchanged: IME, multi-window and a11y
+remain false, and GTK still does not claim partial present or damage-only
+present. Escape clears focus (headless semantics) rather than quitting.
+
 ---
 
 ## 4. Input contract

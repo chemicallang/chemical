@@ -538,6 +538,18 @@ func deliver_key_event(ctx : *mut WindowCtx, kind : int, event : *mut GdkEventKe
         if((event.state & 0x4) != 0) { ev.modifiers |= MOD_CTRL }  // GDK_CONTROL_MASK
         if((event.state & 0x8) != 0) { ev.modifiers |= MOD_ALT }   // GDK_MOD1_MASK
         ctx.event_cb(ctx.user_data, &raw mut ev)
+        // Windows emits EVENT_CHAR for translated text; mirror that contract on
+        // GTK so ui hosts can feed TextInput without parsing keyvals themselves.
+        if(kind == EVENT_KEY_DOWN && event.string != null && event.length == 1 && (event.state & 0x4) == 0 && (event.state & 0x8) == 0) {
+            var ch = unsafe(event.string[0])
+            if((ch as int) >= 32) {
+                var ce = Event.make()
+                ce.kind = EVENT_CHAR
+                ce.key_char = (ch as int) as uchar
+                ce.modifiers = ev.modifiers
+                ctx.event_cb(ctx.user_data, &raw mut ce)
+            }
+        }
 
         }
     }

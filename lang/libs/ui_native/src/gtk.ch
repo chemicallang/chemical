@@ -34,6 +34,7 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func gtk_widget_get_allocated_height(widget : *mut GtkWidget) : int
 @extern public unsafe func gtk_window_resize(window : *mut GtkWidget, width : int, height : int)
 @extern public unsafe func gdk_test_simulate_button(window : *mut GdkWindow, x : int, y : int, button : u32, modifiers : u32, button_action : int) : int
+@extern public unsafe func gdk_test_simulate_key(window : *mut GdkWindow, x : int, y : int, keyval : u32, modifiers : u32, key_action : int) : int
 
 @extern public unsafe func clock() : i64
 @extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
@@ -48,11 +49,17 @@ public type GdkWindow = window::GdkWindow
 comptime const CAIRO_FORMAT_ARGB32 : int = 0
 comptime const GDK_BUTTON_PRESS : int = 4
 comptime const GDK_BUTTON_RELEASE : int = 7
+comptime const GDK_KEY_PRESS : int = 8
+comptime const GDK_KEY_RELEASE : int = 9
 comptime const GDK_KEY_ESCAPE : int = 0xFF1B
+comptime const GDK_KEY_TAB : int = 0xFF09
+comptime const GDK_KEY_SPACE : int = 0x20
+comptime const GDK_KEY_RETURN : int = 0xFF0D
 
 public type GtkStartFn = (app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx) => Result<Unit,UiError>
 public type GtkViewFn = (app : *mut void, frame : *FrameInfo, b : *mut ViewBuilder) => Result<NodeId,UiError>
 public type GtkUpdateFn = (app : *mut void, ev : *UiEvent, ctx : *mut UiCtx) => Result<Unit,UiError>
+public type GtkDispatchFn = (app : *mut void, state : *mut HeadlessState, ctx : *mut UiCtx, ev : *UiEvent) => Result<Unit,UiError>
 public type GtkCloseFn = (app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx) => CloseAction
 
 // ---------------------------------------------------------------------------
@@ -64,6 +71,12 @@ public struct GtkTestPlan {
     var click_x : int
     var click_y : int
     var direct_click : bool
+    var key_after_ms : u32
+    var key_keyval : int
+    var key_shift : bool
+    var key2_after_ms : u32
+    var key2_keyval : int
+    var key2_shift : bool
     var resize_after_ms : u32
     var resize_w : int
     var resize_h : int
@@ -80,6 +93,20 @@ var g_gtk_plan : GtkTestPlan
 @thread_local @never_destructed
 var g_gtk_host : *mut void = null
 
+// GDK key simulation result for the last plan-driven key. Tests report whether
+// the key was delivered by GDK or injected through the host event path.
+@thread_local @never_destructed
+var g_gtk_key_gdk_ok : bool = false
+
+// Per-key printable text storage. UiEvent.text_value is a borrowed view, so the
+// host keeps the bytes alive until the pending queue is drained.
+@thread_local @never_destructed
+var g_gtk_text_slots : [256][8]char = zeroed:unsafe<[256][8]char>()
+@thread_local @never_destructed
+var g_gtk_text_slot : u32 = 0u32
+
+public func gtk_key_gdk_ok() : bool { unsafe { return g_gtk_key_gdk_ok } }
+
 public func set_gtk_test_plan(plan : GtkTestPlan) {
     unsafe { g_gtk_plan = plan }
 }
@@ -88,6 +115,8 @@ public func clear_gtk_test_plan() {
     unsafe {
         g_gtk_plan = GtkTestPlan {
             click_after_ms : 0u32, click_x : 0, click_y : 0, direct_click : false,
+            key_after_ms : 0u32, key_keyval : 0, key_shift : false,
+            key2_after_ms : 0u32, key2_keyval : 0, key2_shift : false,
             resize_after_ms : 0u32, resize_w : 0, resize_h : 0,
             quit_after_ms : 0u32, idle_ms : 0u32,
             first_png : "", click_png : "", resize_png : ""
@@ -202,6 +231,12 @@ func <A> app_update_wrapper(app : *mut void, ev : *UiEvent, ctx : *mut UiCtx) : 
         return ar.update(unsafe(&*ev), unsafe(&mut *ctx))
     }
 }
+func <A> app_dispatch_wrapper(app : *mut void, state : *mut HeadlessState, ctx : *mut UiCtx, ev : *UiEvent) : Result<Unit,UiError> where A : Application {
+    unsafe {
+        var ar : &mut A = unsafe(&mut *(app as *mut A))
+        return headless_dispatch_event(ar, unsafe(&mut *state), unsafe(&mut *ctx), unsafe(&*ev))
+    }
+}
 func <A> app_close_wrapper(app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx) : CloseAction where A : Application {
     unsafe {
         var ar : &mut A = unsafe(&mut *(app as *mut A))
@@ -218,6 +253,7 @@ public struct GtkHost {
     var start_fn : GtkStartFn
     var view_fn : GtkViewFn
     var update_fn : GtkUpdateFn
+    var dispatch_fn : GtkDispatchFn
     var close_fn : GtkCloseFn
     var win : *mut window::Window
     var area : *mut GtkWidget
@@ -227,24 +263,13 @@ public struct GtkHost {
     var first_path : string
     var click_path : string
     var resize_path : string
-    var frame : FrameInfo
-    var viewport : Viewport
-    var theme : Theme
-    var builder : ViewBuilder
-    var retained : ui_internal::RetainedTree
-    var layout : ui_internal::LayoutState
-    var layout_ctx : ui_internal::LayoutContext
-    var font_set : TextFontSet
-    var display : ui_internal::DisplayState
-    var buffer : ui_internal::ColorBuffer
-    var bgra : vector<u8>
+    var state : HeadlessState
+    var ctx : UiCtx
     var width : u32
     var height : u32
     var scale : float
-    var focus : Option<Key>
     var started : bool
     var quit_requested : bool
-    var last_error : Option<UiError>
     var pending : vector<UiEvent>
     var frames : u32
     var first_present_us : f64
@@ -261,9 +286,9 @@ public struct GtkHost {
     var native_scale : float
     var monitors : u32
     var focused : bool
-    var dirty : bool
     var renders : u32
     var presents : u32
+    var bgra : vector<u8>
     var damage_rect : Rect
     var ime_bridge : GtkImeBridge
 }
@@ -310,130 +335,154 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
         hp.height = h
         var lw = (w as float) / hp.scale
         var lh = (h as float) / hp.scale
-        hp.viewport = Viewport { size : Size.new(lw, lh), safe_area : Insets.zero(), breakpoint : headless_breakpoint(lw) }
-        hp.frame = headless_make_frame(&hp.options, hp.viewport, hp.scale, hp.frames as u64)
+        hp.state.viewport = Viewport { size : Size.new(lw, lh), safe_area : Insets.zero(), breakpoint : headless_breakpoint(lw) }
+        hp.state.frame = headless_make_frame(&hp.options, hp.state.viewport, hp.scale, hp.frames as u64)
         var capacity = hp.options.limits.max_view_nodes
         if(capacity == 0u32) { capacity = 8192u32 }
         var display_cap = hp.options.limits.max_display_commands
         if(display_cap == 0u32) { display_cap = 8192u32 }
-        hp.builder = ui_internal::new_view_builder(capacity, lw, lh)
-        hp.retained = ui_internal::new_retained_tree(capacity)
-        hp.layout = ui_internal::new_layout_state(capacity)
-        hp.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.font_set), lw, lh)
-        hp.layout_ctx.text.set_shaper(hp.options.shaper)
-        hp.display = ui_internal::DisplayState.new(display_cap)
-        hp.buffer = ui_internal::ColorBuffer.new(w, h)
+        hp.state.builder = ui_internal::new_view_builder(capacity, lw, lh)
+        hp.state.retained = ui_internal::new_retained_tree(capacity)
+        hp.state.layout = ui_internal::new_layout_state(capacity)
+        hp.state.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.state.font_set), lw, lh)
+        hp.state.layout_ctx.text.set_shaper(hp.options.shaper)
+        hp.state.display = ui_internal::DisplayState.new(display_cap)
+        hp.state.buffer = ui_internal::ColorBuffer.new(w, h)
         hp.bgra.resize((w as size_t) * (h as size_t) * 4u)
+        hp.state.dirty = true
     }
 }
 
 func host_error_view(host : *mut GtkHost) {
     unsafe {
         var hp = host
-        ui_internal::reset_view_builder(&mut hp.builder)
-        var root = ui_internal::view_root(&hp.builder)
-        hp.builder.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
-        var card = hp.builder.column(key("__gtk_error"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(120.0f)).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
-        hp.builder.child(root, card)
+        ui_internal::reset_view_builder(&mut hp.state.builder)
+        var root = ui_internal::view_root(&hp.state.builder)
+        hp.state.builder.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var card = hp.state.builder.column(key("__gtk_error"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(120.0f)).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
+        hp.state.builder.child(root, card)
     }
 }
 
 @retained
-func host_render(host : *mut GtkHost) : bool where A : Application {
+func host_dispatch_pending(host : *mut GtkHost) {
     unsafe {
         var hp = host
-        if(!hp.dirty) { return false }
+        if(hp.pending.size() == 0u32) { return }
+        ui_ctx_set_focus(&mut hp.ctx, hp.state.focus_key)
+        var i : size_t = 0u
+        while(i < hp.pending.size()) {
+            var ev = unsafe(*hp.pending.get_ptr(i))
+            var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut ev)
+            if(r is Result.Err) {
+                hp.state.last_error = Option.Some<UiError>(result_error_unit(r, UiError.make(ErrorCode.Internal, "dispatch corrupt")))
+                break
+            }
+            i = i + 1u
+        }
+        hp.pending.clear()
+        var reported = ui_ctx_reported(&mut hp.ctx)
+        if(reported.is_some()) { hp.state.last_error = reported }
+        if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
+        hp.state.theme = ui_ctx_theme(&hp.ctx)
+        hp.state.focus_key = ui_ctx_focus(&hp.ctx)
+        hp.state.frame.text_scale = hp.ctx.text_scale()
+        if(hp.state.error_active) { hp.state.focus_key = Option.Some<Key>(headless_error_retry_key()) }
+        if(hp.state.dirty) { gtk_widget_queue_draw(hp.area) }
+    }
+}
+
+@retained
+func host_render(host : *mut GtkHost) : bool {
+    unsafe {
+        var hp = host
+        if(!hp.state.dirty) { return false }
         var aw = gtk_widget_get_allocated_width(hp.area)
         var ah = gtk_widget_get_allocated_height(hp.area)
         if(aw <= 0 || ah <= 0) { return false }
         var w = aw as u32
         var h = ah as u32
         if(w != hp.width || h != hp.height) { host_reset(hp, w, h) }
-        hp.frame.frame = hp.frames as u64
-        hp.frame.viewport = hp.viewport
-        hp.frame.focused = hp.focused
-        if(!hp.options.fixed_time) { hp.frame.now_ms = hp.frames as double * 16.0 } else { hp.frame.now_ms = 0.0 }
-        var ctext=ui_internal::text_context_from_set(&raw mut hp.font_set); ctext.set_shaper(hp.options.shaper)
-        var ctx = ui_ctx_new(hp.frame, hp.viewport, hp.theme, ctext, headless_zero_stats(), hp.focus, hp.frame.text_scale)
+        hp.state.frame.frame = hp.frames as u64
+        hp.state.frame.viewport = hp.state.viewport
+        hp.state.frame.focused = hp.focused
+        if(!hp.options.fixed_time) { hp.state.frame.now_ms = hp.frames as double * 16.0 } else { hp.state.frame.now_ms = 0.0 }
+        var ctext=ui_internal::text_context_from_set(&raw mut hp.state.font_set); ctext.set_shaper(hp.options.shaper)
+        ui_ctx_update(&mut hp.ctx, hp.state.frame, hp.state.viewport, ctext, hp.state.stats)
         if(!hp.started) {
-            var sr = hp.start_fn(hp.app, &hp.frame as *FrameInfo, &mut ctx as *mut UiCtx)
+            var sr = hp.start_fn(hp.app, &hp.state.frame as *FrameInfo, &mut hp.ctx as *mut UiCtx)
             if(sr is Result.Err) {
-                hp.last_error = Option.Some<UiError>(result_error_unit(sr, UiError.make(ErrorCode.Internal, "on_start corrupt")))
+                hp.state.last_error = Option.Some<UiError>(result_error_unit(sr, UiError.make(ErrorCode.Internal, "on_start corrupt")))
             } else {
-                hp.theme = ui_ctx_theme(&ctx)
-                hp.focus = ui_ctx_focus(&ctx)
+                hp.state.theme = ui_ctx_theme(&hp.ctx)
+                hp.state.focus_key = ui_ctx_focus(&hp.ctx)
             }
             hp.started = true
         }
-        var i : size_t = 0u
-        while(i < hp.pending.size()) {
-            var ev = unsafe(*hp.pending.get_ptr(i))
-            var _edit = ctx.edit_event(&ev)
-            var ur = hp.update_fn(hp.app, &ev as *UiEvent, &mut ctx as *mut UiCtx)
-            if(ur is Result.Err) {
-                hp.last_error = Option.Some<UiError>(result_error_unit(ur, UiError.make(ErrorCode.Internal, "update corrupt")))
-            }
-            i = i + 1u
-        }
-        hp.pending.clear()
-        var reported = ui_ctx_reported(&mut ctx)
-        if(reported.is_some()) { hp.last_error = reported }
-        if(ui_ctx_quit(&ctx)) { hp.quit_requested = true }
-        hp.theme = ui_ctx_theme(&ctx)
-        hp.focus = ui_ctx_focus(&ctx)
-        hp.frame.text_scale = ctx.text_scale()
-        hp.builder.frame_data = hp.frame
-        hp.builder.viewport_data = hp.viewport
-        ui_internal::reset_view_builder(&mut hp.builder)
-        if(hp.last_error.is_some()) {
+        if(hp.renders > 0u32) { host_dispatch_pending(hp) }
+        var reported = ui_ctx_reported(&mut hp.ctx)
+        if(reported.is_some()) { hp.state.last_error = reported }
+        if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
+        hp.state.theme = ui_ctx_theme(&hp.ctx)
+        hp.state.focus_key = ui_ctx_focus(&hp.ctx)
+        hp.state.frame.text_scale = hp.ctx.text_scale()
+        hp.state.builder.frame_data = hp.state.frame
+        hp.state.builder.viewport_data = hp.state.viewport
+        ui_internal::reset_view_builder(&mut hp.state.builder)
+        if(hp.state.last_error.is_some()) {
             host_error_view(hp)
         } else {
-            var vr = hp.view_fn(hp.app, &hp.frame as *FrameInfo, &mut hp.builder as *mut ViewBuilder)
+            var vr = hp.view_fn(hp.app, &hp.state.frame as *FrameInfo, &mut hp.state.builder as *mut ViewBuilder)
             if(vr is Result.Err) {
-                hp.last_error = Option.Some<UiError>(result_error_node(vr, UiError.make(ErrorCode.Internal, "view corrupt")))
+                hp.state.last_error = Option.Some<UiError>(result_error_node(vr, UiError.make(ErrorCode.Internal, "view corrupt")))
                 host_error_view(hp)
             } else {
                 var root = result_node(vr, zeroed<NodeId>())
-                if(root.is_valid() && hp.scale != 1.0f) { hp.builder.transform(root, Transform2D.scale(hp.scale,hp.scale)) }
-                if(!root.is_valid() || ui_internal::view_diagnostic_count(&hp.builder) != 0u32) {
-                    hp.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "view rejected"))
+                if(root.is_valid() && hp.scale != 1.0f) { hp.state.builder.transform(root, Transform2D.scale(hp.scale,hp.scale)) }
+                if(!root.is_valid() || ui_internal::view_diagnostic_count(&hp.state.builder) != 0u32) {
+                    hp.state.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "view rejected"))
                     host_error_view(hp)
                 } else {
-                    var be = ui_internal::view_first_error(&hp.builder)
+                    var be = ui_internal::view_first_error(&hp.state.builder)
                     if(be.is_some()) {
-                        hp.last_error = be
+                        hp.state.last_error = be
                         host_error_view(hp)
                     }
                 }
             }
         }
-        var rec = ui_internal::reconcile(&mut hp.retained, &hp.builder)
+        var rec = ui_internal::reconcile(&mut hp.state.retained, &hp.state.builder)
         if(rec is Result.Err) {
-            hp.last_error = Option.Some<UiError>(result_error_reconcile(rec, UiError.make(ErrorCode.Internal, "reconcile corrupt")))
+            hp.state.last_error = Option.Some<UiError>(result_error_reconcile(rec, UiError.make(ErrorCode.Internal, "reconcile corrupt")))
             host_error_view(hp)
-            var rec2 = ui_internal::reconcile(&mut hp.retained, &hp.builder)
+            var rec2 = ui_internal::reconcile(&mut hp.state.retained, &hp.state.builder)
             if(rec2 is Result.Err) { return false }
         }
-        hp.display.focus_key = hp.focus
-        hp.display.hover_key = Option.None<Key>()
-        hp.display.anim_now = hp.frame.now_ms
-        hp.display.anim_reduced = hp.options.reduced_motion
-        hp.display.theme_mode = hp.frame.theme
-        ui_internal::animation_prepare_layout(&mut hp.display.anim, &mut hp.builder, &hp.layout, &hp.theme)
-        var _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
-        if(ui_internal::layout_warning_count(&hp.layout) != 0u32) {
-            hp.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "layout warning"))
+        hp.state.display.focus_key = hp.state.focus_key
+        hp.state.display.hover_key = hp.state.hover_key
+        hp.state.display.pressed_key = hp.state.pressed_key
+        hp.state.display.anim_now = hp.state.frame.now_ms
+        hp.state.display.anim_reduced = hp.options.reduced_motion
+        hp.state.display.theme_mode = hp.state.frame.theme
+        ui_internal::animation_prepare_layout(&mut hp.state.display.anim, &mut hp.state.builder, &hp.state.layout, &hp.state.theme)
+        var _ls = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
+        if(ui_internal::layout_warning_count(&hp.state.layout) != 0u32) {
+            hp.state.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "layout warning"))
             host_error_view(hp)
-            _ls = ui_internal::layout_run(&mut hp.layout, &hp.builder, &hp.layout_ctx, &hp.theme)
+            _ls = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
         }
-        var _commands = ui_internal::display_build(&mut hp.display, &hp.builder, &hp.layout, &hp.theme, &hp.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
-        ctx.render_edit_overlay(&raw mut hp.display, &hp.layout, &hp.layout_ctx.text, &hp.theme, hp.frame.now_ms, hp.options.reduced_motion)
-        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut hp.buffer, &raw mut hp.display.atlas, &raw mut hp.display.list.mask_cache)
-        var _rs = raster.render(&hp.display.list)
+        var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
+        hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
+        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut hp.state.buffer, &raw mut hp.state.display.atlas, &raw mut hp.state.display.list.mask_cache)
+        var _rs = raster.render(&hp.state.display.list)
         hp.frames = hp.frames + 1u32
         hp.renders = hp.renders + 1u32
-        hp.dirty = hp.display.anim.active()
+        hp.state.dirty = hp.state.display.anim.active()
         hp.damage_rect = Rect.new(0.0f,0.0f,hp.width as float,hp.height as float)
+        if(hp.pending.size() > 0u32 && hp.renders == 1u32) {
+            host_dispatch_pending(hp)
+            hp.state.dirty = true
+        }
         return true
     }
 }
@@ -442,7 +491,7 @@ func host_render(host : *mut GtkHost) : bool where A : Application {
 func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
     unsafe {
         var hp = host
-        var src = ui_internal::raster_buffer_bytes(&hp.buffer)
+        var src = ui_internal::raster_buffer_bytes(&hp.state.buffer)
         var n : size_t = (hp.width as size_t) * (hp.height as size_t) * 4u
         var i : size_t = 0u
         while(i + 3u < n && i + 3u < src.size()) {
@@ -486,7 +535,7 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
         if(host == null || cr == null) { return 1 }
         var hp = host
         var _ = host_render(host)
-        if(hp.display.anim.active() && !hp.anim_scheduled) {
+        if(hp.state.display.anim.active() && !hp.anim_scheduled) {
             hp.anim_scheduled = true
             var _t = window::raw::g_timeout_add(16u32, gtk_anim_timer as *mut void, host as *mut void)
         }
@@ -506,14 +555,28 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
 public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
     unsafe {
         var hp = host
-        if(ev.kind == window::EVENT_KEY_DOWN && ev.key == GDK_KEY_ESCAPE) {
-            hp.quit_requested = true
-            window::raw::window_quit()
+        if(hp == null) { return }
+        if(ev.kind == window::EVENT_CHAR) {
+            var ch = ev.key_char
+            if(ch >= 32u8 && ch < 127u8) {
+                var slot = g_gtk_text_slot % 256u32
+                var p = &raw mut g_gtk_text_slots[slot as size_t][0]
+                p[0] = ch as char
+                p[1] = 0 as char
+                g_gtk_text_slot = slot + 1u32
+                var view = unsafe(string_view.make_no_len(p))
+                var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods_from_event(ev))
+                e.text_value = view
+                e.payload = Payload.Text(TextPayload { text : view })
+                hp.pending.push(e)
+                hp.state.dirty = true
+                gtk_widget_queue_draw(hp.area)
+            }
             return
         }
         var mapped = map_window_event(ev, hp.scale)
         if(mapped.is_some()) {
-            hp.dirty = true
+            hp.state.dirty = true
             hp.pending.push(option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" }))
             gtk_widget_queue_draw(hp.area)
         }
@@ -524,7 +587,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
 public func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
     unsafe {
         var hp = host
-        if(w > 0 && h > 0) { hp.dirty = true; gtk_widget_queue_draw(hp.area) }
+        if(w > 0 && h > 0) { hp.state.dirty = true; gtk_widget_queue_draw(hp.area) }
     }
 }
 
@@ -587,7 +650,7 @@ public func gtk_anim_timer(data : *mut void) : int {
         if(host == null) { return 0 }
         var hp = host
         hp.anim_scheduled = false
-        if(hp.display.anim.active() && !hp.quit_requested) { hp.dirty = true; gtk_widget_queue_draw(hp.area) }
+        if(hp.state.display.anim.active() && !hp.quit_requested) { hp.state.dirty = true; gtk_widget_queue_draw(hp.area) }
         return 0
     }
 }
@@ -617,6 +680,65 @@ public func gtk_click_timer(data : *mut void) : int {
             if(r1 == 0) { gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y) }
         } else { gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y) }
         gtk_widget_queue_draw(hp.area)
+        return 0
+    }
+}
+
+@retained
+func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
+    unsafe {
+        var hp = host
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        var mods : u32 = 0u32
+        if(shift) { mods = 1u32 }
+        var delivered = false
+        if(gdkwin != null) {
+            var r1 = gdk_test_simulate_key(gdkwin, 10, 10, keyval as u32, mods, GDK_KEY_PRESS)
+            var r2 = gdk_test_simulate_key(gdkwin, 10, 10, keyval as u32, mods, GDK_KEY_RELEASE)
+            if(r1 != 0) { delivered = true }
+        }
+        g_gtk_key_gdk_ok = delivered
+        if(!delivered) {
+            var down = window::Event.make()
+            down.kind = window::EVENT_KEY_DOWN
+            down.key = keyval
+            if(shift) { down.modifiers |= window::MOD_SHIFT }
+            gtk_host_event(hp, &down)
+            if(keyval >= 32 && keyval < 127) {
+                var ch = window::Event.make()
+                ch.kind = window::EVENT_CHAR
+                ch.key_char = keyval as uchar
+                if(shift) { ch.modifiers |= window::MOD_SHIFT }
+                gtk_host_event(hp, &ch)
+            }
+            var up = window::Event.make()
+            up.kind = window::EVENT_KEY_UP
+            up.key = keyval
+            if(shift) { up.modifiers |= window::MOD_SHIFT }
+            gtk_host_event(hp, &up)
+        }
+        gtk_widget_queue_draw(hp.area)
+    }
+}
+
+@retained
+public func gtk_key_timer(data : *mut void) : int {
+    unsafe {
+        if(g_gtk_host == null) { return 0 }
+        var host = data as *mut GtkHost
+        if(host == null) { return 0 }
+        gtk_host_inject_key(host, host.plan.key_keyval, host.plan.key_shift)
+        return 0
+    }
+}
+
+@retained
+public func gtk_key2_timer(data : *mut void) : int {
+    unsafe {
+        if(g_gtk_host == null) { return 0 }
+        var host = data as *mut GtkHost
+        if(host == null) { return 0 }
+        gtk_host_inject_key(host, host.plan.key2_keyval, host.plan.key2_shift)
         return 0
     }
 }
@@ -727,31 +849,43 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     var plan = unsafe { g_gtk_plan }
     var hfont_set = ui_internal::text_font_set_new()
     if(!headless_font_set_into(&raw mut hfont_set, &options)) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
-    var host = GtkHost {
-        app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
-        update_fn : app_update_wrapper<A>, close_fn : app_close_wrapper<A>,
-        win : &raw mut win, area : null, handle : null,
-        options : options, plan : plan,
-        first_path : copy_view(plan.first_png), click_path : copy_view(plan.click_png), resize_path : copy_view(plan.resize_png),
-        frame : headless_make_frame(&options, Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }, scale, 0u64),
-        viewport : Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) },
+    var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
+    var state = HeadlessState {
+        options : options, frame : headless_make_frame(&options, viewport, scale, 0u64), viewport : viewport,
         theme : headless_theme(&options),
+        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hfont_set), logical_w, logical_h),
+        font_set : hfont_set,
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
         layout : ui_internal::new_layout_state(capacity),
-        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hfont_set), logical_w, logical_h),
-        font_set : hfont_set,
         display : ui_internal::DisplayState.new(display_cap),
         buffer : ui_internal::ColorBuffer.new(physical_w, physical_h),
-        bgra : vector<u8>(),
+        stats : headless_zero_stats(), focus_key : Option.None<Key>(),
+        hover_key : Option.None<Key>(), pressed_key : Option.None<Key>(),
+        capture_key : Option.None<Key>(), last_click_key : Option.None<Key>(),
+        last_click_ms : 0.0, last_error : Option.None<UiError>(), error_active : false,
+        error_retries : 0u32, focus_before_error : Option.None<Key>(),
+        dirty : true, quit : false, frame_no : 0u64,
+        frames_run : 0u32, view_calls : 0u32, buffer_ready : false
+    }
+    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    state.layout_ctx.text.set_shaper(options.shaper)
+    var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, ui_internal::text_context_from_set(&raw mut state.font_set), state.stats, state.focus_key, state.frame.text_scale)
+    var host = GtkHost {
+        app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
+        update_fn : app_update_wrapper<A>, dispatch_fn : app_dispatch_wrapper<A>, close_fn : app_close_wrapper<A>,
+        win : &raw mut win, area : null, handle : null,
+        options : options, plan : plan,
+        first_path : copy_view(plan.first_png), click_path : copy_view(plan.click_png), resize_path : copy_view(plan.resize_png),
+        state : state, ctx : ctx,
         width : physical_w, height : physical_h, scale : scale,
-        focus : Option.None<Key>(), started : false, quit_requested : false,
-        last_error : Option.None<UiError>(), pending : vector<UiEvent>(),
+        started : false, quit_requested : false,
+        pending : vector<UiEvent>(),
         frames : 0u32, first_present_us : 0.0, first_present_clock : 0, first_pss_kb : 0u64, start_clock : run_start_clock,
         click_seen : false, resize_seen : false,
         saved_first : false, saved_click : false, saved_resize : false,
         anim_scheduled : false, backend : backend, native_scale : native_scale, monitors : monitors,
-        focused : true, dirty : true, renders : 0u32, presents : 0u32,
+        focused : true, renders : 0u32, presents : 0u32, bgra : vector<u8>(),
         damage_rect : Rect.zero(), ime_bridge : GtkImeBridge.empty()
     }
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
@@ -774,7 +908,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     win.on_focus(||(focused : bool) => {
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
-            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; hp.dirty = true; gtk_widget_queue_draw(hp.area) }
+            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; hp.state.dirty = true; gtk_widget_queue_draw(hp.area) }
         }
     })
     var handle = unsafe(win.native_handle())
@@ -803,16 +937,18 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         var _amm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_area_motion as *mut void, &raw mut host as *mut void, null, 0)
         var _asc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_area_scroll as *mut void, &raw mut host as *mut void, null, 0)
     }
-    host.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.font_set)
+    host.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.state.font_set)
     win.show()
     if(plan.click_after_ms > 0u32) { unsafe { var _c = window::raw::g_timeout_add(plan.click_after_ms, gtk_click_timer as *mut void, &raw mut host as *mut void) } }
+    if(plan.key_after_ms > 0u32) { unsafe { var _k = window::raw::g_timeout_add(plan.key_after_ms, gtk_key_timer as *mut void, &raw mut host as *mut void) } }
+    if(plan.key2_after_ms > 0u32) { unsafe { var _k2 = window::raw::g_timeout_add(plan.key2_after_ms, gtk_key2_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.resize_after_ms > 0u32) { unsafe { var _r = window::raw::g_timeout_add(plan.resize_after_ms, gtk_resize_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.quit_after_ms > 0u32) { unsafe { var _q = window::raw::g_timeout_add(plan.quit_after_ms, gtk_quit_timer as *mut void, &raw mut host as *mut void) } }
     unsafe { window::raw::window_run() }
     unsafe { g_gtk_host = null }
     var end_clock = unsafe(clock())
-    var ctx = ui_ctx_new(host.frame, host.viewport, host.theme, ui_internal::text_context_from_set(&raw mut host.font_set), headless_zero_stats(), host.focus, host.frame.text_scale)
-    var _close = host.close_fn(host.app, &host.frame as *FrameInfo, &mut ctx as *mut UiCtx)
+    ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, ui_internal::text_context_from_set(&raw mut host.state.font_set), host.state.stats)
+    var _close = host.close_fn(host.app, &host.state.frame as *FrameInfo, &mut host.ctx as *mut UiCtx)
     if(options.debug) {
         unsafe {
             printf("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n",
@@ -823,7 +959,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     }
     if(unsafe(window::raw::window_quit_by_destroy()) == 0) { win.close() }
     host.ime_bridge.close()
-    host.font_set.close()
+    host.state.font_set.close()
     return Result.Ok<Unit,UiError>(Unit{})
 }
 

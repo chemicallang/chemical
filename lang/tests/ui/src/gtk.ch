@@ -1,5 +1,6 @@
 // P1.14 GTK host unit/input mapping and real-window smoke.
 using std::Option;
+using std::string;
 using std::string_view;
 using std::Result;
 using std::Unit;
@@ -60,7 +61,7 @@ impl Application for AnimGtkApp {
 func real_animation_tick() : bool {
     if(!have_display()) { unsafe { printf("gtk BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
     unsafe { g_anim_views = 0u32 };var app=AnimGtkApp{views:0u32};var opts=Options.make();opts.width=160;opts.height=100;opts.headless=false;opts.fixed_time=false;opts.max_frames=0u32
-    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan { click_after_ms:0u32,click_x:0,click_y:0,direct_click:false,resize_after_ms:0u32,resize_w:0,resize_h:0,quit_after_ms:500u32,idle_ms:0u32,first_png:"",click_png:"",resize_png:"" })
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan { click_after_ms:0u32,click_x:0,click_y:0,direct_click:false,key_after_ms:0u32,key_keyval:0,key_shift:false,key2_after_ms:0u32,key2_keyval:0,key2_shift:false,resize_after_ms:0u32,resize_w:0,resize_h:0,quit_after_ms:500u32,idle_ms:0u32,first_png:"",click_png:"",resize_png:"" })
     var r=run_with(&mut app,opts);ui_native::clear_gtk_test_plan()
     if(r is Result.Err){return fail("gtk-anim-run")}
     if(unsafe(g_anim_views) < 2u32){return fail("gtk-anim-no-tick")}
@@ -158,6 +159,8 @@ func real_smoke() : bool {
     if(update) { first="lang/tests/ui/fixtures/gtk/before.png"; click="lang/tests/ui/fixtures/gtk/after_click.png"; resize="lang/tests/ui/fixtures/gtk/after_resize.png" }
     ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
         click_after_ms:120u32, click_x:70, click_y:70, direct_click:true,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
         resize_after_ms:700u32, resize_w:420, resize_h:300,
         quit_after_ms:1100u32, idle_ms:0u32,
         first_png:first, click_png:click, resize_png:resize
@@ -180,6 +183,158 @@ func real_smoke() : bool {
     unsafe { printf("gtk real PASS clicks=%d updates=%d size=%dx%d resize=%dx%d\n", app.clicks as int, app.updates as int, bw as int, bh as int, zw as int, zh as int) }
     return true
 }
+public struct NativeTextApp {
+    var text : string
+}
+impl Application for NativeTextApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var k=key("native_text")
+        ctx.focus(k)
+        var r=ctx.begin_edit(text_input_edit_key(k),"",false,false,32u32)
+        return r
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).padding_all(Space.SM))
+        var n=text_input(b,key("native_text"),TextInputProps.make("Name",self.text.to_view(),CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Type here","","","","",32u32,false,false,false,false,false,false,false,"native-text"))
+        b.child(root,n)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var k=text_input_edit_key(key("native_text"))
+        if(ev.kind==EventKind.Focus){var _=ctx.begin_edit(k,self.text.to_view(),false,false,32u32)}
+        var st=ctx.text_state(k)
+        if(st is Option.Some){var Some(v)=st else return Result.Ok<Unit,UiError>(Unit{});self.text=string(v.text)}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+public struct NativeCommandApp {
+    var commands : u32
+    var last : u32
+}
+impl Application for NativeCommandApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).gap(Space.SM).padding_all(Space.SM))
+        var btn=button(b,key("native_btn"),ButtonProps.make("Run",CommandId.make(101u32),ButtonVariant.Primary,ControlSize.Md,0u32,false,false,"native-btn"))
+        b.child(root,btn)
+        var tg=toggle(b,key("native_toggle"),ToggleProps.make("Mute",CommandId.make(102u32),false,false,"native-toggle"))
+        b.child(root,tg)
+        var row=button(b,key("native_refresh"),ButtonProps.make("Refresh",CommandId.make(103u32),ButtonVariant.Secondary,ControlSize.Md,0u32,false,false,"native-refresh"))
+        b.child(root,row)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{self.last=p.id.raw()}default=>{}}}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+public struct NativeKeyApp {
+    var commands : u32
+    var last : u32
+}
+impl Application for NativeKeyApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        ctx.focus(key("key_btn1"))
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).gap(Space.SM).padding_all(Space.SM))
+        var a=button(b,key("key_btn1"),ButtonProps.make("First",CommandId.make(201u32),ButtonVariant.Primary,ControlSize.Md,0u32,false,false,"key-btn1"))
+        b.child(root,a)
+        var c=button(b,key("key_btn2"),ButtonProps.make("Second",CommandId.make(202u32),ButtonVariant.Secondary,ControlSize.Md,0u32,false,false,"key-btn2"))
+        b.child(root,c)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        if(ev.kind==EventKind.Command){self.commands=self.commands+1u32;switch(ev.payload){Command(p)=>{self.last=p.id.raw()}default=>{}}}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+func native_command_click() : bool {
+    if(!have_display()) { unsafe { printf("gtk native-command BLOCKED no display\n") }; return true }
+    var app=NativeCommandApp{commands:0u32,last:0u32}
+    var opts=Options.make(); opts.width=260; opts.height=220; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f
+    var shot:string_view="/tmp/ui_gtk_native_command.png"
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:120u32, click_x:36, click_y:28, direct_click:true,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:650u32, idle_ms:0u32,
+        first_png:"", click_png:shot, resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("native-command-run")}
+    if(app.commands!=1u32 || app.last!=101u32){return fail("native-command-click")}
+    var pp=path::PathBuf.from(shot)
+    var shot_bytes=fs::read(&pp.as_path()); if(shot_bytes is Result.Err){return fail("native-command-png")}
+    var Ok(sd)=shot_bytes else return false
+    if(png_dim(sd.as_span(),16u)==0u || png_dim(sd.as_span(),20u)==0u){return fail("native-command-png-header")}
+    unsafe { printf("gtk native-command PASS commands=%d last=%d\n", app.commands as int, app.last as int) }
+    return true
+}
+
+func native_key_activation(activate_keyval : int, label : *char) : bool {
+    if(!have_display()) { unsafe { printf("gtk native-key BLOCKED no display\n") }; return true }
+    var app=NativeKeyApp{commands:0u32,last:0u32}
+    var opts=Options.make(); opts.width=260; opts.height=220; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:180u32, key_keyval:0xFF09, key_shift:false,
+        key2_after_ms:340u32, key2_keyval:activate_keyval, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:650u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    var gdk=ui_native::gtk_key_gdk_ok()
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("native-key-run")}
+    if(app.commands!=1u32 || app.last!=202u32){return fail("native-key-activate")}
+    if(gdk) { unsafe { printf("gtk native-key %s PASS gdk=simulated\n", label) } }
+    else { unsafe { printf("gtk native-key %s PASS gdk=fallback key delivery unavailable under this display\n", label) } }
+    return true
+}
+
+func native_text_input() : bool {
+    if(!have_display()) { unsafe { printf("gtk native-text BLOCKED no display\n") }; return true }
+    var app=NativeTextApp{text:string()}
+    var opts=Options.make(); opts.width=300; opts.height=180; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:180u32, key_keyval:0x41, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:520u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("native-text-run")}
+    if(!app.text.to_view().equals_with_len("A",1u)){return fail("native-text-edit")}
+    unsafe { printf("gtk native-text PASS text=%s\n", app.text.data()) }
+    return true
+}
+
+func native_key_tests() : bool {
+    if(!native_key_activation(0x20, "space")){return false}
+    if(!native_key_activation(0xFF0D, "enter")){return false}
+    return true
+}
+
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
     if(!contract_smoke()){return false}
@@ -188,6 +343,9 @@ func run_gtk_tests() : bool {
     if(ui_native::gtk_cursor_kind(Cursor.Hand)!=window::CURSOR_HAND || ui_native::gtk_cursor_kind(Cursor.IBeam)!=window::CURSOR_IBEAM){return fail("cursor-map")}
     if(!two_windows_smoke()){return false}
     if(!real_smoke()){return false}
+    if(!native_command_click()){return false}
+    if(!native_text_input()){return false}
+    if(!native_key_tests()){return false}
     if(!real_animation_tick()){return false}
     return true
 }

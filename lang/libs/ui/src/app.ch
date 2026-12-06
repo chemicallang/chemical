@@ -929,174 +929,184 @@ public func <A> headless_navigate_key(app : &mut A, state : &mut HeadlessState, 
     return Result.Ok<bool,UiError>(true)
 }
 @retained
+public func <A> headless_dispatch_event(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, event : &UiEvent) : Result<Unit,UiError> where A : Application {
+    var ev = unsafe(*event)
+    var target = headless_hit_current(state, Point { x : ev.local_x, y : ev.local_y })
+    var target_some = target.is_some()
+    var target_hit = headless_option_hit(target, zeroed<HitResult>())
+    var target_key = target_hit.key
+    var focus_target = headless_hit_focusable_current(state, Point { x : ev.local_x, y : ev.local_y })
+    var focus_some = focus_target.is_some()
+    var focus_hit = headless_option_hit(focus_target, zeroed<HitResult>())
+    if(state.error_active) {
+        if(target_some && target_key.equals_key(headless_error_retry_key()) && (ev.kind == EventKind.Release || ev.kind == EventKind.Click)) {
+            state.error_active = false
+            state.last_error = Option.None<UiError>()
+            state.focus_key = state.focus_before_error
+            state.error_retries = state.error_retries + 1u32
+            state.dirty = true
+        }
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    if(ev.kind == EventKind.PointerMove || ev.kind == EventKind.PointerEnter) {
+        var old_some = state.hover_key.is_some()
+        var old_hover = headless_option_key(state.hover_key, zeroed<Key>())
+        var hov = Option.None<Key>()
+        if(target_some) { hov = Option.Some<Key>(target_key) }
+        state.hover_key = hov
+        if(old_some && !old_hover.equals_key(target_key)) {
+            var le = headless_event_base(EventKind.PointerLeave, ev.local_x, ev.local_y, ev.modifiers)
+            le.key = old_hover
+            var lr = headless_call_update(app, state, ctx, &le)
+            if(lr is Result.Err) { var Err(e) = lr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "leave corrupt")); return Result.Err<Unit,UiError>(e) }
+        }
+        ev.key = target_key
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "move corrupt")); return Result.Err<Unit,UiError>(e) }
+        if(state.pressed_key is Option.Some && target_some) {
+            var Some(pk)=state.pressed_key else return Result.Ok<Unit,UiError>(Unit{})
+            if(pk.equals_key(target_key) && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
+                var dr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+                if(dr is Result.Err){var Err(e)=dr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"slider drag corrupt"));return Result.Err<Unit,UiError>(e)}
+            }
+        }
+        if(target_some) {
+            var en = headless_event_base(EventKind.PointerEnter, ev.local_x, ev.local_y, ev.modifiers)
+            en.key = target_key
+            var er = headless_call_update(app, state, ctx, &en)
+            if(er is Result.Err) { var Err(e) = er else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "enter corrupt")); return Result.Err<Unit,UiError>(e) }
+        }
+    } else if(ev.kind == EventKind.PointerLeave) {
+        state.hover_key = Option.None<Key>()
+        ev.key = zeroed<Key>()
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "leave corrupt")); return Result.Err<Unit,UiError>(e) }
+    } else if(ev.kind == EventKind.Press || ev.kind == EventKind.ContextMenu) {
+        ev.key = target_key
+        if(focus_some) {
+            var fr = headless_set_focus(app, state, ctx, Option.Some<Key>(focus_hit.key))
+            if(fr is Result.Err) { var Err(e) = fr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "focus corrupt")); return Result.Err<Unit,UiError>(e) }
+        }
+        if(ev.kind == EventKind.Press) {
+            var pkey = Option.None<Key>()
+            if(target_some) { pkey = Option.Some<Key>(target_key) }
+            state.pressed_key = pkey
+            state.capture_key = state.pressed_key
+        }
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "press corrupt")); return Result.Err<Unit,UiError>(e) }
+        if(ev.kind == EventKind.Press && target_some && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
+            var pr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+            if(pr is Result.Err){var Err(e)=pr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"slider press corrupt"));return Result.Err<Unit,UiError>(e)}
+        }
+    } else if(ev.kind == EventKind.Release) {
+        var pressed_some = state.pressed_key.is_some()
+        var pressed_key = headless_option_key(state.pressed_key, zeroed<Key>())
+        var release_key = target_key
+        if(pressed_some) { release_key = pressed_key }
+        ev.key = release_key
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "release corrupt")); return Result.Err<Unit,UiError>(e) }
+        var release_same = target_some && target_key.equals_key(pressed_key)
+        if(pressed_some && release_same) {
+            var ce = headless_event_base(EventKind.Click, ev.local_x, ev.local_y, ev.modifiers)
+            ce.key = release_key
+            ce.payload = ev.payload
+            var when = ev.timestamp_ms
+            if(when == 0.0) { when = state.frame.now_ms }
+            var last_some = state.last_click_key.is_some()
+            var last_key = headless_option_key(state.last_click_key, zeroed<Key>())
+            var was_double = last_some && last_key.equals_key(release_key) && (when - state.last_click_ms) <= 400.0
+            if(was_double) { ce.kind = EventKind.DoubleClick }
+            state.last_click_key = Option.Some<Key>(release_key)
+            state.last_click_ms = when
+            var cr = headless_call_update(app, state, ctx, &ce)
+            if(cr is Result.Err) { var Err(e) = cr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "click corrupt")); return Result.Err<Unit,UiError>(e) }
+            var slider_target=headless_control_for_key(state,release_key).kind==ControlKind.Slider
+            var cdr=Result.Ok<Unit,UiError>(Unit{})
+            if(!slider_target){cdr=headless_dispatch_command_at(app,state,ctx,release_key,ev.local_x,ev.modifiers,target_hit.bounds)}
+            if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"command corrupt"));return Result.Err<Unit,UiError>(e)}
+        }
+        state.pressed_key = Option.None<Key>()
+        state.capture_key = Option.None<Key>()
+    } else if(ev.kind == EventKind.Scroll) {
+        var sd = ScrollPayload { dx : ev.scroll_dx, dy : ev.scroll_dy, phase : 1u8 }
+        var key_for_scroll = target_key
+        if(target_some) {
+            var got = headless_scroll_current(state, target_hit, sd.dx, sd.dy)
+            if(got.is_some()) { key_for_scroll = headless_option_key(got, target_key) }
+        }
+        ev.key = key_for_scroll
+        var soff = ui_internal::layout_scroll_offset(&state.layout, key_for_scroll)
+        ctx.scroll_key_value = key_for_scroll
+        ctx.scroll_point_value = soff
+        ctx.has_scroll_value = true
+        state.dirty = true
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "scroll corrupt")); return Result.Err<Unit,UiError>(e) }
+    } else if(ev.kind == EventKind.KeyDown || ev.kind == EventKind.KeyUp) {
+        var kp = KeyPayload { code : ev.key_code, repeat : ev.key_repeat, text : Option.None<string_view>() }
+        var focus_some_key = state.focus_key.is_some()
+        var evkey = headless_option_key(state.focus_key, zeroed<Key>())
+        ev.key = evkey
+        if(ev.kind == EventKind.KeyDown && kp.code == KeyCode.Tab) {
+            var nf = headless_focus_next_current(state, state.focus_key, ev.modifiers.shift)
+            var nk = Option.None<Key>()
+            if(nf.is_some()) { nk = Option.Some<Key>(headless_option_hit(nf, zeroed<HitResult>()).key) }
+            var fr = headless_set_focus(app, state, ctx, nk)
+            if(fr is Result.Err) { var Err(e) = fr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "tab corrupt")); return Result.Err<Unit,UiError>(e) }
+        } else if(ev.kind == EventKind.KeyDown && kp.code == KeyCode.Escape) {
+            var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
+            if(fr is Result.Err) { var Err(e) = fr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<Unit,UiError>(e) }
+        }
+        if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Left || kp.code == KeyCode.Right || kp.code == KeyCode.Up || kp.code == KeyCode.Down || kp.code == KeyCode.Home || kp.code == KeyCode.End || kp.code == KeyCode.PageUp || kp.code == KeyCode.PageDown)) {
+            var nr=headless_navigate_key(app,state,ctx,kp.code)
+            if(nr is Result.Err){var Err(e)=nr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"nav corrupt"));return Result.Err<Unit,UiError>(e)}
+        }
+        if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Space || kp.code == KeyCode.Enter)) {
+            var space_key=headless_option_key(state.focus_key,evkey)
+            var cm=headless_control_for_key(state,space_key)
+            var do_command=true
+            if(cm.text_input) {
+                if(kp.code == KeyCode.Space) { do_command=false }
+                else if(kp.code == KeyCode.Enter) {
+                    if(cm.submit_ctrl_enter && !cm.submit_enter && !ev.modifiers.ctrl) { do_command=false }
+                    else if(!cm.submit_enter && !cm.submit_ctrl_enter) { do_command=false }
+                }
+            }
+            if(do_command) {
+                var cdr=headless_dispatch_command(app,state,ctx,space_key,ev.modifiers)
+                if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<Unit,UiError>(e)}
+            }
+        }
+        var _edit_key = ctx.edit_event(&ev)
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "key corrupt")); return Result.Err<Unit,UiError>(e) }
+    } else if(ev.kind == EventKind.TextInput) {
+        var fk = headless_option_key(state.focus_key, zeroed<Key>())
+        ev.key = fk
+        var _edit_text = ctx.edit_event(&ev)
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "text corrupt")); return Result.Err<Unit,UiError>(e) }
+    } else {
+        var r = headless_call_update(app, state, ctx, &ev)
+        if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "event corrupt")); return Result.Err<Unit,UiError>(e) }
+    }
+    return Result.Ok<Unit,UiError>(Unit{})
+}
+
+@retained
 public func <A> headless_dispatch_events(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx) : Result<u32, UiError> where A : Application {
     if(headless_queue_size() == 0u32) { return Result.Ok<u32,UiError>(0u32) }
     var count = 0u32
     var i : size_t = 0u
     while(i < (headless_queue_size() as size_t)) {
         var ev = headless_queue_at(i)
-        var target = headless_hit_current(state, Point { x : ev.local_x, y : ev.local_y })
-        var target_some = target.is_some()
-        var target_hit = headless_option_hit(target, zeroed<HitResult>())
-        var target_key = target_hit.key
-        var focus_target = headless_hit_focusable_current(state, Point { x : ev.local_x, y : ev.local_y })
-        var focus_some = focus_target.is_some()
-        var focus_hit = headless_option_hit(focus_target, zeroed<HitResult>())
-        if(state.error_active) {
-            if(target_some && target_key.equals_key(headless_error_retry_key()) && (ev.kind == EventKind.Release || ev.kind == EventKind.Click)) {
-                state.error_active = false
-                state.last_error = Option.None<UiError>()
-                state.focus_key = state.focus_before_error
-                state.error_retries = state.error_retries + 1u32
-                state.dirty = true
-                count = count + 1u32
-            }
-            i = i + 1u
-            continue
-        }
-        if(ev.kind == EventKind.PointerMove || ev.kind == EventKind.PointerEnter) {
-            var old_some = state.hover_key.is_some()
-            var old_hover = headless_option_key(state.hover_key, zeroed<Key>())
-            var hov = Option.None<Key>()
-            if(target_some) { hov = Option.Some<Key>(target_key) }
-            state.hover_key = hov
-            if(old_some && !old_hover.equals_key(target_key)) {
-                var le = headless_event_base(EventKind.PointerLeave, ev.local_x, ev.local_y, ev.modifiers)
-                le.key = old_hover
-                var lr = headless_call_update(app, state, ctx, &le)
-                if(lr is Result.Err) { var Err(e) = lr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "leave corrupt")); return Result.Err<u32,UiError>(e) }
-            }
-            ev.key = target_key
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "move corrupt")); return Result.Err<u32,UiError>(e) }
-            if(state.pressed_key is Option.Some && target_some) {
-                var Some(pk)=state.pressed_key else return Result.Ok<u32,UiError>(0u32)
-                if(pk.equals_key(target_key) && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
-                    var dr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
-                    if(dr is Result.Err){var Err(e)=dr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"slider drag corrupt"));return Result.Err<u32,UiError>(e)}
-                }
-            }
-            if(target_some) {
-                var en = headless_event_base(EventKind.PointerEnter, ev.local_x, ev.local_y, ev.modifiers)
-                en.key = target_key
-                var er = headless_call_update(app, state, ctx, &en)
-                if(er is Result.Err) { var Err(e) = er else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "enter corrupt")); return Result.Err<u32,UiError>(e) }
-            }
-        } else if(ev.kind == EventKind.PointerLeave) {
-            state.hover_key = Option.None<Key>()
-            ev.key = zeroed<Key>()
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "leave corrupt")); return Result.Err<u32,UiError>(e) }
-        } else if(ev.kind == EventKind.Press || ev.kind == EventKind.ContextMenu) {
-            ev.key = target_key
-            if(focus_some) {
-                var fr = headless_set_focus(app, state, ctx, Option.Some<Key>(focus_hit.key))
-                if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "focus corrupt")); return Result.Err<u32,UiError>(e) }
-            }
-            if(ev.kind == EventKind.Press) {
-                var pkey = Option.None<Key>()
-                if(target_some) { pkey = Option.Some<Key>(target_key) }
-                state.pressed_key = pkey
-                state.capture_key = state.pressed_key
-            }
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "press corrupt")); return Result.Err<u32,UiError>(e) }
-            if(ev.kind == EventKind.Press && target_some && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
-                var pr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
-                if(pr is Result.Err){var Err(e)=pr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"slider press corrupt"));return Result.Err<u32,UiError>(e)}
-            }
-        } else if(ev.kind == EventKind.Release) {
-            var pressed_some = state.pressed_key.is_some()
-            var pressed_key = headless_option_key(state.pressed_key, zeroed<Key>())
-            var release_key = target_key
-            if(pressed_some) { release_key = pressed_key }
-            ev.key = release_key
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "release corrupt")); return Result.Err<u32,UiError>(e) }
-            var release_same = target_some && target_key.equals_key(pressed_key)
-            if(pressed_some && release_same) {
-                var ce = headless_event_base(EventKind.Click, ev.local_x, ev.local_y, ev.modifiers)
-                ce.key = release_key
-                ce.payload = ev.payload
-                var when = ev.timestamp_ms
-                if(when == 0.0) { when = state.frame.now_ms }
-                var last_some = state.last_click_key.is_some()
-                var last_key = headless_option_key(state.last_click_key, zeroed<Key>())
-                var was_double = last_some && last_key.equals_key(release_key) && (when - state.last_click_ms) <= 400.0
-                if(was_double) { ce.kind = EventKind.DoubleClick }
-                state.last_click_key = Option.Some<Key>(release_key)
-                state.last_click_ms = when
-                var cr = headless_call_update(app, state, ctx, &ce)
-                if(cr is Result.Err) { var Err(e) = cr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "click corrupt")); return Result.Err<u32,UiError>(e) }
-                var slider_target=headless_control_for_key(state,release_key).kind==ControlKind.Slider
-                var cdr=Result.Ok<Unit,UiError>(Unit{})
-                if(!slider_target){cdr=headless_dispatch_command_at(app,state,ctx,release_key,ev.local_x,ev.modifiers,target_hit.bounds)}
-                if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command corrupt"));return Result.Err<u32,UiError>(e)}
-            }
-            state.pressed_key = Option.None<Key>()
-            state.capture_key = Option.None<Key>()
-        } else if(ev.kind == EventKind.Scroll) {
-            var sd = ScrollPayload { dx : ev.scroll_dx, dy : ev.scroll_dy, phase : 1u8 }
-            var key_for_scroll = target_key
-            if(target_some) {
-                var got = headless_scroll_current(state, target_hit, sd.dx, sd.dy)
-                if(got.is_some()) { key_for_scroll = headless_option_key(got, target_key) }
-            }
-            ev.key = key_for_scroll
-            var soff = ui_internal::layout_scroll_offset(&state.layout, key_for_scroll)
-            ctx.scroll_key_value = key_for_scroll
-            ctx.scroll_point_value = soff
-            ctx.has_scroll_value = true
-            state.dirty = true
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "scroll corrupt")); return Result.Err<u32,UiError>(e) }
-        } else if(ev.kind == EventKind.KeyDown || ev.kind == EventKind.KeyUp) {
-            var kp = KeyPayload { code : ev.key_code, repeat : ev.key_repeat, text : Option.None<string_view>() }
-            var focus_some_key = state.focus_key.is_some()
-            var evkey = headless_option_key(state.focus_key, zeroed<Key>())
-            ev.key = evkey
-            if(ev.kind == EventKind.KeyDown && kp.code == KeyCode.Tab) {
-                var nf = headless_focus_next_current(state, state.focus_key, ev.modifiers.shift)
-                var nk = Option.None<Key>()
-                if(nf.is_some()) { nk = Option.Some<Key>(headless_option_hit(nf, zeroed<HitResult>()).key) }
-                var fr = headless_set_focus(app, state, ctx, nk)
-                if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "tab corrupt")); return Result.Err<u32,UiError>(e) }
-            } else if(ev.kind == EventKind.KeyDown && kp.code == KeyCode.Escape) {
-                var fr = headless_set_focus(app, state, ctx, Option.None<Key>())
-                if(fr is Result.Err) { var Err(e) = fr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "escape corrupt")); return Result.Err<u32,UiError>(e) }
-            }
-            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Left || kp.code == KeyCode.Right || kp.code == KeyCode.Up || kp.code == KeyCode.Down || kp.code == KeyCode.Home || kp.code == KeyCode.End || kp.code == KeyCode.PageUp || kp.code == KeyCode.PageDown)) {
-                var nr=headless_navigate_key(app,state,ctx,kp.code)
-                if(nr is Result.Err){var Err(e)=nr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"nav corrupt"));return Result.Err<u32,UiError>(e)}
-            }
-            if(ev.kind == EventKind.KeyDown && (kp.code == KeyCode.Space || kp.code == KeyCode.Enter)) {
-                var space_key=headless_option_key(state.focus_key,evkey)
-                var cm=headless_control_for_key(state,space_key)
-                var do_command=true
-                if(cm.text_input) {
-                    if(kp.code == KeyCode.Space) { do_command=false }
-                    else if(kp.code == KeyCode.Enter) {
-                        if(cm.submit_ctrl_enter && !cm.submit_enter && !ev.modifiers.ctrl) { do_command=false }
-                        else if(!cm.submit_enter && !cm.submit_ctrl_enter) { do_command=false }
-                    }
-                }
-                if(do_command) {
-                    var cdr=headless_dispatch_command(app,state,ctx,space_key,ev.modifiers)
-                    if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<u32,UiError>(e)}
-                }
-            }
-            var _edit_key = ctx.edit_event(&ev)
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "key corrupt")); return Result.Err<u32,UiError>(e) }
-        } else if(ev.kind == EventKind.TextInput) {
-            var fk = headless_option_key(state.focus_key, zeroed<Key>())
-            ev.key = fk
-            var _edit_text = ctx.edit_event(&ev)
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "text corrupt")); return Result.Err<u32,UiError>(e) }
-        } else {
-            var r = headless_call_update(app, state, ctx, &ev)
-            if(r is Result.Err) { var Err(e) = r else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "event corrupt")); return Result.Err<u32,UiError>(e) }
+        var er = headless_dispatch_event(app, state, ctx, &ev)
+        if(er is Result.Err) {
+            var Err(e) = er else return Result.Err<u32,UiError>(UiError.make(ErrorCode.Internal, "event result corrupt"))
+            headless_queue_clear()
+            return Result.Err<u32,UiError>(e)
         }
         count = count + 1u32
         if(state.quit) { break }
@@ -1345,6 +1355,16 @@ public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, te
     ctx.windows_value.push(WindowEntry{id:WindowId.make(1u32,1u32),size:viewport.size,title:string("Window"),focused:true,closed:false})
     return ctx
 }
+@retained
+public func ui_ctx_update(ctx : &mut UiCtx, frame : FrameInfo, viewport : Viewport, textctx : TextContext, stats : FrameStats) {
+    ctx.frame_value = frame
+    ctx.viewport_value = viewport
+    ctx.textctx_value = textctx
+    ctx.stats_value = stats
+    ctx.text_scale_value = frame.text_scale
+}
+@retained
+public func ui_ctx_set_focus(ctx : &mut UiCtx, focus : Option<Key>) { ctx.focus_value = focus }
 @retained
 public func ui_ctx_quit(ctx : &UiCtx) : bool { return ctx.quit_value }
 @retained

@@ -1,0 +1,5 @@
+date: 2026-12-04T06:20:23Z
+uname: Linux wakaztahir 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+DISPLAY=:0
+WAYLAND_DISPLAY=wayland-0
+XDG_SESSION_TYPE=wayland

@@ -3,7 +3,7 @@
 **Updated by:** the parent agent after every packet · **Date:** 2026-12-03
 
 > **Stage 0 + Stage 1 complete.** Merged to `main` at `802af1ab2`.
-> **Stages 0–2 complete; Stage 3 Linux partial; Stage 4 mostly complete; four apps published private; Stage 5/6/8 open; P4.11 is awaiting review.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P3.2c, P4.4b, P4.9 and P4.11 are committed.
+> **Stages 0–2 complete; Stage 3 Linux partial; Stage 4 mostly complete; four apps published private; Stage 5/6/8 open; P4.11 is awaiting review.** P4.2 is committed at `8d5170e5f`; P4.3/P4.3b at `da59fbab0`; P4.4 at `0cbce6e3b`; P4.5 at `d22b6de19`; P4.6 at `2e2a4998d`; P4.7 at `f9e1adb60`; P4.8/P4.8b at `9fd4d32fb`. P4.8/P4.10/P4.12 are committed. P7.1/P7.1b Settings is committed at `e1fd767b8`; P7.2 Analytics Dashboard is committed at `5575a1d5d`; P7.3 Chat is committed at `18e1f6e78`; P7.8a Media Library is committed at f62aabf39; P7.8b examples packaging is implemented (uncommitted); P7.9 has not started. P3.2c, P3.9, P4.4b, P4.9 and P4.11 are committed.
 
 `State`: `todo` · `in-progress` · `review` · `done` · `blocked` · `deferred`
 
@@ -88,7 +88,7 @@
 | P3.6 Multi-window/DPI/menus | blocked | 4d360d07b | — | `evidence/P3.6a/` | headless registry green; GTK simultaneous and P3.6b pending | no fake two-window host |
 | P3.7 WASM host | todo | — | — | — | — | |
 | P3.8 Native a11y | todo | — | — | — | — | |
-| P3.9 Frame pacing/damage | review | — | — | `evidence/P3.9/` | damage update ~0.7ms LLVM / ~1.7ms TCC for 501 commands; one-rect damage raster 0.14–0.27ms vs 0.28–2.2ms full; one changed rect 336px vs 480k full; GTK partial present 13,284px vs 307,200px full, pixel-identical screenshots | damage-only GTK present; 64×64 tile raster; conservative scroll blit + strip repaint; no idle timer; full on resize/theme/text-scale/clip change; stage gate awaiting parent audit |
+| P3.9 Frame pacing/damage | done | dd621bcb8 | ui-P3.9 | `evidence/P3.9/` | damage update ~0.7ms LLVM / ~1.7ms TCC for 501 commands; one-rect damage raster 0.14–0.27ms vs 0.28–2.2ms full; one changed rect 336px vs 480k full; GTK partial present 13,284px vs 307,200px full, pixel-identical screenshots | damage-only GTK present; 64×64 tile raster; conservative scroll blit + strip repaint; no idle timer; full on resize/theme/text-scale/clip change; stage gate awaiting parent audit |
 | P3.10 GPU backend interface | todo | — | — | — | — | |
 | P3.11 Vulkan backend | todo | — | — | — | — | |
 | P3.12 macOS GPU backend | todo | — | — | — | — | |

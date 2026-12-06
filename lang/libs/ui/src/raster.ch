@@ -16,6 +16,12 @@ func ui_raster_blend_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 :
 func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, rx : float, ry : float, rw : float, rh : float, radius : float, r : u8, g : u8, b : u8, a : u8, opacity : float)
 @extern @no_mangle
 func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, sx : u32, sy : u32, cw : u32, ch : u32, dx : u32, dy : u32)
+@extern @no_mangle
+func ui_raster_clear_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32)
+@extern @no_mangle
+func ui_raster_blit_offset(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, dx : i32, dy : i32)
+@extern @no_mangle
+func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32) : u64
 @extern func ui_image_blit_nearest(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
 @extern func ui_image_blit_bilinear(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
 @extern func ui_gradient_linear2(dst : *mut u8, dw : u32, dh : u32, dstride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, sx : float, sy : float, ex : float, ey : float, r0 : u8, g0 : u8, b0 : u8, r1 : u8, g1 : u8, b1 : u8, opacity : float) : i32
@@ -52,6 +58,46 @@ public struct ColorBuffer {
     func clear_cpu(&mut self) {
         var i : size_t = 0u
         while(i < self.pixels.size()) { unsafe { self.pixels.get_ptr(i)[0] = 0u8 }; i = i + 1u }
+    }
+    // P3.9: zero one device rectangle without touching the rest of the buffer.
+    public func clear_rect(&mut self, x0 : u32, y0 : u32, x1 : u32, y1 : u32) {
+        if(!self.valid()) { return }
+        if(x0 >= x1 || y0 >= y1) { return }
+        var cx1 = x1; if(cx1 > self.width) { cx1 = self.width }
+        var cy1 = y1; if(cy1 > self.height) { cy1 = self.height }
+        if(x0 >= cx1 || y0 >= cy1) { return }
+        unsafe { ui_raster_clear_rect(self.pixels.mutable_data(), self.width, self.height, self.stride, x0, y0, cx1, cy1) }
+    }
+    // P3.9: move the overlap of a region by (dx,dy) in place (scroll blit).
+    public func blit_offset(&mut self, region : Rect, dx : i32, dy : i32) {
+        if(!self.valid()) { return }
+        if(region.w <= 0.0f || region.h <= 0.0f) { return }
+        var x0 = glyph_floor(max32(region.x, 0.0f)) as u32
+        var y0 = glyph_floor(max32(region.y, 0.0f)) as u32
+        var x1 = glyph_ceil(min32(region.x2(), self.width as float)) as u32
+        var y1 = glyph_ceil(min32(region.y2(), self.height as float)) as u32
+        if(x0 >= x1 || y0 >= y1) { return }
+        unsafe { ui_raster_blit_offset(self.pixels.mutable_data(), self.width, self.height, self.stride, x0, y0, x1, y1, dx, dy) }
+    }
+    // P3.9: convert only the requested rects from RGBA8 to BGRA8 (Cairo).
+    public func present_convert(&self, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
+        if(!self.valid() || dst == null) { return 0u64 }
+        var count : u64 = 0u64
+        unsafe {
+            var i : size_t = 0u
+            while(i < rects.size()) {
+                var r = rects.data()[i]
+                var x0 = glyph_floor(max32(r.x, 0.0f)) as u32
+                var y0 = glyph_floor(max32(r.y, 0.0f)) as u32
+                var x1 = glyph_ceil(min32(r.x2(), self.width as float)) as u32
+                var y1 = glyph_ceil(min32(r.y2(), self.height as float)) as u32
+                if(x0 < x1 && y0 < y1) {
+                    count = count + ui_raster_to_bgra(dst, dst_stride, self.pixels.data(), self.width, self.height, self.stride, x0, y0, x1, y1)
+                }
+                i = i + 1u
+            }
+        }
+        return count
     }
     func put(&mut self, x : u32, y : u32, r : u8, g : u8, b : u8, a : u8) {
         if(x >= self.width || y >= self.height) { return }
@@ -263,6 +309,60 @@ public struct Rasterizer {
             }
         }
         return self.stats
+    }
+
+    // P3.9: repaint only damaged tiles. Each tile is cleared to transparent and
+    // then every command is replayed with the tile as an absolute device clip.
+    // Adjacent tiles share the same per-pixel coverage geometry (see
+    // render_tile), so a shape crossing a 64x64 boundary has no seam and is not
+    // double-blended. `damage` rects may overlap; overlap is repainted, never
+    // wrongly skipped.
+    public func render_damage(&mut self, list : &DisplayList, damage : &[Rect], tile_size : u32) : RasterStats {
+        var total = RasterStats { commands : 0u32, drawn : 0u32, skipped : 0u32, clipped : 0u32, pixels : 0u64 }
+        if(self.buffer == null) { self.stats = total; return total }
+        unsafe {
+            if(!self.buffer.valid()) { self.stats = total; return total }
+            var ts : u32 = tile_size
+            if(ts == 0u32) { ts = 64u32 }
+            var bw = self.buffer.width
+            var bh = self.buffer.height
+            var i : size_t = 0u
+            while(i < damage.size()) {
+                var r = damage.data()[i]
+                var x0 = glyph_floor(max32(r.x, 0.0f)) as u32
+                var y0 = glyph_floor(max32(r.y, 0.0f)) as u32
+                var x1 = glyph_ceil(min32(r.x2(), bw as float)) as u32
+                var y1 = glyph_ceil(min32(r.y2(), bh as float)) as u32
+                if(x0 < x1 && y0 < y1) {
+                    var ty = (y0 / ts) * ts
+                    while(ty < y1) {
+                        var ty_end = ty + ts; if(ty_end > bh) { ty_end = bh }
+                        var dy0 = ty; if(dy0 < y0) { dy0 = y0 }
+                        var dy1 = ty_end; if(dy1 > y1) { dy1 = y1 }
+                        var tx = (x0 / ts) * ts
+                        while(tx < x1) {
+                            var tx_end = tx + ts; if(tx_end > bw) { tx_end = bw }
+                            var dx0 = tx; if(dx0 < x0) { dx0 = x0 }
+                            var dx1 = tx_end; if(dx1 > x1) { dx1 = x1 }
+                            if(dx0 < dx1 && dy0 < dy1) {
+                                self.buffer.clear_rect(dx0, dy0, dx1, dy1)
+                                var s = self.render_tile(list, Rect.new(dx0 as float, dy0 as float, (dx1 - dx0) as float, (dy1 - dy0) as float), false)
+                                total.commands = total.commands + s.commands
+                                total.drawn = total.drawn + s.drawn
+                                total.skipped = total.skipped + s.skipped
+                                total.clipped = total.clipped + s.clipped
+                                total.pixels = total.pixels + s.pixels
+                            }
+                            tx = tx_end
+                        }
+                        ty = ty_end
+                    }
+                }
+                i = i + 1u
+            }
+        }
+        self.stats = total
+        return total
     }
 
     func push_layer(&mut self, c : DisplayCommand) {
@@ -1017,6 +1117,17 @@ func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8)
 public func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
     var r = Rasterizer.new(buffer)
     return r.render(list)
+}
+public func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
+    var r = Rasterizer.new(buffer)
+    return r.render_damage(list, damage, tile_size)
+}
+public func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
+    if(buffer == null) { return }
+    unsafe { buffer.blit_offset(region, dx, dy) }
+}
+public func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
+    return buffer.present_convert(dst, dst_stride, rects)
 }
 
 public func raster_save_png(buf : &ColorBuffer, path : &path::Path) : Result<Unit, UiError> {

@@ -5,6 +5,7 @@ using std::string;
 using std::string_view;
 using std::vector;
 using std::Unit;
+using std::unordered_map;
 
 @direct_init
 public struct GradientStop { var offset : float; var color : Color }
@@ -294,6 +295,567 @@ public func display_damage(st : &DisplayState, viewport : Size, full : bool) : v
         }
     }
     return out
+}
+
+// ── P3.9 damage tracking ───────────────────────────────────────────────────
+// The tracker keeps a per-command snapshot (signature, geometry, clip) from
+// the previous frame. It reports the device rectangles that actually changed,
+// coalesces them, and separately tile-aligns the raster regions. A conservative
+// scroll-translation check can turn a uniform translation of clipped content
+// into a blit + exposed-strip repaint; anything ambiguous falls back to the
+// ordinary changed-command damage path (never to a fake full-frame claim).
+
+@direct_init
+public struct DamageTrack {
+    var sigs : vector<u64>
+    var shapes : vector<u64>
+    var rects : vector<Rect>
+    var transforms : vector<Transform2D>
+    var clips : vector<Rect>
+    var has_clips : vector<u8>
+    var bounds : vector<Rect>
+    var has_bounds : vector<u8>
+}
+
+@direct_init
+public struct DamageState {
+    var initialized : bool
+    var viewport : Size
+    var theme_mode : ThemeMode
+    var text_scale : float
+    var prev : DamageTrack
+    var present : vector<Rect>
+    var raster : vector<Rect>
+    var last_full : bool
+    var last_scrolled : bool
+    var scroll_region : Rect
+    var scroll_dx : i32
+    var scroll_dy : i32
+    var last_change_count : u32
+    var last_tiles : u32
+    var tile_size : u32
+
+    public func new() : DamageState {
+        return DamageState {
+            initialized : false, viewport : Size.zero(), theme_mode : ThemeMode.Light,
+            text_scale : 1.0f,
+            prev : DamageTrack { sigs : vector<u64>(), shapes : vector<u64>(),
+                rects : vector<Rect>(), transforms : vector<Transform2D>(),
+                clips : vector<Rect>(), has_clips : vector<u8>(),
+                bounds : vector<Rect>(), has_bounds : vector<u8>() },
+            present : vector<Rect>(), raster : vector<Rect>(),
+            last_full : false, last_scrolled : false,
+            scroll_region : Rect.zero(), scroll_dx : 0i32, scroll_dy : 0i32,
+            last_change_count : 0u32, last_tiles : 0u32, tile_size : 64u32
+        }
+    }
+    public func reset(&mut self) {
+        self.initialized = false
+        self.viewport = Size.zero()
+        self.present.clear()
+        self.raster.clear()
+        self.prev.sigs.clear(); self.prev.shapes.clear(); self.prev.rects.clear()
+        self.prev.transforms.clear(); self.prev.clips.clear()
+        self.prev.has_clips.clear(); self.prev.bounds.clear(); self.prev.has_bounds.clear()
+        self.last_full = false; self.last_scrolled = false
+        self.scroll_region = Rect.zero(); self.scroll_dx = 0i32; self.scroll_dy = 0i32
+        self.last_change_count = 0u32; self.last_tiles = 0u32
+    }
+}
+
+public func damage_present_count(d : &DamageState) : u32 { return d.present.size() as u32 }
+public func damage_present_rect(d : &DamageState, i : u32) : Rect {
+    if(i as size_t >= d.present.size()) { return Rect.zero() }
+    return unsafe(d.present.data()[i as size_t])
+}
+public func damage_raster_count(d : &DamageState) : u32 { return d.raster.size() as u32 }
+public func damage_raster_rect(d : &DamageState, i : u32) : Rect {
+    if(i as size_t >= d.raster.size()) { return Rect.zero() }
+    return unsafe(d.raster.data()[i as size_t])
+}
+public func damage_is_full(d : &DamageState) : bool { return d.last_full }
+public func damage_is_scrolled(d : &DamageState) : bool { return d.last_scrolled }
+public func damage_scroll_region(d : &DamageState) : Rect { return d.scroll_region }
+public func damage_scroll_dx(d : &DamageState) : i32 { return d.scroll_dx }
+public func damage_scroll_dy(d : &DamageState) : i32 { return d.scroll_dy }
+public func damage_change_count(d : &DamageState) : u32 { return d.last_change_count }
+public func damage_tile_count(d : &DamageState) : u32 { return d.last_tiles }
+
+func damage_bool_u64(v : bool) : u64 { if(v) { return 1u64 }; return 0u64 }
+func damage_bool_u8(v : bool) : u8 { if(v) { return 1u8 }; return 0u8 }
+func damage_hash_f32(h : u64, v : float) : u64 { return mask_mix(h, f32_bits(v) as u64) }
+func damage_hash_bytes(h : u64, v : string_view) : u64 {
+    var r = mask_mix(h, v.size() as u64)
+    var i : size_t = 0u
+    unsafe {
+        while(i < v.size()) { r = mask_mix(r, v.data()[i] as u64); i = i + 1u }
+    }
+    return r
+}
+func damage_hash_rect(h : u64, r : Rect, origin : bool) : u64 {
+    var x = h
+    if(origin) { x = damage_hash_f32(x, r.x); x = damage_hash_f32(x, r.y) }
+    x = damage_hash_f32(x, r.w); x = damage_hash_f32(x, r.h)
+    return x
+}
+func damage_hash_style(h : u64, s : TextStyle) : u64 {
+    var x = h
+    x = mask_mix(x, s.family as u64)
+    x = damage_hash_bytes(x, s.family_name)
+    x = damage_hash_f32(x, s.size)
+    x = mask_mix(x, s.weight as u64)
+    x = mask_mix(x, damage_bool_u64(s.italic))
+    x = damage_hash_f32(x, s.line_height)
+    x = damage_hash_f32(x, s.letter_spacing)
+    x = mask_mix(x, s.tab_size as u64)
+    x = mask_mix(x, damage_bool_u64(s.features.ligatures))
+    x = mask_mix(x, damage_bool_u64(s.features.tabular_numbers))
+    x = mask_mix(x, damage_bool_u64(s.features.slashed_zero))
+    x = mask_mix(x, s.features.stylistic_set as u64)
+    return x
+}
+func display_command_signature(c : DisplayCommand, shape : bool) : u64 {
+    var h : u64 = 1469598103934665603u64
+    h = mask_mix(h, c.kind as u64)
+    h = damage_hash_rect(h, c.rect, !shape)
+    h = damage_hash_f32(h, c.p0.x); h = damage_hash_f32(h, c.p0.y)
+    h = damage_hash_f32(h, c.p1.x); h = damage_hash_f32(h, c.p1.y)
+    h = damage_hash_f32(h, c.radius); h = damage_hash_f32(h, c.width)
+    h = damage_hash_f32(h, c.opacity)
+    h = mask_mix(h, c.color.r as u64); h = mask_mix(h, c.color.g as u64)
+    h = mask_mix(h, c.color.b as u64); h = mask_mix(h, c.color.a as u64)
+    h = damage_hash_f32(h, c.transform.m[0]); h = damage_hash_f32(h, c.transform.m[1])
+    h = damage_hash_f32(h, c.transform.m[2]); h = damage_hash_f32(h, c.transform.m[3])
+    if(!shape) {
+        h = damage_hash_f32(h, c.transform.m[4]); h = damage_hash_f32(h, c.transform.m[5])
+    }
+    h = mask_mix(h, damage_bool_u64(c.has_clip))
+    h = damage_hash_rect(h, c.clip, true)
+    h = damage_hash_bytes(h, c.text)
+    h = damage_hash_style(h, c.text_style)
+    h = damage_hash_f32(h, c.baseline)
+    h = mask_mix(h, c.layer as u64)
+    h = mask_mix(h, c.z as u64)
+    h = mask_mix(h, c.path_index as u64)
+    h = mask_mix(h, c.gradient_index as u64)
+    h = mask_mix(h, damage_bool_u64(c.has_path_gradient))
+    h = mask_mix(h, damage_bool_u64(c.text_transformed))
+    h = mask_mix(h, c.stroke_cap as u64)
+    h = mask_mix(h, c.stroke_join as u64)
+    h = mask_mix(h, c.image.index() as u64)
+    h = mask_mix(h, c.image.generation() as u64)
+    h = mask_mix(h, c.image_fit as u64)
+    h = mask_mix(h, c.image_filter as u64)
+    h = damage_hash_f32(h, c.nine_slice.src_left); h = damage_hash_f32(h, c.nine_slice.src_top)
+    h = damage_hash_f32(h, c.nine_slice.src_right); h = damage_hash_f32(h, c.nine_slice.src_bottom)
+    h = damage_hash_f32(h, c.nine_slice.dst_left); h = damage_hash_f32(h, c.nine_slice.dst_top)
+    h = damage_hash_f32(h, c.nine_slice.dst_right); h = damage_hash_f32(h, c.nine_slice.dst_bottom)
+    h = mask_mix(h, damage_bool_u64(c.nine_slice.tile_center))
+    h = mask_mix(h, c.icon.index() as u64)
+    h = mask_mix(h, c.glyph_start as u64)
+    h = mask_mix(h, c.glyph_count as u64)
+    return h
+}
+
+func damage_close(a : float, b : float) : bool { return absf32(a - b) <= 0.01f }
+func damage_rect_close(a : Rect, b : Rect) : bool {
+    return damage_close(a.x, b.x) && damage_close(a.y, b.y) &&
+           damage_close(a.w, b.w) && damage_close(a.h, b.h)
+}
+func damage_rect_empty(r : Rect) : bool { return r.w <= 0.0f || r.h <= 0.0f }
+func damage_clamp_rect(r : Rect, viewport : Size) : Rect {
+    var x0 = max32(r.x, 0.0f); var y0 = max32(r.y, 0.0f)
+    var x1 = min32(r.x2(), viewport.width); var y1 = min32(r.y2(), viewport.height)
+    if(x1 <= x0 || y1 <= y0) { return Rect.zero() }
+    return Rect.from_ltrb(x0, y0, x1, y1)
+}
+func damage_add_rect(out : &mut vector<Rect>, r : Rect, viewport : Size) {
+    var c = damage_clamp_rect(r, viewport)
+    if(!damage_rect_empty(c)) { out.push(c) }
+}
+func damage_touches(a : Rect, b : Rect) : bool {
+    return a.x <= b.x2() + 1.0f && a.x2() + 1.0f >= b.x &&
+           a.y <= b.y2() + 1.0f && a.y2() + 1.0f >= b.y
+}
+func damage_coalesce(raw : &vector<Rect>, viewport : Size) : vector<Rect> {
+    var out = vector<Rect>()
+    var i : size_t = 0u
+    while(i < raw.size()) {
+        var r = damage_clamp_rect(unsafe(raw.data()[i]), viewport)
+        if(!damage_rect_empty(r)) {
+            var merged = true
+            while(merged) {
+                merged = false
+                var j : size_t = 0u
+                while(j < out.size()) {
+                    var o = unsafe(out.data()[j])
+                    if(damage_touches(r, o)) {
+                        r = r.union(o)
+                        out.remove(j)
+                        merged = true
+                    } else { j = j + 1u }
+                }
+            }
+            out.push(r)
+        }
+        i = i + 1u
+    }
+    // Bound the rect count; a very fragmented change becomes its bounding box
+    // (still a measured damage path, not a full-frame claim).
+    if(out.size() > 96u) {
+        var box = Rect.zero()
+        var k : size_t = 0u
+        while(k < out.size()) { box = box.union(unsafe(out.data()[k])); k = k + 1u }
+        out.clear()
+        if(!damage_rect_empty(box)) { out.push(box) }
+    }
+    var area = 0.0f
+    var q : size_t = 0u
+    while(q < out.size()) { var rr = unsafe(out.data()[q]); area = area + rr.area(); q = q + 1u }
+    var vp = viewport.width * viewport.height
+    if(vp > 0.0f && area > vp * 0.82f) {
+        out.clear(); out.push(Rect.new(0.0f, 0.0f, viewport.width, viewport.height))
+    }
+    return out
+}
+func damage_tile_rects(raw : &vector<Rect>, viewport : Size, tile : u32) : vector<Rect> {
+    var out = vector<Rect>()
+    if(viewport.width <= 0.0f || viewport.height <= 0.0f) { return out }
+    var ts : u32 = tile; if(ts == 0u32) { ts = 64u32 }
+    var gx = ((viewport.width as u32) + ts - 1u32) / ts
+    var gy = ((viewport.height as u32) + ts - 1u32) / ts
+    if(gx == 0u32 || gy == 0u32) { return out }
+    if(gx > 256u32) { gx = 256u32 }
+    if(gy > 256u32) { gy = 256u32 }
+    var grid = vector<u8>()
+    grid.resize((gx as size_t) * (gy as size_t))
+    var i : size_t = 0u
+    while(i < raw.size()) {
+        var r = damage_clamp_rect(unsafe(raw.data()[i]), viewport)
+        if(!damage_rect_empty(r)) {
+            var tx0 = (r.x as u32) / ts
+            var ty0 = (r.y as u32) / ts
+            var tx1 = ((r.x2() as u32) + ts - 1u32) / ts
+            var ty1 = ((r.y2() as u32) + ts - 1u32) / ts
+            if(tx1 > gx) { tx1 = gx }
+            if(ty1 > gy) { ty1 = gy }
+            var ty = ty0
+            while(ty < ty1) {
+                var tx = tx0
+                while(tx < tx1) {
+                    unsafe { grid.mutable_data()[(ty as size_t) * (gx as size_t) + (tx as size_t)] = 1u8 }
+                    tx = tx + 1u32
+                }
+                ty = ty + 1u32
+            }
+        }
+        i = i + 1u
+    }
+    var y : u32 = 0u32
+    while(y < gy) {
+        var x : u32 = 0u32
+        while(x < gx) {
+            if(unsafe(grid.data()[(y as size_t) * (gx as size_t) + (x as size_t)]) != 0u8) {
+                var x0 = x
+                while(x < gx && unsafe(grid.data()[(y as size_t) * (gx as size_t) + (x as size_t)]) != 0u8) { x = x + 1u32 }
+                var r = Rect.new((x0 as float) * (ts as float), (y as float) * (ts as float),
+                    ((x - x0) as float) * (ts as float), ts as float)
+                var merged = false
+                var j : size_t = 0u
+                while(j < out.size()) {
+                    var o = unsafe(out.data()[j])
+                    if(damage_close(o.x, r.x) && damage_close(o.w, r.w) && damage_close(o.y2(), r.y)) {
+                        unsafe { out.get_ptr(j)[0].h = o.h + r.h }
+                        merged = true
+                        break
+                    }
+                    j = j + 1u
+                }
+                if(!merged) { out.push(r) }
+            } else { x = x + 1u32 }
+        }
+        y = y + 1u32
+    }
+    return out
+}
+func damage_clip_changed(old : &DamageTrack, st : &DisplayState) : bool {
+    if(old.has_clips.size() != st.list.commands.size()) { return false }
+    var i : size_t = 0u
+    unsafe {
+        while(i < st.list.commands.size()) {
+            var c = st.list.commands.get_ptr(i)[0]
+            var oh = old.has_clips.data()[i] != 0u8
+            if(oh != c.has_clip) { return true }
+            if(oh && c.has_clip && !damage_rect_close(old.clips.data()[i], c.clip)) { return true }
+            i = i + 1u
+        }
+    }
+    return false
+}
+func damage_structural_safe(c : DisplayCommand, region : Rect) : bool {
+    // An unchanged command drawn before translated content is safe to blit over
+    // only when it is a uniform opaque rectangle covering the scroll region.
+    if(c.kind != DisplayCommandKind.Rect) { return false }
+    if(c.color.a != 255u8 || c.opacity < 0.999f) { return false }
+    if(c.radius > 0.0f) { return false }
+    if(absf32(c.transform.m[1]) > 0.0001f || absf32(c.transform.m[2]) > 0.0001f) { return false }
+    if(!damage_close(c.transform.m[0], 1.0f) || !damage_close(c.transform.m[3], 1.0f)) { return false }
+    var b = display_command_bounds(c, Size.new(region.x2(), region.y2()))
+    if(b is Option.None) { return false }
+    var Some(r) = b else return false
+    return r.x <= region.x + 0.01f && r.y <= region.y + 0.01f &&
+           r.x2() >= region.x2() - 0.01f && r.y2() >= region.y2() - 0.01f
+}
+func damage_build_track(st : &DisplayState, viewport : Size) : DamageTrack {
+    var tr = DamageTrack { sigs : vector<u64>(), shapes : vector<u64>(),
+        rects : vector<Rect>(), transforms : vector<Transform2D>(),
+        clips : vector<Rect>(), has_clips : vector<u8>(),
+        bounds : vector<Rect>(), has_bounds : vector<u8>() }
+    var n = st.list.commands.size()
+    tr.sigs.reserve(n); tr.shapes.reserve(n); tr.rects.reserve(n)
+    tr.transforms.reserve(n); tr.clips.reserve(n); tr.has_clips.reserve(n)
+    tr.bounds.reserve(n); tr.has_bounds.reserve(n)
+    unsafe {
+        var i : size_t = 0u
+        while(i < n) {
+            var c = st.list.commands.get_ptr(i)[0]
+            tr.sigs.push(display_command_signature(c, false))
+            tr.shapes.push(display_command_signature(c, true))
+            tr.rects.push(c.rect)
+            tr.transforms.push(c.transform)
+            tr.clips.push(c.clip)
+            tr.has_clips.push(damage_bool_u8(c.has_clip))
+            var b = display_command_bounds(c, viewport)
+            if(b is Option.Some) { var Some(r) = b else continue; tr.bounds.push(r); tr.has_bounds.push(1u8) }
+            else { tr.bounds.push(Rect.zero()); tr.has_bounds.push(0u8) }
+            i = i + 1u
+        }
+    }
+    return tr
+}
+
+func damage_store_rects(dst : &mut vector<Rect>, src : &vector<Rect>) {
+    dst.clear()
+    var i : size_t = 0u
+    unsafe { while(i < src.size()) { dst.push(src.data()[i]); i = i + 1u } }
+}
+func damage_store_track(dst : &mut DamageTrack, src : &DamageTrack) {
+    dst.sigs.clear(); dst.shapes.clear(); dst.rects.clear(); dst.transforms.clear()
+    dst.clips.clear(); dst.has_clips.clear(); dst.bounds.clear(); dst.has_bounds.clear()
+    var i : size_t = 0u
+    unsafe {
+        while(i < src.sigs.size()) {
+            dst.sigs.push(src.sigs.data()[i]); dst.shapes.push(src.shapes.data()[i])
+            dst.rects.push(src.rects.data()[i]); dst.transforms.push(src.transforms.data()[i])
+            dst.clips.push(src.clips.data()[i]); dst.has_clips.push(src.has_clips.data()[i])
+            dst.bounds.push(src.bounds.data()[i]); dst.has_bounds.push(src.has_bounds.data()[i])
+            i = i + 1u
+        }
+    }
+}
+func damage_mark_full(d : &mut DamageState, viewport : Size) {
+    var r = Rect.new(0.0f, 0.0f, viewport.width, viewport.height)
+    d.present.clear(); d.raster.clear()
+    if(!damage_rect_empty(r)) { d.present.push(r); d.raster.push(r) }
+    d.last_full = true
+    d.last_scrolled = false
+    d.scroll_region = Rect.zero()
+    d.last_tiles = d.raster.size() as u32
+}
+
+@retained
+public func damage_update(st : &DisplayState, d : &mut DamageState, viewport : Size,
+                          theme_mode : ThemeMode, text_scale : float, force_full : bool) : u32 {
+    d.present.clear(); d.raster.clear()
+    d.last_full = false; d.last_scrolled = false
+    d.scroll_region = Rect.zero(); d.scroll_dx = 0i32; d.scroll_dy = 0i32
+    d.last_change_count = 0u32; d.last_tiles = 0u32
+    var n = st.list.commands.size()
+    var tr = damage_build_track(st, viewport)
+    var full = force_full || !d.initialized ||
+        !damage_close(viewport.width, d.viewport.width) ||
+        !damage_close(viewport.height, d.viewport.height) ||
+        theme_mode != d.theme_mode || !damage_close(text_scale, d.text_scale) ||
+        damage_clip_changed(&d.prev, st)
+    if(full) {
+        damage_mark_full(d, viewport)
+        damage_store_track(&mut d.prev, &tr); d.initialized = true
+        d.viewport = viewport; d.theme_mode = theme_mode; d.text_scale = text_scale
+        return d.present.size() as u32
+    }
+
+    // Conservative scroll-translation path. Every command must be either
+    // unchanged or translated by one integer delta under one shared clip; the
+    // clip must not have moved (geometry change already forced a full frame),
+    // and every unchanged command drawn behind the translated content must be a
+    // uniform opaque rect covering the scroll region.
+    if(n == d.prev.sigs.size() && n > 0u) {
+        var ok = true
+        var moved = 0u32
+        var first = 0u32
+        var dx = 0.0f
+        var dy = 0.0f
+        var region = Rect.zero()
+        var have_region = false
+        var i : size_t = 0u
+        unsafe {
+            while(i < n) {
+                var osig = d.prev.sigs.data()[i]
+                var nsig = tr.sigs.data()[i]
+                if(osig == nsig) { i = i + 1u; continue }
+                if(d.prev.shapes.data()[i] != tr.shapes.data()[i]) { ok = false; break }
+                var cdx = (tr.rects.data()[i].x - d.prev.rects.data()[i].x) +
+                          (tr.transforms.data()[i].m[4] - d.prev.transforms.data()[i].m[4])
+                var cdy = (tr.rects.data()[i].y - d.prev.rects.data()[i].y) +
+                          (tr.transforms.data()[i].m[5] - d.prev.transforms.data()[i].m[5])
+                if(moved == 0u32) {
+                    dx = cdx; dy = cdy
+                    first = i as u32
+                    if(damage_close(dx, 0.0f) && damage_close(dy, 0.0f)) { ok = false; break }
+                    var ix = dx as i32; var iy = dy as i32
+                    if(!damage_close(dx, ix as float) || !damage_close(dy, iy as float)) { ok = false; break }
+                } else if(!damage_close(cdx, dx) || !damage_close(cdy, dy)) {
+                    ok = false; break
+                }
+                if(tr.has_clips.data()[i] == 0u8) { ok = false; break }
+                var nc = tr.clips.data()[i]
+                if(!have_region) { region = nc; have_region = true }
+                else if(!damage_rect_close(region, nc)) { ok = false; break }
+                moved = moved + 1u32
+                i = i + 1u
+            }
+        }
+        if(ok && moved > 0u32 && have_region) {
+            var reg = damage_clamp_rect(region, viewport)
+            if(!damage_rect_empty(reg)) {
+                var repaint = vector<Rect>()
+                var safe = true
+                unsafe {
+                    var j : size_t = 0u
+                    while(j < n) {
+                        if(tr.sigs.data()[j] == d.prev.sigs.data()[j]) {
+                            if(tr.has_bounds.data()[j] != 0u8) {
+                                var b = tr.bounds.data()[j]
+                                if(b.intersects(reg)) {
+                                    if(j as u32 > first) {
+                                        damage_add_rect(&mut repaint, b, viewport)
+                                    } else if(!damage_structural_safe(st.list.commands.get_ptr(j)[0], reg)) {
+                                        safe = false; break
+                                    }
+                                }
+                            }
+                        }
+                        j = j + 1u
+                    }
+                }
+                if(safe) {
+                    var strips = vector<Rect>()
+                    if(dy > 0.0f) {
+                        damage_add_rect(&mut strips, Rect.from_ltrb(reg.x, reg.y, reg.x2(), reg.y + dy), viewport)
+                    } else if(dy < 0.0f) {
+                        damage_add_rect(&mut strips, Rect.from_ltrb(reg.x, reg.y2() + dy, reg.x2(), reg.y2()), viewport)
+                    }
+                    if(dx > 0.0f) {
+                        damage_add_rect(&mut strips, Rect.from_ltrb(reg.x, reg.y, reg.x + dx, reg.y2()), viewport)
+                    } else if(dx < 0.0f) {
+                        damage_add_rect(&mut strips, Rect.from_ltrb(reg.x2() + dx, reg.y, reg.x2(), reg.y2()), viewport)
+                    }
+                    var raw_present = vector<Rect>()
+                    raw_present.push(reg)
+                    var raw_raster = vector<Rect>()
+                    var q : size_t = 0u
+                    while(q < repaint.size()) { raw_present.push(unsafe(repaint.data()[q])); raw_raster.push(unsafe(repaint.data()[q])); q = q + 1u }
+                    q = 0u
+                    while(q < strips.size()) { raw_raster.push(unsafe(strips.data()[q])); q = q + 1u }
+                    var dp = damage_coalesce(&raw_present, viewport)
+                    var dr = damage_tile_rects(&raw_raster, viewport, d.tile_size)
+                    damage_store_rects(&mut d.present, &dp)
+                    damage_store_rects(&mut d.raster, &dr)
+                    if(d.present.size() == 1u32) {
+                        var pr = unsafe(d.present.data()[0])
+                        if(damage_close(pr.w, viewport.width) && damage_close(pr.h, viewport.height)) {
+                            damage_mark_full(d, viewport)
+                            damage_store_track(&mut d.prev, &tr); d.initialized = true
+                            d.viewport = viewport; d.theme_mode = theme_mode; d.text_scale = text_scale
+                            return d.present.size() as u32
+                        }
+                    }
+                    d.last_scrolled = true
+                    d.scroll_region = reg
+                    d.scroll_dx = dx as i32
+                    d.scroll_dy = dy as i32
+                    d.last_tiles = d.raster.size() as u32
+                    damage_store_track(&mut d.prev, &tr); d.initialized = true
+                    d.viewport = viewport; d.theme_mode = theme_mode; d.text_scale = text_scale
+                    return d.present.size() as u32
+                }
+            }
+        }
+    }
+
+    // Ordinary changed-command damage: exact multiset comparison of full
+    // command signatures. Reordering unchanged commands produces zero damage;
+    // an inserted/changed/removed command damages only its own bounds.
+    var prev_counts = unordered_map<u64,u32>()
+    var new_counts = unordered_map<u64,u32>()
+    var drects = vector<Rect>()
+    var changed = 0u32
+    unsafe {
+        var i : size_t = 0u
+        while(i < n) {
+            var sig = tr.sigs.data()[i]
+            var np = new_counts.get_ptr(&sig)
+            if(np == null) { new_counts.insert(sig, 1u32) } else { *np = *np + 1u32 }
+            i = i + 1u
+        }
+        i = 0u
+        while(i < d.prev.sigs.size()) {
+            var sig = d.prev.sigs.data()[i]
+            var pp = prev_counts.get_ptr(&sig)
+            if(pp == null) { prev_counts.insert(sig, 1u32) } else { *pp = *pp + 1u32 }
+            i = i + 1u
+        }
+        i = 0u
+        while(i < n) {
+            var sig = tr.sigs.data()[i]
+            var pp = prev_counts.get_ptr(&sig)
+            if(pp != null && *pp > 0u32) { *pp = *pp - 1u32 }
+            else {
+                changed = changed + 1u32
+                if(tr.has_bounds.data()[i] != 0u8) { damage_add_rect(&mut drects, tr.bounds.data()[i], viewport) }
+            }
+            i = i + 1u
+        }
+        i = 0u
+        while(i < d.prev.sigs.size()) {
+            var sig = d.prev.sigs.data()[i]
+            var np = new_counts.get_ptr(&sig)
+            if(np != null && *np > 0u32) { *np = *np - 1u32 }
+            else {
+                changed = changed + 1u32
+                if(d.prev.has_bounds.data()[i] != 0u8) { damage_add_rect(&mut drects, d.prev.bounds.data()[i], viewport) }
+            }
+            i = i + 1u
+        }
+    }
+    d.last_change_count = changed
+    if(drects.size() > 0u) {
+        var dp = damage_coalesce(&drects, viewport)
+        var dr = damage_tile_rects(&drects, viewport, d.tile_size)
+        damage_store_rects(&mut d.present, &dp)
+        damage_store_rects(&mut d.raster, &dr)
+        if(d.present.size() == 1u32) {
+            var pr = unsafe(d.present.data()[0])
+            if(damage_close(pr.w, viewport.width) && damage_close(pr.h, viewport.height)) {
+                damage_mark_full(d, viewport)
+                d.last_change_count = changed
+            }
+        }
+    }
+    d.last_tiles = d.raster.size() as u32
+    damage_store_track(&mut d.prev, &tr); d.initialized = true
+    d.viewport = viewport; d.theme_mode = theme_mode; d.text_scale = text_scale
+    return d.present.size() as u32
 }
 
 func display_kind_name(k : DisplayCommandKind) : string_view {

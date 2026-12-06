@@ -17,6 +17,13 @@ public struct GtkPresenter {
     var last_damage_count : u32
     var last_damage_bounds : Rect
     var damage_dropped : u32
+    var bgra : vector<u8>
+    var pixels_converted : u64
+    var pixels_painted : u64
+    var partial_presents : u64
+    var full_presents : u64
+    var last_full : bool
+    var bgra_ready : bool
     var cursor : Cursor
     var ime_rect : Rect
 
@@ -25,12 +32,16 @@ public struct GtkPresenter {
     }
     public func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
         var s=scale;if(s<=0.0f||s!=s){s=1.0f}
-        return GtkPresenter{buffer:buffer,backend_value:string(backend),scale_value:s,closed_value:false,presents:0u64,
+        var p=GtkPresenter{buffer:buffer,backend_value:string(backend),scale_value:s,closed_value:false,presents:0u64,
             frame_requests:0u64,last_damage_count:0u32,last_damage_bounds:Rect.zero(),damage_dropped:0u32,
+            bgra:vector<u8>(),pixels_converted:0u64,pixels_painted:0u64,partial_presents:0u64,
+            full_presents:0u64,last_full:true,bgra_ready:false,
             cursor:Cursor.Arrow,ime_rect:Rect.zero()}
+        if(buffer!=null){unsafe{var bp=&raw mut buffer[0];p.bgra.resize((bp.width as size_t)*(bp.height as size_t)*4u)}}
+        return p
     }
     public func info(&self) : HostInfo {
-        var caps=HostCaps{partial_present:false,vsync:true,multi_window:false,ime:false,
+        var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:false,
             clipboard_images:false,drop_files:false,native_menus:false,notifications:false,a11y:false}
         return HostInfo{backend:self.backend_value.copy(),scale:self.scale_value,monitors:1u32,caps:caps}
     }
@@ -40,6 +51,11 @@ public struct GtkPresenter {
     public func frame_request_count(&self) : u64 { return self.frame_requests }
     public func damage_count(&self) : u32 { return self.last_damage_count }
     public func damage_bounds(&self) : Rect { return self.last_damage_bounds }
+    public func converted_pixels(&self) : u64 { return self.pixels_converted }
+    public func painted_pixels(&self) : u64 { return self.pixels_painted }
+    public func partial_present_count(&self) : u64 { return self.partial_presents }
+    public func full_present_count(&self) : u64 { return self.full_presents }
+    public func last_full_present(&self) : bool { return self.last_full }
     public func desc_value(&self) : SurfaceDesc {
         if(self.buffer==null){return SurfaceDesc{width:0u32,height:0u32,stride:0u32,format:SurfaceFormat.Rgba8Premul}}
         unsafe {
@@ -70,8 +86,31 @@ public struct GtkPresenter {
         var n=damage.size() as u32
         self.last_damage_count=n
         self.last_damage_bounds=Rect.zero()
-        if(n>0u32){self.last_damage_bounds=unsafe(damage.data()[0])}
+        var i:u32=0u32
+        while(i<n){var dr=unsafe(damage.data()[i as size_t]);if(i==0u32){self.last_damage_bounds=dr}else{self.last_damage_bounds=self.last_damage_bounds.union(dr)};i=i+1u32}
         if(n>64u32){self.last_damage_count=64u32;self.damage_dropped=n-64u32}else{self.damage_dropped=0u32}
+        var full=!self.bgra_ready || n==0u32
+        var converted:u64=0u64
+        var painted:u64=0u64
+        if(self.buffer!=null && self.bgra.size()>0u32){
+            unsafe{
+                var bp=&raw mut self.buffer[0]
+                if(full){
+                    var fa=vector<Rect>();fa.push(Rect.new(0.0f,0.0f,bp.width as float,bp.height as float))
+                    converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),bp.stride,fa.as_span())
+                    painted=(bp.width as u64)*(bp.height as u64)
+                } else {
+                    converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),bp.stride,damage)
+                    var k:u32=0u32
+                    while(k<n){var dr=unsafe(damage.data()[k as size_t]);painted=painted+(dr.w as u64)*(dr.h as u64);k=k+1u32}
+                }
+            }
+        }
+        self.bgra_ready=true
+        self.last_full=full
+        self.pixels_converted=converted
+        self.pixels_painted=painted
+        if(full){self.full_presents=self.full_presents+1u64}else{self.partial_presents=self.partial_presents+1u64}
         self.presents=self.presents+1u64
         return Result.Ok<Unit,UiError>(Unit{})
     }
@@ -85,6 +124,8 @@ public struct GtkPresenter {
         var bp=&raw mut b[0]
         var nb=ui_internal::ColorBuffer.new(width,height)
         *bp=nb
+        self.bgra.resize((width as size_t)*(height as size_t)*4u)
+        self.bgra_ready=false
         }
         self.scale_value=s;self.last_damage_count=0u32;self.last_damage_bounds=Rect.zero();self.damage_dropped=0u32
         return Result.Ok<Unit,UiError>(Unit{})

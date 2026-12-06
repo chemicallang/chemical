@@ -40,6 +40,10 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
 @extern public unsafe func cairo_set_source_surface(cr : *mut cairo_t, surface : *mut cairo_surface_t, x : double, y : double)
 @extern public unsafe func cairo_paint(cr : *mut cairo_t)
+@extern public unsafe func cairo_rectangle(cr : *mut cairo_t, x : double, y : double, width : double, height : double)
+@extern public unsafe func cairo_clip(cr : *mut cairo_t)
+@extern public unsafe func cairo_save(cr : *mut cairo_t)
+@extern public unsafe func cairo_restore(cr : *mut cairo_t)
 @extern public unsafe func cairo_surface_flush(surface : *mut cairo_surface_t)
 @extern public unsafe func cairo_surface_destroy(surface : *mut cairo_surface_t)
 @extern public unsafe func cairo_surface_write_to_png(surface : *mut cairo_surface_t, filename : *char) : int
@@ -97,6 +101,29 @@ var g_gtk_host : *mut void = null
 // the key was delivered by GDK or injected through the host event path.
 @thread_local @never_destructed
 var g_gtk_key_gdk_ok : bool = false
+
+// P3.9 test-only control: force the full-present fallback so a real GTK run can
+// be compared byte-for-byte with the damage-only present path.
+@thread_local @never_destructed
+var g_gtk_force_full : bool = false
+public func set_gtk_force_full_present(v : bool) { unsafe { g_gtk_force_full = v } }
+
+@direct_init
+public struct GtkHostStats {
+    var renders : u32
+    var presents : u32
+    var partial_presents : u32
+    var full_presents : u32
+    var last_damage_count : u32
+    var last_damage_bounds : Rect
+    var pixels_converted : u64
+    var pixels_painted : u64
+    var last_full_present : bool
+    var last_scrolled : bool
+}
+@thread_local @never_destructed
+var g_gtk_last_stats : GtkHostStats = zeroed<GtkHostStats>()
+public func gtk_last_host_stats() : GtkHostStats { unsafe { return g_gtk_last_stats } }
 
 // Per-key printable text storage. UiEvent.text_value is a borrowed view, so the
 // host keeps the bytes alive until the pending queue is drained.
@@ -290,6 +317,21 @@ public struct GtkHost {
     var presents : u32
     var bgra : vector<u8>
     var damage_rect : Rect
+    var damage : ui_internal::DamageState
+    var present_damage : vector<Rect>
+    var last_damage_count : u32
+    var last_damage_bounds : Rect
+    var pixels_converted : u64
+    var pixels_painted : u64
+    var partial_presents : u32
+    var full_presents : u32
+    var last_full_present : bool
+    var last_scrolled : bool
+    var self_draw : bool
+    var force_full_present : bool
+    var present_full : bool
+    var bgra_ready : bool
+    var repair_present : bool
     var ime_bridge : GtkImeBridge
 }
 
@@ -349,7 +391,24 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
         hp.state.display = ui_internal::DisplayState.new(display_cap)
         hp.state.buffer = ui_internal::ColorBuffer.new(w, h)
         hp.bgra.resize((w as size_t) * (h as size_t) * 4u)
+        hp.damage.reset()
+        hp.present_damage.clear()
+        hp.present_full = true
+        hp.bgra_ready = false
         hp.state.dirty = true
+    }
+}
+
+
+// A draw we asked for ourselves is different from an OS expose: if it produces
+// no damage the framebuffer is already correct and no paint is needed.
+@retained
+public func host_queue_draw(hp : *mut GtkHost) {
+    unsafe {
+        var h = hp
+        if(h == null) { return }
+        h.self_draw = true
+        gtk_widget_queue_draw(h.area)
     }
 }
 
@@ -388,7 +447,7 @@ func host_dispatch_pending(host : *mut GtkHost) {
         hp.state.focus_key = ui_ctx_focus(&hp.ctx)
         hp.state.frame.text_scale = hp.ctx.text_scale()
         if(hp.state.error_active) { hp.state.focus_key = Option.Some<Key>(headless_error_retry_key()) }
-        if(hp.state.dirty) { gtk_widget_queue_draw(hp.area) }
+        if(hp.state.dirty) { host_queue_draw(hp) }
     }
 }
 
@@ -473,12 +532,73 @@ func host_render(host : *mut GtkHost) : bool {
         }
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
+        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready
+        var dn = ui_internal::damage_update(&hp.state.display, &mut hp.damage,
+            Size.new(hp.width as float, hp.height as float), hp.state.frame.theme,
+            hp.state.frame.text_scale, force_full)
+        hp.present_damage.clear()
+        hp.last_damage_bounds = Rect.zero()
         var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut hp.state.buffer, &raw mut hp.state.display.atlas, &raw mut hp.state.display.list.mask_cache)
-        var _rs = raster.render(&hp.state.display.list)
+        if(ui_internal::damage_is_full(&hp.damage)) {
+            var _rs = raster.render(&hp.state.display.list)
+            hp.present_full = true
+            hp.present_damage.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+            hp.state.stats.tiles_painted = ((hp.width + 63u32) / 64u32) * ((hp.height + 63u32) / 64u32)
+            hp.state.stats.paint_bytes = (hp.width as u64) * (hp.height as u64) * 4u64
+            hp.state.stats.scroll_blit_bytes = 0u64
+        } else if(dn > 0u32) {
+            if(ui_internal::damage_is_scrolled(&hp.damage)) {
+                ui_internal::raster_scroll_blit(&raw mut hp.state.buffer,
+                    ui_internal::damage_scroll_region(&hp.damage),
+                    ui_internal::damage_scroll_dx(&hp.damage),
+                    ui_internal::damage_scroll_dy(&hp.damage))
+            }
+            var rl = vector<Rect>()
+            var ri : u32 = 0u32
+            while(ri < ui_internal::damage_raster_count(&hp.damage)) {
+                rl.push(ui_internal::damage_raster_rect(&hp.damage, ri)); ri = ri + 1u32
+            }
+            var _rs = raster.render_damage(&hp.state.display.list, rl.as_span(), 64u32)
+            hp.present_full = false
+            var pi : u32 = 0u32
+            while(pi < ui_internal::damage_present_count(&hp.damage)) {
+                var pr = ui_internal::damage_present_rect(&hp.damage, pi)
+                hp.present_damage.push(pr)
+                hp.last_damage_bounds = hp.last_damage_bounds.union(pr)
+                pi = pi + 1u32
+            }
+            var tiles : u32 = 0u32
+            var paint_bytes : u64 = 0u64
+            var ti : size_t = 0u
+            while(ti < rl.size()) {
+                var tr = unsafe(rl.data()[ti])
+                tiles = tiles + (((tr.w as u32) + 63u32) / 64u32) * (((tr.h as u32) + 63u32) / 64u32)
+                paint_bytes = paint_bytes + (tr.w as u64) * (tr.h as u64) * 4u64
+                ti = ti + 1u
+            }
+            hp.state.stats.tiles_painted = tiles
+            hp.state.stats.paint_bytes = paint_bytes
+            var sblit : u64 = 0u64
+            if(ui_internal::damage_is_scrolled(&hp.damage)) { sblit = (ui_internal::damage_scroll_region(&hp.damage).area() as u64) * 4u64 }
+            hp.state.stats.scroll_blit_bytes = sblit
+        } else {
+            hp.present_full = false
+            hp.state.stats.tiles_painted = 0u32
+            hp.state.stats.paint_bytes = 0u64
+            hp.state.stats.scroll_blit_bytes = 0u64
+        }
+        hp.last_damage_count = hp.present_damage.size() as u32
+        hp.last_scrolled = ui_internal::damage_is_scrolled(&hp.damage)
+        hp.state.stats.commands = ui_internal::display_command_count(&hp.state.display)
+        var frep : u32 = 0u32
+        if(hp.present_full) { frep = 1u32 }
+        hp.state.stats.full_repaints = frep
+        hp.last_full_present = hp.present_full
+        hp.force_full_present = false
         hp.frames = hp.frames + 1u32
         hp.renders = hp.renders + 1u32
         hp.state.dirty = hp.state.display.anim.active()
-        hp.damage_rect = Rect.new(0.0f,0.0f,hp.width as float,hp.height as float)
+        hp.damage_rect = hp.last_damage_bounds
         if(hp.pending.size() > 0u32 && hp.renders == 1u32) {
             host_dispatch_pending(hp)
             hp.state.dirty = true
@@ -491,24 +611,44 @@ func host_render(host : *mut GtkHost) : bool {
 func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
     unsafe {
         var hp = host
-        var src = ui_internal::raster_buffer_bytes(&hp.state.buffer)
-        var n : size_t = (hp.width as size_t) * (hp.height as size_t) * 4u
-        var i : size_t = 0u
-        while(i + 3u < n && i + 3u < src.size()) {
-            var r = unsafe(src.data()[i])
-            var g = unsafe(src.data()[i + 1u])
-            var b = unsafe(src.data()[i + 2u])
-            var a = unsafe(src.data()[i + 3u])
-            hp.bgra.mutable_data()[i] = b
-            hp.bgra.mutable_data()[i + 1u] = g
-            hp.bgra.mutable_data()[i + 2u] = r
-            hp.bgra.mutable_data()[i + 3u] = a
-            i = i + 4u
+        var full = hp.present_full || hp.repair_present || !hp.bgra_ready
+        if(!full && hp.present_damage.size() == 0u32) { return 1 }
+        hp.last_full_present = full
+        var converted : u64 = 0u64
+        var painted : u64 = 0u64
+        if(full) {
+            var fa = vector<Rect>()
+            fa.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+            converted = ui_internal::raster_present_convert(&hp.state.buffer,
+                hp.bgra.mutable_data() as *mut u8, hp.width * 4u32, fa.as_span())
+            painted = (hp.width as u64) * (hp.height as u64)
+        } else {
+            converted = ui_internal::raster_present_convert(&hp.state.buffer,
+                hp.bgra.mutable_data() as *mut u8, hp.width * 4u32, hp.present_damage.as_span())
+            var pi : size_t = 0u
+            while(pi < hp.present_damage.size()) {
+                var dr = unsafe(hp.present_damage.data()[pi])
+                painted = painted + (dr.w as u64) * (dr.h as u64)
+                pi = pi + 1u
+            }
         }
         var surface = cairo_image_surface_create_for_data(hp.bgra.mutable_data() as *mut u8, CAIRO_FORMAT_ARGB32, hp.width as int, hp.height as int, (hp.width as int) * 4)
         if(surface == null) { return 1 }
         cairo_set_source_surface(cr, surface, 0.0, 0.0)
-        cairo_paint(cr)
+        if(full) {
+            cairo_paint(cr)
+        } else {
+            cairo_save(cr)
+            var ri : size_t = 0u
+            while(ri < hp.present_damage.size()) {
+                var dr = unsafe(hp.present_damage.data()[ri])
+                cairo_rectangle(cr, dr.x as double, dr.y as double, dr.w as double, dr.h as double)
+                ri = ri + 1u
+            }
+            cairo_clip(cr)
+            cairo_paint(cr)
+            cairo_restore(cr)
+        }
         cairo_surface_flush(surface)
         if(!hp.saved_first && hp.plan.first_png.size() > 0u) {
             cairo_surface_write_to_png(surface, hp.first_path.data())
@@ -524,6 +664,12 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
         }
         cairo_surface_destroy(surface)
         hp.presents = hp.presents + 1u32
+        if(full) { hp.full_presents = hp.full_presents + 1u32 } else { hp.partial_presents = hp.partial_presents + 1u32 }
+        hp.pixels_converted = converted
+        hp.pixels_painted = painted
+        hp.bgra_ready = true
+        hp.present_full = false
+        hp.repair_present = false
         return 1
     }
 }
@@ -534,7 +680,11 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
         var host = data as *mut GtkHost
         if(host == null || cr == null) { return 1 }
         var hp = host
-        var _ = host_render(host)
+        var self_draw = hp.self_draw
+        hp.self_draw = false
+        var rendered = host_render(host)
+        if(!rendered) { hp.present_damage.clear(); hp.last_damage_count = 0u32 }
+        hp.repair_present = !self_draw
         if(hp.state.display.anim.active() && !hp.anim_scheduled) {
             hp.anim_scheduled = true
             var _t = window::raw::g_timeout_add(16u32, gtk_anim_timer as *mut void, host as *mut void)
@@ -570,7 +720,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
                 e.payload = Payload.Text(TextPayload { text : view })
                 hp.pending.push(e)
                 hp.state.dirty = true
-                gtk_widget_queue_draw(hp.area)
+                host_queue_draw(hp)
             }
             return
         }
@@ -578,7 +728,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
         if(mapped.is_some()) {
             hp.state.dirty = true
             hp.pending.push(option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" }))
-            gtk_widget_queue_draw(hp.area)
+            host_queue_draw(hp)
         }
     }
 }
@@ -587,7 +737,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
 public func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
     unsafe {
         var hp = host
-        if(w > 0 && h > 0) { hp.state.dirty = true; gtk_widget_queue_draw(hp.area) }
+        if(w > 0 && h > 0) { hp.state.dirty = true; host_queue_draw(hp) }
     }
 }
 
@@ -650,7 +800,7 @@ public func gtk_anim_timer(data : *mut void) : int {
         if(host == null) { return 0 }
         var hp = host
         hp.anim_scheduled = false
-        if(hp.state.display.anim.active() && !hp.quit_requested) { hp.state.dirty = true; gtk_widget_queue_draw(hp.area) }
+        if(hp.state.display.anim.active() && !hp.quit_requested) { hp.state.dirty = true; host_queue_draw(hp) }
         return 0
     }
 }
@@ -665,7 +815,7 @@ public func gtk_click_timer(data : *mut void) : int {
         hp.click_seen = true
         if(hp.plan.direct_click) {
             gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y)
-            gtk_widget_queue_draw(hp.area)
+            host_queue_draw(hp)
             return 0
         }
         var gdkwin = window::gtk_widget_get_window(hp.area)
@@ -679,7 +829,7 @@ public func gtk_click_timer(data : *mut void) : int {
             }
             if(r1 == 0) { gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y) }
         } else { gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y) }
-        gtk_widget_queue_draw(hp.area)
+        host_queue_draw(hp)
         return 0
     }
 }
@@ -717,7 +867,7 @@ func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
             if(shift) { up.modifiers |= window::MOD_SHIFT }
             gtk_host_event(hp, &up)
         }
-        gtk_widget_queue_draw(hp.area)
+        host_queue_draw(hp)
     }
 }
 
@@ -795,7 +945,7 @@ public func pss_kb() : u64 {
 public func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
-        var caps=HostCaps{partial_present:false,vsync:true,multi_window:false,ime:false,
+        var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:false,
             clipboard_images:false,drop_files:false,native_menus:false,notifications:false,a11y:false}
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
@@ -820,6 +970,14 @@ public func gtk_host_clipboard_get(host : *mut GtkHost) : Option<string> {
 public func gtk_host_renders(host : *mut GtkHost) : u32 { unsafe{return host.renders} }
 public func gtk_host_presents(host : *mut GtkHost) : u32 { unsafe{return host.presents} }
 public func gtk_host_damage(host : *mut GtkHost) : Rect { unsafe{return host.damage_rect} }
+public func gtk_host_damage_count(host : *mut GtkHost) : u32 { unsafe{return host.last_damage_count} }
+public func gtk_host_damage_bounds(host : *mut GtkHost) : Rect { unsafe{return host.last_damage_bounds} }
+public func gtk_host_pixels_converted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_converted} }
+public func gtk_host_pixels_painted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_painted} }
+public func gtk_host_partial_presents(host : *mut GtkHost) : u32 { unsafe{return host.partial_presents} }
+public func gtk_host_full_presents(host : *mut GtkHost) : u32 { unsafe{return host.full_presents} }
+public func gtk_host_last_full_present(host : *mut GtkHost) : bool { unsafe{return host.last_full_present} }
+public func gtk_host_last_scrolled(host : *mut GtkHost) : bool { unsafe{return host.last_scrolled} }
 
 @retained
 public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
@@ -886,7 +1044,13 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         saved_first : false, saved_click : false, saved_resize : false,
         anim_scheduled : false, backend : backend, native_scale : native_scale, monitors : monitors,
         focused : true, renders : 0u32, presents : 0u32, bgra : vector<u8>(),
-        damage_rect : Rect.zero(), ime_bridge : GtkImeBridge.empty()
+        damage_rect : Rect.zero(), damage : ui_internal::DamageState.new(),
+        present_damage : vector<Rect>(), last_damage_count : 0u32,
+        last_damage_bounds : Rect.zero(), pixels_converted : 0u64,
+        pixels_painted : 0u64, partial_presents : 0u32, full_presents : 0u32,
+        last_full_present : false, last_scrolled : false, self_draw : false,
+        force_full_present : true, present_full : true, bgra_ready : false, repair_present : false,
+        ime_bridge : GtkImeBridge.empty()
     }
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
     unsafe { g_gtk_host = &raw mut host as *mut void }
@@ -908,7 +1072,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     win.on_focus(||(focused : bool) => {
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
-            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; hp.state.dirty = true; gtk_widget_queue_draw(hp.area) }
+            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; hp.state.dirty = true; host_queue_draw(hp) }
         }
     })
     var handle = unsafe(win.native_handle())
@@ -945,6 +1109,11 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
     if(plan.resize_after_ms > 0u32) { unsafe { var _r = window::raw::g_timeout_add(plan.resize_after_ms, gtk_resize_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.quit_after_ms > 0u32) { unsafe { var _q = window::raw::g_timeout_add(plan.quit_after_ms, gtk_quit_timer as *mut void, &raw mut host as *mut void) } }
     unsafe { window::raw::window_run() }
+    unsafe { g_gtk_last_stats = GtkHostStats { renders : host.renders, presents : host.presents,
+        partial_presents : host.partial_presents, full_presents : host.full_presents,
+        last_damage_count : host.last_damage_count, last_damage_bounds : host.last_damage_bounds,
+        pixels_converted : host.pixels_converted, pixels_painted : host.pixels_painted,
+        last_full_present : host.last_full_present, last_scrolled : host.last_scrolled } }
     unsafe { g_gtk_host = null }
     var end_clock = unsafe(clock())
     ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, ui_internal::text_context_from_set(&raw mut host.state.font_set), host.state.stats)

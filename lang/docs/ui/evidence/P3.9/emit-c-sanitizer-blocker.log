@@ -1,0 +1,850 @@
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:404:12: warning: conflicting types for built-in function ‘vscanf’; expected ‘int(const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  404 | extern int vscanf(const char* __chx_a0, char* __chx_a1);
+      |            ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:1:1: note: ‘vscanf’ is declared in header ‘<stdio.h>’
+  +++ |+#include <stdio.h>
+    1 | #ifndef __cplusplus
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:405:12: warning: conflicting types for built-in function ‘vfscanf’; expected ‘int(void *, const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  405 | extern int vfscanf(struct FILE* __chx_a0, const char* __chx_a1, char* __chx_a2);
+      |            ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:405:12: note: ‘vfscanf’ is declared in header ‘<stdio.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:406:12: warning: conflicting types for built-in function ‘vsscanf’; expected ‘int(const char *, const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  406 | extern int vsscanf(const char* __chx_a0, const char* __chx_a1, char* __chx_a2);
+      |            ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:406:12: note: ‘vsscanf’ is declared in header ‘<stdio.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:418:12: warning: conflicting types for built-in function ‘vprintf’; expected ‘int(const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  418 | extern int vprintf(const char* __chx_a0, char* __chx_a1);
+      |            ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:418:12: note: ‘vprintf’ is declared in header ‘<stdio.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:419:12: warning: conflicting types for built-in function ‘vfprintf’; expected ‘int(void *, const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  419 | extern int vfprintf(const struct FILE* __chx_a0, const char* __chx_a1, char* __chx_a2);
+      |            ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:419:12: note: ‘vfprintf’ is declared in header ‘<stdio.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:420:12: warning: conflicting types for built-in function ‘vsprintf’; expected ‘int(char *, const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  420 | extern int vsprintf(char* __chx_a0, const char* __chx_a1, char* __chx_a2);
+      |            ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:420:12: note: ‘vsprintf’ is declared in header ‘<stdio.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:421:12: warning: conflicting types for built-in function ‘vsnprintf’; expected ‘int(char *, long unsigned int,  const char *, __va_list_tag *)’ [-Wbuiltin-declaration-mismatch]
+  421 | extern int vsnprintf(char* __chx_a0, unsigned long __chx_a1, const char* __chx_a2, char* __chx_a3);
+      |            ^~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:421:12: note: ‘vsnprintf’ is declared in header ‘<stdio.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:685:14: warning: conflicting types for built-in function ‘crealf’; expected ‘float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  685 | extern float crealf(int64_t __chx_a0);
+      |              ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:1:1: note: ‘crealf’ is declared in header ‘<complex.h>’
+  +++ |+#include <complex.h>
+    1 | #ifndef __cplusplus
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:686:15: warning: conflicting types for built-in function ‘creal’; expected ‘double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  686 | extern double creal(struct double_complex __chx_a0);
+      |               ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:686:15: note: ‘creal’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:687:20: warning: conflicting types for built-in function ‘creall’; expected ‘long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  687 | extern long double creall(struct longdouble_complex __chx_a0);
+      |                    ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:687:20: note: ‘creall’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:688:14: warning: conflicting types for built-in function ‘cimagf’; expected ‘float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  688 | extern float cimagf(int64_t __chx_a0);
+      |              ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:688:14: note: ‘cimagf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:689:15: warning: conflicting types for built-in function ‘cimag’; expected ‘double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  689 | extern double cimag(struct double_complex __chx_a0);
+      |               ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:689:15: note: ‘cimag’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:690:20: warning: conflicting types for built-in function ‘cimagl’; expected ‘long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  690 | extern long double cimagl(struct longdouble_complex __chx_a0);
+      |                    ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:690:20: note: ‘cimagl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:691:14: warning: conflicting types for built-in function ‘cabsf’; expected ‘float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  691 | extern float cabsf(int64_t __chx_a0);
+      |              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:691:14: note: ‘cabsf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:692:15: warning: conflicting types for built-in function ‘cabs’; expected ‘double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  692 | extern double cabs(struct double_complex __chx_a0);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:692:15: note: ‘cabs’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:693:20: warning: conflicting types for built-in function ‘cabsl’; expected ‘long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  693 | extern long double cabsl(struct longdouble_complex __chx_a0);
+      |                    ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:693:20: note: ‘cabsl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:694:14: warning: conflicting types for built-in function ‘cargf’; expected ‘float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  694 | extern float cargf(int64_t __chx_a0);
+      |              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:694:14: note: ‘cargf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:695:15: warning: conflicting types for built-in function ‘carg’; expected ‘double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  695 | extern double carg(struct double_complex __chx_a0);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:695:15: note: ‘carg’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:696:20: warning: conflicting types for built-in function ‘cargl’; expected ‘long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  696 | extern long double cargl(struct longdouble_complex __chx_a0);
+      |                    ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:696:20: note: ‘cargl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:697:16: warning: conflicting types for built-in function ‘conjf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  697 | extern int64_t conjf(int64_t __chx_a0);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:697:16: note: ‘conjf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:698:30: warning: conflicting types for built-in function ‘conj’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  698 | extern struct double_complex conj(struct double_complex __chx_a0);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:698:30: note: ‘conj’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:699:34: warning: conflicting types for built-in function ‘conjl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  699 | extern struct longdouble_complex conjl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:699:34: note: ‘conjl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:700:16: warning: conflicting types for built-in function ‘cprojf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  700 | extern int64_t cprojf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:700:16: note: ‘cprojf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:701:30: warning: conflicting types for built-in function ‘cproj’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  701 | extern struct double_complex cproj(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:701:30: note: ‘cproj’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:702:34: warning: conflicting types for built-in function ‘cprojl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  702 | extern struct longdouble_complex cprojl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:702:34: note: ‘cprojl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:703:16: warning: conflicting types for built-in function ‘cexpf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  703 | extern int64_t cexpf(int64_t __chx_a0);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:703:16: note: ‘cexpf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:704:30: warning: conflicting types for built-in function ‘cexp’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  704 | extern struct double_complex cexp(struct double_complex __chx_a0);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:704:30: note: ‘cexp’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:705:34: warning: conflicting types for built-in function ‘cexpl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  705 | extern struct longdouble_complex cexpl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:705:34: note: ‘cexpl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:706:16: warning: conflicting types for built-in function ‘clogf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  706 | extern int64_t clogf(int64_t __chx_a0);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:706:16: note: ‘clogf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:707:30: warning: conflicting types for built-in function ‘clog’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  707 | extern struct double_complex clog(struct double_complex __chx_a0);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:707:30: note: ‘clog’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:708:34: warning: conflicting types for built-in function ‘clogl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  708 | extern struct longdouble_complex clogl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:708:34: note: ‘clogl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:709:16: warning: conflicting types for built-in function ‘cpowf’; expected ‘_Complex float(_Complex float,  _Complex float)’ [-Wbuiltin-declaration-mismatch]
+  709 | extern int64_t cpowf(int64_t __chx_a0, int64_t __chx_a1);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:709:16: note: ‘cpowf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:710:30: warning: conflicting types for built-in function ‘cpow’; expected ‘_Complex double(_Complex double,  _Complex double)’ [-Wbuiltin-declaration-mismatch]
+  710 | extern struct double_complex cpow(struct double_complex __chx_a0, struct double_complex __chx_a1);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:710:30: note: ‘cpow’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:711:34: warning: conflicting types for built-in function ‘cpowl’; expected ‘_Complex long double(_Complex long double,  _Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  711 | extern struct longdouble_complex cpowl(struct longdouble_complex __chx_a0, struct longdouble_complex __chx_a1);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:711:34: note: ‘cpowl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:712:16: warning: conflicting types for built-in function ‘csqrtf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  712 | extern int64_t csqrtf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:712:16: note: ‘csqrtf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:713:30: warning: conflicting types for built-in function ‘csqrt’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  713 | extern struct double_complex csqrt(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:713:30: note: ‘csqrt’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:714:34: warning: conflicting types for built-in function ‘csqrtl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  714 | extern struct longdouble_complex csqrtl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:714:34: note: ‘csqrtl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:715:16: warning: conflicting types for built-in function ‘csinf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  715 | extern int64_t csinf(int64_t __chx_a0);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:715:16: note: ‘csinf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:716:30: warning: conflicting types for built-in function ‘csin’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  716 | extern struct double_complex csin(struct double_complex __chx_a0);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:716:30: note: ‘csin’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:717:34: warning: conflicting types for built-in function ‘csinl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  717 | extern struct longdouble_complex csinl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:717:34: note: ‘csinl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:718:16: warning: conflicting types for built-in function ‘ccosf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  718 | extern int64_t ccosf(int64_t __chx_a0);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:718:16: note: ‘ccosf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:719:30: warning: conflicting types for built-in function ‘ccos’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  719 | extern struct double_complex ccos(struct double_complex __chx_a0);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:719:30: note: ‘ccos’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:720:34: warning: conflicting types for built-in function ‘ccosl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  720 | extern struct longdouble_complex ccosl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:720:34: note: ‘ccosl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:721:16: warning: conflicting types for built-in function ‘ctanf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  721 | extern int64_t ctanf(int64_t __chx_a0);
+      |                ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:721:16: note: ‘ctanf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:722:30: warning: conflicting types for built-in function ‘ctan’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  722 | extern struct double_complex ctan(struct double_complex __chx_a0);
+      |                              ^~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:722:30: note: ‘ctan’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:723:34: warning: conflicting types for built-in function ‘ctanl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  723 | extern struct longdouble_complex ctanl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:723:34: note: ‘ctanl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:724:16: warning: conflicting types for built-in function ‘casinf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  724 | extern int64_t casinf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:724:16: note: ‘casinf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:725:30: warning: conflicting types for built-in function ‘casin’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  725 | extern struct double_complex casin(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:725:30: note: ‘casin’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:726:34: warning: conflicting types for built-in function ‘casinl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  726 | extern struct longdouble_complex casinl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:726:34: note: ‘casinl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:727:16: warning: conflicting types for built-in function ‘cacosf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  727 | extern int64_t cacosf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:727:16: note: ‘cacosf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:728:30: warning: conflicting types for built-in function ‘cacos’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  728 | extern struct double_complex cacos(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:728:30: note: ‘cacos’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:729:34: warning: conflicting types for built-in function ‘cacosl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  729 | extern struct longdouble_complex cacosl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:729:34: note: ‘cacosl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:730:16: warning: conflicting types for built-in function ‘catanf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  730 | extern int64_t catanf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:730:16: note: ‘catanf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:731:30: warning: conflicting types for built-in function ‘catan’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  731 | extern struct double_complex catan(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:731:30: note: ‘catan’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:732:34: warning: conflicting types for built-in function ‘catanl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  732 | extern struct longdouble_complex catanl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:732:34: note: ‘catanl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:733:16: warning: conflicting types for built-in function ‘csinhf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  733 | extern int64_t csinhf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:733:16: note: ‘csinhf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:734:30: warning: conflicting types for built-in function ‘csinh’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  734 | extern struct double_complex csinh(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:734:30: note: ‘csinh’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:735:34: warning: conflicting types for built-in function ‘csinhl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  735 | extern struct longdouble_complex csinhl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:735:34: note: ‘csinhl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:736:16: warning: conflicting types for built-in function ‘ccoshf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  736 | extern int64_t ccoshf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:736:16: note: ‘ccoshf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:737:30: warning: conflicting types for built-in function ‘ccosh’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  737 | extern struct double_complex ccosh(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:737:30: note: ‘ccosh’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:738:34: warning: conflicting types for built-in function ‘ccoshl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  738 | extern struct longdouble_complex ccoshl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:738:34: note: ‘ccoshl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:739:16: warning: conflicting types for built-in function ‘ctanhf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  739 | extern int64_t ctanhf(int64_t __chx_a0);
+      |                ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:739:16: note: ‘ctanhf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:740:30: warning: conflicting types for built-in function ‘ctanh’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  740 | extern struct double_complex ctanh(struct double_complex __chx_a0);
+      |                              ^~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:740:30: note: ‘ctanh’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:741:34: warning: conflicting types for built-in function ‘ctanhl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  741 | extern struct longdouble_complex ctanhl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:741:34: note: ‘ctanhl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:742:16: warning: conflicting types for built-in function ‘casinhf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  742 | extern int64_t casinhf(int64_t __chx_a0);
+      |                ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:742:16: note: ‘casinhf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:743:30: warning: conflicting types for built-in function ‘casinh’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  743 | extern struct double_complex casinh(struct double_complex __chx_a0);
+      |                              ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:743:30: note: ‘casinh’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:744:34: warning: conflicting types for built-in function ‘casinhl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  744 | extern struct longdouble_complex casinhl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:744:34: note: ‘casinhl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:745:16: warning: conflicting types for built-in function ‘cacoshf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  745 | extern int64_t cacoshf(int64_t __chx_a0);
+      |                ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:745:16: note: ‘cacoshf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:746:30: warning: conflicting types for built-in function ‘cacosh’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  746 | extern struct double_complex cacosh(struct double_complex __chx_a0);
+      |                              ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:746:30: note: ‘cacosh’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:747:34: warning: conflicting types for built-in function ‘cacoshl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  747 | extern struct longdouble_complex cacoshl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:747:34: note: ‘cacoshl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:748:16: warning: conflicting types for built-in function ‘catanhf’; expected ‘_Complex float(_Complex float)’ [-Wbuiltin-declaration-mismatch]
+  748 | extern int64_t catanhf(int64_t __chx_a0);
+      |                ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:748:16: note: ‘catanhf’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:749:30: warning: conflicting types for built-in function ‘catanh’; expected ‘_Complex double(_Complex double)’ [-Wbuiltin-declaration-mismatch]
+  749 | extern struct double_complex catanh(struct double_complex __chx_a0);
+      |                              ^~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:749:30: note: ‘catanh’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:750:34: warning: conflicting types for built-in function ‘catanhl’; expected ‘_Complex long double(_Complex long double)’ [-Wbuiltin-declaration-mismatch]
+  750 | extern struct longdouble_complex catanhl(struct longdouble_complex __chx_a0);
+      |                                  ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:750:34: note: ‘catanhl’ is declared in header ‘<complex.h>’
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__7709dc2e85d2get’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:4142:26: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+ 4142 |     uint8_t* __chx_v13 = ((const uint8_t*)(__chx_v10 + (__chx_a2)));
+      |                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__7709dc2e85d2at_ref’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:4163:25: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+ 4163 |     uint8_t* __chx_v5 = __chx_v4;
+      |                         ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__9509dc30eea3get’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:26823:27: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+26823 |     uint16_t* __chx_v13 = ((const uint16_t*)(__chx_v10 + (__chx_a2)));
+      |                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__9509dc30eea3at_ref’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:26844:26: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+26844 |     uint16_t* __chx_v5 = __chx_v4;
+      |                          ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘environment_environmentall’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:62053:22: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+62053 |     char* __chx_v9 = __chx_v7[__chx_v8];
+      |                      ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:62057:23: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+62057 |     char* __chx_v14 = __chx_v12[__chx_v13];
+      |                       ^~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdunordered_map_iterator__cgs__335fd5301c73size’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:80940:74: warning: passing argument 1 of ‘std_stdunordered_map__cgs__07700d449e60size’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+80940 |     unsigned long __chx_v3 = std_stdunordered_map__cgs__07700d449e60size(__chx_v2);
+      |                                                                          ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:74123:107: note: expected ‘struct std_stdunordered_map__cgs__07700d449e60 *’ but argument is of type ‘const struct std_stdunordered_map__cgs__07700d449e60 *’
+74123 | unsigned long std_stdunordered_map__cgs__07700d449e60size(struct std_stdunordered_map__cgs__07700d449e60* __chx_a0) {
+      |                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__19b245c57f68get’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:108767:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+108767 |     struct ui_WindowId* __chx_v13 = ((const struct ui_WindowId*)(__chx_v10 + (__chx_a2)));
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__19b245c57f68at_ref’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:108788:36: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+108788 |     struct ui_WindowId* __chx_v5 = __chx_v4;
+       |                                    ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: At top level:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:120808:33: warning: integer constant is so large that it is unsigned
+120808 | static uint64_t ui_FNV_OFFSET = 14695981039346656037;
+       |                                 ^~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_edit_restore’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:128010:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+128010 |     struct std_stdstring* __chx_v5 = (&(((__chx_a1))->text));
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internaldamage_coalesce’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138357:49: warning: passing argument 2 of ‘ui_ui_internaldamage_clamp_rect’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+138357 |     ui_ui_internaldamage_clamp_rect(&__chx_p7, (&__chx_v11[__chx_v12]), (&__chx_p1));
+       |                                                ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138203:87: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+138203 | static void ui_ui_internaldamage_clamp_rect(struct ui_Rect* __chx_a0, struct ui_Rect* __chx_a1, struct ui_Size* __chx_a2) {
+       |                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138424:42: warning: passing argument 3 of ‘ui_Rectunion’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+138424 |     ui_Rectunion(&__chx_p15, __chx_v72, (&__chx_v68[__chx_v69]));
+       |                                         ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:132493:87: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+132493 | void ui_Rectunion(struct ui_Rect* __chx_a0, struct ui_Rect* __chx_a1, struct ui_Rect* __chx_a2) {
+       |                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internaldamage_tile_rects’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138594:50: warning: passing argument 2 of ‘ui_ui_internaldamage_clamp_rect’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+138594 |     ui_ui_internaldamage_clamp_rect(&__chx_p18, (&__chx_v99[__chx_v100]), (&__chx_p1));
+       |                                                 ~^~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138203:87: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+138203 | static void ui_ui_internaldamage_clamp_rect(struct ui_Rect* __chx_a0, struct ui_Rect* __chx_a1, struct ui_Size* __chx_a2) {
+       |                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internaldamage_clip_changed’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138903:56: warning: passing argument 1 of ‘ui_ui_internaldamage_rect_close’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+138903 |     _Bool __chx_v52 = ui_ui_internaldamage_rect_close((&__chx_v48[__chx_v49]), (&__chx_p3.clip));
+       |                                                       ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138181:62: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+138181 | static _Bool ui_ui_internaldamage_rect_close(struct ui_Rect* __chx_a0, struct ui_Rect* __chx_a1) {
+       |                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internaldamage_store_rects’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139219:55: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139219 |     std_stdvector__cgs__8fb84464e0bepush((__chx_a0), (&__chx_v11[__chx_v12]));
+       |                                                      ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internaldamage_store_track’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139265:54: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139265 |     std_stdvector__cgs__8fb84464e0bepush(__chx_v70, (&__chx_v67[__chx_v68]));
+       |                                                     ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139270:54: warning: passing argument 2 of ‘std_stdvector__cgs__1784b0e5c3eapush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139270 |     std_stdvector__cgs__1784b0e5c3eapush(__chx_v80, (&__chx_v77[__chx_v78]));
+       |                                                     ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:111987:117: note: expected ‘struct ui_Transform2D *’ but argument is of type ‘const struct ui_Transform2D *’
+111987 | void std_stdvector__cgs__1784b0e5c3eapush(struct std_stdvector__cgs__1784b0e5c3ea* __chx_a0, struct ui_Transform2D* __chx_a1) {
+       |                                                                                              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139275:54: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139275 |     std_stdvector__cgs__8fb84464e0bepush(__chx_v90, (&__chx_v87[__chx_v88]));
+       |                                                     ~^~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139286:55: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139286 |     std_stdvector__cgs__8fb84464e0bepush(__chx_v110, (&__chx_v107[__chx_v108]));
+       |                                                      ~^~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internaldamage_update’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139822:55: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139822 |     std_stdvector__cgs__8fb84464e0bepush(__chx_v527, (&__chx_v523[__chx_v524]));
+       |                                                      ~^~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139827:55: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139827 |     std_stdvector__cgs__8fb84464e0bepush(__chx_v535, (&__chx_v531[__chx_v532]));
+       |                                                      ~^~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:139842:55: warning: passing argument 2 of ‘std_stdvector__cgs__8fb84464e0bepush’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+139842 |     std_stdvector__cgs__8fb84464e0bepush(__chx_v553, (&__chx_v549[__chx_v550]));
+       |                                                      ~^~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:77651:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+77651 | void std_stdvector__cgs__8fb84464e0bepush(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1) {
+      |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:140177:52: warning: passing argument 2 of ‘ui_ui_internaldamage_add_rect’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+140177 |         ui_ui_internaldamage_add_rect(__chx_v848, (&__chx_v851[__chx_v852]), (&__chx_p2));
+       |                                                   ~^~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138246:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+138246 | static void ui_ui_internaldamage_add_rect(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1, struct ui_Size* __chx_a2) {
+       |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:140220:52: warning: passing argument 2 of ‘ui_ui_internaldamage_add_rect’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+140220 |         ui_ui_internaldamage_add_rect(__chx_v906, (&__chx_v911[__chx_v912]), (&__chx_p2));
+       |                                                   ~^~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:138246:110: note: expected ‘struct ui_Rect *’ but argument is of type ‘const struct ui_Rect *’
+138246 | static void ui_ui_internaldamage_add_rect(struct std_stdvector__cgs__8fb84464e0be* __chx_a0, struct ui_Rect* __chx_a1, struct ui_Size* __chx_a2) {
+       |                                                                                              ~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_Paintertheme’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:143686:33: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+143686 |     struct ui_Theme* __chx_v3 = __chx_v2;
+       |                                 ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_Paintercolor’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:143692:30: warning: passing argument 2 of ‘ui_Themecolor’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+143692 |     ui_Themecolor(&__chx_p2, __chx_v4, (__chx_a2));
+       |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:71053:64: note: expected ‘struct ui_Theme *’ but argument is of type ‘const struct ui_Theme *’
+71053 | void ui_Themecolor(struct ui_Color* __chx_a0, struct ui_Theme* __chx_a1, int __chx_a2);
+      |                                               ~~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internalRasterizerblend_mask’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:156760:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+156760 |     struct std_stdvector__cgs__54b256a890f3* __chx_v12 = (&(((__chx_a1))->alpha));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:156959:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+156959 |     struct std_stdvector__cgs__54b256a890f3* __chx_v226 = (&(((__chx_a1))->alpha));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:157005:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+157005 |     struct std_stdvector__cgs__54b256a890f3* __chx_v279 = (&(((__chx_a1))->alpha));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internalRasterizerpath_mask_key’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:157214:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+157214 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v129 = (&(((__chx_a1))->points));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:157219:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+157219 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v135 = (&(((__chx_a1))->points));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_ui_internalRasterizerdraw_path_flat’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:161860:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+161860 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v14 = (&(((__chx_a1))->points));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:161900:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+161900 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v48 = (&(((__chx_a1))->points));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:161905:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+161905 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v54 = (&(((__chx_a1))->points));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:161912:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+161912 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v63 = (&(((__chx_a1))->points));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:162106:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+162106 |     struct std_stdvector__cgs__d8b256804d7d* __chx_v225 = (&(((__chx_a1))->ends));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:162111:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+162111 |     struct std_stdvector__cgs__d8b256804d7d* __chx_v231 = (&(((__chx_a1))->ends));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:162116:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+162116 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v239 = (&(((__chx_a1))->points));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:162143:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+162143 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v262 = (&(((__chx_a1))->points));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:162148:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+162148 |     struct std_stdvector__cgs__f3b688fe8896* __chx_v269 = (&(((__chx_a1))->points));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘window_windowrawlinux_timer_wrapper’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:174561:21: warning: cast from pointer to integer of different size [-Wpointer-to-int-cast]
+174561 |         __chx_p1 = ((int)((__chx_a0)));
+       |                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘window_windowrawwindow_set_timer’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:174609:117: warning: cast to pointer from integer of different size [-Wint-to-pointer-cast]
+174609 |     uint32_t __chx_v36 = g_timeout_add(((uint32_t)((__chx_a0))), ((void*)((window_windowrawlinux_timer_wrapper))), ((void*)(__chx_v34)));
+       |                                                                                                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__6d410ddd9e96get’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:197499:43: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+197499 |     struct ui_kit_DataColumn* __chx_v13 = ((const struct ui_kit_DataColumn*)(__chx_v10 + (__chx_a2)));
+       |                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__6d410ddd9e96at_ref’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:197520:42: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+197520 |     struct ui_kit_DataColumn* __chx_v5 = __chx_v4;
+       |                                          ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: At top level:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:287818:60: warning: ‘struct std_stdResult__cgs__c22b42df71e6’ declared inside parameter list will not be visible outside of this definition or declaration
+287818 | typedef void (*ui_fonts_ui_fontsFontFetchTransport)(struct std_stdResult__cgs__c22b42df71e6*, struct std_stdstring_view* __chx_a0, uint64_t __chx_a1);
+       |                                                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__c563c4e11d96get’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:296325:43: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+296325 |     struct ui_FontCacheEntry* __chx_v13 = ((const struct ui_FontCacheEntry*)(__chx_v10 + (__chx_a2)));
+       |                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__c563c4e11d96at_ref’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:296346:42: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+296346 |     struct ui_FontCacheEntry* __chx_v5 = __chx_v4;
+       |                                          ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontsname_rank’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:297309:37: warning: passing argument 2 of ‘std_stdstringto_view’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+297309 |     std_stdstringto_view(&__chx_p4, __chx_v14);
+       |                                     ^~~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:11473:86: note: expected ‘struct std_stdstring *’ but argument is of type ‘const struct std_stdstring *’
+11473 | void std_stdstringto_view(struct std_stdstring_view* __chx_a0, struct std_stdstring* __chx_a1) {
+      |                                                                ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontscache_record_at’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:301260:57: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+301260 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v7 = (&(((__chx_a1))->records));
+       |                                                         ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:301269:62: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+301269 |         struct std_stdvector__cgs__2c4a12e46946* __chx_v15 = (&(((__chx_a1))->records));
+       |                                                              ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontscache_bytes_used’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:302235:57: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+302235 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v7 = (&(((__chx_a0))->records));
+       |                                                         ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:302240:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+302240 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v14 = (&(((__chx_a0))->records));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontsfind_key’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:302570:57: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+302570 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v8 = (&(((__chx_a0))->records));
+       |                                                         ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:302575:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+302575 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v14 = (&(((__chx_a0))->records));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontsevict_one’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303394:57: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303394 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v9 = (&(((__chx_a0))->records));
+       |                                                         ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303399:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303399 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v15 = (&(((__chx_a0))->records));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303422:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303422 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v40 = (&(((__chx_a0))->records));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303434:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303434 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v49 = (&(((__chx_a0))->records));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303455:27: error: assignment of member ‘evictions’ in read-only object
+303455 |     (__chx_a0)->evictions = ((uint32_t)(__chx_v61 + ((uint32_t)(1ull))));
+       |                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontswrite_manifest’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303580:57: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303580 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v7 = (&(((__chx_a1))->records));
+       |                                                         ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303585:58: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303585 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v13 = (&(((__chx_a1))->records));
+       |                                                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303664:40: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303664 |     struct std_stdstring* __chx_v132 = (&(((__chx_a1))->manifest));
+       |                                        ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_fonts_ui_fontsload_manifest’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303691:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303691 |     struct std_stdstring* __chx_v4 = (&(((__chx_a1))->manifest));
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:303867:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+303867 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v125 = (&(((__chx_a1))->records));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:304014:40: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+304014 |     struct std_stdstring* __chx_v230 = (&(((__chx_a1))->dir));
+       |                                        ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:304121:59: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+304121 |     struct std_stdvector__cgs__2c4a12e46946* __chx_v302 = (&(((__chx_a1))->records));
+       |                                                           ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:304127:26: error: assignment of member ‘next_seq’ in read-only object
+304127 |     (__chx_a1)->next_seq = ((uint64_t)(__chx_v311 + ((uint64_t)(1ull))));
+       |                          ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__193ec12d71a3get’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:312391:53: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+312391 |     struct ui_tests_ui_test_coreNodeId* __chx_v13 = ((const struct ui_tests_ui_test_coreNodeId*)(__chx_v10 + (__chx_a2)));
+       |                                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘std_stdspan__cgs__193ec12d71a3at_ref’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:312412:52: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+312412 |     struct ui_tests_ui_test_coreNodeId* __chx_v5 = __chx_v4;
+       |                                                    ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativerun_gtk__cfg_ee776f12a081’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:455312:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+455312 |     int __chx_v786 = printf(("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n"), __chx_v772, __chx_v773, __chx_v774, ((double)(((double)(((int64_t)((uint64_t)(__chx_v775) - (uint64_t)(__chx_v776))))) / (1000.0))), __chx_v783, __chx_v784, __chx_v785);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                                                                                                       |
+       |                                                                                                                                                       uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_start_wrapper__cfg_d233f7d9c247’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:465692:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+465692 |     struct ui_FrameInfo* __chx_v9 = (__chx_a2);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_view_wrapper__cfg_8828d4d8e214’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:466706:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+466706 |     struct ui_FrameInfo* __chx_v11 = (__chx_a2);
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_update_wrapper__cfg_4ac35227d5c4’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:466818:35: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+466818 |     struct ui_UiEvent* __chx_v9 = (__chx_a2);
+       |                                   ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_dispatch_wrapper__cfg_3abcb22daf35’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:466832:36: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+466832 |     struct ui_UiEvent* __chx_v15 = (__chx_a4);
+       |                                    ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_close_wrapper__cfg_12d15558ff73’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:492515:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+492515 |     struct ui_FrameInfo* __chx_v8 = (__chx_a1);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativerun_gtk__cfg_7b8a26447f4f’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:510467:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+510467 |     int __chx_v786 = printf(("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n"), __chx_v772, __chx_v773, __chx_v774, ((double)(((double)(((int64_t)((uint64_t)(__chx_v775) - (uint64_t)(__chx_v776))))) / (1000.0))), __chx_v783, __chx_v784, __chx_v785);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                                                                                                       |
+       |                                                                                                                                                       uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_start_wrapper__cfg_d41e86e713d9’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:515195:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+515195 |     struct ui_FrameInfo* __chx_v9 = (__chx_a2);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_view_wrapper__cfg_2887e6cf9000’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:515310:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+515310 |     struct ui_FrameInfo* __chx_v11 = (__chx_a2);
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_update_wrapper__cfg_468f1f89e3f0’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:515373:35: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+515373 |     struct ui_UiEvent* __chx_v9 = (__chx_a2);
+       |                                   ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_dispatch_wrapper__cfg_328d34c86aab’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:515387:36: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+515387 |     struct ui_UiEvent* __chx_v15 = (__chx_a4);
+       |                                    ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_close_wrapper__cfg_b646671477ed’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:525858:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+525858 |     struct ui_FrameInfo* __chx_v8 = (__chx_a1);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativerun_gtk__cfg_4a344930ad52’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:533914:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+533914 |     int __chx_v786 = printf(("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n"), __chx_v772, __chx_v773, __chx_v774, ((double)(((double)(((int64_t)((uint64_t)(__chx_v775) - (uint64_t)(__chx_v776))))) / (1000.0))), __chx_v783, __chx_v784, __chx_v785);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                                                                                                       |
+       |                                                                                                                                                       uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_start_wrapper__cfg_ea7e2f39a638’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:534487:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+534487 |     struct ui_FrameInfo* __chx_v9 = (__chx_a2);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_view_wrapper__cfg_577090cc73cf’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:534637:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+534637 |     struct ui_FrameInfo* __chx_v11 = (__chx_a2);
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_update_wrapper__cfg_6955c8a714df’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:534749:35: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+534749 |     struct ui_UiEvent* __chx_v9 = (__chx_a2);
+       |                                   ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_dispatch_wrapper__cfg_ec43aff805ce’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:534864:36: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+534864 |     struct ui_UiEvent* __chx_v15 = (__chx_a4);
+       |                                    ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_close_wrapper__cfg_715ded0547ac’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:540672:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+540672 |     struct ui_FrameInfo* __chx_v8 = (__chx_a1);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativerun_gtk__cfg_3877bda39050’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:545915:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+545915 |     int __chx_v786 = printf(("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n"), __chx_v772, __chx_v773, __chx_v774, ((double)(((double)(((int64_t)((uint64_t)(__chx_v775) - (uint64_t)(__chx_v776))))) / (1000.0))), __chx_v783, __chx_v784, __chx_v785);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                                                                                                       |
+       |                                                                                                                                                       uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_start_wrapper__cfg_92c0635d962e’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:548837:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+548837 |     struct ui_FrameInfo* __chx_v9 = (__chx_a2);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_view_wrapper__cfg_2635a1696381’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:548851:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+548851 |     struct ui_FrameInfo* __chx_v11 = (__chx_a2);
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_update_wrapper__cfg_2687fb8bdc31’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:548862:35: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+548862 |     struct ui_UiEvent* __chx_v9 = (__chx_a2);
+       |                                   ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_dispatch_wrapper__cfg_22c5ede4e75c’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:548876:36: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+548876 |     struct ui_UiEvent* __chx_v15 = (__chx_a4);
+       |                                    ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_close_wrapper__cfg_c9d84ba1ff62’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:551950:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+551950 |     struct ui_FrameInfo* __chx_v8 = (__chx_a1);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativerun_gtk__cfg_9c027bb27878’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:559793:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+559793 |     int __chx_v786 = printf(("ui_native gtk startup_us=%.0f pss_kb=%llu frames=%u idle_cpu_ms=%.3f backend=%s scale=%.2f monitors=%u\n"), __chx_v772, __chx_v773, __chx_v774, ((double)(((double)(((int64_t)((uint64_t)(__chx_v775) - (uint64_t)(__chx_v776))))) / (1000.0))), __chx_v783, __chx_v784, __chx_v785);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                                                                                                       |
+       |                                                                                                                                                       uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_start_wrapper__cfg_01439dff1bbe’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:559884:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+559884 |     struct ui_FrameInfo* __chx_v8 = (__chx_a2);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_view_wrapper__cfg_b91c46e21dc3’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:559898:38: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+559898 |     struct ui_FrameInfo* __chx_v10 = (__chx_a2);
+       |                                      ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_update_wrapper__cfg_0883100e9d93’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:559916:35: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+559916 |     struct ui_UiEvent* __chx_v8 = (__chx_a2);
+       |                                   ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_dispatch_wrapper__cfg_6ca724c741bc’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:559930:36: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+559930 |     struct ui_UiEvent* __chx_v14 = (__chx_a4);
+       |                                    ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_native_ui_nativeapp_close_wrapper__cfg_7017818c680a’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:563382:37: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+563382 |     struct ui_FrameInfo* __chx_v7 = (__chx_a1);
+       |                                     ^
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_pickers_testsrender_pickers’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:665116:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+665116 |     int __chx_v143 = printf(("pickers %s hash=%llx\n"), __chx_v140, __chx_v142);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                     |
+       |                                                                     uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:665159:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+665159 |     int __chx_v182 = printf(("pickers %s got=%llx\n"), __chx_v179, __chx_v181);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                    |
+       |                                                                    uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_font_cache_testscache_basic’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:675390:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+675390 |     int __chx_v171 = printf(("font_cache basic entries=%u bytes=%llu hits=%u misses=%u\n"), __chx_v161, __chx_v162, __chx_v166, __chx_v170);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                                                         |
+       |                                                                                                         uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_forms_testsrender_forms_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:686923:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+686923 |     int __chx_v150 = printf(("forms %s got=%llx\n"), __chx_v147, __chx_v149);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                  |
+       |                                                                  uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_damage_testsmeasured_path’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:752447:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 7 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+752447 |     int __chx_v407 = printf(("damage measured full_render_us=%ld update_idle_us=%ld update_change_us=%ld damage_raster_us=%ld commands=%u present_px=%llu full_px=%llu changed=%u\n"), __chx_v397, __chx_v398, __chx_v399, __chx_v400, __chx_v401, __chx_v402, __chx_v403, __chx_v406);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                              ~~~~~~~~~~
+       |                                                                                                                                                                                                                                                    |
+       |                                                                                                                                                                                                                                                    uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:752447:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 8 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+752447 |     int __chx_v407 = printf(("damage measured full_render_us=%ld update_idle_us=%ld update_change_us=%ld damage_raster_us=%ld commands=%u present_px=%llu full_px=%llu changed=%u\n"), __chx_v397, __chx_v398, __chx_v399, __chx_v400, __chx_v401, __chx_v402, __chx_v403, __chx_v406);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                                          ~~~~~~~~~~
+       |                                                                                                                                                                                                                                                                |
+       |                                                                                                                                                                                                                                                                uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_text_pipeline_testsdisplay_quads’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:778256:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 7 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+778256 |     int __chx_v532 = printf(("text_pipeline glyphs=%u first_page=%u outcome=%u atlas_pages=%u entries=%u bytes=%llu hits=%u misses=%u\n"), ((int)(__chx_v506)), ((int)(__chx_v516)), ((int)(__chx_v525)), __chx_v527, __chx_v528, __chx_v529, __chx_v530, __chx_v531);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                                                         ~~~~~~~~~~
+       |                                                                                                                                                                                                                                   |
+       |                                                                                                                                                                                                                                   uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:812650:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+812650 |     int __chx_v114 = printf(("gallery %s got=%llx want=%llx\n"), __chx_v109, __chx_v111, __chx_v113);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                              |
+       |                                                                              uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:812650:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 4 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+812650 |     int __chx_v114 = printf(("gallery %s got=%llx want=%llx\n"), __chx_v109, __chx_v111, __chx_v113);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                          ~~~~~~~~~~
+       |                                                                                          |
+       |                                                                                          uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_modal_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:813675:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+813675 |     int __chx_v127 = printf(("modal %s got=%llx want=%llx\n"), __chx_v122, __chx_v124, __chx_v126);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                            |
+       |                                                                            uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:813675:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 4 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+813675 |     int __chx_v127 = printf(("modal %s got=%llx want=%llx\n"), __chx_v122, __chx_v124, __chx_v126);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                          ~~~~~~~~~~
+       |                                                                                        |
+       |                                                                                        uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_nav_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:814967:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+814967 |     int __chx_v113 = printf(("nav %s got=%llx\\n"), __chx_v110, __chx_v112);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                 |
+       |                                                                 uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_table_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:815775:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+815775 |     int __chx_v108 = printf(("table %s got=%llx\n"), __chx_v105, __chx_v107);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                  |
+       |                                                                  uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_tree_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:816284:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+816284 |     int __chx_v113 = printf(("tree %s got=%llx\n"), __chx_v110, __chx_v112);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                 |
+       |                                                                 uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_feedback_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:817434:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+817434 |     int __chx_v107 = printf(("feedback %s got=%llx\n"), __chx_v104, __chx_v106);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                     |
+       |                                                                     uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_kit_testsrender_chart_gallery’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:819675:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+819675 |     int __chx_v333 = printf(("chart %s got=%llx\n"), __chx_v330, __chx_v332);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                  |
+       |                                                                  uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_gtk_testspartial_present_equivalence’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:839168:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 4 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+839168 |     int __chx_v239 = printf(("gtk partial-present PASS partial_presents=%d full_presents=%d partial_px=%llu full_px=%llu\n"), ((int)(__chx_v233)), ((int)(__chx_v235)), __chx_v237, __chx_v238);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                            ~~~~~~~~~~
+       |                                                                                                                                                                         |
+       |                                                                                                                                                                         uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:839168:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 5 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+839168 |     int __chx_v239 = printf(("gtk partial-present PASS partial_presents=%d full_presents=%d partial_px=%llu full_px=%llu\n"), ((int)(__chx_v233)), ((int)(__chx_v235)), __chx_v237, __chx_v238);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                        ~~~~~~~~~~
+       |                                                                                                                                                                                     |
+       |                                                                                                                                                                                     uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_patterns_testsrender_pattern’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:858256:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+858256 |     int __chx_v161 = printf(("patterns %s hash=%llx\n"), __chx_v158, __chx_v160);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                      |
+       |                                                                      uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:858300:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 3 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+858300 |     int __chx_v202 = printf(("patterns %s got=%llx want=%llx\n"), __chx_v197, __chx_v199, __chx_v201);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~~
+       |                                                                               |
+       |                                                                               uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:858300:29: warning: format ‘%llx’ expects argument of type ‘long long unsigned int’, but argument 4 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+858300 |     int __chx_v202 = printf(("patterns %s got=%llx want=%llx\n"), __chx_v197, __chx_v199, __chx_v201);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                          ~~~~~~~~~~
+       |                                                                                           |
+       |                                                                                           uint64_t {aka long unsigned int}
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c: In function ‘ui_tests_shaping_testscheck_cache’:
+/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/emit-c/Translated.c:868429:29: warning: format ‘%llu’ expects argument of type ‘long long unsigned int’, but argument 7 has type ‘uint64_t’ {aka ‘long unsigned int’} [-Wformat=]
+868429 |     int __chx_v234 = printf(("shaping cache 1k_cached_us=%.0f 2k_cached_us=%.0f hits=%u misses=%u evictions=%u bytes=%llu\n"), __chx_v228, __chx_v229, __chx_v230, __chx_v231, __chx_v232, __chx_v233);
+       |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                              ~~~~~~~~~~
+       |                                                                                                                                                                                            |
+       |                                                                                                                                                                                            uint64_t {aka long unsigned int}
+ui-test: system cc failed

@@ -106,11 +106,15 @@ func contract_smoke() : bool {
     var p=GtkPresenter.new(&raw mut buf,2.0f)
     var hi=p.info()
     if(hi.backend.equals_with_len("gtk3",4u)!=true){return fail("contract-backend")}
-    if(hi.caps.partial_present){return fail("contract-partial")}
+    if(!hi.caps.partial_present){return fail("contract-partial")}
     var d=p.desc_value();var acq=p.acquire(d);if(acq is Result.Err){return fail("contract-acquire")};var Ok(s)=acq else return false
     unsafe{s.data[0]=1u8;s.data[1]=2u8;s.data[2]=3u8;s.data[3]=255u8}
     var dmg=vector<Rect>();dmg.push(Rect.new(0.0f,0.0f,1.0f,1.0f));var pr=p.present(dmg.as_span())
     if(pr is Result.Err||p.present_count()!=1u64||p.damage_count()!=1u32){return fail("contract-present")}
+    if(p.full_present_count()!=1u64||p.partial_present_count()!=0u64||p.converted_pixels()!=32u64){return fail("contract-first-full")}
+    var dmg2=vector<Rect>();dmg2.push(Rect.new(0.0f,0.0f,2.0f,1.0f));var pr2=p.present(dmg2.as_span())
+    if(pr2 is Result.Err||p.partial_present_count()!=1u64||p.full_present_count()!=1u64){return fail("contract-partial-count")}
+    if(p.converted_pixels()!=2u64||p.painted_pixels()!=2u64||p.last_full_present()){return fail("contract-partial-pixels")}
     var rr=p.resize(16u32,8u32,1.0f);if(rr is Result.Err){return fail("contract-resize")}
     p.request_frame();if(p.frame_request_count()!=1u64){return fail("contract-frame")}
     p.close();p.close();if(!p.is_closed()){return fail("contract-close")}
@@ -325,13 +329,75 @@ func native_text_input() : bool {
     ui_native::clear_gtk_test_plan()
     if(r is Result.Err){return fail("native-text-run")}
     if(!app.text.to_view().equals_with_len("A",1u)){return fail("native-text-edit")}
-    unsafe { printf("gtk native-text PASS text=%s\n", app.text.data()) }
+    var st=ui_native::gtk_last_host_stats()
+    if(st.partial_presents==0u32){return fail("native-text-damage")}
+    unsafe { printf("gtk native-text PASS text=%s partial=%d\n", app.text.data(), st.partial_presents as int) }
     return true
 }
 
 func native_key_tests() : bool {
     if(!native_key_activation(0x20, "space")){return false}
     if(!native_key_activation(0xFF0D, "enter")){return false}
+    return true
+}
+
+func same_bytes(a : &[u8], b : &[u8]) : bool {
+    if(a.size()!=b.size()){return false}
+    var i:size_t=0u
+    while(i<a.size()){if(unsafe(a.data()[i])!=unsafe(b.data()[i])){return false};i=i+1u}
+    return true
+}
+func run_click_shot(path : string_view, force_full : bool) : bool {
+    var app=DemoApp { toggled:false, clicks:0u32, updates:0u32 }
+    var opts=Options.make(); opts.width=320; opts.height=240; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f
+    ui_native::set_gtk_force_full_present(force_full)
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:120u32, click_x:70, click_y:70, direct_click:true,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:900u32, idle_ms:0u32,
+        first_png:"", click_png:path, resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    ui_native::set_gtk_force_full_present(false)
+    if(r is Result.Err){return false}
+    if(app.clicks!=1u32||!app.toggled){return false}
+    return true
+}
+func partial_present_equivalence() : bool {
+    if(!have_display()) { unsafe { printf("gtk partial-present BLOCKED no display\n") }; return true }
+    var partial_p:string_view="/tmp/ui_gtk_present_partial.png"
+    var full_p:string_view="/tmp/ui_gtk_present_full.png"
+    if(!run_click_shot(partial_p,false)){return fail("partial-run")}
+    var partial_stats=ui_native::gtk_last_host_stats()
+    if(!run_click_shot(full_p,true)){return fail("full-run")}
+    var full_stats=ui_native::gtk_last_host_stats()
+    var pp=path::PathBuf.from(partial_p); var fp=path::PathBuf.from(full_p)
+    var pr=fs::read(&pp.as_path()); var fr=fs::read(&fp.as_path())
+    if(pr is Result.Err||fr is Result.Err){return fail("partial-png")}
+    var Ok(pd)=pr else return false; var Ok(fd)=fr else return false
+    if(!same_bytes(pd.as_span(),fd.as_span())){return fail("partial-equivalence")}
+    if(partial_stats.partial_presents==0u32){return fail("partial-zero")}
+    if(full_stats.partial_presents!=0u32){return fail("full-partial-zero")}
+    if(full_stats.full_presents==0u32){return fail("full-zero")}
+    if(partial_stats.pixels_painted==0u64||full_stats.pixels_painted==0u64){return fail("partial-pixels")}
+    unsafe { printf("gtk partial-present PASS partial_presents=%d full_presents=%d partial_px=%llu full_px=%llu\n",
+        partial_stats.partial_presents as int, full_stats.full_presents as int,
+        partial_stats.pixels_painted, full_stats.pixels_painted) }
+    return true
+}
+func idle_single_frame() : bool {
+    if(!have_display()) { unsafe { printf("gtk idle-frame BLOCKED no display\n") }; return true }
+    var app=DemoApp { toggled:false, clicks:0u32, updates:0u32 }
+    var opts=Options.make(); opts.width=200; opts.height=140; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f; opts.max_frames=1u32
+    ui_native::clear_gtk_test_plan()
+    var r=run_with(&mut app,opts)
+    if(r is Result.Err){return fail("idle-run")}
+    var st=ui_native::gtk_last_host_stats()
+    if(st.renders!=1u32||st.presents!=1u32||st.full_presents!=1u32){return fail("idle-frames")}
+    unsafe { printf("gtk idle-frame PASS renders=%d presents=%d\n",st.renders as int,st.presents as int) }
     return true
 }
 
@@ -347,6 +413,8 @@ func run_gtk_tests() : bool {
     if(!native_text_input()){return false}
     if(!native_key_tests()){return false}
     if(!real_animation_tick()){return false}
+    if(!partial_present_equivalence()){return false}
+    if(!idle_single_frame()){return false}
     return true
 }
 }

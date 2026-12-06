@@ -121,6 +121,25 @@ func tile_seams() : bool {
     if(!same_buffer(&full,&tiled)) { return fail("tile-seam") }
     return true
 }
+func damage_tiles() : bool {
+    var ds=torture(1u32)
+    var full=ColorBuffer.new(320u32,240u32)
+    var rf=Rasterizer.new(&raw mut full);var _f=rf.render(&ds.list)
+    var tiled=ColorBuffer.new(320u32,240u32)
+    var tiles=vector<Rect>()
+    // Walk the tile grid backwards and include an out-of-bounds rect; render_damage
+    // must clamp it and still reproduce the full frame byte-for-byte.
+    var ty=192i32
+    while(ty>=0){var tx=320i32
+        while(tx>=0){tiles.push(Rect.new(tx as float,ty as float,64.0f,64.0f));tx=tx-64i32}
+        ty=ty-64i32}
+    tiles.push(Rect.new(-32.0f,-32.0f,500.0f,400.0f))
+    var rt=Rasterizer.new(&raw mut tiled)
+    var st=rt.render_damage(&ds.list,tiles.as_span(),64u32)
+    if(st.commands==0u32||st.drawn==0u32){return fail("damage-tile-stats")}
+    if(!same_buffer(&full,&tiled)){return fail("damage-tile-seam")}
+    return true
+}
 func edge_clamps() : bool {
     var buf=ColorBuffer.new(24u32,24u32)
     var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(24.0f,24.0f))
@@ -202,6 +221,7 @@ func run_raster() : bool {
     if(!simd_scalar()){return false}
     if(!clip_seam()){return false}
     if(!tile_seams()){return false}
+    if(!damage_tiles()){return false}
     if(!edge_clamps()){return false}
     if(is_release()) { if(!perf_raster()){return false} }
     return true

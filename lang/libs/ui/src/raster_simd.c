@@ -450,3 +450,87 @@ void ui_raster_copy(uint8_t *dst, uint32_t dw, uint32_t dh, uint32_t dstride,
                 (size_t)cw * 4u);
     }
 }
+
+/* P3.9 damage tiles: zero only one device rectangle. */
+void ui_raster_clear_rect(uint8_t *pixels, uint32_t w, uint32_t h,
+                          uint32_t stride, uint32_t x0, uint32_t y0,
+                          uint32_t x1, uint32_t y1) {
+    if (pixels == NULL || x0 >= x1 || y0 >= y1 || stride < w * 4u) return;
+    if (x1 > w) x1 = w;
+    if (y1 > h) y1 = h;
+    uint32_t y = y0;
+    for (; y < y1; y++) {
+        memset(pixels + (size_t)y * stride + (size_t)x0 * 4u, 0,
+               (size_t)(x1 - x0) * 4u);
+    }
+}
+
+/* P3.9 scroll blit: move the overlap of [x0,x1)x[y0,y1) inside one buffer by
+ * (dx,dy). Row order is chosen so a downward/rightward move never overwrites a
+ * source row before it is read; memmove handles horizontal overlap. */
+void ui_raster_blit_offset(uint8_t *pixels, uint32_t w, uint32_t h,
+                           uint32_t stride, uint32_t x0, uint32_t y0,
+                           uint32_t x1, uint32_t y1, int32_t dx, int32_t dy) {
+    if (pixels == NULL || x0 >= x1 || y0 >= y1 || stride < w * 4u) return;
+    if (x1 > w) x1 = w;
+    if (y1 > h) y1 = h;
+    int64_t ix0 = (int64_t)x0, ix1 = (int64_t)x1;
+    int64_t iy0 = (int64_t)y0, iy1 = (int64_t)y1;
+    /* Destination p reads source p-(dx,dy). Keep only destinations whose
+     * source is still inside the region: p in region and p-(dx,dy) in region. */
+    int64_t rx0 = ix0 > ix0 + (int64_t)dx ? ix0 : ix0 + (int64_t)dx;
+    int64_t rx1 = ix1 < ix1 + (int64_t)dx ? ix1 : ix1 + (int64_t)dx;
+    int64_t ry0 = iy0 > iy0 + (int64_t)dy ? iy0 : iy0 + (int64_t)dy;
+    int64_t ry1 = iy1 < iy1 + (int64_t)dy ? iy1 : iy1 + (int64_t)dy;
+    if (rx0 >= rx1 || ry0 >= ry1) return;
+    int64_t y;
+    if (dy > 0) {
+        for (y = ry1 - 1; y >= ry0; y--) {
+            uint8_t *dst = pixels + (size_t)y * stride + (size_t)rx0 * 4u;
+            const uint8_t *src =
+                pixels + (size_t)(y - dy) * stride + (size_t)(rx0 - dx) * 4u;
+            memmove(dst, src, (size_t)(rx1 - rx0) * 4u);
+        }
+    } else if (dy < 0) {
+        for (y = ry0; y < ry1; y++) {
+            uint8_t *dst = pixels + (size_t)y * stride + (size_t)rx0 * 4u;
+            const uint8_t *src =
+                pixels + (size_t)(y - dy) * stride + (size_t)(rx0 - dx) * 4u;
+            memmove(dst, src, (size_t)(rx1 - rx0) * 4u);
+        }
+    } else {
+        for (y = ry0; y < ry1; y++) {
+            uint8_t *dst = pixels + (size_t)y * stride + (size_t)rx0 * 4u;
+            const uint8_t *src =
+                pixels + (size_t)y * stride + (size_t)(rx0 - dx) * 4u;
+            memmove(dst, src, (size_t)(rx1 - rx0) * 4u);
+        }
+    }
+}
+
+/* P3.9 present: convert only device rects from RGBA8 to Cairo's BGRA8. */
+uint64_t ui_raster_to_bgra(uint8_t *dst, uint32_t dstride, const uint8_t *src,
+                           uint32_t sw, uint32_t sh, uint32_t sstride,
+                           uint32_t x0, uint32_t y0, uint32_t x1, uint32_t y1) {
+    if (dst == NULL || src == NULL || x0 >= x1 || y0 >= y1) return 0u;
+    if (x1 > sw) x1 = sw;
+    if (y1 > sh) y1 = sh;
+    if (sstride < sw * 4u || dstride < sw * 4u) return 0u;
+    uint32_t y = y0;
+    uint64_t count = 0u;
+    for (; y < y1; y++) {
+        const uint8_t *srow = src + (size_t)y * sstride + (size_t)x0 * 4u;
+        uint8_t *drow = dst + (size_t)y * dstride + (size_t)x0 * 4u;
+        uint32_t x = x0;
+        for (; x < x1; x++) {
+            drow[0] = srow[2];
+            drow[1] = srow[1];
+            drow[2] = srow[0];
+            drow[3] = srow[3];
+            srow += 4u;
+            drow += 4u;
+            count++;
+        }
+    }
+    return count;
+}

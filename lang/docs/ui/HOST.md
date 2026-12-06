@@ -139,9 +139,40 @@ Space/Enter pipeline used by headless (`headless_dispatch_event`). GTK therefore
 fires `EventKind.Command` for real buttons, toggles, tables and other command
 targets; it does not have a separate widget-level routing path. Printable ASCII
 key presses additionally become `TextInput` (`EVENT_CHAR`, `event.length == 1`)
-on Linux, matching Windows. `HostCaps` is unchanged: IME, multi-window and a11y
-remain false, and GTK still does not claim partial present or damage-only
-present. Escape clears focus (headless semantics) rather than quitting.
+on Linux, matching Windows. Escape clears focus (headless semantics) rather
+than quitting.
+
+**Linux GTK3 damage present (P3.9):** `GtkHost` keeps the previous display
+command snapshot (signature, geometry, clip) and reports the device rectangles
+that actually changed. Damage is coalesced, and raster repaints only damaged
+64×64 tiles: each tile is cleared to transparent and every command is replayed
+with that tile as an absolute device clip, so alpha compositing and rounded/
+clipped edges crossing a tile seam are byte-identical to a full render.
+`GtkHost.present` converts only the damaged rects from RGBA8 to Cairo ARGB32
+and paints them through a `cairo_clip`; the first frame, an OS expose repair,
+and a too-fragmented change use the full-present fallback.
+
+Full damage is forced on resize/DPI, theme change, text-scale change, first
+frame, and any clip/scroll-container geometry change. Idle means no timer and
+no present: the 16 ms timer is scheduled only while an animation is active.
+`HostCaps.partial_present` is **true** for GTK3 (`GtkHost` and the
+`GtkPresenter` contract adapter); the presenter converts only the supplied
+damage rects too and exposes converted/painted pixel counters. `GtkHost`
+exposes last damage count/bounds, converted/painted pixels, and partial vs full
+present counts through `gtk_host_*` accessors and a per-run
+`gtk_last_host_stats()` snapshot.
+
+Scroll optimization is deliberately conservative. A frame is blitted only when
+every command is either unchanged or translated by one **integer** delta under
+one shared clip, no command is added/removed, no clip moved, and every
+unchanged command drawn behind the translated content is a uniform opaque rect
+covering the scroll region. The raster pass then repaints only the exposed
+strips; the present damage includes the translated region because those pixels
+changed on screen. Anything else (subpixel offsets, virtualized enter/leave,
+animated clips, gradients/borders/scrollbars under content) falls back to the
+ordinary changed-command damage or a full frame. GTK exposes and window moves
+are repaired with a full present; there is no claim of an 8 ms full-frame
+scroll path.
 
 ---
 

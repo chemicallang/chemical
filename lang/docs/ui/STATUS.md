@@ -88,7 +88,7 @@
 | P3.6 Multi-window/DPI/menus | blocked | 4d360d07b | — | `evidence/P3.6a/` | headless registry green; GTK simultaneous and P3.6b pending | no fake two-window host |
 | P3.7 WASM host | todo | — | — | — | — | |
 | P3.8 Native a11y | todo | — | — | — | — | |
-| P3.9 Frame pacing/damage | todo | — | — | — | — | stage gate |
+| P3.9 Frame pacing/damage | review | — | — | `evidence/P3.9/` | damage update ~0.7ms LLVM / ~1.7ms TCC for 501 commands; one-rect damage raster 0.14–0.27ms vs 0.28–2.2ms full; one changed rect 336px vs 480k full; GTK partial present 13,284px vs 307,200px full, pixel-identical screenshots | damage-only GTK present; 64×64 tile raster; conservative scroll blit + strip repaint; no idle timer; full on resize/theme/text-scale/clip change; stage gate awaiting parent audit |
 | P3.10 GPU backend interface | todo | — | — | — | — | |
 | P3.11 Vulkan backend | todo | — | — | — | — | |
 | P3.12 macOS GPU backend | todo | — | — | — | — | |

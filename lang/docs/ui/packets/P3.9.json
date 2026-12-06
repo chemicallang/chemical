@@ -1,0 +1,178 @@
+{
+  "packet": "P3.9",
+  "name": "Frame pacing, damage tiles, present optimization",
+  "state": "review",
+  "notes": "P3.9 adds a real damage-only frame/present path for the Linux GTK3 host. DisplayState keeps the previous command snapshot and reports changed device rects (multiset comparison of full command signatures, so reordering unchanged commands is free and insertion/removal damages only the affected bounds). Damage is coalesced and tile-aligned; Rasterizer.render_damage clears and replays only 64x64 damaged tiles with the existing absolute-device clip, so seams and alpha compositing stay byte-identical to a full render. GtkHost converts only damaged rects from RGBA8 to Cairo ARGB32 and paints through cairo_clip, with a full-present fallback for the first frame/expose/large changes; HostCaps.partial_present is true for GtkHost and GtkPresenter, and GtkPresenter now performs damage-only conversion plus counters. Resize/DPI, theme, text-scale and clip/scroll-container geometry changes force a full frame. Idle scheduling is unchanged: the 16ms timer exists only while an animation is active. A conservative scroll path blits a uniform clipped translation by one integer delta and repaints only exposed strips; ambiguous cases (subpixel, enter/leave, animated clips, non-uniform backgrounds/borders/scrollbars) fall back to ordinary changed-command damage or a full frame, and this limitation is documented in HOST.md. New tests cover bounds/coalescing/full triggers, scroll blit equivalence and rejection, tile seams/clip with out-of-bounds rects, per-region BGRA conversion equivalence, a measured damage vs full raster path, real GTK partial-vs-full screenshot equivalence, idle single-frame behavior, and the presenter contract.",
+  "commands": [
+    {
+      "id": "damage-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter damage",
+      "artifacts": [
+        "lang/libs/ui/src/display.ch",
+        "lang/libs/ui/src/raster.ch",
+        "lang/tests/ui/src/damage.ch"
+      ]
+    },
+    {
+      "id": "damage-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter damage",
+      "artifacts": [
+        "lang/libs/ui/src/display.ch",
+        "lang/libs/ui/src/raster.ch",
+        "lang/tests/ui/src/damage.ch"
+      ]
+    },
+    {
+      "id": "damage-asan",
+      "run": "scripts/ui-test.sh --llvm --filter damage --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui/src/display.ch",
+        "lang/libs/ui/src/raster.ch"
+      ]
+    },
+    {
+      "id": "raster-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter raster",
+      "artifacts": [
+        "lang/tests/ui/src/raster.ch"
+      ]
+    },
+    {
+      "id": "raster-asan",
+      "run": "scripts/ui-test.sh --llvm --filter raster --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/raster.ch"
+      ]
+    },
+    {
+      "id": "headless-asan",
+      "run": "scripts/ui-test.sh --llvm --filter headless --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui/src/app.ch"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/presenter.ch"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/presenter.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.9",
+      "artifacts": [
+        "lang/docs/ui/packets/P3.9.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/src/presenter.ch",
+    "lang/tests/ui/src/damage.ch",
+    "lang/tests/ui/src/raster.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/packets/P3.9.json",
+    "lang/docs/ui/evidence/P3.9/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.9",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "screenshot-hashes.txt",
+      "damage-heatmap.png",
+      "gtk-partial.png",
+      "gtk-full.png",
+      "gtk-before.png",
+      "gtk-after-click.png",
+      "gtk-after-resize.png",
+      "damage-tcc.log",
+      "damage-llvm.log",
+      "damage-asan.log",
+      "raster-tcc.log",
+      "raster-asan.log",
+      "headless-asan.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "ui-lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "emit-c-sanitizer-blocker.log",
+      "verify.log",
+      "verify-self-test.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "damage"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Scroll blit is conservative: one shared fixed clip, all commands unchanged or translated by one integer delta, no added/removed commands, and all unchanged commands behind the translated content must be uniform opaque rects covering the region. Subpixel scroll, virtualized enter/leave, animated clips, gradients, borders and scrollbars under content fall back to ordinary changed-command damage or a full frame.",
+    "Present damage for a scroll blit includes the whole translated region (those pixels changed on screen); only the raster pass is limited to exposed strips.",
+    "GTK external exposes/window moves are repaired with a full present; this is not a native partial-damage region from the compositor.",
+    "No vsync-alignment claim: the host schedules a 16ms timer only while an animation is active and otherwise waits for OS events.",
+    "The headless loop still renders a full frame each iteration; the damage path is exercised directly by tests and by the Linux GTK3 host.",
+    "No 8ms full-frame scroll claim is made; the packet reports full rebuild and damage present separately.",
+    "The TCC --emit-c --cc-sanitize path is blocked by pre-existing read-only-object C errors in font_cache tests unrelated to P3.9; LLVM ASAN/UBSAN covers the headless/raster/damage paths.",
+    "GTK ASAN leak detection remains blocked by upstream GTK/Pango/fontconfig process-global allocations (existing limitation)."
+  ]
+}

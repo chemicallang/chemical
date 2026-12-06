@@ -1,0 +1,6 @@
+f8b90e8743c0af57fce1e2febabb8a6878b73b32c03d3fc50b5f23cf2ac52d25  lang/docs/ui/evidence/P3.9/damage-heatmap.png
+13e0b8b44101d5af98a3ed341448fcefb0367e61a9965a928b7dab20e73f36ea  lang/docs/ui/evidence/P3.9/gtk-after-click.png
+b7f7b5dab76914a91b3b8b879583f1ecabd43c97d34de8e4ece21c6e90e47695  lang/docs/ui/evidence/P3.9/gtk-after-resize.png
+98afb56ed4a7c259517c0dc5c5c3c5fb4fab158ff5ece04567732e74ba445228  lang/docs/ui/evidence/P3.9/gtk-before.png
+e362e24916f24664d20a69083815c844e2f27aab34531f103d9d22bb606352a3  lang/docs/ui/evidence/P3.9/gtk-full.png
+e362e24916f24664d20a69083815c844e2f27aab34531f103d9d22bb606352a3  lang/docs/ui/evidence/P3.9/gtk-partial.png

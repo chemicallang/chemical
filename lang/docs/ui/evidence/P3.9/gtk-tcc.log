@@ -1,0 +1,12 @@
+ui gtk PASS
+gtk clipboard BLOCKED manager returned different text
+ui_native gtk startup_us=172 pss_kb=77300 frames=3 idle_cpu_ms=172.865 backend=wayland scale=2.00 monitors=1
+gtk real PASS clicks=1 updates=4 size=640x480 resize=420x300
+gtk native-command PASS commands=1 last=101
+gtk native-text PASS text=A partial=1
+gtk native-key space PASS gdk=fallback key delivery unavailable under this display
+gtk native-key enter PASS gdk=fallback key delivery unavailable under this display
+gtk anim PASS views=8
+gtk partial-present PASS partial_presents=1 full_presents=3 partial_px=13284 full_px=307200
+gtk idle-frame PASS renders=1 presents=1
+ui-test: PASS (tcc, filter=gtk)

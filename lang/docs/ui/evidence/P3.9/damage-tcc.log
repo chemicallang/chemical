@@ -1,0 +1,3 @@
+ui damage PASS
+damage measured full_render_us=2299 update_idle_us=1855 update_change_us=1855 damage_raster_us=295 commands=501 present_px=336 full_px=480000 changed=2
+ui-test: PASS (tcc, filter=damage)

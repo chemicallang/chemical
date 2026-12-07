@@ -263,6 +263,26 @@ public func main() : int {
             site.dynamic_error_message().data())
     }
 
+    // BUG (this check fails today): the refused render above has already written
+    // its component bytes into the FROZEN shared sink - and definitions are
+    // HOISTED, so it is an insertion in the middle, not an append. The sink's hash
+    // no longer matches the published bundle name, and `is_stale()` stays true for
+    // the life of the process: every later dynamic route is refused too. One bad
+    // route took the whole site down until a restart (measured on quiz.wiqis.com's
+    // /settings: every page answered 503 afterwards). A later, valid dynamic
+    // render must still be served.
+    var dyn_after = HtmlPage()
+    site.attach_dynamic(&mut dyn_after)
+    dyn_after.defaultUniversalSetup()
+    render_account(&mut dyn_after, std::string_view("linus"))
+    var html_after = site.render_dynamic(&mut dyn_after)
+    var res_after = site.dynamic_response(&html_after)
+    unsafe {
+        printf("dynamic after-late -> %d | %s | %llu B | error=%s\n",
+            res_after.status, res_after.cache_control.data(), res_after.body.size(),
+            site.dynamic_error_message().data())
+    }
+
     // `finish()` is build + write: the build is already done, so this is the write.
     if(!site.finish()) {
         unsafe { printf("site error: %s\n", site.error_message().data()) }

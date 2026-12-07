@@ -326,6 +326,11 @@ check "a dynamic render sees the request's data, not the warm-pass data" \
       "$(printf '%s' "$dyn_ada" | grep -qF 'ada:0' && printf '%s' "$dyn_grace" | grep -qF 'grace:0' && echo 1 || echo 0)"
 check "a route needing an un-bundled component is refused with a 503" \
       "$(grep -qF 'dynamic late -> 503 |' "$resp" && grep -qF 'frozen bundle' "$resp" && echo 1 || echo 0)"
+# BUG: the refused render leaves the shared sink stale forever, so every later
+# dynamic route answers 503 too. `after-late` is the same good route that
+# rendered 200 before the refusal; it must render 200 after it as well.
+check "a refused render does not poison the shared bundle for later requests" \
+      "$(grep -qE '^dynamic after-late -> 200 \| no-store \| [0-9]+ B \| error=$' "$resp" && echo 1 || echo 0)"
 check "a dynamic route is not written as an artifact" \
       "$([ ! -e "$shared_dir/account/index.html" ] && echo 1 || echo 0)"
 

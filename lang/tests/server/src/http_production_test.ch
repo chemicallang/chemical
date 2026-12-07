@@ -345,6 +345,85 @@ public func PROD_oversized_head_is_431(env : &mut TestEnv) {
 }
 
 // ── Access log ─────────────────────────────────────────────────────────────
+//
+// BUG (this test fails today): a request larger than the server's read limit is
+// answered with 431/413, but when the peer is still WRITING the rest of it the
+// refusal is lost. The server stops reading at the limit, writes the refusal and
+// closes the socket with unread bytes still queued; the OS then sends RST, and an
+// RST discards the refusal before the client reads it. Measured against a 100 KB
+// query string: the client got "connection reset by peer" and no status at all.
+// The fix is to drain what the peer is still sending (bounded in time and bytes)
+// before closing. This test writes the oversized request in two pieces with a
+// pause, so the second write lands after the server has decided to refuse - the
+// deterministic shape of the race.
+@test
+public func PROD_oversized_request_line_is_431_not_a_reset(env : &mut TestEnv) {
+    const PORT : uint = 19959u
+    var cfg = server::ServerConfig()
+    var started = prod_start(PORT, cfg)
+    if(started is Option.None) {
+        env.error("could not bind 127.0.0.1:19959")
+        return
+    }
+    var Some(srv) = started else unsafe { unreachable }
+    var stop = srv.handle()
+    var thread = srv.serve_async()
+    std.concurrent.sleep_ms(200u)
+
+    // First piece: already past the 64 KB header budget.
+    var first = string("GET /?q=")
+    var i = 0
+    while(i < 65 * 1024) {
+        first.append('x')
+        i = i + 1
+    }
+    // Second piece: the rest of the request, sent after the refusal was decided.
+    var second = string()
+    var j = 0
+    while(j < 32 * 1024) {
+        second.append('x')
+        j = j + 1
+    }
+    second.append_view(" HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+
+    var reply = string()
+    var sent = prod_slow_exchange(PORT, &first, &second, &raw mut reply)
+    if(sent < 0) {
+        env.error("writing the rest of an oversized request failed - the server reset the connection instead of draining it")
+    }
+    if(!reply.to_view().contains(std::string_view("431"))) {
+        env.error("an oversized request line did not answer 431 - the refusal was lost to a TCP reset")
+    }
+
+    stop.shutdown()
+    thread.join()
+}
+
+// Send `first`, pause, send `second` on the same connection, then read the reply.
+// Returns `send_all`'s result for the second piece (bytes sent, or -1).
+func prod_slow_exchange(port : uint, first : &string, second : &string, resp : *mut string) : int {
+    unsafe {
+        var s = net::raw::dial("127.0.0.1", port)
+        if(s == 0u || (s as longlong) < 0) { return -1 }
+        net::raw::set_recv_timeout(s, 3, 0)
+        var _ = net::raw::send_all(s, first.data(), first.size() as int)
+        // Within the window a correct drain keeps reading: it stops a short
+        // timeout after the last byte it received.
+        std.concurrent.sleep_ms(100u)
+        var second_sent = net::raw::send_all(s, second.data(), second.size() as int)
+        var acc = string::empty_str()
+        var chunk : [4096]u8
+        while(true) {
+            var n = net::raw::recv_all(s, &raw mut chunk[0], 4096u)
+            if(n <= 0) { break }
+            var piece = std::string_view(&chunk[0] as *char, n as size_t)
+            acc.append_view(&piece)
+        }
+        net::raw::close_socket(s)
+        resp.append_string(&acc)
+        return second_sent
+    }
+}
 
 // The line format is what an operator's tooling parses, so it is pinned here:
 // Common Log Format plus the duration, `-` for a field the entry does not have.

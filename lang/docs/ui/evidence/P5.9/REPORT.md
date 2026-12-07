@@ -1,7 +1,7 @@
 # P5.9 — `ui_lint` hardening
 
 **Packet:** P5.9 · **State:** review (source-level core) · **Date:** 2026-12-08
-**Branch:** `main` · **Commit:** core recorded as `ui-P5.9a`
+**Branch:** `main` · **Commit:** `bc74a1b94` · tag `ui-P5.9a`
 **Scope:** source-level UI lint rules, fixtures, panic whitelist, and CI filter.
 
 ## State note

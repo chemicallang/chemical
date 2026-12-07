@@ -1,0 +1,22 @@
+{
+  "packet": "P5.2a",
+  "name": "Debug action.invoke through the real host path",
+  "state": "review",
+  "notes": "Press actions are queued from the TCP debug server and executed on the UI thread through the normal hit-test/focus/command path; the probe waits for the app's DEBUG_ACTION output. set_value/focus/scroll/input/clock/frame.step/wait.idle remain open.",
+  "commands": [
+    {"id":"debug-tcc","run":"scripts/ui-test.sh --tcc --filter debug","artifacts":["lang/docs/ui/evidence/P5.2a/debug-action-tcc.log"]},
+    {"id":"debug-llvm","run":"scripts/ui-test.sh --llvm --filter debug","artifacts":["lang/docs/ui/evidence/P5.2a/debug-action-llvm.log"]},
+    {"id":"a11y","run":"scripts/ui-test.sh --tcc --filter a11y","artifacts":["lang/docs/ui/evidence/P5.2a/a11y-tcc.log"]},
+    {"id":"gtk","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/docs/ui/evidence/P5.2a/gtk-tcc.log"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/debug_app/src/main.ch",
+    "scripts/ui_debug_probe.py",
+    "lang/docs/ui/evidence/P5.2a/"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P5.2a","required":true,"files":["REPORT.md","debug-action-tcc.log","debug-action-llvm.log","a11y-tcc.log","gtk-tcc.log"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": ["set_value/focus/scroll actions","input.*","clock.*","frame.step","animation.*","wait.idle"]
+}

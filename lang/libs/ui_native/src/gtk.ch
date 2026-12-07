@@ -701,6 +701,23 @@ func gtk_debug_tick(data : *mut void) : int {
             window::raw::window_quit()
             return 0
         }
+        var act = hp.debug.take_action()
+        switch(act) {
+            Some(index) => {
+                var i : size_t = 0u
+                while(i < hp.a11y.widgets.size()) {
+                    var rec = hp.a11y.widgets.get_ptr(i)[0]
+                    if(rec.node.index() == index) {
+                        gtk_host_activate_semantic(hp, rec.node)
+                        hp.debug.action_done()
+                        host_queue_draw(hp)
+                        break
+                    }
+                    i = i + 1u
+                }
+            }
+            None() => { }
+        }
         return 1
     }
 }
@@ -1541,14 +1558,28 @@ public func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
             if(rec.node.index() == node_id.index()) {
                 var cx = rec.bounds.x + rec.bounds.w * 0.5f
                 var cy = rec.bounds.y + rec.bounds.h * 0.5f
-                // Semantic bounds are logical. The active GTK hit records use
-                // device bounds while map_window_event divides raw window
-                // coordinates by scale; the raw value this host expects is
-                // therefore logical center * scale^2. This is verified by the
-                // real AT-SPI click probe at the host's 2x Wayland scale.
-                var ix = (cx * hp.scale * hp.scale) as int
-                var iy = (cy * hp.scale * hp.scale) as int
-                gtk_host_inject_click(hp, ix, iy)
+                // Dispatch at the semantic center through the same headless
+                // event path. Display hit records are device-space, so apply
+                // the host scale before dispatching (we bypass map_window_event
+                // here because the center is already a semantic coordinate).
+                var dx = cx * hp.scale
+                var dy = cy * hp.scale
+                var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+                var down = headless_event_base(EventKind.Press, dx, dy, mods)
+                down.pointer_button = 1u8
+                down.payload = Payload.Pointer(PointerPayload {
+                    button : 1u8, press_count : 1u8, pointer_kind : 1u8,
+                    pressure : 1.0f, tilt_x : 0.0f, tilt_y : 0.0f
+                })
+                var _dr = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut down)
+                var up = headless_event_base(EventKind.Release, dx, dy, mods)
+                up.pointer_button = 1u8
+                up.payload = Payload.Pointer(PointerPayload {
+                    button : 1u8, press_count : 1u8, pointer_kind : 1u8,
+                    pressure : 1.0f, tilt_x : 0.0f, tilt_y : 0.0f
+                })
+                var _ur = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut up)
+                hp.state.dirty = true
                 host_queue_draw(hp)
                 return
             }

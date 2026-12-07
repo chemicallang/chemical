@@ -754,6 +754,12 @@ public struct DebugShared {
     var current : usize
     var running : bool
     var quit_requested : bool
+    // P5.2a: the server queues an action by stable mirror index; the UI thread
+    // consumes it and dispatches through the normal host hit-test/command path.
+    var pending_action_index : u32
+    var pending_action_serial : u64
+    var last_action_serial : u64
+    var actions_dispatched : u64
 }
 
 @direct_init
@@ -813,6 +819,33 @@ public struct DebugServer {
     public func quit_requested(&self) : bool {
         var g = self.shared.get().lock()
         return g.get_ref().quit_requested
+    }
+
+    public func request_action(&self, index : u32) : bool {
+        if(index == 0u32) { return false }
+        var g = self.shared.get().lock()
+        g.get().pending_action_index = index
+        g.get().pending_action_serial = g.get_ref().pending_action_serial + 1u64
+        return true
+    }
+
+    public func take_action(&self) : Option<u32> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().pending_action_serial == g.get_ref().last_action_serial) {
+            return Option.None<u32>()
+        }
+        g.get().last_action_serial = g.get_ref().pending_action_serial
+        return Option.Some<u32>(g.get_ref().pending_action_index)
+    }
+
+    public func action_done(&self) {
+        var g = self.shared.get().lock()
+        g.get().actions_dispatched = g.get_ref().actions_dispatched + 1u64
+    }
+
+    public func actions_dispatched(&self) : u64 {
+        var g = self.shared.get().lock()
+        return g.get_ref().actions_dispatched
     }
 
     public func bound_port(&self) : u16 { return self.port }
@@ -933,6 +966,19 @@ func write_discovery(discovery : string_view, pid : int, port : u16, token : str
 func server_running(ctx : &ServerContext) : bool {
     var g = ctx.shared.get().lock()
     return g.get_ref().running
+}
+
+func server_request_action(ctx : &ServerContext, index : u32) : bool {
+    if(index == 0u32) { return false }
+    var g = ctx.shared.get().lock()
+    g.get().pending_action_index = index
+    g.get().pending_action_serial = g.get_ref().pending_action_serial + 1u64
+    return true
+}
+
+func server_actions_dispatched(ctx : &ServerContext) : u64 {
+    var g = ctx.shared.get().lock()
+    return g.get_ref().actions_dispatched
 }
 
 func acquire_snapshot(ctx : &ServerContext) : *mut SnapshotBox {
@@ -1248,6 +1294,41 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize) : bool
         release_snapshot(ctx, snap_box)
         return false
     }
+    if(method.to_view().equals(&string_view("action.invoke"))) {
+        var id_text = string()
+        var id_at = jd_find(&params, string_view("node_id"))
+        if(id_at < 0) { id_at = jd_find(&params, string_view("id")) }
+        var _ = jd_string(&params, id_at, &mut id_text)
+        var nref = parse_node_id(id_text.to_view())
+        var idx = -1i32
+        if(nref.valid) { idx = snapshot_find_index(snap, nref.index, nref.generation) }
+        if(idx < 0) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("node not found"),
+                        string_view("NotFound"), string_view("action.invoke needs a live node_id"))
+            return false
+        }
+        var n = unsafe(&*snap.nodes.get_ptr(idx as size_t))
+        if((n.actions & ACT_PRESS) == 0u32) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
+                        string_view("Unsupported"), string_view("node has no press action"))
+            return false
+        }
+        if(!server_request_action(ctx, n.index)) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("action.invoke needs a nonzero node index"))
+            return false
+        }
+        var result = string()
+        result.append_view(&string_view("{\"queued\":true,\"id\":"))
+        json_node_id(&mut result, n.index, n.generation)
+        result.append('}')
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
     if(method.to_view().equals(&string_view("node.highlight"))) {
         release_snapshot(ctx, snap_box)
         write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
@@ -1375,7 +1456,11 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
     var shared = std::arc(std::new_mutex(DebugShared {
         current : (0 as usize),
         running : true,
-        quit_requested : false
+        quit_requested : false,
+        pending_action_index : 0u32,
+        pending_action_serial : 0u64,
+        last_action_serial : 0u64,
+        actions_dispatched : 0u64
     }))
     var server_shared = shared.clone()
     var own_token = token.copy()

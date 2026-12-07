@@ -38,6 +38,7 @@ impl Application for DebugApp {
 
         var btn = b.row(key("debug_button"), Style.new().width(Dim.Px(180.0f)).height(Dim.Px(44.0f)).padding_all(Space.SM).background(ColorToken.Primary).radius(Radius.SM))
         b.focusable(btn, 0i32)
+        b.command(btn, CommandId.make(77u32))
         var bs = debug_sem(Role.Button, "Debug Action")
         bs.actions.focus = true
         bs.actions.press = true
@@ -82,6 +83,7 @@ impl Application for DebugApp {
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
         if(ev.kind == EventKind.Command) {
             self.saved = self.saved + 1u32
+            unsafe { var _ = write(1, "DEBUG_ACTION\n" as *void, 13u) }
         }
         return Result.Ok<Unit,UiError>(Unit{})
     }

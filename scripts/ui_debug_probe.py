@@ -14,6 +14,7 @@ import json
 import os
 import re
 import socket
+import select
 import subprocess
 import sys
 import time
@@ -316,6 +317,31 @@ def main():
             failures.append(f"perf.stats failed: {perf_resp['error']}")
         elif not isinstance(perf_stats.get("stats"), dict):
             failures.append("perf.stats has no stats object")
+
+        if button is not None:
+            _, action_resp = rpc.call(
+                "action.invoke", {"node_id": button.get("id")}, token
+            )
+            action_result = action_resp.get("result", {})
+            if "error" in action_resp or not action_result.get("queued"):
+                failures.append(f"action.invoke failed: {action_resp}")
+            else:
+                activated = False
+                deadline = time.monotonic() + 4.0
+                while time.monotonic() < deadline:
+                    if proc.stdout is None:
+                        break
+                    ready, _, _ = select.select([proc.stdout], [], [], 0.1)
+                    if not ready:
+                        continue
+                    line = proc.stdout.readline()
+                    if "DEBUG_ACTION" in line:
+                        activated = True
+                        break
+                if not activated:
+                    failures.append(
+                        "action.invoke queued but the app did not execute its command"
+                    )
 
         _, wrong = rpc.call("hello", {}, token="wrong-token")
         if wrong.get("error", {}).get("code") != -32001:

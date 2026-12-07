@@ -81,7 +81,7 @@ All methods from `API.md` §10, plus these mandatory additions:
 | `fonts.coverage` | `{text,style?}` | `{missing:[codepoint], fallback:[family]}` |
 | `fonts.request` | `{url,sha256}` | `{request_id}` (async) |
 | `gpu.info` / `gpu.set` | `{}` / `{renderer,backend,prefer}` | `GpuInfo` / `{}` |
-| `action.invoke` | `{node_id, action, value?}` | `{}` (`set_value` requires `value`) |
+| `action.invoke` | `{node_id}` (P5.2a: `press` only) | `{queued, id}`; non-press actions return typed `Unsupported` |
 | `screenshot` | `{region?,scale?,background?,at_time?,include_overlay?}` | `{png_base64,width,height,frame,hash}` |
 | `capture.start` | `{path, fps?, max_frames?, include_input?, include_screenshots?}` | `{capture_id}` |
 | `state.snapshot` / `state.restore` | `{}` / `{version,state}` | `{version,state}` / `{}` |

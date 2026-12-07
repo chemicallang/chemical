@@ -1,7 +1,6 @@
 # P3.6a — simultaneous GTK windows (bounded v1)
 
-**State:** review (implementation + real two-window test pass; parent audit/commit
-pending) · **Date:** 2026-12-07
+**State:** review (real two-window test passes; committed `fe9f8c330`) · **Date:** 2026-12-07
 **Base:** `main` at `4647b8545`
 
 ## What was implemented

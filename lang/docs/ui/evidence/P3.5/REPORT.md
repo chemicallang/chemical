@@ -162,3 +162,16 @@ not from Chemical code.
   stored. No GTK type appears in general `ui` code.
 - `HostCaps.ime=true` is backed by filter+commit evidence above, not by the
   bridge merely existing.
+
+
+## Addendum (P3.6a audit, 2026-12-07)
+
+GTK's Wayland multicontext on this machine can compose and commit a dead-key
+sequence **without exposing a non-empty preedit string**; the live `gtk` test
+observed `consumed_dead=1 consumed_accept=1 committed=2 preedits=0` and final
+text `áb`. The live test now accepts this direct-commit path and checks the
+candidate cursor only when a real preedit event occurred. Deterministic
+preedit/commit/cancel/cursor coverage remains in the headless `ime` suite.
+`GtkImeBridge` counts real non-empty preedit-changed signals independently of
+the final string, so an event that commits before the host drains is not
+under-counted. P3.5 remains `review` for system ibus/fcitx and Windows/macOS.

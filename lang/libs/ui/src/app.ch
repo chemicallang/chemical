@@ -604,6 +604,15 @@ public struct UiCtx {
         }
 
     public func windows(&self) : &[WindowId] { return self.window_ids_value.as_span() }
+    // Borrowed view into the registry entry; valid until the registry is
+    // mutated. Hosts copy it immediately when applying a native title.
+    public func window_title(&self, window : WindowId) : Option<string_view> {
+        unsafe {
+        var i:size_t=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){return Option.Some<string_view>(e.title.to_view())};i=i+1u}
+        return Option.None<string_view>()
+    }
+        }
     public func window_size(&self, window : WindowId) : Option<Size> {
         unsafe {
         var i:size_t=0u

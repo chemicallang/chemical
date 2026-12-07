@@ -14,9 +14,11 @@ using std::vector;
 public namespace ui_native {
 
 public type GtkWidget = window::GtkWidget
+public type GtkWindow = window::GtkWindow
 public type GdkWindow = window::GdkWindow
 @no_init @extern public struct GtkContainer {}
 @no_init @extern public struct AtkObject {}
+@no_init @extern public struct GList {}
 @no_init @extern public struct cairo_t {}
 @no_init @extern public struct cairo_surface_t {}
 
@@ -40,6 +42,12 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func gtk_widget_show(widget : *mut GtkWidget)
 @extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
 @extern public unsafe func gtk_widget_get_accessible(widget : *mut GtkWidget) : *mut AtkObject
+@extern public unsafe func gtk_widget_grab_focus(widget : *mut GtkWidget)
+@extern public unsafe func gtk_widget_get_mapped(widget : *mut GtkWidget) : int
+@extern public unsafe func gtk_window_list_toplevels() : *mut GList
+@extern public unsafe func g_list_length(list : *mut GList) : u32
+@extern public unsafe func g_list_nth_data(list : *mut GList, n : u32) : *mut void
+@extern public unsafe func gtk_window_get_title(window : *mut GtkWindow) : *char
 @extern public unsafe func gtk_button_new_with_label(label : *char) : *mut GtkWidget
 @extern public unsafe func gtk_check_button_new_with_label(label : *char) : *mut GtkWidget
 @extern public unsafe func gtk_toggle_button_set_active(widget : *mut GtkWidget, active : int)
@@ -59,6 +67,7 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func gdk_test_simulate_button(window : *mut GdkWindow, x : int, y : int, button : u32, modifiers : u32, button_action : int) : int
 @extern public unsafe func gdk_test_simulate_key(window : *mut GdkWindow, x : int, y : int, keyval : u32, modifiers : u32, key_action : int) : int
 
+@extern public unsafe func g_source_remove(source_id : u32) : int
 @extern public unsafe func clock() : i64
 @extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
 @extern public unsafe func cairo_set_source_surface(cr : *mut cairo_t, surface : *mut cairo_surface_t, x : double, y : double)
@@ -67,6 +76,7 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func cairo_clip(cr : *mut cairo_t)
 @extern public unsafe func cairo_save(cr : *mut cairo_t)
 @extern public unsafe func cairo_restore(cr : *mut cairo_t)
+@extern public unsafe func cairo_scale(cr : *mut cairo_t, sx : double, sy : double)
 @extern public unsafe func cairo_surface_flush(surface : *mut cairo_surface_t)
 @extern public unsafe func cairo_surface_destroy(surface : *mut cairo_surface_t)
 @extern public unsafe func cairo_surface_write_to_png(surface : *mut cairo_surface_t, filename : *char) : int
@@ -109,6 +119,7 @@ comptime const A11Y_CHECK : int = 2
 comptime const A11Y_ENTRY : int = 3
 comptime const A11Y_LABEL : int = 4
 comptime const GTK_ALIGN_FILL : int = 0
+comptime const GTK_WINDOW_TOPLEVEL_VALUE : int = 0
 
 public type GtkStartFn = (app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx) => Result<Unit,UiError>
 public type GtkViewFn = (app : *mut void, frame : *FrameInfo, b : *mut ViewBuilder) => Result<NodeId,UiError>
@@ -709,6 +720,27 @@ public func gtk_a11y_clear(host : *mut GtkHost) {
 }
 
 // ---------------------------------------------------------------------------
+// P3.6a extra top-level windows.
+//
+// Each extra WindowId in UiCtx gets one heap-allocated record so GTK signal
+// user data has a stable address. The native window is a real GTK toplevel and
+// the drawing area presents the live primary frame buffer scaled to the extra
+// window's allocation (shared app tree/content for v1). No window is created
+// per frame: host_sync_windows only reacts to registry changes.
+// ---------------------------------------------------------------------------
+@direct_init
+public struct GtkExtraWindow {
+    var host : *mut void               // host boundary: *mut GtkHost
+    var id : WindowId
+    var widget : *mut GtkWidget        // host boundary: GtkWindow
+    var area : *mut GtkWidget          // host boundary: GtkDrawingArea
+    var title : string
+    var spec_w : float
+    var spec_h : float
+    var closing : bool
+}
+
+// ---------------------------------------------------------------------------
 // Host state. One local host per run; the GTK callback user data points at it
 // for the lifetime of the main loop.
 // ---------------------------------------------------------------------------
@@ -774,9 +806,22 @@ public struct GtkHost {
     var debug : *mut ui_debug::DebugServer
     // P3.5 diagnostics / test observability.
     var ime_seen_preedit : u32
+    var ime_seen_preedit_events : u32
     var ime_filtered : u32
     var ime_committed : u32
     var ime_preedits : u32
+    // P3.6a multi-window state. `primary` is UiCtx's initial WindowId.
+    var primary : WindowId
+    var extras : vector<*mut GtkExtraWindow>
+    var multi_window : bool
+    var extra_created : bool
+    var in_extra_draw : bool
+    var windows_dirty : bool
+    var extra_presents : u32
+    var extra_destroyed : u32
+    var tearing_down : bool
+    var sync_scheduled : bool
+    var sync_timer_id : u32
 }
 
 @retained
@@ -853,6 +898,597 @@ public func host_queue_draw(hp : *mut GtkHost) {
         if(h == null) { return }
         h.self_draw = true
         gtk_widget_queue_draw(h.area)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// P3.6a multi-window helpers.
+// ---------------------------------------------------------------------------
+
+@retained
+func host_extra_at(hp : *mut GtkHost, index : u32) : *mut GtkExtraWindow {
+    unsafe {
+        if(hp == null) { return null }
+        if(index as size_t >= hp.extras.size()) { return null }
+        return hp.extras.get_ptr(index as size_t)[0]
+    }
+}
+
+@retained
+func host_extra_for(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
+    unsafe {
+        if(hp == null) { return null }
+        var i : size_t = 0u
+        while(i < hp.extras.size()) {
+            var ew = hp.extras.get_ptr(i)[0]
+            if(ew != null && ew.id.equals_window(id)) { return ew }
+            i = i + 1u
+        }
+        return null
+    }
+}
+
+@retained
+func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bool) {
+    // host boundary: destroys only records created by host_extra_create.
+    unsafe {
+        if(hp == null || ew == null) { return }
+        ew.closing = true
+        if(ew.widget != null) { window::gtk_widget_destroy(ew.widget) }
+        ew.widget = null
+        ew.area = null
+        if(remove) {
+            var i : size_t = 0u
+            while(i < hp.extras.size()) {
+                if(hp.extras.get_ptr(i)[0] == ew) { hp.extras.remove(i); break }
+                i = i + 1u
+            }
+        }
+        hp.extra_destroyed = hp.extra_destroyed + 1u32
+        delete ew
+    }
+}
+
+@retained
+public func gtk_host_destroy_extras(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null) { return }
+        while(hp.extras.size() > 0u) {
+            var ew = hp.extras.get_ptr(0u)[0]
+            host_extra_destroy(hp, ew, true)
+        }
+        hp.windows_dirty = false
+    }
+}
+
+@retained
+func host_extra_update(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
+    unsafe {
+        if(hp == null || ew == null || ew.widget == null) { return }
+        var size = hp.ctx.window_size(ew.id)
+        if(size is Option.Some) {
+            var Some(sz) = size else return
+            if(sz.width != ew.spec_w || sz.height != ew.spec_h) {
+                ew.spec_w = sz.width
+                ew.spec_h = sz.height
+                var wpx = (sz.width * hp.scale) as int
+                var hpx = (sz.height * hp.scale) as int
+                if(wpx <= 0) { wpx = 1 }
+                if(hpx <= 0) { hpx = 1 }
+                gtk_window_resize(ew.widget, wpx, hpx)
+            }
+        }
+        var title = hp.ctx.window_title(ew.id)
+        if(title is Option.Some) {
+            var Some(tv) = title else return
+            if(!ew.title.to_view().equals_with_len(tv.data(), tv.size())) {
+                ew.title.clear()
+                ew.title.append_view(&tv)
+                window::gtk_window_set_title(ew.widget as *mut window::GtkWindow, ew.title.data())
+            }
+        }
+    }
+}
+
+@retained
+func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
+    unsafe {
+        if(hp == null) { return null }
+        var sw : float = 640.0f
+        var sh : float = 480.0f
+        var size = hp.ctx.window_size(id)
+        if(size is Option.Some) {
+            var Some(sz) = size else return null
+            sw = sz.width
+            sh = sz.height
+        }
+        var ew = new GtkExtraWindow
+        if(ew == null) { hp.multi_window = false; return null }
+        memset(ew as *mut void, 0, sizeof(GtkExtraWindow))
+        ew.host = hp as *mut void
+        ew.id = id
+        ew.title = string()
+        ew.closing = false
+        ew.spec_w = sw
+        ew.spec_h = sh
+        var title = hp.ctx.window_title(id)
+        var title_set = false
+        if(title is Option.Some) {
+            var Some(tv) = title else return null
+            if(tv.size() > 0u) { ew.title.append_view(&tv); title_set = true }
+        }
+        if(!title_set) { ew.title.append_view("Window") }
+        var widget = window::gtk_window_new(GTK_WINDOW_TOPLEVEL_VALUE)
+        if(widget == null) { delete ew; hp.multi_window = false; return null }
+        ew.widget = widget
+        var wpx = (sw * hp.scale) as int
+        var hpx = (sh * hp.scale) as int
+        if(wpx <= 0) { wpx = 1 }
+        if(hpx <= 0) { hpx = 1 }
+        window::gtk_window_set_title(widget as *mut window::GtkWindow, ew.title.data())
+        window::gtk_window_set_default_size(widget as *mut window::GtkWindow, wpx, hpx)
+        window::gtk_window_set_position(widget as *mut window::GtkWindow, 1)
+        var area = gtk_drawing_area_new()
+        if(area == null) { window::gtk_widget_destroy(widget); ew.widget = null; delete ew; hp.multi_window = false; return null }
+        ew.area = area
+        gtk_container_add(widget as *mut GtkContainer, area)
+        gtk_widget_set_hexpand(area, 1)
+        gtk_widget_set_vexpand(area, 1)
+        gtk_widget_set_can_focus(area, 1)
+        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK)
+        var _draw = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_extra_draw_cb as *mut void, ew as *mut void, null, 0)
+        var _bp = window::g_signal_connect_data(area as *mut void, "button-press-event\0" as *char, gtk_extra_press_cb as *mut void, ew as *mut void, null, 0)
+        var _br = window::g_signal_connect_data(area as *mut void, "button-release-event\0" as *char, gtk_extra_release_cb as *mut void, ew as *mut void, null, 0)
+        var _mm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_extra_motion_cb as *mut void, ew as *mut void, null, 0)
+        var _sc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_extra_scroll_cb as *mut void, ew as *mut void, null, 0)
+        var _kp = window::g_signal_connect_data(area as *mut void, "key-press-event\0" as *char, gtk_extra_key_press_cb as *mut void, ew as *mut void, null, 0)
+        var _kr = window::g_signal_connect_data(area as *mut void, "key-release-event\0" as *char, gtk_extra_key_release_cb as *mut void, ew as *mut void, null, 0)
+        var _de = window::g_signal_connect_data(widget as *mut void, "delete-event\0" as *char, gtk_extra_delete_cb as *mut void, ew as *mut void, null, 0)
+        var _fi = window::g_signal_connect_data(widget as *mut void, "focus-in-event\0" as *char, gtk_extra_focus_in_cb as *mut void, ew as *mut void, null, 0)
+        var _fo = window::g_signal_connect_data(widget as *mut void, "focus-out-event\0" as *char, gtk_extra_focus_out_cb as *mut void, ew as *mut void, null, 0)
+        hp.extras.push(ew)
+        hp.extra_created = true
+        hp.multi_window = true
+        window::gtk_widget_show_all(widget)
+        gtk_widget_grab_focus(area)
+        return ew
+    }
+}
+
+// Create one native window per live non-primary WindowId and destroy native
+// windows whose WindowId left the registry. Idempotent; called only after app
+// start/update (never per frame per window).
+@retained
+func host_sync_windows(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.tearing_down) { return }
+        var ids = hp.ctx.windows()
+        var primary_found = false
+        var i : size_t = 0u
+        while(i < ids.size()) {
+            var rid = unsafe(ids.data()[i])
+            if(rid.equals_window(hp.primary)) { primary_found = true }
+            i = i + 1u
+        }
+        if(!primary_found) {
+            // The app closed the primary window: primary/last close quits.
+            hp.quit_requested = true
+            hp.windows_dirty = false
+            return
+        }
+        i = 0u
+        while(i < ids.size()) {
+            var id = unsafe(ids.data()[i])
+            if(!id.equals_window(hp.primary)) {
+                var ew = host_extra_for(hp, id)
+                if(ew == null) {
+                    var _created = host_extra_create(hp, id)
+                } else {
+                    host_extra_update(hp, ew)
+                }
+            }
+            i = i + 1u
+        }
+        i = 0u
+        while(i < hp.extras.size()) {
+            var ew = hp.extras.get_ptr(i)[0]
+            var keep = false
+            var j : size_t = 0u
+            while(j < ids.size()) {
+                var rid = unsafe(ids.data()[j])
+                if(rid.equals_window(ew.id)) { keep = true; break }
+                j = j + 1u
+            }
+            if(!keep) {
+                host_extra_destroy(hp, ew, true)
+            } else {
+                i = i + 1u
+            }
+        }
+        hp.windows_dirty = false
+    }
+}
+
+@retained
+func gtk_multiwindow_sync_timer(data : *mut void) : int {
+    unsafe {
+        var hp = data as *mut GtkHost
+        if(hp != null) {
+            hp.sync_scheduled = false
+            hp.sync_timer_id = 0u32
+            host_sync_windows(hp)
+        }
+    }
+    return 0
+}
+
+// Registry diffs are applied from a 0 ms timeout rather than synchronously
+// inside a draw callback. Destroying a real toplevel while another widget's
+// draw signal is on the stack leaves the GtkWindow in gtk_window_list_toplevels
+// under GTK3/Wayland (verified with a standalone repro); the timeout path
+// destroys cleanly.
+@retained
+func host_schedule_sync(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.tearing_down || hp.sync_scheduled) { return }
+        hp.sync_scheduled = true
+        hp.sync_timer_id = window::raw::g_timeout_add(0u32, gtk_multiwindow_sync_timer as *mut void, hp as *mut void)
+        if(hp.sync_timer_id == 0u32) { hp.sync_scheduled = false }
+    }
+}
+
+@retained
+func host_request_extra_close(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
+    unsafe {
+        if(hp == null || ew == null || ew.closing) { return false }
+        // Native close is an app-visible close: remove it from the registry
+        // through the public UiCtx path, then let host_sync_windows destroy the
+        // GTK widget. The host never fabricates a different window state.
+        ew.closing = true
+        hp.ctx.close_window(ew.id)
+        // Notify the app once through the normal update path so it can read
+        // ctx.windows() and drop any per-window state it keeps.
+        var ne = headless_event_base(EventKind.Frame, 0.0f, 0.0f,
+            Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+        ne.window = hp.primary
+        hp.pending.push(ne)
+        hp.windows_dirty = true
+        hp.state.dirty = true
+        host_schedule_sync(hp)
+        host_queue_draw(hp)
+        return true
+    }
+}
+
+@retained
+func host_extra_map_point(hp : *mut GtkHost, ew : *mut GtkExtraWindow, ex : double, ey : double) : Point {
+    var px = ex
+    var py = ey
+    unsafe {
+        if(hp != null && ew != null && ew.area != null && hp.width > 0u32 && hp.height > 0u32) {
+            var aw = gtk_widget_get_allocated_width(ew.area)
+            var ah = gtk_widget_get_allocated_height(ew.area)
+            if(aw > 0 && ah > 0) {
+                px = ex * (hp.width as double) / (aw as double)
+                py = ey * (hp.height as double) / (ah as double)
+            }
+        }
+    }
+    return Point { x : px as float, y : py as float }
+}
+
+@retained
+func host_present_extra(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cr : *mut cairo_t) : int {
+    unsafe {
+        if(hp == null || ew == null || cr == null || ew.area == null) { return 1 }
+        if(!hp.bgra_ready || hp.width == 0u32 || hp.height == 0u32) { return 1 }
+        var aw = gtk_widget_get_allocated_width(ew.area)
+        var ah = gtk_widget_get_allocated_height(ew.area)
+        if(aw <= 0 || ah <= 0) { return 1 }
+        var surface = cairo_image_surface_create_for_data(hp.bgra.mutable_data() as *mut u8, CAIRO_FORMAT_ARGB32, hp.width as int, hp.height as int, (hp.width as int) * 4)
+        if(surface == null) { return 1 }
+        cairo_save(cr)
+        cairo_scale(cr, (aw as double) / (hp.width as double), (ah as double) / (hp.height as double))
+        cairo_set_source_surface(cr, surface, 0.0, 0.0)
+        cairo_paint(cr)
+        cairo_restore(cr)
+        cairo_surface_flush(surface)
+        cairo_surface_destroy(surface)
+        hp.extra_presents = hp.extra_presents + 1u32
+        return 1
+    }
+}
+
+@retained
+func host_ensure_bgra(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.bgra_ready || hp.width == 0u32 || hp.height == 0u32) { return }
+        var full = vector<Rect>()
+        full.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+        var _n = ui_internal::raster_present_convert(&hp.state.buffer, hp.bgra.mutable_data() as *mut u8, hp.width * 4u32, full.as_span())
+        hp.bgra_ready = true
+    }
+}
+
+@retained
+public func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return 1 }
+        var hp = ew.host as *mut GtkHost
+        hp.in_extra_draw = true
+        var _r = host_render(hp)
+        hp.in_extra_draw = false
+        host_ensure_bgra(hp)
+        var _p = host_present_extra(hp, ew, cr)
+        // Registry changes made from an extra window are applied by the primary
+        // draw, never by destroying the widget whose draw is still on the stack.
+        if(hp.windows_dirty) { host_queue_draw(hp) }
+        return 1
+    }
+}
+
+@retained
+func gtk_extra_button_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void, kind : int) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || event == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        var pt = host_extra_map_point(hp, ew, event.x, event.y)
+        var ev = window::Event.make()
+        ev.kind = kind
+        ev.x = pt.x as int
+        ev.y = pt.y as int
+        ev.button = event.button as int
+        ev.modifiers = 0
+        if((event.state & 0x1u32) != 0u32) { ev.modifiers |= window::MOD_SHIFT }
+        if((event.state & 0x4u32) != 0u32) { ev.modifiers |= window::MOD_CTRL }
+        if((event.state & 0x8u32) != 0u32) { ev.modifiers |= window::MOD_ALT }
+        gtk_host_event_window(hp, &ev, ew.id, false)
+        gtk_widget_queue_draw(ew.area)
+        return 0
+    }
+}
+@retained
+public func gtk_extra_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_DOWN) }
+@retained
+public func gtk_extra_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_UP) }
+
+@retained
+public func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || event == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        var pt = host_extra_map_point(hp, ew, event.x, event.y)
+        var ev = window::Event.make()
+        ev.kind = window::EVENT_MOUSE_MOVE
+        ev.x = pt.x as int
+        ev.y = pt.y as int
+        ev.button = window::MOUSE_LEFT
+        gtk_host_event_window(hp, &ev, ew.id, false)
+        return 0
+    }
+}
+
+@retained
+public func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || event == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        var pt = host_extra_map_point(hp, ew, event.x, event.y)
+        var ev = window::Event.make()
+        ev.kind = window::EVENT_MOUSE_WHEEL
+        ev.x = pt.x as int
+        ev.y = (event.delta_y * 100.0) as int
+        gtk_host_event_window(hp, &ev, ew.id, false)
+        return 0
+    }
+}
+
+@retained
+func gtk_extra_key_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void, kind : int) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || event == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        var ev = window::Event.make()
+        ev.kind = kind
+        ev.key = event.keyval as int
+        if((event.state & 0x1u32) != 0u32) { ev.modifiers |= window::MOD_SHIFT }
+        if((event.state & 0x4u32) != 0u32) { ev.modifiers |= window::MOD_CTRL }
+        if((event.state & 0x8u32) != 0u32) { ev.modifiers |= window::MOD_ALT }
+        gtk_host_event_window(hp, &ev, ew.id, false)
+        // Extras do not install a GtkIMContext in v1; still deliver plain
+        // printable key presses through the same EVENT_CHAR host path.
+        if(kind == window::EVENT_KEY_DOWN && event.keyval >= 32u32 && event.keyval < 127u32 && (event.state & 0x4u32) == 0u32) {
+            var ch = window::Event.make()
+            ch.kind = window::EVENT_CHAR
+            ch.key_char = event.keyval as uchar
+            if((event.state & 0x1u32) != 0u32) { ch.modifiers |= window::MOD_SHIFT }
+            gtk_host_event_window(hp, &ch, ew.id, false)
+        }
+        return 0
+    }
+}
+@retained
+public func gtk_extra_key_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_DOWN) }
+@retained
+public func gtk_extra_key_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_UP) }
+
+@retained
+public func gtk_extra_delete_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return 1 }
+        var hp = ew.host as *mut GtkHost
+        var _closed = host_request_extra_close(hp, ew)
+        // Stop GTK's default destroy; host_sync_windows will destroy the widget
+        // after the registry has observed the close.
+        return 1
+    }
+}
+
+@retained
+public func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        hp.ctx.focus_window(ew.id)
+        hp.windows_dirty = true
+        hp.state.dirty = true
+        host_queue_draw(hp)
+        return 0
+    }
+}
+
+@retained
+public func gtk_extra_focus_out_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    return 0
+}
+
+// Test/automation input: try real GDK simulation on the extra window's
+// GdkWindow; fall back to the same host event path the signal handlers use.
+// Coordinates are in the extra drawing area's device pixels.
+@retained
+public func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : int) : bool {
+    unsafe {
+        var hp = host
+        var ew = host_extra_at(hp, index)
+        if(ew == null || ew.area == null) { return false }
+        // Deterministic automation input: use exactly the coordinate mapping and
+        // dispatch path the native signal handlers use. GDK event simulation is
+        // unreliable under this Wayland session (the primary host tests use the
+        // same direct-injection path).
+        var pt = host_extra_map_point(hp, ew, x as double, y as double)
+        var down = window::Event.make()
+        down.kind = window::EVENT_MOUSE_DOWN
+        down.x = pt.x as int
+        down.y = pt.y as int
+        down.button = window::MOUSE_LEFT
+        gtk_host_event_window(hp, &down, ew.id, false)
+        var up = window::Event.make()
+        up.kind = window::EVENT_MOUSE_UP
+        up.x = pt.x as int
+        up.y = pt.y as int
+        up.button = window::MOUSE_LEFT
+        gtk_host_event_window(hp, &up, ew.id, false)
+        host_queue_draw(hp)
+        return true
+    }
+}
+
+@retained
+public func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, shift : bool) : bool {
+    unsafe {
+        var hp = host
+        var ew = host_extra_at(hp, index)
+        if(ew == null || ew.area == null) { return false }
+        // Same deterministic host-path injection as the pointer helper above.
+        var down = window::Event.make()
+        down.kind = window::EVENT_KEY_DOWN
+        down.key = keyval
+        if(shift) { down.modifiers |= window::MOD_SHIFT }
+        gtk_host_event_window(hp, &down, ew.id, false)
+        if(keyval >= 32 && keyval < 127) {
+            var ch = window::Event.make()
+            ch.kind = window::EVENT_CHAR
+            ch.key_char = keyval as uchar
+            if(shift) { ch.modifiers |= window::MOD_SHIFT }
+            gtk_host_event_window(hp, &ch, ew.id, false)
+        }
+        var up = window::Event.make()
+        up.kind = window::EVENT_KEY_UP
+        up.key = keyval
+        if(shift) { up.modifiers |= window::MOD_SHIFT }
+        gtk_host_event_window(hp, &up, ew.id, false)
+        host_queue_draw(hp)
+        return true
+    }
+}
+
+public func gtk_host_extra_count(host : *mut GtkHost) : u32 {
+    unsafe { if(host==null){return 0u32}; return host.extras.size() as u32 } // host boundary
+}
+public func gtk_host_extra_id(host : *mut GtkHost, index : u32) : WindowId {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return zeroed<WindowId>()}; return ew.id } // host boundary
+}
+public func gtk_host_extra_title(host : *mut GtkHost, index : u32) : string_view {
+    unsafe { // host boundary
+        var ew=host_extra_at(host,index)
+        if(ew==null){return ""}
+        var n=gtk_window_get_title(ew.widget as *mut window::GtkWindow)
+        if(n==null){return ""}
+        return unsafe(string_view.make_no_len(n))
+    }
+}
+public func gtk_host_extra_mapped(host : *mut GtkHost, index : u32) : bool {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null||ew.area==null){return false}; return gtk_widget_get_mapped(ew.area) != 0 } // host boundary
+}
+public func gtk_host_extra_presents(host : *mut GtkHost) : u32 {
+    unsafe { if(host==null){return 0u32}; return host.extra_presents } // host boundary
+}
+public func gtk_host_extra_destroyed(host : *mut GtkHost) : u32 {
+    unsafe { if(host==null){return 0u32}; return host.extra_destroyed } // host boundary
+}
+// Real GTK toplevel count (GtkWindow objects in gtk_window_list_toplevels).
+public func gtk_host_toplevel_count() : u32 {
+    unsafe {
+        var list = gtk_window_list_toplevels()
+        if(list == null) { return 0u32 }
+        return g_list_length(list)
+    }
+}
+// Windows a user can actually see/map. Destroyed toplevels can linger in the
+// GTK toplevel list briefly (GTK3/Wayland); mapped count is the honest frame
+// count used by the P3.6a test.
+public func gtk_host_mapped_toplevel_count() : u32 {
+    unsafe {
+        var list = gtk_window_list_toplevels()
+        if(list == null) { return 0u32 }
+        var n = g_list_length(list)
+        var count : u32 = 0u32
+        var i : u32 = 0u32
+        while(i < n) {
+            var w = g_list_nth_data(list, i)
+            if(w != null && gtk_widget_get_mapped(w as *mut GtkWidget) != 0) { count = count + 1u32 }
+            i = i + 1u32
+        }
+        return count
+    }
+}
+public func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
+    unsafe { // host boundary
+        var ew=host_extra_at(host,index)
+        if(ew==null || ew.area==null){return Size.new(0.0f,0.0f)}
+        return Size.new(gtk_widget_get_allocated_width(ew.area) as float, gtk_widget_get_allocated_height(ew.area) as float)
+    }
+}
+// App path for a title change. Mutates the public registry entry; the native
+// title is applied by the next host_sync_windows pass.
+public func gtk_host_set_window_title(host : *mut GtkHost, id : WindowId, title : string_view) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null) { return false }
+        if(host_extra_for(hp, id) == null) { return false }
+        hp.ctx.set_window_title(id, title)
+        hp.windows_dirty = true
+        hp.state.dirty = true
+        host_queue_draw(hp)
+        return true
+    }
+}
+// App path for a probe/automation close: exactly what the native delete-event
+// handler does, without synthesizing a GTK event.
+public func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null) { return false }
+        var ew = host_extra_for(hp, id)
+        if(ew == null) { return false }
+        return host_request_extra_close(hp, ew)
     }
 }
 
@@ -949,6 +1585,9 @@ func host_dispatch_pending(host : *mut GtkHost) {
             i = i + 1u
         }
         hp.pending.clear()
+        // Any update may have opened/closed/renamed/resized a WindowId. The
+        // registry diff is applied once per rendered frame by host_sync_windows.
+        hp.windows_dirty = true
         var reported = ui_ctx_reported(&mut hp.ctx)
         if(reported.is_some()) { hp.state.last_error = reported }
         if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
@@ -986,6 +1625,10 @@ func host_render(host : *mut GtkHost) : bool {
                 hp.state.focus_key = ui_ctx_focus(&hp.ctx)
             }
             hp.started = true
+            // on_start may have opened extra WindowIds; create their native
+            // toplevels on the next idle tick.
+            hp.windows_dirty = true
+            host_schedule_sync(hp)
         }
         if(hp.renders > 0u32) { host_dispatch_pending(hp) }
         var reported = ui_ctx_reported(&mut hp.ctx)
@@ -1118,6 +1761,8 @@ func host_render(host : *mut GtkHost) : bool {
             host_dispatch_pending(hp)
             hp.state.dirty = true
         }
+        // Apply registry changes from a timeout, never from this draw callback.
+        if(!hp.in_extra_draw && hp.windows_dirty) { host_schedule_sync(hp) }
         return true
     }
 }
@@ -1275,18 +1920,25 @@ public func gtk_host_drain_ime(host : *mut GtkHost) {
                 hp.ime_committed = hp.ime_committed + 1u32
             }
         }
-        var gen = hp.ime_bridge.preedit_generation()
-        if(gen != hp.ime_seen_preedit) {
-            hp.ime_seen_preedit = gen
+        // Count real preedit-changed signals, not just the final string. GTK can
+        // emit preedit-end/commit before this drain point; generation alone then
+        // looks empty and under-counts a composition that did happen.
+        var pe = hp.ime_bridge.preedit_events()
+        if(pe != hp.ime_seen_preedit_events) {
+            var delta = pe - hp.ime_seen_preedit_events
+            hp.ime_seen_preedit_events = pe
+            hp.ime_seen_preedit = hp.ime_bridge.preedit_generation()
             var pv = hp.ime_bridge.preedit()
             if(hp.ctx.ime_is_active()) {
                 if(pv.size() > 0u) {
                     var r = hp.ctx.ime_preedit_text(pv, hp.ime_bridge.preedit_cursor())
-                    if(r is Result.Ok) { hp.ime_preedits = hp.ime_preedits + 1u32; changed = true }
+                    if(r is Result.Ok) { changed = true }
                 } else {
                     var _ = hp.ctx.ime_cancel_text()
                     changed = true
                 }
+                if(delta == 0u32) { delta = 1u32 }
+                hp.ime_preedits = hp.ime_preedits + delta
             }
         }
         // Candidate-window placement: only when the app provided a candidate
@@ -1362,12 +2014,15 @@ public func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
     unsafe { var hp = host; if(hp != null) { hp.ctx.ime_set_candidate(r) } }
 }
 
+// Shared event entry: the optional window id is the UI window that produced
+// the native event (primary or a P3.6a extra). All input still goes through
+// map_window_event + the pending queue + headless_dispatch_event.
 @retained
-public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
+func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id : WindowId, drain_ime : bool) {
     unsafe {
         var hp = host
         if(hp == null) { return }
-        gtk_host_drain_ime(hp)
+        if(drain_ime) { gtk_host_drain_ime(hp) }
         if(ev.kind == window::EVENT_CHAR) {
             var ch = ev.key_char
             if(ch >= 32u8 && ch < 127u8) {
@@ -1378,6 +2033,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
                 g_gtk_text_slot = slot + 1u32
                 var view = unsafe(string_view.make_no_len(p))
                 var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods_from_event(ev))
+                e.window = window_id
                 e.text_value = view
                 e.payload = Payload.Text(TextPayload { text : view })
                 hp.pending.push(e)
@@ -1389,9 +2045,20 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
         var mapped = map_window_event(ev, hp.scale)
         if(mapped.is_some()) {
             hp.state.dirty = true
-            hp.pending.push(option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" }))
+            var e = option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" })
+            e.window = window_id
+            hp.pending.push(e)
             host_queue_draw(hp)
         }
+    }
+}
+
+@retained
+public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        gtk_host_event_window(hp, ev, hp.primary, true)
     }
 }
 
@@ -1607,7 +2274,7 @@ public func pss_kb() : u64 {
 public func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
-        var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:hp.ime_bridge.is_available(),
+        var caps=HostCaps{partial_present:true,vsync:true,multi_window:hp.multi_window,ime:hp.ime_bridge.is_available(),
             clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:hp.a11y.active}
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
@@ -1698,6 +2365,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
     state.layout_ctx.text.set_shaper(options.shaper)
     var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, ui_internal::text_context_from_set(&raw mut state.font_set), state.stats, state.focus_key, state.frame.text_scale)
+    var primary_id = ctx.window()
     var host = GtkHost {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
         update_fn : app_update_wrapper<A>, dispatch_fn : app_dispatch_wrapper<A>, close_fn : app_close_wrapper<A>,
@@ -1725,7 +2393,11 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
             active : false, truncated : false, mirrored : 0u32,
             skipped_clipped : 0u32, skipped_role : 0u32, overflow : 0u32 },
         debug : null,
-        ime_seen_preedit : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32
+        ime_seen_preedit : 0u32, ime_seen_preedit_events : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32,
+        primary : primary_id, extras : vector<*mut GtkExtraWindow>(),
+        multi_window : true, extra_created : false, in_extra_draw : false,
+        windows_dirty : false, extra_presents : 0u32, extra_destroyed : 0u32,
+        tearing_down : false, sync_scheduled : false, sync_timer_id : 0u32
     }
     gtk_debug_start(&raw mut host, options.debug_port)
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
@@ -1757,7 +2429,13 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     win.on_focus(||(focused : bool) => {
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
-            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; gtk_host_drain_ime(hp); hp.state.dirty = true; host_queue_draw(hp) }
+            if(hp != null) {
+                hp.focused = focused
+                if(focused) { hp.ctx.focus_window(hp.primary); hp.ime_bridge.focus_in() } else { hp.ime_bridge.focus_out() }
+                gtk_host_drain_ime(hp)
+                hp.state.dirty = true
+                host_queue_draw(hp)
+            }
         }
     })
     var handle = unsafe(win.native_handle())
@@ -1812,6 +2490,15 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     if(plan.quit_after_ms > 0u32) { unsafe { var _q = window::raw::g_timeout_add(plan.quit_after_ms, gtk_quit_timer as *mut void, &raw mut host as *mut void) } }
     unsafe { window::raw::window_run() }
     gtk_debug_stop(&raw mut host)
+    // Real extra toplevels are destroyed before the primary teardown. They are
+    // not reported to the app as user closes: the run is already ending.
+    host.tearing_down = true
+    if(host.sync_timer_id != 0u32) {
+        var _removed = unsafe(g_source_remove(host.sync_timer_id))
+        host.sync_timer_id = 0u32
+        host.sync_scheduled = false
+    }
+    gtk_host_destroy_extras(&raw mut host)
     unsafe { g_gtk_last_stats = GtkHostStats { renders : host.renders, presents : host.presents,
         partial_presents : host.partial_presents, full_presents : host.full_presents,
         last_damage_count : host.last_damage_count, last_damage_bounds : host.last_damage_bounds,
@@ -1819,8 +2506,10 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         last_full_present : host.last_full_present, last_scrolled : host.last_scrolled } }
     unsafe { g_gtk_host = null }
     // Tear down the accessibility mirror while the window still exists; the
-    // normal destroy path below must not see already-destroyed children.
-    gtk_a11y_clear(&raw mut host)
+    // normal destroy path below must not see already-destroyed children. If the
+    // user/program already destroyed the primary window, GTK finalized the
+    // overlay children with it, so do not touch them again.
+    if(unsafe(window::raw::window_quit_by_destroy()) == 0) { gtk_a11y_clear(&raw mut host) }
     var end_clock = unsafe(clock())
     ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, ui_internal::text_context_from_set(&raw mut host.state.font_set), host.state.stats)
     var _close = host.close_fn(host.app, &host.state.frame as *FrameInfo, &mut host.ctx as *mut UiCtx)

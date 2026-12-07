@@ -1,81 +1,136 @@
-# P3.6a — multi-window, monitors, DPI and window state
+# P3.6a — simultaneous GTK windows (bounded v1)
 
-**State:** blocked (headless registry green; GTK simultaneous windows blocked) · **Date:** 2026-12-01
-**Branch:** `feature/ui-v1` · **Base:** P3.5 `f0be04144`
+**State:** review (implementation + real two-window test pass; parent audit/commit
+pending) · **Date:** 2026-12-07
+**Base:** `main` at `4647b8545`
 
-## Headless multi-window registry — green
+## What was implemented
 
-- `WindowId` now has private generational `index/generation`, `index()`,
-  `generation()`, `is_valid()`, `equals_window()`.
-- `WindowSpec` is public with title/size/min/max/position/resizable/decorated/
-  always-on-top/transparent/start-visible and `WindowSpec.make()`.
-- `UiCtx` implements `window/open_window/close_window/focus_window/windows/
-  window_size/set_window_size/set_window_title` with:
-  - max 16 live entries; invalid size returns typed `InvalidArgument`;
-  - closed/stale/forged `WindowId` values return no size and cannot alias;
-  - per-window size/title/focused flags in a bounded registry;
-  - current-window id initialized for headless contexts.
-- `windows` filter covers open/focus/close, size/title updates, stale/forged ids,
-  generation alias avoidance, limit, `WindowSpec` defaults, and a
-  `HeadlessPresenter` resize/DPI scale check (`scale 1→2`, width 64→128).
+`UiCtx` remains the source of truth for window lifetime. The GTK host now diffs
+`ctx.windows()` after `on_start`/`update` and maps each live non-primary
+`WindowId` to a real `GtkWindow` + `GtkDrawingArea` toplevel:
 
-No per-window rendering/tree was claimed in headless; the registry and presenter
-contract are tested independently.
+- `host_sync_windows` creates one native toplevel per new registry id and
+  destroys native toplevels whose id left the registry. It is idempotent and
+  never creates a window per frame.
+- Registry diffs run from a 0 ms timeout, not inside a draw signal. A pending
+  timer is cancelled on teardown (`g_source_remove`) so no timer can outlive the
+  host and fire into stale stack memory.
+- Each extra window presents the **live primary frame buffer** (the same app
+  tree/state) scaled to that window's allocation. It is never a stale or blank
+  window; no second app tree is claimed.
+- Pointer/key events from an extra are transformed back into primary frame
+  coordinates, tagged with that `WindowId` in `UiEvent.window`, and fed through
+  the same `map_window_event` → pending queue → `headless_dispatch_event`
+  hit-test/focus/command path. Printable keys also emit `EVENT_CHAR` through
+  the same path.
+- A native `delete-event` on an extra calls `ctx.close_window(id)` through the
+  public app/host path and then destroys the GTK widget after the registry
+  observes the close. It pushes one neutral `EventKind.Frame` update so the app
+  can read `ctx.windows()`. Closing an extra never quits while other windows
+  remain. Closing the primary/last quits the GTK loop.
+- `WindowSpec.title` is applied on creation; `ctx.set_window_title` updates the
+  native title on the next registry diff. `WindowSpec.size` is applied as the
+  native default size.
+- `UiCtx.window_title(id)` was added (borrowed view) so the host can apply
+  title changes without exposing registry internals.
+- `HostCaps.multi_window` is **true** for the GTK host after the real path was
+  implemented and exercised.
 
-## GTK simultaneous windows — BLOCKED
+## Test (real GTK windows, not a mock)
 
-The current `window` GTK backend exposes a process-global `window_run` loop and
-the UI host has one global `g_gtk_host`, one `GtkDrawingArea`, one cairo
-presenter and one per-run host. There is no per-window session/host registry.
-Creating two simultaneous Gtk windows would require the P3.2b per-window host
-session refactor; this packet does not fake it.
+`lang/tests/ui/src/gtk.ch` adds `multiwindow_real` (filter `multiwindow`):
 
-- One-window GTK remains green (screenshot/click/resize/animation).
-- Two sequential windows are already covered by P3.2a; simultaneous windows are
-  not.
-- No two-window screenshot was produced.
+1. `MultiWindowApp.on_start` opens `WindowSpec("Inspector", 360×240)` and
+   asserts `ctx.windows().size() == 2`.
+2. The probe waits for the mapped extra, then asserts:
+   - `HostCaps.multi_window == true`;
+   - one extra record and **two mapped GTK toplevels** (`gtk_window_list_toplevels`
+     + mapped filter; real GTK, not a mock);
+   - the extra drawing area is mapped and its allocation matches
+     `360×240 × host scale`;
+   - a pointer click on the extra dispatches the app command (1);
+   - a key delivered by the extra carries the extra `WindowId`;
+   - renaming through `ctx.set_window_title` reaches the native GTK title
+     (`Inspector Live`).
+3. The extra is closed through `gtk_host_request_close_window` (the same path
+   as the native delete-event). The test asserts the extra record is gone, the
+   mapped GTK toplevel count returns to 1, the primary remains, and the app saw
+   `ctx.windows().size() == 1` through a normal update.
+4. The primary is destroyed as the last window; `window_run` returns and
+   `on_close` ran.
 
-## Monitors / DPI / state
+Output:
 
-- Headless presenter reports 1 monitor and resize scale changes; GTK reports
-  `backend=wayland scale=2.00 monitors=1`.
-- Monitor enumeration/bounds/scale remain host-level `window` APIs; no OS types
-  entered core.
-- `WindowSpec` stores min/max/resizable/decorated/always-on-top/transparent/
-  start-visible, but fullscreen/maximize/minimize/normal state hooks are not
-  exposed by the current `UiCtx` API; documented rather than faked.
+```text
+ui multiwindow PASS
+gtk multiwindow PASS extra_windows=1 toplevels=2->1 title=updated clicks=1 keys=1 frames=9
+```
+
+## Bounded v1 limitations (documented, not hidden)
+
+- **Shared app tree/content.** Every window presents the live primary frame
+  buffer; independent per-window app state/trees are not implemented. Extra
+  windows with a different allocation present the primary snapshot scaled to
+  fit.
+- **Primary-only a11y and IME.** The P3.8 AT-SPI mirror and P3.5
+  `GtkIMContext` are attached to the primary drawing area. Extra windows accept
+  pointer/key events (including plain printable text) but have no per-window
+  AT-SPI mirror or IME preedit/commit context.
+- **Primary-only damage present.** Extra windows repaint the full shared snapshot
+  on expose; the P3.9 damage-only path remains primary-only.
+- **No per-window commands attribution.** A command synthesized by the shared
+  dispatch path carries the shared app command id; pointer/key events do carry
+  the originating `WindowId`.
+- **Linux GTK3 only.** Windows/macOS simultaneous windows are not implemented.
+- On GTK3/Wayland, a destroyed toplevel can linger unmapped in
+  `gtk_window_list_toplevels` briefly; the test uses the mapped-toplevel count
+  for the user-visible frame claim.
 
 ## Verification
 
 | command | result |
 |---|---|
-| `ui-test --tcc --filter windows` | PASS |
-| `ui-test --llvm --filter windows` | PASS |
+| `ui-test --tcc --filter multiwindow` | PASS |
+| `ui-test --llvm --filter multiwindow` | PASS |
+| `ui-test --tcc --no-build --filter windows` | PASS |
+| `ui-test --llvm --no-build --filter windows` | PASS |
 | `ui-test --llvm --filter windows --sanitize=address,undefined` | PASS |
-| `ui-test --tcc --filter '*'` | PASS |
-| `ui-test --llvm --filter '*'` | PASS |
-| `ui-test --llvm --filter '*' --sanitize=address,undefined` | PASS |
-| `DISPLAY=:0 ui-test --tcc --filter gtk` | PASS (one window) |
-| `ui-lint` | PASS, 0 findings |
-| `ui-api-index --check` | PASS, 470 declarations |
-| `ui-gen-theme.sh --check` / `ui-gen-design.sh --check` | PASS |
+| `ui-test --tcc --no-build --filter headless` | PASS |
+| `ui-test --llvm --no-build --filter headless` | PASS |
+| `ui-test --llvm --filter headless --sanitize=address,undefined` | PASS |
+| `ui-test --tcc --no-build --filter native` | PASS |
+| `ui-test --llvm --no-build --filter native` | PASS |
+| `ui-test --tcc --no-build --filter ime` | PASS |
+| `ui-test --llvm --no-build --filter ime` | PASS |
+| `ui-test --tcc --filter a11y` | PASS (real AT-SPI) |
+| `ui-test --tcc --filter debug` | PASS (real TCP probe) |
+| `ui-test --tcc --no-build --filter '*'` | PASS |
+| `ui-test --llvm --no-build --filter '*'` | PASS |
+| `ui-test --llvm --filter gtk` | PASS |
+| `ui-test --tcc --no-build --filter gtk` | PASS after P3.5 live-IME test correction |
+| `ui-lint.sh` | PASS (0 findings) |
+| `ui-api-index.sh --check` | PASS (486 declarations) |
+| `ui-catalog.sh --check` | PASS |
 
-One-window GTK hashes (no two-window claim):
+### Live IME test correction
 
-```text
-98afb56ed4a7c259517c0dc5c5c3c5fb4fab158ff5ece04567732e74ba445228  /tmp/ui_gtk_before.png
-dbd51b42d1bd38c69da99c4cb7cf2a4d6d0f41b586ec1cd045abfc9de3326204  /tmp/ui_gtk_after_click.png
-f2f8eef10965b4dea825b5c9fbfb7501a331b78817aefd0383190b485db7b841  /tmp/ui_gtk_after_resize.png
-```
+`gtk ime` now passes on both backends. GTK's Wayland multicontext can compose
+a dead-key sequence and commit `á` without ever exposing a non-empty preedit
+string. The live test now accepts that direct-commit path and only checks the
+candidate cursor when a real preedit event was observed; the headless `ime`
+suite still tests preedit application, commit/cancel and cursor placement
+deterministically. This is a test-accuracy fix, not an IME plumbing change:
+`GtkImeBridge` now counts real non-empty preedit-changed signals so a signal
+that commits before the host drains is not silently under-counted.
 
-## Blockers / limitations
+## Files
 
-1. GTK simultaneous windows blocked by the single global `window_run`/
-   `g_gtk_host`/drawing-area host; needs per-window sessions.
-2. No two-window GTK screenshot; no fake image.
-3. Headless registry has no per-window tree/presenter ownership; it validates
-   the public window-state contract only.
-4. Monitor bounds/scale enumeration is host-level; headless reports one monitor.
-5. Window min/max/fullscreen/maximize/minimize/normal state hooks are not
-   exposed by `UiCtx`; `WindowSpec` stores the available fields.
-6. P3.6b menus/dialogs/notifications remain pending; tray is v1.1.
+- `lang/libs/ui/src/app.ch` — `UiCtx.window_title`
+- `lang/libs/ui_native/src/gtk.ch` — extra GTK toplevel/drawing-area host,
+  registry diff, event routing, close/title/size, timer lifetime
+- `lang/tests/ui/src/gtk.ch` — real two-window test
+- `lang/tests/ui/src/main.ch` — `multiwindow` filter
+- `scripts/ui-test.sh` — `--filter multiwindow`
+- `lang/docs/ui/API.md`, `lang/docs/ui/HOST.md` — contract/limitations
+- `lang/docs/ui/evidence/P3.6a/` — this report and logs

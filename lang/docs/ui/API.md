@@ -1296,6 +1296,7 @@ public struct UiCtx {
     public func open_window(&mut self, spec : WindowSpec) : Result<WindowId, UiError>
     public func close_window(&mut self, window : WindowId)
     public func windows(&self) : &[WindowId]
+    public func window_title(&self, window : WindowId) : Option<string_view>
     public func window_size(&self, window : WindowId) : Option<Size>
     public func set_window_size(&mut self, window : WindowId, size : Size)
     public func focus_window(&mut self, window : WindowId)

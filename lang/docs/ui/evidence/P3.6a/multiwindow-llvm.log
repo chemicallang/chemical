@@ -1,0 +1,3 @@
+ui multiwindow PASS
+gtk multiwindow PASS extra_windows=1 toplevels=2->1 title=updated clicks=1 keys=1 frames=9
+ui-test: PASS (llvm, filter=multiwindow)

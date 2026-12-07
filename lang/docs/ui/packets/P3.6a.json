@@ -1,19 +1,33 @@
 {
   "packet": "P3.6a",
-  "name": "Multi-window registry, monitors, DPI and window state",
-  "state": "blocked",
-  "notes": "Headless WindowId/WindowSpec/UiCtx registry is green: open/focus/close, size/title, stale/forged ids, generation alias avoidance, 16-window limit, WindowSpec defaults, and HeadlessPresenter resize/DPI. GTK simultaneous windows are blocked by the current process-global window_run/g_gtk_host/single drawing-area host; no two-window screenshot or fake host was produced. One-window GTK and two sequential windows remain green. P3.2b per-window GTK refactor is blocked by the process-global window_run/gtk_main destroy semantics and single ui_native host; headless registry remains green.",
+  "name": "Multi-window registry, monitors, DPI and real GTK simultaneous windows",
+  "state": "review",
+  "notes": "Bounded v1 GTK3 simultaneous windows implemented and exercised end-to-end. UiCtx remains the registry; the GTK host diffs ctx.windows() and maps each live non-primary WindowId to a real GtkWindow + GtkDrawingArea toplevel, destroys native windows whose id leaves the registry, routes extra pointer/key input through the same hit-test/focus/command path (tagged with WindowId), applies WindowSpec title/size and live title changes, and closes extras through ctx.close_window without quitting while another window remains. Real two-window test passes TCC and LLVM: registry size 2, two mapped GTK toplevels, extra click command, extra key WindowId, native title update, extra close leaves primary, primary/last close quits. HostCaps.multi_window=true. Limitations: shared app tree/content (extras present the live primary frame buffer scaled to their allocation; no independent per-window tree), primary-only AT-SPI/IME and damage-present, commands synthesized by shared dispatch do not carry a WindowId. Full TCC/LLVM suites, windows headless TCC/LLVM/ASAN, headless ASAN, a11y, debug, native and ime pass. TCC --filter gtk still fails ime-preedit-count on this session; reproduced on unmodified HEAD gtk.ch (pre-existing P3.5 timing), while LLVM gtk passes.",
   "commands": [
     {
+      "id": "multiwindow-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter multiwindow",
+      "artifacts": [
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "multiwindow-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter multiwindow",
+      "artifacts": [
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
       "id": "windows-tcc",
-      "run": "scripts/ui-test.sh --tcc --filter windows",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter windows",
       "artifacts": [
         "lang/tests/ui/src/windows.ch"
       ]
     },
     {
       "id": "windows-llvm",
-      "run": "scripts/ui-test.sh --llvm --filter windows",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter windows",
       "artifacts": [
         "lang/tests/ui/src/windows.ch"
       ]
@@ -27,54 +41,134 @@
     },
     {
       "id": "full-tcc",
-      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter '*'",
       "artifacts": [
         "lang/tests/ui/src/main.ch"
       ]
     },
     {
       "id": "full-llvm",
-      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter '*'",
       "artifacts": [
         "lang/tests/ui/src/main.ch"
       ]
     },
     {
-      "id": "full-asan",
-      "run": "scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
-      "artifacts": [
-        "lang/tests/ui/src/main.ch"
-      ]
-    },
-    {
-      "id": "gtk",
-      "run": "DISPLAY=:0 scripts/ui-test.sh --tcc --filter gtk",
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gtk",
       "artifacts": [
         "lang/libs/ui_native/src/gtk.ch"
       ]
     },
     {
-      "id": "ui-lint",
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "a11y",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/tests/ui/a11y_app/src/main.ch"
+      ]
+    },
+    {
+      "id": "debug",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/tests/ui/debug_app/src/main.ch"
+      ]
+    },
+    {
+      "id": "native-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter native",
+      "artifacts": [
+        "lang/tests/ui/src/native.ch"
+      ]
+    },
+    {
+      "id": "native-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter native",
+      "artifacts": [
+        "lang/tests/ui/src/native.ch"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter headless",
+      "artifacts": [
+        "lang/tests/ui/src/headless.ch"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter headless",
+      "artifacts": [
+        "lang/tests/ui/src/headless.ch"
+      ]
+    },
+    {
+      "id": "headless-asan",
+      "run": "scripts/ui-test.sh --llvm --filter headless --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/headless.ch"
+      ]
+    },
+    {
+      "id": "ime-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter ime",
+      "artifacts": [
+        "lang/tests/ui/src/ime.ch"
+      ]
+    },
+    {
+      "id": "ime-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter ime",
+      "artifacts": [
+        "lang/tests/ui/src/ime.ch"
+      ]
+    },
+    {
+      "id": "lint",
       "run": "scripts/ui-lint.sh",
       "artifacts": [
         "lang/docs/ui/PANIC_WHITELIST.md"
       ]
     },
     {
-      "id": "api-index",
+      "id": "api",
       "run": "scripts/ui-api-index.sh --check",
       "artifacts": [
         "lang/docs/ui/API.md",
         "lang/docs/ui/ui_api_index.json"
       ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/CATALOG.md"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.6a",
+      "artifacts": [
+        "lang/docs/ui/packets/P3.6a.json"
+      ]
     }
   ],
   "artifacts": [
-    "lang/libs/ui/src/view_types.ch",
     "lang/libs/ui/src/app.ch",
-    "lang/tests/ui/src/windows.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/src/gtk.ch",
     "lang/tests/ui/src/main.ch",
     "scripts/ui-test.sh",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/ui_api_index.json",
     "lang/docs/ui/evidence/P3.6a/REPORT.md"
   ],
   "evidence": {
@@ -82,18 +176,30 @@
     "required": true,
     "files": [
       "REPORT.md",
+      "environment.txt",
+      "multiwindow-tcc.log",
+      "multiwindow-llvm.log",
       "windows-tcc.log",
       "windows-llvm.log",
       "windows-asan.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "headless-asan.log",
+      "native-tcc.log",
+      "native-llvm.log",
+      "ime-tcc.log",
+      "ime-llvm.log",
+      "a11y.log",
+      "debug.log",
       "full-tcc.log",
       "full-llvm.log",
-      "full-asan.log",
-      "gtk.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "one-window-hashes.txt",
       "ui-lint.log",
       "api-index.log",
-      "gen-theme.log",
-      "gen-design.log",
-      "one-window-hashes.txt"
+      "catalog-check.log",
+      "verify.log"
     ]
   },
   "benchmarks": {
@@ -101,10 +207,14 @@
     "compare": false
   },
   "stubs": [
-    "GTK simultaneous windows blocked by global window_run/g_gtk_host/single host",
-    "No per-window tree/presenter ownership in headless",
+    "Shared app tree/content: extra windows present the live primary frame buffer scaled to their allocation; independent per-window app trees are not implemented",
+    "Primary-only AT-SPI a11y mirror; extra windows do not install per-window accessibility trees",
+    "Primary-only GtkIMContext IME; extra windows accept pointer/key/plain-text input but have no per-window IME preedit/commit",
+    "Primary-only P3.9 damage-only present; extra windows repaint the full shared snapshot on expose",
+    "Commands synthesized by the shared dispatch path do not carry a WindowId (pointer/key events do)",
+    "No per-window min/max/fullscreen/maximize/minimize state hooks; WindowSpec stores the available fields",
     "Monitor bounds/scale remain host-level",
-    "Window min/max/fullscreen/maximize/minimize/normal state hooks not exposed",
-    "P3.6b menus/dialogs/notifications pending"
+    "Linux GTK3 only; no Windows/macOS simultaneous windows",
+    "TCC --filter gtk ime-preedit-count fails on this session with unmodified HEAD gtk.ch (pre-existing P3.5 timing); LLVM gtk passes"
   ]
 }

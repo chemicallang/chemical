@@ -36,11 +36,15 @@ public struct GtkImeBridge {
     // several GTK signals fire inside one filter_key() call.
     var preedit_generation_value : u32
     var preedit_cursor_value : u32
+    // Incremented for every non-empty preedit-changed signal. GTK may emit
+    // preedit-end/commit before the host drains; generation alone then shows an
+    // empty string and under-counts a real composition.
+    var preedit_events_value : u32
 
     public func empty() : GtkImeBridge {
         return GtkImeBridge{context:null,preedit_value:string(),commit_value:string(),
             has_commit_value:false,active_value:false,focused_value:false,cursor:Rect.zero(),events:0u32,
-            preedit_generation_value:0u32,preedit_cursor_value:0u32}
+            preedit_generation_value:0u32,preedit_cursor_value:0u32,preedit_events_value:0u32}
     }
     public func new(client_window : *mut void) : GtkImeBridge {
         var b=GtkImeBridge.empty()
@@ -77,6 +81,7 @@ public struct GtkImeBridge {
     public func preedit(&self) : string_view { return self.preedit_value.to_view() }
     public func preedit_cursor(&self) : u32 { return self.preedit_cursor_value }
     public func preedit_generation(&self) : u32 { return self.preedit_generation_value }
+    public func preedit_events(&self) : u32 { return self.preedit_events_value }
     public func is_active(&self) : bool { return self.active_value }
     public func has_commit(&self) : bool { return self.has_commit_value }
     public func take_commit(&mut self) : string {
@@ -109,6 +114,7 @@ public struct GtkImeBridge {
     public func reset(&mut self) {
         self.preedit_value.clear();self.commit_value.clear();self.has_commit_value=false;self.active_value=false
         self.preedit_cursor_value=0u32;self.preedit_generation_value=self.preedit_generation_value+1u32
+        self.preedit_events_value=0u32
         unsafe { if(self.context!=null){gtk_im_context_reset(self.context)} }
     }
     public func on_preedit_changed(&mut self) {
@@ -122,6 +128,7 @@ public struct GtkImeBridge {
             if(cursor<0){cursor=0}
             self.preedit_cursor_value=cursor as u32
             self.active_value=self.preedit_value.size()>0u
+            if(self.preedit_value.size()>0u) { self.preedit_events_value=self.preedit_events_value+1u32 }
             self.preedit_generation_value=self.preedit_generation_value+1u32
             self.events=self.events+1u32
         }
@@ -140,7 +147,7 @@ public struct GtkImeBridge {
     public func close(&mut self) {
         if(self.context!=null){unsafe{g_object_unref(self.context as *mut void)};self.context=null}
         self.preedit_value.clear();self.commit_value.clear();self.has_commit_value=false;self.active_value=false
-        self.preedit_cursor_value=0u32
+        self.preedit_cursor_value=0u32;self.preedit_events_value=0u32
     }
 }
 

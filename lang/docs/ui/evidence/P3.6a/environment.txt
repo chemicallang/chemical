@@ -1,0 +1,7 @@
+---env---
+date: 2026-12-07T16:56:20Z
+kernel: Linux wakaztahir 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+backend: tcc=Chemical v0.6.0 llvm=Chemical v0.6.0
+display: DISPLAY=:0 WAYLAND_DISPLAY=wayland-0
+gtk: unknown
+session: wayland

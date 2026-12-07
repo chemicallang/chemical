@@ -352,13 +352,63 @@ public struct NativeNotification {
   host/presenter. `HostCaps.ime` is **true** for the GTK host when a
   `GtkIMContext` exists (it reports the live context id, e.g. `wayland` on this
   session). `HostCaps.a11y` is **true only while the P3.8 accessibility mirror
-  has at least one live widget**; `multi_window`, `clipboard_images` and
-  `drop_files` remain unchanged/false. Tray is v1.1 and is not implemented.
+  has at least one live widget**; `HostCaps.multi_window` is **true** for the
+  GTK host (see §3.1a); `clipboard_images` and `drop_files` remain false. Tray
+  is v1.1 and is not implemented.
 - Screenshots: this Wayland session denies compositor capture (GNOME Shell
   `Screenshot` returns `AccessDenied`; `grim` reports no
   `wlr-screencopy-unstable-v1`). `snapshot_png` therefore renders the real GTK
   widget through cairo (`gtk_widget_draw`), not a Chemical-drawn imitation;
   P3.6b evidence uses that path and documents the restriction.
+
+### 3.1a Linux GTK3 simultaneous windows (P3.6a)
+
+`UiCtx` is the source of truth for window lifetime. After `on_start` and every
+`update`, the GTK host diffs `ctx.windows()` against its mapped native windows:
+
+- the initial `ctx.window()` id remains the primary `window::Window` with the
+  existing drawing area, a11y overlay, IME bridge, damage path and event
+  dispatch;
+- each additional live `WindowId` gets one real `GtkWindow` + `GtkDrawingArea`
+  toplevel. The native window is created once, not per frame;
+- a `WindowId` that leaves the registry has its native toplevel destroyed. A
+  native `delete-event` on an extra window calls the public
+  `ctx.close_window(id)` path, then the registry diff destroys the widget. It
+  never quits while another window remains;
+- closing the primary window (or closing the last window the app leaves open)
+  quits the GTK loop, as before.
+
+Native input from an extra drawing area is transformed back into primary frame
+coordinates, tagged with that `WindowId` in `UiEvent.window`, and fed through
+the same `map_window_event` → pending queue → `headless_dispatch_event`
+hit-test/focus/command path as the primary. `WindowSpec.title` is applied on
+creation and `ctx.set_window_title` updates the native title on the next
+registry diff; `WindowSpec.size` is applied as the native default size.
+
+Bounded v1 limitations (documented, not hidden):
+
+- **Shared app tree/content.** Every window presents the live primary frame
+  buffer; independent per-window UI trees are not implemented. An extra window
+  whose allocation differs from the primary presents the primary snapshot
+  scaled to fit. This is live content (not a stale/blank window), but it is not
+  an independent layout at the extra window's size.
+- **Primary-only a11y and IME.** The P3.8 AT-SPI mirror and P3.5
+  `GtkIMContext` bridge are attached to the primary drawing area. Extra windows
+  accept pointer and key events (including printable `EVENT_CHAR` text) but do
+  not install their own AT-SPI mirror or IME preedit/commit context.
+- Extra windows repaint the full shared snapshot on expose; the P3.9
+  damage-only present path remains primary-only.
+- `HostCaps.multi_window` is **true** for this GTK host because the real
+  toplevel/drawing-area path is implemented and tested; it is not a claim of
+  independent window trees or per-window a11y/IME.
+- Linux GTK3 only; Windows/macOS multi-window is not implemented.
+
+Observability/test entry points (host-bound, call on the UI thread):
+`gtk_host_extra_count`, `gtk_host_extra_id`, `gtk_host_extra_title`,
+`gtk_host_extra_mapped`, `gtk_host_extra_size`, `gtk_host_extra_click`,
+`gtk_host_extra_key`, `gtk_host_request_close_window`,
+`gtk_host_set_window_title`, `gtk_host_toplevel_count`,
+`gtk_host_mapped_toplevel_count`, `gtk_host_destroy_extras`.
 
 ### 3.2 Linux GTK3 accessibility mirror (P3.8)
 

@@ -170,3 +170,111 @@ public func shared_sink_hoist_survives_a_second_page_on_the_same_sink(env : &mut
         }
     }
 
+// -----------------------------------------------------------------------------
+// Unit ranges across a nested component and the page that follows it.
+//
+// `shared_sink_hoist` above checks that a nested definition is HOISTED. This is
+// the other half: the unit RANGES recorded while it is hoisted. In Web/manage a
+// page component that nested another component produced a unit whose length was
+// short by the hoisted definition, so the page's JS was cut mid-statement and
+// the tail surfaced inside a later component: the bundle no longer parsed
+// (`window.$__uni_c is not a function`) while every substring test stayed green.
+//
+// Two independent checks, because a truncated unit can still look "contained":
+//   * every recorded unit must be self-contained (no second definition in it),
+//   * every `function ...` in the bundle must close its braces.
+// -----------------------------------------------------------------------------
+
+#universal RangeInner(props) {
+    return <span class="range-inner">{props.children}</span>
+}
+
+#universal RangeOuter(props) {
+    return <div class="range-outer">
+        <RangeInner><b>hi</b></RangeInner>
+        <span class="range-sibling">after</span>
+    </div>
+}
+
+#universal RangeNext(props) {
+    return <div class="range-next">next</div>
+}
+
+func range_render(page : &mut HtmlPage) {
+    #html { <RangeOuter /> }
+    #html { <RangeNext /> }
+}
+
+// Every top-level `function ` must reach a closing brace at depth 0. A unit cut
+// short by the range math fails here (its last brace belongs to the next
+// function). Fixture strings contain no braces, so counting is exact.
+func range_assert_functions_complete(env : &mut TestEnv, label : &std::string_view, js : &std::string) : bool {
+    var view = js.to_view()
+    var i = 0u
+    const marker = std::string_view("function ")
+    while(i < view.size()) {
+        var found = view.subview(i, view.size()).find_or_npos(&marker)
+        if(found == std::NPOS) { break }
+        var start = i + found
+        var depth = 0
+        var j = start
+        var closed = false
+        while(j < view.size()) {
+            var c = view.at(j)
+            if(c == '{') { depth = depth + 1 }
+            else if(c == '}') {
+                depth = depth - 1
+                if(depth == 0) { closed = true; j = j + 1; break }
+            }
+            j = j + 1
+        }
+        if(!closed) {
+            env.error("a function definition in the shared bundle never closes: its unit range was cut short")
+            unsafe(test_env::ffi::log_cstr(env, LogType.Information, label.data(), 0, 0))
+            unsafe(test_env::ffi::log_cstr(env, LogType.Information, js.data(), 0, 0))
+            return false
+        }
+        i = j
+    }
+    return true
+}
+
+// A parent that nests a component, then a second page component rendered after
+// it into the same sink. The definitions are hoisted between the two, which is
+// what shifted the ranges.
+//
+// BUG (this test fails today, on the first unit check, for RangeOuter): the
+// recorded unit length is short by the hoisted nested definition, so the outer
+// component's JS is cut mid-statement and its tail lands in a later component.
+// In Web/manage that produced a bundle that no longer parsed while every
+// substring assertion stayed green. Kept failing rather than deleted, like the
+// other known-bug tests in this repo.
+@test
+public func shared_sink_unit_ranges_survive_a_nested_component(env : &mut TestEnv) {
+    unsafe {
+        var shared = shared_assets("range_units")
+        var page = HtmlPage()
+        page.attach_shared(shared)
+        page.defaultUniversalSetup()
+        range_render(&mut page)
+
+        var n = shared.unit_count()
+        var i : ubigint = 0
+        while(i < n) {
+            if(!shared.unit_is_self_contained(i)) {
+                env.error("a recorded JS unit is not self-contained: its range holds another definition")
+                test_env::ffi::log_cstr(env, LogType.Information, shared.unit_name(i).data(), 0, 0)
+                return
+            }
+            i = i + 1
+        }
+
+        var bundle = std::string()
+        bundle.append_view(shared.js())
+        if(!range_assert_functions_complete(env, &std::string_view("nested component bundle"), &bundle)) {
+            return
+        }
+        env.success("unit ranges stay intact around a nested component")
+    }
+}
+

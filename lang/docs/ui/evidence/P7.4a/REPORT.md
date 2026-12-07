@@ -1,6 +1,6 @@
 # P7.4a — True pinned table pane and Media seek fill
 
-**Date:** 2026-12-07 · **Branch:** `main` · **State:** review (uncommitted)
+**Date:** 2026-12-07 · **Branch:** `main` · **State:** review · **Commit:** `b78c60f13` · tag `ui-P7.4a`
 **Parent action:** review. No commit or tag was created by the implementing
 agent.
 

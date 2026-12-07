@@ -1,0 +1,5 @@
+a13f741cdffea8a68f13dfe6472b9870979433a9e70c511304dbf5c88e25b15d  lang/docs/ui/evidence/P3.6b/file-open-cancel.png
+1634106b73d594d916d2d035f4c100832056901bfeb1f1a4ebb767cc6bae72c2  lang/docs/ui/evidence/P3.6b/file-save-accept.png
+233b265c06b44efe2030aa2f06886fe0eb8912289d5a4d03fa14cc50f5cedb8f  lang/docs/ui/evidence/P3.6b/menu.png
+116e4901596ac9af8dfbd3d31133a2e323eb1ade1f7b3e4f632a1abdd334f083  lang/docs/ui/evidence/P3.6b/message-modal-info.png
+4c21b2d2ef51d2e8724075a7e6aa9c218b4107892d909a4ed2df287733c2642d  lang/docs/ui/evidence/P3.6b/message-question.png

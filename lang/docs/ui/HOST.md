@@ -176,6 +176,104 @@ scroll path.
 
 ---
 
+### 3.1 Linux GTK3 native shell (P3.6b)
+
+`ui_native` exposes the real GTK3 shell instead of drawing fake menus/dialogs
+in Chemical. All handles are host-bound; call them on the UI thread.
+
+```chemical
+public struct NativeMenuItem {
+    var label : string_view; var command : CommandId
+    var enabled : bool; var separator : bool
+    public func item(label, command, enabled = true, separator = false) : NativeMenuItem
+    public func sep() : NativeMenuItem
+}
+public struct GtkNativeMenu {
+    public func build(items : &[NativeMenuItem]) : Result<GtkNativeMenu, UiError>
+    public func show_at(&mut self, host : *mut GtkHost, x : float, y : float)
+        : Result<std::Unit, UiError>
+    public func show_at_rect(&mut self, host : *mut GtkHost, rect : Rect)
+        : Result<std::Unit, UiError>
+    public func activate_index(&mut self, index : u32) : bool
+    public func item_count(&self) : u32
+    public func snapshot_png(&self, path : string_view) : bool
+    public func popdown(&mut self)
+    public func close(&mut self)
+}
+
+public struct NativeFileFilter { var name : string_view; var pattern : string_view }
+public enum NativeDialogStatus { Pending, Accepted, Cancelled, Failed }
+public struct GtkFileDialog {
+    public func open(title : string_view, filters : &[NativeFileFilter],
+        save : bool, parent : *mut GtkWidget, start_path : string_view = "")
+        : Result<GtkFileDialog, UiError>          // non-blocking
+    public func status(&self) : NativeDialogStatus
+    public func is_pending(&self) : bool
+    public func take_path(&mut self) : Option<string>
+    public func run_modal(&mut self) : NativeDialogStatus   // blocking
+    public func respond(&mut self, response : int) : bool
+    public func snapshot_png(&self, path : string_view) : bool
+    public func close(&mut self)
+}
+
+public enum NativeMessageKind { Info, Warning, Error, Question }
+public struct NativeMessageButton { var label : string_view; var action : u32; var is_default : bool }
+public struct GtkMessageDialog {
+    public func open(title : string_view, message : string_view,
+        kind : NativeMessageKind, buttons : &[NativeMessageButton],
+        parent : *mut GtkWidget) : Result<GtkMessageDialog, UiError>  // non-blocking
+    public func take_action(&mut self) : Option<u32>
+    public func run_modal(&mut self) : Option<u32>                    // blocking
+    public func respond(&mut self, action : u32) : bool
+    public func snapshot_png(&self, path : string_view) : bool
+    public func close(&mut self)
+}
+
+public struct NativeNotification {
+    public func create(title, body, icon : string_view)
+        : Result<NativeNotification, UiError>
+    public func show(&mut self) : Result<std::Unit, UiError>
+    public func error(&self) : string_view
+    public func close(&mut self)
+}
+```
+
+- Menus are bounded to 32 items; labels are `<=256` bytes and non-separator
+  items need a valid command. Disabled items are insensitive; separators are
+  GTK separator items. `show_at`/`show_at_rect` use
+  `gtk_menu_popup_at_rect`, so GTK owns keyboard navigation/activation.
+  `activate_index` drives the GTK `activate` signal for automation (it is not
+  GDK key simulation). Activation enqueues `EventKind.Command` into the live
+  GTK host pending queue through the same dispatch path as pointer/keyboard
+  commands.
+- File dialogs use `GtkFileChooserDialog` with `<=8` `name/pattern` filters and
+  an explicit `start_path`. `open` shows the dialog and returns immediately;
+  the GTK `response` signal sets `Pending/Accepted/Cancelled/Failed`.
+  `take_path(): Option<string>` returns the selected path only for `Accepted`.
+  `run_modal()` is the **only** blocking API (`gtk_dialog_run`, nested GTK loop);
+  do not call it from `view`/`update`/`paint`. Save dialogs fall back to
+  current-folder + current-name when GTK returns an empty filename.
+- Message dialogs use a plain `GtkDialog` with an icon per
+  `NativeMessageKind` and `<=3` bounded buttons. Button `action` values are
+  caller-defined non-zero response ids; `take_action(): Option<u32>` returns the
+  selected one. `run_modal()` is the explicit blocking path.
+- Notifications use `libnotify.so.4` (`link ... if linux`). `create` takes one
+  init reference (`notify_init` is refcounted by `ui_native`), `close` unrefs the
+  notification and releases the init reference. `show` returns
+  `UiError.Platform` plus `error()` text when no daemon/session bus is
+  available; it never fakes success. Requires a notification daemon.
+- `HostCaps.native_menus` and `HostCaps.notifications` are **true** for the GTK
+  host/presenter. `multi_window`, `ime`, `clipboard_images`, `drop_files` and
+  `a11y` remain unchanged/false. Tray is v1.1 and is not implemented.
+- Screenshots: this Wayland session denies compositor capture (GNOME Shell
+  `Screenshot` returns `AccessDenied`; `grim` reports no
+  `wlr-screencopy-unstable-v1`). `snapshot_png` therefore renders the real GTK
+  widget through cairo (`gtk_widget_draw`), not a Chemical-drawn imitation;
+  P3.6b evidence uses that path and documents the restriction.
+
+Windows and macOS native shells are not implemented by this packet; their hosts
+remain blocked as recorded in `STATUS.md`.
+
 ## 4. Input contract
 
 - Deliver normalized `KeyCode`, not platform VK/keyval. Full UTF-8 text is

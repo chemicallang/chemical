@@ -336,6 +336,10 @@ func gtk_checks() : bool {
     return gtk_tests::run_gtk_tests()
 }
 
+func native_checks() : bool {
+    return native_tests::run_native_tests()
+}
+
 func error_boundary_checks() : bool {
     return error_tests::run_error_tests()
 }
@@ -456,6 +460,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
     if(filter.equals_with_len("fault", 5u)) { return error_boundary_checks() }
     if(filter.equals_with_len("gtk", 3u)) { return gtk_checks() }
+    if(filter.equals_with_len("native", 6u)) { return native_checks() }
     if(filter.equals_with_len("fonts", 5u)) { return font_checks() }
     if(filter.equals_with_len("font_cache", 10u)) { return font_cache_checks() }
     if(filter.equals_with_len("fallback", 8u)) { return fallback_checks() }
@@ -475,7 +480,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
-        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && damage_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && kit_checks() && inputs_checks() && pickers_checks() && forms_checks() && overlays_checks() && dialogs_checks() && navigation_checks() && table_checks() && feedback_checks() && patterns_tests::run() && chart_checks() && settings_checks() && dashboard_checks() && chat_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks() && media_checks()
+        return scaffold_checks() && core_checks() && design_checks() && geometry_checks() && error_checks() && arena_checks() && keys_checks() && view_checks() && reconcile_checks() && golden_checks() && style_checks() && theme_checks() && text_metrics_checks() && layout_checks() && layout_v2_checks() && display_checks() && raster_checks() && damage_checks() && headless_checks() && input_checks() && semantics_checks() && error_boundary_checks() && glyph_checks() && atlas_checks() && text_pipeline_checks() && shaping_checks() && edit_checks() && ime_checks() && windows_checks() && native_checks() && kit_checks() && inputs_checks() && pickers_checks() && forms_checks() && overlays_checks() && dialogs_checks() && navigation_checks() && table_checks() && feedback_checks() && patterns_tests::run() && chart_checks() && settings_checks() && dashboard_checks() && chat_checks() && shaper_checks() && complex_checks() && icon_checks() && image_checks() && effect_checks() && animation_checks() && media_checks()
     }
     unsafe { printf("ui tests: unknown filter\n") }
     return false
@@ -568,6 +573,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui errors PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("gtk", 3u)) {
             unsafe { write(1, "ui gtk PASS\n" as *void, 12u) }
+        } else if(filter.equals_with_len("native", 6u)) {
+            unsafe { write(1, "ui native PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("fonts", 5u)) {
             unsafe { write(1, "ui fonts PASS\n" as *void, 14u) }
         } else if(filter.equals_with_len("font_cache", 10u)) {

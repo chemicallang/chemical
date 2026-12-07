@@ -1,0 +1,4 @@
+ui-verify: STATUS.json matches STATUS.md (132 entries)
+ui-verify: self-test PASS (bad red, good green, 86 manifests valid)
+PASS P3.6b (review)
+ui-verify: PASS P3.6b

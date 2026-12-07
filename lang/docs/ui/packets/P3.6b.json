@@ -1,11 +1,154 @@
 {
   "packet": "P3.6b",
-  "name": "Menus, dialogs and notifications",
-  "state": "todo",
-  "notes": "Pending; no menus/dialogs/notifications work started in P3.6a. Tray is v1.1 and not blocking.",
-  "commands": [],
-  "artifacts": [],
-  "evidence": {"dir":"lang/docs/ui/evidence/P3.6b","required":false,"files":[]},
-  "benchmarks": {"keys":[],"compare":false},
-  "stubs": ["Menus/dialogs/notifications not started", "Tray is v1.1"]
+  "name": "Native menus, file/message dialogs and notifications",
+  "state": "done",
+  "notes": "GTK3 Linux native shell implemented under ui_native: bounded GtkMenu with GTK-signal activation enqueuing EventKind.Command into the live host queue; GtkFileChooserDialog open/save with bounded filters, non-blocking response and explicit gtk_dialog_run modal; GtkMessageDialog info/warning/error/question with bounded actions; libnotify create/show/close with init refcount and honest typed failure. HostCaps.native_menus/notifications are true for the GTK host/presenter only. Real-display tests pass on TCC and LLVM; headless regression and headless ASAN pass. Compositor capture is denied on this Wayland session, so evidence renders the real GTK widgets through cairo gtk_widget_draw. Tray, multi-window, IME and a11y remain out of scope; Windows/macOS native shells remain blocked.",
+  "commands": [
+    {
+      "id": "native-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter native",
+      "artifacts": [
+        "lang/libs/ui_native/src/native_shell.ch",
+        "lang/tests/ui/src/native.ch"
+      ]
+    },
+    {
+      "id": "native-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter native",
+      "artifacts": [
+        "lang/libs/ui_native/src/native_shell.ch",
+        "lang/tests/ui/src/native.ch"
+      ]
+    },
+    {
+      "id": "native-headless",
+      "run": "env -u DISPLAY -u WAYLAND_DISPLAY scripts/ui-test.sh --llvm --filter native --no-build",
+      "artifacts": [
+        "lang/tests/ui/src/native.ch"
+      ]
+    },
+    {
+      "id": "native-headless-asan",
+      "run": "env -u DISPLAY -u WAYLAND_DISPLAY scripts/ui-test.sh --llvm --filter native --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/native.ch"
+      ]
+    },
+    {
+      "id": "native-asan-gtk",
+      "run": "scripts/ui-test.sh --llvm --filter native --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui_native/src/native_shell.ch"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/packets/P3.6b.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_native/src/native_shell.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/src/presenter.ch",
+    "lang/libs/ui_native/chemical.mod",
+    "lang/tests/ui/src/native.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P3.6b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.6b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "screenshot-hashes.txt",
+      "menu.png",
+      "file-open-cancel.png",
+      "file-save-accept.png",
+      "message-question.png",
+      "message-modal-info.png",
+      "native-tcc.log",
+      "native-llvm.log",
+      "native-headless.log",
+      "native-headless-asan.log",
+      "native-asan-gtk.log",
+      "emit-c-blocked.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "ui-lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Wayland compositor screenshot capture is denied (GNOME Shell Screenshot AccessDenied; grim lacks wlr-screencopy); evidence uses real GTK widget cairo renders",
+    "No notification popup screenshot: the daemon owns the surface and compositor capture is denied; show() success and daemon GetServerInformation are logged instead",
+    "Open-dialog accept is not automated: GTK file-list seeding left no selected row; open cancel and save accept are proven, open accept exists for real user selection",
+    "Real-GTK ASAN leak check is blocked by upstream GTK/Pango/fontconfig process globals; headless ASAN/UBSAN passes",
+    "GTK3 Linux only; Tray is v1.1, simultaneous windows are P3.6a, IME is P3.5, a11y is P3.8, Windows/macOS native shells are not implemented"
+  ]
 }

@@ -11,3 +11,4 @@ import ui
 import window
 
 link ":libcairo.so.2" if linux
+link ":libnotify.so.4" if linux

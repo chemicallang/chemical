@@ -1,0 +1,10 @@
+
+(ui_tests_tcc.exe:519174): Gtk-WARNING **: 02:22:46.021: no trigger event for menu popup
+ui native PASS
+native notification PASS shown=1 refs=0
+native menu PASS command=301 caps menus=1 notifications=1 screenshot=/tmp/ui_native_menu.png activate=gtk-signal
+native file-cancel PASS status=cancelled screenshot=/tmp/ui_native_file_dialog_open.png
+native file-accept PASS path=/tmp/ui_native_dialog_target_new.txt screenshot=/tmp/ui_native_file_dialog_save.png
+native message PASS action=401 screenshot=/tmp/ui_native_message_dialog.png
+native modal PASS action=502 screenshot=/tmp/ui_native_modal.png
+ui-test: PASS (tcc, filter=native)

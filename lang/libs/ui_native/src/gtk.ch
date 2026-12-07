@@ -412,6 +412,38 @@ public func host_queue_draw(hp : *mut GtkHost) {
     }
 }
 
+// P3.6b: the native menu/dialog bridge needs the live per-run host without
+// exposing the thread-local variable. Null outside run_gtk.
+public func gtk_host_current() : *mut GtkHost {
+    unsafe { return g_gtk_host as *mut GtkHost } // host boundary
+}
+
+public func gtk_host_area(host : *mut GtkHost) : *mut GtkWidget {
+    unsafe { if(host==null){return null}; return host.area } // host boundary
+}
+
+// Top-level GtkWindow widget, for dialogs that expect a transient parent.
+public func gtk_host_window(host : *mut GtkHost) : *mut GtkWidget {
+    unsafe { if(host==null){return null}; return host.handle } // host boundary
+}
+
+// Enqueue an EventKind.Command exactly like the GTK input dispatch path. A
+// native menu activation is a real command source; it is not a second widget
+// routing path. The event is drained by host_dispatch_pending on the next draw.
+@retained
+public func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
+    unsafe {
+        var hp = host
+        if(hp == null || !command.is_valid()) { return }
+        var e = headless_event_base(EventKind.Command, 0.0f, 0.0f,
+            Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+        e.payload = Payload.Command(CommandPayload { id : command, value : 0.0f, has_value : false })
+        hp.pending.push(e)
+        hp.state.dirty = true
+        host_queue_draw(hp)
+    }
+}
+
 func host_error_view(host : *mut GtkHost) {
     unsafe {
         var hp = host
@@ -946,7 +978,7 @@ public func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
         var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:false,
-            clipboard_images:false,drop_files:false,native_menus:false,notifications:false,a11y:false}
+            clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:false}
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
 }

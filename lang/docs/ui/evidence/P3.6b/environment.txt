@@ -1,0 +1,9 @@
+date: 2026-12-07T01:29:18+05:00
+session: wayland
+DISPLAY: :0
+WAYLAND_DISPLAY: wayland-0
+gtk: 3.24.52-0ubuntu1
+libnotify: 0.8.8-1
+notification daemon: method return time=1796588958.380016 sender=:1.33 -> destination=:1.499 serial=664 reply_serial=2    string "gnome-shell"    string "GNOME"    string "50.1"    string "1.2" 
+grim: grim: invalid option -- '-'
+gnome-shell screenshot: AccessDenied (org.gnome.Shell.Screenshot)

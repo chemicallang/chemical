@@ -42,7 +42,7 @@ public struct GtkPresenter {
     }
     public func info(&self) : HostInfo {
         var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:false,
-            clipboard_images:false,drop_files:false,native_menus:false,notifications:false,a11y:false}
+            clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:false}
         return HostInfo{backend:self.backend_value.copy(),scale:self.scale_value,monitors:1u32,caps:caps}
     }
     public func caps(&self) : HostCaps { return self.info().caps }

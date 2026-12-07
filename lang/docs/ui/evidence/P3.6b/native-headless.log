@@ -1,0 +1,8 @@
+ui native PASS
+native notification PASS shown=1 refs=0
+native menu BLOCKED no DISPLAY/WAYLAND_DISPLAY
+native file-cancel BLOCKED no display
+native file-accept BLOCKED no display
+native message BLOCKED no display
+native modal BLOCKED no display
+ui-test: PASS (llvm, filter=native)

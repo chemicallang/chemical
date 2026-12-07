@@ -70,5 +70,31 @@ public func tour() : bool {
     var r=app_make();r.data_state=ui_media::STATE_ERROR;if(!shot(&mut r,"error_light",1440,900,1.0f)){return false}
     return true
 }
-func run() : bool { if(!semantics_check()){return false};if(!interaction_checks()){return false};if(!image_cache_check()){return false};if(!visualizer_perf()){return false};return true }
+
+func seek_probe(w:i32,h:i32) : [4]float {
+    var app=app_make();app.section=1u8;app.current_track=0u32;app.position=42u32
+    var o=mopts(w,h);var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var r=app.view(&fr,&mut b);if(r is Result.Err){return [0.0f,0.0f,0.0f,w as float]}
+    var lc=ui_internal::new_layout_context(ui_internal::empty_text_context(),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var tr=ui_internal::layout_rect_for_key(&ls,key_of("media_key",1604u64));var tf=ui_internal::layout_rect_for_key(&ls,key_of("seek_fill",key_of("media_key",1604u64).id()))
+    var tx=0.0f;var tw=-1.0f;var fw=-1.0f
+    switch(tr){Some(rr)=>{tx=rr.x;tw=rr.w}None()=>{}}
+    switch(tf){Some(rr)=>{fw=rr.w}None()=>{}}
+    return [tx,tw,fw,w as float]
+}
+func seek_check() : bool {
+    var widths:[3]i32=[640i32,1024i32,1440i32]
+    var i:size_t=0u
+    while(i<3u){
+        var w=widths[i];var p=seek_probe(w,900)
+        if(p[1]<120.0f||p[1]>340.0f){return mfail("seek-width")}
+        if(p[0]+p[1]>p[3]){return mfail("seek-overflow")}
+        var want=p[1]*(42.0f/150.0f)
+        var d=p[2]-want;if(d<0.0f){d=0.0f-d};if(d>0.6f){return mfail("seek-fill")}
+        i=i+1u
+    }
+    return true
+}
+
+func run() : bool { if(!semantics_check()){return false};if(!interaction_checks()){return false};if(!seek_check()){return false};if(!image_cache_check()){return false};if(!visualizer_perf()){return false};return true }
 }

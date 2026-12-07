@@ -968,6 +968,16 @@ func display_transform_rect(t : Transform2D, r : Rect) : Rect {
     return Rect.from_ltrb(x0, y0, x1, y1)
 }
 
+// Clip rects live in layout space; apply the linear part of the device
+// transform (DPR scale/rotation) but not content translation. A scrolled
+// child must not drag its ancestor's clip with it.
+func display_clip_xf(t : Transform2D, r : Rect) : Rect {
+    var lin = t
+    lin.m[4] = 0.0f
+    lin.m[5] = 0.0f
+    return display_transform_rect(lin, r)
+}
+
 func display_clamp_opacity(v : float) : float {
     if(v != v || v < 0.0f) { return 0.0f }
     if(v > 1.0f) { return 1.0f }
@@ -1053,7 +1063,7 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     }
     var count = state.list.glyphs.size() as u32 - glyph_start
     var dev_clip = clip
-    if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
+    if(has_clip) { dev_clip = display_clip_xf(tr, clip) }
     var cmd = display_empty_command(DisplayCommandKind.Text)
     var cmd_w = shape.metrics.width
     if(cmd_w <= 0.0f) { cmd_w = 1.0f }
@@ -1143,7 +1153,7 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         li=li+1u
     }
     var count=state.list.glyphs.size() as u32-glyph_start
-    var dev_clip=clip; if(has_clip){dev_clip=display_transform_rect(tr,clip)}
+    var dev_clip=clip; if(has_clip){dev_clip=display_clip_xf(tr,clip)}
     var cmd=display_empty_command(DisplayCommandKind.Text)
     cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
     cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
@@ -1265,7 +1275,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         if(meta_focusable || meta_has_command || n.kind == ViewKind.Scroll) {
             var dev_rect = display_transform_rect(tr, n.rect)
             var dev_clip = Rect.zero()
-            if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
+            if(has_clip) { dev_clip = display_clip_xf(tr, clip) }
             state.hits.push(HitRecord {
                 node : n.id, key : n.key, rect : n.rect, device_rect : dev_rect,
                 transform : tr, clip : clip, device_clip : dev_clip, has_clip : has_clip,

@@ -1,0 +1,3 @@
+ui table PASS
+table_100k_scroll_us p50=274783 p95=276651 p99=276651
+ui-test: PASS (tcc, filter=table)

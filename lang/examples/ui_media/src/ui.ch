@@ -36,8 +36,9 @@ func (app:&MediaApp) album_grid(b:&mut ViewBuilder,parent:NodeId) {
     b.child(c,grid);b.child(parent,c)
 }
 func seek_bar(b:&mut ViewBuilder,parent:NodeId,key:Key,pct:float,value_text:string_view) {
-    var track=b.row(key,Style.new().width(Dim.Px(292.0f)).height(Dim.Px(8.0f)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
-    var fw=292.0f*pct/100.0f;var fill=b.row(key_of("seek_fill",key.id()),Style.new().width(Dim.Px(fw)).height(Dim.Px(8.0f)).background(ColorToken.Primary).radius(Radius.Full));b.child(track,fill)
+    var p=pct;if(p<0.0f){p=0.0f};if(p>100.0f){p=100.0f}
+    var track=b.row(key,Style.new().width(Dim.Fill()).min_width(120.0f).height(Dim.Px(8.0f)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
+    var fill=b.row(key_of("seek_fill",key.id()),Style.new().width(Dim.Percent(p/100.0f)).height(Dim.Fill()).background(ColorToken.Primary).radius(Radius.Full));b.child(track,fill)
     var sem=kit_sem(Role.ProgressBar,"Playback progress");sem.value=value_text;b.semantics(track,sem);b.child(parent,track)
 }
 func (app:&MediaApp) now_playing(b:&mut ViewBuilder,parent:NodeId,bp:Breakpoint) {

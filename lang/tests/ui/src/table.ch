@@ -29,6 +29,60 @@ impl TableSource for BigTable {
     func sort(&mut self,spec:SortSpec){ }
     func filter(&mut self,query:string_view){ }
 }
+// P7.4a fixed-pane probe: pinned id column + two scrollable Px columns.
+public struct PinnedTable { var n:size_t }
+impl TableSource for PinnedTable {
+    func count(&self):size_t{return self.n}
+    func row_key(&self,index:size_t):Key{return key_of("pin_row",index as u64)}
+    func row_extent(&self,index:size_t):float{return 32.0f}
+    func cell(&self,b:&mut ViewBuilder,row:size_t,col:string_view):NodeId{
+        unsafe{g_cell_calls=g_cell_calls+1u32}
+        var cid:u64=2u64
+        if(col.equals("id")){cid=0u64}else if(col.equals("name")){cid=1u64}
+        var s=string();s.append_view(&col);s.append_uinteger(row as ubigint)
+        var t=b.text(key_of("pin_cell",((row as u64)<<8u64)|cid),s.to_view(),Style.new().height(Dim.Px(20.0f)).text(TextRole.Body))
+        return t
+    }
+    func sort(&mut self,spec:SortSpec){ }
+    func filter(&mut self,query:string_view){ }
+}
+func near(a:float,b:float) : bool { var d=a-b;if(d<0.0f){d=0.0f-d};return d<0.05f }
+func pinned_probe(offset:float) : [8]float {
+    g_cell_calls=0u32
+    var b=ui_internal::new_view_builder(256u32,500.0f,300.0f)
+    var root=ui_internal::view_root(&b)
+    var cols=vector<DataColumn>()
+    cols.push(DataColumn.make("id","ID",Dim.Px(120.0f),TextAlign.Start,false,true))
+    cols.push(DataColumn.make("name","Name",Dim.Px(180.0f),TextAlign.Start,false,false))
+    cols.push(DataColumn.make("status","Status",Dim.Px(140.0f),TextAlign.Start,false,false))
+    var src=PinnedTable{n:3u64}
+    var p=TableProps.make(cols.as_span(),CommandId.make(7000u32),32.0f,32.0f,160.0f,0.0f,offset,0u32,0u32,SelectionMode.Single,"",false,"",false,false,"")
+    var tv=table_view(&mut b,key("ptable"),&src,p);b.child(root,tv)
+    var diag=ui_internal::view_diagnostic_count(&b)
+    var fs=ui_internal::text_font_set_new()
+    var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),500.0f,300.0f)
+    var ls=ui_internal::new_layout_state(256u32)
+    var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var ds=ui_internal::DisplayState.new(1024u32)
+    var _n=ui_internal::display_build(&mut ds,&b,&ls,&Theme.light(),&lc.text,Size.new(500.0f,300.0f))
+    var hx0=-1.0f;var hx1=-1.0f;var cx0=-1.0f;var cx1=-1.0f;var clipx=-1.0f;var hasclip=0.0f
+    var i:size_t=0u
+    while(i<ds.list.commands.size()){
+        unsafe{
+            var cmd=ds.list.commands.get_ptr(i)[0]
+            if(cmd.kind==ui_internal::DisplayCommandKind.Text){
+                if(cmd.text.equals("ID")){hx0=cmd.rect.x}
+                else if(cmd.text.equals("Status")){hx1=cmd.rect.x;if(cmd.has_clip){clipx=cmd.clip.x;hasclip=1.0f}}
+                else if(cmd.text.equals("id0")){cx0=cmd.rect.x}
+                else if(cmd.text.equals("status0")){cx1=cmd.rect.x}
+            }
+        }
+        i=i+1u
+    }
+    fs.close()
+    return [hx0,hx1,cx0,cx1,diag as float,clipx,hasclip,g_cell_calls as float]
+}
 public struct BigTree { var n:size_t; var expanded_flag:bool; var row_height:float = 26.0f }
 impl TreeSource for BigTree {
     func count(&self):size_t{return self.n}
@@ -66,6 +120,19 @@ impl Application for TreeApp {
 func opts(h:i32):Options{var o=Options.make();o.width=900;o.height=h;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";return o}
 func counts_check():bool{var a=TableApp{n:100000u64,offset:0.0f,selected:0u32,focus:false,commands:0u32};g_cell_calls=0u32;if(!(run_headless(&mut a,opts(420)) is Result.Ok)){return tfail("table-run")};if(g_cell_calls>100u32){return tfail("table-offscreen")};var l=ListApp{n:100000u64,offset:0.0f};g_item_calls=0u32;if(!(run_headless(&mut l,opts(320)) is Result.Ok)){return tfail("list-run")};if(g_item_calls>100u32){return tfail("list-offscreen")};var t=TreeApp{source:BigTree{n:100000u64,expanded_flag:true},focus:false,commands:0u32};g_item_calls=0u32;if(!(run_headless(&mut t,opts(300)) is Result.Ok)){return tfail("tree-run")};if(g_item_calls>100u32){return tfail("tree-offscreen")};return true}
 func variable_check():bool{var b=ui_internal::new_view_builder(64u32,400.0f,200.0f);var root=ui_internal::view_root(&b);var src=BigList{n:1000u64};var p=VirtualListProps.make(10.0f,100.0f,50.0f,0u32,1u32,true);var v=virtual_list_view(&mut b,key("varlist"),&src,p);b.child(root,v);if(ui_internal::view_diagnostic_count(&b)!=0u32){return tfail("variable-diagnostic")};return true}
+func pinned_check():bool{
+    var a=pinned_probe(0.0f)
+    var z=pinned_probe(40.0f)
+    if(a[4]!=0.0f||z[4]!=0.0f){return tfail("pinned-diagnostic")}
+    if(a[7]!=9.0f||z[7]!=9.0f){return tfail("pinned-cell-calls")}
+    if(!near(a[0],z[0])){return tfail("pinned-header-fixed")}
+    if(!near(a[1]-z[1],40.0f)){return tfail("pinned-header-scroll")}
+    if(!near(a[2],z[2])){return tfail("pinned-body-fixed")}
+    if(!near(a[3]-z[3],40.0f)){return tfail("pinned-body-scroll")}
+    if(z[6]!=1.0f){return tfail("pinned-clip-present")}
+    if(!near(z[5],120.0f)){return tfail("pinned-clip")}
+    return true
+}
 func perf():bool{var a=TableApp{n:100000u64,offset:0.0f,selected:0u32,focus:false,commands:0u32};var times:[5]i64;var i:size_t=0u;while(i<5u){var t=std::chrono::Instant.now();var r=run_headless_shot(&mut a,opts(420),"/tmp/table_scroll.png");if(r is Result.Err){return tfail("perf-run")};times[i]=t.elapsed().as_micros();i=i+1u};var p=0u;while(p<5u){var q=p+1u;while(q<5u){if(times[q]<times[p]){var z=times[p];times[p]=times[q];times[q]=z};q=q+1u};p=p+1u};unsafe{printf("table_100k_scroll_us p50=%ld p95=%ld p99=%ld\n",times[2],times[4],times[4])};return true}
 func interaction_checks():bool{
     var a=TableApp{n:100000u64,offset:0.0f,selected:0u32,focus:true,commands:0u32};headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Down,mods(),false,"");headless_input_key(EventKind.KeyDown,KeyCode.Enter,mods(),false,"");if(!(run_headless(&mut a,opts(420)) is Result.Ok)){return tfail("table-interact-run")};if(a.selected!=1u32||a.commands!=1u32){return tfail("table-row-key")}
@@ -76,5 +143,5 @@ func interaction_checks():bool{
     if(table_resize(100.0f,20.0f)!=120.0f){return tfail("table-resize")};if(table_ensure_visible(10u32,0.0f,32.0f,100.0f)!=252.0f){return tfail("table-scroll-into-view")}
     return true
 }
-public func run():bool{if(!counts_check()){return false};if(!variable_check()){return false};if(!interaction_checks()){return false};if(!perf()){return false};return true}
+public func run():bool{if(!counts_check()){return false};if(!variable_check()){return false};if(!interaction_checks()){return false};if(!pinned_check()){return false};if(!perf()){return false};return true}
 }

@@ -1,0 +1,3 @@
+ui table PASS
+table_100k_scroll_us p50=199342 p95=201100 p99=201100
+ui-test: PASS (llvm, filter=table)

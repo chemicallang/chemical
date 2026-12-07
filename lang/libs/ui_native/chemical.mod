@@ -13,3 +13,4 @@ import window
 
 link ":libcairo.so.2" if linux
 link ":libnotify.so.4" if linux
+link ":libatk-1.0.so.0" if linux

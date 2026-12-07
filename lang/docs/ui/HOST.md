@@ -351,13 +351,85 @@ public struct NativeNotification {
 - `HostCaps.native_menus` and `HostCaps.notifications` are **true** for the GTK
   host/presenter. `HostCaps.ime` is **true** for the GTK host when a
   `GtkIMContext` exists (it reports the live context id, e.g. `wayland` on this
-  session); `multi_window`, `clipboard_images`, `drop_files` and `a11y` remain
-  unchanged/false. Tray is v1.1 and is not implemented.
+  session). `HostCaps.a11y` is **true only while the P3.8 accessibility mirror
+  has at least one live widget**; `multi_window`, `clipboard_images` and
+  `drop_files` remain unchanged/false. Tray is v1.1 and is not implemented.
 - Screenshots: this Wayland session denies compositor capture (GNOME Shell
   `Screenshot` returns `AccessDenied`; `grim` reports no
   `wlr-screencopy-unstable-v1`). `snapshot_png` therefore renders the real GTK
   widget through cairo (`gtk_widget_draw`), not a Chemical-drawn imitation;
   P3.6b evidence uses that path and documents the restriction.
+
+### 3.2 Linux GTK3 accessibility mirror (P3.8)
+
+The GTK3 host builds `ui_internal::semantics_build_into` from the finished
+layout into a retained `SemanticsTree` on every dirty frame. A widget mirror is
+rebuilt only when a signature of the tree's roles, stable keys, bounds,
+accessible text, disabled/checked/selected state, clipping and heading level
+changes — not on every frame. The signature deliberately ignores frame-local
+`NodeId` generations (the arena reissues them on each view rebuild).
+
+The mirror lives inside a real `GtkOverlay`:
+
+- main child: the existing `GtkDrawingArea` (the only visible/pointer surface);
+- overlay child: a `GtkFixed` with `gtk_overlay_set_overlay_pass_through(TRUE)`,
+  `gtk_widget_set_opacity(0.0)`, fill alignment and the logical window size;
+- its children are real `GtkButton`/`GtkCheckButton`/`GtkEntry`/`GtkLabel`
+  widgets, each at the semantic node's logical bounds with a size request.
+  Children get `can_focus = FALSE` and an empty event mask. Because the overlay
+  is pass-through and transparent it has no visual or pointer impact; AT-SPI
+  still exposes the children because they are mapped GTK widgets.
+
+Role mapping (ATK values set with `atk_object_set_role` when the native widget
+would report a different role):
+
+| Semantic role | GTK widget | ATK role |
+|---|---|---|
+| Button | GtkButton | push button (42) |
+| Checkbox / Switch | GtkCheckButton | check box (7) |
+| Radio | GtkCheckButton | radio button (43) |
+| Link | GtkButton | link (86) |
+| MenuItem | GtkButton | menu item (34) |
+| Option / ListItem / Row | GtkButton | list item (31) |
+| Tab | GtkButton | page tab (36) |
+| TextField / MultilineTextField / SearchBox / Combobox / Spinbutton | GtkEntry | entry (77) |
+| Heading | GtkLabel | heading (81) |
+| Text | GtkLabel | text (60) |
+| Label / Status | GtkLabel | label (28) |
+| ProgressBar | GtkLabel | progress bar (41) |
+| Separator | GtkLabel | separator (49) |
+| Image | GtkLabel | image (27) |
+| Group/Form/Main/Navigation/Banner/Toolbar/List/Table/Grid/ScrollView/... | GtkLabel | panel (38) |
+| Row/Cell/ColumnHeader/TabPanel/Dialog/Tooltip (non-button cases) | GtkLabel | frame (22) |
+
+Rules:
+
+- Fully clipped nodes are skipped unless focusable or pressable. Empty
+  non-interactive grouping labels are skipped. At most **512** widgets are
+  created; further nodes set the truncation flag and overflow counter instead
+  of growing without bound.
+- Accessible name comes from label → value → alt → description → test id →
+  role name; description comes from description/error/placeholder. Entry text
+  is the current semantic value. Check/radio/switch active state reflects
+  `Semantics.states.checked`.
+- A GtkButton/GtkCheckButton `clicked` signal calls
+  `gtk_host_activate_semantic(host, node)`. That function injects a press/release
+  at the node center into the existing host event queue, so the normal
+  hit-test/focus/command dispatch runs; no app callback or command is fabricated.
+  (The injected raw coordinate is compensated for the host's physical/logical
+  event mapping; the tested 2× Wayland session dispatches the real command.)
+- `gtk_a11y_clear` destroys mirror children and the fixed overlay while the
+  window still exists (before the normal GTK destroy path), so repeated rebuilds
+  do not leak widgets and shutdown does not double-destroy.
+- **Editing limitation:** `GtkEntry` is created read-only
+  (`gtk_editable_set_editable(FALSE)`), with `can_focus = FALSE` and no event
+  mask. The mirror is not an input route and text edits are not written back
+  into the UI model. The
+  probe asserts role and current value only, not editable text round-trip.
+- **Other limits:** the mirror is offscreen (shape is not exposed as pixels), it
+  is capped at 512 nodes, deep screen-reader navigation is not stress-tested,
+  focus is not mirrored back from ATK, and there is no Windows/macOS
+  accessibility implementation.
 
 Windows and macOS native shells are not implemented by this packet; their hosts
 remain blocked as recorded in `STATUS.md`.

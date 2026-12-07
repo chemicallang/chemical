@@ -1,0 +1,151 @@
+{
+  "packet": "P3.8",
+  "name": "Native Linux accessibility (AT-SPI mirror)",
+  "state": "done",
+  "commands": [
+    {
+      "id": "a11y",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/ui-test-a11y.log",
+        "lang/docs/ui/evidence/P3.8/a11y-tree.log"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/gtk-llvm.log"
+      ]
+    },
+    {
+      "id": "native-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter native",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/native-tcc.log"
+      ]
+    },
+    {
+      "id": "native-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter native",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/native-llvm.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/headless-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/headless-llvm.log"
+      ]
+    },
+    {
+      "id": "headless-asan",
+      "run": "scripts/ui-test.sh --llvm --filter headless --sanitize=address,undefined",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/headless-asan.log"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/full-tcc.log"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/full-llvm.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/ui-lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/catalog-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.8",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.8/verify.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/semantics.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/chemical.mod",
+    "scripts/ui_a11y_probe.py",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/a11y_app/chemical.mod",
+    "lang/tests/ui/a11y_app/src/main.ch",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/API.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.8",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "ui-test-a11y.log",
+      "a11y-tree.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "native-tcc.log",
+      "native-llvm.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "headless-asan.log",
+      "ui-lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log",
+      "blocked.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "AT-SPI text editing is not routed back into the UI model (read-only mirror)",
+    "512-node mirror cap; truncation is recorded but not stress-tested",
+    "deep screen-reader traversal and ATK focus round-trip are not implemented",
+    "no Windows (UIA/MSAA) or macOS (AX) accessibility"
+  ]
+}

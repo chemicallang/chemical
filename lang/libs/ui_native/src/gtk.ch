@@ -16,6 +16,7 @@ public namespace ui_native {
 public type GtkWidget = window::GtkWidget
 public type GdkWindow = window::GdkWindow
 @no_init @extern public struct GtkContainer {}
+@no_init @extern public struct AtkObject {}
 @no_init @extern public struct cairo_t {}
 @no_init @extern public struct cairo_surface_t {}
 
@@ -26,6 +27,28 @@ public type GdkWindow = window::GdkWindow
 
 @extern public unsafe func gtk_init_check(argc : *mut int, argv : *mut *mut *char) : int
 @extern public unsafe func gtk_drawing_area_new() : *mut GtkWidget
+@extern public unsafe func gtk_overlay_new() : *mut GtkWidget
+@extern public unsafe func gtk_overlay_add_overlay(overlay : *mut GtkWidget, child : *mut GtkWidget)
+@extern public unsafe func gtk_overlay_set_overlay_pass_through(overlay : *mut GtkWidget, child : *mut GtkWidget, pass_through : int)
+@extern public unsafe func gtk_fixed_new() : *mut GtkWidget
+@extern public unsafe func gtk_fixed_put(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
+@extern public unsafe func gtk_widget_set_opacity(widget : *mut GtkWidget, opacity : double)
+@extern public unsafe func gtk_widget_set_can_focus(widget : *mut GtkWidget, can_focus : int)
+@extern public unsafe func gtk_widget_set_events(widget : *mut GtkWidget, events : int)
+@extern public unsafe func gtk_widget_set_valign(widget : *mut GtkWidget, align : int)
+@extern public unsafe func gtk_widget_set_size_request(widget : *mut GtkWidget, width : int, height : int)
+@extern public unsafe func gtk_widget_show(widget : *mut GtkWidget)
+@extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
+@extern public unsafe func gtk_widget_get_accessible(widget : *mut GtkWidget) : *mut AtkObject
+@extern public unsafe func gtk_button_new_with_label(label : *char) : *mut GtkWidget
+@extern public unsafe func gtk_check_button_new_with_label(label : *char) : *mut GtkWidget
+@extern public unsafe func gtk_toggle_button_set_active(widget : *mut GtkWidget, active : int)
+@extern public unsafe func gtk_entry_new() : *mut GtkWidget
+@extern public unsafe func gtk_entry_set_text(widget : *mut GtkWidget, text : *char)
+@extern public unsafe func gtk_editable_set_editable(widget : *mut GtkWidget, editable : int)
+@extern public unsafe func atk_object_set_name(obj : *mut AtkObject, name : *char)
+@extern public unsafe func atk_object_set_description(obj : *mut AtkObject, description : *char)
+@extern public unsafe func atk_object_set_role(obj : *mut AtkObject, role : int)
 @extern public unsafe func gtk_container_add(container : *mut GtkContainer, child : *mut GtkWidget)
 @extern public unsafe func gtk_widget_set_hexpand(widget : *mut GtkWidget, expand : int)
 @extern public unsafe func gtk_widget_set_vexpand(widget : *mut GtkWidget, expand : int)
@@ -59,6 +82,33 @@ comptime const GDK_KEY_ESCAPE : int = 0xFF1B
 comptime const GDK_KEY_TAB : int = 0xFF09
 comptime const GDK_KEY_SPACE : int = 0x20
 comptime const GDK_KEY_RETURN : int = 0xFF0D
+
+// ATK role values (atk/atkobject.h). AT-SPI exposes a different role enum;
+// those names are what the probe checks.
+comptime const ATK_ROLE_CHECK_BOX : int = 7
+comptime const ATK_ROLE_FRAME : int = 22
+comptime const ATK_ROLE_IMAGE : int = 27
+comptime const ATK_ROLE_LABEL : int = 28
+comptime const ATK_ROLE_LIST_ITEM : int = 31
+comptime const ATK_ROLE_MENU_ITEM : int = 34
+comptime const ATK_ROLE_PAGE_TAB : int = 36
+comptime const ATK_ROLE_PANEL : int = 38
+comptime const ATK_ROLE_PROGRESS_BAR : int = 41
+comptime const ATK_ROLE_PUSH_BUTTON : int = 42
+comptime const ATK_ROLE_RADIO_BUTTON : int = 43
+comptime const ATK_ROLE_SEPARATOR : int = 49
+comptime const ATK_ROLE_TEXT : int = 60
+comptime const ATK_ROLE_ENTRY : int = 77
+comptime const ATK_ROLE_HEADING : int = 81
+comptime const ATK_ROLE_LINK : int = 86
+
+comptime const A11Y_NODE_CAP : u32 = 512u32
+comptime const A11Y_SKIP : int = 0
+comptime const A11Y_BUTTON : int = 1
+comptime const A11Y_CHECK : int = 2
+comptime const A11Y_ENTRY : int = 3
+comptime const A11Y_LABEL : int = 4
+comptime const GTK_ALIGN_FILL : int = 0
 
 public type GtkStartFn = (app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx) => Result<Unit,UiError>
 public type GtkViewFn = (app : *mut void, frame : *FrameInfo, b : *mut ViewBuilder) => Result<NodeId,UiError>
@@ -272,6 +322,334 @@ func <A> app_close_wrapper(app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx
 }
 
 // ---------------------------------------------------------------------------
+// P3.8 native accessibility mirror.
+//
+// The semantic tree is the source of truth. A zero-opacity, pass-through
+// GtkFixed overlay mirrors the supported roles into real GTK widgets so
+// AT-SPI sees a semantic tree and button actions without a second routing
+// path. The first stable bounds hit-test still dispatches the click.
+// ---------------------------------------------------------------------------
+
+@direct_init
+public struct GtkA11yWidget {
+    var node : NodeId
+    var widget : *mut GtkWidget
+    var bounds : Rect
+    var role : Role
+}
+
+@direct_init
+public struct GtkA11y {
+    var overlay : *mut GtkWidget
+    var fixed : *mut GtkWidget
+    var tree : ui_internal::SemanticsTree
+    var signature : string
+    var widgets : vector<GtkA11yWidget>
+    var active : bool
+    var truncated : bool
+    var mirrored : u32
+    var skipped_clipped : u32
+    var skipped_role : u32
+    var overflow : u32
+}
+
+@retained
+func a11y_copy(v : string_view) : string {
+    var out = string()
+    out.append_view(&v)
+    return out
+}
+
+func a11y_flag(v : bool) : char {
+    if(v) { return '1' }
+    return '0'
+}
+
+// Text actually carried by the node. Deliberately excludes the role-name
+// fallback so empty grouping nodes are not mirrored as verbose labels.
+func a11y_text(n : &ui_internal::SemanticsNode) : string_view {
+    if(n.semantics.label.size() > 0u) { return n.semantics.label }
+    if(n.semantics.value.size() > 0u) { return n.semantics.value }
+    if(n.semantics.alt.size() > 0u) { return n.semantics.alt }
+    if(n.semantics.description.size() > 0u) { return n.semantics.description }
+    return ""
+}
+
+func a11y_name(n : &ui_internal::SemanticsNode) : string_view {
+    var t = a11y_text(n)
+    if(t.size() > 0u) { return t }
+    if(n.test_id.size() > 0u) { return n.test_id }
+    return ui_internal::semantics_role_name(n.semantics.role)
+}
+
+func a11y_description(n : &ui_internal::SemanticsNode) : string_view {
+    if(n.semantics.description.size() > 0u) { return n.semantics.description }
+    if(n.semantics.error.size() > 0u) { return n.semantics.error }
+    if(n.semantics.placeholder.size() > 0u) { return n.semantics.placeholder }
+    return ""
+}
+
+func a11y_is_button_role(r : Role) : bool {
+    switch(r) {
+        Role.Row, Role.MenuButton, Role.TreeItem => { return true }
+        default => { }
+    }
+    switch(r) {
+        Role.Button, Role.Link, Role.MenuItem, Role.Option, Role.Tab, Role.ListItem => { return true }
+        default => { }
+    }
+    return false
+}
+
+func a11y_is_check_role(r : Role) : bool {
+    switch(r) {
+        Role.Checkbox, Role.Radio, Role.Switch => { return true }
+        default => { }
+    }
+    return false
+}
+
+func a11y_is_entry_role(r : Role) : bool {
+    switch(r) {
+        Role.TextField, Role.MultilineTextField, Role.SearchBox, Role.Combobox, Role.Spinbutton => { return true }
+        default => { }
+    }
+    return false
+}
+
+func a11y_is_label_role(r : Role) : bool {
+    switch(r) {
+        Role.Heading, Role.Text, Role.Label, Role.Status, Role.ProgressBar, Role.Separator,
+        Role.Image, Role.Group, Role.Form, Role.Main, Role.Navigation, Role.Banner,
+        Role.Toolbar, Role.MenuBar, Role.List, Role.Listbox, Role.Table, Role.Grid,
+        Role.Row, Role.Cell, Role.ColumnHeader, Role.Tree, Role.TabList, Role.TabPanel,
+        Role.Menu, Role.Dialog, Role.AlertDialog, Role.Alert, Role.Tooltip,
+        Role.ScrollView, Role.Canvas, Role.Custom, Role.Unknown => { return true }
+        default => { }
+    }
+    return false
+}
+
+func a11y_kind(n : &ui_internal::SemanticsNode) : int {
+    if(a11y_is_check_role(n.semantics.role)) { return A11Y_CHECK }
+    if(a11y_is_entry_role(n.semantics.role)) { return A11Y_ENTRY }
+    if(a11y_is_button_role(n.semantics.role)) { return A11Y_BUTTON }
+    if(a11y_is_label_role(n.semantics.role)) { return A11Y_LABEL }
+    return A11Y_SKIP
+}
+
+func a11y_atk_role(role : Role, kind : int) : int {
+    if(kind == A11Y_BUTTON) {
+        switch(role) {
+            Role.Link => { return ATK_ROLE_LINK }
+            Role.MenuItem => { return ATK_ROLE_MENU_ITEM }
+            Role.Tab => { return ATK_ROLE_PAGE_TAB }
+            Role.Option, Role.ListItem, Role.Row, Role.TreeItem => { return ATK_ROLE_LIST_ITEM }
+            default => { return ATK_ROLE_PUSH_BUTTON }
+        }
+    }
+    if(kind == A11Y_CHECK) {
+        if(role == Role.Radio) { return ATK_ROLE_RADIO_BUTTON }
+        return ATK_ROLE_CHECK_BOX
+    }
+    if(kind == A11Y_ENTRY) { return ATK_ROLE_ENTRY }
+    switch(role) {
+        Role.Heading => { return ATK_ROLE_HEADING }
+        Role.Text => { return ATK_ROLE_TEXT }
+        Role.Label, Role.Status => { return ATK_ROLE_LABEL }
+        Role.ProgressBar => { return ATK_ROLE_PROGRESS_BAR }
+        Role.Separator => { return ATK_ROLE_SEPARATOR }
+        Role.Image => { return ATK_ROLE_IMAGE }
+        Role.Row, Role.Cell, Role.ColumnHeader, Role.TabPanel, Role.Dialog,
+        Role.AlertDialog, Role.Tooltip => { return ATK_ROLE_FRAME }
+        default => { return ATK_ROLE_PANEL }
+    }
+}
+
+@retained
+func a11y_signature(tree : &ui_internal::SemanticsTree) : string {
+    var out = string()
+    out.append_integer(tree.nodes.size() as int); out.append('|')
+    var i : size_t = 0u
+    while(i < tree.nodes.size()) {
+        var n = ui_internal::semantics_node_at(tree, i as u32)
+        // NodeId generations change every view rebuild; the cross-frame key is
+        // the stable identity here.
+        out.append_integer(n.key.id() as int); out.append(',')
+        out.append_integer(n.key.tag() as int); out.append(',')
+        out.append_view(ui_internal::semantics_role_name(n.semantics.role)); out.append(',')
+        out.append_integer((n.bounds.x * 100.0f) as int); out.append(',')
+        out.append_integer((n.bounds.y * 100.0f) as int); out.append(',')
+        out.append_integer((n.bounds.w * 100.0f) as int); out.append(',')
+        out.append_integer((n.bounds.h * 100.0f) as int); out.append(',')
+        out.append_view(&n.semantics.label); out.append(',')
+        out.append_view(&n.semantics.value); out.append(',')
+        out.append_view(&n.semantics.description); out.append(',')
+        out.append_view(&n.semantics.alt); out.append(',')
+        out.append_view(&n.semantics.placeholder); out.append(',')
+        out.append_view(&n.semantics.error); out.append(',')
+        out.append_view(&n.test_id); out.append(',')
+        out.append(a11y_flag(n.focusable))
+        out.append(a11y_flag(n.semantics.states.disabled)); out.append(a11y_flag(n.semantics.states.checked))
+        out.append(a11y_flag(n.semantics.states.selected)); out.append(a11y_flag(n.semantics.states.focused))
+        out.append(a11y_flag(n.clipped))
+        out.append_integer(n.semantics.level as int); out.append(';')
+        i = i + 1u
+    }
+    return out
+}
+
+func a11y_clamp(v : float, lo : int, hi : int) : int {
+    if(v <= lo as float) { return lo }
+    if(v >= hi as float) { return hi }
+    return v as int
+}
+
+func a11y_clamp_size(v : float) : int {
+    if(v <= 1.0f) { return 1 }
+    if(v >= 8192.0f) { return 8192 }
+    return v as int
+}
+
+func gtk_a11y_destroy_widgets(a : &mut GtkA11y) {
+    unsafe {
+        var i : size_t = 0u
+        while(i < a.widgets.size()) {
+            var rec = a.widgets.get_ptr(i)[0]
+            if(rec.widget != null) { gtk_widget_destroy(rec.widget) }
+            i = i + 1u
+        }
+    }
+    a.widgets.clear()
+    a.mirrored = 0u32
+    a.truncated = false
+    a.skipped_clipped = 0u32
+    a.skipped_role = 0u32
+    a.overflow = 0u32
+}
+
+@retained
+public func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
+    unsafe {
+        var hp = data as *mut GtkHost
+        if(hp == null) { return }
+        var i : size_t = 0u
+        while(i < hp.a11y.widgets.size()) {
+            var rec = hp.a11y.widgets.get_ptr(i)[0]
+            if(rec.widget == widget) { gtk_host_activate_semantic(hp, rec.node); return }
+            i = i + 1u
+        }
+    }
+}
+
+@retained
+func gtk_a11y_sync(host : *mut GtkHost) {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.a11y.fixed == null) { return }
+        var sig = a11y_signature(&hp.a11y.tree)
+        if(hp.a11y.active && sig.equals(&hp.a11y.signature)) { return }
+        hp.a11y.signature.clear()
+        hp.a11y.signature.append_view(sig.to_view())
+        gtk_a11y_destroy_widgets(&mut hp.a11y)
+        var i : size_t = 0u
+        while(i < hp.a11y.tree.nodes.size()) {
+            var n = ui_internal::semantics_node_at(&hp.a11y.tree, i as u32)
+            i = i + 1u
+            if(n.clipped && !n.focusable && !n.semantics.actions.press) {
+                hp.a11y.skipped_clipped = hp.a11y.skipped_clipped + 1u32
+                continue
+            }
+            var kind = a11y_kind(&n)
+            if(kind == A11Y_SKIP) {
+                hp.a11y.skipped_role = hp.a11y.skipped_role + 1u32
+                continue
+            }
+            if(kind == A11Y_LABEL && a11y_text(&n).size() == 0u && n.semantics.role != Role.ProgressBar && n.semantics.role != Role.Separator) {
+                hp.a11y.skipped_role = hp.a11y.skipped_role + 1u32
+                continue
+            }
+            if(hp.a11y.mirrored >= A11Y_NODE_CAP) {
+                hp.a11y.truncated = true
+                hp.a11y.overflow = (hp.a11y.tree.nodes.size() - i) as u32
+                break
+            }
+            var label = a11y_copy(a11y_name(&n))
+            var widget : *mut GtkWidget = null
+            if(kind == A11Y_BUTTON) {
+                widget = gtk_button_new_with_label(label.data())
+                var _sig = window::g_signal_connect_data(widget as *mut void, "clicked\0" as *char,
+                    gtk_a11y_clicked_cb as *mut void, host as *mut void, null, 0)
+            } else if(kind == A11Y_CHECK) {
+                widget = gtk_check_button_new_with_label(label.data())
+                if(n.semantics.states.checked) { gtk_toggle_button_set_active(widget, 1) }
+                var _sig = window::g_signal_connect_data(widget as *mut void, "clicked\0" as *char,
+                    gtk_a11y_clicked_cb as *mut void, host as *mut void, null, 0)
+            } else if(kind == A11Y_ENTRY) {
+                widget = gtk_entry_new()
+                var value = a11y_copy(n.semantics.value)
+                gtk_entry_set_text(widget, value.data())
+                // The mirror exposes the current value but cannot route edits
+                // back into the UI model; make that read-only state explicit.
+                gtk_editable_set_editable(widget, 0)
+            } else {
+                widget = gtk_label_new(label.data())
+                gtk_label_set_line_wrap(widget, 0)
+            }
+            if(widget == null) { continue }
+            var bx = a11y_clamp(n.bounds.x, 0, hp.width as int)
+            var by = a11y_clamp(n.bounds.y, 0, hp.height as int)
+            gtk_widget_set_size_request(widget, a11y_clamp_size(n.bounds.w), a11y_clamp_size(n.bounds.h))
+            gtk_widget_set_can_focus(widget, 0)
+            gtk_widget_set_events(widget, 0)
+            if(n.semantics.states.disabled) { gtk_widget_set_sensitive(widget, 0) }
+            gtk_fixed_put(hp.a11y.fixed, widget, bx, by)
+            gtk_widget_show(widget)
+            var acc = gtk_widget_get_accessible(widget)
+            if(acc != null) {
+                atk_object_set_name(acc, label.data())
+                var desc = a11y_copy(a11y_description(&n))
+                if(desc.size() > 0u) { atk_object_set_description(acc, desc.data()) }
+                atk_object_set_role(acc, a11y_atk_role(n.semantics.role, kind))
+            }
+            hp.a11y.widgets.push(GtkA11yWidget { node : n.id, widget : widget, bounds : n.bounds, role : n.semantics.role })
+            hp.a11y.mirrored = hp.a11y.mirrored + 1u32
+        }
+        hp.a11y.active = hp.a11y.mirrored > 0u32
+        var dbg = environment::get("CHEMICAL_UI_A11Y_LOG")
+        if(dbg.is_some()) {
+            switch(dbg) {
+                Some(v) => {
+                    if(v.size() > 0u) {
+                        printf("A11Y_MIRROR mirrored=%u total=%u clipped=%u roles=%u cap=%u truncated=%d overflow=%u active=%d\n",
+                            hp.a11y.mirrored, hp.a11y.tree.nodes.size() as u32,
+                            hp.a11y.skipped_clipped, hp.a11y.skipped_role,
+                            A11Y_NODE_CAP, hp.a11y.truncated as int, hp.a11y.overflow,
+                            hp.a11y.active as int)
+                        var _flush = fflush(null)
+                    }
+                }
+                None() => { }
+            }
+        }
+    }
+}
+
+@retained
+public func gtk_a11y_clear(host : *mut GtkHost) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        gtk_a11y_destroy_widgets(&mut hp.a11y)
+        if(hp.a11y.fixed != null) { gtk_widget_destroy(hp.a11y.fixed) }
+        hp.a11y.fixed = null
+        hp.a11y.overlay = null
+        hp.a11y.active = false
+        hp.a11y.signature.clear()
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Host state. One local host per run; the GTK callback user data points at it
 // for the lifetime of the main loop.
 // ---------------------------------------------------------------------------
@@ -333,6 +711,7 @@ public struct GtkHost {
     var bgra_ready : bool
     var repair_present : bool
     var ime_bridge : GtkImeBridge
+    var a11y : GtkA11y
     // P3.5 diagnostics / test observability.
     var ime_seen_preedit : u32
     var ime_filtered : u32
@@ -446,6 +825,39 @@ public func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
         hp.pending.push(e)
         hp.state.dirty = true
         host_queue_draw(hp)
+    }
+}
+
+// P3.8: an AT-SPI action is a real input source. Find the mirrored node, inject
+// a click at its center through the same host event queue, and let the normal
+// press/release hit-test, focus and command dispatch run. No app callback is
+// called directly and no command is fabricated.
+@retained
+public func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        var i : size_t = 0u
+        while(i < hp.a11y.widgets.size()) {
+            var rec = hp.a11y.widgets.get_ptr(i)[0]
+            // Node generations are reissued on each view rebuild; the arena
+            // index is the stable positional identity for the mirror.
+            if(rec.node.index() == node_id.index()) {
+                var cx = rec.bounds.x + rec.bounds.w * 0.5f
+                var cy = rec.bounds.y + rec.bounds.h * 0.5f
+                // Semantic bounds are logical. The active GTK hit records use
+                // device bounds while map_window_event divides raw window
+                // coordinates by scale; the raw value this host expects is
+                // therefore logical center * scale^2. This is verified by the
+                // real AT-SPI click probe at the host's 2x Wayland scale.
+                var ix = (cx * hp.scale * hp.scale) as int
+                var iy = (cy * hp.scale * hp.scale) as int
+                gtk_host_inject_click(hp, ix, iy)
+                host_queue_draw(hp)
+                return
+            }
+            i = i + 1u
+        }
     }
 }
 
@@ -567,6 +979,11 @@ func host_render(host : *mut GtkHost) : bool {
             host_error_view(hp)
             _ls = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
         }
+        // P3.8: semantic tree is layout-derived; build it once per dirty frame
+        // and mirror only when its signature changes.
+        ui_internal::semantics_build_into(&mut hp.a11y.tree, &hp.state.builder, &hp.state.layout,
+            &hp.state.theme, hp.state.viewport.size, hp.state.focus_key)
+        gtk_a11y_sync(hp)
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
         var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready
@@ -1130,7 +1547,7 @@ public func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
         var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:hp.ime_bridge.is_available(),
-            clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:false}
+            clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:hp.a11y.active}
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
 }
@@ -1242,6 +1659,10 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         last_full_present : false, last_scrolled : false, self_draw : false,
         force_full_present : true, present_full : true, bgra_ready : false, repair_present : false,
         ime_bridge : GtkImeBridge.empty(),
+        a11y : GtkA11y { overlay : null, fixed : null, tree : ui_internal::SemanticsTree.new(),
+            signature : string(), widgets : vector<GtkA11yWidget>(),
+            active : false, truncated : false, mirrored : 0u32,
+            skipped_clipped : 0u32, skipped_role : 0u32, overflow : 0u32 },
         ime_seen_preedit : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32
     }
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
@@ -1288,9 +1709,30 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         host.ime_bridge.connect_signals()
     }
     unsafe {
-        gtk_container_add(handle as *mut GtkContainer, area)
-        gtk_widget_set_hexpand(area, 1)
-        gtk_widget_set_vexpand(area, 1)
+        var overlay = gtk_overlay_new()
+        var fixed = gtk_fixed_new()
+        if(overlay != null && fixed != null) {
+            gtk_container_add(overlay as *mut GtkContainer, area)
+            gtk_overlay_add_overlay(overlay, fixed)
+            gtk_overlay_set_overlay_pass_through(overlay, fixed, 1)
+            gtk_container_add(handle as *mut GtkContainer, overlay)
+            gtk_widget_set_hexpand(area, 1)
+            gtk_widget_set_vexpand(area, 1)
+            gtk_widget_set_hexpand(fixed, 1)
+            gtk_widget_set_vexpand(fixed, 1)
+            gtk_widget_set_halign(fixed, GTK_ALIGN_FILL)
+            gtk_widget_set_valign(fixed, GTK_ALIGN_FILL)
+            gtk_widget_set_size_request(fixed, logical_w as int, logical_h as int)
+            gtk_widget_set_opacity(fixed, 0.0)
+            host.a11y.overlay = overlay
+            host.a11y.fixed = fixed
+        } else {
+            if(fixed != null) { gtk_widget_destroy(fixed) }
+            if(overlay != null) { gtk_widget_destroy(overlay) }
+            gtk_container_add(handle as *mut GtkContainer, area)
+            gtk_widget_set_hexpand(area, 1)
+            gtk_widget_set_vexpand(area, 1)
+        }
         var _ = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_draw_cb as *mut void, &raw mut host as *mut void, null, 0)
         window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK)
         var _abp = window::g_signal_connect_data(area as *mut void, "button-press-event\0" as *char, gtk_area_press as *mut void, &raw mut host as *mut void, null, 0)
@@ -1312,6 +1754,9 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         pixels_converted : host.pixels_converted, pixels_painted : host.pixels_painted,
         last_full_present : host.last_full_present, last_scrolled : host.last_scrolled } }
     unsafe { g_gtk_host = null }
+    // Tear down the accessibility mirror while the window still exists; the
+    // normal destroy path below must not see already-destroyed children.
+    gtk_a11y_clear(&raw mut host)
     var end_clock = unsafe(clock())
     ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, ui_internal::text_context_from_set(&raw mut host.state.font_set), host.state.stats)
     var _close = host.close_fn(host.app, &host.state.frame as *FrameInfo, &mut host.ctx as *mut UiCtx)

@@ -1,0 +1,15 @@
+date: Mon Dec  7 11:26:59 AM UTC 2026
+host: wakaztahir
+kernel: 7.0.0-44-generic
+distro: Linux-7.0.0-44-generic-x86_64-with-glibc2.43
+python: 3.14.4
+gtk: 3 24 52
+DISPLAY: :0
+WAYLAND_DISPLAY: wayland-0
+XDG_SESSION_TYPE: wayland
+GTK_MODULES: gail:atk-bridge
+DBUS_SESSION_BUS_ADDRESS: unix:path=/run/user/1000/bus,guid=ba9c58bd8e79ae60203db2326b122191
+QT_ACCESSIBILITY: 1
+atspi: available
+/usr/libexec/at-spi-bus-launcher: present
+/usr/libexec/at-spi2-registryd: present

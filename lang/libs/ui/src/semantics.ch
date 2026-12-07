@@ -308,13 +308,23 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     }
 }
 
+// Build into an existing tree so a host can retain the snapshot without a
+// struct copy (SemanticsTree owns vectors plus a frame arena). The arena keeps
+// its capacity; reset only rewinds the bump cursor.
+public func semantics_build_into(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutState,
+                                 theme : &Theme, viewport : Size, focus_key : Option<Key>) {
+    tree.nodes.clear()
+    tree.viewport = viewport
+    tree.focused_key = focus_key
+    tree.text_arena.reset()
+    sem_visit(tree, b, layout, theme, layout.result.root_index, -1i32, 0u32,
+              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key)
+}
+
 public func semantics_build(b : &ViewBuilder, layout : &LayoutState, theme : &Theme,
                             viewport : Size, focus_key : Option<Key>) : SemanticsTree {
     var tree = SemanticsTree.new()
-    tree.viewport = viewport
-    tree.focused_key = focus_key
-    sem_visit(&mut tree, b, layout, theme, layout.result.root_index, -1i32, 0u32,
-              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key)
+    semantics_build_into(&mut tree, b, layout, theme, viewport, focus_key)
     return tree
 }
 

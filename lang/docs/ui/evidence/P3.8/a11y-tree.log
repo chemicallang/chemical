@@ -1,0 +1,22 @@
+ATSPI frame 'Chemical UI P1.14'
+ATSPI   panel ''
+ATSPI     filler ''
+ATSPI       separator ''
+ATSPI       button 'Minimize' actions=['click']
+ATSPI       button 'Restore' actions=['click']
+ATSPI       button 'Close' actions=['click']
+ATSPI     filler ''
+ATSPI       label 'Chemical UI P1.14'
+ATSPI       label ''
+ATSPI   panel ''
+ATSPI     drawing area ''
+ATSPI     panel ''
+ATSPI       heading 'Accessibility'
+ATSPI       text 'Native GTK accessibility mirror'
+ATSPI       button 'Accessible Save' actions=['click']
+ATSPI       text 'Accessible Save'
+ATSPI       text 'Name'
+ATSPI       entry 'Name' actions=['activate']
+ATSPI       text 'Ada Lovelace'
+a11y PASS frame='Chemical UI P1.14' button='Accessible Save' role='button' entry='Name' value='Ada Lovelace' activated=1
+  A11Y_MIRROR mirrored=7 total=7 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=1

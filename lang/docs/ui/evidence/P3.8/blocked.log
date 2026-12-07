@@ -1,0 +1,2 @@
+a11y BLOCKED no DISPLAY/WAYLAND_DISPLAY
+ui-test: BLOCKED (a11y probe has no display/AT-SPI)

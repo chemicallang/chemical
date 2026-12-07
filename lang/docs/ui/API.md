@@ -734,6 +734,36 @@ public struct HostInputQueue {
 `HostCaps` is exposed through `app.info`; `Presenter` is implemented by
 `ui_host` (not by app code). `Surface` is lifetime-bound and cannot be retained.
 
+### 1.1 Linux GTK3 accessibility mirror (P3.8)
+
+```chemical
+public func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId)
+public func gtk_a11y_clear(host : *mut GtkHost)
+public func semantics_build_into(tree : &mut ui_internal::SemanticsTree,
+    b : &ViewBuilder, layout : &LayoutState, theme : &Theme,
+    viewport : Size, focus_key : Option<Key>)
+```
+
+- The GTK3 host builds the semantic tree from the finished layout into a
+  retained `ui_internal::SemanticsTree` and mirrors supported roles into real
+  GTK widgets inside a zero-opacity, pass-through `GtkFixed` overlay. This is
+  what AT-SPI sees; the drawing area stays the main child.
+- Mirrored roles: Button/Checkbox/Radio/Switch/Link/MenuItem/Option/Tab/
+  ListItem/Row; TextField/MultilineTextField/SearchBox/Combobox/Spinbutton;
+  Heading/Text/Label/Status/ProgressBar/Separator/Image and grouping roles.
+  Native widget roles are used where possible and explicit ATK roles are set
+  where they differ.
+- `gtk_host_activate_semantic` injects a click at the node center through the
+  normal host event queue; the ordinary hit-test/focus/command path dispatches
+  the app command. `gtk_a11y_clear` destroys the mirror during host shutdown.
+- `HostCaps.a11y` is **true only while the mirror has at least one live
+  widget**, not merely because the GTK host exists.
+- Limitations (v1): the mirror is capped at 512 widgets (truncation is
+  recorded); most widgets are offscreen with `can_focus(false)` and an empty
+  event mask; text entries expose their current value and role but are read-only
+  (typed text is **not** routed back into the UI model); deep screen-reader traversal and
+  Windows/macOS accessibility are not implemented.
+
 ---
 
 ## 2. Identity: `NodeId`, `Key`, `CanvasId`

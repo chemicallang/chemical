@@ -1,0 +1,138 @@
+{
+  "packet": "P5.1",
+  "name": "Debug server: discovery, tree, inspect",
+  "state": "review",
+  "commands": [
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/ui-test-debug-tcc.log"
+      ]
+    },
+    {
+      "id": "debug-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/ui-test-debug-llvm.log"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/gtk-llvm.log"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/headless-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/headless-llvm.log"
+      ]
+    },
+    {
+      "id": "headless-asan",
+      "run": "scripts/ui-test.sh --llvm --filter headless --sanitize=address,undefined",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/headless-asan.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/ui-lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/catalog-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.1",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/verify.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui_debug/chemical.mod",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/chemical.mod",
+    "scripts/ui_debug_probe.py",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/debug_app/chemical.mod",
+    "lang/tests/ui/debug_app/src/main.ch",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/PROTOCOL.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.1",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "ui-test-debug-tcc.log",
+      "ui-test-debug-llvm.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "a11y-tcc.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "headless-asan.log",
+      "ui-lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log",
+      "blocked.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "one client at a time; no request pipelining",
+    "native TCP only; no WebSocket or WASM DOM relay",
+    "node.highlight returns a typed Unsupported error because no highlight overlay is wired",
+    "debug server is wired to the GTK host only; the headless loop does not start it",
+    "discovery path/mode is POSIX-only (XDG_RUNTIME_DIR or /tmp)",
+    "snapshot build for a synthetic 10k-node SemanticsTree is measured; tree.snapshot JSON for that tree is ~4.25 MB and is not capped/truncated in P5.1"
+  ],
+  "notes": "Native TCP/NDJSON server, token auth, discovery, live tree snapshot/find/inspect, perf.stats and shutdown are real and probe-tested on TCC+LLVM. P5.1 is not complete: node.highlight returns typed Unsupported, transport is native TCP only (no WebSocket/WASM relay abstraction), and headless does not start the server. Tag ui-P5.1a records this core."
+}

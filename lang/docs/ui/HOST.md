@@ -459,9 +459,15 @@ remain blocked as recorded in `STATUS.md`.
   `!Send + !Sync`.
 - Worker pool only for decode/hash/download; results are owned `UserEvent`s via
   `EventSender`; the UI thread drains.
-- Debug protocol thread parses bounded commands, then enqueues them to the UI
-  thread. No tree/surface access off-thread. Snapshot/screenshot run on the UI
-  thread.
+- Debug protocol thread parses bounded commands and serializes responses from
+  an immutable published snapshot. No tree/surface access off-thread. P5.1
+  implements this: after each frame `ui_native` copies the semantic tree and
+  frame stats into a `DebugSnapshot`, publishes it under a mutex, and the server
+  thread acquires a reference-counted snapshot it can serialize without holding
+  the UI thread. The server is one per host/run and owns its listener, thread,
+  and `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` discovery file. `shutdown`
+  requests a clean GTK quit through a 50 ms timer; `node.highlight` returns a
+  typed `Unsupported` error because no highlight overlay is wired.
 - If a render thread is added, it consumes an immutable `Send` display-list
   snapshot + resources; it never touches app/tree. v1 is single-threaded.
 - Shutdown: stop input → cancel timers/animations/workers → drain protocol →

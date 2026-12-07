@@ -1787,3 +1787,31 @@ component-specific synonyms for these. A `Props` struct never accepts a raw
 | Date | Amendment | Approved by |
 |------|-----------|-------------|
 | — | Initial contract | — |
+
+---
+
+## 10.1 P5.1 native debug server — implemented subset
+
+P5.1 wires the native GTK3 host to a real local NDJSON JSON-RPC 2.0 server. The
+transport, auth, discovery schema, methods, node fields, and typed errors are
+normative in [`PROTOCOL.md`](PROTOCOL.md) §2.1.
+
+- **Discovery:** `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json`, fallback
+  `/tmp/chemical-ui-<pid>.json`, mode 0600, removed on clean exit. Contents:
+  `pid`, `port`, `token`, `protocol:"ui.debug.v1"`, `protocol_version:1`,
+  `started_ms`.
+- **Auth:** every request carries the top-level `token`; a missing
+  `CHEMICAL_UI_DEBUG_TOKEN` generates a 128-bit token, so the server never runs
+  unauthenticated.
+- **Enable:** `Options.debug_port > 0`; `0` disables the server entirely.
+- **Implemented methods:** `hello`, `app.info`, `tree.snapshot`, `tree.find`,
+  `node.inspect`, `perf.stats`, `shutdown`, plus `node.highlight` as a typed
+  `Unsupported` error (no fake success).
+- **Snapshot publication:** after each frame `ui_native` copies the semantic
+  tree and frame stats into an immutable `DebugSnapshot` (ref-counted), so the
+  server thread never reads the live tree/layout and does not block the GTK main
+  loop. One client at a time; native TCP only.
+- **Typed errors:** `-32700 ParseError`, `-32600 InvalidRequest`,
+  `-32601 MethodNotFound`, `-32602 InvalidArgument`, `-32603 Internal`
+  (snapshot not ready), `-32001 Unauthorized`, `-32002 NotFound`,
+  `-32004 Unsupported`, `-32005 ResourceExhausted`.

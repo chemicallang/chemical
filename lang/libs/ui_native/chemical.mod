@@ -8,6 +8,7 @@ import fs
 import path
 import environment
 import ui
+import ui_debug
 import ui_gpu
 import window
 

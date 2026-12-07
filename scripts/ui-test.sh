@@ -28,7 +28,7 @@ usage() {
 Usage: scripts/ui-test.sh [options]
 
   --tcc | --llvm           Backend (default: --tcc)
-  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | damage | headless | input | inputs | pickers | forms | overlays | dialogs | navigation | table | virtual | tree | feedback | patterns | charts | chart | settings | settings_tour | semantics | audit | errors | fault | gtk | native | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | kit | catalog | primitives | controls | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | gpu | host | present | golden | a11y | contract (default: scaffold)
+  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | damage | headless | input | inputs | pickers | forms | overlays | dialogs | navigation | table | virtual | tree | feedback | patterns | charts | chart | settings | settings_tour | semantics | audit | errors | fault | gtk | native | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | kit | catalog | primitives | controls | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | gpu | host | present | golden | a11y | debug | contract (default: scaffold)
   --no-build               Use an existing build artifact
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc
@@ -77,7 +77,7 @@ if [ "$BACKEND" = "llvm" ] && [ -n "$SANITIZE" ]; then
     fi
 fi
 case "$FILTER" in
-    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*) FILTER="${FILTER:-scaffold}" ;;
+    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*) FILTER="${FILTER:-scaffold}" ;;
     contract|contract*) FILTER=contract ;;
     *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|fonts|font_cache|fallback|glyph|atlas|text|text_pipeline|shaping|linebreak|rich_text|edit|text_edit|edit_display|shaper|bidi|complex_text|icons|path|golden|contract)" >&2; exit 2 ;;
 esac
@@ -170,6 +170,76 @@ if [ "$FILTER" = "contract" ]; then
         printf '{"suite":"ui","backend":"%s","filter":"contract","status":"pass","tests":1,"exit_code":0}\n' "$BACKEND"
     else
         echo "ui-test: PASS ($BACKEND, filter=contract)"
+    fi
+    exit 0
+fi
+
+if [ "$FILTER" = "debug" ]; then
+    DEBUG_DIR="$BUILD_DIR/debug"
+    DEBUG_MOD="$ROOT/lang/tests/ui/debug_app/chemical.mod"
+    DEBUG_EXE="$DEBUG_DIR/ui_debug_app_${BACKEND}"
+    BUILD_LOG="$DEBUG_DIR/build.log"
+    RUN_LOG="$DEBUG_DIR/probe.log"
+    mkdir -p "$DEBUG_DIR"
+    if [ "$NO_BUILD" = "0" ]; then
+        rm -f "$DEBUG_EXE"
+        if [ "$BACKEND" = "tcc" ]; then
+            if ! "$ROOT/cmake-build-debug/TCCCompiler" "$DEBUG_MOD" -o "$DEBUG_EXE" \
+                    --mode "$MODE" --no-cache >"$BUILD_LOG" 2>&1; then
+                cat "$BUILD_LOG" >&2
+                echo "ui-test: debug app build failed" >&2
+                if [ "$JSON" = "1" ]; then
+                    printf '{"suite":"ui","backend":"%s","filter":"debug","status":"fail","exit_code":1}\n' "$BACKEND"
+                fi
+                exit 1
+            fi
+        else
+            SAN_FLAG=()
+            [ -n "$SANITIZE" ] && SAN_FLAG=("--sanitize=$SANITIZE")
+            if ! "$ROOT/cmake-build-debug/Compiler" "$DEBUG_MOD" -o "$DEBUG_EXE" \
+                    --mode "$MODE" --no-cache "${SAN_FLAG[@]}" >"$BUILD_LOG" 2>&1; then
+                cat "$BUILD_LOG" >&2
+                echo "ui-test: debug app build failed" >&2
+                if [ "$JSON" = "1" ]; then
+                    printf '{"suite":"ui","backend":"%s","filter":"debug","status":"fail","exit_code":1}\n' "$BACKEND"
+                fi
+                exit 1
+            fi
+        fi
+    fi
+    if [ ! -x "$DEBUG_EXE" ]; then
+        echo "ui-test: missing debug executable '$DEBUG_EXE' (omit --no-build)" >&2
+        exit 1
+    fi
+    set +e
+    python3 "$ROOT/scripts/ui_debug_probe.py" --exe "$DEBUG_EXE" --timeout 25 >"$RUN_LOG" 2>&1
+    rc=$?
+    set -e
+    if [ "$JSON" = "1" ]; then
+        cat "$RUN_LOG" >&2
+    else
+        cat "$RUN_LOG"
+    fi
+    if [ "$rc" -eq 3 ]; then
+        if [ "$JSON" = "1" ]; then
+            printf '{"suite":"ui","backend":"%s","filter":"debug","status":"blocked","exit_code":3}\n' "$BACKEND"
+        else
+            echo "ui-test: BLOCKED (debug probe has no display/session)"
+        fi
+        exit 3
+    fi
+    if [ "$rc" -ne 0 ] || ! grep -q "debug PASS" "$RUN_LOG"; then
+        if [ "$JSON" = "1" ]; then
+            printf '{"suite":"ui","backend":"%s","filter":"debug","status":"fail","exit_code":%d}\n' "$BACKEND" "$rc"
+        else
+            echo "ui-test: debug FAIL (exit $rc)" >&2
+        fi
+        exit 1
+    fi
+    if [ "$JSON" = "1" ]; then
+        printf '{"suite":"ui","backend":"%s","filter":"debug","status":"pass","tests":1,"exit_code":0}\n' "$BACKEND"
+    else
+        echo "ui-test: PASS ($BACKEND, filter=debug)"
     fi
     exit 0
 fi

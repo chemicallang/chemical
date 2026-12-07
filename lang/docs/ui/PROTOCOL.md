@@ -18,12 +18,14 @@ conform to it.
   `globalThis.__chemicalUi.call` behind a per-page token and `postMessage`
   origin/source check. In release, `shutdown`/`state.restore`/`capture` are
   disabled. Optional WebSocket relay to `chemical ui relay` (the CLI listens).
-- Discovery: `$XDG_RUNTIME_DIR/chemical-ui/<pid>.json` (Linux) or
-  `%LOCALAPPDATA%\Chemical\ui\<pid>.json` (Windows), mode 0700/0600, created
-  with `O_EXCL|O_NOFOLLOW` and an owner check; deleted on exit. `.chemical/ui`
-  is a debug-only fallback when no runtime dir exists. Contents:
-  `{pid, port, token, started_ms, title, protocol:"1"}`. `--ui-pid-file`
-  overrides.
+- Discovery (P5.1 native): `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json`, or
+  `/tmp/chemical-ui-<pid>.json` when `XDG_RUNTIME_DIR` is unset/empty. The file
+  is written with mode `0600` (POSIX `chmod`) and removed on clean exit.
+  Contents (exact P5.1 schema):
+  `{"pid":<int>,"port":<u16>,"token":"<hex>","protocol":"ui.debug.v1","protocol_version":1,"started_ms":<unix-ms>}`.
+  A missing `CHEMICAL_UI_DEBUG_TOKEN` generates a 128-bit token; the server
+  never runs unauthenticated. Windows/LocalAppData discovery and
+  `--ui-pid-file` are future work.
 - Auth: every request includes `"token"` (constant-time compare). `hello`
   carries it and returns capabilities; there is no unauthenticated method. WASM
   DOM bridge uses a page-scoped token injected at creation.
@@ -97,6 +99,44 @@ animations, image/font states.
 (key→value, secure redacted), `theme`, `density`, `windows`, and optional
 `app` (opaque by app hook). `state.restore` validates version, bounds, keys;
 unknown keys are ignored; invalid values return `InvalidArgument`.
+
+---
+
+## 2.1 P5.1 implemented native subset
+
+`Options.debug_port > 0` enables one local TCP server per running host (GTK3);
+`0` disables it. P5.1 is deliberately
+smaller than the full v1 surface above; the methods below are real and covered by
+`scripts/ui_debug_probe.py`, everything else returns `-32601 MethodNotFound`.
+
+| Method | Params | Result |
+|--------|--------|--------|
+| `hello` | `{}` (token required) | `{protocol:"ui.debug.v1", protocol_version:1, pid, backend, frame, capabilities}` |
+| `app.info` | `{}` | `{host:{backend,scale,monitors,caps}, viewport:{w,h}, scale, frame, frame_count, focus, window:{id,title,focused}}` |
+| `tree.snapshot` | `{}` | `{frame, frame_count, viewport:{w,h}, scale, nodes:[node]}` |
+| `tree.find` | `{role?, name?, label?, test_id?}` | `{count, nodes:[{id, role, name, test_id, bounds}]}`; at least one filter required |
+| `node.inspect` | `{node_id:"n<index>:<generation>"}` | full node record + `parent_id`, `children:[id]` |
+| `perf.stats` | `{}` | `{frame, frame_count, stats:{...FrameStats...}, host}` |
+| `node.highlight` | `{node_id}` | **typed unsupported** (`-32004`, `Unsupported`); no fake highlight |
+| `shutdown` | `{}` | `{}` then clean host exit; used by the probe to verify discovery removal |
+
+Every node record from `tree.snapshot` carries: `id`, `key:{tag,id}`, `parent`,
+`depth`, `role`, `label`, `description`, `value`, `test_id`, `bounds`,
+`device_bounds`, `focusable`, `focused`, `disabled`, `checked`, `selected`,
+`expanded`, `secure`, `clipped`, `actions:[press|focus|set_value|...]`, and
+`scroll:{x,y}`. `secure` values are published as-is only when the host already
+redacted them; P5.1 does not add a second redaction layer.
+
+Every request other than transport-level parse failures must carry the token at
+the top level. Auth is compared in constant time. P5.1 accepts one client at a
+time, one request per line, and a maximum inbound line of 1 MiB. The server
+thread parses/serializes; the UI thread only publishes an immutable snapshot
+after each frame. The server never reads the live view/layout/semantics tree.
+
+P5.1 error codes: `-32700 ParseError`, `-32600 InvalidRequest`,
+`-32601 MethodNotFound`, `-32602 InvalidArgument`, `-32603 Internal`
+(snapshot not ready), `-32001 Unauthorized`, `-32002 NotFound`,
+`-32004 Unsupported`, `-32005 ResourceExhausted` (line too large).
 
 ---
 

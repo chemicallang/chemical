@@ -1,0 +1,8 @@
+date: 2026-12-07T18:06:45+05:00
+kernel: Linux wakaztahir 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000
+python: Python 3.14.4
+cc: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+TCCCompiler: Chemical v0.6.0
+Compiler: Chemical v0.6.0
+gtk3: unavailable

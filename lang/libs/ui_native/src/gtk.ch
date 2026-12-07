@@ -635,6 +635,65 @@ func gtk_a11y_sync(host : *mut GtkHost) {
     }
 }
 
+// P5.1: the UI thread owns the only snapshot publication point. The debug
+// server thread reads the published copy; it never touches the live tree.
+@retained
+public func gtk_debug_start(host : *mut GtkHost, port : u16) {
+    unsafe {
+        var hp = host
+        if(hp == null || port == 0u) { return }
+        var started = ui_debug::start(port, gtk_host_info(hp), &mut hp.debug)
+        switch(started) {
+            Ok(value) => {
+                var _ = window::raw::g_timeout_add(50u32, gtk_debug_tick as *mut void, hp as *mut void)
+            }
+            Err(e) => {
+                var _ = printf("ui_debug error: failed to start local debug server\n")
+            }
+        }
+    }
+}
+
+@retained
+public func gtk_debug_publish(host : *mut GtkHost) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        if(hp.debug == null) { return }
+        var info = gtk_host_info(hp)
+        var snap = ui_debug::snapshot_from_tree(&hp.a11y.tree, hp.state.viewport.size,
+            hp.state.frame.frame, hp.frames, hp.scale, info, hp.state.stats, hp.options.title)
+        hp.debug.publish(snap)
+    }
+}
+
+@retained
+public func gtk_debug_stop(host : *mut GtkHost) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        if(hp.debug == null) { return }
+        hp.debug.stop()
+        delete hp.debug
+        hp.debug = null
+    }
+}
+
+@retained
+func gtk_debug_tick(data : *mut void) : int {
+    unsafe {
+        var hp = data as *mut GtkHost
+        if(hp == null) { return 0 }
+        if(hp.debug == null) { return 0 }
+        var quit = hp.debug.quit_requested()
+        if(quit) {
+            window::raw::window_quit()
+            return 0
+        }
+        return 1
+    }
+}
+
 @retained
 public func gtk_a11y_clear(host : *mut GtkHost) {
     unsafe {
@@ -712,6 +771,7 @@ public struct GtkHost {
     var repair_present : bool
     var ime_bridge : GtkImeBridge
     var a11y : GtkA11y
+    var debug : *mut ui_debug::DebugServer
     // P3.5 diagnostics / test observability.
     var ime_seen_preedit : u32
     var ime_filtered : u32
@@ -1051,6 +1111,7 @@ func host_render(host : *mut GtkHost) : bool {
         hp.force_full_present = false
         hp.frames = hp.frames + 1u32
         hp.renders = hp.renders + 1u32
+        gtk_debug_publish(hp)
         hp.state.dirty = hp.state.display.anim.active()
         hp.damage_rect = hp.last_damage_bounds
         if(hp.pending.size() > 0u32 && hp.renders == 1u32) {
@@ -1663,8 +1724,10 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
             signature : string(), widgets : vector<GtkA11yWidget>(),
             active : false, truncated : false, mirrored : 0u32,
             skipped_clipped : 0u32, skipped_role : 0u32, overflow : 0u32 },
+        debug : null,
         ime_seen_preedit : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32
     }
+    gtk_debug_start(&raw mut host, options.debug_port)
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
     unsafe { g_gtk_host = &raw mut host as *mut void }
     win.on_event(||(ev : &window::Event) => {
@@ -1748,6 +1811,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     if(plan.resize_after_ms > 0u32) { unsafe { var _r = window::raw::g_timeout_add(plan.resize_after_ms, gtk_resize_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.quit_after_ms > 0u32) { unsafe { var _q = window::raw::g_timeout_add(plan.quit_after_ms, gtk_quit_timer as *mut void, &raw mut host as *mut void) } }
     unsafe { window::raw::window_run() }
+    gtk_debug_stop(&raw mut host)
     unsafe { g_gtk_last_stats = GtkHostStats { renders : host.renders, presents : host.presents,
         partial_presents : host.partial_presents, full_presents : host.full_presents,
         last_damage_count : host.last_damage_count, last_damage_bounds : host.last_damage_bounds,

@@ -1,0 +1,9 @@
+application ui_debug_app
+
+source "src"
+
+import cstd
+import std
+import ui
+import ui_host
+import ui_debug

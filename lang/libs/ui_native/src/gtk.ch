@@ -128,7 +128,7 @@ public func gtk_last_host_stats() : GtkHostStats { unsafe { return g_gtk_last_st
 // Per-key printable text storage. UiEvent.text_value is a borrowed view, so the
 // host keeps the bytes alive until the pending queue is drained.
 @thread_local @never_destructed
-var g_gtk_text_slots : [256][8]char = zeroed:unsafe<[256][8]char>()
+var g_gtk_text_slots : [256][32]char = zeroed:unsafe<[256][32]char>()
 @thread_local @never_destructed
 var g_gtk_text_slot : u32 = 0u32
 
@@ -333,6 +333,11 @@ public struct GtkHost {
     var bgra_ready : bool
     var repair_present : bool
     var ime_bridge : GtkImeBridge
+    // P3.5 diagnostics / test observability.
+    var ime_seen_preedit : u32
+    var ime_filtered : u32
+    var ime_committed : u32
+    var ime_preedits : u32
 }
 
 @retained
@@ -733,11 +738,158 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
     }
 }
 
+// P3.5: stable text storage for a dispatched TextInput. The pending queue
+// borrows these bytes until host_dispatch_pending drains it.
+@retained
+func host_enqueue_text(host : *mut GtkHost, text : string_view, mods : Modifiers) {
+    unsafe {
+        var hp = host
+        if(hp == null || text.size() == 0u) { return }
+        // A committed IME string may exceed one slot. Split it into ordered
+        // TextInput events rather than truncating; ordinary 1-byte key text
+        // takes the single-iteration path.
+        var off : size_t = 0u
+        while(off < text.size()) {
+            var slot = g_gtk_text_slot % 256u32
+            var p = &raw mut g_gtk_text_slots[slot as size_t][0]
+            var n : size_t = 0u
+            while(off + n < text.size() && n < 31u) {
+                p[n] = unsafe(text.data()[off + n]) as char
+                n = n + 1u
+            }
+            p[n] = 0 as char
+            g_gtk_text_slot = slot + 1u32
+            var view = unsafe(string_view.make_no_len(p))
+            var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
+            e.text_value = view
+            e.payload = Payload.Text(TextPayload { text : view })
+            hp.pending.push(e)
+            off = off + n
+        }
+        hp.state.dirty = true
+        host_queue_draw(hp)
+    }
+}
+
+// Apply any pending commit and preedit state collected by the IMContext. Called
+// after filter_key and at the start of every other host event so a commit is
+// never dropped between key callbacks. Commit is applied before the preedit
+// generation check: GTK emits preedit-changed/preedit-end before commit, and
+// cancelling first would lose the composition's replace range.
+@retained
+public func gtk_host_drain_ime(host : *mut GtkHost) {
+    unsafe {
+        var hp = host
+        if(hp == null || !hp.ime_bridge.is_available()) { return }
+        var changed = false
+        if(hp.ime_bridge.has_commit()) {
+            var text = hp.ime_bridge.take_commit()
+            if(text.size() > 0u) {
+                if(hp.ctx.ime_is_active()) {
+                    var r = hp.ctx.ime_commit_text(text.to_view())
+                    if(r is Result.Ok) { changed = true }
+                } else {
+                    // No edit model: preserve ordinary text input by emitting
+                    // the normal TextInput event instead of dropping the commit.
+                    host_enqueue_text(hp, text.to_view(), Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+                    changed = true
+                }
+                hp.ime_committed = hp.ime_committed + 1u32
+            }
+        }
+        var gen = hp.ime_bridge.preedit_generation()
+        if(gen != hp.ime_seen_preedit) {
+            hp.ime_seen_preedit = gen
+            var pv = hp.ime_bridge.preedit()
+            if(hp.ctx.ime_is_active()) {
+                if(pv.size() > 0u) {
+                    var r = hp.ctx.ime_preedit_text(pv, hp.ime_bridge.preedit_cursor())
+                    if(r is Result.Ok) { hp.ime_preedits = hp.ime_preedits + 1u32; changed = true }
+                } else {
+                    var _ = hp.ctx.ime_cancel_text()
+                    changed = true
+                }
+            }
+        }
+        // Candidate-window placement: only when the app provided a candidate
+        // rect for the active composition. Caret-derived placement is P3.5
+        // follow-up; we never invent a coordinate.
+        var cand = hp.ctx.ime_candidate_rect()
+        if(cand is Option.Some) {
+            var Some(cr) = cand else return
+            hp.ime_bridge.set_cursor(cr)
+        }
+        if(changed) {
+            // IME mutations happen outside the normal event path. Notify the app
+            // once via a neutral event so it can read ctx.text_state and refresh
+            // its cached text; this does not touch the edit model or insert text.
+            if(hp.ctx.ime_is_active()) {
+                var ne = headless_event_base(EventKind.Frame, 0.0f, 0.0f, Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+                hp.pending.push(ne)
+            }
+            hp.state.dirty = true; host_queue_draw(hp)
+        }
+    }
+}
+
+// Raw key entry used by the window callback and by deterministic host tests.
+// The raw pointer is only valid for the duration of this function.
+@retained
+public func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || raw == null || !hp.ime_bridge.is_available()) { return false }
+        var cand = hp.ctx.ime_candidate_rect()
+        if(cand is Option.Some) {
+            var Some(cr) = cand else return false
+            hp.ime_bridge.set_cursor(cr)
+        }
+        var consumed = hp.ime_bridge.filter_key(raw)
+        gtk_host_drain_ime(hp)
+        if(consumed) { hp.ime_filtered = hp.ime_filtered + 1u32 }
+        return consumed
+    }
+}
+
+// Build a synthetic GdkEventKey and feed it through the live host IME path.
+// Tests use this to exercise filtering + commit without a system IM engine;
+// it deliberately bypasses only the OS signal, not the host/IME/model code.
+@retained
+public func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, text : string_view) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null) { return false }
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        if(gdkwin == null) { gdkwin = window::gtk_widget_get_window(hp.handle) }
+        var buf : [8]char = zeroed<[8]char>()
+        var n : size_t = 0u
+        while(n < text.size() && n < 7u) { buf[n] = unsafe(text.data()[n]) as char; n = n + 1u }
+        buf[n] = 0 as char
+        var ev = window::GdkEventKey {
+            type_ : GDK_KEY_PRESS, pad0 : 0, window : gdkwin, send_event : 1i8,
+            pad1 : 0u8, pad2 : 0u16, time : 0u32, state : state, keyval : keyval as u32,
+            length : n as int, pad3 : 0, string : &raw mut buf[0],
+            hardware_keycode : 0u16, group : 0u8, pad4 : 0u8, is_modifier : 0u32
+        }
+        return gtk_host_raw_key(hp, window::EVENT_KEY_DOWN, &raw mut ev as *mut void)
+    }
+}
+
+public func gtk_host_ime_filtered(host : *mut GtkHost) : u32 { unsafe { return host.ime_filtered } }
+public func gtk_host_ime_committed(host : *mut GtkHost) : u32 { unsafe { return host.ime_committed } }
+public func gtk_host_ime_preedits(host : *mut GtkHost) : u32 { unsafe { return host.ime_preedits } }
+public func gtk_host_ime_cursor(host : *mut GtkHost) : Rect { unsafe { return host.ime_bridge.cursor_rect() } }
+public func gtk_host_ime_engine(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.engine_name() } }
+public func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
+    unsafe { var hp = host; if(hp != null) { hp.ctx.ime_set_candidate(r) } }
+}
+
 @retained
 public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
     unsafe {
         var hp = host
         if(hp == null) { return }
+        gtk_host_drain_ime(hp)
         if(ev.kind == window::EVENT_CHAR) {
             var ch = ev.key_char
             if(ch >= 32u8 && ch < 127u8) {
@@ -977,7 +1129,7 @@ public func pss_kb() : u64 {
 public func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
-        var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:false,
+        var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:hp.ime_bridge.is_available(),
             clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:false}
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
@@ -1089,7 +1241,8 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         pixels_painted : 0u64, partial_presents : 0u32, full_presents : 0u32,
         last_full_present : false, last_scrolled : false, self_draw : false,
         force_full_present : true, present_full : true, bgra_ready : false, repair_present : false,
-        ime_bridge : GtkImeBridge.empty()
+        ime_bridge : GtkImeBridge.empty(),
+        ime_seen_preedit : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32
     }
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
     unsafe { g_gtk_host = &raw mut host as *mut void }
@@ -1097,6 +1250,15 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
             if(hp != null) { gtk_host_event(hp, ev) }
+        }
+    })
+    // P3.5: intercept the raw GdkEventKey before the window adapter normalizes
+    // it. A consumed key is never delivered as KeyDown/KeyUp/EVENT_CHAR.
+    win.on_raw_key(||(kind : int, raw : *mut void) : bool => {
+        unsafe {
+            var hp = g_gtk_host as *mut GtkHost
+            if(hp == null) { return false }
+            return gtk_host_raw_key(hp, kind, raw)
         }
     })
     win.on_resize(||(width : int, height : int) => {
@@ -1111,7 +1273,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     win.on_focus(||(focused : bool) => {
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
-            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; hp.state.dirty = true; host_queue_draw(hp) }
+            if(hp != null) { hp.focused = focused; if(focused){hp.ime_bridge.focus_in()}else{hp.ime_bridge.focus_out()}; gtk_host_drain_ime(hp); hp.state.dirty = true; host_queue_draw(hp) }
         }
     })
     var handle = unsafe(win.native_handle())
@@ -1123,11 +1285,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     var gdkwin = unsafe(window::gtk_widget_get_window(area))
     host.ime_bridge = GtkImeBridge.new(gdkwin as *mut void)
     if(host.ime_bridge.is_available()) {
-        unsafe {
-            var _ip=window::g_signal_connect_data(host.ime_bridge.context as *mut void,"preedit-changed\0" as *char,gtk_ime_preedit_cb as *mut void,&raw mut host.ime_bridge as *mut void,null,0)
-            var _ic=window::g_signal_connect_data(host.ime_bridge.context as *mut void,"commit\0" as *char,gtk_ime_commit_cb as *mut void,&raw mut host.ime_bridge as *mut void,null,0)
-            var _ie=window::g_signal_connect_data(host.ime_bridge.context as *mut void,"preedit-end\0" as *char,gtk_ime_preedit_end_cb as *mut void,&raw mut host.ime_bridge as *mut void,null,0)
-        }
+        host.ime_bridge.connect_signals()
     }
     unsafe {
         gtk_container_add(handle as *mut GtkContainer, area)

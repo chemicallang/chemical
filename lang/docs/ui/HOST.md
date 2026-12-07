@@ -214,6 +214,20 @@ key presses additionally become `TextInput` (`EVENT_CHAR`, `event.length == 1`)
 on Linux, matching Windows. Escape clears focus (headless semantics) rather
 than quitting.
 
+**Linux GTK3 IME routing (P3.5):** the window adapter exposes a synchronous raw
+key callback (`window::Window.on_raw_key`, `*mut GdkEventKey`) that runs before
+normalization. The GTK host passes that pointer to
+`gtk_im_context_filter_keypress`; a consumed key suppresses `KeyDown`/`KeyUp`
+and `EVENT_CHAR`, so IME text is never duplicated. `preedit-changed`/`commit`/
+`preedit-end` are drained immediately after filtering and applied through
+`UiCtx.ime_preedit_text`/`ime_commit_text`/`ime_cancel_text`. If an edit model
+is active, commit mutates it once (and a neutral event refreshes the app's
+cached text); with no edit model the committed string is delivered as a normal
+`TextInput`. Candidate placement uses the app's `ime_candidate` rect; the host
+never invents a caret coordinate. This packet exercised composition with the
+GTK multicontext (reported id `wayland`), including the built-in dead-key/table
+path; a system daemon (ibus/fcitx) composition was not separately exercised.
+
 **Linux GTK3 damage present (P3.9):** `GtkHost` keeps the previous display
 command snapshot (signature, geometry, clip) and reports the device rectangles
 that actually changed. Damage is coalesced, and raster repaints only damaged
@@ -335,8 +349,10 @@ public struct NativeNotification {
   `UiError.Platform` plus `error()` text when no daemon/session bus is
   available; it never fakes success. Requires a notification daemon.
 - `HostCaps.native_menus` and `HostCaps.notifications` are **true** for the GTK
-  host/presenter. `multi_window`, `ime`, `clipboard_images`, `drop_files` and
-  `a11y` remain unchanged/false. Tray is v1.1 and is not implemented.
+  host/presenter. `HostCaps.ime` is **true** for the GTK host when a
+  `GtkIMContext` exists (it reports the live context id, e.g. `wayland` on this
+  session); `multi_window`, `clipboard_images`, `drop_files` and `a11y` remain
+  unchanged/false. Tray is v1.1 and is not implemented.
 - Screenshots: this Wayland session denies compositor capture (GNOME Shell
   `Screenshot` returns `AccessDenied`; `grim` reports no
   `wlr-screencopy-unstable-v1`). `snapshot_png` therefore renders the real GTK

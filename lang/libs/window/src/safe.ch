@@ -31,6 +31,7 @@ public type ResizeHandler = std::function<(width : int, height : int) => void>
 public type CloseHandler = std::function<() => void>
 public type FocusHandler = std::function<(focused : bool) => void>
 public type EventHandler = std::function<(event : &Event) => void>
+public type RawKeyHandler = std::function<(kind : int, raw : *mut void) => bool>
 public type DropHandler = std::function<(path : string_view) => void>
 public type CommandHandler = std::function<(id : int) => void>
 public type TimerHandler = std::function<() => void>
@@ -56,6 +57,9 @@ func empty_focus_handler() : FocusHandler {
 func empty_event_handler() : EventHandler {
     return (event : &Event) => {}
 }
+func empty_raw_key_handler() : RawKeyHandler {
+    return (kind : int, raw : *mut void) => false
+}
 func empty_drop_handler() : DropHandler {
     return (path : string_view) => {}
 }
@@ -79,6 +83,8 @@ protected struct WindowState {
     var focus_fn : FocusHandler
     var has_event : bool
     var event_fn : EventHandler
+    var has_raw_key : bool
+    var raw_key_fn : RawKeyHandler
     var has_drop : bool
     var drop_fn : DropHandler
     var has_command : bool
@@ -115,6 +121,14 @@ func on_event_trampoline(data : *mut void, event : *mut Event) { unsafe {
     if(st == null || !st.has_event || event == null) { return }
     var ev = *event
     st.event_fn(&ev)
+}}
+
+// Runs synchronously while the native key event is alive. The handler must not
+// retain `raw`; returning true consumes the key.
+func on_raw_key_trampoline(data : *mut void, kind : int, raw : *mut void) : bool { unsafe {
+    var st = data as *mut WindowState
+    if(st == null || !st.has_raw_key) { return false }
+    return st.raw_key_fn(kind, raw)
 }}
 
 func on_drop_trampoline(data : *mut void, path : *char) { unsafe {
@@ -166,6 +180,7 @@ public struct Window {
             st.inner.close_cb = on_close_trampoline
             st.inner.focus_cb = on_focus_trampoline
             st.inner.event_cb = on_event_trampoline
+            st.inner.raw_key_cb = on_raw_key_trampoline
             st.inner.drop_cb = on_drop_trampoline
             st.inner.command_cb = on_command_trampoline
 
@@ -458,6 +473,28 @@ public struct Window {
             if(st == null) { return }
             st.has_event = false
             st.event_fn = empty_event_handler()
+        }
+    }
+
+    // Raw platform key filter (P3.5). The handler is called synchronously while
+    // the native event is alive; it must not retain `raw`. Returning true
+    // consumes the key so no normalized event or text is emitted. Hosts use it
+    // to route GdkEventKey through an IME before normal key dispatch.
+    public func on_raw_key(&mut self, handler : RawKeyHandler) {
+        unsafe {
+            var st = self.state
+            if(st == null) { return }
+            st.raw_key_fn = handler
+            st.has_raw_key = true
+        }
+    }
+
+    public func off_raw_key(&mut self) {
+        unsafe {
+            var st = self.state
+            if(st == null) { return }
+            st.has_raw_key = false
+            st.raw_key_fn = empty_raw_key_handler()
         }
     }
 

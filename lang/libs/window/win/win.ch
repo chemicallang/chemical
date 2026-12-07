@@ -374,6 +374,7 @@ public struct NativeWindow {
     var close_cb : CloseCallback
     var focus_cb : FocusCallback
     var event_cb : EventCallback
+    var raw_key_cb : RawKeyCallback
     var drop_cb : DropCallback
     var command_cb : CommandCallback
 
@@ -406,6 +407,7 @@ public struct NativeWindow {
             close_cb : null,
             focus_cb : null,
             event_cb : null,
+            raw_key_cb : null,
             drop_cb : null,
             command_cb : null
         }
@@ -484,6 +486,14 @@ func cursor_for_kind(kind : int) : HCURSOR {
 
 func deliver_key(w : *mut NativeWindow, kind : int, key : int) {
         unsafe {
+    // P3.5 raw-key hook. The Win32 host does not yet expose the native MSG
+    // pointer (Windows IME remains P3.3), so raw is null; a handler that
+    // returns true still suppresses the normalized key.
+    if(w.raw_key_cb != null) {
+        if(w.raw_key_cb(w.user_data, kind, null)) {
+            return
+        }
+    }
     if(w.event_cb == null) {
         return
     }
@@ -1161,6 +1171,12 @@ public unsafe func window_set_focus_callback(w : *mut NativeWindow, cb : FocusCa
 public unsafe func window_set_event_callback(w : *mut NativeWindow, cb : EventCallback) {
         unsafe {
     w.event_cb = cb
+
+        }}
+
+public unsafe func window_set_raw_key_callback(w : *mut NativeWindow, cb : RawKeyCallback) {
+        unsafe {
+    w.raw_key_cb = cb
 
         }}
 

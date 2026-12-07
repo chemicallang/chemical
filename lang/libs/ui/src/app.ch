@@ -477,6 +477,37 @@ public struct UiCtx {
         if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
         var r=edit_ime_apply(&mut self.edit_value,ev); self.dirty_value=true; return r
     }
+    // Host-facing IME plumbing (P3.5). A native host sees only text and a
+    // preedit cursor; the runtime owns the replace range so a composition can
+    // never be applied outside the active edit buffer. Reuse the active
+    // composition range when one exists, otherwise replace the current
+    // selection (or insert at the caret).
+    public func ime_is_active(&self) : bool { return self.edit_active_value }
+    public func ime_candidate_rect(&self) : Option<Rect> {
+        if(self.edit_active_value && self.edit_value.comp_active){return self.edit_value.comp_candidate}
+        return Option.None<Rect>()
+    }
+    public func ime_set_candidate(&mut self, r : Rect) {
+        if(self.edit_active_value){edit_ime_candidate(&mut self.edit_value,r);self.dirty_value=true}
+    }
+    public func ime_preedit_text(&mut self, text : string_view, caret : u32) : Result<Unit,UiError> {
+        if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
+        var rep=Range{start:self.edit_value.anchor,end:self.edit_value.caret}
+        if(self.edit_value.comp_active){rep=self.edit_value.comp_replace}
+        if(rep.start>rep.end){var t=rep.start;rep.start=rep.end;rep.end=t}
+        return self.ime(ImeTestEvent.Preedit(text,caret,0u32,rep))
+    }
+    public func ime_commit_text(&mut self, text : string_view) : Result<Unit,UiError> {
+        if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
+        var rep=Range{start:self.edit_value.anchor,end:self.edit_value.caret}
+        if(self.edit_value.comp_active){rep=self.edit_value.comp_replace}
+        if(rep.start>rep.end){var t=rep.start;rep.start=rep.end;rep.end=t}
+        return self.ime(ImeTestEvent.Commit(text,rep))
+    }
+    public func ime_cancel_text(&mut self) : Result<Unit,UiError> {
+        if(!self.edit_active_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument,"no edit state"))}
+        return self.ime(ImeTestEvent.Cancel())
+    }
     public func clipboard(&self) : string_view { return self.clipboard_value.to_view() }
     public func set_clipboard(&mut self, t : string_view) { self.clipboard_value.clear(); self.clipboard_value.append_view(&t) }
     public func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {

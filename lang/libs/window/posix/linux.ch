@@ -63,20 +63,29 @@ public struct GdkGeometry {
 }
 
 // GdkEventKey (GTK3 layout — field order/offsets must match gdkevents.h).
+//
+// GdkEventKey embeds the three common GdkEvent fields (type, window,
+// send_event) followed by time/state/keyval/length/string... Do not insert an
+// `int` after `send_event`: the compiler already pads `send_event` (i8) by 3
+// bytes to align `time` at offset 20. An explicit 4-byte pad moves every later
+// field by 4 and makes gtk_im_context_filter_keypress read keyval 0.
 public struct GdkEventKey {
     var type_ : int
-    var pad0 : int
+    var pad0 : int                 // compiler padding after type; keeps window at 8
     var window : *mut GdkWindow
     var send_event : i8
-    var pad1 : int
+    var pad1 : u8                  // 3 bytes of alignment before `time`
+    var pad2 : u16
     var time : DWORD
     var state : DWORD
     var keyval : DWORD
     var length : int
+    var pad3 : int                 // align `string` to 8 bytes
     var string : *char
     var hardware_keycode : ushort
     var group : uchar
-    var pad2 : int
+    var pad4 : u8
+    var is_modifier : DWORD
 }
 
 // GdkEventButton (x/y are doubles).
@@ -261,6 +270,7 @@ public struct NativeWindow {
     var close_cb : CloseCallback
     var focus_cb : FocusCallback
     var event_cb : EventCallback
+    var raw_key_cb : RawKeyCallback
     var drop_cb : DropCallback
     var command_cb : CommandCallback
 
@@ -292,6 +302,7 @@ public struct NativeWindow {
             close_cb : null,
             focus_cb : null,
             event_cb : null,
+            raw_key_cb : null,
             drop_cb : null,
             command_cb : null
         }
@@ -369,6 +380,7 @@ public struct WindowCtx {
     var close_cb : CloseCallback
     var focus_cb : FocusCallback
     var event_cb : EventCallback
+    var raw_key_cb : RawKeyCallback
     var drop_cb : DropCallback
     var command_cb : CommandCallback
 
@@ -381,6 +393,7 @@ public struct WindowCtx {
             close_cb : null,
             focus_cb : null,
             event_cb : null,
+            raw_key_cb : null,
             drop_cb : null,
             command_cb : null
         }
@@ -440,6 +453,7 @@ func window_ctx_sync(w : *mut NativeWindow) {
         ctx.close_cb = w.close_cb
         ctx.focus_cb = w.focus_cb
         ctx.event_cb = w.event_cb
+        ctx.raw_key_cb = w.raw_key_cb
         ctx.drop_cb = w.drop_cb
         ctx.command_cb = w.command_cb
 
@@ -527,7 +541,20 @@ func linux_on_focus_out(widget : *mut GtkWidget, event : *mut void, data : *mut 
 
 func deliver_key_event(ctx : *mut WindowCtx, kind : int, event : *mut GdkEventKey) {
         unsafe {
-        if(ctx == null || ctx.event_cb == null) {
+        if(ctx == null || event == null) {
+            return
+        }
+        // P3.5: let the host route the raw platform key through its IME before
+        // normalizing. A consumed key suppresses both the key event and the
+        // translated EVENT_CHAR so IME composition cannot duplicate text. The
+        // raw pointer is valid only synchronously here; callees must not retain
+        // it.
+        if(ctx.raw_key_cb != null) {
+            if(ctx.raw_key_cb(ctx.user_data, kind, event as *mut void)) {
+                return
+            }
+        }
+        if(ctx.event_cb == null) {
             return
         }
         var ev = Event.make()
@@ -754,6 +781,7 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
         ctx.close_cb = w.close_cb
         ctx.focus_cb = w.focus_cb
         ctx.event_cb = w.event_cb
+        ctx.raw_key_cb = w.raw_key_cb
         ctx.drop_cb = w.drop_cb
         ctx.command_cb = w.command_cb
         unsafe { g_object_set_data_full(w.widget as *mut void, win_ctx_key(), ctx as *mut void, win_ctx_free as *mut void) }
@@ -1156,6 +1184,16 @@ public unsafe func window_set_focus_callback(w : *mut NativeWindow, cb : FocusCa
 public unsafe func window_set_event_callback(w : *mut NativeWindow, cb : EventCallback) {
         unsafe {
         w.event_cb = cb
+        window_ctx_sync(w)
+
+        }
+    }
+
+// P3.5: raw key filter. The callback receives the live GdkEventKey pointer and
+// returns true to consume the key before any normalized event is built.
+public unsafe func window_set_raw_key_callback(w : *mut NativeWindow, cb : RawKeyCallback) {
+        unsafe {
+        w.raw_key_cb = cb
         window_ctx_sync(w)
 
         }

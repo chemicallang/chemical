@@ -151,6 +151,14 @@ public type ResizeCallback = (data : *mut void, width : int, height : int) => vo
 public type CloseCallback = (data : *mut void) => void
 public type FocusCallback = (data : *mut void, focused : bool) => void
 public type EventCallback = (data : *mut void, event : *mut Event) => void
+
+// Raw platform key filter, invoked synchronously *before* a key event is
+// normalized. `raw` points at the backend's native key event (GdkEventKey on
+// GTK) and is valid only for the duration of this call; the callee must not
+// store it. Returning true consumes the key: no normalized KeyDown/KeyUp or
+// EVENT_CHAR is delivered, so an IME cannot produce duplicate text.
+public type RawKeyCallback = (data : *mut void, kind : int, raw : *mut void) => bool
+
 public type DropCallback = (data : *mut void, path : *char) => void
 public type CommandCallback = (data : *mut void, id : int) => void
 public type TimerCallback = (data : *mut void) => void

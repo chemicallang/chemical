@@ -181,6 +181,7 @@ void MIRDeclEmitter::early_declare_type(BaseType* type, ASTNode* container,
             return;
         case BaseTypeKind::Linked: {
             ASTNode* linked = type->as_linked_type_unsafe()->linked;
+            if (!linked) return;
             if (linked != container) early_declare_node(linked);
             return;
         }
@@ -209,11 +210,11 @@ void MIRDeclEmitter::early_declare_composed_variables(VariablesContainer& contai
     for (BaseDefMember* variable : container.variables()) {
         BaseType* t = variable->known_type();
         if (!t) continue;
-        // A generic alias member (`std::function<T>`) links to the alias
-        // declaration; declaring it pulls in the alias typedef which in turn
-        // early-declares the capturing-function instance struct.
-        ASTNode* node = t->get_direct_linked_node();
-        if (node) early_declare_node(node);
+        // Walk the full type (arrays, generics, references, capturing-function
+        // instances), not just direct links: an array-of-struct field such as
+        // `[10]TextFeatures` must declare `TextFeatures` before the containing
+        // struct, or C/TCC rejects the incomplete array element type.
+        early_declare_type(t, nullptr);
     }
     for (auto& inh : container.inherited) {
         ASTNode* node = inh.type ? inh.type->get_direct_linked_node() : nullptr;

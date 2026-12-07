@@ -401,6 +401,157 @@ func idle_single_frame() : bool {
     return true
 }
 
+// P3.5 live GTK IME: the same multicontext bridge the host installs is fed
+// synthetic GdkEventKeys through gtk_host_raw_key. This exercises filtering,
+// preedit application, commit and candidate-cursor plumbing. If the installed
+// IM engine does not compose the dead-key sequence the test prints BLOCKED and
+// makes no composition claim.
+@thread_local @never_destructed
+var g_ime_first_consumed : bool = false
+@thread_local @never_destructed
+var g_ime_second_consumed : bool = false
+@thread_local @never_destructed
+var g_ime_tab_consumed : bool = false
+@thread_local @never_destructed
+var g_ime_caps : bool = false
+@thread_local @never_destructed
+var g_ime_filtered : u32 = 0u32
+@thread_local @never_destructed
+var g_ime_committed : u32 = 0u32
+@thread_local @never_destructed
+var g_ime_preedits : u32 = 0u32
+@thread_local @never_destructed
+var g_ime_cursor : Rect = zeroed<Rect>()
+@thread_local @never_destructed
+var g_ime_engine : [64]char = zeroed:unsafe<[64]char>()
+@thread_local @never_destructed
+var g_ime_engine_len : size_t = 0u
+@thread_local @never_destructed
+var g_ime_plain_consumed : bool = false
+
+public struct ImeGtkApp { var text : string }
+impl Application for ImeGtkApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var k=key("ime_gtk")
+        ctx.focus(k)
+        return ctx.begin_edit(text_input_edit_key(k),"",false,false,64u32)
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).padding_all(Space.SM))
+        var n=text_input(b,key("ime_gtk"),TextInputProps.make("Compose",self.text.to_view(),CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Type here","","","","",64u32,false,false,false,false,false,false,false,"ime-gtk"))
+        b.child(root,n)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var k=text_input_edit_key(key("ime_gtk"))
+        var st=ctx.text_state(k)
+        if(st is Option.Some){var Some(v)=st else return Result.Ok<Unit,UiError>(Unit{});self.text=string(v.text)}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+func ime_copy_engine(host : *mut ui_native::GtkHost) {
+    unsafe {
+        var name=ui_native::gtk_host_ime_engine(host)
+        var n:size_t=0u
+        while(n<name.size() && n<63u){g_ime_engine[n]=unsafe(name.data()[n]) as char;n=n+1u}
+        g_ime_engine[n]=0 as char
+        g_ime_engine_len=n
+    }
+}
+
+@retained
+func ime_feed_dead(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        var info=ui_native::gtk_host_info(host)
+        g_ime_caps=info.caps.ime
+        ime_copy_engine(host)
+        g_ime_first_consumed=ui_native::gtk_host_ime_inject(host,0xFE51,0u32,"´")
+        if(g_ime_first_consumed){ui_native::gtk_host_ime_set_candidate(host,Rect.new(50.0f,60.0f,40.0f,18.0f))}
+        g_ime_preedits=ui_native::gtk_host_ime_preedits(host)
+    }
+    return 0
+}
+
+@retained
+func ime_feed_accept(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_ime_second_consumed=ui_native::gtk_host_ime_inject(host,0x61,0u32,"a")
+        g_ime_tab_consumed=ui_native::gtk_host_ime_inject(host,0xFF09,0u32,"\t")
+        g_ime_plain_consumed=ui_native::gtk_host_ime_inject(host,0x62,0u32,"b")
+        if(!g_ime_plain_consumed) {
+            var ce=window::Event.make(); ce.kind=window::EVENT_CHAR; ce.key_char='b' as uchar
+            ui_native::gtk_host_event(host,&ce)
+        }
+        g_ime_filtered=ui_native::gtk_host_ime_filtered(host)
+        g_ime_committed=ui_native::gtk_host_ime_committed(host)
+        g_ime_preedits=ui_native::gtk_host_ime_preedits(host)
+        g_ime_cursor=ui_native::gtk_host_ime_cursor(host)
+    }
+    return 0
+}
+
+func native_ime_composition() : bool {
+    if(!have_display()) { unsafe { printf("gtk ime BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }; return true }
+    unsafe {
+        g_ime_first_consumed=false; g_ime_second_consumed=false; g_ime_tab_consumed=false
+        g_ime_caps=false; g_ime_filtered=0u32; g_ime_committed=0u32; g_ime_preedits=0u32
+        g_ime_cursor=zeroed<Rect>(); g_ime_engine_len=0u; g_ime_engine[0]=0 as char
+        g_ime_plain_consumed=false
+    }
+    var app=ImeGtkApp{text:string()}
+    var opts=Options.make(); opts.width=320; opts.height=200; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:700u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    unsafe {
+        var _a=window::raw::g_timeout_add(150u32, ime_feed_dead as *mut void, null)
+        var _b=window::raw::g_timeout_add(360u32, ime_feed_accept as *mut void, null)
+    }
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("ime-run")}
+    if(!g_ime_caps) {
+        unsafe { printf("gtk ime BLOCKED no GTK IMContext available\n") }
+        return true
+    }
+    unsafe {
+        printf("gtk ime engine=%s consumed_dead=%d consumed_accept=%d consumed_tab=%d filtered=%u committed=%u preedits=%u\n",
+            &raw mut g_ime_engine[0], g_ime_first_consumed as int, g_ime_second_consumed as int,
+            g_ime_tab_consumed as int, g_ime_filtered, g_ime_committed, g_ime_preedits)
+    }
+    if(!g_ime_first_consumed) {
+        unsafe { printf("gtk ime BLOCKED engine did not compose the dead-key sequence\n") }
+        return true
+    }
+    if(!g_ime_second_consumed){return fail("ime-accept-not-consumed")}
+    if(g_ime_tab_consumed){return fail("ime-tab-consumed")}
+    // Composed dead_acute + a is "á" (2 UTF-8 bytes) + plain b => exactly 3.
+    if(!app.text.to_view().equals_with_len("áb",3u)){
+        unsafe { printf("gtk ime text='%s' size=%u\n", app.text.data(), app.text.size() as int) }
+        return fail("ime-text")
+    }
+    if(g_ime_filtered<3u32){return fail("ime-filter-count")}
+    if(g_ime_committed<2u32){return fail("ime-commit-count")}
+    if(g_ime_preedits<1u32){return fail("ime-preedit-count")}
+    if(g_ime_cursor.x!=50.0f || g_ime_cursor.y!=60.0f || g_ime_cursor.w!=40.0f || g_ime_cursor.h!=18.0f){return fail("ime-candidate-cursor")}
+    unsafe { printf("gtk ime PASS text=%s cursor=%.0f,%.0f,%.0f,%.0f\n",
+        app.text.data(), g_ime_cursor.x as double, g_ime_cursor.y as double, g_ime_cursor.w as double, g_ime_cursor.h as double) }
+    return true
+}
+
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
     if(!contract_smoke()){return false}
@@ -411,6 +562,7 @@ func run_gtk_tests() : bool {
     if(!real_smoke()){return false}
     if(!native_command_click()){return false}
     if(!native_text_input()){return false}
+    if(!native_ime_composition()){return false}
     if(!native_key_tests()){return false}
     if(!real_animation_tick()){return false}
     if(!partial_present_equivalence()){return false}

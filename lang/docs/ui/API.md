@@ -1228,6 +1228,15 @@ public struct UiCtx {
     public func select_all(&mut self, key : Key)
     public func ime_rect(&mut self, key : Key, rect : Rect)
     public func ime_candidate(&mut self, key : Key, r : Rect)
+    // Host-facing IME plumbing (P3.5): the native host supplies text/caret; the
+    // runtime owns the replace range and the active edit buffer. Commit is
+    // applied once; preedit never escapes the active valid range.
+    public func ime_is_active(&self) : bool
+    public func ime_preedit_text(&mut self, text : string_view, caret : u32) : Result<std::Unit, UiError>
+    public func ime_commit_text(&mut self, text : string_view) : Result<std::Unit, UiError>
+    public func ime_cancel_text(&mut self) : Result<std::Unit, UiError>
+    public func ime_candidate_rect(&self) : Option<Rect>
+    public func ime_set_candidate(&mut self, r : Rect)
     public func is_focused(&self, key : Key) : bool
     public func focus(&mut self, key : Key)
     public func scroll_offset(&self, key : Key) : Point

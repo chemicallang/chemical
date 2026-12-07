@@ -190,7 +190,8 @@ func draw_label(buf : *mut ColorBuffer, x : u32, y : u32, text : string_view, c 
     while(i < text.size()) {
         var oc = text.get(i)
         if(oc.is_some()) {
-            var ch = oc.take_unchecked() as u8
+            var Some(chv) = oc else return
+            var ch = chv as u8
             if(ch >= 97u8 && ch <= 122u8) { ch = ch - 32u8 }
             var rows = glyph_rows(ch); var ry = 0u32
             while(ry < 7u32) { var rx = 0u32; while(rx < 5u32) { if((rows[ry] & (1u8 << (4u32 - rx))) != 0u8) { raster_set_pixel(buf,cx+rx,y+ry,c) }; rx=rx+1u32 }; ry=ry+1u32 }

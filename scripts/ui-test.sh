@@ -28,7 +28,7 @@ usage() {
 Usage: scripts/ui-test.sh [options]
 
   --tcc | --llvm           Backend (default: --tcc)
-  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | damage | headless | input | inputs | pickers | forms | overlays | dialogs | navigation | table | virtual | tree | feedback | patterns | charts | chart | settings | settings_tour | semantics | audit | errors | fault | gtk | native | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | multiwindow | kit | catalog | primitives | controls | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | gpu | host | present | golden | a11y | debug | contract (default: scaffold)
+  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | damage | headless | input | inputs | pickers | forms | overlays | dialogs | navigation | table | virtual | tree | feedback | patterns | charts | chart | settings | settings_tour | semantics | audit | errors | fault | gtk | native | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | multiwindow | kit | catalog | primitives | controls | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | gpu | host | present | golden | a11y | debug | lint | contract (default: scaffold)
   --no-build               Use an existing build artifact
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc
@@ -77,7 +77,7 @@ if [ "$BACKEND" = "llvm" ] && [ -n "$SANITIZE" ]; then
     fi
 fi
 case "$FILTER" in
-    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|multiwindow|multiwindow*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*) FILTER="${FILTER:-scaffold}" ;;
+    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|errors|errors*|fault|fault*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|multiwindow|multiwindow*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*|lint|lint*) FILTER="${FILTER:-scaffold}" ;;
     contract|contract*) FILTER=contract ;;
     *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|fonts|font_cache|fallback|glyph|atlas|text|text_pipeline|shaping|linebreak|rich_text|edit|text_edit|edit_display|shaper|bidi|complex_text|icons|path|golden|contract)" >&2; exit 2 ;;
 esac
@@ -90,6 +90,49 @@ mkdir -p "$BUILD_DIR"
 BUILD_LOG="$BUILD_DIR/ui-test-build.log"
 RUN_LOG="$BUILD_DIR/ui-test-run.log"
 EXE="$BUILD_DIR/ui_tests_${BACKEND}.exe"
+
+# Lint needs no compiler build; it runs the source-level rules + fixtures.
+if [ "$FILTER" = "lint" ]; then
+    LINT_LOG="$BUILD_DIR/lint.log"
+    LINT_JSON="$BUILD_DIR/lint.json"
+    LINT_FIX_LOG="$BUILD_DIR/lint-fixtures.log"
+    set +e
+    "$ROOT/scripts/ui-lint.sh" >"$LINT_LOG" 2>&1
+    lint_rc=$?
+    "$ROOT/scripts/ui-lint.sh" --fixtures >"$LINT_FIX_LOG" 2>&1
+    fix_rc=$?
+    "$ROOT/scripts/ui-lint.sh" --json >"$LINT_JSON" 2>/dev/null
+    json_rc=$?
+    set -e
+    if [ "$JSON" = "1" ]; then
+        cat "$LINT_LOG" >&2
+        cat "$LINT_FIX_LOG" >&2
+    else
+        cat "$LINT_LOG"
+        cat "$LINT_FIX_LOG"
+    fi
+    if [ "$lint_rc" -ne 0 ] || [ "$fix_rc" -ne 0 ] || [ "$json_rc" -ne 0 ]; then
+        if [ "$JSON" = "1" ]; then
+            printf '{"suite":"ui","backend":"%s","filter":"lint","status":"fail","exit_code":1,"clean":%d,"fixtures":%d,"json":%d}\n' "$BACKEND" "$lint_rc" "$fix_rc" "$json_rc"
+        else
+            echo "ui-test: lint FAIL (clean=$lint_rc fixtures=$fix_rc json=$json_rc)" >&2
+        fi
+        exit 1
+    fi
+    if [ "$JSON" = "1" ]; then
+        python3 - "$LINT_JSON" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+print(json.dumps({"suite": "ui", "filter": "lint", "status": "pass", "exit_code": 0,
+                  "findings": len(d.get("findings", [])),
+                  "counts": d.get("counts", {}),
+                  "whitelist": d.get("whitelist", {})}, sort_keys=True))
+PY
+    else
+        echo "ui-test: PASS ($BACKEND, filter=lint)"
+    fi
+    exit 0
+fi
 
 if [ "$FILTER" = "contract" ]; then
     CONTRACT_MOD="$ROOT/lang/tests/ui/contracts/chemical.mod"

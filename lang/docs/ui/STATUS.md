@@ -120,7 +120,7 @@
 | P5.6 Audit/perf/logs | todo | — | — | — | — | |
 | P5.7 State snapshot/watch | todo | — | — | — | — | |
 | P5.8 Agent docs/eval | todo | — | — | — | — | |
-| P5.9 ui_lint | todo | — | — | — | — | stage gate |
+| P5.9 ui_lint | done | — (uncommitted) | ui-P5.9 | `evidence/P5.9/` | 15 source-level rules, 6 new (IO/DUP-KEY/ICON/TOKEN/PANIC-003/SAFE); clean scan 0 findings, 39/39 panic guards whitelisted with same-function proofs; clean+bad fixtures, seeded multi-rule app, `--json` counts; `ui-test --filter lint` PASS; API/catalog/self-test PASS | source-level heuristics not CBI; duplicate-key analysis is same-block/numeric-suffix only; icon check is nearby-code, not a semantic tree; whitelist is line-precise; no commit |
 | P6.1 ui_test harness | todo | — | — | — | — | |
 | P6.2 Golden corpus | todo | — | — | — | — | |
 | P6.3 Fuzz/sanitizers | todo | — | — | — | — | |

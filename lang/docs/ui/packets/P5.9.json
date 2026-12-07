@@ -1,0 +1,120 @@
+{
+  "packet": "P5.9",
+  "name": "ui_lint hardening",
+  "state": "review",
+  "notes": "Source-level lint hardening is real and fixture-tested: 15 rules, blocking-IO, duplicate-key, icon-label, raw-token, unsafe and transitive panic checks; 39 legitimate dependency traps are line-whitelisted with proofs. This is not the CBI-compiler-diagnostic implementation named by P5.9, so the packet remains review. Tag ui-P5.9a records the source-level core.",
+  "commands": [
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh",
+        "lang/docs/ui/PANIC_WHITELIST.md",
+        "lang/docs/ui/evidence/P5.9/ui-lint.log"
+      ]
+    },
+    {
+      "id": "lint-fixtures",
+      "run": "scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/tests/ui/fixtures/lint/",
+        "lang/docs/ui/evidence/P5.9/ui-lint-fixtures.log"
+      ]
+    },
+    {
+      "id": "lint-json",
+      "run": "scripts/ui-lint.sh --json",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.9/ui-lint.json"
+      ]
+    },
+    {
+      "id": "ui-test-lint",
+      "run": "scripts/ui-test.sh --tcc --filter lint",
+      "artifacts": [
+        "scripts/ui-test.sh",
+        "lang/docs/ui/evidence/P5.9/ui-test-lint-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/tests/ui/src/semantics.ch",
+        "lang/docs/ui/evidence/P5.9/ui-test-semantics-tcc.log"
+      ]
+    },
+    {
+      "id": "verify-self-test",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.9/verify-self-test.log"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.9/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.9/catalog-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.9",
+      "artifacts": [
+        "lang/docs/ui/packets/P5.9.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "scripts/ui-lint.sh",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/CATALOG.md",
+    "lang/docs/ui/PANIC_WHITELIST.md",
+    "lang/docs/ui/STUBS.md",
+    "lang/docs/ui/packets/P5.9.json",
+    "lang/tests/ui/src/semantics.ch",
+    "lang/tests/ui/fixtures/lint/clean/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_io/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_dup_key/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_icon/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_token/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_panic3/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_safe/view.ch",
+    "lang/tests/ui/fixtures/lint/bad_multi/view.ch",
+    "lang/docs/ui/evidence/P5.9/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.9",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "ui-lint.json",
+      "ui-test-lint-tcc.log",
+      "ui-test-lint-tcc.json",
+      "ui-test-semantics-tcc.log",
+      "verify-p5.9.log",
+      "verify-self-test.log",
+      "api-index.log",
+      "catalog-check.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "CBI lint diagnostics (these rules are source-level heuristics)",
+    "interprocedural/dataflow key duplicate analysis",
+    "semantic-tree icon/name lookup"
+  ]
+}

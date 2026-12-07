@@ -186,3 +186,70 @@ Ship these before the kit grows; P5.9 only adds rules:
 
 `--ui-lint=off` is allowed only for migration and is visible in the audit; CI
 uses it nowhere. Rules may be disabled only with a documented parent approval.
+
+---
+
+## 6a. P5.9 lint hardening
+
+`scripts/ui-lint.sh` now implements the full P5.9 rule set. These are
+**source-level heuristics**, not compiler-CBI diagnostics: there is no CBI lint
+plugin and no claim of AST/dataflow precision. The scanner masks comments and
+string bodies, tracks function bodies by brace matching, and reports every rule
+with a fix. New rules are:
+
+| Rule | Severity | Scope | Fixture |
+|------|----------|-------|---------|
+| `UI-IO-001` blocking `fs`/`net`/`http`/`sleep` in `view`/`paint` | error | app + kit | `fixtures/lint/bad_io` |
+| `UI-DUP-KEY-001` duplicate literal key in one brace block | error | app + kit | `fixtures/lint/bad_dup_key` |
+| `UI-ICON-001` icon-only node without a nearby name | error | app + kit | `fixtures/lint/bad_icon` |
+| `UI-TOKEN-001` raw hex/`Color{}`/`Color.new` in view/paint | error | app + kit | `fixtures/lint/bad_token` |
+| `UI-PANIC-003` trap in `ui*` plus `font`/`image`/`window` | error | lib + app | `fixtures/lint/bad_panic3` |
+| `UI-SAFE-001` `unsafe` in app `view`/`paint` without a host boundary | error | app + kit | `fixtures/lint/bad_safe` |
+
+Details and honest limits:
+
+- **`UI-IO-001`** only inspects bodies whose function name is exactly `view` or
+  `paint` (methods included). Setup, `update`, controller and worker functions
+  are deliberately out of scope. Detection is textual over masked code, so
+  comments and string literals cannot trip it.
+- **`UI-DUP-KEY-001`** is intentionally narrow. It compares a key literal when
+  the call is inside the *same function and the same innermost brace block*.
+  `key_of`/`key_pair` are only compared when every suffix argument is a numeric
+  literal; a dynamic suffix (for example `(key.id() << 8) | i`) is not analysed.
+  A bare `key("row")` in a loop body is flagged because every iteration would
+  reuse it. The rule does **not** flag identical literals in sibling `if`/`else`
+  branches or in different functions, and it does not perform dataflow to prove
+  two dynamic expressions produce the same value. This avoids flagging
+  intentional reuse; full precision needs an AST/dataflow pass.
+- **`UI-ICON-001`** looks at raw `b.icon(...)`/`Icon(...)` calls. It accepts a
+  nearby `semantics`, `label`, `test_id`, or `aria` in masked code (comments do
+  not count). Kit wrappers that carry `IconProps.label` are not flagged; the
+  gallery/language tests are outside the scan paths.
+- **`UI-TOKEN-001`** complements `UI-THEME-001`: it flags raw `#RRGGBB` string
+  literals and `Color { ... }`/`Color.new`/`Color.rgba`/`Color.from_u32` inside
+  app/kit `view` or `paint` bodies. Theme setup, parsing helpers and theme
+  construction remain allowed. Use a semantic `ColorToken`.
+- **`UI-PANIC-003`** scans `lang/libs/ui*`, `lang/libs/font`,
+  `lang/libs/image`, `lang/libs/window`, and `lang/compiled/ui_*` for
+  `unreachable`, `panic(`, `trap(` and `abort(`. Every hit must be replaced or
+  listed in [`PANIC_WHITELIST.md`](PANIC_WHITELIST.md) with a `path:line`, a
+  mechanical proof, and a test/guard. The parser rejects missing proofs and
+  stale rows (a row whose line no longer contains a trap), so a moved site fails
+  rather than being silently suppressed. Current reviewed tree: 39 guards (38
+  in `font`/`image`/`window`, 1 in `ui_probe`), all with same-function proofs.
+- **`UI-SAFE-001`** only inspects `view`/`paint` bodies in UI apps. It ignores
+  `unsafe func` bodies and accepts an explicit `host boundary` /
+  `UI-SAFE-001: allow` proof comment. Language tests, kit internals/host
+  adapters (not named `view`/`paint`) are outside the scan paths.
+- **`UI-PANIC-001`/`UI-PANIC-002`** now also scan `lang/tests/ui` and the UI app
+  sources. Intentional language/compiler-negative tests (`lang/tests` outside
+  `lang/tests/ui`), the contract probe, and lint fixtures stay excluded. P5.9
+  removed the last unchecked access in `lang/tests/ui/src/semantics.ch` rather
+  than exempting it.
+
+Migration escape: `scripts/ui-lint.sh --ui-lint=off` (or `--off`) prints a typed
+`skipped` status with `"reason":"opt-out"` and exits 0. It is explicit by design;
+CI never passes it. `scripts/ui-test.sh --tcc --filter lint` runs the clean scan,
+all fixtures, the seeded multi-rule app, and the `--json` counts. The seeded
+`bad_multi` fixture must trip at least three independent rules; the clean
+fixture must stay clean.

@@ -1,7 +1,7 @@
 # P5.2a — Debug `action.invoke` through the real host path
 
 **Packet:** P5.2 · **State:** review (input/clock/frame/animation remain) · **Date:** 2026-12-07
-**Branch:** `main` · **Scope:** GTK Linux debug server.
+**Branch:** `main` · **Commit:** `fdda59df8` · tag `ui-P5.2a` · **Scope:** GTK Linux debug server.
 
 ## What is real
 

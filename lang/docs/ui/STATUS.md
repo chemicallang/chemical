@@ -112,8 +112,8 @@
 | P4.11 Patterns/guidelines | done | fd9a9e3bc | ui-P4.11 | `evidence/P4.11/` | new 28-pattern goldens; no existing golden churn | ui_patterns + GUIDELINES + gallery |
 | P4.12 Charts (v1) | done | 126e1c8da | ui-P4.12 | — | — | stage gate |
 | P5.1 Debug server | review | 39ba36938 | ui-P5.1a | `evidence/P5.1/` | real TCP/NDJSON probe PASS TCC+LLVM; 10k synthetic snapshot build 3.0–6.6ms, tree JSON 20–61ms (4.25MB); discovery cleaned on shutdown | GTK-only single-client native TCP; no WebSocket/WASM relay; `node.highlight` typed Unsupported; native TCP only (no WebSocket/WASM transport abstraction); headless does not start it; 10k tree response not capped |
-| P5.2 Input/clock/animation | in-progress | — | — | `evidence/P5.2a/` | real `action.invoke` press through host dispatch; input/clock/frame/animation/wait open | |
-| P5.2a Debug action.invoke | review | — | — | `evidence/P5.2a/` | TCP `action.invoke` queues a press; UI thread dispatches via normal hit-test/focus/command; probe requires `DEBUG_ACTION`; TCC+LLVM+a11y+gtk PASS | set_value/focus/scroll, input/clock/frame.step/wait.idle remain |
+| P5.2 Input/clock/animation | in-progress | fdda59df8 | — | `evidence/P5.2a/` | real `action.invoke` press through host dispatch; input/clock/frame/animation/wait open | |
+| P5.2a Debug action.invoke | review | fdda59df8 | ui-P5.2a | `evidence/P5.2a/` | TCP `action.invoke` queues a press; UI thread dispatches via normal hit-test/focus/command; probe requires `DEBUG_ACTION`; TCC+LLVM+a11y+gtk PASS | set_value/focus/scroll, input/clock/frame.step/wait.idle remain |
 | P5.3 Screenshot/capture/replay | todo | — | — | — | — | |
 | P5.4 CLI/MCP | todo | — | — | — | — | |
 | P5.5 Inspector overlay | todo | — | — | — | — | |

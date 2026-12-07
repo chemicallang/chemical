@@ -1,0 +1,71 @@
+{
+  "packet": "P6.6",
+  "name": "Accessibility automation and manual checklist",
+  "state": "review",
+  "notes": "Real AT-SPI smoke passes for Settings, Dashboard, Chat and Media on TCC+LLVM, including one safe action per app. Fixture a11y probe and semantics/audit suite pass. Keyboard-only traversal, Orca walkthrough and runtime 200% reflow remain manual; ATK focus round-trip is not implemented, so this is review rather than done.",
+  "commands": [
+    {
+      "id": "a11y-examples-tcc",
+      "run": "scripts/ui-a11y.sh --tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6/a11y-examples-tcc.log",
+        "lang/docs/ui/evidence/P6.6/ui-a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "a11y-examples-llvm",
+      "run": "python3 scripts/ui_a11y_examples.py --backend llvm --keyboard",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6/a11y-examples-llvm.log"
+      ]
+    },
+    {
+      "id": "a11y-fixture",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6/ui-a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6/ui-a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P6.6",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "scripts/ui-a11y.sh",
+    "scripts/ui_a11y_examples.py",
+    "lang/docs/ui/A11Y-CHECKLIST.md",
+    "lang/docs/ui/evidence/P6.6/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.6",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "a11y-examples-tcc.log",
+      "a11y-examples-llvm.log",
+      "ui-a11y-tcc.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "keyboard-only traversal key injector",
+    "Orca screen-reader walkthrough",
+    "runtime 200% reflow automation",
+    "ATK focus round-trip",
+    "Windows/macOS accessibility"
+  ]
+}

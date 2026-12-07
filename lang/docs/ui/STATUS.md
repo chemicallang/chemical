@@ -125,7 +125,7 @@
 | P6.3 Fuzz/sanitizers | todo | — | — | — | — | |
 | P6.4 Bench/CI gates | todo | — | — | — | — | |
 | P6.5 Cross-platform CI | todo | — | — | — | — | |
-| P6.6 A11y automation | todo | — | — | — | — | |
+| P6.6 A11y automation | review | — | — | `evidence/P6.6/` | real AT-SPI smoke for Settings/Dashboard/Chat/Media TCC+LLVM (51/58/62/52 nodes; safe actions Appearance/Refresh/Channel/Play), fixture a11y + semantics/audit PASS; checklist added | full keyboard-only traversal, Orca walkthrough and runtime 200% reflow remain manual; ATK focus round-trip missing; extras primary-only |
 | P6.7 Comparison report | todo | — | — | — | — | stage gate |
 | P7.1 Settings app | done | e1fd767b8 | ui-P7.1 | `evidence/P7.1/` | real sidebar/search/command-palette Settings app; profile validation/save/discard; appearance segmented controls and single labelled accent chooser; notifications; sessions/2FA/delete confirm; 7 screenshots; audit 0 errors (8/11/9 justified target warnings); LLVM release 2.93MB, startup 70ms, RSS 40.0MB, frame p50 48.9ms/p99 63.8ms; TCC/LLVM/ASAN/full/design/semantics/kit PASS | headless text-scale propagation gap; 44px target warnings; GTK automation not scripted; no network/real deletion |
 | P7.1b Settings visual fixes | done | e1fd767b8 | ui-P7.1b | `evidence/P7.1b/` | danger foreground states, segmented appearance controls, single accent chooser, warning dialog body, section-header sidebar, regenerated screenshots/hashes, audit 0 errors; all suites PASS | no scripted native GTK interaction |

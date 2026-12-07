@@ -1,0 +1,7 @@
+a11y-examples PASS app=settings nodes=51 buttons=7 entries=5 frame='Chemical UI P1.14' action=Appearance
+a11y-examples PASS app=dashboard nodes=58 buttons=10 entries=1 frame='Chemical UI P1.14' action=Refresh
+a11y-examples PASS app=chat nodes=62 buttons=7 entries=2 frame='Chemical UI P1.14' action=Channel
+a11y-examples PASS app=media nodes=52 buttons=19 entries=1 frame='Chemical UI P1.14' action=Play
+KEYBOARD-MANUAL focus-state-not-exposed (the P3.8 GTK mirror is a semantic/action mirror; ATK focus round-trip is not implemented)
+KEYBOARD-AUTO PASS names-roles interactive=5 buttons=4 entries=1
+KEYBOARD-MANUAL tab-focus-not-automated (no native key injector in this suite; full app traversal is a manual Orca checklist item)

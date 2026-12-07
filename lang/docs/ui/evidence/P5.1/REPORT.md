@@ -1,7 +1,7 @@
 # P5.1 — Debug server: discovery, tree, inspect
 
 **Packet:** P5.1 · **State:** review (server core) · **Date:** 2026-12-07
-**Branch:** `main` · **Commit:** core recorded as `ui-P5.1a`
+**Branch:** `main` · **Commit:** `39ba36938` · tag `ui-P5.1a`
 **Scope:** native GTK3/Linux host, real TCP/NDJSON only.
 
 ## Files changed

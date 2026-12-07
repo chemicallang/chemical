@@ -2,11 +2,24 @@
 // loop remains the explicit opt-in (Options.headless / --ui-headless).
 using std::Result;
 using std::Unit;
+using std::string;
 using std::string_view;
 
+@retained
+public func warn_selection(sel : &ui_gpu::GpuSelection) {
+    if(!sel.warning) { return }
+    var msg = ui_gpu::warning_message(sel)
+    var _ = write_stderr(&msg)
+}
+
 public func <A> run_with(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
+    // Resolve once so the host can warn honestly and the GTK frame metadata is
+    // the same value the app sees. P3.10 has no GPU renderer, so real GPU
+    // requests resolve to CPU with a typed RendererPending error.
+    var selection = ui_gpu::resolve(&options)
+    warn_selection(&selection)
     if(!options.headless) {
-        return ui_native::run_gtk(app, options)
+        return ui_native::run_gtk_selected(app, options, &selection)
     }
     return run_headless(app, options)
 }

@@ -93,6 +93,9 @@ public struct FrameInfo {
     var now_ms : double
     var focused : bool
     var occluded : bool
+    // Effective backend for this frame (never GPU while P3.11 is absent).
+    var renderer : Renderer
+    var gpu_backend : GpuBackend
 }
 
 @direct_init
@@ -430,14 +433,19 @@ public namespace ui {
   **linked** GPU backend when available and the window is large enough to
   benefit, with CPU fallback on init failure, device loss, or repeated GPU
   errors.
-- GPU backends are opt-in packages: importing `ui_gpu_vulkan`/`ui_gpu_metal`/
-  `ui_gpu_webgpu` registers it and links its code. `ui_host` does not import a
-  GPU backend by default, so a CPU-only app links zero GPU bytes. `Gpu` with no
-  linked backend returns a typed `Unavailable`/falls back to CPU.
+- GPU backends are opt-in packages: importing `ui_gpu` probes the platform
+  loader (Linux: Vulkan via `dlopen`, no Vulkan headers required) and exposes the
+  public backend/device interface. P3.10 ships the interface, policy, resource
+  descriptors, and probe only; P3.11 owns the actual Vulkan renderer. A probe
+  result with `renderer_implemented = false` can never select `Renderer.Gpu`.
+- `Renderer.Gpu` with no usable backend or renderer falls back to CPU and sets a
+  typed error plus a visible/stderr warning; `Renderer.Auto` may fall back to CPU
+  silently (documented). A software device (lavapipe/llvmpipe) is reported as
+  software and never as hardware acceleration.
 - GPU is never required for correctness. A device loss recreates resources; if
   it fails twice, the runtime switches to CPU, emits an error event, and keeps
   the app alive.
-- `GpuInfo` is for diagnostics/telemetry, not for branching app UI; its device/driver strings are static/host-owned and safe to retain.
+- `GpuInfo` is for diagnostics/telemetry, not for branching app UI; its device/driver strings are static/host-owned and safe to retain. The P3.10 package surface is documented in [`HOST.md`](HOST.md) §2.2; its descriptor types are the contract P3.11 implements.
 - A GPU backend consumes the **same display list** as the CPU renderer: the app
   never writes shaders or GPU code.
 

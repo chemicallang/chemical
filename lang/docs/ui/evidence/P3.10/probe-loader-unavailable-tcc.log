@@ -1,0 +1,2 @@
+ui gpu PASS
+gpu BLOCKED loader unavailable: libvulkan loaded but does not export vkGetInstanceProcAddr

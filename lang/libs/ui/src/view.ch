@@ -234,7 +234,8 @@ public struct ViewBuilder {
             window : zeroed<WindowId>(), viewport : viewport, scale : 1.0f,
             text_scale : 1.0f, theme : ThemeMode.Light, reduced_motion : false,
             locale : "en-US", direction : Direction.Ltr, frame : 0u64,
-            now_ms : 0.0, focused : true, occluded : false
+            now_ms : 0.0, focused : true, occluded : false,
+            renderer : Renderer.Cpu, gpu_backend : GpuBackend.Auto
         }
         var empty_keys = KeySet { keys : vector<Key>(), occupied : vector<bool>(), mask : 0u, count : 0u32 }
         var b = ViewBuilder {

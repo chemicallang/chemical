@@ -8,6 +8,7 @@ import fs
 import path
 import environment
 import ui
+import ui_gpu
 import window
 
 link ":libcairo.so.2" if linux

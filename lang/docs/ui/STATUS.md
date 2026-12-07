@@ -89,7 +89,7 @@
 | P3.7 WASM host | todo | — | — | — | — | |
 | P3.8 Native a11y | todo | — | — | — | — | |
 | P3.9 Frame pacing/damage | done | dd621bcb8 | ui-P3.9 | `evidence/P3.9/` | damage update ~0.7ms LLVM / ~1.7ms TCC for 501 commands; one-rect damage raster 0.14–0.27ms vs 0.28–2.2ms full; one changed rect 336px vs 480k full; GTK partial present 13,284px vs 307,200px full, pixel-identical screenshots | damage-only GTK present; 64×64 tile raster; conservative scroll blit + strip repaint; no idle timer; full on resize/theme/text-scale/clip change; stage gate awaiting parent audit |
-| P3.10 GPU backend interface | todo | — | — | — | — | |
+| P3.10 GPU backend interface | review | — | ui-P3.10a | `evidence/P3.10/` | real libvulkan probe: AMD RADV + llvmpipe; selection/CPU fallback typed; GPU renderer pending | no device/queue/swapchain/resources or GPU draw yet; P3.11 pending; no acceleration claim |
 | P3.11 Vulkan backend | todo | — | — | — | — | |
 | P3.12 macOS GPU backend | todo | — | — | — | — | |
 | P3.13 WASM GPU backend | todo | — | — | — | — | |

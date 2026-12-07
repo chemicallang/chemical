@@ -1,0 +1,21 @@
+ui gpu PASS
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+gpu hardware devices=1
+
+=================================================================
+==573794==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 512 byte(s) in 4 object(s) allocated from:
+    #0 0x5fa5f8d52870 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd6870)
+    #1 0x7a47cff404f2  (<unknown module>)
+    #2 0x7a47cff409d6  (<unknown module>)
+    #3 0x7e47e32a94d3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x7e47e32a9548 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x7a47cff3e93c  (<unknown module>)
+    #6 0x7a47cff7475b  (<unknown module>)
+    #7 0x5fa5f8d4fcea in asan_thread_start(void*) asan_interceptors.cpp.o
+
+SUMMARY: AddressSanitizer: 512 byte(s) leaked in 4 allocation(s).
+ui-test: FAIL (exit 1)

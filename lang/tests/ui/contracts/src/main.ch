@@ -29,6 +29,8 @@ public struct FrameInfo {
     var now_ms : double
     var focused : bool
     var occluded : bool
+    var renderer : Renderer
+    var gpu_backend : GpuBackend
 }
 
 @direct_init

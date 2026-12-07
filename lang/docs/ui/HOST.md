@@ -115,6 +115,78 @@ GPU is a separate presenter over the same display list:
 
 ---
 
+### 2.2 GPU backend interface and selection (P3.10)
+
+`ui_gpu` is the public backend interface. Its `probe()` is a real loader probe:
+on Linux it `dlopen`s `libvulkan.so.1` (falling back to `libvulkan.so`) and uses
+only `dlsym` entry points, so building the UI needs no Vulkan headers or
+development package. It creates a temporary `VkInstance`, enumerates every
+physical device, and reads API version, device type, vendor/device/driver ids,
+queue families, device-local/total memory, and texture/framebuffer limits. It
+never creates a device, swapchain, image, pipeline, or fence (P3.11).
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuDeviceKind { Other, Integrated, Discrete, Virtual, Software }
+    public enum GpuProbeStatus {
+        Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
+        UnsupportedPlatform, InternalError, NotProbed
+    }
+    public enum GpuSelectionStatus { Cpu, Gpu, CpuFallback }
+    public enum GpuFallbackReason {
+        None, RequestedCpu, Headless, LoaderUnavailable, InstanceFailed,
+        EnumerateFailed, NoDevice, PreferenceUnavailable, SoftwareDisallowed,
+        BackendUnsupported, RendererPending, SmallWindow, AutoCpu
+    }
+
+    public func probe() : GpuProbe
+    public func select(renderer : Renderer, backend : GpuBackend,
+        preference : GpuPreference, allow_software : bool, headless : bool,
+        width : i32, height : i32, probe_result : &GpuProbe) : GpuSelection
+    public func resolve(options : &Options) : GpuSelection
+    public func apply_to_frame(sel : &GpuSelection, frame : &mut FrameInfo)
+    public func capabilities(device : &GpuDeviceInfo) : GpuCapabilities
+    public func warning_message(sel : &GpuSelection) : string
+
+    public interface GpuBackendApi { /* device/queue/swapchain/buffer/texture/
+        sampler/pipeline/fence descriptors; implemented by P3.11 */ }
+}
+```
+
+Selection rules:
+
+- `Renderer.Cpu` never probes and never selects GPU.
+- `Renderer.Gpu` tries `GpuBackend.Vulkan` (or `Auto`) and falls back to CPU on
+  loader/instance/enumeration failure, no device, preference miss, disallowed
+  software, or a backend that is not linked. The fallback is `CpuFallback` with
+  `warning = true`, a typed `GpuError`, and `accelerated = false`.
+- `Renderer.Auto` uses GPU only when a renderer exists, a non-software device
+  matches the preference, the window is at least 1024×768, and the mode is not
+  headless. Otherwise it uses CPU without an error (it is documented as silent).
+- `GpuPreference.Software` requires `allow_software_gpu`; lavapipe/llvmpipe are
+  reported as `GpuDeviceKind.Software`, `software = true`, and
+  `accelerated = false`. A software device is never described as hardware.
+- `Gpu` in headless mode falls back to CPU with a typed `HeadlessUnsupported`
+  error; deterministic/headless runs remain CPU.
+- `FrameInfo.renderer`/`gpu_backend` and `FrameStats.renderer`/`gpu_backend`
+  carry the effective selection. The GTK host applies the same resolution before
+  building its frame and prints the visible warning for an explicit failed GPU
+  request. P3.10 has no GPU renderer, so on a machine with a real Vulkan device
+  the probe reports it (`RendererPending`) but the effective renderer is still
+  CPU; the CPU raster/present path is unchanged.
+- If the loader/ICD is unavailable, tests print `BLOCKED` with the typed reason,
+  not a pass-as-GPU claim.
+
+Resource descriptors (`DeviceDesc`, `QueueDesc`, `SwapchainDesc`, `BufferDesc`,
+`TextureDesc`, `SamplerDesc`, `PipelineDesc`, `FenceDesc`) and `GpuBackendApi`
+are declarations for P3.11. Device loss is represented by `GpuError.DeviceLost`
+and `DeviceLossEvent`; recovery, parity, and swapchain recreation remain P3.14.
+
+The real probe on the P3.10 host reported Vulkan loader 1.4.341, an AMD Radeon
+Graphics (RADV RENOIR) integrated device (API 1.4.335, graphics queue family 0),
+and llvmpipe (LLVM 21.1.8) marked software. The AMD device is reported as
+`RendererPending`, not as active acceleration.
+
 ## 3. Per-platform mechanisms (v1)
 
 | Platform | Window | Surface/present | Frame trigger | Input | IME |

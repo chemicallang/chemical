@@ -1,0 +1,21 @@
+P3.10 GPU probe environment
+Mon Dec  7 06:43:23 AM UTC 2026
+Linux wakaztahir 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+
+session: DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland
+
+vulkan loader:
+lrwxrwxrwx 1 root root 20 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1 -> libvulkan.so.1.4.341
+asahi_icd.json
+gfxstream_vk_icd.json
+intel_hasvk_icd.json
+intel_icd.json
+lvp_icd.json
+nouveau_icd.json
+radeon_icd.json
+virtio_icd.json
+
+GPU:
+04:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Barcelo (rev c2)
+
+vulkaninfo: unavailable

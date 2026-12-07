@@ -1013,6 +1013,12 @@ public func gtk_host_last_scrolled(host : *mut GtkHost) : bool { unsafe{return h
 
 @retained
 public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
+    var selection = ui_gpu::resolve(&options)
+    return run_gtk_selected(app, options, &selection)
+}
+
+@retained
+public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &ui_gpu::GpuSelection) : Result<Unit, UiError> where A : Application {
     var run_start_clock = unsafe(clock())
     var argc : int = 0
     var ar = unsafe(gtk_init_check(&raw mut argc, null))
@@ -1058,6 +1064,7 @@ public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError>
         dirty : true, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
+    ui_gpu::apply_to_frame(selection, &mut state.frame)
     state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
     state.layout_ctx.text.set_shaper(options.shaper)
     var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, ui_internal::text_context_from_set(&raw mut state.font_set), state.stats, state.focus_key, state.frame.text_scale)

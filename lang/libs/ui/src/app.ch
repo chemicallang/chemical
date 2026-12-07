@@ -1391,7 +1391,8 @@ public func headless_make_frame(options : &Options, viewport : Viewport, scale :
         theme : headless_theme_mode(options), reduced_motion : options.reduced_motion,
         locale : options.locale, direction : Direction.Ltr, frame : frame_no,
         now_ms : now,
-        focused : true, occluded : false
+        focused : true, occluded : false,
+        renderer : Renderer.Cpu, gpu_backend : GpuBackend.Auto
     }
 }
 
@@ -1623,7 +1624,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         var _rstats = raster.render(&state.display.list)
         state.buffer_ready = true
         state.stats = FrameStats {
-            frame : state.frame_no, renderer : Renderer.Cpu, gpu_backend : GpuBackend.Auto,
+            frame : state.frame_no, renderer : state.frame.renderer, gpu_backend : state.frame.gpu_backend,
             build_us : build_us, layout_us : layout_us, paint_us : paint_us,
             gpu_us : 0.0, present_us : 0.0, event_to_update_us : 0.0,
             update_to_submit_us : 0.0, submit_to_present_us : 0.0,

@@ -1,0 +1,35 @@
+{
+  "packet": "P3.10",
+  "name": "GPU backend interface, selection and Vulkan probe",
+  "state": "review",
+  "notes": "Interface/selection/probe complete. Real libvulkan.so.1 probe finds AMD RADV plus llvmpipe; no device/queue/swapchain or GPU renderer exists yet, so this is not an acceleration claim. Renderer.Gpu falls back to CPU with a typed RendererPending error and warning. P3.11 remains pending.",
+  "commands": [
+    {"id":"gpu-tcc","run":"scripts/ui-test.sh --tcc --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/gpu.ch"]},
+    {"id":"gpu-llvm","run":"scripts/ui-test.sh --llvm --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch"]},
+    {"id":"gtk","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_host/src/host.ch","lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --self-test","artifacts":["lang/docs/ui/evidence/P3.10/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/gpu.ch",
+    "lang/libs/ui_gpu/src/vulkan_probe.c",
+    "lang/libs/ui_gpu/src/vulkan_probe.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/libs/ui_host/src/host.ch",
+    "lang/libs/ui_host/chemical.mod",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/view.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P3.10/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.10",
+    "required": true,
+    "files": ["REPORT.md", "gpu-tcc.log", "gpu-llvm.log", "environment.txt"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": ["P3.10 device/queue/swapchain/resources", "P3.11 Vulkan renderer", "P3.14 device loss/parity", "P3.15 GPU benchmarks"]
+}

@@ -1,0 +1,83 @@
+
+(ui_tests_tcc.exe:116557): Gtk-WARNING **: 02:34:30.646: no trigger event for menu popup
+arena ops=1000000 capacity=8192
+keys 10m distinct=10000000 debug_cap=64
+view flat_us=66066 deep_us=69915 flat_nodes=100001 deep_nodes=100001 frame_high=100000 style_pool=439 hits=100000 misses=0 node_bytes=96 style_bytes=4
+view style_store_overflow=527 style_store_size=512
+reconcile differential ops=10000 live=7
+reconcile reorder p50_us=7922 p95_us=9449 live=10001
+damage measured full_render_us=2557 update_idle_us=1899 update_change_us=1876 damage_raster_us=303 commands=501 present_px=336 full_px=480000 changed=2
+input event_max_us=0.681
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+atlas entries=95 pages=1 hits=1 misses=95 evictions=0 cold95=432680.0us blit5k=8081.0us release=0
+text_pipeline cjk_face=1 kind=1
+text_pipeline emoji_kind=3
+text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+text_pipeline latin_1x.png frame_us=215344
+text_pipeline latin_1_5x.png frame_us=433385
+text_pipeline latin_2x.png frame_us=755957
+text_pipeline fallback_1x.png frame_us=524025
+shaping kern A=9.343750 V=9.343750 AV=17.640625 delta=1.046875
+shaping cluster base=7.781250 combined=7.781250 glyphs=2
+shaping fallback faces=0/1
+shaping ellipsis glyphs=6 lines=1 count=6 width=43.562
+shaping breaks long=6 cjk=2 hyphen=2 trunc=1 trailing=9.3438
+shaping rich lines=1 width=86.344 glyphs=14 span_last=2
+shaping rich_display glyphs=14 link=1 color=1
+shaping cache 1k_cached_us=42 2k_cached_us=83 hits=20 misses=3 evictions=2 bytes=32024
+edit perf 100k_typing_us=2538897 undo_redo_us=63491 final=100000
+ime_fuzz_events=1000 final_bytes=8
+native notification PASS shown=1 refs=0
+native menu PASS command=301 caps menus=1 notifications=1 screenshot=/tmp/ui_native_menu.png activate=gtk-signal
+native file-cancel PASS status=cancelled screenshot=/tmp/ui_native_file_dialog_open.png
+native file-accept PASS path=/tmp/ui_native_dialog_target_new.txt screenshot=/tmp/ui_native_file_dialog_save.png
+native message PASS action=401 screenshot=/tmp/ui_native_message_dialog.png
+native modal PASS action=502 screenshot=/tmp/ui_native_modal.png
+table_100k_scroll_us p50=265197 p95=265292 p99=265292
+chart_10k_paint_us p50=2227 p95=2289 p99=2289
+settings audit findings=8 errors=0 warnings=8
+settings audit findings=11 errors=0 warnings=11
+settings audit findings=9 errors=0 warnings=9
+dashboard audit 1440x900 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 findings=11 errors=0 warnings=11
+dashboard audit 640x900 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 findings=59 errors=0 warnings=59
+dashboard audit 640x1000 findings=59 errors=0 warnings=59
+dashboard_chart_10k_us p50=2250 p95=2283 p99=2300
+chat audit 1440x900 findings=6 errors=0 warnings=6
+chat audit 1440x900 findings=6 errors=0 warnings=6
+chat audit 1024x768 findings=6 errors=0 warnings=6
+chat audit 640x900 findings=6 errors=0 warnings=6
+chat audit 1440x900 findings=5 errors=0 warnings=5
+chat audit 1440x900 findings=6 errors=0 warnings=6
+chat audit 1440x900 findings=6 errors=0 warnings=6
+shaper builtin=builtin fallback=builtin-fallback width=17.640625 harfbuzz=1
+shaper harfbuzz_arabic_glyphs=5 width=29.453
+shaper fribidi_available=1 base_level=0
+complex bidi visual=22 levels=22
+complex hit x0=0 x40=4 glyphs=18
+icons_cached_1k_us p50=2536 p95=13647 misses=24 hits=4976 entries=24 bytes=9600
+icons_1k_us=344360
+icons_cold24_us=82536
+images_cache entries=2 bytes=100 hits=0 misses=3 dedup=0 evictions=1 failures=0
+animation_1k_ticks_us=266294 p50_us=11089.0 p95_us=11168.0
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendorui scaffold PASS
+=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+gpu hardware devices=1
+media audit 1440x900 findings=10 errors=0 warnings=10
+media audit 1440x900 findings=10 errors=0 warnings=10
+media audit 1440x900 findings=10 errors=0 warnings=10
+media audit 1024x768 findings=10 errors=0 warnings=10
+media audit 640x900 findings=10 errors=0 warnings=10
+media audit 1440x900 findings=3 errors=0 warnings=3
+media audit 1440x900 findings=4 errors=0 warnings=4
+media audit 1440x900 findings=4 errors=0 warnings=4
+media_image_cache entries=6 bytes=294912 hits=81 misses=6
+media_visualizer_us p50=10 p95=10 p99=13
+ui-test: PASS (tcc, filter=*)

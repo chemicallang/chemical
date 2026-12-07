@@ -1735,6 +1735,40 @@ matrix are in [`CATALOG.md`](CATALOG.md) §4. `GoldenOptions` defaults to
 bit-exact (`max_diff_pixels = 0`, `yiq = 0`); a tolerance must be explicit.
 Golden updates require `--update-goldens` plus parent review of old/new/diff.
 
+### P6.1 `ui_test` implementation notes
+
+The reusable harness now lives in `lang/libs/ui_test` (`model.ch`,
+`harness.ch`) and is exercised by `lang/tests/ui/src/uitest.ch`
+(`scripts/ui-test.sh --tcc|--llvm --filter uitest|harness`). It drives the real
+`Application` through the production view → reconcile → layout → display →
+semantics pipeline and routes input through `headless_dispatch_event`.
+
+- **Construction:** `ui_test::make_harness(&mut app, options) : Result<UiHarness<'a, A>, UiError>`.
+  The frozen static `UiHarness.new` spelling is currently blocked by a
+  compiler codegen defect in generic-struct static-method symbol generation
+  (`UiHarnessnew`); the free factory is the supported entry point until that is
+  fixed.
+- **Settle/wait:** `settle()` uses a documented 120-frame bound;
+  `settle_bounded(limit)` and `wait_until(pred, timeout_ms)` are deterministic
+  (16 ms virtual frames, no sleeps). `wait_for((s:&Snapshot)=>bool, timeout_ms)`,
+  `wait_for_query`, and `wait_idle` add semantics/state conditions; timeouts
+  return `UiError.Timeout` (harness) or `TestError.Timeout` (snapshot helpers).
+- **Queries:** `find_one` returns `Result<NodeId, TestError>` and
+  distinguish `NotFound`, `Ambiguous`, `Stale` and `Forged`. `find_all` and
+  `within` return owned `vector<NodeId>`; `within` matches descendants only.
+- **Assertions:** `assert_semantics(&ComponentSpec)` checks selectors,
+  role/label/value/states/actions, parent/child keys, focus and level, and
+  returns an actionable `Assertion` carrying the current tree summary.
+  `assert_no_overflow()` reports node key/test-id/bounds/clip and excludes
+  intentional clipped scroll descendants.
+- **Input:** `click`, `double_click`, `hover`, `press`, `release`, `drag`,
+  `touch`, `scroll`, `key`, `tab`, `type_text`, and IME preedit/commit/cancel
+  all construct real `UiEvent`s or use the real `UiCtx` edit model.
+- **Snapshots:** `snapshot()` returns `&Snapshot`; `text_of` returns
+  `Option<string_view>`; `screenshot`/`assert_golden` take `&mut self` because
+  they rasterize. These are typed-deviation notes, not new frozen contracts.
+
+
 ---
 
 ## 12. Component catalog conventions

@@ -1,0 +1,2 @@
+debug PASS port=36761 nodes=8 button=n4:1 entry=n6:1 snapshot_10k_us=3166 json_10k_us=19214 json_10k_bytes=4253990
+ui-test: PASS (llvm, filter=debug)

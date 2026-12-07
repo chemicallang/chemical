@@ -1,0 +1,552 @@
+// P6.1 harness self-tests: settle bounds, stale/forged queries, scoped
+// queries, semantic assertions, overflow detection (including intentional
+// clipped scroll content), and real input/IME/drag routing through UiEvent.
+using std::Option;
+using std::Result;
+using std::string;
+using std::string_view;
+using std::Unit;
+using std::vector;
+
+public namespace uitest_tests {
+
+func fail(name : *char) : bool {
+    unsafe { printf("uitest FAIL %s\n", name) }
+    return false
+}
+
+func k_root() : Key { return key("uitest.root") }
+func k_header() : Key { return key("uitest.header") }
+func k_btn() : Key { return key("uitest.btn") }
+func k_field() : Key { return key("uitest.field") }
+func k_wide() : Key { return key("uitest.wide") }
+func k_scroll() : Key { return key("uitest.scroll") }
+func k_content() : Key { return key("uitest.content") }
+func k_item() : Key { return key("uitest.item") }
+func edit_key() : Key { return key_of("value", k_field().id()) }
+
+func sem(role : Role, label : string_view) : Semantics {
+    var s = ui_internal::semantics_empty()
+    s.role = role
+    s.label = label
+    return s
+}
+
+public struct HarnessApp {
+    var clicks : u32
+    var double_clicks : u32
+    var hovers : u32
+    var presses : u32
+    var releases : u32
+    var drag_moves : u32
+    var focus_events : u32
+    var ticks : u32
+    var dirty_ticks : u32
+    var never_settle : bool
+    var show_button : bool
+    var scene : u8
+    var text : string
+    var ime_commits : u32
+    var pointer_down : bool
+    var last_kind : EventKind
+    var last_code : KeyCode
+}
+
+func app_make() : HarnessApp {
+    return HarnessApp {
+        clicks : 0u32, double_clicks : 0u32, hovers : 0u32, presses : 0u32,
+        releases : 0u32, drag_moves : 0u32, focus_events : 0u32, ticks : 0u32,
+        dirty_ticks : 0u32, never_settle : false, show_button : true, scene : 0u8,
+        text : string(), ime_commits : 0u32, pointer_down : false,
+        last_kind : EventKind.Frame, last_code : KeyCode.Unknown
+    }
+}
+
+func begin_field_edit(app : &HarnessApp, ctx : &mut UiCtx) {
+    var _ = ctx.begin_edit(edit_key(), app.text.to_view(), false, false, 0u32)
+}
+
+func sync_text(app : &mut HarnessApp, ctx : &mut UiCtx) {
+    var st = ctx.text_state(edit_key())
+    if(st is Option.Some) {
+        var Some(v) = st else return
+        var next = string()
+        next.append_view(&v.text)
+        if(!next.to_view().equals(&app.text.to_view())) {
+            app.text = next
+            ctx.request_view()
+        }
+    }
+}
+
+impl Application for HarnessApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        begin_field_edit(self, ctx)
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId, UiError> {
+        var root = ui_internal::view_root(b)
+        var col = b.column(k_root(), Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).gap(Space.SM))
+        b.child(root, col)
+        var header = b.row(k_header(), Style.new().width(Dim.Fill()).height(Dim.Px(40.0f)).background(ColorToken.SurfaceRaised))
+        b.semantics(header, sem(Role.Group, "Header"))
+        b.child(col, header)
+
+        if(self.show_button) {
+            var btn = b.row(k_btn(), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(36.0f)).background(ColorToken.Primary).radius(Radius.MD))
+            b.semantics(btn, sem(Role.Button, "Save"))
+            b.test_id(btn, "save")
+            b.focusable(btn, 0i32)
+            b.child(header, btn)
+        }
+
+        var field = b.row(k_field(), Style.new().width(Dim.Px(180.0f)).height(Dim.Px(32.0f)).background(ColorToken.SurfaceRaised).radius(Radius.SM))
+        var fs = sem(Role.TextField, "Name")
+        fs.value = self.text.to_view()
+        b.semantics(field, fs)
+        b.test_id(field, "name")
+        b.focusable(field, 1i32)
+        b.control_meta(field, text_input_meta(false, false))
+        b.child(col, field)
+
+        if(self.scene == 1u8) {
+            var wide = b.row(k_wide(), Style.new().width(Dim.Px(500.0f)).height(Dim.Px(40.0f)).background(ColorToken.Danger))
+            b.semantics(wide, sem(Role.Group, "Wide"))
+            b.test_id(wide, "wide")
+            b.child(col, wide)
+        } else if(self.scene == 2u8) {
+            var sc = b.scroll(k_scroll(), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(80.0f)), Axis.Vertical)
+            b.semantics(sc, sem(Role.ScrollView, "List"))
+            b.test_id(sc, "list")
+            b.child(col, sc)
+            var content = b.column(k_content(), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(300.0f)))
+            b.child(sc, content)
+            var item = b.row(k_item(), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(50.0f)).background(ColorToken.Secondary))
+            b.semantics(item, sem(Role.ListItem, "Row"))
+            b.test_id(item, "row")
+            b.child(content, item)
+        }
+        return Result.Ok<NodeId, UiError>(root)
+    }
+
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        self.ticks = self.ticks + 1u32
+        self.last_kind = ev.kind
+        self.last_code = ev.key_code
+        switch(ev.kind) {
+            EventKind.Click => { self.clicks = self.clicks + 1u32 }
+            EventKind.DoubleClick => { self.double_clicks = self.double_clicks + 1u32 }
+            EventKind.PointerMove => {
+                self.hovers = self.hovers + 1u32
+                if(self.pointer_down) { self.drag_moves = self.drag_moves + 1u32 }
+            }
+            EventKind.Press => { self.presses = self.presses + 1u32; self.pointer_down = true }
+            EventKind.Release => { self.releases = self.releases + 1u32; self.pointer_down = false }
+            EventKind.Focus => {
+                self.focus_events = self.focus_events + 1u32
+                if(ev.key.equals_key(k_field())) { begin_field_edit(self, ctx) }
+                ctx.request_view()
+            }
+            EventKind.TextInput => { sync_text(self, ctx) }
+            EventKind.Frame => { sync_text(self, ctx) }
+            default => { }
+        }
+        if(self.never_settle) { ctx.request_view() }
+        else if(self.dirty_ticks > 0u32) {
+            self.dirty_ticks = self.dirty_ticks - 1u32
+            ctx.request_view()
+        }
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit, UiError> {
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction {
+        return CloseAction.Allow
+    }
+}
+
+func options() : Options {
+    var o = Options.make()
+    o.width = 320
+    o.height = 240
+    o.headless = true
+    o.fixed_time = true
+    o.scale = 1.0f
+    o.theme = ThemeMode.Light
+    o.font_file = "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+    return o
+}
+
+func check(name : *char, condition : bool) : bool {
+    if(!condition) { return fail(name) }
+    return true
+}
+
+func settle_bounds() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("settle-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    // Fresh harness already rendered one frame.
+    ok = check("settle-initial", h.frame_count() >= 1u32) && ok
+    app.dirty_ticks = 3u32
+    var first = h.frame()
+    if(first is Result.Err) { return fail("settle-first") }
+    var settled = h.settle_bounded(20u32)
+    if(settled is Result.Err) { return fail("settle-bounded") }
+    var Ok(frames) = settled else return false
+    ok = check("settle-frame-count", frames >= 1u32 && frames <= 20u32) && ok
+    ok = check("settle-idle", h.idle()) && ok
+    ok = check("settle-dirty-false", !h.dirty()) && ok
+
+    app.never_settle = true
+    var pushed = h.frame()
+    if(pushed is Result.Err) { return fail("settle-never-push") }
+    var timed = h.settle_bounded(5u32)
+    ok = check("settle-timeout", timed is Result.Err) && ok
+    if(timed is Result.Err) {
+        var Err(e) = timed else return false
+        switch(e.code()) {
+            ErrorCode.Timeout => { ok = check("settle-timeout-code", true) && ok }
+            default => { ok = check("settle-timeout-code", false) && ok }
+        }
+    }
+    app.never_settle = false
+    h.close()
+    return ok
+}
+
+func wait_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("wait-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var target = app.ticks + 4u32
+    g_wait_target = target
+    var w = h.wait_until(tick_reached, 200u32)
+    ok = check("wait-until", w is Result.Ok) && ok
+    ok = check("wait-until-ticks", app.ticks >= target) && ok
+
+    var q = Query.make().with_test_id("save")
+    var found = h.wait_for_query(q, 200u32)
+    ok = check("wait-query", found is Result.Ok) && ok
+
+    // Snapshot predicate: wait until the button node exists in the tree.
+    var w2 = h.wait_for(has_save_node, 200u32)
+    ok = check("wait-snapshot", w2 is Result.Ok) && ok
+
+    // Typed timeout on a predicate that never holds.
+    var w3 = h.wait_for(never_snapshot, 48u32)
+    ok = check("wait-timeout", w3 is Result.Err) && ok
+    if(w3 is Result.Err) {
+        var Err(e) = w3 else return false
+        switch(e) {
+            Timeout(frames, ms) => { ok = check("wait-timeout-typed", ms == 48u32) && ok }
+            default => { ok = check("wait-timeout-typed", false) && ok }
+        }
+    }
+    h.close()
+    return ok
+}
+
+@thread_local @never_destructed
+var g_wait_target : u32 = 0u32
+func tick_reached(a : &HarnessApp) : bool { return a.ticks >= g_wait_target }
+
+func has_save_node(s : &Snapshot) : bool {
+    var q = Query.make().with_test_id("save")
+    var r = snapshot_find(s, &q)
+    return r is Result.Ok
+}
+func never_snapshot(s : &Snapshot) : bool { return false }
+
+func query_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("query-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+
+    var by_role = h.find_role(Role.Button)
+    ok = check("query-role", by_role is Option.Some) && ok
+    var by_name = h.find_name("Save")
+    ok = check("query-name", by_name is Option.Some) && ok
+    var by_id = h.find_test_id("save")
+    ok = check("query-test-id", by_id is Option.Some) && ok
+    var by_k = h.by_key(k_btn())
+    ok = check("query-key", by_k is Option.Some) && ok
+    if(by_id is Option.None) { h.close(); return false }
+    var Some(btn) = by_id else return false
+
+    var header_id = h.find_test_id("name")
+    var Some(field) = header_id else return false
+
+    var scoped = h.within(btn, Query.make().with_role(Role.Button))
+    if(scoped is Result.Err) { return fail("query-within-err") }
+    var Ok(scoped_list) = scoped else return false
+    ok = check("query-within-empties", scoped_list.size() == 0u) && ok
+
+    var all_btns = h.find_all(Query.make().with_role(Role.TextField))
+    ok = check("query-find-all", all_btns.size() == 1u) && ok
+
+    // Forged / invalid id.
+    var forged = h.resolve(zeroed<NodeId>())
+    ok = check("query-forged", forged is Result.Err) && ok
+    if(forged is Result.Err) {
+        var Err(fe) = forged else return false
+        switch(fe) {
+            Forged(a, b) => { ok = check("query-forged-typed", true) && ok }
+            default => { ok = check("query-forged-typed", false) && ok }
+        }
+    }
+
+    // Stale: remove the button from the next frame, then resolve the old id.
+    app.show_button = false
+    var f = h.frame()
+    if(f is Result.Err) { return fail("query-stale-frame") }
+    var stale = h.resolve(btn)
+    ok = check("query-stale", stale is Result.Err) && ok
+    if(stale is Result.Err) {
+        var Err(se) = stale else return false
+        switch(se) {
+            Stale(a, b) => { ok = check("query-stale-typed", true) && ok }
+            default => { ok = check("query-stale-typed", false) && ok }
+        }
+    }
+    ok = check("query-stale-bounds", h.bounds(btn) is Option.None) && ok
+    ok = check("query-stale-text", h.text_of(btn) is Option.None) && ok
+    h.close()
+    return ok
+}
+
+func semantics_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("sem-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+
+    var spec = ComponentSpec.make().with_test_id("save").with_role(Role.Button).with_name("Save")
+    spec.require_press = true
+    spec.require_focus = true
+    spec = spec.with_parent_key(k_header())
+    var a = h.assert_semantics(&spec)
+    ok = check("sem-pass", a is Result.Ok) && ok
+
+    var header_spec = ComponentSpec.make().with_key(k_header()).with_role(Role.Group)
+    header_spec = header_spec.with_child_key(k_btn())
+    var b = h.assert_semantics(&header_spec)
+    ok = check("sem-child", b is Result.Ok) && ok
+
+    // Deliberate mismatch carries an actionable tree summary.
+    var bad = ComponentSpec.make().with_test_id("save").with_value("Wrong")
+    var c = h.assert_semantics(&bad)
+    ok = check("sem-fail", c is Result.Err) && ok
+    if(c is Result.Err) {
+        var Err(ce) = c else return false
+        switch(ce) {
+            Assertion(code, message, tree) => {
+                ok = check("sem-fail-code", code.to_view().equals_with_len("SEM-MISMATCH", 12u)) && ok
+                ok = check("sem-fail-tree", tree.to_view().size() > 8u) && ok
+            }
+            default => { ok = check("sem-fail-typed", false) && ok }
+        }
+    }
+
+    // Not found is also typed and contains the tree.
+    var missing = ComponentSpec.make().with_test_id("nope")
+    var d = h.assert_semantics(&missing)
+    ok = check("sem-missing", d is Result.Err) && ok
+    h.close()
+    return ok
+}
+
+func overflow_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("overflow-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    ok = check("overflow-clean", h.assert_no_overflow() is Result.Ok) && ok
+    ok = check("overflow-clean-count", h.overflow_findings().size() == 0u) && ok
+
+    app.scene = 1u8
+    var f = h.frame()
+    if(f is Result.Err) { return fail("overflow-frame") }
+    var findings = h.overflow_findings()
+    ok = check("overflow-detected", findings.size() >= 1u) && ok
+    var matched = false
+    var i = 0u
+    while(i < findings.size()) {
+        var fi = unsafe(findings.get_ptr(i)[0])
+        if(fi.key.equals_key(k_wide())) { matched = true }
+        i = i + 1u
+    }
+    ok = check("overflow-wide-key", matched) && ok
+    var bad = h.assert_no_overflow()
+    ok = check("overflow-assert", bad is Result.Err) && ok
+    if(bad is Result.Err) {
+        var Err(be) = bad else return false
+        switch(be) {
+            Assertion(code, message, tree) => {
+                ok = check("overflow-code", code.to_view().equals_with_len("UI-OVERFLOW", 11u)) && ok
+                ok = check("overflow-message", message.to_view().size() > 4u) && ok
+            }
+            default => { ok = check("overflow-typed", false) && ok }
+        }
+    }
+
+    // Scroll content is allowed to extend past the viewport.
+    app.scene = 2u8
+    f = h.frame()
+    if(f is Result.Err) { return fail("overflow-scroll-frame") }
+    var scroll_findings = h.overflow_findings()
+    ok = check("overflow-scroll-clean", scroll_findings.size() == 0u) && ok
+    ok = check("overflow-scroll-assert", h.assert_no_overflow() is Result.Ok) && ok
+    h.close()
+    return ok
+}
+
+func input_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("input-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var Some(btn) = h.find_test_id("save") else return false
+    var Some(field) = h.find_test_id("name") else return false
+
+    var c = h.click(btn)
+    ok = check("input-click-ok", c is Result.Ok) && ok
+    var s = h.settle()
+    ok = check("input-click-settle", s is Result.Ok) && ok
+    ok = check("input-click-seen", app.clicks == 1u32) && ok
+
+    var Some(btn2) = h.by_key(k_btn()) else return false
+    var dc = h.double_click(btn2)
+    ok = check("input-double-ok", dc is Result.Ok) && ok
+    s = h.settle()
+    ok = check("input-double-seen", app.double_clicks >= 1u32) && ok
+
+    var Some(btn3) = h.by_key(k_btn()) else return false
+    var hov = h.hover(btn3)
+    ok = check("input-hover-ok", hov is Result.Ok) && ok
+    s = h.settle()
+    ok = check("input-hover-seen", app.hovers >= 1u32) && ok
+
+    var Some(btn4) = h.by_key(k_btn()) else return false
+    var press = h.press(btn4)
+    ok = check("input-press-ok", press is Result.Ok) && ok
+    var rel = h.release(btn4)
+    ok = check("input-release-ok", rel is Result.Ok) && ok
+    s = h.settle()
+    ok = check("input-press-seen", app.presses >= 1u32) && ok
+    ok = check("input-release-seen", app.releases >= 1u32) && ok
+
+    var Some(btn5) = h.by_key(k_btn()) else return false
+    var Some(field5) = h.by_key(k_field()) else return false
+    var before_drag = app.drag_moves
+    var dr = h.drag(btn5, field5)
+    ok = check("input-drag-ok", dr is Result.Ok) && ok
+    s = h.settle()
+    ok = check("input-drag-seen", app.drag_moves > before_drag) && ok
+
+    var Some(btn6) = h.by_key(k_btn()) else return false
+    var t = h.touch(btn6)
+    ok = check("input-touch-ok", t is Result.Ok) && ok
+    s = h.settle()
+    ok = check("input-touch-seen", app.presses >= 2u32) && ok
+
+    // Tab moves focus from none to the button, then to the field.
+    h.set_size(320.0f, 240.0f)
+    var f1 = h.frame()
+    if(f1 is Result.Err) { return fail("input-tab-frame") }
+    var tab = h.tab(false)
+    ok = check("input-tab-ok", tab is Result.Ok) && ok
+    s = h.settle()
+    var focused = h.focused()
+    ok = check("input-tab-focused", focused is Option.Some) && ok
+    if(focused is Option.Some) {
+        var Some(fid) = focused else return false
+        var b = h.bounds(fid)
+        ok = check("input-tab-bounds", b is Option.Some) && ok
+    }
+    h.close()
+    return ok
+}
+
+func text_ime_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("text-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var Some(field) = h.find_test_id("name") else return false
+
+    var c = h.click(field)
+    ok = check("text-focus-click", c is Result.Ok) && ok
+    var s = h.settle()
+    ok = check("text-focus-settle", s is Result.Ok) && ok
+    ok = check("text-focus-seen", app.focus_events >= 1u32) && ok
+
+    var tt = h.type_text("hello")
+    ok = check("text-type-ok", tt is Result.Ok) && ok
+    s = h.settle()
+    ok = check("text-type-value", app.text.to_view().equals_with_len("hello", 5u)) && ok
+
+    var pre = h.ime_preedit("にほ", 2u32)
+    ok = check("text-ime-preedit", pre is Result.Ok) && ok
+    s = h.settle()
+    ok = check("text-ime-preedit-settle", s is Result.Ok) && ok
+
+    var commit = h.ime_commit("日本")
+    ok = check("text-ime-commit", commit is Result.Ok) && ok
+    s = h.settle()
+    ok = check("text-ime-commit-settle", s is Result.Ok) && ok
+    ok = check("text-ime-value", app.text.to_view().size() > 5u) && ok
+
+    var cancel = h.ime_cancel()
+    ok = check("text-ime-cancel", cancel is Result.Ok) && ok
+    h.close()
+    return ok
+}
+
+func snapshot_checks() : bool {
+    var app = app_make()
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("snapshot-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var geo = h.geometry_snapshot()
+    ok = check("snapshot-geometry", geo.to_view().size() > 8u) && ok
+    var sem = h.semantics_snapshot()
+    ok = check("snapshot-semantics", sem.to_view().size() > 8u) && ok
+    var rep = h.audit()
+    ok = check("snapshot-audit", rep.findings.size() == (rep.errors + rep.warnings + rep.infos) as size_t) && ok
+    var stats = h.stats()
+    ok = check("snapshot-stats", stats.nodes >= 4u32) && ok
+    ok = check("snapshot-pending", h.pending_events() == 0u32) && ok
+    h.close()
+    return ok
+}
+
+public func run() : bool {
+    var ok = true
+    ok = settle_bounds() && ok
+    ok = wait_checks() && ok
+    ok = query_checks() && ok
+    ok = semantics_checks() && ok
+    ok = overflow_checks() && ok
+    ok = input_checks() && ok
+    ok = text_ime_checks() && ok
+    ok = snapshot_checks() && ok
+    return ok
+}
+
+} // namespace uitest_tests

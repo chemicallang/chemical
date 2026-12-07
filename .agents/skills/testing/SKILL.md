@@ -692,6 +692,56 @@ test("broken_return_type_errors",
         mod, ch_new, true, "TypeCheck"))
 ```
 
+## The `ui_test` Headless Harness (`lang/libs/ui_test`)
+
+`lang/libs/ui_test` is a reusable, application-agnostic harness for native UI
+tests. It drives the real `Application` through the production
+view → reconcile → layout → display → semantics pipeline and routes input
+through `headless_dispatch_event` (never through app private callbacks).
+
+```chemical
+var app = MyApp{ /* ... */ }
+var opts = Options.make()
+opts.width = 320
+opts.height = 240
+opts.headless = true
+opts.font_file = "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+var h_r = ui_test::make_harness(&mut app, opts)   // typed UiError on failure
+var Ok(h) = h_r else return false
+
+var _ = h.settle()                                  // bounded; UiError.Timeout if unstable
+var Some(btn) = h.find_test_id("save") else return false
+var _ = h.click(btn)
+var _ = h.settle()
+
+var spec = ComponentSpec.make().with_test_id("save").with_role(Role.Button).with_name("Save")
+spec.require_press = true
+if(h.assert_semantics(&spec) is Result.Err) { return false }
+if(h.assert_no_overflow() is Result.Err) { return false }
+h.close()
+```
+
+Key helpers (see `lang/docs/ui/API.md` §11 for the full list and P6.1 deviation
+notes):
+
+- `settle()`, `settle_bounded(limit)`, `wait_until(pred, timeout_ms)`,
+  `wait_for(snapshot_pred, timeout_ms)`, `wait_for_query`, `wait_idle` —
+  deterministic 16 ms virtual frames, no sleeps; typed timeouts.
+- `find_one`/`find_all`/`within` — typed `NotFound`/`Ambiguous`/`Stale`/`Forged`;
+  `within` matches descendants only.
+- `assert_semantics(&ComponentSpec)` — role/label/value/states/actions,
+  parent/child keys, focus; failures include the current tree summary.
+- `assert_no_overflow()` — reports node key/test-id/bounds/clip and excludes
+  intentional clipped scroll descendants.
+- Input: `click`, `double_click`, `hover`, `press`, `release`, `drag`, `touch`,
+  `scroll`, `key`, `tab`, `type_text`, `ime_preedit`/`ime_commit`/`ime_cancel`.
+- Counters: `pending_events()`, `dirty()`, `idle()`, `frame_count()`, `stats()`.
+
+Run its self-tests with `./scripts/ui-test.sh --tcc|--llvm --filter uitest`
+(alias `harness`). The self-tests cover settle bounds, stale/forged queries,
+scoped queries, semantic assertions, overflow vs. clipped scroll content, and
+real click/double-click/hover/press/release/drag/touch/Tab/text/IME routing.
+
 ## Dedicated Library Test Suites (process, environment, webview)
 
 Some libraries have their own separately-runnable test executables so the main `--tcc` suite

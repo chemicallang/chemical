@@ -1,0 +1,136 @@
+{
+  "packet": "P6.1",
+  "name": "ui_test harness hardening",
+  "state": "review",
+  "notes": "Reusable lang/libs/ui_test harness is real and green: production headless pipeline, UiEvent input routing, bounded settle/wait with typed timeouts, scoped stale/forged queries, assert_semantics with tree summary, assert_no_overflow with scroll exclusion, click/double/hover/press/release/drag/touch/Tab/text/IME. construction is via ui_test::make_harness because the frozen generic UiHarness.new spelling hits a compiler static-constructor symbol bug; typed return deviations and unimplemented yiq/masks are documented in REPORT.md.",
+  "commands": [
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/uitest-tcc.log"]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/uitest-llvm.log"]
+    },
+    {
+      "id": "uitest-asan",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address,undefined --filter uitest",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/uitest-asan.log"]
+    },
+    {
+      "id": "headless-tcc-llvm-asan",
+      "run": "scripts/ui-test.sh --tcc|--llvm [--sanitize=address,undefined] --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1/headless-tcc.log",
+        "lang/docs/ui/evidence/P6.1/headless-llvm.log",
+        "lang/docs/ui/evidence/P6.1/headless-asan.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc-llvm",
+      "run": "scripts/ui-test.sh --tcc|--llvm --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1/semantics-tcc.log",
+        "lang/docs/ui/evidence/P6.1/semantics-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-a11y-gtk",
+      "run": "scripts/ui-test.sh --tcc|--llvm --filter debug|a11y|gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1/debug-tcc.log",
+        "lang/docs/ui/evidence/P6.1/debug-llvm.log",
+        "lang/docs/ui/evidence/P6.1/a11y-tcc.log",
+        "lang/docs/ui/evidence/P6.1/gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "full-tcc-llvm",
+      "run": "scripts/ui-test.sh --tcc|--llvm --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1/full-tcc.log",
+        "lang/docs/ui/evidence/P6.1/full-llvm.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-test.sh --tcc --filter lint",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/lint.log"]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/api-index.log"]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/catalog-check.log"]
+    },
+    {
+      "id": "verify-self-test",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/verify-self-test.log"]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P6.1",
+      "artifacts": ["lang/docs/ui/evidence/P6.1/verify-p6.1.log"]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_test/chemical.mod",
+    "lang/libs/ui_test/src/model.ch",
+    "lang/libs/ui_test/src/harness.ch",
+    "lang/libs/ui_test/src/scaffold.ch",
+    "lang/tests/ui/src/uitest.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/STUBS.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/packets/P6.1.json",
+    "lang/docs/ui/evidence/P6.1/",
+    ".agents/skills/testing/SKILL.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.1",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "test.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "uitest-asan.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "headless-asan.log",
+      "semantics-tcc.log",
+      "semantics-llvm.log",
+      "debug-tcc.log",
+      "debug-llvm.log",
+      "a11y-tcc.log",
+      "gtk-tcc.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify-p6.1.log",
+      "verify-self-test.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "frozen UiHarness.new static constructor (generic-struct symbol codegen defect; use ui_test::make_harness)",
+    "ComponentSpec generation from ComponentMeta",
+    "Golden yiq and mask tolerance",
+    "wall-clock advance (deterministic virtual frames only)"
+  ]
+}

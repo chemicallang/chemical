@@ -1,0 +1,2 @@
+debug PASS port=49239 nodes=8 button=n4:1 entry=n6:1 snapshot_10k_us=3838 json_10k_us=53615 json_10k_bytes=4253990
+ui-test: PASS (tcc, filter=debug)

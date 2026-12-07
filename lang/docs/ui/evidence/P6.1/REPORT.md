@@ -1,7 +1,7 @@
 # P6.1 — `ui_test` harness hardening
 
 **Packet:** P6.1 · **State:** review · **Date:** 2026-12-08
-**Branch:** `main` · **Commit:** core recorded as `ui-P6.1a`
+**Branch:** `main` · **Commit:** `b0d91a728` · tag `ui-P6.1a`
 **Scope:** reusable `lang/libs/ui_test` harness, real self-tests, `--filter uitest`.
 
 ## State note

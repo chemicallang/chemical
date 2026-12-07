@@ -1,7 +1,7 @@
 # P6.6 — Accessibility automation and manual checklist
 
 **Packet:** P6.6 · **State:** review · **Date:** 2026-12-07
-**Branch:** `main` · **Scope:** Linux GTK3/AT-SPI. No Windows/macOS accessibility.
+**Branch:** `main` · **Commit:** `22d4e1d18` · tag `ui-P6.6a` · **Scope:** Linux GTK3/AT-SPI. No Windows/macOS accessibility.
 
 ## What is automated
 

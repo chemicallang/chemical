@@ -1,7 +1,7 @@
 # P3.8 — Native Linux accessibility (real AT-SPI tree → GTK widget mirror)
 
 **Packet:** P3.8 · **State:** done · **Date:** 2026-12-07
-**Branch:** `main` · **Uncommitted** (parent review)
+**Branch:** `main` · **Committed:** `2969c91d1`
 **Scope:** Linux GTK3 host only. No Windows/macOS accessibility.
 
 ## Files changed

@@ -1,0 +1,74 @@
+{
+  "packet": "P7.7",
+  "name": "Docs framework, book, getting started, gallery, cookbook, debugging and agent guide",
+  "state": "done",
+  "notes": "Adds the markdown v1 book under lang/docs/ui/book (getting started, architecture, 73-page component gallery index, 12-recipe cookbook, debugging, agent guide, migration/versioning, release checklist stub), a runnable hello-world example, root README UI overview with bench.json-verified numbers and real screenshots, and scripts/ui-docs-check.sh (link/anchor/TOC/gallery/command/README-number checks plus optional --full/--hello). Existing canonical API/HOST/PROTOCOL docs are linked, not rewritten. Verified with docs --run-commands and --hello (TCC+LLVM), catalog --check, API index --check, ui_lint + fixtures, uitest/cli/mcp filters, and ui-verify --self-test. No static-site generator is used or claimed; the book is plain Markdown with a reproducible check script. No commit/tag/push performed.",
+  "commands": [
+    {"id": "docs-check", "run": "scripts/ui-docs-check.sh --run-commands", "artifacts": ["lang/docs/ui/book/README.md", "scripts/ui-docs-check.sh", "README.md"]},
+    {"id": "docs-hello", "run": "scripts/ui-docs-check.sh --hello", "artifacts": ["lang/docs/ui/book/examples/hello/chemical.mod", "lang/docs/ui/book/examples/hello/src/main.ch"]},
+    {"id": "docs-full", "run": "scripts/ui-docs-check.sh --full", "artifacts": ["scripts/ui-docs-check.sh", "lang/docs/ui/STATUS.md", "lang/docs/ui/STATUS.json"]},
+    {"id": "catalog-check", "run": "scripts/ui-catalog.sh --check", "artifacts": ["lang/docs/ui/catalog.json", "lang/docs/ui/components/README.md"]},
+    {"id": "api-index", "run": "scripts/ui-api-index.sh --check", "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]},
+    {"id": "ui-lint", "run": "scripts/ui-lint.sh", "artifacts": ["scripts/ui-lint.sh"]},
+    {"id": "ui-lint-fixtures", "run": "scripts/ui-lint.sh --fixtures", "artifacts": ["lang/tests/ui/fixtures/lint/"]},
+    {"id": "uitest-tcc", "run": "scripts/ui-test.sh --tcc --filter uitest", "artifacts": ["lang/tests/ui/src/main.ch"]},
+    {"id": "cli-tcc", "run": "scripts/ui-test.sh --tcc --filter cli", "artifacts": ["lang/tests/ui_cli/chemical.mod", "scripts/ui-cli.sh"]},
+    {"id": "mcp-tcc", "run": "scripts/ui-test.sh --tcc --filter mcp", "artifacts": ["scripts/ui-mcp.py", "scripts/ui-mcp-probe.py"]},
+    {"id": "verify", "run": "scripts/ui-verify.sh --self-test", "artifacts": ["lang/docs/ui/packets/P7.7.json", "lang/docs/ui/evidence/P7.7/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/docs/ui/book/README.md",
+    "lang/docs/ui/book/01-getting-started.md",
+    "lang/docs/ui/book/02-architecture.md",
+    "lang/docs/ui/book/03-component-gallery.md",
+    "lang/docs/ui/book/04-cookbook.md",
+    "lang/docs/ui/book/05-debugging.md",
+    "lang/docs/ui/book/06-agent-guide.md",
+    "lang/docs/ui/book/07-migration-versioning.md",
+    "lang/docs/ui/book/08-release-checklist.md",
+    "lang/docs/ui/book/examples/hello/README.md",
+    "lang/docs/ui/book/examples/hello/chemical.mod",
+    "lang/docs/ui/book/examples/hello/src/main.ch",
+    "scripts/ui-docs-check.sh",
+    "README.md",
+    "lang/docs/ui/README.md",
+    "lang/examples/README.md",
+    "lang/examples/ui_settings/README.md",
+    "lang/examples/ui_dashboard/README.md",
+    "lang/examples/ui_media/README.md",
+    ".gitignore",
+    "lang/docs/ui/evidence/P7.7/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.7",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "docs-check.log",
+      "docs-hello.log",
+      "docs-full.log",
+      "catalog-check.log",
+      "api-index.log",
+      "ui-lint.log",
+      "ui-lint-fixtures.log",
+      "uitest-tcc.log",
+      "cli-tcc.log",
+      "mcp-tcc.log",
+      "readme-numbers.log",
+      "ui-verify.log",
+      "tree.txt",
+      "git-status.log",
+      "git-diff-stat.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "No static-site generator or rendered docs-site screenshots: the book is Markdown with scripts/ui-docs-check.sh (links/anchors/TOC/gallery/commands/README numbers).",
+    "P7.9 still performs the final published README/docs-number verification after the ui-examples repository is published.",
+    "Runtime 200% text reflow, system IME, Windows/macOS/WASM hosts, GPU rendering, AppImage, and updates/crash reporting remain documented limits, not claims.",
+    "Benchmark figures are copied from committed per-app bench.json and root README values are checked against them; no new benchmark was run for P7.7."
+  ]
+}

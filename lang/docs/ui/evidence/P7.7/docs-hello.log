@@ -1,0 +1,5 @@
+ui-docs-check: OK (13 files, 327 links, 20 referenced command paths)
+== hello TCC ==
+== hello LLVM ==
+ui-docs-check: hello TCC+LLVM build/run OK (/tmp/ui-docs-hello)
+ui-docs-check: PASS

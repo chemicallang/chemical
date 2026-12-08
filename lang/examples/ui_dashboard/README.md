@@ -107,14 +107,14 @@ matter:
 
 Measured medians (3 benchmark invocations):
 
-- LLVM binary: **2,989,072 bytes**
+- LLVM binary: **2,989,064 bytes**
 - headless startup: **80 ms**
 - max RSS: **41,004 KB**
 - overview full frame: **p50 85,801 µs; p99 89,190 µs**
 - table full frame: **p50 55,478 µs; p99 56,402 µs**
 - chart 10k paint: **p99 520 µs** (≤4 ms)
 - combined chart + scroll update: **p99 541 µs** (≤8 ms)
-- TCC: **3,883,068 bytes**, **460 ms**, **41,692 KB**
+- TCC: **3,883,116 bytes**, **460 ms**, **41,692 KB**
 
 No budget was invented. See `lang/docs/ui/evidence/P7.2/REPORT.md` for the
 measurement method and gaps.

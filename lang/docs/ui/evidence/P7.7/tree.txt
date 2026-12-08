@@ -1,0 +1,12 @@
+lang/docs/ui/book/01-getting-started.md
+lang/docs/ui/book/02-architecture.md
+lang/docs/ui/book/03-component-gallery.md
+lang/docs/ui/book/04-cookbook.md
+lang/docs/ui/book/05-debugging.md
+lang/docs/ui/book/06-agent-guide.md
+lang/docs/ui/book/07-migration-versioning.md
+lang/docs/ui/book/08-release-checklist.md
+lang/docs/ui/book/examples/hello/chemical.mod
+lang/docs/ui/book/examples/hello/README.md
+lang/docs/ui/book/examples/hello/src/main.ch
+lang/docs/ui/book/README.md

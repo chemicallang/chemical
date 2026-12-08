@@ -56,3 +56,6 @@ lang/libs/*/*.def
 lang/examples/*/build/
 lang/examples/*/app/build/
 lang/examples/*/bench/build/
+
+# The P7.7 book's runnable hello example builds in place if --build-dir is omitted.
+lang/docs/ui/book/examples/*/build/

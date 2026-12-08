@@ -96,7 +96,7 @@ Hashes are in `lang/docs/ui/evidence/P7.8a/screenshot-hashes.txt`.
 - 10k scroll event/update: **p99 0 µs** (below timer resolution)
 - CPU visualizer paint: **p99 9 µs**
 - image cache: **6 covers, 294,912 bytes, 50 hits, 6 misses**
-- TCC: **3,793,036 bytes**, **430 ms**, **41,616 KB**
+- TCC: **3,793,004 bytes**, **430 ms**, **41,616 KB**
 
 The full frame is a headless full-tree rebuild and is reported separately from
 the event/update budgets. No damage-only full-frame 8ms claim is made. See

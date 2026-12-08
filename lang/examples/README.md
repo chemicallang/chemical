@@ -137,7 +137,7 @@ and `chemical-ui-<app>-<version>-linux-<arch>.tar.gz`. The launcher sets
 `CHEMICAL_UI_ASSETS`, the assets live under `usr/share/chemical-ui/<module>/assets`
 with a hashed `manifest.json`, and the app can be launched from any CWD. No
 AppImage is produced or claimed. See
-[`lang/docs/ui/BUNDLES.md`](../../docs/ui/BUNDLES.md).
+[`lang/docs/ui/BUNDLES.md`](../docs/ui/BUNDLES.md).
 
 ## Publishing
 

@@ -80,7 +80,7 @@ worked around with raw UI internals.
 - max RSS: **40,048 KB**
 - full headless frame (5 runs): **p50 48,895 µs, p95/p99 63,790 µs**
 
-TCC release build smoke run: **3,784,012 bytes**, **420 ms**, **40,948 KB**. No
+TCC release build smoke run: **3,784,060 bytes**, **420 ms**, **40,948 KB**. No
 budget was changed or invented; these are measured on the machine in
 `bench.json`.
 

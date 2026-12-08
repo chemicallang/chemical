@@ -13,6 +13,7 @@ validating, and committing each packet before the next one starts.
 
 | File | Purpose |
 |------|---------|
+| [`book/`](book/README.md) | Task-oriented user/agent book: getting started, architecture, gallery index, cookbook, debugging, agent guide, versioning, release stub. Start here to build. |
 | [`PLAN.md`](PLAN.md) | One-page plan and the decisions that define the toolkit. |
 | [`../proposals/0016-native-ui.md`](../proposals/0016-native-ui.md) | The design: goals, architecture, decisions, scope, risks, acceptance. |
 | [`API.md`](API.md) | Frozen v1 public contracts (app model, keys, style, components, protocol). Read before writing code. |

@@ -1,0 +1,10 @@
+== bench.json headline values ==
+ui_settings: binary=2,927,248 B startup=70 ms rss=40,048 KB
+ui_dashboard: binary=2,989,064 B startup=80 ms rss=41,004 KB
+ui_chat: binary=2,936,064 B startup=60 ms rss=40,464 KB
+ui_media: binary=2,933,744 B startup=70 ms rss=40,672 KB
+== root README matches ==
+64:| [Settings](lang/examples/ui_settings/README.md) | forms, validation, appearance, dialogs | 2,927,248 B · 70 ms startup · 40,048 KB RSS · frame p99 63,790 µs |
+65:| [Dashboard](lang/examples/ui_dashboard/README.md) | 100k virtualized table, charts, filters | 2,989,064 B · 80 ms · 41,004 KB · 100k scroll update p99 5 µs · chart p99 520 µs |
+66:| [Chat](lang/examples/ui_chat/README.md) | 10k messages, composer/IME path, threads | 2,936,064 B · 60 ms · 40,464 KB · frame p99 60,370 µs |
+67:| [Media Library](lang/examples/ui_media/README.md) | album grid, covers, Canvas visualizer | 2,933,744 B · 70 ms · 40,672 KB · visualizer p99 10 µs |

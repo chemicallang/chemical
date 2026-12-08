@@ -77,6 +77,9 @@ public struct Key {
     }
 
     func hash_internal(&self) : u64 { return self.hash_value }
+    // P5.6: read-only identity hash for debug snapshots. Callers still use
+    // `key_with_hash` plus tag/id to reconstruct the same Key.
+    public func hash(&self) : u64 { return self.hash_value }
     public func id(&self) : u64 { return self.id_value }
     public func tag(&self) : u64 { return self.tag_value }
     public func equals(&self, label : string_view) : bool {

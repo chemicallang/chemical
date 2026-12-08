@@ -1,0 +1,65 @@
+{
+  "packet": "P5.6",
+  "name": "Debug audit, perf ring, structured logs, event subscription",
+  "state": "done",
+  "notes": "Real TCP/NDJSON methods: audit.run runs ui_internal::semantics_audit over a server-thread reconstruction of the published semantics tree; perf.stats keeps the last 120 real frames and reports p50/p95/p99; log.tail serves a bounded 256-record host log; events.subscribe streams real frame/error (plus window/a11y/log) notifications and events.unsubscribe closes cleanly. All evidence is from the real GTK debug app and probe; no mock findings or fake success.",
+  "commands": [
+    {"id":"debug-tcc","run":"scripts/ui-test.sh --tcc --filter debug","artifacts":["lang/docs/ui/evidence/P5.6/debug-tcc.log"]},
+    {"id":"debug-llvm","run":"scripts/ui-test.sh --llvm --filter debug","artifacts":["lang/docs/ui/evidence/P5.6/debug-llvm.log"]},
+    {"id":"semantics-tcc","run":"scripts/ui-test.sh --tcc --filter semantics","artifacts":["lang/docs/ui/evidence/P5.6/semantics-tcc.log"]},
+    {"id":"contract-tcc","run":"scripts/ui-test.sh --tcc --filter contract","artifacts":["lang/docs/ui/evidence/P5.6/contract-tcc.log"]},
+    {"id":"gtk-tcc","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/docs/ui/evidence/P5.6/gtk-tcc.log"]},
+    {"id":"gtk-llvm","run":"scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/docs/ui/evidence/P5.6/gtk-llvm.log"]},
+    {"id":"headless-tcc","run":"scripts/ui-test.sh --tcc --filter headless","artifacts":["lang/docs/ui/evidence/P5.6/headless-tcc.log"]},
+    {"id":"headless-llvm","run":"scripts/ui-test.sh --llvm --filter headless","artifacts":["lang/docs/ui/evidence/P5.6/headless-llvm.log"]},
+    {"id":"a11y-tcc","run":"scripts/ui-test.sh --tcc --filter a11y","artifacts":["lang/docs/ui/evidence/P5.6/a11y-tcc.log"]},
+    {"id":"uitest-tcc","run":"scripts/ui-test.sh --tcc --filter uitest","artifacts":["lang/docs/ui/evidence/P5.6/uitest-tcc.log"]},
+    {"id":"uitest-llvm","run":"scripts/ui-test.sh --llvm --filter uitest","artifacts":["lang/docs/ui/evidence/P5.6/uitest-llvm.log"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/evidence/P5.6/lint.log"]},
+    {"id":"api","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/evidence/P5.6/api-index.log"]},
+    {"id":"catalog","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/evidence/P5.6/catalog-check.log"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P5.6","artifacts":["lang/docs/ui/evidence/P5.6/verify.log"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui/src/semantics.ch",
+    "lang/libs/ui/src/arena.ch",
+    "lang/libs/ui/src/keys.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/tests/ui/debug_app/src/main.ch",
+    "scripts/ui_debug_probe.py",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/evidence/P5.6/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.6",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "debug-tcc.log",
+      "debug-llvm.log",
+      "semantics-tcc.log",
+      "contract-tcc.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "a11y-tcc.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "one client at a time; native TCP only",
+    "event ring is in-memory and drops oldest with events.dropped",
+    "raw color/px tokens remain a ui_lint rule (UI-RAW-001), not fabricated by the live audit"
+  ]
+}

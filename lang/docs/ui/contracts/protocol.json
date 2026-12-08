@@ -11,9 +11,11 @@
     "animation.list", "animation.seek", "animation.rate",
     "screenshot", "overlay.set", "capture.start", "capture.stop",
     "state.snapshot", "state.restore", "audit.run", "perf.stats", "log.tail",
-    "events.subscribe", "catalog.get", "tokens.get", "shutdown"
+    "events.subscribe", "events.unsubscribe", "events.close",
+    "catalog.get", "tokens.get", "shutdown"
   ],
-  "notifications": ["tree.changed", "frame", "error", "log", "animation.finished"],
+  "notifications": ["tree.changed", "frame", "error", "log", "animation.finished",
+                    "events.event", "events.dropped"],
   "cli": {
     "binary": "chemical ui",
     "commands": ["run", "tree", "inspect", "click", "type", "key", "hover", "drag", "scroll", "shot", "record", "replay", "diff", "audit", "bench", "test", "mcp", "relay", "catalog", "tokens", "fonts"],

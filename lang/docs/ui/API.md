@@ -1840,8 +1840,12 @@ normative in [`PROTOCOL.md`](PROTOCOL.md) §2.1.
   unauthenticated.
 - **Enable:** `Options.debug_port > 0`; `0` disables the server entirely.
 - **Implemented methods:** `hello`, `app.info`, `tree.snapshot`, `tree.find`,
-  `node.inspect`, `perf.stats`, `shutdown`, plus `node.highlight` as a typed
-  `Unsupported` error (no fake success).
+  `node.inspect`, `perf.stats`, `audit.run`, `log.tail`, `events.subscribe`,
+  `events.unsubscribe`/`events.close`, `shutdown`, plus `node.highlight` as a
+  typed `Unsupported` error (no fake success). P5.6 adds the real semantics
+  audit with stable `UI-A11Y-001..013` ids, a bounded 120-frame perf ring with
+  p50/p95/p99, a bounded 256-record structured log, and bounded event streaming;
+  normative schemas are in [`PROTOCOL.md`](PROTOCOL.md) §2.2.
 - **Snapshot publication:** after each frame `ui_native` copies the semantic
   tree and frame stats into an immutable `DebugSnapshot` (ref-counted), so the
   server thread never reads the live tree/layout and does not block the GTK main

@@ -117,7 +117,7 @@
 | P5.3 Screenshot/capture/replay | todo | — | — | — | — | |
 | P5.4 CLI/MCP | todo | — | — | — | — | |
 | P5.5 Inspector overlay | todo | — | — | — | — | |
-| P5.6 Audit/perf/logs | todo | — | — | — | — | |
+| P5.6 Audit/perf/logs | done | — (pending commit) | ui-P5.6 | `evidence/P5.6/` | real `audit.run` on published semantics (`UI-A11Y-001/005/007/010/013` on bad fixture, params change results); 120-frame perf ring p50/p95/p99; bounded 256 log + 256 event rings; `events.subscribe` real frame + real host error + clean opt-out; TCC+LLVM debug, gtk, a11y, headless, uitest, semantics, contract PASS; lint/API/catalog PASS | single client/native TCP only; in-memory rings; raw token remains ui_lint (`UI-RAW-001`), not fabricated live; one subscription per connection |
 | P5.7 State snapshot/watch | todo | — | — | — | — | |
 | P5.8 Agent docs/eval | todo | — | — | — | — | |
 | P5.9 ui_lint | done | — (uncommitted) | ui-P5.9 | `evidence/P5.9/` | 15 source-level rules, 6 new (IO/DUP-KEY/ICON/TOKEN/PANIC-003/SAFE); clean scan 0 findings, 39/39 panic guards whitelisted with same-function proofs; clean+bad fixtures, seeded multi-rule app, `--json` counts; `ui-test --filter lint` PASS; API/catalog/self-test PASS | source-level heuristics not CBI; duplicate-key analysis is same-block/numeric-suffix only; icon check is nearby-code, not a semantic tree; whitelist is line-precise; no commit |

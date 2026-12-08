@@ -1,6 +1,6 @@
 # Chemical UI — debug protocol and CLI
 
-**Status:** normative, v1 (`ui.debug.v1`) · **Date:** 2026-11-27
+**Status:** normative, v1 (`ui.debug.v1`) · **Date:** 2026-12-08
 **Companions:** [`API.md`](API.md) §10, [`CONTRACTS.md`](CONTRACTS.md) §11,
 [`HOST.md`](HOST.md) §5, [`EXECUTION.md`](EXECUTION.md) P5.1–P5.4.
 
@@ -116,7 +116,11 @@ smaller than the full v1 surface above; the methods below are real and covered b
 | `tree.snapshot` | `{}` | `{frame, frame_count, viewport:{w,h}, scale, nodes:[node]}` |
 | `tree.find` | `{role?, name?, label?, test_id?}` | `{count, nodes:[{id, role, name, test_id, bounds}]}`; at least one filter required |
 | `node.inspect` | `{node_id:"n<index>:<generation>"}` | full node record + `parent_id`, `children:[id]` |
-| `perf.stats` | `{}` | `{frame, frame_count, stats:{...FrameStats...}, host}` |
+| `perf.stats` | `{window?:1..120}` | `{frame, frame_count, window, capacity:120, count, latest, stats, host, summary:{...p50/p95/p99...}, samples:[...]}` |
+| `audit.run` | `{min_target?, preferred_target?, contrast?, headings?}` | `{passed, errors, warnings, infos, count, options, findings:[{code, severity, node, key, test_id, message, fix}]}` |
+| `log.tail` | `{limit?:1..256, since?:seq}` | `{count, capacity:256, dropped, latest_seq, records:[{seq, ts_ms, level, code, message, frame?, node?}]}` |
+| `events.subscribe` | `{kinds?:["frame","error","window","a11y","log"]}` | `{subscribed:true, kinds, since}` then `events.event` notifications |
+| `events.unsubscribe` / `events.close` | `{}` | `{subscribed:false, was_subscribed, delivered}` |
 | `node.highlight` | `{node_id}` | **typed unsupported** (`-32004`, `Unsupported`); no fake highlight |
 | `shutdown` | `{}` | `{}` then clean host exit; used by the probe to verify discovery removal |
 
@@ -137,6 +141,117 @@ P5.1 error codes: `-32700 ParseError`, `-32600 InvalidRequest`,
 `-32601 MethodNotFound`, `-32602 InvalidArgument`, `-32603 Internal`
 (snapshot not ready), `-32001 Unauthorized`, `-32002 NotFound`,
 `-32004 Unsupported`, `-32005 ResourceExhausted` (line too large).
+
+### 2.2 P5.6 audit, perf ring, logs and event subscription
+
+P5.6 keeps the same transport/auth/threading rules. All new payloads are built
+from the immutable published snapshot plus host-owned bounded rings; no server
+code reads the live app/tree and no ring grows without bound.
+
+#### `audit.run`
+
+Runs the real `ui_internal::semantics_audit` over a server-thread reconstruction
+of the published semantics nodes (role/name/value/alt/level/states/actions,
+bounds, clip, scroll ancestry, foreground/background, text size/weight). It does
+not invent findings: a code appears only when the same rule fires on that data.
+
+Params (all optional): `min_target` (>0), `preferred_target` (>0),
+`contrast` (bool), `headings` (bool). Defaults are `24/44/true/true`.
+Non-numeric/string or non-positive numeric values return `-32602
+InvalidArgument`.
+
+Result:
+
+```json
+{"passed":false,"errors":3,"warnings":2,"infos":0,"count":5,
+ "options":{"min_target":24.0,"preferred_target":44.0,"contrast":true,"headings":true},
+ "findings":[{"code":"UI-A11Y-007","severity":"error","node":"n12:1",
+  "key":{"tag":0,"id":0},"test_id":"audit-low",
+  "message":"text contrast is below the required ratio",
+  "fix":"raise foreground/background contrast"}]}
+```
+
+Stable rule IDs: `UI-A11Y-001` missing accessible name, `-002` focusable without
+role, `-003` focusable+disabled, `-004` clipped interactive target, `-005` below
+minimum target, `-006` below preferred target, `-007` contrast, `-008` image
+without alt/name, `-009` secure value leak, `-010` heading order, `-011`
+duplicate key, `-012` duplicate test id, `-013` visible overflow of the inherited
+clip/viewport (scroll descendants excluded). Severity is
+`info|warning|error`; `passed` is true only when `errors == 0`.
+
+#### `perf.stats` ring
+
+The host keeps the last 120 real published frames under the same mutex as the
+snapshot. `window` is an optional integer `1..120` (default 120); anything else
+returns `-32602`.
+
+```json
+{"frame":42,"frame_count":43,"window":120,"capacity":120,"count":120,
+ "latest":{...FrameStats...},"stats":{...same...},"host":{...},
+ "summary":{"frame_us":{"p50":1.2,"p95":2.0,"p99":3.1},
+            "render_us":{"p50":1.0,"p95":1.2,"p99":1.4},
+            "present_us":{"p50":0.3,"p95":0.5,"p99":0.7},
+            "layout_us":{"p50":0.1,"p95":0.2,"p99":0.3},
+            "commands":{"p50":46,"p95":46,"p99":46},
+            "damaged_pixels":{"p50":0,"p95":307200,"p99":307200}},
+ "samples":[{"frame":42,"build_us":0.1,"layout_us":0.1,"paint_us":0.2,
+   "present_us":0.3,"render_us":0.4,"frame_us":0.7,"commands":46,
+   "layout_nodes":18,"nodes":18,"damaged_pixels":307200,
+   "full_present":true,"partial_present":false}]}
+```
+
+`render_us = build+layout+paint`; `frame_us = render_us+present_us`;
+`damaged_pixels = paint_bytes/4`; a partial present is a real paint with
+`full_repaints == 0`. Percentiles are nearest-rank over the selected window.
+The field names `latest` and `stats` are aliases for backward compatibility with
+P5.1 clients.
+
+#### `log.tail`
+
+The host keeps the last 256 structured log records. `limit` is `1..256`
+(default 50); `since` is an exclusive sequence number. Invalid values return
+`-32602`. Levels are `trace|debug|info|warn|error`.
+
+```json
+{"count":2,"capacity":256,"dropped":0,"latest_seq":17,
+ "records":[{"seq":16,"ts_ms":1765000000000,"level":"debug",
+             "code":"frame.present","message":"frame presented","frame":42},
+            {"seq":17,"ts_ms":1765000000001,"level":"error",
+             "code":"PermissionDenied","message":"deliberate debug error","frame":43}]}
+```
+
+Real producers: every published frame (`frame.present`), each host error episode
+(the actual `UiError` code/message, once), extra-window create/destroy,
+accessibility-mirror signature changes, and debug-server start/stop. `node` is
+present only for records with a real node id.
+
+#### `events.subscribe`
+
+One subscription per client connection. `kinds` defaults to all five categories
+and must be a non-empty array of `frame|error|window|a11y|log`; unknown values
+return `-32602`. The result is `{subscribed:true,kinds,since}`; `since` is the
+cursor, which includes the latest queued event so a client sees current state
+immediately. Notifications are newline-delimited JSON-RPC notifications:
+
+```json
+{"jsonrpc":"2.0","method":"events.event","params":{"seq":18,"kind":"frame",
+ "frame":43,"code":"frame.present","build_us":0.1,"layout_us":0.1,
+ "paint_us":0.2,"present_us":0.3,"render_us":0.4,"frame_us":0.7,
+ "commands":46,"layout_nodes":18,"nodes":18,"damaged_pixels":0,
+ "full_present":false,"partial_present":false}}
+{"jsonrpc":"2.0","method":"events.event","params":{"seq":19,"kind":"error",
+ "frame":43,"code":"PermissionDenied","message":"deliberate debug error"}}
+```
+
+`error` events carry the real host `UiError` code/message and a `node` only when
+the host has one. `window` events carry `code` (`window.open|window.close`) and
+`message`; `a11y` events add `mirrored`/`total`; `log` events add `level`.
+The event ring is bounded at 256. If a slow client misses entries, the server
+emits one `events.dropped` notification `{count, next_seq}` and continues from
+the oldest retained event. `events.unsubscribe` (alias `events.close`) returns
+`{subscribed:false, was_subscribed, delivered}`; closing the socket also ends the
+subscription. The socket thread streams/queues notifications; the GTK loop only
+appends under a short mutex and is never re-entered by delivery.
 
 ---
 

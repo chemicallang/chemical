@@ -1,0 +1,2 @@
+debug PASS port=48933 nodes=16 button=n4:1 entry=n6:1 snapshot_10k_us=6098 json_10k_us=45127 json_10k_bytes=6103990 audit_codes=UI-A11Y-001,UI-A11Y-005,UI-A11Y-007,UI-A11Y-010,UI-A11Y-013 perf_count=4 frame_p99_us=430773.0 log_records=8 events=frame+error
+ui-test: PASS (llvm, filter=debug)

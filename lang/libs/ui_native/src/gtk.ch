@@ -627,6 +627,10 @@ func gtk_a11y_sync(host : *mut GtkHost) {
             hp.a11y.mirrored = hp.a11y.mirrored + 1u32
         }
         hp.a11y.active = hp.a11y.mirrored > 0u32
+        if(hp.debug != null) {
+            hp.debug.note_a11y(string_view("a11y.mirror"), string_view("a11y mirror updated"),
+                hp.state.frame.frame, hp.a11y.mirrored, hp.a11y.tree.nodes.size() as u32)
+        }
         var dbg = environment::get("CHEMICAL_UI_A11Y_LOG")
         if(dbg.is_some()) {
             switch(dbg) {
@@ -678,12 +682,37 @@ public func gtk_debug_publish(host : *mut GtkHost) {
     }
 }
 
+// P5.6: publish a real host error once per error episode. Errors are already
+// surfaced by host_error_view; this only mirrors that exact UiError into the
+// bounded log/event rings (no synthetic errors).
+@retained
+func gtk_debug_note_errors(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        if(hp.state.last_error.is_some()) {
+            if(!hp.debug_error_logged) {
+                switch(hp.state.last_error) {
+                    Some(e) => {
+                        hp.debug.note_error(ui_debug::error_code_name(e.code()),
+                            e.detail().message.to_view(), hp.state.frame.frame, 0u32, 0u32)
+                    }
+                    None() => { }
+                }
+                hp.debug_error_logged = true
+            }
+        } else {
+            hp.debug_error_logged = false
+        }
+    }
+}
+
 @retained
 public func gtk_debug_stop(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp == null) { return }
         if(hp.debug == null) { return }
+        hp.debug.note_debug(string_view("debug.stopped"), string_view("debug server stopping"), hp.frames as u64)
         hp.debug.stop()
         delete hp.debug
         hp.debug = null
@@ -821,6 +850,7 @@ public struct GtkHost {
     var ime_bridge : GtkImeBridge
     var a11y : GtkA11y
     var debug : *mut ui_debug::DebugServer
+    var debug_error_logged : bool
     // P3.5 diagnostics / test observability.
     var ime_seen_preedit : u32
     var ime_seen_preedit_events : u32
@@ -962,6 +992,9 @@ func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bo
             }
         }
         hp.extra_destroyed = hp.extra_destroyed + 1u32
+        if(hp.debug != null) {
+            hp.debug.note_window(string_view("window.close"), string_view("window closed"), hp.frames as u64)
+        }
         delete ew
     }
 }
@@ -1068,6 +1101,9 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         hp.multi_window = true
         window::gtk_widget_show_all(widget)
         gtk_widget_grab_focus(area)
+        if(hp.debug != null) {
+            hp.debug.note_window(string_view("window.open"), ew.title.to_view(), hp.frames as u64)
+        }
         return ew
     }
 }
@@ -1635,6 +1671,7 @@ func host_render(host : *mut GtkHost) : bool {
     unsafe {
         var hp = host
         if(!hp.state.dirty) { return false }
+        var render_start = clock()
         var aw = gtk_widget_get_allocated_width(hp.area)
         var ah = gtk_widget_get_allocated_height(hp.area)
         if(aw <= 0 || ah <= 0) { return false }
@@ -1706,6 +1743,8 @@ func host_render(host : *mut GtkHost) : bool {
         hp.state.display.anim_now = hp.state.frame.now_ms
         hp.state.display.anim_reduced = hp.options.reduced_motion
         hp.state.display.theme_mode = hp.state.frame.theme
+        var build_us = (clock() - render_start) as double
+        var layout_start = clock()
         ui_internal::animation_prepare_layout(&mut hp.state.display.anim, &mut hp.state.builder, &hp.state.layout, &hp.state.theme)
         var _ls = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
         if(ui_internal::layout_warning_count(&hp.state.layout) != 0u32) {
@@ -1713,6 +1752,8 @@ func host_render(host : *mut GtkHost) : bool {
             host_error_view(hp)
             _ls = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
         }
+        var layout_us = (clock() - layout_start) as double
+        var paint_start = clock()
         // P3.8: semantic tree is layout-derived; build it once per dirty frame
         // and mirror only when its signature changes.
         ui_internal::semantics_build_into(&mut hp.a11y.tree, &hp.state.builder, &hp.state.layout,
@@ -1781,11 +1822,20 @@ func host_render(host : *mut GtkHost) : bool {
         var frep : u32 = 0u32
         if(hp.present_full) { frep = 1u32 }
         hp.state.stats.full_repaints = frep
+        hp.state.stats.frame = hp.frames as u64
+        hp.state.stats.renderer = hp.state.frame.renderer
+        hp.state.stats.gpu_backend = hp.state.frame.gpu_backend
+        hp.state.stats.build_us = build_us
+        hp.state.stats.layout_us = layout_us
+        hp.state.stats.paint_us = (clock() - paint_start) as double
+        hp.state.stats.nodes = ui_internal::view_node_count(&hp.state.builder)
+        hp.state.stats.visited = hp.state.stats.nodes
+        hp.state.stats.layout_nodes = ui_internal::layout_node_count(&hp.state.layout)
+        hp.state.stats.glyphs = ui_internal::display_glyph_count(&hp.state.display)
         hp.last_full_present = hp.present_full
         hp.force_full_present = false
         hp.frames = hp.frames + 1u32
         hp.renders = hp.renders + 1u32
-        gtk_debug_publish(hp)
         hp.state.dirty = hp.state.display.anim.active()
         hp.damage_rect = hp.last_damage_bounds
         if(hp.pending.size() > 0u32 && hp.renders == 1u32) {
@@ -1804,6 +1854,7 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
         var hp = host
         var full = hp.present_full || hp.repair_present || !hp.bgra_ready
         if(!full && hp.present_damage.size() == 0u32) { return 1 }
+        var present_start = clock()
         hp.last_full_present = full
         var converted : u64 = 0u64
         var painted : u64 = 0u64
@@ -1861,6 +1912,7 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
         hp.bgra_ready = true
         hp.present_full = false
         hp.repair_present = false
+        hp.state.stats.present_us = (clock() - present_start) as double
         return 1
     }
 }
@@ -1881,6 +1933,8 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
             var _t = window::raw::g_timeout_add(16u32, gtk_anim_timer as *mut void, host as *mut void)
         }
         var _p = host_present(host, cr)
+        gtk_debug_note_errors(hp)
+        gtk_debug_publish(hp)
         if(hp.first_present_us == 0.0) {
             hp.first_present_us = (clock() - hp.start_clock) as double / 1000.0
             hp.first_present_clock = clock()
@@ -2423,7 +2477,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
             signature : string(), widgets : vector<GtkA11yWidget>(),
             active : false, truncated : false, mirrored : 0u32,
             skipped_clipped : 0u32, skipped_role : 0u32, overflow : 0u32 },
-        debug : null,
+        debug : null, debug_error_logged : false,
         ime_seen_preedit : 0u32, ime_seen_preedit_events : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32,
         primary : primary_id, extras : vector<*mut GtkExtraWindow>(),
         multi_window : true, extra_created : false, in_extra_draw : false,

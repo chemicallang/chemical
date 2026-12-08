@@ -42,10 +42,81 @@ const ACT_COLLAPSE : u32 = 32u32
 const ACT_INCREMENT : u32 = 64u32
 const ACT_DECREMENT : u32 = 128u32
 
+// P5.6 bounded host rings. Capacities are part of the protocol contract.
+const PERF_RING_CAP : u32 = 120u32
+const LOG_RING_CAP : u32 = 256u32
+const EVENT_RING_CAP : u32 = 256u32
+const LOG_DEFAULT_LIMIT : u32 = 50u32
+const LOG_MAX_LIMIT : u32 = 256u32
+
+const LEVEL_TRACE : u8 = 0u8
+const LEVEL_DEBUG : u8 = 1u8
+const LEVEL_INFO : u8 = 2u8
+const LEVEL_WARN : u8 = 3u8
+const LEVEL_ERROR : u8 = 4u8
+
+const EV_FRAME : u32 = 1u32
+const EV_ERROR : u32 = 2u32
+const EV_WINDOW : u32 = 4u32
+const EV_A11Y : u32 = 8u32
+const EV_LOG : u32 = 16u32
+const EV_ALL : u32 = 31u32
+
+@direct_init
+public struct PerfSample {
+    var frame : u64
+    var build_us : double
+    var layout_us : double
+    var paint_us : double
+    var present_us : double
+    var commands : u32
+    var layout_nodes : u32
+    var nodes : u32
+    var damaged_pixels : u64
+    var full_present : bool
+    var partial_present : bool
+}
+
+@direct_init
+public struct DebugLogRecord {
+    var seq : u64
+    var ts_ms : i64
+    var level : u8
+    var code : string
+    var message : string
+    var frame : u64
+    var has_frame : bool
+    var node_index : u32
+    var node_gen : u32
+    var has_node : bool
+}
+
+@direct_init
+public struct DebugEventRecord {
+    var seq : u64
+    var kind : u32
+    var frame : u64
+    var code : string
+    var message : string
+    var node_index : u32
+    var node_gen : u32
+    var has_node : bool
+    var a : double
+    var b : double
+    var c : double
+    var d : double
+    var u0 : u64
+    var i0 : u32
+    var i1 : u32
+    var i2 : u32
+    var flags : u32
+}
+
 @direct_init
 public struct DebugNode {
     var index : u32
     var generation : u32
+    var key_hash : u64
     var key_tag : u64
     var key_id : u64
     var parent : i32
@@ -54,9 +125,14 @@ public struct DebugNode {
     var label : string
     var description : string
     var value : string
+    var alt : string
     var test_id : string
+    var level : u8
     var bounds : Rect
     var device_bounds : Rect
+    var clip : Rect
+    var has_clip : bool
+    var in_scroll : bool
     var focusable : bool
     var focused : bool
     var disabled : bool
@@ -68,6 +144,10 @@ public struct DebugNode {
     var actions : u32
     var scroll_x : float
     var scroll_y : float
+    var foreground : Color
+    var background : Color
+    var text_size : float
+    var text_bold : bool
 }
 
 @direct_init
@@ -125,6 +205,7 @@ public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Si
         out.nodes.push(DebugNode {
             index : n.id.index(),
             generation : n.id.generation(),
+            key_hash : n.key.hash(),
             key_tag : n.key.tag(),
             key_id : n.key.id(),
             parent : n.parent,
@@ -133,9 +214,14 @@ public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Si
             label : dbg_copy(n.semantics.label),
             description : dbg_copy(n.semantics.description),
             value : dbg_copy(n.semantics.value),
+            alt : dbg_copy(n.semantics.alt),
             test_id : dbg_copy(n.test_id),
+            level : n.semantics.level,
             bounds : n.bounds,
             device_bounds : n.device_bounds,
+            clip : n.clip,
+            has_clip : n.has_clip,
+            in_scroll : n.in_scroll,
             focusable : state.focusable,
             focused : state.focused,
             disabled : state.disabled,
@@ -146,10 +232,159 @@ public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Si
             clipped : n.clipped,
             actions : actions,
             scroll_x : n.scroll_offset.x,
-            scroll_y : n.scroll_offset.y
+            scroll_y : n.scroll_offset.y,
+            foreground : n.foreground,
+            background : n.background,
+            text_size : n.text_size,
+            text_bold : n.text_bold
         })
         i = i + 1u
     }
+    return out
+}
+
+// Rebuild the published tree into the core semantics representation on the
+// server thread, then call the real ui_internal::semantics_audit. This keeps
+// P5.6 from duplicating rule logic or fabricating findings.
+func audit_copy(tree : &mut ui_internal::SemanticsTree, v : string_view) : string_view {
+    if(v.size() == 0u) { return string_view("") }
+    var p = tree.text_arena.alloc(v.size(), 1u)
+    if(p is Result.Err) { return string_view("") }
+    var Ok(dst) = p else return string_view("")
+    unsafe { memcpy(dst as *mut void, v.data() as *mut void, v.size()) }
+    return unsafe(std::string_view(dst as *char, v.size()))
+}
+
+func snapshot_semantics_tree(snap : &DebugSnapshot) : ui_internal::SemanticsTree {
+    var tree = ui_internal::SemanticsTree.new()
+    tree.viewport = snap.viewport
+    tree.focused_key = Option.None<Key>()
+    var i : size_t = 0u
+    while(i < snap.nodes.size()) {
+        unsafe {
+            var np = snap.nodes.get_ptr(i)
+            var sem = ui_internal::semantics_empty()
+            sem.role = np.role
+            sem.label = audit_copy(&mut tree, np.label.to_view())
+            sem.description = audit_copy(&mut tree, np.description.to_view())
+            sem.value = audit_copy(&mut tree, np.value.to_view())
+            sem.alt = audit_copy(&mut tree, np.alt.to_view())
+            sem.level = np.level
+            sem.secure = np.secure
+            sem.states.focusable = np.focusable
+            sem.states.focused = np.focused
+            sem.states.disabled = np.disabled
+            sem.states.checked = np.checked
+            sem.states.selected = np.selected
+            sem.states.expanded = np.expanded
+            if((np.actions & ACT_PRESS) != 0u32) { sem.actions.press = true }
+            if((np.actions & ACT_FOCUS) != 0u32) { sem.actions.focus = true }
+            if((np.actions & ACT_SET_VALUE) != 0u32) { sem.actions.set_value = true }
+            if((np.actions & ACT_SCROLL_INTO_VIEW) != 0u32) { sem.actions.scroll_into_view = true }
+            if((np.actions & ACT_EXPAND) != 0u32) { sem.actions.expand = true }
+            if((np.actions & ACT_COLLAPSE) != 0u32) { sem.actions.collapse = true }
+            if((np.actions & ACT_INCREMENT) != 0u32) { sem.actions.increment = true }
+            if((np.actions & ACT_DECREMENT) != 0u32) { sem.actions.decrement = true }
+            tree.nodes.push(ui_internal::SemanticsNode {
+                id : node_id_make(np.index, np.generation),
+                key : ui_internal::key_with_hash(np.key_hash, np.key_tag, np.key_id),
+                parent : np.parent, depth : np.depth, order : i as u32,
+                bounds : np.bounds, device_bounds : np.device_bounds,
+                semantics : sem, test_id : audit_copy(&mut tree, np.test_id.to_view()),
+                clipped : np.clipped, focusable : np.focusable,
+                scroll_offset : Point { x : np.scroll_x, y : np.scroll_y },
+                foreground : np.foreground, background : np.background,
+                text_size : np.text_size, text_bold : np.text_bold,
+                clip : np.clip, has_clip : np.has_clip, in_scroll : np.in_scroll
+            })
+        }
+        i = i + 1u
+    }
+    return tree
+}
+
+func audit_severity_name(s : AuditSeverity) : string_view {
+    switch(s) {
+        AuditSeverity.Error => return "error"
+        AuditSeverity.Warning => return "warning"
+        default => return "info"
+    }
+}
+
+func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mut bool) : string {
+    var opts = AuditOptions.make()
+    var min_at = jd_find(params, string_view("min_target"))
+    if(min_at >= 0) {
+        var v : double = 0.0
+        if(!jd_number(params, min_at, &mut v) || v <= 0.0 || v != v) { *ok = false; return string() }
+        opts.min_target = v as float
+    }
+    var pref_at = jd_find(params, string_view("preferred_target"))
+    if(pref_at >= 0) {
+        var v : double = 0.0
+        if(!jd_number(params, pref_at, &mut v) || v <= 0.0 || v != v) { *ok = false; return string() }
+        opts.preferred_target = v as float
+    }
+    var contrast_at = jd_find(params, string_view("contrast"))
+    if(contrast_at >= 0) {
+        var b : bool = true
+        if(!jd_bool(params, contrast_at, &mut b)) { *ok = false; return string() }
+        opts.audit_contrast = b
+    }
+    var headings_at = jd_find(params, string_view("headings"))
+    if(headings_at >= 0) {
+        var b : bool = true
+        if(!jd_bool(params, headings_at, &mut b)) { *ok = false; return string() }
+        opts.audit_headings = b
+    }
+    var tree = snapshot_semantics_tree(snap)
+    var report = ui_internal::semantics_audit(&tree, opts)
+    var out = string()
+    out.append_view(&string_view("{\"passed\":")); json_bool(&mut out, report.passed)
+    out.append_view(&string_view(",\"errors\":")); out.append_uinteger(report.errors as ubigint)
+    out.append_view(&string_view(",\"warnings\":")); out.append_uinteger(report.warnings as ubigint)
+    out.append_view(&string_view(",\"infos\":")); out.append_uinteger(report.infos as ubigint)
+    out.append_view(&string_view(",\"count\":"))
+    out.append_uinteger(report.findings.size() as ubigint)
+    out.append_view(&string_view(",\"options\":{\"min_target\":"))
+    out.append_float(opts.min_target, 3)
+    out.append_view(&string_view(",\"preferred_target\":"))
+    out.append_float(opts.preferred_target, 3)
+    out.append_view(&string_view(",\"contrast\":")); json_bool(&mut out, opts.audit_contrast)
+    out.append_view(&string_view(",\"headings\":")); json_bool(&mut out, opts.audit_headings)
+    out.append_view(&string_view("},\"findings\":["))
+    var i : size_t = 0u
+    while(i < report.findings.size()) {
+        var f = unsafe(report.findings.get_ptr(i)[0])
+        if(i > 0u) { out.append(',') }
+        out.append_view(&string_view("{\"code\":"))
+        json_escape(&mut out, f.code)
+        out.append_view(&string_view(",\"severity\":"))
+        json_escape(&mut out, audit_severity_name(f.severity))
+        out.append_view(&string_view(",\"node\":"))
+        json_node_id(&mut out, f.node.index(), f.node.generation())
+        out.append_view(&string_view(",\"key\":{\"tag\":"))
+        out.append_uinteger(f.key.tag() as ubigint)
+        out.append_view(&string_view(",\"id\":"))
+        out.append_uinteger(f.key.id() as ubigint)
+        out.append_view(&string_view("},\"test_id\":"))
+        var idx = snapshot_find_index(snap, f.node.index(), f.node.generation())
+        if(idx >= 0) {
+            unsafe {
+                var dn = snap.nodes.get_ptr(idx as size_t)
+                json_escape(&mut out, dn.test_id.to_view())
+            }
+        } else {
+            json_escape(&mut out, string_view(""))
+        }
+        out.append_view(&string_view(",\"message\":"))
+        json_escape(&mut out, f.message)
+        out.append_view(&string_view(",\"fix\":"))
+        json_escape(&mut out, f.fix)
+        out.append('}')
+        i = i + 1u
+    }
+    out.append_view(&string_view("]}"))
     return out
 }
 
@@ -168,6 +403,15 @@ func json_node_id(out : &mut string, index : u32, generation : u32) {
 
 func json_bool(out : &mut string, v : bool) {
     if(v) { out.append_view(&string_view("true")) } else { out.append_view(&string_view("false")) }
+}
+
+func json_color(out : &mut string, c : Color) {
+    out.append('[')
+    out.append_uinteger(c.r as ubigint); out.append(',')
+    out.append_uinteger(c.g as ubigint); out.append(',')
+    out.append_uinteger(c.b as ubigint); out.append(',')
+    out.append_uinteger(c.a as ubigint)
+    out.append(']')
 }
 
 func json_rect(out : &mut string, r : Rect) {
@@ -252,12 +496,20 @@ func json_node_full(out : &mut string, n : &DebugNode) {
     json_escape(out, n.description.to_view())
     out.append_view(&string_view(",\"value\":"))
     json_escape(out, n.value.to_view())
+    out.append_view(&string_view(",\"alt\":"))
+    json_escape(out, n.alt.to_view())
     out.append_view(&string_view(",\"test_id\":"))
     json_escape(out, n.test_id.to_view())
+    out.append_view(&string_view(",\"level\":"))
+    out.append_uinteger(n.level as ubigint)
     out.append_view(&string_view(",\"bounds\":"))
     json_rect(out, n.bounds)
     out.append_view(&string_view(",\"device_bounds\":"))
     json_rect(out, n.device_bounds)
+    out.append_view(&string_view(",\"clip\":"))
+    json_rect(out, n.clip)
+    out.append_view(&string_view(",\"has_clip\":")); json_bool(out, n.has_clip)
+    out.append_view(&string_view(",\"in_scroll\":")); json_bool(out, n.in_scroll)
     out.append_view(&string_view(",\"focusable\":")); json_bool(out, n.focusable)
     out.append_view(&string_view(",\"focused\":")); json_bool(out, n.focused)
     out.append_view(&string_view(",\"disabled\":")); json_bool(out, n.disabled)
@@ -271,7 +523,14 @@ func json_node_full(out : &mut string, n : &DebugNode) {
     out.append_float(n.scroll_x, 2)
     out.append_view(&string_view(",\"y\":"))
     out.append_float(n.scroll_y, 2)
-    out.append_view(&string_view("}}"))
+    out.append_view(&string_view("},\"fg\":"))
+    json_color(out, n.foreground)
+    out.append_view(&string_view(",\"bg\":"))
+    json_color(out, n.background)
+    out.append_view(&string_view(",\"text_size\":"))
+    out.append_float(n.text_size, 2)
+    out.append_view(&string_view(",\"text_bold\":")); json_bool(out, n.text_bold)
+    out.append('}')
 }
 
 func json_node_min(out : &mut string, n : &DebugNode) {
@@ -664,6 +923,107 @@ func jd_raw(fields : &vector<JsonField>, idx : i32, out : &mut string) : bool {
     return true
 }
 
+func jd_number(fields : &vector<JsonField>, idx : i32, out : &mut double) : bool {
+    if(idx < 0) { return false }
+    unsafe {
+        var f = fields.get_ptr(idx as size_t)
+        if(f.is_string) { return false }
+        var parsed = f.raw_text.to_view().to_double()
+        if(parsed is Result.Err) { return false }
+        var Ok(v) = parsed else return false
+        *out = v
+        return true
+    }
+}
+
+func jd_bool(fields : &vector<JsonField>, idx : i32, out : &mut bool) : bool {
+    if(idx < 0) { return false }
+    unsafe {
+        var f = fields.get_ptr(idx as size_t)
+        if(f.is_string) { return false }
+        var v = f.raw_text.to_view()
+        if(v.equals(&string_view("true"))) { *out = true; return true }
+        if(v.equals(&string_view("false"))) { *out = false; return true }
+    }
+    return false
+}
+
+func jd_u64(fields : &vector<JsonField>, idx : i32, out : &mut u64) : bool {
+    if(idx < 0) { return false }
+    unsafe {
+        var f = fields.get_ptr(idx as size_t)
+        if(f.is_string) { return false }
+        var v = f.raw_text.to_view()
+        var acc : u64 = 0u64
+        var have = false
+        var i : size_t = 0u
+        while(i < v.size()) {
+            var c = unsafe(v.data()[i]) as u8
+            if(!jd_digit(c)) { return false }
+            acc = acc * 10u64 + (c - 48u8) as u64
+            have = true
+            i = i + 1u
+        }
+        if(!have) { return false }
+        *out = acc
+        return true
+    }
+}
+
+func kind_mask(name : string_view) : u32 {
+    if(name.equals(&string_view("frame"))) { return EV_FRAME }
+    if(name.equals(&string_view("error"))) { return EV_ERROR }
+    if(name.equals(&string_view("window"))) { return EV_WINDOW }
+    if(name.equals(&string_view("a11y"))) { return EV_A11Y }
+    if(name.equals(&string_view("log"))) { return EV_LOG }
+    return 0u32
+}
+
+// Params carry a JSON array (the closed request parser keeps it as raw text).
+func jd_kinds(fields : &vector<JsonField>, out : &mut u32) : bool {
+    var idx = jd_find(fields, string_view("kinds"))
+    if(idx < 0) { *out = EV_ALL; return true }
+    var raw = string()
+    var _ = jd_raw(fields, idx, &mut raw)
+    var s = raw.to_view()
+    var pos : size_t = 0u
+    jd_skip_ws(s, &mut pos)
+    if(pos >= s.size() || (unsafe(s.data()[pos]) as u8) != 91u8) { return false }
+    pos = pos + 1u
+    var mask : u32 = 0u32
+    jd_skip_ws(s, &mut pos)
+    if(pos < s.size() && (unsafe(s.data()[pos]) as u8) == 93u8) { return false }
+    while(true) {
+        jd_skip_ws(s, &mut pos)
+        var item = string()
+        if(!jd_parse_string(s, &mut pos, &mut item)) { return false }
+        var m = kind_mask(item.to_view())
+        if(m == 0u32) { return false }
+        mask = mask | m
+        jd_skip_ws(s, &mut pos)
+        if(pos >= s.size()) { return false }
+        var d = unsafe(s.data()[pos]) as u8
+        pos = pos + 1u
+        if(d == 93u8) { break }
+        if(d != 44u8) { return false }
+    }
+    jd_skip_ws(s, &mut pos)
+    if(pos != s.size() || mask == 0u32) { return false }
+    *out = mask
+    return true
+}
+
+func kinds_json(out : &mut string, mask : u32) {
+    out.append('[')
+    var first = true
+    if((mask & EV_FRAME) != 0u32) { action_sep(out, &mut first); out.append_view(&string_view("\"frame\"")) }
+    if((mask & EV_ERROR) != 0u32) { action_sep(out, &mut first); out.append_view(&string_view("\"error\"")) }
+    if((mask & EV_WINDOW) != 0u32) { action_sep(out, &mut first); out.append_view(&string_view("\"window\"")) }
+    if((mask & EV_A11Y) != 0u32) { action_sep(out, &mut first); out.append_view(&string_view("\"a11y\"")) }
+    if((mask & EV_LOG) != 0u32) { action_sep(out, &mut first); out.append_view(&string_view("\"log\"")) }
+    out.append(']')
+}
+
 func token_equal(a : string_view, b : string_view) : bool {
     if(a.size() != b.size()) { return false }
     var diff : u8 = 0u8
@@ -760,6 +1120,99 @@ public struct DebugShared {
     var pending_action_serial : u64
     var last_action_serial : u64
     var actions_dispatched : u64
+    // P5.6: bounded real host history. All access is under this mutex; the
+    // server copies records into a response/notification without touching the
+    // live UI tree.
+    var perf : vector<PerfSample>
+    var logs : vector<DebugLogRecord>
+    var events : vector<DebugEventRecord>
+    var log_seq : u64
+    var event_seq : u64
+    var log_dropped : u64
+    var event_dropped : u64
+}
+
+public func error_code_name(code : ErrorCode) : string_view {
+    switch(code) {
+        ErrorCode.Platform => return "Platform"
+        ErrorCode.Surface => return "Surface"
+        ErrorCode.Font => return "Font"
+        ErrorCode.Image => return "Image"
+        ErrorCode.Layout => return "Layout"
+        ErrorCode.InvalidKey => return "InvalidKey"
+        ErrorCode.StaleNode => return "StaleNode"
+        ErrorCode.OutOfMemory => return "OutOfMemory"
+        ErrorCode.Protocol => return "Protocol"
+        ErrorCode.Io => return "Io"
+        ErrorCode.Timeout => return "Timeout"
+        ErrorCode.NotImplemented => return "NotImplemented"
+        ErrorCode.Unsupported => return "Unsupported"
+        ErrorCode.NotFound => return "NotFound"
+        ErrorCode.PermissionDenied => return "PermissionDenied"
+        ErrorCode.InvalidArgument => return "InvalidArgument"
+        ErrorCode.Decode => return "Decode"
+        ErrorCode.ResourceExhausted => return "ResourceExhausted"
+        ErrorCode.Cancelled => return "Cancelled"
+        ErrorCode.Busy => return "Busy"
+        ErrorCode.WouldBlock => return "WouldBlock"
+        ErrorCode.DuplicateKey => return "DuplicateKey"
+        ErrorCode.StaleKey => return "StaleKey"
+        ErrorCode.ThreadAffinity => return "ThreadAffinity"
+        ErrorCode.DeviceLost => return "DeviceLost"
+        ErrorCode.Internal => return "Internal"
+        default => return "Other"
+    }
+}
+
+func level_name(level : u8) : string_view {
+    switch(level) {
+        LEVEL_TRACE => return "trace"
+        LEVEL_DEBUG => return "debug"
+        LEVEL_INFO => return "info"
+        LEVEL_WARN => return "warn"
+        LEVEL_ERROR => return "error"
+        default => return "debug"
+    }
+}
+
+func event_kind_name(kind : u32) : string_view {
+    if(kind == EV_FRAME) { return "frame" }
+    if(kind == EV_ERROR) { return "error" }
+    if(kind == EV_WINDOW) { return "window" }
+    if(kind == EV_A11Y) { return "a11y" }
+    return "log"
+}
+
+func shared_log(shared : &mut DebugShared, level : u8, code : string_view, message : string_view,
+                frame : u64, has_frame : bool, node_index : u32, node_gen : u32, has_node : bool) {
+    if(shared.logs.size() >= LOG_RING_CAP as size_t) {
+        shared.logs.erase(0u)
+        shared.log_dropped = shared.log_dropped + 1u64
+    }
+    shared.log_seq = shared.log_seq + 1u64
+    shared.logs.push(DebugLogRecord {
+        seq : shared.log_seq, ts_ms : now_ms(), level : level,
+        code : dbg_copy(code), message : dbg_copy(message),
+        frame : frame, has_frame : has_frame,
+        node_index : node_index, node_gen : node_gen, has_node : has_node
+    })
+}
+
+func shared_event(shared : &mut DebugShared, kind : u32, frame : u64, code : string_view,
+                  message : string_view, node_index : u32, node_gen : u32, has_node : bool,
+                  a : double, b : double, c : double, d : double, u0 : u64,
+                  i0 : u32, i1 : u32, i2 : u32, flags : u32) {
+    if(shared.events.size() >= EVENT_RING_CAP as size_t) {
+        shared.events.erase(0u)
+        shared.event_dropped = shared.event_dropped + 1u64
+    }
+    shared.event_seq = shared.event_seq + 1u64
+    shared.events.push(DebugEventRecord {
+        seq : shared.event_seq, kind : kind, frame : frame,
+        code : dbg_copy(code), message : dbg_copy(message),
+        node_index : node_index, node_gen : node_gen, has_node : has_node,
+        a : a, b : b, c : c, d : d, u0 : u0, i0 : i0, i1 : i1, i2 : i2, flags : flags
+    })
 }
 
 @direct_init
@@ -801,6 +1254,18 @@ public struct DebugServer {
 
     public func publish(&mut self, snapshot : DebugSnapshot) {
         if(!self.running) { return }
+        var stats = snapshot.stats
+        var damaged = stats.paint_bytes / 4u64
+        var full = stats.full_repaints > 0u32
+        var partial = !full && stats.paint_bytes > 0u64
+        var sample = PerfSample {
+            frame : snapshot.frame,
+            build_us : stats.build_us, layout_us : stats.layout_us,
+            paint_us : stats.paint_us, present_us : stats.present_us,
+            commands : stats.commands, layout_nodes : stats.layout_nodes,
+            nodes : stats.nodes, damaged_pixels : damaged,
+            full_present : full, partial_present : partial
+        }
         var boxp = unsafe(malloc(sizeof(SnapshotBox))) as *mut SnapshotBox
         if(boxp == null) { return }
         unsafe { new(boxp) SnapshotBox { data : snapshot, refs : 1u32 } }
@@ -814,6 +1279,18 @@ public struct DebugServer {
                 if(oldp.refs == 0u32) { delete oldp }
             }
         }
+        if(g.get().perf.size() >= PERF_RING_CAP as size_t) {
+            g.get().perf.erase(0u)
+        }
+        g.get().perf.push(sample)
+        shared_log(g.get(), LEVEL_DEBUG, string_view("frame.present"), string_view("frame presented"),
+            sample.frame, true, 0u32, 0u32, false)
+        var flags : u32 = 0u32
+        if(full) { flags = flags | 1u32 }
+        if(partial) { flags = flags | 2u32 }
+        shared_event(g.get(), EV_FRAME, sample.frame, string_view("frame.present"), string_view(""),
+            0u32, 0u32, false, sample.build_us, sample.layout_us, sample.paint_us, sample.present_us,
+            damaged, sample.commands, sample.layout_nodes, sample.nodes, flags)
     }
 
     public func quit_requested(&self) : bool {
@@ -846,6 +1323,53 @@ public struct DebugServer {
     public func actions_dispatched(&self) : u64 {
         var g = self.shared.get().lock()
         return g.get_ref().actions_dispatched
+    }
+
+    // ---------------------------------------------------------------------
+    // P5.6 host-side structured events. Called on the UI thread only; each
+    // call takes the shared mutex briefly and appends to bounded rings.
+    // ---------------------------------------------------------------------
+
+    public func note_error(&self, code : string_view, message : string_view,
+                           frame : u64, node_index : u32, node_gen : u32) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        shared_log(g.get(), LEVEL_ERROR, code, message, frame, true, node_index, node_gen, node_index != 0u32)
+        shared_event(g.get(), EV_ERROR, frame, code, message, node_index, node_gen, node_index != 0u32,
+            0.0, 0.0, 0.0, 0.0, 0u64, 0u32, 0u32, 0u32, 0u32)
+    }
+
+    public func note_window(&self, code : string_view, message : string_view, frame : u64) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        shared_log(g.get(), LEVEL_INFO, code, message, frame, true, 0u32, 0u32, false)
+        shared_event(g.get(), EV_WINDOW, frame, code, message, 0u32, 0u32, false,
+            0.0, 0.0, 0.0, 0.0, 0u64, 0u32, 0u32, 0u32, 0u32)
+    }
+
+    public func note_a11y(&self, code : string_view, message : string_view, frame : u64,
+                          mirrored : u32, total : u32) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        shared_log(g.get(), LEVEL_DEBUG, code, message, frame, true, 0u32, 0u32, false)
+        shared_event(g.get(), EV_A11Y, frame, code, message, 0u32, 0u32, false,
+            0.0, 0.0, 0.0, 0.0, 0u64, mirrored, total, 0u32, 0u32)
+    }
+
+    public func note_log(&self, level : u8, code : string_view, message : string_view, frame : u64) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        shared_log(g.get(), level, code, message, frame, true, 0u32, 0u32, false)
+        shared_event(g.get(), EV_LOG, frame, code, message, 0u32, 0u32, false,
+            0.0, 0.0, 0.0, 0.0, 0u64, level as u32, 0u32, 0u32, 0u32)
+    }
+
+    public func note_debug(&self, code : string_view, message : string_view, frame : u64) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        shared_log(g.get(), LEVEL_INFO, code, message, frame, frame != 0u64, 0u32, 0u32, false)
+        shared_event(g.get(), EV_LOG, frame, code, message, 0u32, 0u32, false,
+            0.0, 0.0, 0.0, 0.0, 0u64, LEVEL_INFO as u32, 0u32, 0u32, 0u32)
     }
 
     public func bound_port(&self) : u16 { return self.port }
@@ -1086,17 +1610,205 @@ func make_app_info(snap : &DebugSnapshot) : string {
     return out
 }
 
-func make_perf_stats(snap : &DebugSnapshot) : string {
+func percentile(values : &mut vector<double>, p : u32) : float {
+    var n = values.size()
+    if(n == 0u) { return 0.0f }
+    var i : size_t = 1u
+    while(i < n) {
+        var v = unsafe(values.get_ptr(i)[0])
+        var j = i
+        while(j > 0u && unsafe(values.get_ptr(j - 1u)[0]) > v) {
+            unsafe { values.get_ptr(j)[0] = values.get_ptr(j - 1u)[0] }
+            j = j - 1u
+        }
+        unsafe { values.get_ptr(j)[0] = v }
+        i = i + 1u
+    }
+    var idx = ((p as size_t) * (n - 1u) + 50u) / 100u
+    if(idx >= n) { idx = n - 1u }
+    return unsafe(values.get_ptr(idx)[0]) as float
+}
+
+func json_pct(out : &mut string, name : string_view, values : &mut vector<double>) {
+    out.append_view(&string_view(",\""));
+    out.append_view(&name)
+    out.append_view(&string_view("\":{\"p50\":"));
+    out.append_float(percentile(values, 50u32), 3)
+    out.append_view(&string_view(",\"p95\":"));
+    out.append_float(percentile(values, 95u32), 3)
+    out.append_view(&string_view(",\"p99\":"));
+    out.append_float(percentile(values, 99u32), 3)
+    out.append('}')
+}
+
+func make_perf_stats(snap : &DebugSnapshot, ctx : &ServerContext, params : &vector<JsonField>,
+                     ok : &mut bool) : string {
+    var window : u64 = PERF_RING_CAP as u64
+    var win_at = jd_find(params, string_view("window"))
+    if(win_at >= 0) {
+        if(!jd_u64(params, win_at, &mut window) || window == 0u64 || window > PERF_RING_CAP as u64) {
+            *ok = false
+            return string()
+        }
+    }
+    var samples = vector<PerfSample>()
+    {
+        var g = ctx.shared.get().lock()
+        var ring = &g.get().perf
+        var total = ring.size()
+        var take = window as size_t
+        if(take > total) { take = total }
+        var start = total - take
+        var i = start
+        while(i < total) {
+            samples.push(unsafe(ring.get_ptr(i)[0]))
+            i = i + 1u
+        }
+    }
+    var render_values = vector<double>()
+    var frame_values = vector<double>()
+    var present_values = vector<double>()
+    var layout_values = vector<double>()
+    var command_values = vector<double>()
+    var damage_values = vector<double>()
+    var i : size_t = 0u
+    while(i < samples.size()) {
+        var s = unsafe(samples.get_ptr(i)[0])
+        var render = s.build_us + s.layout_us + s.paint_us
+        render_values.push(render)
+        frame_values.push(render + s.present_us)
+        present_values.push(s.present_us)
+        layout_values.push(s.layout_us)
+        command_values.push(s.commands as double)
+        damage_values.push(s.damaged_pixels as double)
+        i = i + 1u
+    }
     var out = string()
     out.append_view(&string_view("{\"frame\":"))
     out.append_uinteger(snap.frame as ubigint)
     out.append_view(&string_view(",\"frame_count\":"))
     out.append_uinteger(snap.frame_count as ubigint)
+    out.append_view(&string_view(",\"window\":"))
+    out.append_uinteger(window)
+    out.append_view(&string_view(",\"capacity\":"))
+    out.append_uinteger(PERF_RING_CAP as ubigint)
+    out.append_view(&string_view(",\"count\":"))
+    out.append_uinteger(samples.size() as ubigint)
+    out.append_view(&string_view(",\"latest\":"))
+    json_frame_stats(&mut out, &snap.stats)
     out.append_view(&string_view(",\"stats\":"))
     json_frame_stats(&mut out, &snap.stats)
     out.append_view(&string_view(",\"host\":"))
     json_host(&mut out, &snap.host)
+    out.append_view(&string_view(",\"summary\":{"))
+    // json_pct prepends a comma; emit the first key manually.
+    out.append_view(&string_view("\"frame_us\":{\"p50\":"))
+    out.append_float(percentile(&mut frame_values, 50u32), 3)
+    out.append_view(&string_view(",\"p95\":"))
+    out.append_float(percentile(&mut frame_values, 95u32), 3)
+    out.append_view(&string_view(",\"p99\":"))
+    out.append_float(percentile(&mut frame_values, 99u32), 3)
     out.append('}')
+    json_pct(&mut out, string_view("render_us"), &mut render_values)
+    json_pct(&mut out, string_view("present_us"), &mut present_values)
+    json_pct(&mut out, string_view("layout_us"), &mut layout_values)
+    json_pct(&mut out, string_view("commands"), &mut command_values)
+    json_pct(&mut out, string_view("damaged_pixels"), &mut damage_values)
+    out.append_view(&string_view("},\"samples\":["))
+    i = 0u
+    while(i < samples.size()) {
+        var s = unsafe(samples.get_ptr(i)[0])
+        if(i > 0u) { out.append(',') }
+        out.append_view(&string_view("{\"frame\":")); out.append_uinteger(s.frame as ubigint)
+        out.append_view(&string_view(",\"build_us\":")); out.append_float(s.build_us as float, 3)
+        out.append_view(&string_view(",\"layout_us\":")); out.append_float(s.layout_us as float, 3)
+        out.append_view(&string_view(",\"paint_us\":")); out.append_float(s.paint_us as float, 3)
+        out.append_view(&string_view(",\"present_us\":")); out.append_float(s.present_us as float, 3)
+        out.append_view(&string_view(",\"render_us\":")); out.append_float((s.build_us + s.layout_us + s.paint_us) as float, 3)
+        out.append_view(&string_view(",\"frame_us\":")); out.append_float((s.build_us + s.layout_us + s.paint_us + s.present_us) as float, 3)
+        out.append_view(&string_view(",\"commands\":")); out.append_uinteger(s.commands as ubigint)
+        out.append_view(&string_view(",\"layout_nodes\":")); out.append_uinteger(s.layout_nodes as ubigint)
+        out.append_view(&string_view(",\"nodes\":")); out.append_uinteger(s.nodes as ubigint)
+        out.append_view(&string_view(",\"damaged_pixels\":")); out.append_uinteger(s.damaged_pixels as ubigint)
+        out.append_view(&string_view(",\"full_present\":")); json_bool(&mut out, s.full_present)
+        out.append_view(&string_view(",\"partial_present\":")); json_bool(&mut out, s.partial_present)
+        out.append('}')
+        i = i + 1u
+    }
+    out.append_view(&string_view("]}"))
+    return out
+}
+
+func make_log_tail(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool) : string {
+    var limit : u64 = LOG_DEFAULT_LIMIT as u64
+    var lim_at = jd_find(params, string_view("limit"))
+    if(lim_at >= 0) {
+        if(!jd_u64(params, lim_at, &mut limit) || limit == 0u64 || limit > LOG_MAX_LIMIT as u64) {
+            *ok = false
+            return string()
+        }
+    }
+    var since : u64 = 0u64
+    var since_at = jd_find(params, string_view("since"))
+    if(since_at >= 0) {
+        if(!jd_u64(params, since_at, &mut since)) { *ok = false; return string() }
+    }
+    var out = string()
+    {
+        var g = ctx.shared.get().lock()
+        var ring = &g.get().logs
+        var matching : size_t = 0u
+        var i : size_t = 0u
+        while(i < ring.size()) {
+            unsafe {
+                var rp = ring.get_ptr(i)
+                if(rp.seq > since) { matching = matching + 1u }
+            }
+            i = i + 1u
+        }
+        var have = matching
+        if(have > limit as size_t) { have = limit as size_t }
+        var skip = matching - have
+        out.append_view(&string_view("{\"count\":"))
+        out.append_uinteger(have as ubigint)
+        out.append_view(&string_view(",\"capacity\":"))
+        out.append_uinteger(LOG_RING_CAP as ubigint)
+        out.append_view(&string_view(",\"dropped\":"))
+        out.append_uinteger(g.get_ref().log_dropped as ubigint)
+        out.append_view(&string_view(",\"latest_seq\":"))
+        out.append_uinteger(g.get_ref().log_seq as ubigint)
+        out.append_view(&string_view(",\"records\":["))
+        var first = true
+        i = 0u
+        while(i < ring.size()) {
+            unsafe {
+                var rp = ring.get_ptr(i)
+                if(rp.seq > since) {
+                    if(skip > 0u) {
+                        skip = skip - 1u
+                    } else {
+                        if(!first) { out.append(',') }
+                        first = false
+                        out.append_view(&string_view("{\"seq\":")); out.append_uinteger(rp.seq as ubigint)
+                        out.append_view(&string_view(",\"ts_ms\":")); out.append_integer(rp.ts_ms as bigint)
+                        out.append_view(&string_view(",\"level\":")); json_escape(&mut out, level_name(rp.level))
+                        out.append_view(&string_view(",\"code\":")); json_escape(&mut out, rp.code.to_view())
+                        out.append_view(&string_view(",\"message\":")); json_escape(&mut out, rp.message.to_view())
+                        if(rp.has_frame) {
+                            out.append_view(&string_view(",\"frame\":")); out.append_uinteger(rp.frame as ubigint)
+                        }
+                        if(rp.has_node) {
+                            out.append_view(&string_view(",\"node\":"))
+                            json_node_id(&mut out, rp.node_index, rp.node_gen)
+                        }
+                        out.append('}')
+                    }
+                }
+            }
+            i = i + 1u
+        }
+        out.append_view(&string_view("]}"))
+    }
     return out
 }
 
@@ -1195,7 +1907,97 @@ func make_inspect(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mut 
     }
 }
 
-func handle_request(ctx : &ServerContext, line : string_view, fd : usize) : bool {
+@direct_init
+struct EventSubscription {
+    var active : bool
+    var mask : u32
+    var next_seq : u64
+    var delivered : u64
+}
+
+func event_notification(e : &DebugEventRecord, out : &mut string) {
+    out.append_view(&string_view("{\"jsonrpc\":\"2.0\",\"method\":\"events.event\",\"params\":{\"seq\":"))
+    out.append_uinteger(e.seq as ubigint)
+    out.append_view(&string_view(",\"kind\":"))
+    json_escape(out, event_kind_name(e.kind))
+    out.append_view(&string_view(",\"frame\":"))
+    out.append_uinteger(e.frame as ubigint)
+    if(e.code.size() > 0u) {
+        out.append_view(&string_view(",\"code\":"))
+        json_escape(out, e.code.to_view())
+    }
+    if(e.message.size() > 0u) {
+        out.append_view(&string_view(",\"message\":"))
+        json_escape(out, e.message.to_view())
+    }
+    if(e.has_node) {
+        out.append_view(&string_view(",\"node\":"))
+        json_node_id(out, e.node_index, e.node_gen)
+    }
+    if(e.kind == EV_FRAME) {
+        out.append_view(&string_view(",\"build_us\":")); out.append_float(e.a as float, 3)
+        out.append_view(&string_view(",\"layout_us\":")); out.append_float(e.b as float, 3)
+        out.append_view(&string_view(",\"paint_us\":")); out.append_float(e.c as float, 3)
+        out.append_view(&string_view(",\"present_us\":")); out.append_float(e.d as float, 3)
+        out.append_view(&string_view(",\"render_us\":")); out.append_float((e.a + e.b + e.c) as float, 3)
+        out.append_view(&string_view(",\"frame_us\":")); out.append_float((e.a + e.b + e.c + e.d) as float, 3)
+        out.append_view(&string_view(",\"commands\":")); out.append_uinteger(e.i0 as ubigint)
+        out.append_view(&string_view(",\"layout_nodes\":")); out.append_uinteger(e.i1 as ubigint)
+        out.append_view(&string_view(",\"nodes\":")); out.append_uinteger(e.i2 as ubigint)
+        out.append_view(&string_view(",\"damaged_pixels\":")); out.append_uinteger(e.u0 as ubigint)
+        out.append_view(&string_view(",\"full_present\":")); json_bool(out, (e.flags & 1u32) != 0u32)
+        out.append_view(&string_view(",\"partial_present\":")); json_bool(out, (e.flags & 2u32) != 0u32)
+    } else if(e.kind == EV_A11Y) {
+        out.append_view(&string_view(",\"mirrored\":")); out.append_uinteger(e.i0 as ubigint)
+        out.append_view(&string_view(",\"total\":")); out.append_uinteger(e.i1 as ubigint)
+    } else if(e.kind == EV_LOG) {
+        out.append_view(&string_view(",\"level\":"))
+        json_escape(out, level_name(e.i0 as u8))
+    }
+    out.append_view(&string_view("}}\n"))
+}
+
+// Send pending matching events. Called only from the server socket thread so
+// a slow client can never block the GTK loop. Returns false on a broken socket.
+func flush_events(ctx : &ServerContext, sub : &mut EventSubscription, fd : usize) : bool {
+    if(!sub.active) { return true }
+    var out = string()
+    var wrote_gap = false
+    {
+        var g = ctx.shared.get().lock()
+        var ring = &g.get().events
+        var i : size_t = 0u
+        while(i < ring.size()) {
+            unsafe {
+                var ep = ring.get_ptr(i)
+                if(ep.seq < sub.next_seq) {
+                    i = i + 1u
+                } else {
+                    if(ep.seq > sub.next_seq && !wrote_gap) {
+                        var missing = ep.seq - sub.next_seq
+                        out.append_view(&string_view("{\"jsonrpc\":\"2.0\",\"method\":\"events.dropped\",\"params\":{\"count\":"))
+                        out.append_uinteger(missing as ubigint)
+                        out.append_view(&string_view(",\"next_seq\":"))
+                        out.append_uinteger(ep.seq as ubigint)
+                        out.append_view(&string_view("}}\n"))
+                        wrote_gap = true
+                    }
+                    sub.next_seq = ep.seq + 1u64
+                    if((ep.kind & sub.mask) != 0u32) {
+                        event_notification(&*ep, &mut out)
+                        sub.delivered = sub.delivered + 1u64
+                    }
+                    i = i + 1u
+                }
+            }
+        }
+    }
+    if(out.size() == 0u) { return true }
+    return write_out(fd, out.to_view())
+}
+
+func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
+                    sub : &mut EventSubscription) : bool {
     var fields = vector<JsonField>()
     if(!jd_parse_fields(line, &mut fields)) {
         write_error(fd, string_view("null"), ERR_PARSE, string_view("parse error"),
@@ -1289,7 +2091,83 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize) : bool
         return false
     }
     if(method.to_view().equals(&string_view("perf.stats"))) {
-        var result = make_perf_stats(snap)
+        var ok = true
+        var result = make_perf_stats(snap, ctx, &params, &mut ok)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("window must be 1..120"))
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("audit.run"))) {
+        var ok = true
+        var result = make_audit_run(snap, &params, &mut ok)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("audit.run needs positive numeric targets and boolean contrast/headings"))
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("log.tail"))) {
+        var ok = true
+        var result = make_log_tail(ctx, &params, &mut ok)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("limit must be 1..256 and since a sequence number"))
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("events.subscribe"))) {
+        var mask : u32 = EV_ALL
+        if(!jd_kinds(&params, &mut mask)) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("kinds must be a non-empty array of frame|error|window|a11y|log"))
+            return false
+        }
+        var head : u64 = 0u64
+        {
+            var g = ctx.shared.get().lock()
+            head = g.get_ref().event_seq
+        }
+        sub.active = true
+        sub.mask = mask
+        sub.next_seq = head
+        if(head == 0u64) { sub.next_seq = 1u64 }
+        sub.delivered = 0u64
+        var result = string()
+        result.append_view(&string_view("{\"subscribed\":true,\"kinds\":"))
+        kinds_json(&mut result, mask)
+        result.append_view(&string_view(",\"since\":"))
+        result.append_uinteger(sub.next_seq as ubigint)
+        result.append('}')
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("events.unsubscribe")) ||
+       method.to_view().equals(&string_view("events.close"))) {
+        var was = sub.active
+        var delivered = sub.delivered
+        sub.active = false
+        var result = string()
+        result.append_view(&string_view("{\"subscribed\":false,\"was_subscribed\":"))
+        json_bool(&mut result, was)
+        result.append_view(&string_view(",\"delivered\":"))
+        result.append_uinteger(delivered as ubigint)
+        result.append('}')
         write_result(fd, id_raw.to_view(), result.to_view())
         release_snapshot(ctx, snap_box)
         return false
@@ -1351,12 +2229,14 @@ func serve_client(ctx : &ServerContext, fd : usize) {
     var line = string()
     var too_long = false
     var one : [1]u8
+    var sub = EventSubscription { active : false, mask : EV_ALL, next_seq : 1u64, delivered : 0u64 }
     while(true) {
         if(!server_running(ctx)) { return }
+        if(!flush_events(ctx, &mut sub, fd)) { return }
         var n = unsafe(net::raw::recv_all(fd, &raw mut one[0], 1u))
         if(n < 0) {
             if(!server_running(ctx)) { return }
-            // Read timeout: loop so shutdown can stop an idle client.
+            // Read timeout: loop so shutdown/subscriptions can make progress.
             continue
         }
         if(n == 0) { return }
@@ -1370,7 +2250,7 @@ func serve_client(ctx : &ServerContext, fd : usize) {
                 continue
             }
             if(line.size() > 0u) {
-                var quit = handle_request(ctx, line.to_view(), fd)
+                var quit = handle_request(ctx, line.to_view(), fd, &mut sub)
                 line.clear()
                 if(quit) {
                     request_quit(ctx)
@@ -1460,7 +2340,14 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         pending_action_index : 0u32,
         pending_action_serial : 0u64,
         last_action_serial : 0u64,
-        actions_dispatched : 0u64
+        actions_dispatched : 0u64,
+        perf : vector<PerfSample>(),
+        logs : vector<DebugLogRecord>(),
+        events : vector<DebugEventRecord>(),
+        log_seq : 0u64,
+        event_seq : 0u64,
+        log_dropped : 0u64,
+        event_dropped : 0u64
     }))
     var server_shared = shared.clone()
     var own_token = token.copy()
@@ -1509,6 +2396,7 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
             pid : pid
         }
     }
+    unsafe { serverp.note_debug(string_view("debug.started"), string_view("debug server started"), 0u64) }
     *out = serverp
     return Result.Ok<std::Unit,UiError>(std::Unit{})
 }

@@ -23,6 +23,12 @@ public struct NodeId {
     }
 }
 
+// P5.6: reconstruct an opaque id from a debug snapshot record. The server only
+// mirrors ids it was given; this does not let clients mint new live nodes.
+public func node_id_make(index : u32, generation : u32) : NodeId {
+    return NodeId.make_internal(index, generation)
+}
+
 public namespace ui_internal {
 
 @direct_init

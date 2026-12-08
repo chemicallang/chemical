@@ -46,6 +46,7 @@ class Rpc:
         self.sock = sock
         self.buf = b""
         self.next_id = 1
+        self.notifications = []
 
     def send_raw(self, line):
         self.sock.sendall(line.encode("utf-8") + b"\n")
@@ -58,6 +59,9 @@ class Rpc:
             self.buf += chunk
         line, self.buf = self.buf.split(b"\n", 1)
         return line.decode("utf-8")
+
+    def recv_message(self):
+        return json.loads(self.recv_line())
 
     def call(self, method, params=None, token=None, ident=None, raw=None):
         if ident is None:
@@ -73,8 +77,46 @@ class Rpc:
             }
             self.send_raw(json.dumps(req))
         else:
+            # Malformed/raw requests may carry an id the server echoes or null.
             self.send_raw(raw)
-        return ident, json.loads(self.recv_line())
+            return None, self.recv_message()
+        while True:
+            msg = self.recv_message()
+            if msg.get("id") == ident:
+                return ident, msg
+            # JSON-RPC notification while a request is in flight.
+            self.notifications.append(msg)
+
+    def take_notification(self, kind):
+        for i, msg in enumerate(self.notifications):
+            if msg.get("method") == "events.event" and msg.get("params", {}).get("kind") == kind:
+                return self.notifications.pop(i).get("params", {})
+        return None
+
+    def wait_notification(self, kind, timeout):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            got = self.take_notification(kind)
+            if got is not None:
+                return got
+            remaining = max(0.05, min(0.25, deadline - time.monotonic()))
+            self.sock.settimeout(remaining)
+            try:
+                self.notifications.append(self.recv_message())
+            except socket.timeout:
+                continue
+        raise RuntimeError(f"no {kind} notification within {timeout:.1f}s")
+
+    def assert_no_notifications(self, duration):
+        deadline = time.monotonic() + duration
+        while time.monotonic() < deadline:
+            remaining = max(0.05, min(0.2, deadline - time.monotonic()))
+            self.sock.settimeout(remaining)
+            try:
+                self.notifications.append(self.recv_message())
+            except socket.timeout:
+                continue
+        return not self.notifications
 
 
 def wait_ready(rpc, token, deadline):
@@ -95,6 +137,27 @@ def wait_ready(rpc, token, deadline):
             continue
         time.sleep(0.05)
     raise RuntimeError(f"debug server never published a frame: {last_err}")
+
+
+def invoke_test_id(rpc, token, test_id, attempts=4):
+    """Resolve a live id immediately before invoking; view rebuilds can reissue
+    generations, so a snapshot id is not promised to be globally fresh."""
+    last = None
+    for _ in range(attempts):
+        _, found = rpc.call("tree.find", {"test_id": test_id}, token)
+        nodes = found.get("result", {}).get("nodes") or []
+        if not nodes:
+            last = found
+            time.sleep(0.02)
+            continue
+        _, resp = rpc.call("action.invoke", {"node_id": nodes[0].get("id")}, token)
+        if "error" not in resp:
+            return resp
+        last = resp
+        if resp.get("error", {}).get("code") != -32002:
+            return resp
+        time.sleep(0.02)
+    return last or {"error": {"code": -32002, "message": "no live node"}}
 
 
 def find_node(nodes, role=None, label=None, test_id=None):
@@ -166,7 +229,7 @@ def main():
     port = free_port()
     env = dict(os.environ)
     proc = subprocess.Popen(
-        [args.exe, f"--ui-debug-port={port}"],
+        [args.exe, f"--ui-debug-port={port}", "--audit-fixture"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -176,6 +239,10 @@ def main():
     disc = discovery_path(proc.pid)
     deadline = time.monotonic() + args.timeout
     failures = []
+    audit_codes = []
+    perf_count = 0
+    perf_p99 = 0.0
+    log_count = 0
     sock = None
     try:
         while time.monotonic() < deadline:
@@ -318,10 +385,132 @@ def main():
         elif not isinstance(perf_stats.get("stats"), dict):
             failures.append("perf.stats has no stats object")
 
+        # --- P5.6 audit.run on the deliberately bad fixture screen ---
+        _, audit_resp = rpc.call("audit.run", {}, token)
+        audit = audit_resp.get("result", {})
+        if "error" in audit_resp:
+            failures.append(f"audit.run failed: {audit_resp['error']}")
+        else:
+            findings = audit.get("findings", [])
+            codes = {f.get("code") for f in findings}
+            wanted = {
+                "UI-A11Y-001": "audit-noname",
+                "UI-A11Y-005": "audit-small",
+                "UI-A11Y-007": "audit-low",
+                "UI-A11Y-010": "audit-heading",
+                "UI-A11Y-013": "audit-wide",
+            }
+            for code, test_id in wanted.items():
+                hit = [f for f in findings if f.get("code") == code]
+                if not hit:
+                    failures.append(f"audit.run missing stable rule {code}: codes={sorted(codes)}")
+                elif not any(f.get("test_id") == test_id for f in hit):
+                    failures.append(
+                        f"audit.run {code} did not name test_id {test_id}: "
+                        f"{[f.get('test_id') for f in hit]}"
+                    )
+            if audit.get("errors", 0) < 1:
+                failures.append(f"audit.run reported no errors on the bad fixture: {audit}")
+            if not isinstance(audit.get("count"), int) or audit.get("count") != len(findings):
+                failures.append("audit.run count does not match findings")
+            if "options" not in audit:
+                failures.append("audit.run has no options echo")
+            audit_codes = sorted(codes)
+
+        # Options must alter real rule decisions, not just echo.
+        _, quiet = rpc.call(
+            "audit.run",
+            {"contrast": False, "min_target": 8.0, "preferred_target": 12.0},
+            token,
+        )
+        quiet_codes = {f.get("code") for f in quiet.get("result", {}).get("findings", [])}
+        if "error" in quiet:
+            failures.append(f"audit.run (quiet options) failed: {quiet['error']}")
+        else:
+            if "UI-A11Y-007" in quiet_codes:
+                failures.append("audit.run contrast=false still reported UI-A11Y-007")
+            if "UI-A11Y-005" in quiet_codes:
+                failures.append("audit.run min_target=8 still reported UI-A11Y-005")
+        _, bad_audit = rpc.call("audit.run", {"min_target": "bad"}, token)
+        if bad_audit.get("error", {}).get("code") != -32602:
+            failures.append(f"audit.run bad min_target did not return -32602: {bad_audit}")
+
+        # --- P5.6 bounded perf ring + percentiles ---
+        # Drive extra real frames so the ring has multiple samples and the
+        # percentile summary is meaningful (the ring capacity stays 120).
         if button is not None:
-            _, action_resp = rpc.call(
-                "action.invoke", {"node_id": button.get("id")}, token
-            )
+            for _ in range(10):
+                resp = invoke_test_id(rpc, token, "debug-action")
+                if "error" in resp:
+                    failures.append(f"action.invoke(perf warm-up) failed: {resp}")
+                    break
+                time.sleep(0.06)
+            time.sleep(0.35)
+        _, ring_resp = rpc.call("perf.stats", {"window": 120}, token)
+        ring = ring_resp.get("result", {})
+        if "error" in ring_resp:
+            failures.append(f"perf.stats(window) failed: {ring_resp['error']}")
+        else:
+            count = ring.get("count", -1)
+            samples = ring.get("samples", [])
+            if ring.get("capacity") != 120:
+                failures.append(f"perf.stats capacity={ring.get('capacity')} != 120")
+            if not isinstance(count, int) or count < 1 or count > 120:
+                failures.append(f"perf.stats count={count} is not 1..120")
+            if not isinstance(samples, list) or len(samples) != count:
+                failures.append(f"perf.stats samples={len(samples) if isinstance(samples,list) else '?'} != count={count}")
+            for key in ("frame_us", "render_us", "present_us", "layout_us", "commands", "damaged_pixels"):
+                pct = ring.get("summary", {}).get(key)
+                if not isinstance(pct, dict):
+                    failures.append(f"perf.stats summary missing {key}")
+                    continue
+                p50, p95, p99 = pct.get("p50"), pct.get("p95"), pct.get("p99")
+                if not all(isinstance(v, (int, float)) and v >= 0 for v in (p50, p95, p99)):
+                    failures.append(f"perf.stats {key} percentiles invalid: {pct}")
+                elif not (p50 <= p95 <= p99):
+                    failures.append(f"perf.stats {key} percentiles not monotonic: {pct}")
+            perf_count = count
+            perf_p99 = ring.get("summary", {}).get("frame_us", {}).get("p99", 0.0)
+            if count >= 1 and samples:
+                s0 = samples[-1]
+                for key in ("frame", "render_us", "present_us", "commands", "layout_nodes", "damaged_pixels"):
+                    if key not in s0:
+                        failures.append(f"perf.stats sample missing {key}")
+        _, one = rpc.call("perf.stats", {"window": 1}, token)
+        if "error" in one or one.get("result", {}).get("count") not in (0, 1):
+            failures.append(f"perf.stats window=1 invalid: {one}")
+        _, bad_window = rpc.call("perf.stats", {"window": 0}, token)
+        if bad_window.get("error", {}).get("code") != -32602:
+            failures.append(f"perf.stats window=0 did not return -32602: {bad_window}")
+
+        # --- P5.6 bounded structured log ring ---
+        _, tail_resp = rpc.call("log.tail", {"limit": 20}, token)
+        tail = tail_resp.get("result", {})
+        if "error" in tail_resp:
+            failures.append(f"log.tail failed: {tail_resp['error']}")
+        else:
+            records = tail.get("records", [])
+            if tail.get("capacity") != 256:
+                failures.append(f"log.tail capacity={tail.get('capacity')} != 256")
+            log_count = len(records)
+            if not records:
+                failures.append("log.tail returned no real records")
+            for rec in records:
+                if not rec.get("level") or not isinstance(rec.get("code"), str) or not rec.get("code"):
+                    failures.append(f"log.tail record malformed: {rec}")
+                    break
+            since = tail.get("latest_seq", 0)
+            _, after = rpc.call("log.tail", {"limit": 20, "since": since}, token)
+            for rec in after.get("result", {}).get("records", []):
+                if rec.get("seq", 0) <= since:
+                    failures.append(f"log.tail since={since} returned older seq={rec.get('seq')}")
+                    break
+        _, bad_since = rpc.call("log.tail", {"since": -1}, token)
+        if bad_since.get("error", {}).get("code") != -32602:
+            failures.append(f"log.tail since=-1 did not return -32602: {bad_since}")
+
+        if button is not None:
+            action_resp = invoke_test_id(rpc, token, "debug-action")
             action_result = action_resp.get("result", {})
             if "error" in action_resp or not action_result.get("queued"):
                 failures.append(f"action.invoke failed: {action_resp}")
@@ -363,6 +552,48 @@ def main():
         if highlight.get("error", {}).get("data", {}).get("ui_code") != "Unsupported":
             failures.append(f"node.highlight ui_code is not Unsupported: {highlight}")
 
+        # --- P5.6 event subscription: real frame, real error, clean opt-out ---
+        err_button = find_node(nodes, test_id="debug-error")
+        if err_button is None:
+            failures.append("tree.snapshot missing the debug-error button")
+        _, sub_resp = rpc.call("events.subscribe", {"kinds": ["frame", "error"]}, token)
+        sub = sub_resp.get("result", {})
+        if "error" in sub_resp or not sub.get("subscribed"):
+            failures.append(f"events.subscribe failed: {sub_resp}")
+        elif sub.get("kinds") != ["frame", "error"]:
+            failures.append(f"events.subscribe kinds={sub.get('kinds')!r}")
+        else:
+            try:
+                frame_ev = rpc.wait_notification("frame", 4.0)
+                if not isinstance(frame_ev.get("frame"), int):
+                    failures.append(f"frame notification has no frame: {frame_ev}")
+                if "full_present" not in frame_ev or "damaged_pixels" not in frame_ev:
+                    failures.append(f"frame notification lacks presentation fields: {frame_ev}")
+            except Exception as exc:
+                failures.append(f"events.subscribe did not receive a real frame: {exc}")
+            inv = invoke_test_id(rpc, token, "debug-error")
+            if "error" in inv or not inv.get("result", {}).get("queued"):
+                failures.append(f"action.invoke(debug-error) failed: {inv}")
+            else:
+                try:
+                    err_ev = rpc.wait_notification("error", 4.0)
+                    if err_ev.get("code") != "PermissionDenied":
+                        failures.append(f"error notification code={err_ev.get('code')!r}")
+                    if "deliberate debug error" not in str(err_ev.get("message", "")):
+                        failures.append(f"error notification message={err_ev.get('message')!r}")
+                except Exception as exc:
+                    failures.append(f"events.subscribe did not receive the real host error: {exc}")
+            _, unsub = rpc.call("events.unsubscribe", {}, token)
+            if "error" in unsub or unsub.get("result", {}).get("subscribed") is not False:
+                failures.append(f"events.unsubscribe failed: {unsub}")
+            else:
+                # Frames received while the request was in flight belong to the
+                # subscription; only newly arriving events after the opt-out are
+                # a failure.
+                rpc.notifications.clear()
+                if not rpc.assert_no_notifications(0.4):
+                    failures.append(f"notifications continued after events.unsubscribe: {rpc.notifications}")
+
         _, shutdown = rpc.call("shutdown", {}, token)
         if "error" in shutdown:
             failures.append(f"shutdown failed: {shutdown['error']}")
@@ -398,7 +629,9 @@ def main():
     print(
         "debug PASS "
         f"port={port} nodes={len(nodes)} button={button.get('id')} entry={entry.get('id')} "
-        f"snapshot_10k_us={perf[1]:.0f} json_10k_us={perf[2]:.0f} json_10k_bytes={perf[3]}"
+        f"snapshot_10k_us={perf[1]:.0f} json_10k_us={perf[2]:.0f} json_10k_bytes={perf[3]} "
+        f"audit_codes={','.join(audit_codes)} perf_count={perf_count} "
+        f"frame_p99_us={perf_p99:.1f} log_records={log_count} events=frame+error"
     )
     return 0
 

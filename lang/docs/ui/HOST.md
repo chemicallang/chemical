@@ -518,6 +518,15 @@ remain blocked as recorded in `STATUS.md`.
   and `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` discovery file. `shutdown`
   requests a clean GTK quit through a 50 ms timer; `node.highlight` returns a
   typed `Unsupported` error because no highlight overlay is wired.
+- P5.6 adds host-owned bounded rings beside the snapshot: the last 120 real
+  frame samples (timings, command/layout counts, damaged pixels, full/partial
+  present), 256 structured log records, and 256 event records. The UI thread
+  appends each frame after present and mirrors real errors, window creation/
+  destruction, a11y-mirror changes and debug start/stop. The socket thread reads
+  these rings and streams `events.subscribe` notifications; delivery never runs
+  on or re-enters the GTK loop. `audit.run` rebuilds the published semantics
+  nodes on the server thread and calls the same core audit (including
+  `UI-A11Y-013` overflow), so audit results cannot diverge from headless tests.
 - If a render thread is added, it consumes an immutable `Send` display-list
   snapshot + resources; it never touches app/tree. v1 is single-threaded.
 - Shutdown: stop input → cancel timers/animations/workers → drain protocol →

@@ -71,6 +71,11 @@ public struct SemanticsNode {
     var background : Color
     var text_size : float
     var text_bold : bool
+    // P5.6: inherited clip and scroll ancestry, published so the debug server
+    // can run the real overflow audit from its immutable snapshot.
+    var clip : Rect
+    var has_clip : bool
+    var in_scroll : bool
 }
 
 @direct_init
@@ -190,6 +195,11 @@ func sem_role_named(r : Role) : string_view {
 }
 
 func sem_clip_rect(vp : Size) : Rect { return Rect.new(0.0f, 0.0f, vp.width, vp.height) }
+func sem_rect_contains(outer : Rect, inner : Rect) : bool {
+    if(!outer.is_finite() || !inner.is_finite()) { return false }
+    if(inner.w <= 0.0f || inner.h <= 0.0f) { return true }
+    return inner.x >= outer.x && inner.y >= outer.y && inner.x2() <= outer.x2() && inner.y2() <= outer.y2()
+}
 
 func sem_node_at(layout : &LayoutState, i : u32) : LayoutNode {
     unsafe { return layout.result.nodes.get_ptr(i as size_t)[0] }
@@ -207,7 +217,7 @@ func sem_meta_of(b : &ViewBuilder, id : NodeId) : NodeMeta {
 func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutState,
                theme : &Theme, index : u32, parent : i32, depth : u32,
                parent_tr : Transform2D, parent_clip : Rect, has_parent_clip : bool,
-               parent_bg : Color, focus_key : Option<Key>) {
+               parent_bg : Color, focus_key : Option<Key>, parent_in_scroll : bool) {
     if(index == 0u32 || index as size_t >= layout.result.nodes.size()) { return }
     var n = sem_node_at(layout, index)
     var meta = sem_meta_of(b, n.id)
@@ -282,16 +292,18 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
             clipped : clipped, focusable : focusable,
             scroll_offset : Point { x : n.scroll_x, y : n.scroll_y },
             foreground : fg, background : bg, text_size : rs.text.size,
-            text_bold : rs.text.weight == FontWeight.Bold || rs.text.weight == FontWeight.Semibold
+            text_bold : rs.text.weight == FontWeight.Bold || rs.text.weight == FontWeight.Semibold,
+            clip : clip, has_clip : has_clip, in_scroll : parent_in_scroll
         }
         tree.nodes.push(node)
         parent = (tree.nodes.size() - 1u) as i32
         depth = depth + 1u32
     }
+    var child_in_scroll = parent_in_scroll || n.kind == ViewKind.Scroll || n.spec.overflow == Overflow.Scroll
     var cur = n.first_child
     while(cur != 0u32) {
         var cp = sem_node_at(layout, cur)
-        if(cp.kind != ViewKind.Overlay) { sem_visit(tree, b, layout, theme, cur, parent, depth, tr, clip, has_clip, bg, focus_key) }
+        if(cp.kind != ViewKind.Overlay) { sem_visit(tree, b, layout, theme, cur, parent, depth, tr, clip, has_clip, bg, focus_key, child_in_scroll) }
         cur = cp.next_sibling
     }
     var layer = 0u32
@@ -300,7 +312,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
         while(cur != 0u32) {
             var cp = sem_node_at(layout, cur)
             if(cp.kind == ViewKind.Overlay && (cp.overlay_layer as u32) == layer) {
-                sem_visit(tree, b, layout, theme, cur, parent, depth, tr, Rect.zero(), false, bg, focus_key)
+                sem_visit(tree, b, layout, theme, cur, parent, depth, tr, Rect.zero(), false, bg, focus_key, child_in_scroll)
             }
             cur = cp.next_sibling
         }
@@ -318,7 +330,7 @@ public func semantics_build_into(tree : &mut SemanticsTree, b : &ViewBuilder, la
     tree.focused_key = focus_key
     tree.text_arena.reset()
     sem_visit(tree, b, layout, theme, layout.result.root_index, -1i32, 0u32,
-              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key)
+              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key, false)
 }
 
 public func semantics_build(b : &ViewBuilder, layout : &LayoutState, theme : &Theme,
@@ -452,6 +464,20 @@ public func semantics_audit(tree : &SemanticsTree, opts : AuditOptions) : AuditR
         }
         if(interactive && n.clipped) {
             sem_finding(&mut report, "UI-A11Y-004", AuditSeverity.Warning, &n, "interactive node is clipped or outside its clip", "keep interactive targets inside their viewport/clip")
+        }
+        // P5.6: a visible node must not spill out of its inherited clip or the
+        // viewport. Scroll descendants are intentional and excluded.
+        if(!n.clipped && !n.in_scroll && n.bounds.w > 0.0f && n.bounds.h > 0.0f) {
+            var viewport_rect = sem_clip_rect(tree.viewport)
+            var inside = true
+            if(n.has_clip) {
+                inside = sem_rect_contains(n.clip, n.bounds) && sem_rect_contains(viewport_rect, n.clip)
+            } else {
+                inside = sem_rect_contains(viewport_rect, n.bounds)
+            }
+            if(!inside) {
+                sem_finding(&mut report, "UI-A11Y-013", AuditSeverity.Warning, &n, "visible node overflows its clip or the viewport", "constrain the node or place the content in a ScrollView")
+            }
         }
         if(interactive && (n.bounds.w < opts.min_target || n.bounds.h < opts.min_target)) {
             sem_finding(&mut report, "UI-A11Y-005", AuditSeverity.Error, &n, "interactive target is below the 24px minimum", "enlarge the target to at least 24x24 logical px")

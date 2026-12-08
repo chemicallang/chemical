@@ -8,6 +8,7 @@ using std::string_view;
 
 public struct DebugApp {
     var saved : u32
+    var audit_fixture : bool
 }
 
 func debug_sem(role : Role, label : string_view) : Semantics {
@@ -78,12 +79,99 @@ impl Application for DebugApp {
         var sis = debug_sem(Role.ListItem, "Second Item")
         b.semantics(second, sis)
         b.child(list, second)
+
+        // P5.6: a real error command. The probe subscribes, invokes this
+        // button, and requires the host's actual UiError event (not a mock).
+        var err_btn = b.row(key("debug_error_button"),
+            Style.new().width(Dim.Px(180.0f)).height(Dim.Px(44.0f)).padding_all(Space.SM).background(ColorToken.Danger).radius(Radius.SM))
+        b.focusable(err_btn, 0i32)
+        b.command(err_btn, CommandId.make(78u32))
+        var ebs = debug_sem(Role.Button, "Report Error")
+        ebs.actions.focus = true
+        ebs.actions.press = true
+        b.semantics(err_btn, ebs)
+        b.test_id(err_btn, "debug-error")
+        b.child(col, err_btn)
+        var ebl = b.text(key("debug_error_label"), "Report Error",
+            Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnDanger))
+        b.child(err_btn, ebl)
+
+        if(self.audit_fixture) {
+            // Deliberately bad screen for audit.run. Each finding below is a
+            // real semantics/layout fact, not a synthetic report:
+            // low contrast, too-small target, missing name, overflow and a
+            // skipped heading level.
+            var low = b.text(key("audit_low_contrast"), "Low Contrast",
+                Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.Surface))
+            var ls2 = debug_sem(Role.Text, "Low Contrast")
+            b.semantics(low, ls2)
+            b.test_id(low, "audit-low")
+            b.child(col, low)
+
+            var small = b.row(key("audit_small_target"),
+                Style.new().width(Dim.Px(10.0f)).height(Dim.Px(10.0f)).background(ColorToken.Primary))
+            b.focusable(small, 0i32)
+            var ss2 = debug_sem(Role.Button, "Tiny")
+            ss2.actions.focus = true
+            ss2.actions.press = true
+            b.semantics(small, ss2)
+            b.test_id(small, "audit-small")
+            b.child(col, small)
+
+            var unnamed = b.row(key("audit_missing_name"),
+                Style.new().width(Dim.Px(44.0f)).height(Dim.Px(44.0f)).background(ColorToken.Primary))
+            b.focusable(unnamed, 0i32)
+            var us = debug_sem(Role.Button, "")
+            us.actions.focus = true
+            us.actions.press = true
+            b.semantics(unnamed, us)
+            b.test_id(unnamed, "audit-noname")
+            b.child(col, unnamed)
+
+            var wide = b.row(key("audit_overflow"),
+                Style.new().width(Dim.Px(900.0f)).height(Dim.Px(24.0f)).background(ColorToken.Danger))
+            var ws = debug_sem(Role.Group, "Wide")
+            b.semantics(wide, ws)
+            b.test_id(wide, "audit-wide")
+            b.child(col, wide)
+
+            var h3 = b.text(key("audit_heading_skip"), "Skipped Level",
+                Style.new().height(Dim.Px(28.0f)).text(TextRole.H3))
+            var h3s = debug_sem(Role.Heading, "Skipped Level")
+            h3s.level = 3u8
+            b.semantics(h3, h3s)
+            b.test_id(h3, "audit-heading")
+            b.child(col, h3)
+
+            // Raw token fixture (raw text size). ui_lint flags raw tokens at the
+            // source level; audit.run does not fabricate a live rule for it.
+            var raw = b.text(key("audit_raw_token"), "Raw 13.7px",
+                Style.new().text_style(TextStyle { family : FontFamily.Ui, family_name : "sans-serif",
+                    size : 13.7f, weight : FontWeight.Regular, italic : false, line_height : 1.4f,
+                    letter_spacing : 0.0f, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, tab_size : 4u8 }))
+            var rs2 = debug_sem(Role.Text, "Raw 13.7px")
+            b.semantics(raw, rs2)
+            b.test_id(raw, "audit-raw")
+            b.child(col, raw)
+        }
         return Result.Ok<NodeId,UiError>(root)
     }
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
         if(ev.kind == EventKind.Command) {
             self.saved = self.saved + 1u32
-            unsafe { var _ = write(1, "DEBUG_ACTION\n" as *void, 13u) }
+            var is_error = false
+            switch(ev.payload) {
+                Command(cp) => {
+                    if(cp.id.raw() == 78u32) { is_error = true }
+                }
+                default => { }
+            }
+            if(is_error) {
+                ctx.report_error(key("debug_error"), UiError.make(ErrorCode.PermissionDenied, "deliberate debug error"))
+            } else {
+                ctx.request_view()
+                unsafe { var _ = write(1, "DEBUG_ACTION\n" as *void, 13u) }
+            }
         }
         return Result.Ok<Unit,UiError>(Unit{})
     }
@@ -143,6 +231,7 @@ func snapshot_bench(count : u32) {
 public func main(argc : int, argv : **char) : int {
     var port : u16 = 0u
     var bench = false
+    var audit_fixture = false
     var i = 1
     while(i < argc) {
         var arg = unsafe(std::string_view.make_no_len(unsafe(argv[i])))
@@ -155,17 +244,18 @@ public func main(argc : int, argv : **char) : int {
             }
         }
         if(arg.starts_with(&string_view("--snapshot-bench"))) { bench = true }
+        if(arg.starts_with(&string_view("--audit-fixture"))) { audit_fixture = true }
         i = i + 1
     }
     if(bench) {
         snapshot_bench(10000u32)
         return 0
     }
-    var app = DebugApp { saved : 0u32 }
+    var app = DebugApp { saved : 0u32, audit_fixture : audit_fixture }
     var options = Options.make()
     options.title = "Chemical UI Debug"
     options.width = 640
-    options.height = 480
+    options.height = 900
     options.debug_port = port
     options.max_frames = 0u32
     var r = run_with(&mut app, options)

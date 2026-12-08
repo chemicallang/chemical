@@ -1,6 +1,6 @@
 # P8.2a — Linux bundles, assets and installed-path resolution
 
-**State:** done (Linux `.deb` + portable `.tar.gz` slice; committed `ui-P8.2a`)
+**State:** done (Linux `.deb` + portable `.tar.gz` slice; committed `0d7ffb114` tag `ui-P8.2a`)
 **Date:** 2026-12-08 · **Branch:** `main` · **Base:** P7.8b
 **Scope:** four UI example apps — Settings, Analytics Dashboard, Chat, Media
 Library. Not committed by the subagent.

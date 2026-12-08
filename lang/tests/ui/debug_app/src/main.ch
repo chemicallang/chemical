@@ -9,6 +9,37 @@ using std::string_view;
 public struct DebugApp {
     var saved : u32
     var audit_fixture : bool
+    var text : string
+    var clicks : u32
+    var doubles : u32
+    var moves : u32
+    var keys : u32
+    var scrolls : u32
+    var presses : u32
+    var releases : u32
+}
+
+func debug_edit_key() : Key { return key("debug_entry_edit") }
+
+func debug_status_text(app : &DebugApp) : string {
+    var s = string()
+    s.append_view("clicks=")
+    s.append_uinteger(app.clicks as ubigint)
+    s.append_view(" doubles=")
+    s.append_uinteger(app.doubles as ubigint)
+    s.append_view(" moves=")
+    s.append_uinteger(app.moves as ubigint)
+    s.append_view(" keys=")
+    s.append_uinteger(app.keys as ubigint)
+    s.append_view(" scrolls=")
+    s.append_uinteger(app.scrolls as ubigint)
+    s.append_view(" presses=")
+    s.append_uinteger(app.presses as ubigint)
+    s.append_view(" releases=")
+    s.append_uinteger(app.releases as ubigint)
+    s.append_view(" text=")
+    s.append_view(app.text.to_view())
+    return s
 }
 
 func debug_sem(role : Role, label : string_view) : Semantics {
@@ -53,13 +84,13 @@ impl Application for DebugApp {
         var entry = b.row(key("debug_entry"), Style.new().width(Dim.Px(260.0f)).height(Dim.Px(44.0f)).padding_all(Space.SM).background(ColorToken.SurfaceRaised).radius(Radius.SM))
         b.focusable(entry, 0i32)
         var es = debug_sem(Role.TextField, "Debug Field")
-        es.value = "sample value"
+        es.value = self.text.to_view()
         es.actions.focus = true
         es.actions.set_value = true
         b.semantics(entry, es)
         b.test_id(entry, "debug-entry")
         b.child(col, entry)
-        var el = b.text(key("debug_entry_label"), "Debug Field",
+        var el = b.text(key("debug_entry_label"), self.text.to_view(),
             Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface))
         b.child(entry, el)
 
@@ -79,6 +110,33 @@ impl Application for DebugApp {
         var sis = debug_sem(Role.ListItem, "Second Item")
         b.semantics(second, sis)
         b.child(list, second)
+
+        // P5.2 gesture pad: real pointer/keyboard gestures target this node so
+        // the observable counters change only for deliberate input tests (the
+        // P5.3 capture/replay action on debug-action stays pixel-stable).
+        var pad = b.row(key("debug_gesture"),
+            Style.new().width(Dim.Px(220.0f)).height(Dim.Px(64.0f)).background(ColorToken.SurfaceRaised).radius(Radius.SM))
+        b.focusable(pad, 0i32)
+        var ps = debug_sem(Role.Button, "Gesture Pad")
+        ps.actions.focus = true
+        ps.actions.press = true
+        b.semantics(pad, ps)
+        b.test_id(pad, "debug-gesture")
+        b.child(col, pad)
+        var pl = b.text(key("debug_gesture_label"), "Gesture Pad",
+            Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface))
+        b.child(pad, pl)
+
+        // P5.2: real app state changed through the normal input path. The probe
+        // reads this label after click/type/key/drag/scroll to prove the event
+        // reached the application (not just the transport).
+        var status_text = debug_status_text(self)
+        var status = b.text(key("debug_status"), status_text.to_view(),
+            Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface))
+        var ss = debug_sem(Role.Text, status_text.to_view())
+        b.semantics(status, ss)
+        b.test_id(status, "debug-status")
+        b.child(col, status)
 
         // P5.6: a real error command. The probe subscribes, invokes this
         // button, and requires the host's actual UiError event (not a mock).
@@ -157,6 +215,34 @@ impl Application for DebugApp {
         return Result.Ok<NodeId,UiError>(root)
     }
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var ek = debug_edit_key()
+        var gesture_hit = ev.key.equals_key(key("debug_gesture"))
+        if(ev.kind == EventKind.Focus) {
+            if(ev.key.equals_key(key("debug_entry"))) {
+                var _r = ctx.begin_edit(ek, self.text.to_view(), false, false, 64u32)
+            }
+        } else if(ev.kind == EventKind.Press) {
+            if(gesture_hit) { self.presses = self.presses + 1u32 }
+        } else if(ev.kind == EventKind.Release) {
+            if(gesture_hit) { self.releases = self.releases + 1u32 }
+        } else if(ev.kind == EventKind.PointerMove) {
+            if(gesture_hit) { self.moves = self.moves + 1u32 }
+        } else if(ev.kind == EventKind.Scroll) {
+            if(gesture_hit) { self.scrolls = self.scrolls + 1u32 }
+        } else if(ev.kind == EventKind.KeyDown) {
+            self.keys = self.keys + 1u32
+        } else if(ev.kind == EventKind.Click) {
+            if(gesture_hit) { self.clicks = self.clicks + 1u32 }
+        } else if(ev.kind == EventKind.DoubleClick) {
+            if(gesture_hit) { self.doubles = self.doubles + 1u32 }
+        }
+        if(ev.kind == EventKind.TextInput || ev.kind == EventKind.KeyDown || ev.kind == EventKind.Frame) {
+            var st = ctx.text_state(ek)
+            if(st is Option.Some) {
+                var Some(v) = st else return Result.Ok<Unit,UiError>(Unit{})
+                if(!v.secure) { self.text = string(v.text) }
+            }
+        }
         if(ev.kind == EventKind.Command) {
             self.saved = self.saved + 1u32
             var is_error = false
@@ -251,7 +337,11 @@ public func main(argc : int, argv : **char) : int {
         snapshot_bench(10000u32)
         return 0
     }
-    var app = DebugApp { saved : 0u32, audit_fixture : audit_fixture }
+    var app = DebugApp {
+        saved : 0u32, audit_fixture : audit_fixture, text : string("sample value"),
+        clicks : 0u32, doubles : 0u32, moves : 0u32, keys : 0u32, scrolls : 0u32,
+        presses : 0u32, releases : 0u32
+    }
     var options = Options.make()
     options.title = "Chemical UI Debug"
     options.width = 640

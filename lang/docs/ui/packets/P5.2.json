@@ -1,0 +1,170 @@
+{
+  "packet": "P5.2",
+  "name": "Input, action, frame, clock and animation control",
+  "state": "done",
+  "notes": "Real input.click/double_click/move/press/release/drag/scroll/key/text/ime gestures are validated and queued by the socket thread, drained on the GTK thread (FIFO, bounded) and dispatched through headless_dispatch_event hit-test/focus/command. input.ime drives the real UiCtx edit model/bridge and returns typed Unsupported when unavailable; input.touch is typed Unsupported (no touch source). frame.step performs exactly one render+present; wait.idle waits on a host Condvar for queue/action/animation settle. clock.* controls the host's deterministic virtual frame clock; animation.* controls the same real timeline the animation core samples. input.status reports typed completion by result seq. The probe asserts app state/labels/bounds change through snapshots and the CLI exercises click/type/key/drag/scroll/frame.step/wait.idle. action.invoke remains press-only; non-press actions are typed Unsupported.",
+  "commands": [
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/debug-tcc.log"
+      ]
+    },
+    {
+      "id": "debug-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/debug-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-asan-llvm",
+      "run": "ASAN_OPTIONS=detect_leaks=0 cmake-build-debug/Compiler lang/tests/ui/debug_app/chemical.mod -o /tmp/ui_debug_app_p52_asan --sanitize=address,undefined && ASAN_OPTIONS=detect_leaks=0 python3 scripts/ui_debug_probe.py --exe /tmp/ui_debug_app_p52_asan --timeout 40",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/debug-asan-llvm.log"
+      ]
+    },
+    {
+      "id": "cli-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/cli-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/cli-llvm.log"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/gtk-llvm.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/headless-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/headless-llvm.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/uitest-llvm.log"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/catalog-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.2",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.2/verify.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/src/native_shell.ch",
+    "lang/tests/ui/debug_app/src/main.ch",
+    "lang/tests/ui_cli/src/main.ch",
+    "scripts/ui_debug_probe.py",
+    "scripts/ui_cli_probe.py",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P5.2/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.2",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "debug-tcc.log",
+      "debug-llvm.log",
+      "debug-asan-llvm.log",
+      "cli-tcc.log",
+      "cli-llvm.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "a11y-tcc.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "action.invoke remains press-only; focus/set_value/scroll_into_view/expand/collapse/increment/decrement return typed Unsupported",
+    "input.touch returns typed Unsupported because this GTK host has no touch input source",
+    "input.ime composition requires an active UiCtx edit model; focus/blur require the host IM bridge, otherwise typed Unsupported",
+    "clock.* and animation.* share the deterministic virtual frame clock; there is no wall-clock control and no independent animation pause/seek API",
+    "one client at a time; native TCP only; pointer/keyboard input is asynchronous through the 50 ms debug tick (bounded 32/tick)",
+    "debug server is wired to the GTK host only; headless does not start it"
+  ]
+}

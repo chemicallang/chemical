@@ -1,0 +1,4 @@
+=== uitest-tcc: scripts/ui-test.sh --tcc --filter uitest ===
+ui uitest PASS
+ui-test: PASS (tcc, filter=uitest)
+exit=0

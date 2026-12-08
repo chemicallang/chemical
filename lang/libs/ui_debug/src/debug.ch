@@ -74,6 +74,55 @@ const ACT_COLLAPSE : u32 = 32u32
 const ACT_INCREMENT : u32 = 64u32
 const ACT_DECREMENT : u32 = 128u32
 
+// P5.2 bounded input queue. The server validates and enqueues; the UI thread
+// consumes in FIFO order and dispatches through headless_dispatch_event.
+const INPUT_QUEUE_CAP : u32 = 256u32
+const INPUT_RESULT_CAP : u32 = 64u32
+const CLOCK_QUEUE_CAP : u32 = 32u32
+const INPUT_TEXT_MAX : size_t = 4096u
+const INPUT_WAIT_MS : u64 = 2000u64
+const FRAME_WAIT_MS : u64 = 2000u64
+const WAIT_IDLE_DEFAULT_MS : u64 = 5000u64
+const WAIT_IDLE_MAX_MS : u64 = 10000u64
+
+// Input command kinds.
+const IC_CLICK : u32 = 1u32
+const IC_DOUBLE_CLICK : u32 = 2u32
+const IC_MOVE : u32 = 3u32
+const IC_PRESS : u32 = 4u32
+const IC_RELEASE : u32 = 5u32
+const IC_DRAG : u32 = 6u32
+const IC_SCROLL : u32 = 7u32
+const IC_KEY : u32 = 8u32
+const IC_TEXT : u32 = 9u32
+const IC_IME_PREEDIT : u32 = 10u32
+const IC_IME_COMMIT : u32 = 11u32
+const IC_IME_CANCEL : u32 = 12u32
+const IC_IME_FOCUS : u32 = 13u32
+const IC_IME_BLUR : u32 = 14u32
+
+// Input result codes (completed commands only).
+const IR_APPLIED : u32 = 1u32
+const IR_NOT_FOUND : u32 = 2u32
+const IR_INVALID : u32 = 3u32
+const IR_UNSUPPORTED : u32 = 4u32
+
+// Key/action encodings for IC_KEY.
+const IK_DOWN : u32 = 1u32
+const IK_UP : u32 = 2u32
+const IK_TAP : u32 = 3u32
+const IK_SHIFT : u32 = 1u32
+const IK_CTRL : u32 = 2u32
+const IK_ALT : u32 = 4u32
+const IK_META : u32 = 8u32
+
+// Clock command kinds. The native host's time is the deterministic virtual
+// frame clock (frames * 16ms unless fixed_time); these commands control it.
+const CLK_PAUSE : u32 = 1u32
+const CLK_RESUME : u32 = 2u32
+const CLK_STEP : u32 = 3u32
+const CLK_SET : u32 = 4u32
+
 // P5.6 bounded host rings. Capacities are part of the protocol contract.
 const PERF_RING_CAP : u32 = 120u32
 const LOG_RING_CAP : u32 = 256u32
@@ -228,6 +277,51 @@ public struct DebugInputRecord {
     var node_generation : u32
     var result_frame : u64
     var result_hash : u64
+}
+
+// P5.2: one queued input gesture. The server resolves the published node to a
+// stable mirror index (and keeps its test_id as a rebuild-safe fallback); the
+// UI thread resolves the live bounds before dispatching. No callback is ever
+// called from the server thread.
+@direct_init
+public struct DebugInputCmd {
+    var seq : u64
+    var kind : u32
+    var action : u32
+    var node_index : u32
+    var node_generation : u32
+    var test_id : string
+    var has_coords : bool
+    var x : float
+    var y : float
+    var has_end : bool
+    var ex : float
+    var ey : float
+    var button : u8
+    var click_count : u8
+    var scroll_dx : float
+    var scroll_dy : float
+    var key_code : i32
+    var key_mods : u32
+    var text : string
+    var caret : u32
+}
+
+@direct_init
+public struct DebugInputResult {
+    var seq : u64
+    var status : u32
+    var frame : u64
+    var node_index : u32
+    var node_generation : u32
+}
+
+@direct_init
+public struct DebugClockCmd {
+    var seq : u64
+    var kind : u32
+    var value : double
+    var rate : double
 }
 
 @direct_init
@@ -621,7 +715,9 @@ func json_node_full(out : &mut string, n : &DebugNode) {
     out.append_uinteger(n.key_tag as ubigint)
     out.append_view(&string_view(",\"id\":"))
     out.append_uinteger(n.key_id as ubigint)
-    out.append_view(&string_view("},\"parent\":"))
+    out.append_view(&string_view(",\"hash\":\""))
+    out.append_uinteger(n.key_hash as ubigint)
+    out.append_view(&string_view("\"},\"parent\":"))
     out.append_integer(n.parent as bigint)
     out.append_view(&string_view(",\"depth\":"))
     out.append_uinteger(n.depth as ubigint)
@@ -1770,6 +1866,32 @@ public struct DebugShared {
     var pending_action_serial : u64
     var last_action_serial : u64
     var actions_dispatched : u64
+    // P5.2 input/frame/clock queues and typed completion ring. The server
+    // validates+enqueues under this mutex; the UI thread drains on its loop.
+    var inputs : vector<DebugInputCmd>
+    var input_seq : u64
+    var input_completed_seq : u64
+    var input_dropped : u64
+    var input_results : vector<DebugInputResult>
+    var clock_cmds : vector<DebugClockCmd>
+    var clock_seq : u64
+    var clock_done : u64
+    var frame_seq : u64
+    var frame_done : u64
+    var frame_active : bool
+    // Host-published settle state for wait.idle/frame.step. Written by the UI
+    // thread only; read by the server thread under this mutex.
+    var host_serial : u64
+    var host_frame : u64
+    var host_frames : u32
+    var host_clock_ms : double
+    var host_clock_paused : bool
+    var host_clock_rate : double
+    var host_pending : u32
+    var host_anim_active : bool
+    var host_anim_entries : u32
+    var host_dirty : bool
+    var cv : std::Condvar
     // P5.6: bounded real host history. All access is under this mutex; the
     // server copies records into a response/notification without touching the
     // live UI tree.
@@ -1976,6 +2098,20 @@ func capture_push(g : &mut DebugShared, frame : u64, width : u32, height : u32, 
     }
 }
 
+func clone_input_cmd(c : &DebugInputCmd) : DebugInputCmd {
+    return DebugInputCmd {
+        seq : c.seq, kind : c.kind, action : c.action,
+        node_index : c.node_index, node_generation : c.node_generation,
+        test_id : c.test_id.copy(),
+        has_coords : c.has_coords, x : c.x, y : c.y,
+        has_end : c.has_end, ex : c.ex, ey : c.ey,
+        button : c.button, click_count : c.click_count,
+        scroll_dx : c.scroll_dx, scroll_dy : c.scroll_dy,
+        key_code : c.key_code, key_mods : c.key_mods,
+        text : c.text.copy(), caret : c.caret
+    }
+}
+
 @direct_init
 public struct DebugServer {
     internal var shared : std::Arc<std::Mutex<DebugShared>>
@@ -2052,6 +2188,12 @@ public struct DebugServer {
         shared_event(g.get(), EV_FRAME, sample.frame, string_view("frame.present"), string_view(""),
             0u32, 0u32, false, sample.build_us, sample.layout_us, sample.paint_us, sample.present_us,
             damaged, sample.commands, sample.layout_nodes, sample.nodes, flags)
+        // P5.2: a consumed frame.step is complete at the next real present.
+        if(g.get_ref().frame_active) {
+            g.get().frame_active = false
+            g.get().frame_done = g.get_ref().frame_seq
+        }
+        g.get().cv.notify_all()
     }
 
     // Screenshot grab only. Called from the GTK timeout so an idle app can
@@ -2119,6 +2261,8 @@ public struct DebugServer {
             return Option.None<u32>()
         }
         g.get().last_action_serial = g.get_ref().pending_action_serial
+        g.get().host_dirty = true
+        g.get().host_serial = g.get_ref().host_serial + 1u64
         return Option.Some<u32>(g.get_ref().pending_action_index)
     }
 
@@ -2130,6 +2274,82 @@ public struct DebugServer {
     public func actions_dispatched(&self) : u64 {
         var g = self.shared.get().lock()
         return g.get_ref().actions_dispatched
+    }
+
+    // ---------------------------------------------------------------------
+    // P5.2 UI-thread queue consumers. Each method takes the shared mutex only
+    // for the copy/pop; dispatch itself runs on the UI thread.
+    // ---------------------------------------------------------------------
+
+    public func take_input(&self) : Option<DebugInputCmd> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().inputs.size() == 0u) { return Option.None<DebugInputCmd>() }
+        var front = unsafe(&*g.get_ref().inputs.get_ptr(0u))
+        var out = clone_input_cmd(front)
+        g.get().inputs.erase(0u)
+        g.get().host_dirty = true
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        return Option.Some<DebugInputCmd>(out)
+    }
+
+    public func input_done(&self, seq : u64, status : u32, frame : u64,
+                           node_index : u32, node_generation : u32) {
+        var g = self.shared.get().lock()
+        if(g.get_ref().input_results.size() >= INPUT_RESULT_CAP as size_t) {
+            g.get().input_results.erase(0u)
+        }
+        g.get().input_results.push(DebugInputResult {
+            seq : seq, status : status, frame : frame,
+            node_index : node_index, node_generation : node_generation
+        })
+        if(seq > g.get_ref().input_completed_seq) { g.get().input_completed_seq = seq }
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
+    }
+
+    public func take_clock(&self) : Option<DebugClockCmd> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().clock_cmds.size() == 0u) { return Option.None<DebugClockCmd>() }
+        var front = unsafe(g.get_ref().clock_cmds.get_ptr(0u)[0])
+        var out = DebugClockCmd { seq : front.seq, kind : front.kind, value : front.value, rate : front.rate }
+        g.get().clock_cmds.erase(0u)
+        g.get().host_dirty = true
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        return Option.Some<DebugClockCmd>(out)
+    }
+
+    public func clock_applied(&self, seq : u64) {
+        var g = self.shared.get().lock()
+        if(seq > g.get_ref().clock_done) { g.get().clock_done = seq }
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
+    }
+
+    public func take_frame_step(&self) : Option<u64> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().frame_active) { return Option.None<u64>() }
+        if(g.get_ref().frame_done >= g.get_ref().frame_seq) { return Option.None<u64>() }
+        g.get().frame_active = true
+        g.get().host_dirty = true
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        return Option.Some<u64>(g.get_ref().frame_seq)
+    }
+
+    public func latch_host(&self, frame : u64, frames : u32, clock_ms : double,
+                           paused : bool, rate : double, pending_events : u32,
+                           anim_active : bool, anim_entries : u32, dirty : bool) {
+        var g = self.shared.get().lock()
+        g.get().host_frame = frame
+        g.get().host_frames = frames
+        g.get().host_clock_ms = clock_ms
+        g.get().host_clock_paused = paused
+        g.get().host_clock_rate = rate
+        g.get().host_pending = pending_events
+        g.get().host_anim_active = anim_active
+        g.get().host_anim_entries = anim_entries
+        g.get().host_dirty = dirty
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
     }
 
     // ---------------------------------------------------------------------
@@ -2321,6 +2541,89 @@ func server_request_action(ctx : &ServerContext, index : u32) : bool {
 func server_actions_dispatched(ctx : &ServerContext) : u64 {
     var g = ctx.shared.get().lock()
     return g.get_ref().actions_dispatched
+}
+
+func server_request_input(ctx : &ServerContext, cmd : DebugInputCmd) : u64 {
+    var g = ctx.shared.get().lock()
+    if(g.get_ref().inputs.size() >= INPUT_QUEUE_CAP as size_t) {
+        g.get().input_dropped = g.get_ref().input_dropped + 1u64
+        return 0u64
+    }
+    g.get().input_seq = g.get_ref().input_seq + 1u64
+    var queued = clone_input_cmd(&cmd)
+    queued.seq = g.get_ref().input_seq
+    g.get().inputs.push(queued)
+    return g.get_ref().input_seq
+}
+
+func server_request_frame_step(ctx : &ServerContext) : u64 {
+    var g = ctx.shared.get().lock()
+    g.get().frame_seq = g.get_ref().frame_seq + 1u64
+    return g.get_ref().frame_seq
+}
+
+func server_request_clock(ctx : &ServerContext, kind : u32, value : double, rate : double) : u64 {
+    var g = ctx.shared.get().lock()
+    if(g.get_ref().clock_cmds.size() >= CLOCK_QUEUE_CAP as size_t) {
+        return 0u64
+    }
+    g.get().clock_seq = g.get_ref().clock_seq + 1u64
+    g.get().clock_cmds.push(DebugClockCmd {
+        seq : g.get_ref().clock_seq, kind : kind, value : value, rate : rate
+    })
+    return g.get_ref().clock_seq
+}
+
+func shared_input_status(ctx : &ServerContext, seq : u64) : u32 {
+    var g = ctx.shared.get().lock()
+    var i : size_t = 0u
+    while(i < g.get_ref().input_results.size()) {
+        var r = unsafe(g.get_ref().input_results.get_ptr(i)[0])
+        if(r.seq == seq) { return r.status }
+        i = i + 1u
+    }
+    return 0u32
+}
+
+// Wait for one typed condition using the host condition variable. The UI
+// thread notifies on every publish, input completion, and host latch, so this
+// is event-driven rather than a busy sleep. `kind` 0=input, 1=frame, 2=settled.
+func shared_wait(ctx : &ServerContext, kind : u32, seq : u64, timeout_ms : u64,
+                 out_frame : &mut u64, out_pending : &mut u32) : bool {
+    var deadline = now_ms() + timeout_ms as i64
+    var g = ctx.shared.get().lock()
+    while(true) {
+        var done = false
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        {
+            var s = g.get_ref()
+            frame = s.host_frame
+            pending = s.inputs.size() as u32
+            if(pending == 0u32) { pending = s.host_pending }
+            if(kind == 0u32) {
+                done = s.input_completed_seq >= seq
+            } else if(kind == 1u32) {
+                done = s.frame_done >= seq
+            } else if(kind == 3u32) {
+                done = s.clock_done >= seq
+            } else {
+                var anim_wait = s.host_anim_active && !s.host_clock_paused
+                var action_pending = s.pending_action_serial > s.last_action_serial
+                done = s.inputs.size() == 0u && !action_pending && !anim_wait && !s.host_dirty && s.frame_done >= s.frame_seq
+            }
+        }
+        *out_frame = frame
+        *out_pending = pending
+        if(done) { return true }
+        var remain = deadline - now_ms()
+        if(remain <= 0i64) { return false }
+        var wait_ms : ulong = 50u
+        if(remain < 50i64) { wait_ms = remain as ulong }
+        var cvp = unsafe(&raw mut g.get().cv)
+        var _signalled = g.wait_timeout(unsafe(&*cvp), wait_ms)
+    }
+    return false
 }
 
 func acquire_snapshot(ctx : &ServerContext) : *mut SnapshotBox {
@@ -3718,6 +4021,554 @@ func make_capture_replay(ctx : &ServerContext, params : &vector<JsonField>, ok :
     return out
 }
 
+// ---------------------------------------------------------------------------
+// P5.2 request parsing helpers
+// ---------------------------------------------------------------------------
+
+func eq_ci(a : string_view, b : string_view) : bool {
+    if(a.size() != b.size()) { return false }
+    var i : size_t = 0u
+    while(i < a.size()) {
+        if(ascii_lower(unsafe(a.data()[i]) as u8) != ascii_lower(unsafe(b.data()[i]) as u8)) { return false }
+        i = i + 1u
+    }
+    return true
+}
+
+func key_code_from_name(v : string_view) : i32 {
+    if(v.size() == 1u) {
+        var c = unsafe(v.data()[0]) as u8
+        if(c >= 97u8 && c <= 122u8) { return KeyCode.A as i32 + (c - 97u8) as i32 }
+        if(c >= 65u8 && c <= 90u8) { return KeyCode.A as i32 + (c - 65u8) as i32 }
+        if(c >= 48u8 && c <= 57u8) { return KeyCode.Digit0 as i32 + (c - 48u8) as i32 }
+        if(c == 32u8) { return KeyCode.Space as i32 }
+        if(c == 45u8) { return KeyCode.Minus as i32 }
+        if(c == 61u8) { return KeyCode.Equal as i32 }
+        if(c == 91u8) { return KeyCode.LeftBracket as i32 }
+        if(c == 93u8) { return KeyCode.RightBracket as i32 }
+        if(c == 92u8) { return KeyCode.Backslash as i32 }
+        if(c == 59u8) { return KeyCode.Semicolon as i32 }
+        if(c == 39u8) { return KeyCode.Quote as i32 }
+        if(c == 44u8) { return KeyCode.Comma as i32 }
+        if(c == 46u8) { return KeyCode.Period as i32 }
+        if(c == 47u8) { return KeyCode.Slash as i32 }
+        if(c == 96u8) { return KeyCode.Backquote as i32 }
+        return -1i32
+    }
+    if(eq_ci(v, string_view("tab"))) { return KeyCode.Tab as i32 }
+    if(eq_ci(v, string_view("enter")) || eq_ci(v, string_view("return"))) { return KeyCode.Enter as i32 }
+    if(eq_ci(v, string_view("escape")) || eq_ci(v, string_view("esc"))) { return KeyCode.Escape as i32 }
+    if(eq_ci(v, string_view("space"))) { return KeyCode.Space as i32 }
+    if(eq_ci(v, string_view("backspace"))) { return KeyCode.Backspace as i32 }
+    if(eq_ci(v, string_view("delete")) || eq_ci(v, string_view("del"))) { return KeyCode.Delete as i32 }
+    if(eq_ci(v, string_view("insert"))) { return KeyCode.Insert as i32 }
+    if(eq_ci(v, string_view("left")) || eq_ci(v, string_view("arrowleft"))) { return KeyCode.Left as i32 }
+    if(eq_ci(v, string_view("right")) || eq_ci(v, string_view("arrowright"))) { return KeyCode.Right as i32 }
+    if(eq_ci(v, string_view("up")) || eq_ci(v, string_view("arrowup"))) { return KeyCode.Up as i32 }
+    if(eq_ci(v, string_view("down")) || eq_ci(v, string_view("arrowdown"))) { return KeyCode.Down as i32 }
+    if(eq_ci(v, string_view("home"))) { return KeyCode.Home as i32 }
+    if(eq_ci(v, string_view("end"))) { return KeyCode.End as i32 }
+    if(eq_ci(v, string_view("pageup"))) { return KeyCode.PageUp as i32 }
+    if(eq_ci(v, string_view("pagedown"))) { return KeyCode.PageDown as i32 }
+    if(v.size() >= 2u && (unsafe(v.data()[0]) as u8) == 70u8) {
+        var n : i32 = 0
+        var i : size_t = 1u
+        var any = false
+        while(i < v.size()) {
+            var c = unsafe(v.data()[i]) as u8
+            if(c < 48u8 || c > 57u8) { return -1i32 }
+            n = n * 10 + (c - 48u8) as i32
+            any = true
+            i = i + 1u
+        }
+        if(any && n >= 1 && n <= 24) { return KeyCode.F1 as i32 + (n - 1) }
+    }
+    return -1i32
+}
+
+func append_key_text(v : string_view, shift : bool, out : &mut string) {
+    if(v.size() != 1u) { return }
+    var c = unsafe(v.data()[0]) as u8
+    if(c >= 97u8 && c <= 122u8) {
+        if(shift) { out.append((c - 32u8) as char) } else { out.append(c as char) }
+        return
+    }
+    if(c >= 65u8 && c <= 90u8) { out.append(c as char); return }
+    if(c >= 32u8 && c < 127u8) { out.append(c as char) }
+}
+
+// "Ctrl+Shift+T" -> code/modifiers/text. Named keys have no text; a single
+// printable character also emits real text for the edit model.
+func parse_key_spec(v : string_view, out_code : &mut i32, out_mods : &mut u32, out_text : &mut string) : bool {
+    *out_code = -1i32
+    *out_mods = 0u32
+    var start : size_t = 0u
+    var i : size_t = 0u
+    while(i <= v.size()) {
+        var at_end = i == v.size()
+        var sep = false
+        if(!at_end) { sep = (unsafe(v.data()[i]) as u8) == 43u8 }
+        if(at_end || sep) {
+            var seg = v.subview(start, i)
+            var is_last = at_end
+            if(!is_last) {
+                // A later segment exists; this must be a modifier.
+                var next = v.subview(i + 1u, v.size())
+                is_last = next.size() == 0u
+            }
+            if(is_last) {
+                var code = key_code_from_name(seg)
+                if(code < 0) { return false }
+                *out_code = code
+                append_key_text(seg, (*out_mods & IK_SHIFT) != 0u32, out_text)
+            } else {
+                if(eq_ci(seg, string_view("ctrl")) || eq_ci(seg, string_view("control"))) { *out_mods = *out_mods | IK_CTRL }
+                else if(eq_ci(seg, string_view("shift"))) { *out_mods = *out_mods | IK_SHIFT }
+                else if(eq_ci(seg, string_view("alt")) || eq_ci(seg, string_view("option"))) { *out_mods = *out_mods | IK_ALT }
+                else if(eq_ci(seg, string_view("meta")) || eq_ci(seg, string_view("super")) || eq_ci(seg, string_view("cmd")) || eq_ci(seg, string_view("command"))) { *out_mods = *out_mods | IK_META }
+                else { return false }
+            }
+            start = i + 1u
+        }
+        i = i + 1u
+    }
+    return *out_code >= 0
+}
+
+func finite_nonneg(v : double) : bool {
+    if(v != v) { return false }
+    if(v < 0.0) { return false }
+    if(v > 1000000000.0) { return false }
+    return true
+}
+
+// Fill the command's target. Returns 0 = node/coords target, 3 = no target,
+// 1 = invalid params, 2 = node not found. Explicit x/y override the resolved
+// node center but the resolved test_id/index is retained for capture/replay.
+func parse_target(snap : &DebugSnapshot, params : &vector<JsonField>, cmd : &mut DebugInputCmd) : u32 {
+    var id_at = jd_find(params, string_view("node_id"))
+    if(id_at < 0) { id_at = jd_find(params, string_view("id")) }
+    var tid_at = jd_find(params, string_view("test_id"))
+    var key_at = jd_find(params, string_view("key"))
+    var targeted = false
+    if(id_at >= 0) {
+        var id_text = string()
+        if(!jd_string(params, id_at, &mut id_text)) { return 1u32 }
+        var nref = parse_node_id(id_text.to_view())
+        if(!nref.valid) { return 1u32 }
+        var idx = snapshot_find_index(snap, nref.index, nref.generation)
+        if(idx < 0) { return 2u32 }
+        var n = unsafe(&*snap.nodes.get_ptr(idx as size_t))
+        cmd.node_index = n.index
+        cmd.node_generation = n.generation
+        cmd.test_id = n.test_id.copy()
+        cmd.has_coords = true
+        cmd.x = n.bounds.x + n.bounds.w * 0.5f
+        cmd.y = n.bounds.y + n.bounds.h * 0.5f
+        targeted = true
+    } else if(tid_at >= 0) {
+        var tid = string()
+        if(!jd_string(params, tid_at, &mut tid)) { return 1u32 }
+        if(tid.size() == 0u) { return 1u32 }
+        var i : size_t = 0u
+        while(i < snap.nodes.size()) {
+            var n = unsafe(&*snap.nodes.get_ptr(i))
+            if(n.test_id.equals(&tid)) {
+                cmd.node_index = n.index
+                cmd.node_generation = n.generation
+                cmd.test_id = n.test_id.copy()
+                cmd.has_coords = true
+                cmd.x = n.bounds.x + n.bounds.w * 0.5f
+                cmd.y = n.bounds.y + n.bounds.h * 0.5f
+                targeted = true
+                break
+            }
+            i = i + 1u
+        }
+        if(!targeted) { return 2u32 }
+    } else if(key_at >= 0) {
+        // key is either a decimal identity hash (unique for key(label) nodes)
+        // or "<tag>:<id>" for keyed instances.
+        var key_text = string()
+        if(!jd_string(params, key_at, &mut key_text)) { return 1u32 }
+        var kv = key_text.to_view()
+        var colon = kv.find_or_npos(&string_view(":"))
+        var i : size_t = 0u
+        if(colon == std::NPOS) {
+            var kh = kv.to_u64()
+            if(kh is Result.Err) { return 1u32 }
+            var Ok(want) = kh else return 1u32
+            while(i < snap.nodes.size()) {
+                var n = unsafe(&*snap.nodes.get_ptr(i))
+                if(n.key_hash == want) {
+                    cmd.node_index = n.index
+                    cmd.node_generation = n.generation
+                    cmd.test_id = n.test_id.copy()
+                    cmd.has_coords = true
+                    cmd.x = n.bounds.x + n.bounds.w * 0.5f
+                    cmd.y = n.bounds.y + n.bounds.h * 0.5f
+                    targeted = true
+                    break
+                }
+                i = i + 1u
+            }
+        } else {
+            var tag_parsed = kv.subview(0u, colon).to_double()
+            var id_parsed = kv.subview(colon + 1u, kv.size()).to_double()
+            if(tag_parsed is Result.Err || id_parsed is Result.Err) { return 1u32 }
+            var Ok(tagv) = tag_parsed else return 1u32
+            var Ok(idv) = id_parsed else return 1u32
+            if(!finite_nonneg(tagv) || !finite_nonneg(idv)) { return 1u32 }
+            while(i < snap.nodes.size()) {
+                var n = unsafe(&*snap.nodes.get_ptr(i))
+                if((n.key_tag as double) == tagv && (n.key_id as double) == idv) {
+                    cmd.node_index = n.index
+                    cmd.node_generation = n.generation
+                    cmd.test_id = n.test_id.copy()
+                    cmd.has_coords = true
+                    cmd.x = n.bounds.x + n.bounds.w * 0.5f
+                    cmd.y = n.bounds.y + n.bounds.h * 0.5f
+                    targeted = true
+                    break
+                }
+                i = i + 1u
+            }
+        }
+        if(!targeted) { return 2u32 }
+    }
+    var x_at = jd_find(params, string_view("x"))
+    var y_at = jd_find(params, string_view("y"))
+    if(x_at >= 0 || y_at >= 0) {
+        if(x_at < 0 || y_at < 0) { return 1u32 }
+        var xx : double = 0.0
+        var yy : double = 0.0
+        if(!jd_number(params, x_at, &mut xx) || !jd_number(params, y_at, &mut yy)) { return 1u32 }
+        if(!finite_nonneg(xx) || !finite_nonneg(yy)) { return 1u32 }
+        cmd.has_coords = true
+        cmd.x = xx as float
+        cmd.y = yy as float
+        targeted = true
+    }
+    if(!targeted) { return 3u32 }
+    return 0u32
+}
+
+func finite_value(v : double) : bool {
+    if(v != v) { return false }
+    if(v > 1000000000.0 || v < -1000000000.0) { return false }
+    return true
+}
+
+func empty_input_cmd(kind : u32) : DebugInputCmd {
+    return DebugInputCmd {
+        seq : 0u64, kind : kind, action : 0u32,
+        node_index : 0u32, node_generation : 0u32, test_id : string(),
+        has_coords : false, x : 0.0f, y : 0.0f,
+        has_end : false, ex : 0.0f, ey : 0.0f,
+        button : 1u8, click_count : 1u8,
+        scroll_dx : 0.0f, scroll_dy : 0.0f,
+        key_code : -1i32, key_mods : 0u32, text : string(), caret : 0u32
+    }
+}
+
+func parse_button(fields : &vector<JsonField>, cmd : &mut DebugInputCmd) : bool {
+    var at = jd_find(fields, string_view("button"))
+    if(at < 0) { return true }
+    var v : u64 = 0u64
+    if(!jd_u64(fields, at, &mut v)) { return false }
+    if(v < 1u64 || v > 3u64) { return false }
+    cmd.button = v as u8
+    return true
+}
+
+func parse_scroll_delta(fields : &vector<JsonField>, cmd : &mut DebugInputCmd) : bool {
+    var dx_at = jd_find(fields, string_view("dx"))
+    var dy_at = jd_find(fields, string_view("dy"))
+    var dx : double = 0.0
+    var dy : double = 0.0
+    if(dx_at >= 0 && !jd_number(fields, dx_at, &mut dx)) { return false }
+    if(dy_at >= 0 && !jd_number(fields, dy_at, &mut dy)) { return false }
+    if(!finite_value(dx) || !finite_value(dy)) { return false }
+    cmd.scroll_dx = dx as float
+    cmd.scroll_dy = dy as float
+    return true
+}
+
+func parse_end_point(fields : &vector<JsonField>, cmd : &mut DebugInputCmd) : bool {
+    var ax = jd_find(fields, string_view("to_x"))
+    if(ax < 0) { ax = jd_find(fields, string_view("x2")) }
+    var ay = jd_find(fields, string_view("to_y"))
+    if(ay < 0) { ay = jd_find(fields, string_view("y2")) }
+    if(ax < 0 || ay < 0) { return false }
+    var dx : double = 0.0
+    var dy : double = 0.0
+    if(!jd_number(fields, ax, &mut dx) || !jd_number(fields, ay, &mut dy)) { return false }
+    if(!finite_nonneg(dx) || !finite_nonneg(dy)) { return false }
+    cmd.has_end = true
+    cmd.ex = dx as float
+    cmd.ey = dy as float
+    return true
+}
+
+func parse_modifier_list(v : string_view, mods : &mut u32) : bool {
+    var start : size_t = 0u
+    var i : size_t = 0u
+    while(i <= v.size()) {
+        if(i == v.size() || (unsafe(v.data()[i]) as u8) == 43u8) {
+            var seg = v.subview(start, i)
+            if(seg.size() > 0u) {
+                if(eq_ci(seg, string_view("ctrl")) || eq_ci(seg, string_view("control"))) { *mods = *mods | IK_CTRL }
+                else if(eq_ci(seg, string_view("shift"))) { *mods = *mods | IK_SHIFT }
+                else if(eq_ci(seg, string_view("alt")) || eq_ci(seg, string_view("option"))) { *mods = *mods | IK_ALT }
+                else if(eq_ci(seg, string_view("meta")) || eq_ci(seg, string_view("super")) || eq_ci(seg, string_view("cmd")) || eq_ci(seg, string_view("command"))) { *mods = *mods | IK_META }
+                else { return false }
+            }
+            start = i + 1u
+        }
+        i = i + 1u
+    }
+    return true
+}
+
+func parse_modifier_flags(fields : &vector<JsonField>, mods : &mut u32) : bool {
+    var names = vector<string_view>()
+    names.push(string_view("shift"))
+    names.push(string_view("ctrl"))
+    names.push(string_view("alt"))
+    names.push(string_view("meta"))
+    var i : size_t = 0u
+    while(i < names.size()) {
+        var at = jd_find(fields, unsafe(names.get_ptr(i)[0]))
+        if(at >= 0) {
+            var b = false
+            if(!jd_bool(fields, at, &mut b)) { return false }
+            if(b) {
+                if(i == 0u) { *mods = *mods | IK_SHIFT }
+                else if(i == 1u) { *mods = *mods | IK_CTRL }
+                else if(i == 2u) { *mods = *mods | IK_ALT }
+                else { *mods = *mods | IK_META }
+            }
+        }
+        i = i + 1u
+    }
+    var list_at = jd_find(fields, string_view("modifiers"))
+    if(list_at >= 0) {
+        var text = string()
+        if(!jd_string(fields, list_at, &mut text)) { return false }
+        if(!parse_modifier_list(text.to_view(), mods)) { return false }
+    }
+    return true
+}
+
+// 0 = ready, 1 = invalid params, 2 = target not found, 4 = unsupported.
+func build_input_cmd(snap : &DebugSnapshot, params : &vector<JsonField>, kind : u32,
+                     cmd : &mut DebugInputCmd) : u32 {
+    var pointer_kind = kind == IC_CLICK || kind == IC_DOUBLE_CLICK || kind == IC_MOVE ||
+        kind == IC_PRESS || kind == IC_RELEASE || kind == IC_DRAG || kind == IC_SCROLL
+    if(pointer_kind) {
+        var ts = parse_target(snap, params, cmd)
+        if(ts == 2u32) { return 2u32 }
+        if(ts == 1u32) { return 1u32 }
+        if(ts == 3u32) { return 1u32 }
+        if(!parse_button(params, cmd)) { return 1u32 }
+        if(kind == IC_DOUBLE_CLICK) { cmd.click_count = 2u8 }
+        if(kind == IC_SCROLL) {
+            if(!parse_scroll_delta(params, cmd)) { return 1u32 }
+        }
+        if(kind == IC_DRAG) {
+            if(!parse_end_point(params, cmd)) { return 1u32 }
+        }
+        return 0u32
+    }
+    if(kind == IC_KEY) {
+        var ts = parse_target(snap, params, cmd)
+        if(ts == 2u32) { return 2u32 }
+        if(ts == 1u32) { return 1u32 }
+        var code_at = jd_find(params, string_view("code"))
+        if(code_at < 0) { code_at = jd_find(params, string_view("key_code")) }
+        if(code_at < 0) { code_at = jd_find(params, string_view("keycode")) }
+        if(code_at < 0) { code_at = jd_find(params, string_view("key")) }
+        if(code_at < 0) { return 1u32 }
+        var code_text = string()
+        if(!jd_string(params, code_at, &mut code_text)) { return 1u32 }
+        if(code_text.size() == 0u) { return 1u32 }
+        var code : i32 = -1i32
+        var mods : u32 = 0u32
+        var text = string()
+        if(!parse_key_spec(code_text.to_view(), &mut code, &mut mods, &mut text)) { return 1u32 }
+        if(!parse_modifier_flags(params, &mut mods)) { return 1u32 }
+        cmd.key_code = code
+        cmd.key_mods = mods
+        var text_at = jd_find(params, string_view("text"))
+        if(text_at >= 0) {
+            text.clear()
+            if(!jd_string(params, text_at, &mut text)) { return 1u32 }
+        }
+        if(text.size() > INPUT_TEXT_MAX) { return 1u32 }
+        cmd.text = text
+        cmd.action = IK_TAP
+        var action_at = jd_find(params, string_view("action"))
+        if(action_at >= 0) {
+            var action = string()
+            if(!jd_string(params, action_at, &mut action)) { return 1u32 }
+            if(eq_ci(action.to_view(), string_view("down"))) { cmd.action = IK_DOWN }
+            else if(eq_ci(action.to_view(), string_view("up"))) { cmd.action = IK_UP }
+            else if(eq_ci(action.to_view(), string_view("tap")) || eq_ci(action.to_view(), string_view("press"))) { cmd.action = IK_TAP }
+            else { return 1u32 }
+        }
+        return 0u32
+    }
+    if(kind == IC_TEXT) {
+        var ts = parse_target(snap, params, cmd)
+        if(ts == 2u32) { return 2u32 }
+        if(ts == 1u32) { return 1u32 }
+        var text_at = jd_find(params, string_view("text"))
+        if(text_at < 0) { return 1u32 }
+        var text = string()
+        if(!jd_string(params, text_at, &mut text)) { return 1u32 }
+        if(text.size() > INPUT_TEXT_MAX) { return 1u32 }
+        cmd.text = text
+        return 0u32
+    }
+    if(kind == IC_IME_PREEDIT || kind == IC_IME_COMMIT || kind == IC_IME_CANCEL ||
+       kind == IC_IME_FOCUS || kind == IC_IME_BLUR) {
+        var text_at = jd_find(params, string_view("text"))
+        if(text_at >= 0) {
+            var text = string()
+            if(!jd_string(params, text_at, &mut text)) { return 1u32 }
+            if(text.size() > INPUT_TEXT_MAX) { return 1u32 }
+            cmd.text = text
+        }
+        var caret_at = jd_find(params, string_view("caret"))
+        if(caret_at >= 0) {
+            var caret : u64 = 0u64
+            if(!jd_u64(params, caret_at, &mut caret)) { return 1u32 }
+            if(caret > INPUT_TEXT_MAX as u64) { return 1u32 }
+            cmd.caret = caret as u32
+        }
+        if(kind == IC_IME_PREEDIT && cmd.text.size() == 0u) { return 1u32 }
+        if(kind == IC_IME_COMMIT && cmd.text.size() == 0u) { return 1u32 }
+        return 0u32
+    }
+    return 4u32
+}
+
+func input_status_name(status : u32) : string_view {
+    if(status == IR_APPLIED) { return string_view("applied") }
+    if(status == IR_NOT_FOUND) { return string_view("not_found") }
+    if(status == IR_INVALID) { return string_view("invalid") }
+    if(status == IR_UNSUPPORTED) { return string_view("unsupported") }
+    return string_view("pending")
+}
+
+func make_input_result_json(seq : u64, completed : bool, status : u32,
+                            frame : u64, waited_ms : i64) : string {
+    var out = string()
+    out.append_view(&string_view("{\"accepted\":true,\"queued\":true,\"completed\":"))
+    json_bool(&mut out, completed)
+    out.append_view(&string_view(",\"seq\":"))
+    out.append_uinteger(seq as ubigint)
+    out.append_view(&string_view(",\"frame\":"))
+    out.append_uinteger(frame as ubigint)
+    out.append_view(&string_view(",\"status\":"))
+    json_escape(&mut out, input_status_name(status))
+    out.append_view(&string_view(",\"waited_ms\":"))
+    out.append_integer(waited_ms as bigint)
+    out.append('}')
+    return out
+}
+
+func make_clock_state_json(kind_label : string_view, time_ms : double, paused : bool,
+                           rate : double, applied : bool, completed : bool,
+                           frame : u64, seq : u64) : string {
+    var out = string()
+    out.append_view(&string_view("{\"source\":\"host-virtual-clock\",\"kind\":"))
+    json_escape(&mut out, kind_label)
+    out.append_view(&string_view(",\"time_ms\":"))
+    out.append_float(time_ms as float, 3)
+    out.append_view(&string_view(",\"paused\":"))
+    json_bool(&mut out, paused)
+    out.append_view(&string_view(",\"rate\":"))
+    out.append_float(rate as float, 3)
+    out.append_view(&string_view(",\"applied\":"))
+    json_bool(&mut out, applied)
+    out.append_view(&string_view(",\"completed\":"))
+    json_bool(&mut out, completed)
+    out.append_view(&string_view(",\"frame\":"))
+    out.append_uinteger(frame as ubigint)
+    out.append_view(&string_view(",\"seq\":"))
+    out.append_uinteger(seq as ubigint)
+    out.append('}')
+    return out
+}
+
+func read_host_state(ctx : &ServerContext, out_time : &mut double, out_paused : &mut bool,
+                     out_rate : &mut double, out_frame : &mut u64, out_anim : &mut bool,
+                     out_entries : &mut u32, out_dirty : &mut bool) {
+    var g = ctx.shared.get().lock()
+    var s = g.get_ref()
+    *out_time = s.host_clock_ms
+    *out_paused = s.host_clock_paused
+    *out_rate = s.host_clock_rate
+    *out_frame = s.host_frame
+    *out_anim = s.host_anim_active
+    *out_entries = s.host_anim_entries
+    *out_dirty = s.host_dirty
+}
+
+func make_animation_state_json(time_ms : double, paused : bool, rate : double,
+                               active : bool, entries : u32, frame : u64) : string {
+    var out = string()
+    out.append_view(&string_view("{\"source\":\"host-virtual-clock\",\"time_ms\":"))
+    out.append_float(time_ms as float, 3)
+    out.append_view(&string_view(",\"paused\":"))
+    json_bool(&mut out, paused)
+    out.append_view(&string_view(",\"rate\":"))
+    out.append_float(rate as float, 3)
+    out.append_view(&string_view(",\"active\":"))
+    json_bool(&mut out, active)
+    out.append_view(&string_view(",\"entries\":"))
+    out.append_uinteger(entries as ubigint)
+    out.append_view(&string_view(",\"frame\":"))
+    out.append_uinteger(frame as ubigint)
+    out.append('}')
+    return out
+}
+
+// Parse a positive millisecond count from `name`, with a default.
+func parse_ms_param(params : &vector<JsonField>, name : string_view, def : double,
+                    max : double, out : &mut double) : bool {
+    *out = def
+    var at = jd_find(params, name)
+    if(at < 0) { return true }
+    if(!jd_number(params, at, out)) { return false }
+    if(!finite_nonneg(*out) || *out > max) { return false }
+    return true
+}
+
+func pointer_kind_for(type_name : string_view) : u32 {
+    if(eq_ci(type_name, string_view("down")) || eq_ci(type_name, string_view("press"))) { return IC_PRESS }
+    if(eq_ci(type_name, string_view("up")) || eq_ci(type_name, string_view("release"))) { return IC_RELEASE }
+    if(eq_ci(type_name, string_view("move")) || eq_ci(type_name, string_view("hover"))) { return IC_MOVE }
+    if(eq_ci(type_name, string_view("click"))) { return IC_CLICK }
+    if(eq_ci(type_name, string_view("double_click")) || eq_ci(type_name, string_view("doubleclick"))) { return IC_DOUBLE_CLICK }
+    if(eq_ci(type_name, string_view("drag"))) { return IC_DRAG }
+    if(eq_ci(type_name, string_view("scroll")) || eq_ci(type_name, string_view("wheel"))) { return IC_SCROLL }
+    return 0u32
+}
+
+func clock_kind_for(method : string_view) : u32 {
+    if(method.equals(&string_view("clock.pause"))) { return CLK_PAUSE }
+    if(method.equals(&string_view("clock.resume"))) { return CLK_RESUME }
+    if(method.equals(&string_view("clock.step"))) { return CLK_STEP }
+    if(method.equals(&string_view("clock.set"))) { return CLK_SET }
+    if(method.equals(&string_view("animation.pause"))) { return CLK_PAUSE }
+    if(method.equals(&string_view("animation.resume"))) { return CLK_RESUME }
+    if(method.equals(&string_view("animation.step"))) { return CLK_STEP }
+    if(method.equals(&string_view("animation.seek"))) { return CLK_SET }
+    return 0u32
+}
+
 func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                     sub : &mut EventSubscription) : bool {
     var fields = vector<JsonField>()
@@ -4009,6 +4860,310 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         release_snapshot(ctx, snap_box)
         return false
     }
+    if(method.to_view().equals(&string_view("wait.idle"))) {
+        var timeout : u64 = WAIT_IDLE_DEFAULT_MS
+        var t_at = jd_find(&params, string_view("timeout_ms"))
+        if(t_at >= 0) {
+            if(!jd_u64(&params, t_at, &mut timeout) || timeout == 0u64 || timeout > WAIT_IDLE_MAX_MS) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("timeout_ms must be 1..10000"))
+                return false
+            }
+        }
+        var started = now_ms()
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var stable = shared_wait(ctx, 2u32, 0u64, timeout, &mut frame, &mut pending)
+        var anim = false
+        var dirty = false
+        var ics : u64 = 0u64
+        {
+            var g = ctx.shared.get().lock()
+            anim = g.get_ref().host_anim_active
+            dirty = g.get_ref().host_dirty
+            ics = g.get_ref().input_completed_seq
+        }
+        var result = string()
+        result.append_view(&string_view("{\"frame\":"))
+        result.append_uinteger(frame as ubigint)
+        result.append_view(&string_view(",\"stable\":"))
+        json_bool(&mut result, stable)
+        result.append_view(&string_view(",\"pending\":"))
+        result.append_uinteger(pending as ubigint)
+        result.append_view(&string_view(",\"waited_ms\":"))
+        result.append_integer((now_ms() - started) as bigint)
+        result.append_view(&string_view(",\"anim_active\":"))
+        json_bool(&mut result, anim)
+        result.append_view(&string_view(",\"dirty\":"))
+        json_bool(&mut result, dirty)
+        result.append_view(&string_view(",\"input_completed_seq\":"))
+        result.append_uinteger(ics as ubigint)
+        result.append('}')
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("frame.step"))) {
+        var seq = server_request_frame_step(ctx)
+        if(seq == 0u64) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_BUSY, string_view("busy"),
+                        string_view("Busy"), string_view("frame step could not be queued"))
+            return false
+        }
+        var started = now_ms()
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var completed = shared_wait(ctx, 1u32, seq, FRAME_WAIT_MS, &mut frame, &mut pending)
+        var result = string()
+        result.append_view(&string_view("{\"accepted\":true,\"queued\":true,\"completed\":"))
+        json_bool(&mut result, completed)
+        result.append_view(&string_view(",\"seq\":"))
+        result.append_uinteger(seq as ubigint)
+        result.append_view(&string_view(",\"frame\":"))
+        result.append_uinteger(frame as ubigint)
+        result.append_view(&string_view(",\"waited_ms\":"))
+        result.append_integer((now_ms() - started) as bigint)
+        result.append('}')
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("input.status"))) {
+        var seq : u64 = 0u64
+        var s_at = jd_find(&params, string_view("seq"))
+        if(s_at < 0 || !jd_u64(&params, s_at, &mut seq) || seq == 0u64) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input.status needs a nonzero seq"))
+            return false
+        }
+        var status : u32 = 0u32
+        var completed = false
+        var frame : u64 = 0u64
+        {
+            var g = ctx.shared.get().lock()
+            frame = g.get_ref().host_frame
+            completed = seq <= g.get_ref().input_completed_seq
+            var i : size_t = 0u
+            while(i < g.get_ref().input_results.size()) {
+                var r = unsafe(g.get_ref().input_results.get_ptr(i)[0])
+                if(r.seq == seq) { status = r.status; break }
+                i = i + 1u
+            }
+        }
+        var result = string()
+        result.append_view(&string_view("{\"seq\":"))
+        result.append_uinteger(seq as ubigint)
+        result.append_view(&string_view(",\"completed\":"))
+        json_bool(&mut result, completed)
+        result.append_view(&string_view(",\"status\":"))
+        json_escape(&mut result, input_status_name(status))
+        result.append_view(&string_view(",\"frame\":"))
+        result.append_uinteger(frame as ubigint)
+        result.append('}')
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+
+    var input_kind : u32 = 0u32
+    if(method.to_view().equals(&string_view("input.pointer"))) {
+        var ptype = string()
+        if(!jd_string(&params, jd_find(&params, string_view("type")), &mut ptype)) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input.pointer needs a string type"))
+            return false
+        }
+        input_kind = pointer_kind_for(ptype.to_view())
+        if(input_kind == 0u32) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input.pointer type must be down|up|move|click|double_click|drag|scroll"))
+            return false
+        }
+    }
+    else if(method.to_view().equals(&string_view("input.click"))) { input_kind = IC_CLICK }
+    else if(method.to_view().equals(&string_view("input.double_click")) || method.to_view().equals(&string_view("input.doubleclick"))) { input_kind = IC_DOUBLE_CLICK }
+    else if(method.to_view().equals(&string_view("input.move")) || method.to_view().equals(&string_view("input.hover"))) { input_kind = IC_MOVE }
+    else if(method.to_view().equals(&string_view("input.press"))) { input_kind = IC_PRESS }
+    else if(method.to_view().equals(&string_view("input.release"))) { input_kind = IC_RELEASE }
+    else if(method.to_view().equals(&string_view("input.drag"))) { input_kind = IC_DRAG }
+    else if(method.to_view().equals(&string_view("input.scroll"))) { input_kind = IC_SCROLL }
+    else if(method.to_view().equals(&string_view("input.key"))) { input_kind = IC_KEY }
+    else if(method.to_view().equals(&string_view("input.text"))) { input_kind = IC_TEXT }
+    else if(method.to_view().equals(&string_view("input.ime"))) {
+        var action = string()
+        if(!jd_string(&params, jd_find(&params, string_view("action")), &mut action)) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input.ime needs an action"))
+            return false
+        }
+        if(eq_ci(action.to_view(), string_view("preedit"))) { input_kind = IC_IME_PREEDIT }
+        else if(eq_ci(action.to_view(), string_view("commit"))) { input_kind = IC_IME_COMMIT }
+        else if(eq_ci(action.to_view(), string_view("cancel"))) { input_kind = IC_IME_CANCEL }
+        else if(eq_ci(action.to_view(), string_view("focus"))) { input_kind = IC_IME_FOCUS }
+        else if(eq_ci(action.to_view(), string_view("blur"))) { input_kind = IC_IME_BLUR }
+        else {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input.ime action must be preedit|commit|cancel|focus|blur"))
+            return false
+        }
+    }
+    else if(method.to_view().equals(&string_view("input.touch"))) {
+        release_snapshot(ctx, snap_box)
+        write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
+                    string_view("Unsupported"), string_view("this GTK host has no touch input source"))
+        return false
+    }
+    if(input_kind != 0u32) {
+        var cmd = empty_input_cmd(input_kind)
+        var ps = build_input_cmd(snap, &params, input_kind, &mut cmd)
+        if(ps == 2u32) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("node not found"),
+                        string_view("NotFound"), string_view("input target node is not live"))
+            return false
+        }
+        if(ps == 4u32) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
+                        string_view("Unsupported"), string_view("input kind is not supported by this host"))
+            return false
+        }
+        if(ps != 0u32) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input target, coordinates or kind are invalid"))
+            return false
+        }
+        var seq = server_request_input(ctx, cmd)
+        if(seq == 0u64) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_BUSY, string_view("busy"),
+                        string_view("Busy"), string_view("input queue is full"))
+            return false
+        }
+        var started = now_ms()
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var completed = shared_wait(ctx, 0u32, seq, INPUT_WAIT_MS, &mut frame, &mut pending)
+        var status = shared_input_status(ctx, seq)
+        if(status != 0u32) { completed = true }
+        if(status == IR_NOT_FOUND) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("node not found"),
+                        string_view("NotFound"), string_view("input target is no longer live"))
+            return false
+        }
+        if(status == IR_UNSUPPORTED) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
+                        string_view("Unsupported"), string_view("this host cannot drive that input source"))
+            return false
+        }
+        if(status == IR_INVALID) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("input could not be dispatched"))
+            return false
+        }
+        var result = make_input_result_json(seq, completed, status, frame, now_ms() - started)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+
+    if(method.to_view().equals(&string_view("clock.get")) ||
+       method.to_view().equals(&string_view("clock.state"))) {
+        var time : double = 0.0
+        var paused = false
+        var rate : double = 1.0
+        var frame : u64 = 0u64
+        var anim = false
+        var entries : u32 = 0u32
+        var dirty = false
+        read_host_state(ctx, &mut time, &mut paused, &mut rate, &mut frame, &mut anim, &mut entries, &mut dirty)
+        var result = make_clock_state_json(method.to_view(), time, paused, rate, false, true, frame, 0u64)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("animation.state"))) {
+        var time : double = 0.0
+        var paused = false
+        var rate : double = 1.0
+        var frame : u64 = 0u64
+        var anim = false
+        var entries : u32 = 0u32
+        var dirty = false
+        read_host_state(ctx, &mut time, &mut paused, &mut rate, &mut frame, &mut anim, &mut entries, &mut dirty)
+        var result = make_animation_state_json(time, paused, rate, anim, entries, frame)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    var clock_kind = clock_kind_for(method.to_view())
+    if(clock_kind != 0u32) {
+        var value : double = 0.0
+        var rate : double = 0.0
+        if(clock_kind == CLK_STEP) {
+            if(!parse_ms_param(&params, string_view("advance_ms"), 16.0, 10000.0, &mut value)) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("advance_ms must be 0..10000"))
+                return false
+            }
+        } else if(clock_kind == CLK_SET) {
+            var at = jd_find(&params, string_view("time_ms"))
+            if(at < 0 || !jd_number(&params, at, &mut value) || !finite_nonneg(value) || value > 86400000.0) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("time_ms must be 0..86400000"))
+                return false
+            }
+        }
+        var rate_at = jd_find(&params, string_view("rate"))
+        if(rate_at >= 0) {
+            if(!jd_number(&params, rate_at, &mut rate) || !(rate > 0.0) || rate > 16.0 || rate != rate) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("rate must be >0..16"))
+                return false
+            }
+        }
+        var seq = server_request_clock(ctx, clock_kind, value, rate)
+        if(seq == 0u64) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_BUSY, string_view("busy"),
+                        string_view("Busy"), string_view("clock queue is full"))
+            return false
+        }
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var applied = shared_wait(ctx, 3u32, seq, FRAME_WAIT_MS, &mut frame, &mut pending)
+        var fseq = server_request_frame_step(ctx)
+        var rendered = false
+        if(fseq != 0u64) {
+            rendered = shared_wait(ctx, 1u32, fseq, FRAME_WAIT_MS, &mut frame, &mut pending)
+        }
+        var time : double = 0.0
+        var paused = false
+        var cur_rate : double = 1.0
+        var anim = false
+        var entries : u32 = 0u32
+        var dirty = false
+        read_host_state(ctx, &mut time, &mut paused, &mut cur_rate, &mut frame, &mut anim, &mut entries, &mut dirty)
+        var result = make_clock_state_json(method.to_view(), time, paused, cur_rate,
+            applied, applied && rendered, frame, seq)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
     if(method.to_view().equals(&string_view("node.highlight"))) {
         release_snapshot(ctx, snap_box)
         write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
@@ -4143,6 +5298,28 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         pending_action_serial : 0u64,
         last_action_serial : 0u64,
         actions_dispatched : 0u64,
+        inputs : vector<DebugInputCmd>(),
+        input_seq : 0u64,
+        input_completed_seq : 0u64,
+        input_dropped : 0u64,
+        input_results : vector<DebugInputResult>(),
+        clock_cmds : vector<DebugClockCmd>(),
+        clock_seq : 0u64,
+        clock_done : 0u64,
+        frame_seq : 0u64,
+        frame_done : 0u64,
+        frame_active : false,
+        host_serial : 0u64,
+        host_frame : 0u64,
+        host_frames : 0u32,
+        host_clock_ms : 0.0,
+        host_clock_paused : false,
+        host_clock_rate : 1.0,
+        host_pending : 0u32,
+        host_anim_active : false,
+        host_anim_entries : 0u32,
+        host_dirty : true,
+        cv : std::new_condvar(),
         perf : vector<PerfSample>(),
         logs : vector<DebugLogRecord>(),
         events : vector<DebugEventRecord>(),

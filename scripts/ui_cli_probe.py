@@ -255,16 +255,71 @@ def main():
         check(os.path.isfile(os.path.join(cap_dir, "inputs.jsonl")), "capture inputs.jsonl missing")
         check(int(cap_stop.get("png_files", 0)) >= 1, "capture wrote no PNG frames")
 
-        # 8. Missing features are typed failures, never fake success.
-        for command, extra in (("type", ("--test-id", "debug-entry", "hello")),
-                               ("key", ("Tab",))):
-            proc, obj = cli.run(command, "--pid", pid, *extra)
-            check(proc.returncode == 4, f"{command} should exit 4 when the server lacks input.*: {proc.returncode}")
-            if isinstance(obj, dict) and not obj.get("ok"):
-                check(obj.get("error", {}).get("code") in ("MethodNotFound", "Unsupported"),
-                      f"{command} error code should be MethodNotFound/Unsupported: {obj.get('error')}")
-            else:
-                check(False, f"{command} did not return an error object")
+        # 8. P5.2 input/gesture/frame/wait/clock through the real host path.
+        def cli_label():
+            n = cli.ok("inspect", "--pid", pid, "--test-id", "debug-status")
+            return n.get("label", "")
+
+        def cli_counter(label, name):
+            m = re.search(name + r"=([0-9]+)", label or "")
+            return int(m.group(1)) if m else -1
+
+        base_label = cli_label()
+        check(cli_counter(base_label, "clicks") >= 0, f"debug-status unreadable: {base_label!r}")
+
+        clicked = cli.ok("click", "--pid", pid, "--test-id", "debug-gesture")
+        check(clicked.get("completed") is True and clicked.get("status") == "applied",
+              f"click did not complete through input.click: {clicked}")
+        cli.ok("wait", "idle", "--pid", pid)
+        check(cli_counter(cli_label(), "clicks") > cli_counter(base_label, "clicks"),
+              "click did not change app state")
+
+        typed = cli.ok("type", "--pid", pid, "--test-id", "debug-entry", "hello")
+        check(typed.get("completed") is True and typed.get("status") == "applied",
+              f"type did not complete through input.text: {typed}")
+        cli.ok("wait", "idle", "--pid", pid)
+        entry_after = cli.ok("inspect", "--pid", pid, "--test-id", "debug-entry")
+        check("hello" in (entry_after.get("value") or ""),
+              f"type did not edit the field: {entry_after.get('value')!r}")
+
+        before_key = cli_label()
+        keyed = cli.ok("key", "--pid", pid, "Backspace")
+        check(keyed.get("completed") is True and keyed.get("status") == "applied",
+              f"key did not complete through input.key: {keyed}")
+        cli.ok("wait", "idle", "--pid", pid)
+        check(cli_counter(cli_label(), "keys") > cli_counter(before_key, "keys"),
+              "key did not reach the app")
+
+        pad = cli.ok("inspect", "--pid", pid, "--test-id", "debug-gesture")
+        pb = pad.get("bounds") or {}
+        cx = float(pb.get("x", 0)) + float(pb.get("w", 0)) * 0.5
+        cy = float(pb.get("y", 0)) + float(pb.get("h", 0)) * 0.5
+        dragged = cli.ok("drag", "--pid", pid, "--test-id", "debug-gesture",
+                         "--to", f"{cx + 20:.0f},{cy + 8:.0f}")
+        check(dragged.get("completed") is True, f"drag did not complete: {dragged}")
+        scrolled = cli.ok("scroll", "--pid", pid, "--test-id", "debug-gesture", "--dy", "120")
+        check(scrolled.get("completed") is True, f"scroll did not complete: {scrolled}")
+        cli.ok("wait", "idle", "--pid", pid)
+        check(cli_counter(cli_label(), "scrolls") > 0, "scroll did not reach the app")
+
+        frame_before = int(cli.ok("info", "--pid", pid).get("frame", 0))
+        stepped = cli.ok("frame", "step", "--pid", pid)
+        check(stepped.get("completed") is True and int(stepped.get("frame", 0)) > frame_before,
+              f"frame.step did not present a new frame: {stepped}")
+
+        clock = cli.ok("clock", "get", "--pid", pid)
+        check(clock.get("source") == "host-virtual-clock", f"clock.get is not real: {clock}")
+        paused = cli.ok("clock", "pause", "--pid", pid)
+        check(paused.get("paused") is True, f"clock.pause failed: {paused}")
+        resumed = cli.ok("clock", "resume", "--pid", pid)
+        check(resumed.get("paused") is False, f"clock.resume failed: {resumed}")
+        anim = cli.ok("animation", "state", "--pid", pid)
+        check(isinstance(anim.get("active"), bool) and "entries" in anim,
+              f"animation.state is not real host state: {anim}")
+
+        # Typed failures are still typed, not fake success.
+        proc, obj = cli.run("click", "--pid", pid, "--test-id", "no-such-node")
+        check(proc.returncode == 3, f"click on a missing node exit {proc.returncode} (expected 3)")
 
         # 9. Bad token / missing discovery are typed and exit 4/3.
         proc, obj = cli.run("hello", "--port", port, "--token", "00" * 16)

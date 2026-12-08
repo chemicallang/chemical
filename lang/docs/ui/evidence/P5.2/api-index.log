@@ -1,0 +1,4 @@
+=== scripts/ui-api-index.sh --check ===
+ui-api-index: 486 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.oCeTyW.json
+ui-api-index: --check OK (index matches baseline)
+exit=0

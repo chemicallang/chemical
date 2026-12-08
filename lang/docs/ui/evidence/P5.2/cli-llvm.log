@@ -1,0 +1,4 @@
+=== cli-llvm: scripts/ui-test.sh --llvm --filter cli ===
+ui-cli PASS checks=71 calls=44
+ui-test: PASS (llvm, filter=cli)
+exit=0

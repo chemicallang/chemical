@@ -1,0 +1,14 @@
+=== ASAN_OPTIONS=detect_leaks=0 cmake-build-debug/Compiler lang/tests/ui/debug_app/chemical.mod -o /tmp/ui_debug_app_p52_asan --sanitize=address,undefined ===
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25677: warning: assignment discards qualifiers from pointer target type in 
+<string>:25831: warning: assignment discards qualifiers from pointer target type in 
+<string>:25966: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path '/tmp/ui_debug_app_p52_asan'
+build_exit=0
+=== ASAN_OPTIONS=detect_leaks=0 python3 scripts/ui_debug_probe.py --exe /tmp/ui_debug_app_p52_asan --timeout 40 ===
+debug PASS port=33979 nodes=19 button=n4:1 entry=n6:1 snapshot_10k_us=4610 json_10k_us=38153 json_10k_bytes=6393990 audit_codes=UI-A11Y-001,UI-A11Y-005,UI-A11Y-007,UI-A11Y-010,UI-A11Y-013 perf_count=77 frame_p99_us=336355.0 log_records=20 events=frame+error screenshots=5 overlay_changes=1 capture_frames=2 inputs=2 replay_exact=2 replay_review=False input_clicks=1 input_keys=1 frame_steps=1 clock=1

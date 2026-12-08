@@ -1,0 +1,4 @@
+=== cli-tcc: scripts/ui-test.sh --tcc --filter cli ===
+ui-cli PASS checks=71 calls=44
+ui-test: PASS (tcc, filter=cli)
+exit=0

@@ -125,12 +125,13 @@ smaller than the full v1 surface above; the methods below are real and covered b
 | `node.highlight` | `{node_id}` | **typed unsupported** (`-32004`, `Unsupported`); no fake highlight |
 | `shutdown` | `{}` | `{}` then clean host exit; used by the probe to verify discovery removal |
 
-Every node record from `tree.snapshot` carries: `id`, `key:{tag,id}`, `parent`,
-`depth`, `role`, `label`, `description`, `value`, `test_id`, `bounds`,
-`device_bounds`, `focusable`, `focused`, `disabled`, `checked`, `selected`,
-`expanded`, `secure`, `clipped`, `actions:[press|focus|set_value|...]`, and
-`scroll:{x,y}`. `secure` values are published as-is only when the host already
-redacted them; P5.1 does not add a second redaction layer.
+Every node record from `tree.snapshot` carries: `id`, `key:{tag,id,hash}`
+(`hash` is a decimal string), `parent`, `depth`, `role`, `label`, `description`,
+`value`, `test_id`, `bounds`, `device_bounds`, `focusable`, `focused`,
+`disabled`, `checked`, `selected`, `expanded`, `secure`, `clipped`,
+`actions:[press|focus|set_value|...]`, and `scroll:{x,y}`. `secure` values are
+published as-is only when the host already redacted them; P5.1 does not add a
+second redaction layer.
 
 Every request other than transport-level parse failures must carry the token at
 the top level. Auth is compared in constant time. P5.1 accepts one client at a
@@ -331,6 +332,98 @@ P5.3 error codes add `-32006 NotReady` and `-32007 Busy`. Screenshots are
 returned inline; responses are bounded at 16 MiB of Base64 (larger surfaces
 return `ResourceExhausted`, and `png.chunk` remains future work).
 
+### 2.4 P5.2 input, frame, clock and animation
+
+The debug server validates and queues each gesture in `DebugShared`; the GTK
+thread drains the bounded FIFO queue (32 records per 50 ms tick) and dispatches
+through the **normal** `headless_dispatch_event` hit-test/focus/command path.
+The server thread never calls an app callback and never dispatches an event.
+
+#### Targets
+
+Every `input.*` method accepts one of:
+
+- `node_id`: an opaque `n<index>:<generation>` from a snapshot.
+- `test_id`: a stable `test_id`; resolved again against the live semantics tree.
+- `key`: the decimal identity hash from `node.key.hash`, or `"<tag>:<id>"`.
+- explicit logical `x`,`y` (and `to_x`,`to_y` for drag).
+
+A node target wins over explicit coordinates. The UI thread resolves the live
+bounds at dispatch time (test_id first, then generation-checked index, then the
+snapshot center/coordinates) and multiplies logical coordinates by the host
+scale. A stale target returns typed `NotFound`; no event is fabricated.
+
+Pointer methods: `input.click`, `input.double_click`, `input.move` (alias
+`input.hover`), `input.press`, `input.release`, `input.drag`, `input.scroll`,
+and the generic `input.pointer {type:"down|up|move|click|double_click|drag|scroll", ...}`
+alias.
+Params add `button` (`1..3`), `dx`/`dy` for scroll and `to_x`/`to_y` (or
+`x2`/`y2`) for drag. Double-click emits two real press/click sequences with
+explicit virtual event times (120 ms apart), so the state is a real
+`DoubleClick`, not a fabricated flag.
+
+`input.key {code|key|keycode, action?, text?, modifiers?}`: `action` is
+`down|up|tap` (default tap); `code` accepts `Tab`, `Enter`, `Escape`, `Space`,
+`Backspace`, `Delete`, arrows, `Home`, `End`, `PageUp/PageDown`, `F1..F24`, a
+single printable character, and `Ctrl/Shift/Alt/Meta` chords. Printable input
+also emits the real `TextInput` event so the edit model receives text.
+
+`input.text {text}` focuses the target (via a real press/release) and dispatches
+`TextInput`. `input.ime {action:"preedit"|"commit"|"cancel"|"focus"|"blur",
+text?, caret?}` drives the real `UiCtx` edit model (preedit/commit/cancel) or
+the host IME bridge (focus/blur). With no active edit model or bridge the result
+is typed `Unsupported` (`-32004`), never a synthetic composition. `input.touch`
+is typed `Unsupported` because this GTK host has no touch source.
+
+Result (input methods):
+
+```json
+{"accepted":true,"queued":true,"completed":true,"seq":7,"frame":42,
+ "status":"applied","waited_ms":3}
+```
+
+`status` is `applied|pending|not_found|invalid|unsupported`. `completed:false`
+means the gesture was accepted but the bounded wait elapsed. Invalid targets
+return `-32602`, a stale node `-32002`, a full bounded queue (`256`) `-32007`
+Busy, and unsupported sources `-32004`. `input.status {seq}` returns
+`{seq,completed,status,frame}` from a bounded 64-result ring.
+
+#### `frame.step`
+
+`frame.step {}` requests exactly one render+present on the UI thread. The tick
+sets `dirty`/full present and the next publish marks the request complete:
+
+```json
+{"accepted":true,"queued":true,"completed":true,"seq":3,"frame":43,"waited_ms":16}
+```
+
+`completed:false` means the present did not happen within the 2 s wait.
+
+#### `wait.idle`
+
+`wait.idle {timeout_ms?:1..10000}` waits on the host condition variable until:
+the input queue is empty, no action is pending, no animation is progressing, no
+frame step is outstanding, and the last render is not dirty. It returns
+`{frame, stable, pending, waited_ms, anim_active, dirty, input_completed_seq}`.
+`stable:false` is a timeout result, not an error; a busy loop is never used.
+
+#### `clock.*` and `animation.*`
+
+The native host's time is the deterministic **virtual** frame clock (`16 ms`
+per rendered frame, or `0` with `--ui-fixed-time`). P5.2 controls that real
+timeline; it does not claim wall-clock control.
+
+- `clock.get` / `clock.state` → `{source:"host-virtual-clock", time_ms, paused,
+  rate, applied, completed, frame, seq}`.
+- `clock.pause` / `clock.resume` → freeze/resume the timeline and render once.
+- `clock.step {advance_ms}` / `clock.set {time_ms, rate?}` → seek/advance the
+  virtual time and render.
+- `animation.state` → `{source, time_ms, paused, rate, active, entries, frame}`.
+- `animation.pause|resume|seek|step` control the same host timeline that the
+  animation core samples, because the core deliberately has no separate clock.
+  They are real time control (not fabricated animation state); `animation.seek`
+  is `clock.set` and `animation.step` is `clock.step`.
+
 ---
 
 ## 3. CLI
@@ -377,12 +470,17 @@ Implemented commands:
 | `hello`, `info` | `hello`, `app.info` |
 | `snapshot` / `tree` | `tree.snapshot` |
 | `find --role\|--name\|--label\|--test-id` | `tree.find` |
-| `inspect <selector>`, `action`/`click <selector>` | `node.inspect`, `action.invoke` |
-| `type <selector> <text>`, `key <chord>` | `input.text`, `input.key` — the P5.1–P5.6 host has neither method, so these return a typed `MethodNotFound`/`Unsupported` failure (exit 4); no fake input |
+| `inspect <selector>`, `action <selector>` | `node.inspect`, `action.invoke` (press actions) |
+| `click <selector> [--button N]` | `input.click` (real press/release through the host path) |
+| `type <selector> <text>`, `key <chord>` | `input.text`, `input.key` |
+| `hover <selector>`, `drag <selector> --to X,Y`, `scroll <selector> --dy N` | `input.move`, `input.drag`, `input.scroll` |
+| `frame step` | `frame.step`; real render+present |
 | `screenshot\|shot --out FILE [--scale 1..4] [--overlay]` | `screenshot`, Base64 decoded and written to a real PNG |
 | `audit` | `audit.run`; exits 6 when `passed:false` |
 | `perf` / `bench [--window N]` | `perf.stats` |
-| `wait idle [--stable-ms N]` | polls real `app.info` frame counters; exits 5 on timeout |
+| `wait idle [--timeout-ms N]` | `wait.idle` (host settle, exits 5 on timeout) |
+| `clock get\|pause\|resume\|step MS\|set MS` | `clock.*` (the host's real virtual timeline) |
+| `animation state\|pause\|resume\|seek MS\|step MS` | `animation.*` |
 | `capture start\|stop\|replay`, `record --out DIR` | `capture.start/stop/replay` |
 | `log [--limit N]`, `events [--count N]` | `log.tail`, `events.subscribe` + notification reads |
 | `shutdown` | `shutdown`; waits for discovery removal |
@@ -395,7 +493,7 @@ discovery record and refuses to guess when several exist.
 
 P5.4b still owns: MCP stdio adapter (`mcp`), WASM WebSocket relay (`relay`),
 visual `diff`, high-level selection/window targeting, `state.snapshot/restore`,
-and pointer/IME input. Those commands return a typed `Unsupported` failure
+and an IME CLI verb. Those commands return a typed `Unsupported` failure
 (exit 4), not a success.
 
 MCP tools are high-level, not one per RPC: `ui_snapshot`, `ui_find`,

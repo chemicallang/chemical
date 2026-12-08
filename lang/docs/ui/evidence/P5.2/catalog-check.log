@@ -1,0 +1,3 @@
+=== scripts/ui-catalog.sh --check ===
+ui-catalog: OK
+exit=0

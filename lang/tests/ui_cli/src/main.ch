@@ -335,22 +335,31 @@ func resolve_node_id(c : &mut Client, selector : string_view, index : int) : Res
     if(test_id.size() > 0u) { json_add_string(&mut params, &mut first, string_view("test_id"), test_id.to_view()) }
     json_add_bool(&mut params, &mut first, string_view("all"), true)
     params.append('}')
-    var found = c.call("tree.find", params.to_view())
-    if(found is Result.Err) { var Err(e) = found else return Result.Err<string,UiCliError>(UiCliError.Protocol("find failed")); return Result.Err<string, UiCliError>(e) }
-    var Ok(result) = found else return Result.Err<string, UiCliError>(UiCliError.Protocol("find failed"))
     var wanted : size_t = 0u
     if(index > 0) { wanted = index as size_t }
-    var item = node_item(&result, wanted)
-    if(item == null) {
-        var msg = string("no node matched selector ")
-        msg.append_view(&selector)
-        return Result.Err<string, UiCliError>(UiCliError.NotFound(msg))
+    var attempt : u32 = 0u32
+    var last_count : i64 = -1i64
+    while(attempt < 3u32) {
+        var found = c.call("tree.find", params.to_view())
+        if(found is Result.Err) { var Err(e) = found else return Result.Err<string,UiCliError>(UiCliError.Protocol("find failed")); return Result.Err<string, UiCliError>(e) }
+        var Ok(result) = found else return Result.Err<string, UiCliError>(UiCliError.Protocol("find failed"))
+        last_count = json_get_i64(&result, "count")
+        var item = node_item(&result, wanted)
+        if(item != null) {
+            var id = json_get_string(unsafe(&*item), "id")
+            if(id.size() > 0u) {
+                return Result.Ok<string, UiCliError>(id)
+            }
+        }
+        attempt = attempt + 1u32
+        if(attempt < 3u32) { process::sleep_ms(20) }
     }
-    var id = json_get_string(unsafe(&*item), "id")
-    if(id.size() == 0u) {
-        return Result.Err<string, UiCliError>(UiCliError.Protocol("tree.find returned a node without an id"))
-    }
-    return Result.Ok<string, UiCliError>(id)
+    var msg = string("no node matched selector ")
+    msg.append_view(&selector)
+    msg.append_view(" (tree.find count=")
+    msg.append_integer(last_count as bigint)
+    msg.append_view(", attempts=3)")
+    return Result.Err<string, UiCliError>(UiCliError.NotFound(msg))
 }
 
 func cmd_hello(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
@@ -587,7 +596,7 @@ func cmd_key(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCl
     var params = string()
     params.append('{')
     var first = true
-    json_add_string(&mut params, &mut first, string_view("action"), string_view("down"))
+    json_add_string(&mut params, &mut first, string_view("action"), string_view("tap"))
     json_add_string(&mut params, &mut first, string_view("code"), chord.to_view())
     params.append('}')
     var got = client.call("input.key", params.to_view())
@@ -600,60 +609,238 @@ func cmd_wait(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(rest.size() == 0u) { return usage_error("wait needs 'idle'") }
     var what = arg_view(rest, 0u)
     if(!what.equals(&string_view("idle"))) { return usage_error("wait supports only 'idle'") }
-    var stable_ms : u64 = 150u
+    var timeout : u64 = g.timeout_ms
+    if(timeout > 10000u) { timeout = 10000u }
     var i : size_t = 1u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        if(tok.equals(&string_view("--timeout-ms")) && i + 1u < rest.size()) {
+            var parsed = parse_u64_flag(arg_view(rest, i + 1u), string_view("--timeout-ms"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --timeout-ms"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --timeout-ms")
+            timeout = v
+            i = i + 2u
+            continue
+        }
         if(tok.equals(&string_view("--stable-ms")) && i + 1u < rest.size()) {
+            // Kept for CLI compatibility; the host settles on its own event
+            // loop, so this value is a lower bound on the wait timeout.
             var parsed = parse_u64_flag(arg_view(rest, i + 1u), string_view("--stable-ms"))
             if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --stable-ms"); return Result.Err<Outcome, UiCliError>(e) }
             var Ok(v) = parsed else return usage_error("bad --stable-ms")
-            stable_ms = v
+            if(v > timeout) { timeout = v }
             i = i + 2u
             continue
         }
         return usage_error("wait: unknown argument")
     }
+    if(timeout == 0u || timeout > 10000u) { return usage_error("wait timeout must be 1..10000 ms") }
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
     var Ok(client) = opened else return usage_error("connect failed")
-    var start = now_ms()
-    var last_frame = -1i64
-    var stable_since = start
-    var polls : u64 = 0u64
-    var started = now_ms()
-    while(now_ms() - start < g.timeout_ms as i64) {
-        var got = client.call0("app.info")
-        if(got is Result.Err) { var Err(e) = got else return usage_error("app.info failed"); return Result.Err<Outcome, UiCliError>(e) }
-        var Ok(info) = got else return usage_error("app.info failed")
-        var frame = json_get_i64(&info, "frame")
-        var count = json_get_i64(&info, "frame_count")
-        polls = polls + 1u64
-        if(frame != last_frame) {
-            last_frame = frame
-            stable_since = now_ms()
-        }
-        if(now_ms() - stable_since >= stable_ms as i64) {
-            var raw = string()
-            raw.append_view("{\"frame\":")
-            raw.append_integer(frame as bigint)
-            raw.append_view(",\"frame_count\":")
-            raw.append_integer(count as bigint)
-            raw.append_view(",\"stable\":true,\"waited_ms\":")
-            raw.append_integer(now_ms() - started)
-            raw.append_view(",\"polls\":")
-            raw.append_uinteger(polls as ubigint)
-            raw.append('}')
-            var human = string("idle at frame ")
-            human.append_integer(frame as bigint)
-            human.append_view(" after ")
-            human.append_integer(now_ms() - started)
-            human.append_view(" ms")
-            return Result.Ok<Outcome, UiCliError>(ok_raw(raw, human))
-        }
-        process::sleep_ms(20)
+    var params = string()
+    params.append_view("{\"timeout_ms\":")
+    params.append_uinteger(timeout as ubigint)
+    params.append('}')
+    var got = client.call("wait.idle", params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("wait.idle failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("wait.idle failed")
+    if(!json_get_bool(&result, "stable")) {
+        return Result.Err<Outcome, UiCliError>(UiCliError.Timeout("host did not settle before the timeout"))
     }
-    return Result.Err<Outcome, UiCliError>(UiCliError.Timeout("frame did not become idle before the timeout"))
+    var frame = json_get_i64(&result, "frame")
+    var human = string("idle at frame ")
+    human.append_integer(frame as bigint)
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
+func cmd_frame(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    if(rest.size() > 0u) {
+        var tok = arg_view(rest, 0u)
+        if(!tok.equals(&string_view("step"))) { return usage_error("frame supports only 'step'") }
+    }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    var got = client.call0("frame.step")
+    if(got is Result.Err) { var Err(e) = got else return usage_error("frame.step failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("frame.step failed")
+    if(!json_get_bool(&result, "completed")) {
+        return Result.Err<Outcome, UiCliError>(UiCliError.Timeout("frame.step did not present before the timeout"))
+    }
+    var frame = json_get_i64(&result, "frame")
+    var human = string("presented frame ")
+    human.append_integer(frame as bigint)
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
+// kind 0 = simple pointer gesture, 1 = drag, 2 = scroll.
+func cmd_gesture(rest : &vector<string>, g : &mut GlobalOpts,
+                 method : string_view, kind : u32) : Result<Outcome, UiCliError> {
+    var selector = string()
+    var button : i64 = 1i64
+    var tox : i64 = 0i64
+    var toy : i64 = 0i64
+    var dx : i64 = 0i64
+    var dy : i64 = 120i64
+    var have_to = false
+    var have_delta = false
+    var node_index : int = 0
+    var i : size_t = 0u
+    while(i < rest.size()) {
+        var tok = arg_view(rest, i)
+        if(tok.equals(&string_view("--test-id")) && i + 1u < rest.size()) {
+            selector = string("test_id="); append_arg(&mut selector, rest, i + 1u); i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--index")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--index"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --index"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --index")
+            node_index = v
+            i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--button")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--button"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --button"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --button")
+            button = v as i64
+            i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--to-x")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--to-x"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --to-x"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --to-x")
+            tox = v as i64; have_to = true; i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--to-y")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--to-y"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --to-y"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --to-y")
+            toy = v as i64; have_to = true; i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--to")) && i + 1u < rest.size()) {
+            var pair = arg_view(rest, i + 1u)
+            var comma = pair.find_or_npos(&string_view(","))
+            if(comma == std::NPOS) { return usage_error("--to needs X,Y") }
+            var px = parse_int_flag(pair.subview(0u, comma), string_view("--to-x"))
+            var py = parse_int_flag(pair.subview(comma + 1u, pair.size()), string_view("--to-y"))
+            if(px is Result.Err || py is Result.Err) { return usage_error("--to needs X,Y") }
+            var Ok(vx) = px else return usage_error("bad --to")
+            var Ok(vy) = py else return usage_error("bad --to")
+            tox = vx as i64; toy = vy as i64; have_to = true; i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--dx")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--dx"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --dx"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --dx")
+            dx = v as i64; have_delta = true; i = i + 2u; continue
+        }
+        if(tok.equals(&string_view("--dy")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--dy"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --dy"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --dy")
+            dy = v as i64; have_delta = true; i = i + 2u; continue
+        }
+        if(selector.size() == 0u) { selector = string(tok); i = i + 1u; continue }
+        return usage_error("gesture takes one selector")
+    }
+    if(selector.size() == 0u) { return usage_error("gesture needs a node id or selector") }
+    if(kind == 1u && !have_to) { return usage_error("drag needs --to X,Y or --to-x/--to-y") }
+    if(kind == 2u && !have_delta) { dx = 0i64; dy = 120i64 }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    var id_r = resolve_node_id(&mut client, selector.to_view(), node_index)
+    if(id_r is Result.Err) { var Err(e) = id_r else return usage_error("gesture failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(id) = id_r else return usage_error("gesture failed")
+    var params = string()
+    params.append('{')
+    var first = true
+    json_add_string(&mut params, &mut first, string_view("node_id"), id.to_view())
+    if(kind == 1u) {
+        json_add_i64(&mut params, &mut first, string_view("to_x"), tox)
+        json_add_i64(&mut params, &mut first, string_view("to_y"), toy)
+    }
+    if(kind == 2u) {
+        json_add_i64(&mut params, &mut first, string_view("dx"), dx)
+        json_add_i64(&mut params, &mut first, string_view("dy"), dy)
+    }
+    if(button != 1i64) { json_add_i64(&mut params, &mut first, string_view("button"), button) }
+    params.append('}')
+    var got = client.call(method, params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("input gesture failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("input gesture failed")
+    var human = string("gesture queued for ")
+    human.append_string(&id)
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
+func cmd_clock(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    if(rest.size() == 0u) { return usage_error("clock needs get|pause|resume|step|set") }
+    var what = arg_view(rest, 0u)
+    var method = string("clock.")
+    method.append_view(&what)
+    var params = string("{}")
+    if(what.equals(&string_view("step"))) {
+        if(rest.size() < 2u) { return usage_error("clock step needs milliseconds") }
+        var parsed = parse_int_flag(arg_view(rest, 1u), string_view("advance_ms"))
+        if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad advance"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(v) = parsed else return usage_error("bad advance")
+        params = string("{\"advance_ms\":")
+        params.append_integer(v as bigint)
+        params.append('}')
+    } else if(what.equals(&string_view("set"))) {
+        if(rest.size() < 2u) { return usage_error("clock set needs milliseconds") }
+        var parsed = parse_int_flag(arg_view(rest, 1u), string_view("time_ms"))
+        if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad time"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(v) = parsed else return usage_error("bad time")
+        params = string("{\"time_ms\":")
+        params.append_integer(v as bigint)
+        params.append('}')
+    } else if(!(what.equals(&string_view("get")) || what.equals(&string_view("pause")) || what.equals(&string_view("resume")))) {
+        return usage_error("clock supports get|pause|resume|step|set")
+    }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    var got = client.call(method.to_view(), params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("clock failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("clock failed")
+    var human = string("clock ")
+    human.append_view(&what)
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
+func cmd_animation(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    if(rest.size() == 0u) { return usage_error("animation needs state|pause|resume|seek|step") }
+    var what = arg_view(rest, 0u)
+    var method = string("animation.")
+    method.append_view(&what)
+    var params = string("{}")
+    if(what.equals(&string_view("seek")) || what.equals(&string_view("step"))) {
+        if(rest.size() < 2u) { return usage_error("animation seek/step needs milliseconds") }
+        var parsed = parse_int_flag(arg_view(rest, 1u), string_view("ms"))
+        if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad milliseconds"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(v) = parsed else return usage_error("bad milliseconds")
+        if(what.equals(&string_view("seek"))) {
+            params = string("{\"time_ms\":")
+        } else {
+            params = string("{\"advance_ms\":")
+        }
+        params.append_integer(v as bigint)
+        params.append('}')
+    } else if(!(what.equals(&string_view("state")) || what.equals(&string_view("pause")) || what.equals(&string_view("resume")))) {
+        return usage_error("animation supports state|pause|resume|seek|step")
+    }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    var got = client.call(method.to_view(), params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("animation failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("animation failed")
+    var human = string("animation ")
+    human.append_view(&what)
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
 }
 
 func png_signature_ok(bytes : &vector<u8>) : bool {
@@ -1296,10 +1483,10 @@ func cmd_capabilities(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outc
     if(rest.size() > 0u) { return usage_error("capabilities takes no arguments") }
     var raw = string()
     raw.append_view("{\"api\":\"ui.debug.v1\",\"cli\":\"ui_cli\",\"transport\":\"tcp-jsonrpc\",")
-    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"action.invoke\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
-    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"wait\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"shutdown\",\"capabilities\",\"contract\"],")
+    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
+    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"shutdown\",\"capabilities\",\"contract\"],")
     raw.append_view("\"exit_codes\":{\"success\":0,\"usage\":2,\"not_found\":3,\"app_or_protocol\":4,\"timeout\":5,\"gate_failure\":6},")
-    raw.append_view("\"remaining\":[\"mcp\",\"relay\",\"diff\",\"catalog\",\"tokens\",\"fonts\",\"test\",\"hover\",\"drag\",\"scroll\",\"input.pointer\",\"input.ime\",\"state.snapshot\",\"wait.idle (CLI polls app.info)\",\"window selection\"]}")
+    raw.append_view("\"remaining\":[\"mcp\",\"relay\",\"diff\",\"catalog\",\"tokens\",\"fonts\",\"test\",\"state.snapshot\",\"window selection\"]}")
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, string("ui_cli ui.debug.v1 client")))
 }
 
@@ -1307,8 +1494,12 @@ func print_usage() {
     out_line("usage: ui_cli <command> [options]")
     out_line("  run <app> [app args] [--debug-port N] [--no-auto-port] [--inherit]")
     out_line("  hello | info | snapshot|tree | find --role|--name|--label|--test-id")
-    out_line("  inspect <selector> | action|click <selector> [--index N]")
-    out_line("  type <selector> <text> | key <chord> | wait idle [--stable-ms N]")
+    out_line("  inspect <selector> | action <selector> | click <selector> [--index N] [--button N]")
+    out_line("  type <selector> <text> | key <chord> | hover <selector>")
+    out_line("  drag <selector> --to X,Y [--button N] | scroll <selector> [--dx N] [--dy N]")
+    out_line("  wait idle [--timeout-ms N] | frame step")
+    out_line("  clock get|pause|resume|step MS|set MS")
+    out_line("  animation state|pause|resume|seek MS|step MS")
     out_line("  screenshot|shot --out FILE [--scale 1..4] [--overlay]")
     out_line("  audit | perf [--window N] | log [--limit N] | events [--count N] [--wait-ms N]")
     out_line("  capture start|stop|replay ... | record --out DIR [--seconds N]")
@@ -1327,10 +1518,17 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(cmd.equals(&string_view("snapshot")) || cmd.equals(&string_view("tree"))) { return cmd_snapshot(&rest, g) }
     if(cmd.equals(&string_view("find"))) { return cmd_find(&rest, g) }
     if(cmd.equals(&string_view("inspect"))) { return cmd_inspect(&rest, g) }
-    if(cmd.equals(&string_view("action")) || cmd.equals(&string_view("click"))) { return cmd_action(&rest, g) }
+    if(cmd.equals(&string_view("action"))) { return cmd_action(&rest, g) }
+    if(cmd.equals(&string_view("click"))) { return cmd_gesture(&rest, g, string_view("input.click"), 0u32) }
     if(cmd.equals(&string_view("type"))) { return cmd_type(&rest, g) }
     if(cmd.equals(&string_view("key"))) { return cmd_key(&rest, g) }
+    if(cmd.equals(&string_view("hover"))) { return cmd_gesture(&rest, g, string_view("input.move"), 0u32) }
+    if(cmd.equals(&string_view("drag"))) { return cmd_gesture(&rest, g, string_view("input.drag"), 1u32) }
+    if(cmd.equals(&string_view("scroll"))) { return cmd_gesture(&rest, g, string_view("input.scroll"), 2u32) }
     if(cmd.equals(&string_view("wait"))) { return cmd_wait(&rest, g) }
+    if(cmd.equals(&string_view("frame"))) { return cmd_frame(&rest, g) }
+    if(cmd.equals(&string_view("clock"))) { return cmd_clock(&rest, g) }
+    if(cmd.equals(&string_view("animation"))) { return cmd_animation(&rest, g) }
     if(cmd.equals(&string_view("screenshot")) || cmd.equals(&string_view("shot"))) { return cmd_screenshot(&rest, g) }
     if(cmd.equals(&string_view("audit"))) { return cmd_audit(&rest, g) }
     if(cmd.equals(&string_view("perf")) || cmd.equals(&string_view("bench"))) { return cmd_perf(&rest, g) }
@@ -1350,9 +1548,6 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(cmd.equals(&string_view("capabilities")) || cmd.equals(&string_view("contract"))) { return cmd_capabilities(&rest, g) }
     if(cmd.equals(&string_view("mcp")) || cmd.equals(&string_view("relay")) || cmd.equals(&string_view("diff"))) {
         return Result.Err<Outcome, UiCliError>(UiCliError.Unsupported(string("this command is P5.4b (not implemented in this build)")))
-    }
-    if(cmd.equals(&string_view("hover")) || cmd.equals(&string_view("drag")) || cmd.equals(&string_view("scroll"))) {
-        return Result.Err<Outcome, UiCliError>(UiCliError.Unsupported(string("pointer gestures are not wired on this host")))
     }
     if(cmd.equals(&string_view("catalog")) || cmd.equals(&string_view("tokens")) || cmd.equals(&string_view("fonts")) || cmd.equals(&string_view("test"))) {
         return Result.Err<Outcome, UiCliError>(UiCliError.Unsupported(string("this command is outside P5.4a")))

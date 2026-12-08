@@ -1,0 +1,4 @@
+=== headless-tcc: scripts/ui-test.sh --tcc --filter headless ===
+ui headless PASS
+ui-test: PASS (tcc, filter=headless)
+exit=0

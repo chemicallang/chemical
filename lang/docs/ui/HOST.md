@@ -538,6 +538,21 @@ remain blocked as recorded in `STATUS.md`.
   widget and intercepts no input. Capture paths are confined to
   `CHEMICAL_UI_CAPTURE_ROOT` (absolute, `..` rejected, lexical normalization);
   capture frames and inputs are bounded (128 MiB / 4096 records).
+- P5.2 adds bounded input/frame/clock queues beside the snapshot. The socket
+  thread validates a gesture against the published tree and enqueues a typed
+  record (capacity 256, results 64); the 50 ms debug tick drains at most 32 per
+  pass, resolves the live semantics bounds on the UI thread, and calls
+  `headless_dispatch_event` in FIFO order. App callbacks are never invoked from
+  the socket thread and no second routing path is added. `frame.step` sets
+  `dirty`/full present and marks completion at the next real present;
+  `wait.idle` blocks the socket thread on a host `Condvar` notified by publish/
+  latch, so it never busy-waits or blocks GTK. `clock.*` controls the host's
+  deterministic virtual frame clock (`now_ms` = 16 ms per rendered frame, frozen
+  while paused, seekable by step/set); `animation.*` controls that same real
+  timeline because the animation core has no separate clock. IME preedit/
+  commit/cancel drive the real `UiCtx` edit model, and focus/blur drive the GTK
+  IM bridge; unavailable sources return typed `Unsupported` instead of a fake
+  composition.
 - If a render thread is added, it consumes an immutable `Send` display-list
   snapshot + resources; it never touches app/tree. v1 is single-threaded.
 - Shutdown: stop input → cancel timers/animations/workers → drain protocol →

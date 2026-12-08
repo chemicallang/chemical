@@ -1,0 +1,5 @@
+=== a11y-tcc: scripts/ui-test.sh --tcc --filter a11y ===
+a11y PASS frame='Chemical UI P1.14' button='Accessible Save' role='button' entry='Name' value='Ada Lovelace' activated=1
+  A11Y_MIRROR mirrored=7 total=7 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=1
+ui-test: PASS (tcc, filter=a11y)
+exit=0

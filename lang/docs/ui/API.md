@@ -1594,7 +1594,7 @@ Rules:
 
 The full schema, auth/limits/redaction, CLI commands/exit codes, missing
 methods (`viewport.set`, `hit_test`, `focus.get`, `scroll.get`, `tree.diff`,
-`wait.idle`, `error.list`, `gpu.*`, `fonts.*`), and WASM transport are in
+`error.list`, `gpu.*`, `fonts.*`), and WASM transport are in
 [`PROTOCOL.md`](PROTOCOL.md). The **frozen** method/CLI name list is
 [`contracts/protocol.json`](contracts/protocol.json); P5.1 commits the full
 `protocol.schema.json`.
@@ -1664,6 +1664,31 @@ Core methods:
 | `shutdown` | `{}` | `{}` |
 
 Notifications: `tree.changed`, `frame`, `error`, `log`, `animation.finished`.
+
+### P5.2 native implementation
+
+The native GTK debug server implements the following subset with real host
+dispatch (validated and queued on the socket thread, consumed on the UI thread
+through `headless_dispatch_event`; no app callback is called by the server):
+
+- `input.click`, `input.double_click`, `input.move`/`input.hover`, `input.press`,
+  `input.release`, `input.drag`, `input.scroll`, the generic `input.pointer`
+  alias, `input.key` (`code`/`key`/`keycode` names, `down|up|tap`, modifiers,
+  printable text), `input.text`, `input.ime` (`preedit|commit|cancel|focus|blur`
+  against the real `UiCtx` edit model/bridge), and `input.touch` (typed
+  `Unsupported`; no touch source).
+- Targets: `node_id`, `test_id`, `key` (decimal identity hash from
+  `node.key.hash`, or `tag:id`), or explicit logical `x`/`y`.
+- Results are `{accepted,queued,completed,seq,frame,status,waited_ms}`; `status`
+  is `applied|pending|not_found|invalid|unsupported`, with a bounded
+  `input.status {seq}` completion ring.
+- `frame.step {}` requests exactly one render+present; `wait.idle {timeout_ms?}`
+  waits on the host condition variable for queue/action/animation/frame settle.
+- `clock.get/set/pause/resume/step` control the host's deterministic **virtual**
+  frame clock; `animation.state/pause/resume/seek/step` control the same real
+  timeline sampled by the animation core. No wall-clock or fabricated animation
+  state is claimed. `action.invoke` remains the press-only path from P5.2a;
+  non-press actions are typed `Unsupported`.
 
 The same methods are exposed as MCP tools by `chemical ui mcp` (one high-level
 tool per workflow, not one per method):

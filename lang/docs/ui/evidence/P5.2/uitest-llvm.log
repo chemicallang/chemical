@@ -1,0 +1,4 @@
+=== uitest-llvm: scripts/ui-test.sh --llvm --filter uitest ===
+ui uitest PASS
+ui-test: PASS (llvm, filter=uitest)
+exit=0

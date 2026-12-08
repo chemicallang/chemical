@@ -1,0 +1,4 @@
+=== headless-llvm: scripts/ui-test.sh --llvm --filter headless ===
+ui headless PASS
+ui-test: PASS (llvm, filter=headless)
+exit=0

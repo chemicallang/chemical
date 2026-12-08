@@ -497,6 +497,233 @@ def main():
         if bad_audit.get("error", {}).get("code") != -32602:
             failures.append(f"audit.run bad min_target did not return -32602: {bad_audit}")
 
+        # --- P5.2 real input / frame.step / wait.idle / clock ---
+        p52 = {"clicks": 0, "doubles": 0, "moves": 0, "keys": 0,
+               "scrolls": 0, "frame_steps": 0, "clock": 0}
+
+        def fresh_nodes():
+            resp = rpc.call("tree.snapshot", {}, token)[1]
+            return resp.get("result", {}).get("nodes", [])
+
+        def status_label():
+            n = find_node(fresh_nodes(), test_id="debug-status")
+            return (n or {}).get("label", "")
+
+        def counter(label, name):
+            m = re.search(name + r"=([0-9]+)", label or "")
+            return int(m.group(1)) if m else -1
+
+        _, idle0 = rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        if "error" in idle0 or idle0.get("result", {}).get("stable") is not True:
+            failures.append(f"wait.idle did not settle: {idle0}")
+
+        before = rpc.call("app.info", {}, token)[1].get("result", {}).get("frame", 0)
+        _, step = rpc.call("frame.step", {}, token)
+        step_res = step.get("result", {})
+        if "error" in step or step_res.get("completed") is not True:
+            failures.append(f"frame.step did not present: {step}")
+        elif not isinstance(step_res.get("frame"), int) or step_res.get("frame") <= before:
+            failures.append(f"frame.step frame {step_res.get('frame')} did not advance past {before}")
+        else:
+            p52["frame_steps"] += 1
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+
+        pad = find_node(fresh_nodes(), test_id="debug-gesture")
+        if pad is None:
+            failures.append("tree.snapshot missing debug-gesture")
+        base_label = status_label()
+        base_clicks = counter(base_label, "clicks")
+        base_doubles = counter(base_label, "doubles")
+        base_moves = counter(base_label, "moves")
+        base_keys = counter(base_label, "keys")
+        base_scrolls = counter(base_label, "scrolls")
+        base_releases = counter(base_label, "releases")
+        if min(base_clicks, base_doubles, base_moves, base_keys, base_scrolls, base_releases) < 0:
+            failures.append(f"debug-status is not readable: {base_label!r}")
+
+        def input_call(method, params, label):
+            _, resp = rpc.call(method, params, token)
+            res = resp.get("result", {})
+            if "error" in resp:
+                failures.append(f"{label} failed: {resp['error']}")
+                return None
+            if res.get("accepted") is not True or res.get("queued") is not True:
+                failures.append(f"{label} did not queue: {resp}")
+                return None
+            if res.get("completed") is not True:
+                failures.append(f"{label} did not complete on the UI thread: {resp}")
+                return None
+            rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+            return res
+
+        if pad is not None:
+            if input_call("input.click", {"test_id": "debug-gesture"}, "input.click") is not None:
+                label = status_label()
+                if counter(label, "clicks") <= base_clicks:
+                    failures.append(f"input.click did not reach the app: {label!r}")
+                p52["clicks"] += 1
+
+            before_label = status_label()
+            if input_call("input.pointer", {"type": "click", "test_id": "debug-gesture"}, "input.pointer click") is not None:
+                if counter(status_label(), "clicks") <= counter(before_label, "clicks"):
+                    failures.append(f"input.pointer click did not reach the app: {status_label()!r}")
+
+            before_label = status_label()
+            if input_call("input.double_click", {"test_id": "debug-gesture"}, "input.double_click") is not None:
+                label = status_label()
+                if counter(label, "doubles") <= counter(before_label, "doubles"):
+                    failures.append(f"input.double_click did not reach the app: {label!r}")
+                p52["doubles"] += 1
+
+            before_label = status_label()
+            if input_call("input.move", {"test_id": "debug-gesture"}, "input.move") is not None:
+                label = status_label()
+                if counter(label, "moves") <= counter(before_label, "moves"):
+                    failures.append(f"input.move did not reach the app: {label!r}")
+
+            before_label = status_label()
+            if input_call("input.press", {"test_id": "debug-gesture"}, "input.press") is not None:
+                input_call("input.release", {"test_id": "debug-gesture"}, "input.release")
+                label = status_label()
+                if counter(label, "releases") <= counter(before_label, "releases"):
+                    failures.append(f"input.press/release did not reach the app: {label!r}")
+
+            b = pad.get("bounds", {})
+            cx = float(b.get("x", 0)) + float(b.get("w", 0)) * 0.5
+            cy = float(b.get("y", 0)) + float(b.get("h", 0)) * 0.5
+            before_label = status_label()
+            if input_call("input.drag", {"test_id": "debug-gesture", "to_x": cx + 20, "to_y": cy + 8}, "input.drag") is not None:
+                label = status_label()
+                if counter(label, "moves") <= counter(before_label, "moves"):
+                    failures.append(f"input.drag did not reach the app: {label!r}")
+
+            before_label = status_label()
+            if input_call("input.scroll", {"test_id": "debug-gesture", "dy": 120}, "input.scroll") is not None:
+                label = status_label()
+                if counter(label, "scrolls") <= counter(before_label, "scrolls"):
+                    failures.append(f"input.scroll did not reach the app: {label!r}")
+                p52["scrolls"] += 1
+
+        # Click the real editable field, type, backspace, and commit IME text.
+        typed_res = input_call("input.text", {"test_id": "debug-entry", "text": "hello"}, "input.text")
+        if typed_res is not None:
+            entry_after = find_node(fresh_nodes(), test_id="debug-entry")
+            if entry_after is None or "hello" not in (entry_after.get("value") or ""):
+                failures.append(f"input.text did not change the field: {entry_after}")
+            if "hello" not in status_label():
+                failures.append(f"input.text did not update app state: {status_label()!r}")
+            _, st_resp = rpc.call("input.status", {"seq": typed_res.get("seq")}, token)
+            if "error" in st_resp or st_resp.get("result", {}).get("completed") is not True:
+                failures.append(f"input.status did not confirm completion: {st_resp}")
+
+        before_label = status_label()
+        if input_call("input.key", {"code": "Backspace", "action": "tap"}, "input.key") is not None:
+            if counter(status_label(), "keys") <= counter(before_label, "keys"):
+                failures.append(f"input.key did not reach the app: {status_label()!r}")
+            p52["keys"] += 1
+
+        # Key by the alternative `keycode` name and target focus.
+        before_label = status_label()
+        if input_call("input.key", {"keycode": "Enter", "action": "tap"}, "input.key keycode") is not None:
+            if counter(status_label(), "keys") <= counter(before_label, "keys"):
+                failures.append(f"input.key keycode did not reach the app: {status_label()!r}")
+
+        ime_res = input_call("input.ime", {"action": "commit", "text": "Z"}, "input.ime commit")
+        if ime_res is not None:
+            entry_after = find_node(fresh_nodes(), test_id="debug-entry")
+            if entry_after is None or "Z" not in (entry_after.get("value") or ""):
+                failures.append(f"input.ime commit did not edit the field: {entry_after}")
+            input_call("input.ime", {"action": "preedit", "text": "ka", "caret": 2}, "input.ime preedit")
+            input_call("input.ime", {"action": "cancel"}, "input.ime cancel")
+            _, ime_focus = rpc.call("input.ime", {"action": "focus"}, token)
+            if "error" in ime_focus and ime_focus.get("error", {}).get("code") != -32004:
+                failures.append(f"input.ime focus returned a non-typed failure: {ime_focus}")
+
+        # Explicit logical coordinates and the key target both reach the app.
+        if pad is not None:
+            b = pad.get("bounds", {})
+            ccx = float(b.get("x", 0)) + float(b.get("w", 0)) * 0.5
+            ccy = float(b.get("y", 0)) + float(b.get("h", 0)) * 0.5
+            before_label = status_label()
+            if input_call("input.click", {"x": ccx, "y": ccy}, "input.click coords") is not None:
+                if counter(status_label(), "clicks") <= counter(before_label, "clicks"):
+                    failures.append(f"input.click with coordinates did not reach the app: {status_label()!r}")
+            key_field = pad.get("key") or {}
+            if key_field.get("hash"):
+                ksel = str(key_field["hash"])
+                before_label = status_label()
+                if input_call("input.click", {"key": ksel}, "input.click key") is not None:
+                    if counter(status_label(), "clicks") <= counter(before_label, "clicks"):
+                        failures.append(f"input.click by key did not reach the app: {status_label()!r}")
+
+        # Typed failures, never fake success.
+        _, touch = rpc.call("input.touch", {"x": 8, "y": 8}, token)
+        if touch.get("error", {}).get("code") != -32004 or touch.get("error", {}).get("data", {}).get("ui_code") != "Unsupported":
+            failures.append(f"input.touch was not typed Unsupported: {touch}")
+        _, missing = rpc.call("input.click", {"node_id": "n999999:1"}, token)
+        if missing.get("error", {}).get("code") != -32002:
+            failures.append(f"input.click stale node was not NotFound: {missing}")
+        _, no_target = rpc.call("input.click", {}, token)
+        if no_target.get("error", {}).get("code") != -32602:
+            failures.append(f"input.click without target did not return -32602: {no_target}")
+
+        # clock/animation are the host's real virtual timeline, not wall-clock.
+        _, cg = rpc.call("clock.get", {}, token)
+        cg_res = cg.get("result", {})
+        if "error" in cg or cg_res.get("source") != "host-virtual-clock":
+            failures.append(f"clock.get is not the host virtual clock: {cg}")
+        else:
+            t0 = float(cg_res.get("time_ms", 0.0))
+            _, cp = rpc.call("clock.pause", {}, token)
+            if "error" in cp or cp.get("result", {}).get("paused") is not True:
+                failures.append(f"clock.pause failed: {cp}")
+            _, cg_paused = rpc.call("clock.get", {}, token)
+            if cg_paused.get("result", {}).get("paused") is not True:
+                failures.append(f"clock.get did not report paused: {cg_paused}")
+            _, fs_paused = rpc.call("frame.step", {}, token)
+            if fs_paused.get("result", {}).get("completed") is not True:
+                failures.append(f"frame.step while paused failed: {fs_paused}")
+            _, cr = rpc.call("clock.resume", {}, token)
+            if "error" in cr or cr.get("result", {}).get("paused") is not False:
+                failures.append(f"clock.resume failed: {cr}")
+            _, cs = rpc.call("clock.step", {"advance_ms": 100}, token)
+            cs_res = cs.get("result", {})
+            if cs_res.get("applied") is not True or float(cs_res.get("time_ms", 0.0)) <= t0:
+                failures.append(f"clock.step did not advance virtual time: {cs}")
+            _, cset = rpc.call("clock.set", {"time_ms": 2000}, token)
+            cset_res = cset.get("result", {})
+            if cset_res.get("applied") is not True or float(cset_res.get("time_ms", 0.0)) < 2000.0:
+                failures.append(f"clock.set did not seek virtual time: {cset}")
+            p52["clock"] = 1
+        _, ag = rpc.call("animation.state", {}, token)
+        ag_res = ag.get("result", {})
+        if "error" in ag or "active" not in ag_res or "entries" not in ag_res:
+            failures.append(f"animation.state is not real host state: {ag}")
+        _, ap = rpc.call("animation.pause", {}, token)
+        if "error" in ap or ap.get("result", {}).get("paused") is not True:
+            failures.append(f"animation.pause failed: {ap}")
+        _, ar = rpc.call("animation.resume", {}, token)
+        if "error" in ar or ar.get("result", {}).get("paused") is not False:
+            failures.append(f"animation.resume failed: {ar}")
+        _, aseek = rpc.call("animation.seek", {"time_ms": 2500}, token)
+        if "error" in aseek or aseek.get("result", {}).get("applied") is not True:
+            failures.append(f"animation.seek failed: {aseek}")
+        _, astep = rpc.call("animation.step", {"advance_ms": 50}, token)
+        if "error" in astep or astep.get("result", {}).get("applied") is not True:
+            failures.append(f"animation.step failed: {astep}")
+        _, idle_final = rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        if idle_final.get("result", {}).get("stable") is not True:
+            failures.append(f"wait.idle after input did not settle: {idle_final}")
+
+        # Freeze the deterministic virtual clock for the P5.3 screenshot/overlay
+        # checks: the focused edit caret is time-driven, so a moving clock would
+        # make otherwise-identical idle screenshots differ. This is the real
+        # clock.pause path, not a test-only hack.
+        _, pause_final = rpc.call("clock.pause", {}, token)
+        if "error" in pause_final or pause_final.get("result", {}).get("paused") is not True:
+            failures.append(f"clock.pause before screenshots failed: {pause_final}")
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+
         # --- P5.6 bounded perf ring + percentiles ---
         # Drive extra real frames so the ring has multiple samples and the
         # percentile summary is meaningful (the ring capacity stays 120).
@@ -740,6 +967,12 @@ def main():
             failures.append(f"capture.start without path did not return -32602: {missing}")
 
         cap_dir = f"p53-{proc.pid}"
+        # P5.3 capture uses the real published frames. Settle once more before
+        # starting so no focus/input transition frame is captured mid-flight.
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        cap_clock0 = rpc.call("clock.get", {}, token)[1].get("result", {})
+        cap_focus0 = rpc.call("app.info", {}, token)[1].get("result", {}).get("focus")
+        cap_status0 = status_label()
         _, cap_start = rpc.call(
             "capture.start",
             {"path": cap_dir, "fps": 20, "max_frames": 12,
@@ -829,6 +1062,7 @@ def main():
                     for r0 in action_recs:
                         if r0.get("result_hash") not in hashes:
                             failures.append(f"capture action result_hash {r0.get('result_hash')} not in frame hashes")
+                    rpc.call("wait.idle", {"timeout_ms": 5000}, token)
                     _, rep_resp = rpc.call("capture.replay", {}, token)
                     rep = rep_resp.get("result", {})
                     if "error" in rep_resp:
@@ -837,7 +1071,16 @@ def main():
                         p53["replay_exact"] = rep.get("exact", 0)
                         p53["replay_review"] = rep.get("review")
                         if rep.get("exact", 0) < 1:
-                            failures.append(f"capture.replay produced no exact frame: {rep}")
+                            rep_clock = rpc.call("clock.get", {}, token)[1].get("result", {})
+                            rep_focus = rpc.call("app.info", {}, token)[1].get("result", {}).get("focus")
+                            rep_status = status_label()
+                            failures.append(
+                                f"capture.replay produced no exact frame: {rep}; "
+                                f"cap_clock={cap_clock0.get('paused')}/{cap_clock0.get('time_ms')} "
+                                f"replay_clock={rep_clock.get('paused')}/{rep_clock.get('time_ms')} "
+                                f"cap_focus={cap_focus0} replay_focus={rep_focus} "
+                                f"cap_status={cap_status0!r} replay_status={rep_status!r}"
+                            )
                         if rep.get("mismatched", 0) != 0:
                             failures.append(f"capture.replay had mismatches: {rep}")
                         if rep.get("skipped", 0) != 0:
@@ -857,6 +1100,9 @@ def main():
             failures.append(f"events.subscribe kinds={sub.get('kinds')!r}")
         else:
             try:
+                # The virtual clock is paused here; force one real present so a
+                # frame notification is generated by the host, not assumed.
+                rpc.call("frame.step", {}, token)
                 frame_ev = rpc.wait_notification("frame", 4.0)
                 if not isinstance(frame_ev.get("frame"), int):
                     failures.append(f"frame notification has no frame: {frame_ev}")
@@ -927,7 +1173,9 @@ def main():
         f"frame_p99_us={perf_p99:.1f} log_records={log_count} events=frame+error "
         f"screenshots={p53['shots']} overlay_changes={p53['overlay']} "
         f"capture_frames={p53['capture_frames']} inputs={p53['inputs']} "
-        f"replay_exact={p53['replay_exact']} replay_review={p53['replay_review']}"
+        f"replay_exact={p53['replay_exact']} replay_review={p53['replay_review']} "
+        f"input_clicks={p52['clicks']} input_keys={p52['keys']} "
+        f"frame_steps={p52['frame_steps']} clock={p52['clock']}"
     )
     return 0
 

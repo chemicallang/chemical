@@ -1,7 +1,7 @@
 # P5.8 — Agent docs, component pages, catalog/llms, eval harness
 
 **Packet:** P5.8 · **State:** `review` · **Date:** 2026-12-08
-**Branch:** `main` · **Commit:** core recorded as `ui-P5.8a` · **Scope:** docs/skill/catalog generation + a real headless eval baseline.
+**Branch:** `main` · **Commit:** `e14badea7` · tag `ui-P5.8a` · **Scope:** docs/skill/catalog generation + a real headless eval baseline.
 No compiler/runtime source was changed for this packet.
 
 ## Why `review` (not `done`)

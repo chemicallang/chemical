@@ -1,6 +1,6 @@
 # P7.7 — docs framework, book, and getting started
 
-**Packet:** P7.7 · **State:** done · **Date:** 2026-12-08 · **Commit:** recorded as `ui-P7.7`
+**Packet:** P7.7 · **State:** done · **Date:** 2026-12-08 · **Commit:** `eef5a022c` · tag `ui-P7.7`
 **Branch:** `main` · **Base:** `10dbb038c` (`docs(ui): record P8.2a Linux bundles`)
 
 ## Scope

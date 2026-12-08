@@ -1647,10 +1647,12 @@ Core methods:
 | `animation.list` | `{}` | running/queued animations with node, property, start, duration, easing, progress, value, target |
 | `animation.seek` | `{node_id, prop, ms}` | `{}` |
 | `animation.rate` | `{rate}` | `{}` |
-| `screenshot` | `{node_id?, region?, scale?, background?, at_time?, include_overlay?}` | `{png_base64, width, height, frame, hash}` |
-| `overlay.set` | `{boxes?, layout?, text?, focus?, damage?, fps?, hit?}` | `{}` |
-| `capture.start` | `{path, fps?, max_frames?, include_input?}` | `{capture_id}` |
-| `capture.stop` | `{capture_id}` | `{frames, path}` |
+| `screenshot` | `{region?, scale?, background?, at_time?, include_overlay?}` | `{png_base64, width, height, frame, hash, scale, overlay, png_bytes}` (real device pixels; `scale` is integer 1..4; current-time only) |
+| `overlay.set` | `{kind, enabled, color?, alpha?}` | `{kind, enabled, mask, layers, color}` |
+| `overlay.get` | `{}` | `{mask, layers, color}` |
+| `capture.start` | `{path, fps?, max_frames?, include_input?, include_screenshots?}` | `{capture_id, path, fps, max_frames, include_input, include_screenshots}` |
+| `capture.stop` | `{}` | `{capture_id, stopped, path, frames, png_files, inputs, dropped, input_dropped, manifest, inputs_file}` |
+| `capture.replay` | `{capture_id?}` | `{capture_id, replayed, exact, mismatched, skipped, deterministic_subset, review, cases}` |
 | `state.snapshot` | `{}` | implementation-defined JSON (tree state + opt-in app state) |
 | `state.restore` | `{state}` | `{}` |
 | `audit.run` | `{level?}` | structured findings: a11y, contrast, tap targets, overflow, tokens, missing keys, huge non-virtualised lists |

@@ -9,3 +9,4 @@ import net
 import fs
 import path
 import osrand
+import image

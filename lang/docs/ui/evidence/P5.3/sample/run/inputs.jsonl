@@ -1,0 +1,2 @@
+{"seq":1,"ts_ms":1796718087867,"frame":3,"kind":"action","x":0.00,"y":0.00,"button":0,"key_code":0,"command":0,"window":1,"text":"","test_id":"debug-action","node":"n4:1","result_frame":6,"result_hash":"19645359ac716182"}
+{"seq":2,"ts_ms":1796718087972,"frame":5,"kind":"action","x":0.00,"y":0.00,"button":0,"key_code":0,"command":0,"window":1,"text":"","test_id":"debug-action","node":"n4:3","result_frame":6,"result_hash":"19645359ac716182"}

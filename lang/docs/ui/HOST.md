@@ -527,6 +527,17 @@ remain blocked as recorded in `STATUS.md`.
   on or re-enters the GTK loop. `audit.run` rebuilds the published semantics
   nodes on the server thread and calls the same core audit (including
   `UI-A11Y-013` overflow), so audit results cannot diverge from headless tests.
+- P5.3 adds real frame pixels without changing the present path. After each
+  present `gtk_debug_publish` publishes the snapshot plus the real layout rects,
+  baselines, surface size and damage rects, then services capture/grab. The UI
+  thread copies `hp.state.buffer` only when a screenshot grab or capture is
+  outstanding; the server thread encodes PNG/Base64 and writes capture files off
+  the GTK loop. A 50 ms debug timer also services a pending grab from the last
+  published buffer, so an idle app can be screenshotted without re-rendering.
+  The overlay is drawn by the server on the screenshot copy; it adds no GTK
+  widget and intercepts no input. Capture paths are confined to
+  `CHEMICAL_UI_CAPTURE_ROOT` (absolute, `..` rejected, lexical normalization);
+  capture frames and inputs are bounded (128 MiB / 4096 records).
 - If a render thread is added, it consumes an immutable `Send` display-list
   snapshot + resources; it never touches app/tree. v1 is single-threaded.
 - Shutdown: stop input → cancel timers/animations/workers → drain protocol →

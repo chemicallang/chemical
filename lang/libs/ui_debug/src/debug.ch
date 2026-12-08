@@ -31,7 +31,39 @@ const ERR_UNAUTHORIZED : int = -32001
 const ERR_NOT_FOUND : int = -32002
 const ERR_UNSUPPORTED : int = -32004
 const ERR_TOO_LARGE : int = -32005
+const ERR_NOT_READY : int = -32006
+const ERR_BUSY : int = -32007
 const ERR_INTERNAL : int = -32603
+
+// P5.3 overlay layers. The values are the protocol bit mask.
+const OV_BOXES : u32 = 1u32
+const OV_LAYOUT : u32 = 2u32
+const OV_TEXT : u32 = 4u32
+const OV_FOCUS : u32 = 8u32
+const OV_DAMAGE : u32 = 16u32
+const OV_FPS : u32 = 32u32
+const OV_SEMANTICS : u32 = 64u32
+const OV_ALL : u32 = 127u32
+
+// P5.3 input record kinds.
+const IN_PRESS : u32 = 1u32
+const IN_RELEASE : u32 = 2u32
+const IN_MOVE : u32 = 4u32
+const IN_KEY_DOWN : u32 = 8u32
+const IN_KEY_UP : u32 = 16u32
+const IN_TEXT : u32 = 32u32
+const IN_COMMAND : u32 = 64u32
+const IN_WINDOW : u32 = 128u32
+const IN_ACTION : u32 = 256u32
+
+// P5.3 bounds. A capture keeps real RGBA frames until either the frame count
+// or the pixel-byte cap is reached; both are enforced on the UI thread.
+const CAPTURE_MAX_FRAMES : u32 = 300u32
+const CAPTURE_MAX_BYTES : u64 = 134217728u64
+const CAPTURE_INPUT_CAP : u32 = 4096u32
+const SCREENSHOT_MAX_SCALE : u32 = 4u32
+const SCREENSHOT_MAX_B64 : size_t = 16777216u
+const GRAB_WAIT_MS : u64 = 2500u64
 
 const ACT_PRESS : u32 = 1u32
 const ACT_FOCUS : u32 = 2u32
@@ -151,6 +183,54 @@ public struct DebugNode {
 }
 
 @direct_init
+public struct DebugLayoutRect {
+    var rect : Rect
+    var baseline : float
+    var has_baseline : bool
+}
+
+@direct_init
+public struct DebugFramePixels {
+    var serial : u64
+    var frame : u64
+    var width : u32
+    var height : u32
+    var pixels : vector<u8>
+}
+
+@direct_init
+public struct DebugCaptureMeta {
+    var seq : u32
+    var frame : u64
+    var ts_ms : i64
+    var width : u32
+    var height : u32
+    var hash : u64
+    var offset : u64
+    var bytes : u64
+}
+
+@direct_init
+public struct DebugInputRecord {
+    var seq : u64
+    var ts_ms : i64
+    var frame : u64
+    var kind : u32
+    var x : float
+    var y : float
+    var button : u8
+    var key_code : i32
+    var command : u32
+    var window : u32
+    var text : string
+    var test_id : string
+    var node_index : u32
+    var node_generation : u32
+    var result_frame : u64
+    var result_hash : u64
+}
+
+@direct_init
 public struct DebugSnapshot {
     var nodes : vector<DebugNode>
     var viewport : Size
@@ -160,6 +240,12 @@ public struct DebugSnapshot {
     var host : HostInfo
     var stats : FrameStats
     var title : string
+    var now_ms : double
+    var fps : double
+    var surface_w : u32
+    var surface_h : u32
+    var damage : vector<Rect>
+    var layout : vector<DebugLayoutRect>
 }
 
 // ---------------------------------------------------------------------------
@@ -170,6 +256,51 @@ func dbg_copy(v : string_view) : string {
     var out = string()
     out.append_view(&v)
     return out
+}
+
+// Real achieved frame rate from the host's measured frame clock. Zero when the
+// host has not measured one yet; never a fabricated constant.
+func frame_us_of(stats : FrameStats) : double {
+    return stats.build_us + stats.layout_us + stats.paint_us + stats.present_us
+}
+
+func dbg_fps(stats : FrameStats) : double {
+    var us = frame_us_of(stats)
+    if(us <= 0.0) { return 0.0 }
+    return 1000000.0 / us
+}
+
+func ov_floor(v : float) : i32 {
+    var i = v as i32
+    if((v as float) < (i as float)) { i = i - 1 }
+    return i
+}
+
+func ov_ceil(v : float) : i32 {
+    var i = v as i32
+    if((v as float) > (i as float)) { i = i + 1 }
+    return i
+}
+
+func hash_rgba(pixels : &vector<u8>, width : u32, height : u32, stride : u32) : u64 {
+    // FNV-1a over RGBA8 pixels (row bytes only, stride-aware). Stable across
+    // runs and independent of the PNG encoder.
+    var h : u64 = 1469598103934665603u64
+    var y : u32 = 0u32
+    while(y < height) {
+        var row = (y as size_t) * (stride as size_t)
+        var x : size_t = 0u
+        var row_bytes = (width as size_t) * 4u
+        while(x < row_bytes) {
+            var i = row + x
+            if(i >= pixels.size()) { return h }
+            h = h ^ (unsafe(pixels.data()[i]) as u64)
+            h = h * 1099511628211u64
+            x = x + 1u
+        }
+        y = y + 1u32
+    }
+    return h
 }
 
 public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Size,
@@ -184,7 +315,13 @@ public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Si
         scale : scale,
         host : host,
         stats : stats,
-        title : dbg_copy(title)
+        title : dbg_copy(title),
+        now_ms : 0.0,
+        fps : dbg_fps(stats),
+        surface_w : 0u32,
+        surface_h : 0u32,
+        damage : vector<Rect>(),
+        layout : vector<DebugLayoutRect>()
     }
     var count = tree.nodes.size()
     var reserved = out.nodes.try_reserve(count)
@@ -1013,6 +1150,116 @@ func jd_kinds(fields : &vector<JsonField>, out : &mut u32) : bool {
     return true
 }
 
+func jd_number_array(fields : &vector<JsonField>, idx : i32, out : &mut vector<double>) : bool {
+    if(idx < 0) { return false }
+    var raw = string()
+    var _ = jd_raw(fields, idx, &mut raw)
+    var s = raw.to_view()
+    var pos : size_t = 0u
+    jd_skip_ws(s, &mut pos)
+    if(pos >= s.size() || (unsafe(s.data()[pos]) as u8) != 91u8) { return false }
+    pos = pos + 1u
+    jd_skip_ws(s, &mut pos)
+    if(pos < s.size() && (unsafe(s.data()[pos]) as u8) == 93u8) { return false }
+    while(true) {
+        jd_skip_ws(s, &mut pos)
+        var start = pos
+        if(!jd_skip_number(s, &mut pos)) { return false }
+        var part = jd_slice(s, start, pos)
+        var parsed = part.to_view().to_double()
+        if(parsed is Result.Err) { return false }
+        var Ok(v) = parsed else return false
+        if(v != v) { return false }
+        out.push(v)
+        jd_skip_ws(s, &mut pos)
+        if(pos >= s.size()) { return false }
+        var d = unsafe(s.data()[pos]) as u8
+        pos = pos + 1u
+        if(d == 93u8) { break }
+        if(d != 44u8) { return false }
+    }
+    jd_skip_ws(s, &mut pos)
+    return pos == s.size()
+}
+
+func clamp_u8(v : double) : u8 {
+    if(v <= 0.0) { return 0u8 }
+    if(v >= 255.0) { return 255u8 }
+    return (v + 0.5) as u8
+}
+
+func hex_byte_pair(v : string_view) : i32 {
+    if(v.size() < 2u) { return -1 }
+    var hi = hex_value(unsafe(v.data()[0]) as u8)
+    var lo = hex_value(unsafe(v.data()[1]) as u8)
+    if(hi < 0 || lo < 0) { return -1 }
+    return hi * 16 + lo
+}
+
+func jd_color(fields : &vector<JsonField>, idx : i32, out : &mut Color, present : &mut bool) : bool {
+    *present = false
+    if(idx < 0) { return true }
+    var raw = string()
+    var _ = jd_raw(fields, idx, &mut raw)
+    var s = raw.to_view()
+    if(s.size() > 0u && (unsafe(s.data()[0]) as u8) == 34u8) {
+        var text = string()
+        if(!jd_string(fields, idx, &mut text)) { return false }
+        var v = text.to_view()
+        if(v.size() != 7u || (unsafe(v.data()[0]) as u8) != 35u8) { return false }
+        var r = hex_byte_pair(v.subview(1u, 3u))
+        var g = hex_byte_pair(v.subview(3u, 5u))
+        var b = hex_byte_pair(v.subview(5u, 7u))
+        if(r < 0 || g < 0 || b < 0) { return false }
+        *out = Color { r : r as u8, g : g as u8, b : b as u8, a : 255u8 }
+        *present = true
+        return true
+    }
+    var nums = vector<double>()
+    if(!jd_number_array(fields, idx, &mut nums)) { return false }
+    if(nums.size() != 3u && nums.size() != 4u) { return false }
+    var alpha : u8 = 255u8
+    if(nums.size() == 4u) { alpha = clamp_u8(unsafe(nums.data()[3])) }
+    *out = Color {
+        r : clamp_u8(unsafe(nums.data()[0])),
+        g : clamp_u8(unsafe(nums.data()[1])),
+        b : clamp_u8(unsafe(nums.data()[2])),
+        a : alpha
+    }
+    *present = true
+    return true
+}
+
+func jd_rect(fields : &vector<JsonField>, idx : i32, out : &mut Rect, present : &mut bool) : bool {
+    *present = false
+    if(idx < 0) { return true }
+    var raw = string()
+    var _ = jd_raw(fields, idx, &mut raw)
+    var s = raw.to_view()
+    var pos : size_t = 0u
+    jd_skip_ws(s, &mut pos)
+    if(pos < s.size() && (unsafe(s.data()[pos]) as u8) == 91u8) {
+        var nums = vector<double>()
+        if(!jd_number_array(fields, idx, &mut nums) || nums.size() != 4u) { return false }
+        *out = Rect.new(unsafe(nums.data()[0]) as float, unsafe(nums.data()[1]) as float,
+            unsafe(nums.data()[2]) as float, unsafe(nums.data()[3]) as float)
+        *present = true
+        return true
+    }
+    var sub = vector<JsonField>()
+    if(!jd_parse_fields(s, &mut sub)) { return false }
+    var x : double = 0.0; var y : double = 0.0
+    var w : double = 0.0; var h : double = 0.0
+    if(!jd_number(&sub, jd_find(&sub, string_view("x")), &mut x)) { return false }
+    if(!jd_number(&sub, jd_find(&sub, string_view("y")), &mut y)) { return false }
+    if(!jd_number(&sub, jd_find(&sub, string_view("w")), &mut w)) { return false }
+    if(!jd_number(&sub, jd_find(&sub, string_view("h")), &mut h)) { return false }
+    if(x != x || y != y || w != w || h != h) { return false }
+    *out = Rect.new(x as float, y as float, w as float, h as float)
+    *present = true
+    return true
+}
+
 func kinds_json(out : &mut string, mask : u32) {
     out.append('[')
     var first = true
@@ -1099,6 +1346,409 @@ func parse_node_id(v : string_view) : NodeRef {
 }
 
 // ---------------------------------------------------------------------------
+// P5.3 overlay / PNG / base64 / capture path helpers
+// ---------------------------------------------------------------------------
+
+func ov_blend(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32, c : Color, alpha : u8) {
+    if(x < 0 || y < 0 || x >= w as i32 || y >= h as i32) { return }
+    var o = ((y as size_t) * (w as size_t) + (x as size_t)) * 4u
+    if(o + 3u >= pix.size()) { return }
+    var a = (c.a as u32 * alpha as u32) / 255u32
+    if(a == 0u32) { return }
+    unsafe {
+        var p = pix.mutable_data()
+        p[o] = (((c.r as u32 * a) + (p[o] as u32 * (255u32 - a)) + 127u32) / 255u32) as u8
+        p[o + 1u] = (((c.g as u32 * a) + (p[o + 1u] as u32 * (255u32 - a)) + 127u32) / 255u32) as u8
+        p[o + 2u] = (((c.b as u32 * a) + (p[o + 2u] as u32 * (255u32 - a)) + 127u32) / 255u32) as u8
+        p[o + 3u] = 255u8
+    }
+}
+
+func ov_hline(pix : &mut vector<u8>, w : u32, h : u32, x0 : i32, x1 : i32, y : i32, c : Color, alpha : u8) {
+    if(y < 0 || y >= h as i32) { return }
+    var a = x0; var b = x1
+    if(a > b) { var t = a; a = b; b = t }
+    var x = a
+    while(x <= b) {
+        ov_blend(pix, w, h, x, y, c, alpha)
+        x = x + 1
+    }
+}
+
+func ov_vline(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y0 : i32, y1 : i32, c : Color, alpha : u8) {
+    if(x < 0 || x >= w as i32) { return }
+    var a = y0; var b = y1
+    if(a > b) { var t = a; a = b; b = t }
+    var y = a
+    while(y <= b) {
+        ov_blend(pix, w, h, x, y, c, alpha)
+        y = y + 1
+    }
+}
+
+func ov_outline(pix : &mut vector<u8>, w : u32, h : u32, r : Rect, c : Color, alpha : u8, thick : i32) {
+    var x0 = ov_floor(r.x) as i32
+    var y0 = ov_floor(r.y) as i32
+    var x1 = ov_ceil(r.x2()) as i32 - 1
+    var y1 = ov_ceil(r.y2()) as i32 - 1
+    if(x1 < 0 || y1 < 0 || x0 >= w as i32 || y0 >= h as i32) { return }
+    var t : i32 = 0
+    while(t < thick) {
+        ov_hline(pix, w, h, x0, x1, y0 + t, c, alpha)
+        ov_hline(pix, w, h, x0, x1, y1 - t, c, alpha)
+        ov_vline(pix, w, h, x0 + t, y0, y1, c, alpha)
+        ov_vline(pix, w, h, x1 - t, y0, y1, c, alpha)
+        t = t + 1
+    }
+}
+
+func ov_fill(pix : &mut vector<u8>, w : u32, h : u32, r : Rect, c : Color, alpha : u8) {
+    var x0 = ov_floor(r.x) as i32
+    var y0 = ov_floor(r.y) as i32
+    var x1 = ov_ceil(r.x2()) as i32 - 1
+    var y1 = ov_ceil(r.y2()) as i32 - 1
+    if(x1 < 0 || y1 < 0 || x0 >= w as i32 || y0 >= h as i32) { return }
+    var y = y0
+    while(y <= y1) {
+        ov_hline(pix, w, h, x0, x1, y, c, alpha)
+        y = y + 1
+    }
+}
+
+// 3x5 bitmap glyphs, low 15 bits (row-major). Used for real semantics ids and
+// the small fps/damage legend; no text rasterizer is involved.
+func ov_glyph(ch : u8) : u32 {
+    if(ch == 48u8) { return 0x7B6Fu32 } // 0
+    if(ch == 49u8) { return 0x2C9Fu32 } // 1
+    if(ch == 50u8) { return 0x73E7u32 } // 2
+    if(ch == 51u8) { return 0x73CFu32 } // 3
+    if(ch == 52u8) { return 0x5BC9u32 } // 4
+    if(ch == 53u8) { return 0x79CFu32 } // 5
+    if(ch == 54u8) { return 0x79EFu32 } // 6
+    if(ch == 55u8) { return 0x7249u32 } // 7
+    if(ch == 56u8) { return 0x7BEFu32 } // 8
+    if(ch == 57u8) { return 0x7BCFu32 } // 9
+    if(ch == 97u8 || ch == 65u8) { return 0x7B6Fu32 } // a/A
+    if(ch == 98u8 || ch == 66u8) { return 0x6B6Fu32 } // b/B
+    if(ch == 99u8 || ch == 67u8) { return 0x7927u32 } // c/C
+    if(ch == 100u8 || ch == 68u8) { return 0x6B6Fu32 } // d/D
+    if(ch == 101u8 || ch == 69u8) { return 0x73CFu32 } // e/E
+    if(ch == 102u8 || ch == 70u8) { return 0x73C9u32 } // f/F
+    if(ch == 110u8 || ch == 78u8) { return 0x5B6Fu32 } // n/N
+    if(ch == 58u8) { return 0x0490u32 } // :
+    if(ch == 46u8) { return 0x0208u32 } // .
+    return 0u32
+}
+
+func ov_glyph_draw(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                   ch : u8, c : Color, alpha : u8, scale : i32) {
+    var bits = ov_glyph(ch)
+    var row : i32 = 0
+    while(row < 5) {
+        var col : i32 = 0
+        while(col < 3) {
+            var bit = (bits >> ((4 - row) * 3 + (2 - col))) & 1u32
+            if(bit != 0u32) {
+                var yy : i32 = 0
+                while(yy < scale) {
+                    var xx : i32 = 0
+                    while(xx < scale) {
+                        ov_blend(pix, w, h, x + col * scale + xx, y + row * scale + yy, c, alpha)
+                        xx = xx + 1
+                    }
+                    yy = yy + 1
+                }
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+}
+
+func ov_hex_draw(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                 v : u32, c : Color, alpha : u8, scale : i32) {
+    var digits : [8]u8 = zeroed<[8]u8>()
+    var n = 0
+    var val = v
+    if(val == 0u32) { digits[0] = 48u8; n = 1 }
+    while(val > 0u32 && n < 8) {
+        var d = val & 15u32
+        var dc : u8 = (48u32 + d) as u8
+        if(d >= 10u32) { dc = (87u32 + d) as u8 }
+        digits[n] = dc
+        val = val >> 4u32
+        n = n + 1
+    }
+    var i = n - 1
+    var cx = x
+    while(i >= 0) {
+        ov_glyph_draw(pix, w, h, cx, y, unsafe(digits[i]), c, alpha, scale)
+        cx = cx + 4 * scale
+        i = i - 1
+    }
+}
+
+func overlay_render(snap : &DebugSnapshot, mask : u32, base : Color, alpha : u8,
+                    w : u32, h : u32, pix : &mut vector<u8>) {
+    if(mask == 0u32) { return }
+    // Overlay boxes use semantic node bounds transformed to device space.
+    var s = 1.0f
+    if(snap.host.scale > 0.0f) { s = snap.host.scale }
+    var i : size_t = 0u
+    while(i < snap.nodes.size()) {
+        unsafe {
+            var n = snap.nodes.get_ptr(i)
+            var dr = Rect.new(n.bounds.x * s, n.bounds.y * s, n.bounds.w * s, n.bounds.h * s)
+            if((mask & OV_BOXES) != 0u32) {
+                ov_outline(pix, w, h, dr, base, alpha, 1)
+            }
+            if((mask & OV_SEMANTICS) != 0u32) {
+                var c = Color { r : base.r, g : base.g, b : base.b, a : base.a }
+                ov_hex_draw(pix, w, h, ov_floor(dr.x) as i32 + 2, ov_floor(dr.y) as i32 + 2,
+                    n.index, c, alpha, 2)
+            }
+            if((mask & OV_FOCUS) != 0u32) {
+                if(n.focused) {
+                    ov_outline(pix, w, h, dr, Color { r : 255u8, g : 220u8, b : 0u8, a : 255u8 }, alpha, 3)
+                } else if(n.focusable) {
+                    ov_fill(pix, w, h, Rect.new(dr.x, dr.y, 4.0f * s, 4.0f * s),
+                        Color { r : 0u8, g : 200u8, b : 255u8, a : 255u8 }, alpha)
+                }
+            }
+        }
+        i = i + 1u
+    }
+    if((mask & OV_LAYOUT) != 0u32) {
+        var li : size_t = 0u
+        while(li < snap.layout.size()) {
+            unsafe {
+                var lr = snap.layout.get_ptr(li)[0].rect
+                ov_outline(pix, w, h, Rect.new(lr.x * s, lr.y * s, lr.w * s, lr.h * s),
+                    Color { r : 0u8, g : 255u8, b : 120u8, a : 255u8 }, alpha / 2u8, 1)
+            }
+            li = li + 1u
+        }
+    }
+    if((mask & OV_TEXT) != 0u32) {
+        var ti : size_t = 0u
+        while(ti < snap.layout.size()) {
+            unsafe {
+                var lr = snap.layout.get_ptr(ti)[0]
+                if(lr.has_baseline) {
+                    var r = lr.rect
+                    var by = ov_floor(lr.baseline * s) as i32
+                    ov_hline(pix, w, h, ov_floor(r.x * s) as i32, ov_ceil(r.x2() * s) as i32 - 1, by,
+                        Color { r : 255u8, g : 0u8, b : 255u8, a : 255u8 }, alpha)
+                    ov_vline(pix, w, h, ov_floor(r.x * s) as i32, by - 2, by + 2,
+                        Color { r : 255u8, g : 0u8, b : 255u8, a : 255u8 }, alpha)
+                    ov_vline(pix, w, h, ov_ceil(r.x2() * s) as i32 - 1, by - 2, by + 2,
+                        Color { r : 255u8, g : 0u8, b : 255u8, a : 255u8 }, alpha)
+                }
+            }
+            ti = ti + 1u
+        }
+    }
+    if((mask & OV_DAMAGE) != 0u32) {
+        var di : size_t = 0u
+        while(di < snap.damage.size()) {
+            unsafe {
+                var dr = snap.damage.get_ptr(di)[0]
+                ov_fill(pix, w, h, Rect.new(dr.x * s, dr.y * s, dr.w * s, dr.h * s),
+                    Color { r : 255u8, g : 96u8, b : 0u8, a : 255u8 }, 40u8)
+            }
+            di = di + 1u
+        }
+    }
+    if((mask & OV_FPS) != 0u32) {
+        // Real achieved fps bar, capped at 120fps, bottom-right.
+        var fps = snap.fps
+        if(fps < 0.0) { fps = 0.0 }
+        if(fps > 120.0) { fps = 120.0 }
+        var bar_w = (w as double * fps / 120.0) as u32
+        if(bar_w > 0u32) {
+            ov_fill(pix, w, h, Rect.new(0.0f, (h as float) - 6.0f, bar_w as float, 6.0f),
+                Color { r : 0u8, g : 255u8, b : 0u8, a : 255u8 }, alpha)
+        }
+        ov_hex_draw(pix, w, h, 4, (h as i32) - 22, (fps as u32),
+            Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, alpha, 2)
+    }
+}
+
+func b64_char(v : u32) : char {
+    if(v < 26u32) { return (65u32 + v) as char }
+    if(v < 52u32) { return (97u32 + v - 26u32) as char }
+    if(v < 62u32) { return (48u32 + v - 52u32) as char }
+    if(v == 62u32) { return '+' }
+    return '/'
+}
+
+func base64_encode(data : &[u8]) : string {
+    var out = string()
+    var n = data.size()
+    unsafe {
+        var i : size_t = 0u
+        while(i + 3u <= n) {
+            var v = ((data.data()[i] as u32) << 16u32) | ((data.data()[i + 1u] as u32) << 8u32) | (data.data()[i + 2u] as u32)
+            out.append(b64_char((v >> 18u32) & 63u32))
+            out.append(b64_char((v >> 12u32) & 63u32))
+            out.append(b64_char((v >> 6u32) & 63u32))
+            out.append(b64_char(v & 63u32))
+            i = i + 3u
+        }
+        if(n - i == 1u) {
+            var v = (data.data()[i] as u32) << 16u32
+            out.append(b64_char((v >> 18u32) & 63u32))
+            out.append(b64_char((v >> 12u32) & 63u32))
+            out.append('=')
+            out.append('=')
+        } else if(n - i == 2u) {
+            var v = ((data.data()[i] as u32) << 16u32) | ((data.data()[i + 1u] as u32) << 8u32)
+            out.append(b64_char((v >> 18u32) & 63u32))
+            out.append(b64_char((v >> 12u32) & 63u32))
+            out.append(b64_char((v >> 6u32) & 63u32))
+            out.append('=')
+        }
+    }
+    return out
+}
+
+func png_from_rgba(width : u32, height : u32, pix : &vector<u8>) : Result<vector<u8>,UiError> {
+    var made = image::Image.new_rgba(width as int, height as int)
+    if(made is Result.Err) {
+        return Result.Err<vector<u8>,UiError>(UiError.make(ErrorCode.Image, "png image allocation failed"))
+    }
+    var Ok(im) = made else return Result.Err<vector<u8>,UiError>(UiError.make(ErrorCode.Internal, "png image corrupt"))
+    var need = (width as size_t) * (height as size_t) * 4u
+    if(pix.size() < need) {
+        return Result.Err<vector<u8>,UiError>(UiError.make(ErrorCode.Internal, "frame buffer too small"))
+    }
+    var dst = im.pixels_mut()
+    unsafe { memcpy(dst.data() as *mut void, pix.data() as *mut void, need) }
+    var enc = im.encode_png()
+    if(enc is Result.Err) {
+        return Result.Err<vector<u8>,UiError>(UiError.make(ErrorCode.Image, "png encode failed"))
+    }
+    var Ok(bytes) = enc else return Result.Err<vector<u8>,UiError>(UiError.make(ErrorCode.Internal, "png encode corrupt"))
+    return Result.Ok<vector<u8>,UiError>(bytes)
+}
+
+func append_hash_hex(out : &mut string, h : u64) {
+    var shift : u32 = 60u32
+    var i : u32 = 0u32
+    while(i < 16u32) {
+        var d = ((h >> shift) & 15u64) as u8
+        out.append(hex_digit(d))
+        if(shift == 0u32) { break }
+        shift = shift - 4u32
+        i = i + 1u32
+    }
+}
+
+func is_hex_id(v : string_view) : bool {
+    if(v.size() == 0u) { return false }
+    var i : size_t = 0u
+    while(i < v.size()) {
+        var c = unsafe(v.data()[i]) as u8
+        if(!(c >= 48u8 && c <= 57u8) && !(c >= 97u8 && c <= 102u8) && !(c >= 65u8 && c <= 70u8)) { return false }
+        i = i + 1u
+    }
+    return true
+}
+
+func path_has_dotdot(v : string_view) : bool {
+    var start : size_t = 0u
+    var i : size_t = 0u
+    while(i <= v.size()) {
+        var at_end = i == v.size()
+        var c : u8 = 47u8
+        if(!at_end) { c = unsafe(v.data()[i]) as u8 }
+        if(c == 47u8) {
+            if(i - start == 2u && (unsafe(v.data()[start]) as u8) == 46u8 && (unsafe(v.data()[start + 1u]) as u8) == 46u8) {
+                return true
+            }
+            start = i + 1u
+        }
+        i = i + 1u
+    }
+    return false
+}
+
+func path_has_bad_char(v : string_view) : bool {
+    var i : size_t = 0u
+    while(i < v.size()) {
+        var c = unsafe(v.data()[i]) as u8
+        if(c == 0u8 || c < 32u8) { return true }
+        i = i + 1u
+    }
+    return false
+}
+
+func trim_trailing_slash(v : string_view) : string_view {
+    var n = v.size()
+    while(n > 1u && (unsafe(v.data()[n - 1u]) as u8) == 47u8) { n = n - 1u }
+    return v.subview(0u, n)
+}
+
+func confined_path(root : string_view, request : string_view, out : &mut string) : bool {
+    if(root.size() == 0u || request.size() == 0u) { return false }
+    if(path_has_bad_char(root) || path_has_bad_char(request)) { return false }
+    if(path_has_dotdot(request)) { return false }
+    var r = trim_trailing_slash(root)
+    if((unsafe(r.data()[0]) as u8) != 47u8) { return false }
+    var candidate = string()
+    if((unsafe(request.data()[0]) as u8) == 47u8) {
+        candidate.append_view(&request)
+    } else {
+        candidate.append_view(&r)
+        candidate.append('/')
+        candidate.append_view(&request)
+    }
+    // Lexical containment: candidate must equal root or be root + '/' + tail.
+    var cv = candidate.to_view()
+    var ctrim = trim_trailing_slash(cv)
+    if(ctrim.size() < r.size()) { return false }
+    if(!ctrim.subview(0u, r.size()).equals(&r)) { return false }
+    if(ctrim.size() > r.size() && (unsafe(ctrim.data()[r.size()]) as u8) != 47u8) { return false }
+    out.append_view(&ctrim)
+    return true
+}
+
+func canonical_path(v : string_view) : string {
+    // Lexical normalization: `.`/duplicate separators are collapsed and any
+    // `..` was already rejected before this call. The capture root must be an
+    // absolute path so prefix containment is meaningful.
+    var pb = path::PathBuf.from_view(v)
+    var norm = pb.normalize()
+    if(norm is Result.Err) { return string() }
+    var Ok(n) = norm else return string()
+    var text = n.as_string()
+    if(text.size() == 0u || (unsafe(text.data()[0]) as u8) != 47u8) { return string() }
+    return text
+}
+
+func path_starts_with(root : string_view, p : string_view) : bool {
+    if(p.size() < root.size()) { return false }
+    if(!p.subview(0u, root.size()).equals(&root)) { return false }
+    return p.size() == root.size() || (unsafe(p.data()[root.size()]) as u8) == 47u8
+}
+
+func path_of(text : string_view) : path::PathBuf {
+    return path::PathBuf.from_view(text)
+}
+
+func write_file_at(p : string_view, data : &[u8]) : bool {
+    var pb = path_of(p)
+    var r = fs::write(&pb.as_path(), data)
+    return r is Result.Ok
+}
+
+func make_dir_at(p : string_view) : bool {
+    var pb = path_of(p)
+    var r = fs::create_dir_all(&pb.as_path())
+    return r is Result.Ok
+}
+
+// ---------------------------------------------------------------------------
 // Server state and transport
 // ---------------------------------------------------------------------------
 
@@ -1130,6 +1780,38 @@ public struct DebugShared {
     var event_seq : u64
     var log_dropped : u64
     var event_dropped : u64
+
+    // P5.3: pixel grabs and capture. The UI thread is the only writer of the
+    // pixel bytes; the server bumps grab_request/grab_target and waits for
+    // grab_done. All fields are under the same mutex as the snapshot.
+    var grab_request : u64
+    var grab_done : u64
+    var grab_target_frame : u64
+    var grab : DebugFramePixels
+    var overlay_mask : u32
+    var overlay_color : Color
+    var overlay_alpha : u8
+
+    var capture_active : bool
+    var capture_id : string
+    var capture_dir : string
+    var capture_root : string
+    var capture_start_ms : i64
+    var capture_last_ms : i64
+    var capture_fps : u32
+    var capture_max_frames : u32
+    var capture_include_input : bool
+    var capture_include_screenshots : bool
+    var capture_dropped : u64
+    var capture_meta : vector<DebugCaptureMeta>
+    var capture_pixels : vector<u8>
+    var capture_bytes : u64
+    var capture_inputs : vector<DebugInputRecord>
+    var capture_input_dropped : u64
+    var capture_seq : u64
+    var last_capture_id : string
+    var last_frame_numbers : vector<u64>
+    var last_frame_hashes : vector<u64>
 }
 
 public func error_code_name(code : ErrorCode) : string_view {
@@ -1215,6 +1897,85 @@ func shared_event(shared : &mut DebugShared, kind : u32, frame : u64, code : str
     })
 }
 
+func copy_buffer_pixels(buffer : &ui_internal::ColorBuffer) : vector<u8> {
+    var out = vector<u8>()
+    var need = (buffer.height as size_t) * (buffer.stride as size_t)
+    if(need == 0u) { return out }
+    var have = buffer.pixels.size()
+    if(have < need) { need = have }
+    out.resize(need)
+    if(need > 0u) {
+        unsafe { memcpy(out.mutable_data() as *mut void, buffer.pixels.data() as *mut void, need) }
+    }
+    return out
+}
+
+func shared_store_grab(g : &mut DebugShared, frame : u64, width : u32, height : u32, pix : &vector<u8>) {
+    g.grab.serial = g.grab_request
+    g.grab.frame = frame
+    g.grab.width = width
+    g.grab.height = height
+    g.grab.pixels.resize(pix.size())
+    if(pix.size() > 0u) {
+        unsafe { memcpy(g.grab.pixels.mutable_data() as *mut void, pix.data() as *mut void, pix.size()) }
+    }
+    g.grab_done = g.grab_request
+}
+
+func capture_push(g : &mut DebugShared, frame : u64, width : u32, height : u32, pix : &vector<u8>) {
+    if(g.capture_meta.size() >= g.capture_max_frames as size_t) {
+        g.capture_dropped = g.capture_dropped + 1u64
+        g.capture_active = false
+        return
+    }
+    var bytes = (width as u64) * (height as u64) * 4u64
+    if(g.capture_bytes + bytes > CAPTURE_MAX_BYTES) {
+        g.capture_dropped = g.capture_dropped + 1u64
+        g.capture_active = false
+        return
+    }
+    // fps gate: 0 means every published frame.
+    if(g.capture_fps > 0u32) {
+        var interval = 1000i64 / (g.capture_fps as i64)
+        var ts = now_ms()
+        if(g.capture_start_ms != 0i64 && (ts - g.capture_last_ms) < interval) { return }
+        g.capture_last_ms = ts
+    }
+    var h = hash_rgba(pix, width, height, width * 4u32)
+    var seq = g.capture_meta.size() as u32
+    var off = g.capture_pixels.size() as u64
+    var need = pix.size()
+    g.capture_pixels.resize(off as size_t + need)
+    if(need > 0u) {
+        var dst = g.capture_pixels.get_ptr(off as size_t)
+        unsafe { memcpy(dst as *mut void, pix.data() as *mut void, need) }
+    }
+    g.capture_meta.push(DebugCaptureMeta {
+        seq : seq, frame : frame, ts_ms : now_ms(),
+        width : width, height : height, hash : h, offset : off, bytes : bytes
+    })
+    g.capture_bytes = g.capture_bytes + bytes
+    // Link the just-presented frame hash to every input recorded since the
+    // previous frame. This is what replay compares against.
+    var i : size_t = 0u
+    while(i < g.capture_inputs.size()) {
+        unsafe {
+            var rp = g.capture_inputs.get_ptr(i)
+            // The next *new* frame after the input is the result frame; an
+            // input recorded during the current frame's dispatch must not be
+            // credited with that frame's already-rendered pixels.
+            if(rp.result_hash == 0u64 && rp.frame < frame) {
+                rp.result_frame = frame
+                rp.result_hash = h
+            }
+        }
+        i = i + 1u
+    }
+    if(g.capture_meta.size() >= g.capture_max_frames as size_t) {
+        g.capture_active = false
+    }
+}
+
 @direct_init
 public struct DebugServer {
     internal var shared : std::Arc<std::Mutex<DebugShared>>
@@ -1291,6 +2052,52 @@ public struct DebugServer {
         shared_event(g.get(), EV_FRAME, sample.frame, string_view("frame.present"), string_view(""),
             0u32, 0u32, false, sample.build_us, sample.layout_us, sample.paint_us, sample.present_us,
             damaged, sample.commands, sample.layout_nodes, sample.nodes, flags)
+    }
+
+    // Screenshot grab only. Called from the GTK timeout so an idle app can
+    // still satisfy a screenshot without rendering again.
+    public func service_grab(&mut self, buffer : &ui_internal::ColorBuffer, frame : u64) {
+        if(!self.running) { return }
+        if(!buffer.valid()) { return }
+        var g = self.shared.get().lock()
+        if(g.get_ref().grab_request <= g.get_ref().grab_done) { return }
+        var pix = copy_buffer_pixels(buffer)
+        shared_store_grab(g.get(), frame, buffer.width, buffer.height, &pix)
+    }
+
+    // Capture hook. Called once per real published frame, after present.
+    public func service_capture(&mut self, buffer : &ui_internal::ColorBuffer, frame : u64) {
+        if(!self.running) { return }
+        if(!buffer.valid()) { return }
+        var g = self.shared.get().lock()
+        if(!g.get_ref().capture_active) { return }
+        var pix = copy_buffer_pixels(buffer)
+        capture_push(g.get(), frame, buffer.width, buffer.height, &pix)
+    }
+
+    // Real input producer hook. Only records while a capture is running.
+    public func record_event(&self, kind : u32, x : float, y : float, button : u8,
+                             key_code : i32, text : string_view, command : u32,
+                             window : u32, test_id : string_view, node_index : u32,
+                             node_generation : u32, frame : u64) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        if(!g.get_ref().capture_active) { return }
+        if(!g.get_ref().capture_include_input) { return }
+        if(g.get_ref().capture_inputs.size() >= CAPTURE_INPUT_CAP as size_t) {
+            g.get().capture_input_dropped = g.get_ref().capture_input_dropped + 1u64
+            return
+        }
+        g.get().capture_seq = g.get_ref().capture_seq + 1u64
+        g.get().capture_inputs.push(DebugInputRecord {
+            seq : g.get_ref().capture_seq,
+            ts_ms : now_ms(), frame : frame, kind : kind,
+            x : x, y : y, button : button, key_code : key_code,
+            command : command, window : window,
+            text : dbg_copy(text), test_id : dbg_copy(test_id),
+            node_index : node_index, node_generation : node_generation,
+            result_frame : 0u64, result_hash : 0u64
+        })
     }
 
     public func quit_requested(&self) : bool {
@@ -1405,6 +2212,17 @@ func current_pid() : int {
 
 func now_ms() : i64 {
     return std::chrono::SystemTime.now().as_unix_epoch_nanos() / 1000000i64
+}
+
+// Explicit capture root. Set by the embedding app/probe; never defaults to the
+// current directory, so a debug client cannot pick an arbitrary write target.
+func capture_root_env() : string {
+    var v = std::get_env(&string_view("CHEMICAL_UI_CAPTURE_ROOT"))
+    switch(v) {
+        Some(s) => { if(s.size() > 0u) { return s.copy() } }
+        None() => { }
+    }
+    return string()
 }
 
 func random_token() : Result<string, UiError> {
@@ -1996,6 +2814,910 @@ func flush_events(ctx : &ServerContext, sub : &mut EventSubscription, fd : usize
     return write_out(fd, out.to_view())
 }
 
+// ---------------------------------------------------------------------------
+// P5.3 real frame grab, screenshot, overlay, capture and replay
+// ---------------------------------------------------------------------------
+
+// Wait until two consecutive published snapshots agree on a nonzero device
+// surface size. This avoids returning the pre-resize first frame of a window
+// that is still being realized (the buffer has not been drawn into its final
+// allocation yet).
+func wait_stable_surface(ctx : &ServerContext, timeout_ms : u64) : bool {
+    var start = now_ms()
+    var last_w : u32 = 0u32
+    var last_h : u32 = 0u32
+    var last_f : u64 = 0u64
+    var repeats : u32 = 0u32
+    while(now_ms() - start <= timeout_ms as i64) {
+        var w : u32 = 0u32
+        var h : u32 = 0u32
+        var f : u64 = 0u64
+        var boxp = acquire_snapshot(ctx)
+        if(boxp != null) {
+            w = unsafe(boxp.data.surface_w)
+            h = unsafe(boxp.data.surface_h)
+            f = unsafe(boxp.data.frame)
+            release_snapshot(ctx, boxp)
+        }
+        if(w > 0u32 && h > 0u32) {
+            if(f == last_f && w == last_w && h == last_h) {
+                repeats = repeats + 1u32
+                // ~150ms of no frame/surface change: enough for a freshly
+                // mapped GTK surface to settle after its configure event.
+                if(repeats >= 15u32) { return true }
+            } else {
+                repeats = 0u32
+            }
+            last_w = w
+            last_h = h
+            last_f = f
+        } else {
+            repeats = 0u32
+        }
+        if(!server_running(ctx)) { return false }
+        std::concurrent.sleep_ms(10u)
+    }
+    return false
+}
+
+func request_grab(ctx : &ServerContext, target_frame : u64) : u64 {
+    var g = ctx.shared.get().lock()
+    g.get().grab_request = g.get_ref().grab_request + 1u64
+    g.get().grab_target_frame = target_frame
+    return g.get_ref().grab_request
+}
+
+func wait_grab(ctx : &ServerContext, serial : u64, timeout_ms : u64) : bool {
+    var start = now_ms()
+    while(now_ms() - start <= timeout_ms as i64) {
+        {
+            var g = ctx.shared.get().lock()
+            if(g.get_ref().grab_done >= serial) { return true }
+        }
+        if(!server_running(ctx)) { return false }
+        std::concurrent.sleep_ms(2u)
+    }
+    return false
+}
+
+func take_grab(ctx : &ServerContext, serial : u64, out : &mut DebugFramePixels) : bool {
+    var g = ctx.shared.get().lock()
+    if(g.get_ref().grab_done < serial || g.get_ref().grab.serial != serial) { return false }
+    if(g.get_ref().grab.pixels.size() == 0u) { return false }
+    out.serial = g.get_ref().grab.serial
+    out.frame = g.get_ref().grab.frame
+    out.width = g.get_ref().grab.width
+    out.height = g.get_ref().grab.height
+    out.pixels.resize(g.get_ref().grab.pixels.size())
+    if(out.pixels.size() > 0u) {
+        unsafe { memcpy(out.pixels.mutable_data() as *mut void, g.get_ref().grab.pixels.data() as *mut void, out.pixels.size()) }
+    }
+    return true
+}
+
+func snapshot_test_id_index(snap : &DebugSnapshot, test_id : string_view) : i32 {
+    var i : size_t = 0u
+    while(i < snap.nodes.size()) {
+        unsafe {
+            var n = snap.nodes.get_ptr(i)
+            if(n.test_id.to_view().equals(&test_id)) { return i as i32 }
+        }
+        i = i + 1u
+    }
+    return -1i32
+}
+
+func current_frame(ctx : &ServerContext) : u64 {
+    var boxp = acquire_snapshot(ctx)
+    if(boxp == null) { return 0u64 }
+    var f = unsafe(boxp.data.frame)
+    release_snapshot(ctx, boxp)
+    return f
+}
+
+func resample_region(src : &DebugFramePixels, region : Rect, have_region : bool,
+                     scale : u32, background : Color, have_bg : bool,
+                     outw : &mut u32, outh : &mut u32, out : &mut vector<u8>) : bool {
+    var sx0 : i32 = 0
+    var sy0 : i32 = 0
+    var sx1 : i32 = src.width as i32
+    var sy1 : i32 = src.height as i32
+    if(have_region) {
+        if(region.w <= 0.0f || region.h <= 0.0f) { return false }
+        var rx0 = ov_floor(region.x) as i32
+        var ry0 = ov_floor(region.y) as i32
+        var rx1 = ov_ceil(region.x2()) as i32
+        var ry1 = ov_ceil(region.y2()) as i32
+        if(rx0 < 0) { rx0 = 0 }
+        if(ry0 < 0) { ry0 = 0 }
+        if(rx1 > src.width as i32) { rx1 = src.width as i32 }
+        if(ry1 > src.height as i32) { ry1 = src.height as i32 }
+        if(rx0 >= rx1 || ry0 >= ry1) { return false }
+        sx0 = rx0; sy0 = ry0; sx1 = rx1; sy1 = ry1
+    }
+    var cw = (sx1 - sx0) as u32
+    var ch = (sy1 - sy0) as u32
+    var ow = cw * scale
+    var oh = ch * scale
+    if(ow == 0u32 || oh == 0u32) { return false }
+    var need = (ow as size_t) * (oh as size_t) * 4u
+    out.resize(need)
+    var y : u32 = 0u32
+    while(y < oh) {
+        var sy = sy0 + (y / scale) as i32
+        var src_row = (sy as size_t) * (src.width as size_t) * 4u
+        var x : u32 = 0u32
+        while(x < ow) {
+            var sx = sx0 + (x / scale) as i32
+            var si = src_row + (sx as size_t) * 4u
+            var di = ((y as size_t) * (ow as size_t) + (x as size_t)) * 4u
+            if(si + 3u < src.pixels.size() && di + 3u < out.size()) {
+                unsafe {
+                    var sr = src.pixels.data()[si] as u32
+                    var sg = src.pixels.data()[si + 1u] as u32
+                    var sb = src.pixels.data()[si + 2u] as u32
+                    var sa = src.pixels.data()[si + 3u] as u32
+                    if(have_bg) {
+                        var br = background.r as u32
+                        var bgc = background.g as u32
+                        var bb = background.b as u32
+                        sr = (sr * sa + br * (255u32 - sa) + 127u32) / 255u32
+                        sg = (sg * sa + bgc * (255u32 - sa) + 127u32) / 255u32
+                        sb = (sb * sa + bb * (255u32 - sa) + 127u32) / 255u32
+                        sa = 255u32
+                    }
+                    out.mutable_data()[di] = sr as u8
+                    out.mutable_data()[di + 1u] = sg as u8
+                    out.mutable_data()[di + 2u] = sb as u8
+                    out.mutable_data()[di + 3u] = sa as u8
+                }
+            }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    *outw = ow; *outh = oh
+    return true
+}
+
+func make_screenshot(ctx : &ServerContext, snap : &DebugSnapshot, params : &vector<JsonField>,
+                     ok : &mut bool, reason : &mut string_view, err_code : &mut int,
+                     err_ui : &mut string_view) : string {
+    *ok = false
+    *err_code = ERR_INVALID_PARAMS
+    *err_ui = string_view("InvalidArgument")
+    var scale_num : double = 1.0
+    var scale_at = jd_find(params, string_view("scale"))
+    if(scale_at >= 0) {
+        if(!jd_number(params, scale_at, &mut scale_num)) { *reason = string_view("scale must be a number"); return string() }
+        if(scale_num != scale_num || scale_num < 1.0 || scale_num > 4.0) {
+            *reason = string_view("scale must be an integer 1..4"); return string()
+        }
+        var rounded = (scale_num + 0.5) as u32
+        var diff = scale_num - (rounded as double)
+        if(diff < 0.0) { diff = -diff }
+        if(diff > 0.001) { *reason = string_view("scale must be an integer 1..4"); return string() }
+    }
+    var scale : u32 = (scale_num + 0.5) as u32
+    if(scale > SCREENSHOT_MAX_SCALE) { *reason = string_view("scale exceeds 4"); return string() }
+
+    var region = Rect.zero()
+    var have_region = false
+    if(!jd_rect(params, jd_find(params, string_view("region")), &mut region, &mut have_region)) {
+        *reason = string_view("region must be [x,y,w,h] or {x,y,w,h}"); return string()
+    }
+    var bg = Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }
+    var have_bg = false
+    if(!jd_color(params, jd_find(params, string_view("background")), &mut bg, &mut have_bg)) {
+        *reason = string_view("background must be [r,g,b(,a)] or #rrggbb"); return string()
+    }
+    var at_time = 0.0
+    var have_at = jd_number(params, jd_find(params, string_view("at_time")), &mut at_time)
+    if(jd_find(params, string_view("at_time")) >= 0) {
+        if(!have_at) { *reason = string_view("at_time must be a number"); return string() }
+        var delta = at_time - snap.now_ms
+        if(delta < 0.0) { delta = -delta }
+        if(snap.now_ms <= 0.0 || delta > 1.0) {
+            *err_code = ERR_UNSUPPORTED
+            *err_ui = string_view("Unsupported")
+            *reason = string_view("historical at_time is not available; capture.replay compares recorded frames")
+            return string()
+        }
+    }
+    var include_overlay = false
+    var ov_at = jd_find(params, string_view("include_overlay"))
+    if(ov_at >= 0) {
+        if(!jd_bool(params, ov_at, &mut include_overlay)) {
+            *reason = string_view("include_overlay must be a boolean"); return string()
+        }
+    }
+
+    var _stable = wait_stable_surface(ctx, 900u64)
+    var serial = request_grab(ctx, snap.frame)
+    if(!wait_grab(ctx, serial, GRAB_WAIT_MS)) {
+        *err_code = ERR_NOT_READY
+        *err_ui = string_view("NotReady")
+        *reason = string_view("no published frame was available before the screenshot timeout")
+        return string()
+    }
+    var grabbed = DebugFramePixels { serial : 0u64, frame : 0u64, width : 0u32, height : 0u32, pixels : vector<u8>() }
+    if(!take_grab(ctx, serial, &mut grabbed)) {
+        *err_code = ERR_NOT_READY
+        *err_ui = string_view("NotReady")
+        *reason = string_view("frame pixels were released before they could be copied")
+        return string()
+    }
+    var outw : u32 = 0u32
+    var outh : u32 = 0u32
+    var pix = vector<u8>()
+    if(!resample_region(&grabbed, region, have_region, scale, bg, have_bg, &mut outw, &mut outh, &mut pix)) {
+        *reason = string_view("region does not intersect the current surface")
+        return string()
+    }
+    if((outw as u64) * (outh as u64) > 16777216u64) {
+        *err_code = ERR_TOO_LARGE
+        *err_ui = string_view("ResourceExhausted")
+        *reason = string_view("screenshot exceeds max_screenshot_pixels")
+        return string()
+    }
+    if(include_overlay) {
+        var mask : u32 = 0u32
+        var color = Color { r : 255u8, g : 32u8, b : 32u8, a : 255u8 }
+        var alpha : u8 = 255u8
+        {
+            var g = ctx.shared.get().lock()
+            mask = g.get_ref().overlay_mask
+            color = g.get_ref().overlay_color
+            alpha = g.get_ref().overlay_alpha
+        }
+        if(mask != 0u32) { overlay_render(snap, mask, color, alpha, outw, outh, &mut pix) }
+    }
+    var h = hash_rgba(&pix, outw, outh, outw * 4u32)
+    var png = png_from_rgba(outw, outh, &pix)
+    if(png is Result.Err) {
+        *err_code = ERR_INTERNAL
+        *err_ui = string_view("Internal")
+        *reason = string_view("png encoding failed")
+        return string()
+    }
+    var Ok(bytes) = png else return string()
+    var b64 = base64_encode(bytes.as_span())
+    if(b64.size() > SCREENSHOT_MAX_B64) {
+        *err_code = ERR_TOO_LARGE
+        *err_ui = string_view("ResourceExhausted")
+        *reason = string_view("encoded screenshot exceeds the response bound")
+        return string()
+    }
+    var out = string()
+    out.append_view(&string_view("{\"png_base64\":"))
+    json_escape(&mut out, b64.to_view())
+    out.append_view(&string_view(",\"width\":")); out.append_uinteger(outw as ubigint)
+    out.append_view(&string_view(",\"height\":")); out.append_uinteger(outh as ubigint)
+    out.append_view(&string_view(",\"frame\":")); out.append_uinteger(grabbed.frame as ubigint)
+    out.append_view(&string_view(",\"hash\":"))
+    var hexh = string()
+    append_hash_hex(&mut hexh, h)
+    json_escape(&mut out, hexh.to_view())
+    out.append_view(&string_view(",\"scale\":")); out.append_uinteger(scale as ubigint)
+    out.append_view(&string_view(",\"overlay\":")); json_bool(&mut out, include_overlay)
+    out.append_view(&string_view(",\"png_bytes\":")); out.append_uinteger(bytes.size() as ubigint)
+    out.append('}')
+    *ok = true
+    return out
+}
+
+func overlay_kind_mask(name : string_view) : u32 {
+    if(name.equals(&string_view("boxes"))) { return OV_BOXES }
+    if(name.equals(&string_view("layout"))) { return OV_LAYOUT }
+    if(name.equals(&string_view("text"))) { return OV_TEXT }
+    if(name.equals(&string_view("focus"))) { return OV_FOCUS }
+    if(name.equals(&string_view("damage"))) { return OV_DAMAGE }
+    if(name.equals(&string_view("fps"))) { return OV_FPS }
+    if(name.equals(&string_view("semantics"))) { return OV_SEMANTICS }
+    if(name.equals(&string_view("all"))) { return OV_ALL }
+    return 0u32
+}
+
+func overlay_mask_json(out : &mut string, mask : u32) {
+    out.append_view(&string_view("{\"boxes\":")); json_bool(out, (mask & OV_BOXES) != 0u32)
+    out.append_view(&string_view(",\"layout\":")); json_bool(out, (mask & OV_LAYOUT) != 0u32)
+    out.append_view(&string_view(",\"text\":")); json_bool(out, (mask & OV_TEXT) != 0u32)
+    out.append_view(&string_view(",\"focus\":")); json_bool(out, (mask & OV_FOCUS) != 0u32)
+    out.append_view(&string_view(",\"damage\":")); json_bool(out, (mask & OV_DAMAGE) != 0u32)
+    out.append_view(&string_view(",\"fps\":")); json_bool(out, (mask & OV_FPS) != 0u32)
+    out.append_view(&string_view(",\"semantics\":")); json_bool(out, (mask & OV_SEMANTICS) != 0u32)
+    out.append('}')
+}
+
+func make_overlay_set(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool,
+                      reason : &mut string_view) : string {
+    *ok = false
+    var kind = string()
+    if(!jd_string(params, jd_find(params, string_view("kind")), &mut kind)) {
+        *reason = string_view("kind is required (boxes|layout|text|focus|damage|fps|semantics|all)")
+        return string()
+    }
+    var enabled = true
+    var en_at = jd_find(params, string_view("enabled"))
+    if(en_at >= 0 && !jd_bool(params, en_at, &mut enabled)) {
+        *reason = string_view("enabled must be a boolean"); return string()
+    }
+    var mask = overlay_kind_mask(kind.to_view())
+    if(mask == 0u32) { *reason = string_view("unknown overlay kind"); return string() }
+    var color = Color { r : 255u8, g : 32u8, b : 32u8, a : 255u8 }
+    var have_color = false
+    if(!jd_color(params, jd_find(params, string_view("color")), &mut color, &mut have_color)) {
+        *reason = string_view("color must be [r,g,b(,a)] or #rrggbb"); return string()
+    }
+    var alpha_val : u32 = 255u32
+    var alpha_at = jd_find(params, string_view("alpha"))
+    if(alpha_at >= 0) {
+        var a : double = 0.0
+        if(!jd_number(params, alpha_at, &mut a) || a != a || a < 0.0 || a > 255.0) {
+            *reason = string_view("alpha must be 0..255"); return string()
+        }
+        alpha_val = (a + 0.5) as u32
+    }
+    var result_mask : u32 = 0u32
+    var result_color = color
+    var result_alpha : u8 = 255u8
+    {
+        var g = ctx.shared.get().lock()
+        if(enabled) { g.get().overlay_mask = g.get_ref().overlay_mask | mask }
+        else { g.get().overlay_mask = g.get_ref().overlay_mask & (~mask) }
+        if(have_color) {
+            g.get().overlay_color = color
+        } else if(alpha_at >= 0) {
+            var c = g.get_ref().overlay_color
+            c.a = alpha_val as u8
+            g.get().overlay_color = c
+        }
+        if(alpha_at >= 0) { g.get().overlay_alpha = alpha_val as u8 }
+        result_mask = g.get_ref().overlay_mask
+        result_color = g.get_ref().overlay_color
+        result_alpha = g.get_ref().overlay_alpha
+    }
+    var out = string()
+    out.append_view(&string_view("{\"kind\":")); json_escape(&mut out, kind.to_view())
+    out.append_view(&string_view(",\"enabled\":")); json_bool(&mut out, enabled)
+    out.append_view(&string_view(",\"mask\":")); out.append_uinteger(result_mask as ubigint)
+    out.append_view(&string_view(",\"layers\":")); overlay_mask_json(&mut out, result_mask)
+    out.append_view(&string_view(",\"color\":["))
+    out.append_uinteger(result_color.r as ubigint); out.append(',')
+    out.append_uinteger(result_color.g as ubigint); out.append(',')
+    out.append_uinteger(result_color.b as ubigint); out.append(',')
+    out.append_uinteger(result_alpha as ubigint)
+    out.append_view(&string_view("]}"))
+    *ok = true
+    return out
+}
+
+func make_overlay_get(ctx : &ServerContext) : string {
+    var mask : u32 = 0u32
+    var color = Color { r : 255u8, g : 32u8, b : 32u8, a : 255u8 }
+    var alpha : u8 = 255u8
+    {
+        var g = ctx.shared.get().lock()
+        mask = g.get_ref().overlay_mask
+        color = g.get_ref().overlay_color
+        alpha = g.get_ref().overlay_alpha
+    }
+    var out = string()
+    out.append_view(&string_view("{\"mask\":")); out.append_uinteger(mask as ubigint)
+    out.append_view(&string_view(",\"layers\":")); overlay_mask_json(&mut out, mask)
+    out.append_view(&string_view(",\"color\":["))
+    out.append_uinteger(color.r as ubigint); out.append(',')
+    out.append_uinteger(color.g as ubigint); out.append(',')
+    out.append_uinteger(color.b as ubigint); out.append(',')
+    out.append_uinteger(alpha as ubigint)
+    out.append_view(&string_view("]}"))
+    return out
+}
+
+func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool,
+                        reason : &mut string_view, err_code : &mut int, err_ui : &mut string_view) : string {
+    *ok = false
+    *err_code = ERR_INVALID_PARAMS
+    *err_ui = string_view("InvalidArgument")
+    var req = string()
+    if(!jd_string(params, jd_find(params, string_view("path")), &mut req) || req.size() == 0u) {
+        *reason = string_view("path is required"); return string()
+    }
+    var fps_num : double = 0.0
+    var fps_at = jd_find(params, string_view("fps"))
+    if(fps_at >= 0) {
+        if(!jd_number(params, fps_at, &mut fps_num) || fps_num != fps_num || fps_num < 0.0 || fps_num > 240.0) {
+            *reason = string_view("fps must be 0..240"); return string()
+        }
+    }
+    var max_frames : u32 = 16u32
+    var mf_at = jd_find(params, string_view("max_frames"))
+    if(mf_at >= 0) {
+        var mf : u64 = 0u64
+        if(!jd_u64(params, mf_at, &mut mf) || mf == 0u64 || mf > CAPTURE_MAX_FRAMES as u64) {
+            *reason = string_view("max_frames must be 1..300"); return string()
+        }
+        max_frames = mf as u32
+    }
+    var include_input = true
+    var ii_at = jd_find(params, string_view("include_input"))
+    if(ii_at >= 0 && !jd_bool(params, ii_at, &mut include_input)) {
+        *reason = string_view("include_input must be a boolean"); return string()
+    }
+    var include_shots = true
+    var is_at = jd_find(params, string_view("include_screenshots"))
+    if(is_at >= 0 && !jd_bool(params, is_at, &mut include_shots)) {
+        *reason = string_view("include_screenshots must be a boolean"); return string()
+    }
+    var root = string()
+    {
+        var g = ctx.shared.get().lock()
+        root = g.get_ref().capture_root.copy()
+    }
+    if(root.size() == 0u) {
+        *err_code = ERR_UNAUTHORIZED
+        *err_ui = string_view("PermissionDenied")
+        *reason = string_view("CHEMICAL_UI_CAPTURE_ROOT is not configured")
+        return string()
+    }
+    var canon_root = canonical_path(root.to_view())
+    if(canon_root.size() == 0u) {
+        var made = make_dir_at(root.to_view())
+        if(!made) {
+            *err_code = ERR_INTERNAL
+            *err_ui = string_view("Io")
+            *reason = string_view("capture root is not available")
+            return string()
+        }
+        canon_root = canonical_path(root.to_view())
+    }
+    if(canon_root.size() == 0u) {
+        *err_code = ERR_INTERNAL
+        *err_ui = string_view("Io")
+        *reason = string_view("capture root cannot be canonicalized")
+        return string()
+    }
+    var candidate = string()
+    if(!confined_path(canon_root.to_view(), req.to_view(), &mut candidate)) {
+        *err_code = ERR_UNAUTHORIZED
+        *err_ui = string_view("PermissionDenied")
+        *reason = string_view("capture path escapes the configured capture root")
+        return string()
+    }
+    if(!make_dir_at(candidate.to_view())) {
+        *err_code = ERR_INTERNAL
+        *err_ui = string_view("Io")
+        *reason = string_view("capture directory could not be created")
+        return string()
+    }
+    var canon_dir = canonical_path(candidate.to_view())
+    if(canon_dir.size() == 0u || !path_starts_with(canon_root.to_view(), canon_dir.to_view())) {
+        *err_code = ERR_UNAUTHORIZED
+        *err_ui = string_view("PermissionDenied")
+        *reason = string_view("capture directory resolves outside the configured capture root")
+        return string()
+    }
+    var id = string()
+    id.append_view(&string_view("cap-"))
+    id.append_integer(current_pid() as bigint)
+    id.append('-')
+    id.append_integer(now_ms() as bigint)
+    var result = string()
+    {
+        var g = ctx.shared.get().lock()
+        if(g.get_ref().capture_active) {
+            *err_code = ERR_BUSY
+            *err_ui = string_view("Busy")
+            *reason = string_view("a capture is already active")
+            return string()
+        }
+        g.get().capture_active = true
+        g.get().capture_id = id.copy()
+        g.get().capture_dir = canon_dir.copy()
+        g.get().capture_root = canon_root.copy()
+        g.get().capture_start_ms = now_ms()
+        g.get().capture_last_ms = 0i64
+        g.get().capture_fps = (fps_num + 0.5) as u32
+        g.get().capture_max_frames = max_frames
+        g.get().capture_include_input = include_input
+        g.get().capture_include_screenshots = include_shots
+        g.get().capture_dropped = 0u64
+        g.get().capture_meta.clear()
+        g.get().capture_pixels.clear()
+        g.get().capture_bytes = 0u64
+        g.get().capture_inputs.clear()
+        g.get().capture_input_dropped = 0u64
+        g.get().capture_seq = 0u64
+    }
+    result.append_view(&string_view("{\"capture_id\":"))
+    json_escape(&mut result, id.to_view())
+    result.append_view(&string_view(",\"path\":"))
+    json_escape(&mut result, canon_dir.to_view())
+    result.append_view(&string_view(",\"fps\":")); result.append_uinteger(((fps_num + 0.5) as u32) as ubigint)
+    result.append_view(&string_view(",\"max_frames\":")); result.append_uinteger(max_frames as ubigint)
+    result.append_view(&string_view(",\"include_input\":")); json_bool(&mut result, include_input)
+    result.append_view(&string_view(",\"include_screenshots\":")); json_bool(&mut result, include_shots)
+    result.append('}')
+    *ok = true
+    return result
+}
+
+func input_kind_name(kind : u32) : string_view {
+    if(kind == IN_PRESS) { return "press" }
+    if(kind == IN_RELEASE) { return "release" }
+    if(kind == IN_MOVE) { return "move" }
+    if(kind == IN_KEY_DOWN) { return "key_down" }
+    if(kind == IN_KEY_UP) { return "key_up" }
+    if(kind == IN_TEXT) { return "text" }
+    if(kind == IN_COMMAND) { return "command" }
+    if(kind == IN_WINDOW) { return "window" }
+    if(kind == IN_ACTION) { return "action" }
+    return "unknown"
+}
+
+func append_input_json(out : &mut string, r : &DebugInputRecord) {
+    out.append_view(&string_view("{\"seq\":")); out.append_uinteger(r.seq as ubigint)
+    out.append_view(&string_view(",\"ts_ms\":")); out.append_integer(r.ts_ms as bigint)
+    out.append_view(&string_view(",\"frame\":")); out.append_uinteger(r.frame as ubigint)
+    out.append_view(&string_view(",\"kind\":")); json_escape(out, input_kind_name(r.kind))
+    out.append_view(&string_view(",\"x\":")); out.append_float(r.x, 2)
+    out.append_view(&string_view(",\"y\":")); out.append_float(r.y, 2)
+    out.append_view(&string_view(",\"button\":")); out.append_uinteger(r.button as ubigint)
+    out.append_view(&string_view(",\"key_code\":")); out.append_integer(r.key_code as bigint)
+    out.append_view(&string_view(",\"command\":")); out.append_uinteger(r.command as ubigint)
+    out.append_view(&string_view(",\"window\":")); out.append_uinteger(r.window as ubigint)
+    out.append_view(&string_view(",\"text\":")); json_escape(out, r.text.to_view())
+    out.append_view(&string_view(",\"test_id\":")); json_escape(out, r.test_id.to_view())
+    out.append_view(&string_view(",\"node\":"))
+    json_node_id(out, r.node_index, r.node_generation)
+    out.append_view(&string_view(",\"result_frame\":")); out.append_uinteger(r.result_frame as ubigint)
+    out.append_view(&string_view(",\"result_hash\":"))
+    var hx = string(); append_hash_hex(&mut hx, r.result_hash); json_escape(out, hx.to_view())
+    out.append('}')
+}
+
+func make_capture_stop(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool,
+                       reason : &mut string_view, err_code : &mut int, err_ui : &mut string_view) : string {
+    *ok = false
+    *err_code = ERR_INVALID_PARAMS
+    *err_ui = string_view("InvalidArgument")
+    var active = false
+    var id = string()
+    var dir = string()
+    var include_input = true
+    var include_shots = true
+    var dropped = 0u64
+    var input_dropped = 0u64
+    var metas = vector<DebugCaptureMeta>()
+    var pixels = vector<u8>()
+    {
+        var g = ctx.shared.get().lock()
+        active = g.get_ref().capture_active
+        id = g.get_ref().capture_id.copy()
+        dir = g.get_ref().capture_dir.copy()
+        include_input = g.get_ref().capture_include_input
+        include_shots = g.get_ref().capture_include_screenshots
+        dropped = g.get_ref().capture_dropped
+        input_dropped = g.get_ref().capture_input_dropped
+        var mi : size_t = 0u
+        while(mi < g.get_ref().capture_meta.size()) {
+            unsafe { metas.push(g.get_ref().capture_meta.get_ptr(mi)[0]) }
+            mi = mi + 1u
+        }
+        var pn = g.get_ref().capture_pixels.size()
+        pixels.resize(pn)
+        if(pn > 0u) {
+            unsafe { memcpy(pixels.mutable_data() as *mut void, g.get_ref().capture_pixels.data() as *mut void, pn) }
+        }
+        g.get().capture_active = false
+        g.get().capture_meta.clear()
+        g.get().capture_pixels.clear()
+        g.get().capture_bytes = 0u64
+    }
+    var input_count : size_t = 0u
+    {
+        var g = ctx.shared.get().lock()
+        input_count = g.get_ref().capture_inputs.size()
+    }
+    if(!active && metas.size() == 0u && input_count == 0u) {
+        *reason = string_view("no capture is active"); return string()
+    }
+    if(dir.size() == 0u) {
+        *err_code = ERR_INTERNAL
+        *err_ui = string_view("Io")
+        *reason = string_view("capture directory is missing")
+        return string()
+    }
+    var frames_dir = dir.copy()
+    frames_dir.append_view(&string_view("/frames"))
+    var png_written : u32 = 0u32
+    var manifest_frames = string()
+    var i : size_t = 0u
+    while(i < metas.size()) {
+        unsafe {
+            var mp = metas.get_ptr(i)
+            if(include_shots) {
+                var fv = vector<u8>()
+                fv.resize(mp.bytes as size_t)
+                if(mp.bytes > 0u) {
+                    var src = pixels.get_ptr(mp.offset as size_t)
+                    memcpy(fv.mutable_data() as *mut void, src as *mut void, mp.bytes as size_t)
+                }
+                var png = png_from_rgba(mp.width, mp.height, &fv)
+                if(png is Result.Ok) {
+                    var Ok(bytes) = png else return string()
+                    if(!make_dir_at(frames_dir.to_view())) {
+                        *err_code = ERR_INTERNAL
+                        *err_ui = string_view("Io")
+                        *reason = string_view("capture frames directory could not be created")
+                        return string()
+                    }
+                    var file = frames_dir.copy()
+                    file.append_view(&string_view("/frame-"))
+                    file.append_uinteger(mp.seq as ubigint)
+                    file.append_view(&string_view(".png"))
+                    if(!write_file_at(file.to_view(), bytes.as_span())) {
+                        *err_code = ERR_INTERNAL
+                        *err_ui = string_view("Io")
+                        *reason = string_view("capture frame PNG could not be written")
+                        return string()
+                    }
+                    png_written = png_written + 1u32
+                }
+            }
+            if(i > 0u) { manifest_frames.append(',') }
+            manifest_frames.append_view(&string_view("{\"seq\":")); manifest_frames.append_uinteger(mp.seq as ubigint)
+            manifest_frames.append_view(&string_view(",\"frame\":")); manifest_frames.append_uinteger(mp.frame as ubigint)
+            manifest_frames.append_view(&string_view(",\"ts_ms\":")); manifest_frames.append_integer(mp.ts_ms as bigint)
+            manifest_frames.append_view(&string_view(",\"width\":")); manifest_frames.append_uinteger(mp.width as ubigint)
+            manifest_frames.append_view(&string_view(",\"height\":")); manifest_frames.append_uinteger(mp.height as ubigint)
+            manifest_frames.append_view(&string_view(",\"hash\":"))
+            var hx = string(); append_hash_hex(&mut hx, mp.hash); json_escape(&mut manifest_frames, hx.to_view())
+            manifest_frames.append_view(&string_view(",\"png\":"))
+            var rel = string(); rel.append_view(&string_view("frames/frame-")); rel.append_uinteger(mp.seq as ubigint); rel.append_view(&string_view(".png"))
+            if(include_shots) { json_escape(&mut manifest_frames, rel.to_view()) } else { manifest_frames.append_view(&string_view("null")) }
+            manifest_frames.append('}')
+        }
+        i = i + 1u
+    }
+    var manifest_inputs = string()
+    var inputs_text = string()
+    {
+        var g = ctx.shared.get().lock()
+        var ii : size_t = 0u
+        while(ii < g.get_ref().capture_inputs.size()) {
+            unsafe {
+                var r = g.get_ref().capture_inputs.get_ptr(ii)
+                if(ii > 0u) { manifest_inputs.append(','); inputs_text.append('\n') }
+                append_input_json(&mut manifest_inputs, &*r)
+                append_input_json(&mut inputs_text, &*r)
+            }
+            ii = ii + 1u
+        }
+    }
+    var manifest = string()
+    manifest.append_view(&string_view("{\"capture_id\":")); json_escape(&mut manifest, id.to_view())
+    manifest.append_view(&string_view(",\"protocol\":")); json_escape(&mut manifest, protocol_name())
+    manifest.append_view(&string_view(",\"frames\":[")); manifest.append_view(&manifest_frames.to_view()); manifest.append(']')
+    manifest.append_view(&string_view(",\"inputs\":[")); manifest.append_view(&manifest_inputs.to_view()); manifest.append(']')
+    manifest.append_view(&string_view(",\"include_input\":")); json_bool(&mut manifest, include_input)
+    manifest.append_view(&string_view(",\"include_screenshots\":")); json_bool(&mut manifest, include_shots)
+    manifest.append_view(&string_view(",\"dropped\":")); manifest.append_uinteger(dropped as ubigint)
+    manifest.append_view(&string_view(",\"input_dropped\":")); manifest.append_uinteger(input_dropped as ubigint)
+    manifest.append_view(&string_view("}\n"))
+    var manifest_path = dir.copy(); manifest_path.append_view(&string_view("/manifest.json"))
+    var manifest_ok = write_file_at(manifest_path.to_view(), manifest.as_bytes())
+    var inputs_path = dir.copy(); inputs_path.append_view(&string_view("/inputs.jsonl"))
+    var inputs_ok = true
+    if(include_input) {
+        if(inputs_text.size() > 0u) { inputs_text.append('\n') }
+        inputs_ok = write_file_at(inputs_path.to_view(), inputs_text.as_bytes())
+    }
+    // Keep a small summary for capture.replay (the frame pixels themselves are
+    // released after the files are written).
+    var nums = vector<u64>()
+    var hashes = vector<u64>()
+    i = 0u
+    while(i < metas.size()) {
+        unsafe {
+            var f = metas.get_ptr(i)
+            nums.push(f.frame)
+            hashes.push(f.hash)
+        }
+        i = i + 1u
+    }
+    {
+        var g = ctx.shared.get().lock()
+        g.get().last_capture_id = id.copy()
+        g.get().last_frame_numbers = nums
+        g.get().last_frame_hashes = hashes
+    }
+    var out = string()
+    out.append_view(&string_view("{\"capture_id\":")); json_escape(&mut out, id.to_view())
+    out.append_view(&string_view(",\"stopped\":true,\"path\":")); json_escape(&mut out, dir.to_view())
+    out.append_view(&string_view(",\"frames\":")); out.append_uinteger(metas.size() as ubigint)
+    out.append_view(&string_view(",\"png_files\":")); out.append_uinteger(png_written as ubigint)
+    out.append_view(&string_view(",\"inputs\":")); out.append_uinteger(input_count as ubigint)
+    out.append_view(&string_view(",\"dropped\":")); out.append_uinteger(dropped as ubigint)
+    out.append_view(&string_view(",\"input_dropped\":")); out.append_uinteger(input_dropped as ubigint)
+    out.append_view(&string_view(",\"manifest\":")); json_bool(&mut out, manifest_ok)
+    out.append_view(&string_view(",\"inputs_file\":")); json_bool(&mut out, inputs_ok)
+    out.append('}')
+    *ok = true
+    return out
+}
+
+func wait_frame_after(ctx : &ServerContext, base : u64, timeout_ms : u64) : u64 {
+    var start = now_ms()
+    while(now_ms() - start <= timeout_ms as i64) {
+        var f = current_frame(ctx)
+        if(f > base) { return f }
+        if(!server_running(ctx)) { return 0u64 }
+        std::concurrent.sleep_ms(2u)
+    }
+    return 0u64
+}
+
+func make_capture_replay(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool,
+                         reason : &mut string_view, err_code : &mut int, err_ui : &mut string_view) : string {
+    *ok = false
+    *err_code = ERR_INVALID_PARAMS
+    *err_ui = string_view("InvalidArgument")
+    var want_id = string()
+    var id_at = jd_find(params, string_view("capture_id"))
+    if(id_at >= 0 && !jd_string(params, id_at, &mut want_id)) {
+        *reason = string_view("capture_id must be a string"); return string()
+    }
+    var hashes = vector<u64>()
+    var nums = vector<u64>()
+    var last_id = string()
+    var input_count : size_t = 0u
+    {
+        var g = ctx.shared.get().lock()
+        last_id = g.get_ref().last_capture_id.copy()
+        var hi : size_t = 0u
+        while(hi < g.get_ref().last_frame_hashes.size()) {
+            unsafe { hashes.push(g.get_ref().last_frame_hashes.get_ptr(hi)[0]) }
+            hi = hi + 1u
+        }
+        var ni : size_t = 0u
+        while(ni < g.get_ref().last_frame_numbers.size()) {
+            unsafe { nums.push(g.get_ref().last_frame_numbers.get_ptr(ni)[0]) }
+            ni = ni + 1u
+        }
+        input_count = g.get_ref().capture_inputs.size()
+    }
+    if(input_count == 0u) {
+        *reason = string_view("no captured inputs are retained; capture first")
+        return string()
+    }
+    if(want_id.size() > 0u && !want_id.to_view().equals(&last_id.to_view())) {
+        *err_code = ERR_NOT_FOUND
+        *err_ui = string_view("NotFound")
+        *reason = string_view("capture_id is not the retained capture")
+        return string()
+    }
+    var cases = string()
+    var exact : u32 = 0u32
+    var mismatched : u32 = 0u32
+    var skipped : u32 = 0u32
+    var i : size_t = 0u
+    while(i < input_count) {
+        var rseq : u64 = 0u64
+        var rkind : u32 = 0u32
+        var rtest : string = string()
+        var rhash : u64 = 0u64
+        {
+            var g = ctx.shared.get().lock()
+            unsafe {
+                var r = g.get_ref().capture_inputs.get_ptr(i)
+                rseq = r.seq
+                rkind = r.kind
+                rtest = r.test_id.copy()
+                rhash = r.result_hash
+            }
+        }
+        var replayable = (rkind == IN_ACTION || rkind == IN_PRESS) && rtest.size() > 0u && rhash != 0u64
+        if(i > 0u) { cases.append(',') }
+        cases.append_view(&string_view("{\"seq\":")); cases.append_uinteger(rseq as ubigint)
+        cases.append_view(&string_view(",\"kind\":")); json_escape(&mut cases, input_kind_name(rkind))
+        cases.append_view(&string_view(",\"test_id\":")); json_escape(&mut cases, rtest.to_view())
+        if(!replayable) {
+            skipped = skipped + 1u32
+            cases.append_view(&string_view(",\"status\":\"skipped\",\"reason\":"))
+            if(rhash == 0u64) { json_escape(&mut cases, string_view("no captured result frame")) }
+            else { json_escape(&mut cases, string_view("input kind is not deterministic through action.invoke")) }
+            cases.append('}')
+        } else {
+            var boxp = acquire_snapshot(ctx)
+            var idx : i32 = -1
+            var base_frame : u64 = 0u64
+            if(boxp != null) {
+                base_frame = unsafe(boxp.data.frame)
+                idx = snapshot_test_id_index(unsafe(&boxp.data), rtest.to_view())
+                release_snapshot(ctx, boxp)
+            }
+            if(idx < 0) {
+                skipped = skipped + 1u32
+                cases.append_view(&string_view(",\"status\":\"skipped\",\"reason\":\"stale test_id\"}"))
+            } else {
+                var before = server_actions_dispatched(ctx)
+                var resolved = false
+                var live_index : u32 = 0u32
+                var box2 = acquire_snapshot(ctx)
+                if(box2 != null) {
+                    var ii2 = snapshot_test_id_index(unsafe(&box2.data), rtest.to_view())
+                    if(ii2 >= 0) {
+                        var nn = unsafe(box2.data.nodes.get_ptr(ii2 as size_t))
+                        live_index = unsafe(nn.index)
+                        resolved = true
+                    }
+                    release_snapshot(ctx, box2)
+                }
+                if(!resolved || !server_request_action(ctx, live_index)) {
+                    skipped = skipped + 1u32
+                    cases.append_view(&string_view(",\"status\":\"skipped\",\"reason\":\"action queue rejected the input\"}"))
+                } else {
+                    var dispatched = false
+                    var wait_start = now_ms()
+                    while(now_ms() - wait_start <= 2500i64) {
+                        if(server_actions_dispatched(ctx) > before) { dispatched = true; break }
+                        if(!server_running(ctx)) { break }
+                        std::concurrent.sleep_ms(2u)
+                    }
+                    var got_frame = wait_frame_after(ctx, base_frame, 2500u64)
+                    var got_hash : u64 = 0u64
+                    var have_hash = false
+                    if(dispatched && got_frame != 0u64) {
+                        var serial = request_grab(ctx, got_frame)
+                        if(wait_grab(ctx, serial, GRAB_WAIT_MS)) {
+                            var gp = DebugFramePixels { serial : 0u64, frame : 0u64, width : 0u32, height : 0u32, pixels : vector<u8>() }
+                            if(take_grab(ctx, serial, &mut gp)) {
+                                got_hash = hash_rgba(&gp.pixels, gp.width, gp.height, gp.width * 4u32)
+                                have_hash = true
+                            }
+                        }
+                    }
+                    if(!have_hash) {
+                        skipped = skipped + 1u32
+                        cases.append_view(&string_view(",\"status\":\"skipped\",\"reason\":\"no deterministic frame after replay\"}"))
+                    } else {
+                        var expected = rhash
+                        cases.append_view(&string_view(",\"expected\":"))
+                        var eh = string(); append_hash_hex(&mut eh, expected); json_escape(&mut cases, eh.to_view())
+                        cases.append_view(&string_view(",\"actual\":"))
+                        var ah = string(); append_hash_hex(&mut ah, got_hash); json_escape(&mut cases, ah.to_view())
+                        cases.append_view(&string_view(",\"frame\":")); cases.append_uinteger(got_frame as ubigint)
+                        if(got_hash == expected) {
+                            exact = exact + 1u32
+                            cases.append_view(&string_view(",\"status\":\"exact\"}"))
+                        } else {
+                            mismatched = mismatched + 1u32
+                            cases.append_view(&string_view(",\"status\":\"mismatch\"}"))
+                        }
+                    }
+                }
+            }
+        }
+        i = i + 1u
+    }
+    var total = exact + mismatched + skipped
+    var review = mismatched > 0u32 || skipped > 0u32 || exact == 0u32
+    var out = string()
+    out.append_view(&string_view("{\"capture_id\":")); json_escape(&mut out, last_id.to_view())
+    out.append_view(&string_view(",\"replayed\":")); out.append_uinteger(total as ubigint)
+    out.append_view(&string_view(",\"exact\":")); out.append_uinteger(exact as ubigint)
+    out.append_view(&string_view(",\"mismatched\":")); out.append_uinteger(mismatched as ubigint)
+    out.append_view(&string_view(",\"skipped\":")); out.append_uinteger(skipped as ubigint)
+    out.append_view(&string_view(",\"deterministic_subset\":")); out.append_uinteger(exact as ubigint)
+    out.append_view(&string_view(",\"review\":")); json_bool(&mut out, review)
+    out.append_view(&string_view(",\"frames\":")); out.append_uinteger(nums.size() as ubigint)
+    out.append_view(&string_view(",\"hashes\":")); out.append_uinteger(hashes.size() as ubigint)
+    out.append_view(&string_view(",\"cases\":[")); out.append_view(cases.to_view()); out.append_view(&string_view("]}"))
+    *ok = true
+    return out
+}
+
 func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                     sub : &mut EventSubscription) : bool {
     var fields = vector<JsonField>()
@@ -2123,6 +3845,86 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
             release_snapshot(ctx, snap_box)
             write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
                         string_view("InvalidArgument"), string_view("limit must be 1..256 and since a sequence number"))
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("screenshot"))) {
+        var ok = true
+        var reason = string_view("")
+        var ecode = ERR_INVALID_PARAMS
+        var eui = string_view("InvalidArgument")
+        var result = make_screenshot(ctx, snap, &params, &mut ok, &mut reason, &mut ecode, &mut eui)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ecode, string_view("screenshot failed"), eui, reason)
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("overlay.set"))) {
+        var ok = true
+        var reason = string_view("")
+        var result = make_overlay_set(ctx, &params, &mut ok, &mut reason)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), reason)
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("overlay.get"))) {
+        var result = make_overlay_get(ctx)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("capture.start"))) {
+        var ok = true
+        var reason = string_view("")
+        var ecode = ERR_INVALID_PARAMS
+        var eui = string_view("InvalidArgument")
+        var result = make_capture_start(ctx, &params, &mut ok, &mut reason, &mut ecode, &mut eui)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ecode, string_view("capture.start failed"), eui, reason)
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("capture.stop"))) {
+        var ok = true
+        var reason = string_view("")
+        var ecode = ERR_INVALID_PARAMS
+        var eui = string_view("InvalidArgument")
+        var result = make_capture_stop(ctx, &params, &mut ok, &mut reason, &mut ecode, &mut eui)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ecode, string_view("capture.stop failed"), eui, reason)
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("capture.replay"))) {
+        var ok = true
+        var reason = string_view("")
+        var ecode = ERR_INVALID_PARAMS
+        var eui = string_view("InvalidArgument")
+        var result = make_capture_replay(ctx, &params, &mut ok, &mut reason, &mut ecode, &mut eui)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ecode, string_view("capture.replay failed"), eui, reason)
             return false
         }
         write_result(fd, id_raw.to_view(), result.to_view())
@@ -2347,7 +4149,34 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         log_seq : 0u64,
         event_seq : 0u64,
         log_dropped : 0u64,
-        event_dropped : 0u64
+        event_dropped : 0u64,
+        grab_request : 0u64,
+        grab_done : 0u64,
+        grab_target_frame : 0u64,
+        grab : DebugFramePixels { serial : 0u64, frame : 0u64, width : 0u32, height : 0u32, pixels : vector<u8>() },
+        overlay_mask : 0u32,
+        overlay_color : Color { r : 255u8, g : 32u8, b : 32u8, a : 255u8 },
+        overlay_alpha : 255u8,
+        capture_active : false,
+        capture_id : string(),
+        capture_dir : string(),
+        capture_root : capture_root_env(),
+        capture_start_ms : 0i64,
+        capture_last_ms : 0i64,
+        capture_fps : 0u32,
+        capture_max_frames : 16u32,
+        capture_include_input : true,
+        capture_include_screenshots : true,
+        capture_dropped : 0u64,
+        capture_meta : vector<DebugCaptureMeta>(),
+        capture_pixels : vector<u8>(),
+        capture_bytes : 0u64,
+        capture_inputs : vector<DebugInputRecord>(),
+        capture_input_dropped : 0u64,
+        capture_seq : 0u64,
+        last_capture_id : string(),
+        last_frame_numbers : vector<u64>(),
+        last_frame_hashes : vector<u64>()
     }))
     var server_shared = shared.clone()
     var own_token = token.copy()

@@ -1331,6 +1331,20 @@ public func layout_rect_for_key(st : &LayoutState, k : Key) : Option<Rect> {
     return Option.None<Rect>()
 
     }}
+public func layout_baseline_at(st : &LayoutState, index : u32) : Option<float> {
+    unsafe {
+    if(index == 0u32 || index as size_t >= st.result.nodes.size()) { return Option.None<float>() }
+    return Option.Some<float>(st.result.nodes.get_ptr(index as size_t)[0].baseline)
+    }
+}
+
+public func layout_has_baseline_at(st : &LayoutState, index : u32) : bool {
+    unsafe {
+    if(index == 0u32 || index as size_t >= st.result.nodes.size()) { return false }
+    return st.result.nodes.get_ptr(index as size_t)[0].baseline >= 0.0f
+    }
+}
+
 public func layout_content_width(st : &LayoutState, id : NodeId) : float {
     unsafe {
     if(!id.is_valid() || id.index() as size_t >= st.result.nodes.size()) { return 0.0f }

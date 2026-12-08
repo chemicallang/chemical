@@ -29,8 +29,9 @@ conform to it.
 - Auth: every request includes `"token"` (constant-time compare). `hello`
   carries it and returns capabilities; there is no unauthenticated method. WASM
   DOM bridge uses a page-scoped token injected at creation.
-- Limits: max 4 MiB message, max depth 64, max 100 requests/s, 5 s per request,
-  max 64 concurrent; screenshots chunked (`png.chunk {id, seq, data}`).
+- Limits: max 4 MiB request message (P5.3 screenshot responses are bounded at
+  16 MiB Base64 until chunking lands), max depth 64, max 100 requests/s, 5 s per
+  request, max 64 concurrent; screenshots chunked (`png.chunk {id, seq, data}`).
 - No `eval`, no arbitrary filesystem writes outside the configured capture root
   (canonicalized, `O_NOFOLLOW`, 0700, atomic create), no network.
 - Redaction: secure text values are `"••••"` in **every** method — snapshot,
@@ -252,6 +253,83 @@ the oldest retained event. `events.unsubscribe` (alias `events.close`) returns
 `{subscribed:false, was_subscribed, delivered}`; closing the socket also ends the
 subscription. The socket thread streams/queues notifications; the GTK loop only
 appends under a short mutex and is never re-entered by delivery.
+
+### 2.3 P5.3 screenshot, overlay, capture and replay
+
+P5.3 keeps the P5.1 transport/auth/one-client rules. Screenshot bytes come from
+the host's real published `ColorBuffer`; the server thread only copies the
+last published device frame. It never re-renders, runs layout, or mutates the
+app. A screenshot waits (up to ~2.5s for pixels and ~900ms for the surface to
+settle) and returns a typed `NotReady` error rather than a blank first frame.
+
+#### `screenshot`
+
+Params: `region?` (`[x,y,w,h]` or `{x,y,w,h}` in **device pixels**), `scale?`
+(integer `1..4`, nearest-neighbour), `background?` (`[r,g,b(,a)]` or
+`"#rrggbb"`, composites preserved alpha), `at_time?` (current frame time only;
+historical times return `Unsupported`), `include_overlay?` (bool, default false).
+
+Result fields: `png_base64` (valid PNG, standard Base64), `width`, `height`,
+`frame` (the real frame the pixels came from), `hash` (FNV-1a 64-bit over the
+output RGBA rows, 16 lowercase hex chars), `scale`, `overlay`, `png_bytes`.
+Region is clipped to the surface; a region with no intersection returns
+`InvalidArgument`; non-integer or out-of-range scale returns `InvalidArgument`.
+
+Overlay pixels are drawn onto the screenshot copy only, so `include_overlay`
+never changes the live buffer and the next screenshot without it returns the
+original hash.
+
+#### `overlay.set` / `overlay.get`
+
+`overlay.set {kind, enabled, color?, alpha?}`. `kind` is one of `boxes`,
+`layout`, `text`, `focus`, `damage`, `fps`, `semantics`, or `all`. `color` is
+`[r,g,b(,a)]` or `"#rrggbb"`; `alpha` is `0..255`. Individual layers toggle
+independently and the result echoes `{mask, layers, color}`. `overlay.get`
+returns the current state. The overlay is a server-side drawing over real
+published data: semantics/layout boxes, real layout baselines, focus/tab
+order, real damage rects, real achieved fps, and semantics ids. It adds no GTK
+widget, consumes no events, and does not alter layout or app state.
+
+#### `capture.start` / `capture.stop`
+
+`capture.start {path, fps?, max_frames?, include_input?, include_screenshots?}`.
+Writes are confined to the configured root (`CHEMICAL_UI_CAPTURE_ROOT`, an
+absolute path). Relative paths are resolved under the root; absolute paths and
+`..` segments must stay under it; escapes return `PermissionDenied`. One
+capture at a time (`Busy`). `max_frames` is `1..300` (default 16); memory is
+bounded at 128 MiB of real RGBA and 4096 input records. `fps=0` (default)
+captures every published frame; the frame stream includes frame index, wall
+time, device size, FNV-1a hash and optional PNG.
+
+`capture.stop {}` returns `{capture_id, stopped, path, frames, png_files,
+inputs, dropped, input_dropped, manifest, inputs_file}` and writes:
+
+- `manifest.json` — capture id, frame list (`seq, frame, ts_ms, width, height,
+  hash, png`), input list, include flags, drop counts;
+- `inputs.jsonl` — one input record per line;
+- `frames/frame-<seq>.png` — real encoded RGBA frames (unless
+  `include_screenshots:false`).
+
+Input records carry `seq`, `ts_ms`, `frame`, `kind`
+(`press|release|move|key_down|key_up|text|command|window|action`), coordinates,
+button, key code, command id, window, text, `test_id`, node id, and the
+`result_frame`/`result_hash` of the first new frame after the input. Secure text
+is redacted by the host before it reaches this hook.
+
+#### `capture.replay`
+
+`capture.replay {capture_id?}` replays the retained input stream against the
+same live app through the normal `action.invoke` path. Each replayable input
+(`action`/`press` with a live `test_id`) is replayed, then the server waits for
+the next published frame and hashes its real pixels. The comparison is exact
+against the captured `result_hash`. Non-replayable inputs (pointer/key records
+without a stable test id) are reported as `skipped` with a reason; any skip or
+mismatch sets `review:true`. P5.3 never reports a fake equality: `exact` counts
+only byte-hash matches, and `deterministic_subset == exact`.
+
+P5.3 error codes add `-32006 NotReady` and `-32007 Busy`. Screenshots are
+returned inline; responses are bounded at 16 MiB of Base64 (larger surfaces
+return `ResourceExhausted`, and `png.chunk` remains future work).
 
 ---
 

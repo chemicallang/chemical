@@ -1,0 +1,1 @@
+debug PASS port=38449 nodes=16 button=n4:1 entry=n6:1 snapshot_10k_us=4118 json_10k_us=35306 json_10k_bytes=6103990 audit_codes=UI-A11Y-001,UI-A11Y-005,UI-A11Y-007,UI-A11Y-010,UI-A11Y-013 perf_count=7 frame_p99_us=294000.0 log_records=10 events=frame+error screenshots=5 overlay_changes=1 capture_frames=2 inputs=2 replay_exact=2 replay_review=False

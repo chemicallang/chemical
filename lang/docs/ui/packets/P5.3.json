@@ -1,0 +1,168 @@
+{
+  "packet": "P5.3",
+  "name": "Screenshot, overlay, capture and replay",
+  "state": "done",
+  "notes": "Real GTK ColorBuffer screenshots (PNG+Base64+FNV-1a hash), server-drawn overlay layers over published boxes/layout baselines/focus/damage/fps/semantics ids, real frame+input capture confined to CHEMICAL_UI_CAPTURE_ROOT, and exact-hash replay of captured actions. Probe decodes PNGs and recomputes hashes; no fabricated images or replay equality. Historical at_time and inline screenshots larger than 16 MiB remain typed limitations.",
+  "commands": [
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/debug-tcc.log"
+      ]
+    },
+    {
+      "id": "debug-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/debug-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-asan-llvm",
+      "run": "ASAN_OPTIONS=detect_leaks=0 cmake-build-debug/Compiler lang/tests/ui/debug_app/chemical.mod -o /tmp/ui_debug_app_asan --sanitize=address && ASAN_OPTIONS=detect_leaks=0 python3 scripts/ui_debug_probe.py --exe /tmp/ui_debug_app_asan",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/debug-asan-llvm.log"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/gtk-llvm.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/headless-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/headless-llvm.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/uitest-llvm.log"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/semantics-tcc.log"
+      ]
+    },
+    {
+      "id": "contract-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/contract-tcc.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/catalog-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.3",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.3/verify.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui_debug/chemical.mod",
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "scripts/ui_debug_probe.py",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P5.3/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.3",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "debug-tcc.log",
+      "debug-llvm.log",
+      "debug-asan-llvm.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "a11y-tcc.log",
+      "semantics-tcc.log",
+      "contract-tcc.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "at_time is current-time only; historical frames return typed Unsupported",
+    "screenshots are inline and bounded at 16 MiB Base64; png.chunk is future work",
+    "replay is the deterministic action/press subset; pointer/key/text records are skipped and marked review",
+    "capture root confinement is lexical, not an O_NOFOLLOW dirfd walk",
+    "capture memory bounded at 128 MiB / 4096 input records",
+    "one client at a time; native TCP only"
+  ]
+}

@@ -10,14 +10,18 @@ exits 3. It never claims a server started unless the socket and discovery
 protocol both work.
 """
 import argparse
+import base64
 import json
 import os
 import re
-import socket
 import select
+import socket
+import struct
 import subprocess
 import sys
+import tempfile
 import time
+import zlib
 
 BLOCKED = 3
 NODE_ID = re.compile(r"^n[0-9]+:[0-9]+$")
@@ -172,6 +176,60 @@ def find_node(nodes, role=None, label=None, test_id=None):
     return None
 
 
+def decode_png_rgba(data):
+    """Decode the PNG emitted by the Chemical image encoder (filter 0 rows)."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG signature")
+    pos = 8
+    width = height = None
+    idat = b""
+    depth = color = None
+    while pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        ctype = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            width, height, depth, color = struct.unpack(">IIBB", body[:10])
+        elif ctype == b"IDAT":
+            idat += body
+        elif ctype == b"IEND":
+            break
+    if width is None or height is None or depth != 8 or color != 6:
+        raise ValueError(f"unsupported PNG (w={width} h={height} depth={depth} color={color})")
+    raw = zlib.decompress(idat)
+    row = width * 4
+    out = bytearray(height * row)
+    for y in range(height):
+        start = y * (row + 1)
+        if raw[start] != 0:
+            raise ValueError(f"unsupported PNG filter {raw[start]} on row {y}")
+        out[y * row:(y + 1) * row] = raw[start + 1:start + 1 + row]
+    return width, height, bytes(out)
+
+
+def fnv1a64(data):
+    h = 1469598103934665603
+    for b in data:
+        h ^= b
+        h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+    return f"{h:016x}"
+
+
+def screenshot_result(rpc, token, params, failures, label):
+    _, resp = rpc.call("screenshot", params, token)
+    if "error" in resp:
+        failures.append(f"{label} screenshot failed: {resp['error']}")
+        return None
+    return resp["result"]
+
+
+def tree_bounds(nodes):
+    return [(n.get("id"), n.get("role"), n.get("test_id"),
+             tuple(round(float(n.get("bounds", {}).get(k, 0.0)), 3) for k in ("x", "y", "w", "h")))
+            for n in nodes]
+
+
 def run_snapshot_bench(exe, timeout):
     try:
         proc = subprocess.run(
@@ -228,6 +286,8 @@ def main():
 
     port = free_port()
     env = dict(os.environ)
+    capture_root = tempfile.mkdtemp(prefix="chemical-ui-capture-")
+    env["CHEMICAL_UI_CAPTURE_ROOT"] = capture_root
     proc = subprocess.Popen(
         [args.exe, f"--ui-debug-port={port}", "--audit-fixture"],
         stdout=subprocess.PIPE,
@@ -243,6 +303,8 @@ def main():
     perf_count = 0
     perf_p99 = 0.0
     log_count = 0
+    p53 = {"shots": 0, "overlay": 0, "capture_frames": 0, "inputs": 0,
+           "replay_exact": 0, "replay_review": None}
     sock = None
     try:
         while time.monotonic() < deadline:
@@ -552,6 +614,237 @@ def main():
         if highlight.get("error", {}).get("data", {}).get("ui_code") != "Unsupported":
             failures.append(f"node.highlight ui_code is not Unsupported: {highlight}")
 
+        # --- P5.3 screenshot / overlay / capture / replay ---
+        # Screenshot encoding runs on the server thread and can exceed the
+        # notification poll timeout used above.
+        sock.settimeout(60.0)
+        shot_a = screenshot_result(rpc, token, {}, failures, "full")
+        if shot_a is not None:
+            p53["shots"] += 1
+            try:
+                raw_png = base64.b64decode(shot_a.get("png_base64", ""), validate=True)
+                w0, h0, rgba0 = decode_png_rgba(raw_png)
+            except Exception as exc:
+                failures.append(f"screenshot PNG did not decode: {exc}")
+                raw_png = None
+                w0 = h0 = 0
+                rgba0 = b""
+            if raw_png is not None:
+                if (w0, h0) != (int(shot_a.get("width", -1)), int(shot_a.get("height", -1))):
+                    failures.append(f"screenshot PNG dims {(w0, h0)} != result {(shot_a.get('width'), shot_a.get('height'))}")
+                if fnv1a64(rgba0) != shot_a.get("hash"):
+                    failures.append(f"screenshot hash {shot_a.get('hash')} != decoded pixel hash {fnv1a64(rgba0)}")
+                if w0 < 1 or h0 < 1:
+                    failures.append("screenshot returned an empty surface")
+        shot_b = screenshot_result(rpc, token, {}, failures, "repeat")
+        if shot_a is not None and shot_b is not None:
+            p53["shots"] += 1
+            if shot_a.get("hash") != shot_b.get("hash"):
+                failures.append(f"two idle screenshots differ: {shot_a.get('hash')} != {shot_b.get('hash')}")
+            if shot_a.get("frame") is None or int(shot_a.get("frame", -1)) < 1:
+                failures.append(f"screenshot frame is not a published frame: {shot_a.get('frame')}")
+
+        if shot_a is not None and w0 > 0 and h0 > 0:
+            rw = min(160, w0)
+            rh = min(120, h0)
+            reg = screenshot_result(rpc, token, {"region": [0, 0, rw, rh], "scale": 2}, failures, "region")
+            if reg is not None:
+                p53["shots"] += 1
+                if int(reg.get("width", -1)) != rw * 2 or int(reg.get("height", -1)) != rh * 2:
+                    failures.append(f"screenshot region scale wrong: {reg.get('width')}x{reg.get('height')} != {rw*2}x{rh*2}")
+                try:
+                    rpng = base64.b64decode(reg.get("png_base64", ""), validate=True)
+                    rw2, rh2, rrgba = decode_png_rgba(rpng)
+                    if (rw2, rh2) != (rw * 2, rh * 2):
+                        failures.append(f"screenshot region PNG dims {(rw2, rh2)} != expected {(rw*2, rh*2)}")
+                    if fnv1a64(rrgba) != reg.get("hash"):
+                        failures.append("screenshot region hash does not match decoded pixels")
+                    if reg.get("hash") == shot_a.get("hash"):
+                        failures.append("screenshot region hash equals full-frame hash")
+                except Exception as exc:
+                    failures.append(f"screenshot region PNG did not decode: {exc}")
+            bg = screenshot_result(rpc, token, {"region": [0, 0, 32, 24], "background": [0, 0, 0]}, failures, "background")
+            if bg is not None:
+                p53["shots"] += 1
+                try:
+                    decode_png_rgba(base64.b64decode(bg.get("png_base64", ""), validate=True))
+                except Exception as exc:
+                    failures.append(f"screenshot background PNG did not decode: {exc}")
+        bad_region = rpc.call("screenshot", {"region": [999999, 999999, 10, 10]}, token)[1]
+        if bad_region.get("error", {}).get("code") != -32602:
+            failures.append(f"screenshot bad region did not return -32602: {bad_region}")
+        bad_scale = rpc.call("screenshot", {"scale": 1.5}, token)[1]
+        if bad_scale.get("error", {}).get("code") != -32602:
+            failures.append(f"screenshot scale=1.5 did not return -32602: {bad_scale}")
+        bad_at = rpc.call("screenshot", {"at_time": 1.0}, token)[1]
+        if bad_at.get("error", {}).get("code") != -32004:
+            failures.append(f"screenshot historical at_time did not return typed Unsupported: {bad_at}")
+
+        # Overlay toggles must change the real captured pixels and restore the
+        # original hash when disabled; they must not mutate app layout.
+        tree_before_overlay = rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", [])
+        _, ov_get0 = rpc.call("overlay.get", {}, token)
+        if "error" in ov_get0 or ov_get0.get("result", {}).get("mask") not in (0, None):
+            failures.append(f"overlay.get before any set is not empty: {ov_get0}")
+        _, ov_on = rpc.call("overlay.set", {"kind": "boxes", "enabled": True}, token)
+        if "error" in ov_on or "boxes" not in (ov_on.get("result", {}).get("layers") or {}):
+            failures.append(f"overlay.set boxes failed: {ov_on}")
+        ov_shot = screenshot_result(rpc, token, {"include_overlay": True}, failures, "overlay-on")
+        if ov_shot is not None and shot_a is not None:
+            p53["overlay"] += 1
+            if ov_shot.get("hash") == shot_a.get("hash"):
+                failures.append("overlay-on screenshot hash equals the frame without overlay")
+            try:
+                ow, oh, orgba = decode_png_rgba(base64.b64decode(ov_shot.get("png_base64", ""), validate=True))
+                _, _, base_rgba = decode_png_rgba(base64.b64decode(shot_a.get("png_base64", ""), validate=True))
+                if len(orgba) == len(base_rgba):
+                    changed = sum(1 for i in range(0, len(orgba), 4) if orgba[i:i + 4] != base_rgba[i:i + 4])
+                    if changed <= 0:
+                        failures.append("overlay-on screenshot changed no real pixels")
+            except Exception as exc:
+                failures.append(f"overlay-on PNG did not decode: {exc}")
+        tree_after_overlay = rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", [])
+        if tree_bounds(tree_before_overlay) != tree_bounds(tree_after_overlay):
+            failures.append("overlay.set mutated app layout/semantics bounds")
+        _, ov_all = rpc.call("overlay.set", {"kind": "all", "enabled": True, "color": [0, 200, 255], "alpha": 180}, token)
+        if "error" in ov_all or int(ov_all.get("result", {}).get("mask", 0)) != 127:
+            failures.append(f"overlay.set all failed: {ov_all}")
+        _, ov_off = rpc.call("overlay.set", {"kind": "boxes", "enabled": False}, token)
+        if "error" in ov_off:
+            failures.append(f"overlay.set boxes off failed: {ov_off}")
+        # Disable the remaining layers too so the frame hash returns to baseline.
+        for kind in ("layout", "text", "focus", "damage", "fps", "semantics"):
+            rpc.call("overlay.set", {"kind": kind, "enabled": False}, token)
+        rest = screenshot_result(rpc, token, {}, failures, "overlay-off")
+        if rest is not None and shot_a is not None:
+            p53["shots"] += 1
+            if rest.get("hash") != shot_a.get("hash"):
+                failures.append(f"overlay off did not restore the original hash: {rest.get('hash')} != {shot_a.get('hash')}")
+        bad_ov = rpc.call("overlay.set", {"kind": "nope", "enabled": True}, token)[1]
+        if bad_ov.get("error", {}).get("code") != -32602:
+            failures.append(f"overlay.set unknown kind did not return -32602: {bad_ov}")
+        bad_alpha = rpc.call("overlay.set", {"kind": "boxes", "enabled": True, "alpha": 999}, token)[1]
+        if bad_alpha.get("error", {}).get("code") != -32602:
+            failures.append(f"overlay.set alpha=999 did not return -32602: {bad_alpha}")
+        rpc.call("overlay.set", {"kind": "boxes", "enabled": False}, token)
+
+        # Capture root confinement.
+        trav = rpc.call("capture.start", {"path": "../escape"}, token)[1]
+        if trav.get("error", {}).get("code") not in (-32001, -32602):
+            failures.append(f"capture.start traversal was not rejected: {trav}")
+        outside = rpc.call("capture.start", {"path": "/tmp/chemical-ui-outside"}, token)[1]
+        if outside.get("error", {}).get("code") not in (-32001, -32602):
+            failures.append(f"capture.start absolute outside root was not rejected: {outside}")
+        missing = rpc.call("capture.start", {}, token)[1]
+        if missing.get("error", {}).get("code") != -32602:
+            failures.append(f"capture.start without path did not return -32602: {missing}")
+
+        cap_dir = f"p53-{proc.pid}"
+        _, cap_start = rpc.call(
+            "capture.start",
+            {"path": cap_dir, "fps": 20, "max_frames": 12,
+             "include_input": True, "include_screenshots": True},
+            token,
+        )
+        cap = cap_start.get("result", {})
+        cap_id = cap.get("capture_id")
+        if "error" in cap_start or not cap_id:
+            failures.append(f"capture.start failed: {cap_start}")
+        else:
+            busy = rpc.call(
+                "capture.start",
+                {"path": f"{cap_dir}-busy", "max_frames": 4},
+                token,
+            )[1]
+            if busy.get("error", {}).get("code") != -32007:
+                failures.append(f"second capture.start was not typed Busy: {busy}")
+            for _ in range(2):
+                inv = invoke_test_id(rpc, token, "debug-action")
+                if "error" in inv or not inv.get("result", {}).get("queued"):
+                    failures.append(f"action.invoke during capture failed: {inv}")
+                time.sleep(0.18)
+            time.sleep(0.45)
+            _, cap_stop = rpc.call("capture.stop", {}, token)
+            stop = cap_stop.get("result", {})
+            if "error" in cap_stop:
+                failures.append(f"capture.stop failed: {cap_stop}")
+            else:
+                frames = int(stop.get("frames", 0))
+                inputs_n = int(stop.get("inputs", 0))
+                p53["capture_frames"] = frames
+                p53["inputs"] = inputs_n
+                if frames < 1:
+                    failures.append("capture.stop reported no real frames")
+                if int(stop.get("png_files", 0)) != frames:
+                    failures.append(f"capture wrote {stop.get('png_files')} PNGs for {frames} frames")
+                if not stop.get("manifest") or not stop.get("inputs_file"):
+                    failures.append(f"capture files not written: {stop}")
+                if inputs_n < 1:
+                    failures.append("capture recorded no real input")
+                cap_path = stop.get("path", "")
+                if not cap_path or not os.path.isdir(cap_path):
+                    failures.append(f"capture path missing: {cap_path!r}")
+                elif not cap_path.startswith(os.path.realpath(capture_root)):
+                    failures.append(f"capture path escaped root: {cap_path}")
+                if frames >= 1 and cap_path:
+                    manifest_path = os.path.join(cap_path, "manifest.json")
+                    try:
+                        manifest = json.load(open(manifest_path, encoding="utf-8"))
+                    except Exception as exc:
+                        failures.append(f"capture manifest unreadable: {exc}")
+                        manifest = {}
+                    mframes = manifest.get("frames", [])
+                    if len(mframes) != frames:
+                        failures.append(f"manifest frames {len(mframes)} != stop frames {frames}")
+                    for fr in mframes:
+                        png_path = os.path.join(cap_path, fr.get("png", ""))
+                        if not os.path.isfile(png_path):
+                            failures.append(f"capture frame PNG missing: {png_path}")
+                            continue
+                        try:
+                            cw, ch, crgba = decode_png_rgba(open(png_path, "rb").read())
+                            if (cw, ch) != (int(fr.get("width", -1)), int(fr.get("height", -1))):
+                                failures.append(f"capture PNG dims {(cw, ch)} != manifest {(fr.get('width'), fr.get('height'))}")
+                            if fnv1a64(crgba) != fr.get("hash"):
+                                failures.append(f"capture PNG hash mismatch on seq {fr.get('seq')}")
+                        except Exception as exc:
+                            failures.append(f"capture PNG did not decode: {exc}")
+                    inp_path = os.path.join(cap_path, "inputs.jsonl")
+                    try:
+                        recs = [json.loads(line) for line in open(inp_path, encoding="utf-8") if line.strip()]
+                    except Exception as exc:
+                        failures.append(f"capture inputs unreadable: {exc}")
+                        recs = []
+                    if len(recs) != inputs_n:
+                        failures.append(f"inputs.jsonl has {len(recs)} records != stop inputs {inputs_n}")
+                    action_recs = [r0 for r0 in recs if r0.get("kind") == "action"]
+                    if not action_recs:
+                        failures.append(f"capture inputs have no action record: {recs}")
+                    for r0 in action_recs:
+                        if r0.get("test_id") != "debug-action":
+                            failures.append(f"capture action test_id={r0.get('test_id')!r}")
+                        if not r0.get("result_hash"):
+                            failures.append("capture action has no result frame hash")
+                    hashes = {fr.get("hash") for fr in mframes}
+                    for r0 in action_recs:
+                        if r0.get("result_hash") not in hashes:
+                            failures.append(f"capture action result_hash {r0.get('result_hash')} not in frame hashes")
+                    _, rep_resp = rpc.call("capture.replay", {}, token)
+                    rep = rep_resp.get("result", {})
+                    if "error" in rep_resp:
+                        failures.append(f"capture.replay failed: {rep_resp}")
+                    else:
+                        p53["replay_exact"] = rep.get("exact", 0)
+                        p53["replay_review"] = rep.get("review")
+                        if rep.get("exact", 0) < 1:
+                            failures.append(f"capture.replay produced no exact frame: {rep}")
+                        if rep.get("mismatched", 0) != 0:
+                            failures.append(f"capture.replay had mismatches: {rep}")
+                        if rep.get("skipped", 0) != 0:
+                            failures.append(f"capture.replay skipped inputs: {rep}")
+                        if rep.get("review") is not False:
+                            failures.append(f"capture.replay marked review on a deterministic subset: {rep}")
+
         # --- P5.6 event subscription: real frame, real error, clean opt-out ---
         err_button = find_node(nodes, test_id="debug-error")
         if err_button is None:
@@ -631,7 +924,10 @@ def main():
         f"port={port} nodes={len(nodes)} button={button.get('id')} entry={entry.get('id')} "
         f"snapshot_10k_us={perf[1]:.0f} json_10k_us={perf[2]:.0f} json_10k_bytes={perf[3]} "
         f"audit_codes={','.join(audit_codes)} perf_count={perf_count} "
-        f"frame_p99_us={perf_p99:.1f} log_records={log_count} events=frame+error"
+        f"frame_p99_us={perf_p99:.1f} log_records={log_count} events=frame+error "
+        f"screenshots={p53['shots']} overlay_changes={p53['overlay']} "
+        f"capture_frames={p53['capture_frames']} inputs={p53['inputs']} "
+        f"replay_exact={p53['replay_exact']} replay_review={p53['replay_review']}"
     )
     return 0
 

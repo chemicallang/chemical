@@ -1,0 +1,31 @@
+{
+  "capture_id": "cap-75308-1796718087781",
+  "replayed": 2,
+  "exact": 2,
+  "mismatched": 0,
+  "skipped": 0,
+  "deterministic_subset": 2,
+  "review": false,
+  "frames": 4,
+  "hashes": 4,
+  "cases": [
+    {
+      "seq": 1,
+      "kind": "action",
+      "test_id": "debug-action",
+      "expected": "19645359ac716182",
+      "actual": "19645359ac716182",
+      "frame": 7,
+      "status": "exact"
+    },
+    {
+      "seq": 2,
+      "kind": "action",
+      "test_id": "debug-action",
+      "expected": "19645359ac716182",
+      "actual": "19645359ac716182",
+      "frame": 8,
+      "status": "exact"
+    }
+  ]
+}

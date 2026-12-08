@@ -1,0 +1,2 @@
+debug PASS port=42899 nodes=16 button=n4:1 entry=n6:1 snapshot_10k_us=3848 json_10k_us=29517 json_10k_bytes=6103990 audit_codes=UI-A11Y-001,UI-A11Y-005,UI-A11Y-007,UI-A11Y-010,UI-A11Y-013 perf_count=7 frame_p99_us=326191.0 log_records=10 events=frame+error screenshots=5 overlay_changes=1 capture_frames=2 inputs=2 replay_exact=2 replay_review=False
+ui-test: PASS (llvm, filter=debug)

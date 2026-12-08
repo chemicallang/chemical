@@ -650,6 +650,36 @@ func gtk_a11y_sync(host : *mut GtkHost) {
     }
 }
 
+// P5.3: capture input from the real host event path. Recording is a no-op
+// unless a capture is active; it never changes dispatch or app state.
+@retained
+func gtk_debug_record_ui(hp : *mut GtkHost, ev : &UiEvent) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        var kind : u32 = 0u32
+        switch(ev.kind) {
+            EventKind.Press => { kind = ui_debug::IN_PRESS }
+            EventKind.Release => { kind = ui_debug::IN_RELEASE }
+            EventKind.PointerMove => { kind = ui_debug::IN_MOVE }
+            EventKind.KeyDown => { kind = ui_debug::IN_KEY_DOWN }
+            EventKind.KeyUp => { kind = ui_debug::IN_KEY_UP }
+            EventKind.TextInput => { kind = ui_debug::IN_TEXT }
+            EventKind.Command => { kind = ui_debug::IN_COMMAND }
+            default => { return }
+        }
+        var command : u32 = 0u32
+        if(ev.kind == EventKind.Command) {
+            switch(ev.payload) {
+                Command(cp) => { command = cp.id.raw() }
+                default => { }
+            }
+        }
+        hp.debug.record_event(kind, ev.local_x, ev.local_y, ev.pointer_button,
+            ev.key_code as i32, ev.text_value, command, ev.window.index(),
+            string_view(""), 0u32, 0u32, hp.state.frame.frame)
+    }
+}
+
 // P5.1: the UI thread owns the only snapshot publication point. The debug
 // server thread reads the published copy; it never touches the live tree.
 @retained
@@ -678,7 +708,43 @@ public func gtk_debug_publish(host : *mut GtkHost) {
         var info = gtk_host_info(hp)
         var snap = ui_debug::snapshot_from_tree(&hp.a11y.tree, hp.state.viewport.size,
             hp.state.frame.frame, hp.frames, hp.scale, info, hp.state.stats, hp.options.title)
+        snap.now_ms = hp.state.frame.now_ms
+        snap.surface_w = hp.width
+        snap.surface_h = hp.height
+        snap.fps = 0.0
+        var frame_us = hp.state.stats.build_us + hp.state.stats.layout_us + hp.state.stats.paint_us + hp.state.stats.present_us
+        if(frame_us > 0.0) { snap.fps = 1000000.0 / frame_us }
+        var di : size_t = 0u
+        while(di < hp.present_damage.size()) {
+            snap.damage.push(unsafe(hp.present_damage.get_ptr(di)[0]))
+            di = di + 1u
+        }
+        var li : u32 = 0u32
+        var lcount = ui_internal::layout_node_count(&hp.state.layout)
+        while(li < lcount) {
+            var lr = ui_internal::layout_rect_at(&hp.state.layout, li)
+            if(lr.is_some()) {
+                var rr = Rect.zero()
+                switch(lr) {
+                    Some(v) => { rr = v }
+                    None() => { }
+                }
+                var bl = ui_internal::layout_baseline_at(&hp.state.layout, li)
+                var has_bl = bl.is_some()
+                var bv : float = 0.0f
+                if(has_bl) {
+                    switch(bl) {
+                        Some(v) => { bv = v }
+                        None() => { }
+                    }
+                }
+                snap.layout.push(ui_debug::DebugLayoutRect { rect : rr, baseline : bv, has_baseline : has_bl })
+            }
+            li = li + 1u32
+        }
         hp.debug.publish(snap)
+        hp.debug.service_capture(&hp.state.buffer, hp.state.frame.frame)
+        hp.debug.service_grab(&hp.state.buffer, hp.state.frame.frame)
     }
 }
 
@@ -737,6 +803,22 @@ func gtk_debug_tick(data : *mut void) : int {
                 while(i < hp.a11y.widgets.size()) {
                     var rec = hp.a11y.widgets.get_ptr(i)[0]
                     if(rec.node.index() == index) {
+                        // P5.3: record the debug action as a real replayable
+                        // input before it goes through the normal host path.
+                        var tid = string_view("")
+                        var ti : size_t = 0u
+                        while(ti < hp.a11y.tree.nodes.size()) {
+                            var sn = ui_internal::semantics_node_at(&hp.a11y.tree, ti as u32)
+                            if(sn.id.index() == rec.node.index()) {
+                                tid = sn.test_id
+                                break
+                            }
+                            ti = ti + 1u
+                        }
+                        hp.debug.record_event(ui_debug::IN_ACTION, 0.0f, 0.0f, 0u8, 0,
+                            string_view(""), 0u32, hp.primary.index(),
+                            tid, rec.node.index(), rec.node.generation(),
+                            hp.state.frame.frame)
                         gtk_host_activate_semantic(hp, rec.node)
                         hp.debug.action_done()
                         host_queue_draw(hp)
@@ -747,6 +829,9 @@ func gtk_debug_tick(data : *mut void) : int {
             }
             None() => { }
         }
+        // P5.3: satisfy a pending pixel grab even when the app is idle, using
+        // the last published frame buffer. This does not render or run layout.
+        hp.debug.service_grab(&hp.state.buffer, hp.state.frame.frame)
         return 1
     }
 }
@@ -994,6 +1079,9 @@ func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bo
         hp.extra_destroyed = hp.extra_destroyed + 1u32
         if(hp.debug != null) {
             hp.debug.note_window(string_view("window.close"), string_view("window closed"), hp.frames as u64)
+            hp.debug.record_event(ui_debug::IN_WINDOW, 0.0f, 0.0f, 0u8, 0,
+                string_view(""), 1u32, ew.id.index(), string_view(""), 0u32, 0u32,
+                hp.state.frame.frame)
         }
         delete ew
     }
@@ -1103,6 +1191,9 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         gtk_widget_grab_focus(area)
         if(hp.debug != null) {
             hp.debug.note_window(string_view("window.open"), ew.title.to_view(), hp.frames as u64)
+            hp.debug.record_event(ui_debug::IN_WINDOW, 0.0f, 0.0f, 0u8, 0,
+                string_view(""), 2u32, ew.id.index(), string_view(""), 0u32, 0u32,
+                hp.state.frame.frame)
         }
         return ew
     }
@@ -1571,6 +1662,7 @@ public func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
         var e = headless_event_base(EventKind.Command, 0.0f, 0.0f,
             Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
         e.payload = Payload.Command(CommandPayload { id : command, value : 0.0f, has_value : false })
+        gtk_debug_record_ui(hp, &e)
         hp.pending.push(e)
         hp.state.dirty = true
         host_queue_draw(hp)
@@ -1971,6 +2063,7 @@ func host_enqueue_text(host : *mut GtkHost, text : string_view, mods : Modifiers
             var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
             e.text_value = view
             e.payload = Payload.Text(TextPayload { text : view })
+            gtk_debug_record_ui(hp, &e)
             hp.pending.push(e)
             off = off + n
         }
@@ -2121,6 +2214,7 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
                 e.window = window_id
                 e.text_value = view
                 e.payload = Payload.Text(TextPayload { text : view })
+                gtk_debug_record_ui(hp, &e)
                 hp.pending.push(e)
                 hp.state.dirty = true
                 host_queue_draw(hp)
@@ -2132,6 +2226,7 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
             hp.state.dirty = true
             var e = option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" })
             e.window = window_id
+            gtk_debug_record_ui(hp, &e)
             hp.pending.push(e)
             host_queue_draw(hp)
         }

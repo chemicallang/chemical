@@ -1,7 +1,7 @@
 # P5.2 — Input, action, frame, clock and animation control
 
 **Packet:** P5.2 · **State:** done · **Date:** 2026-12-08
-**Branch:** `main` · **Commit:** recorded as `ui-P5.2` · **Scope:** GTK3 native host / `ui.debug.v1`.
+**Branch:** `main` · **Commit:** `d7e022f32` · tag `ui-P5.2` · **Scope:** GTK3 native host / `ui.debug.v1`.
 
 ## What is real
 

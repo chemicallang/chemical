@@ -1,0 +1,154 @@
+{
+  "packet": "P5.4a",
+  "name": "Self-built ui_cli over the real debug protocol",
+  "state": "done",
+  "notes": "Typed ui_cli client + self-built executable over real TCP NDJSON. run launches the debug app, waits for discovery and the first published frame, then hello/app.info/tree.snapshot/tree.find/node.inspect/action.invoke/screenshot/audit/perf/wait/capture/log/events/shutdown all drive the real server. The probe decodes the screenshot PNG and recomputes the FNV-1a RGBA hash, requires real audit IDs and exit 6, reads capture files from disk, and checks typed failures for a bad token, missing discovery, and the unimplemented input.* methods. MCP, relay, diff, state.restore, pointer/IME gestures and window targeting remain P5.4b.",
+  "commands": [
+    {
+      "id": "cli-probe-tcc",
+      "run": "scripts/ui-cli-probe.sh --tcc --timeout 25",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/probe-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-cli-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-cli-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-debug-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-headless-tcc.log"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/catalog.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.4a",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/verify.log"
+      ]
+    },
+    {
+      "id": "scaffold-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter scaffold",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-scaffold-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-asan-llvm",
+      "run": "ASAN_OPTIONS=detect_leaks=0 cmake-build-debug/Compiler lang/tests/ui/debug_app/chemical.mod -o /tmp/ui_debug_app_cli_asan --mode debug_quick --sanitize=address && ASAN_OPTIONS=detect_leaks=0 python3 scripts/ui_cli_probe.py --cli lang/tests/ui/build/cli/ui_cli --app /tmp/ui_debug_app_cli_asan --timeout 30",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/cli-asan-llvm.log"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4a/ui-test-gtk-tcc.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_cli/chemical.mod",
+    "lang/libs/ui_cli/src/types.ch",
+    "lang/libs/ui_cli/src/client.ch",
+    "lang/libs/ui_cli/src/json_util.ch",
+    "lang/libs/ui_cli/README.md",
+    "lang/tests/ui_cli/chemical.mod",
+    "lang/tests/ui_cli/src/main.ch",
+    "scripts/ui-cli.sh",
+    "scripts/ui-cli-probe.sh",
+    "scripts/ui_cli_probe.py",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/evidence/P5.4a/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.4a",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "probe-tcc.log",
+      "ui-test-cli-tcc.log",
+      "ui-test-cli-llvm.log",
+      "ui-test-debug-tcc.log",
+      "ui-test-headless-tcc.log",
+      "ui-test-a11y-tcc.log",
+      "ui-test-uitest-tcc.log",
+      "lint.log",
+      "api-index.log",
+      "catalog.log",
+      "verify.log",
+      "ui-test-scaffold-tcc.log",
+      "cli-asan-llvm.log",
+      "ui-test-gtk-tcc.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "type/key call input.text/input.key, which the P5.1-P5.6 host does not implement; typed MethodNotFound exit 4",
+    "wait idle polls app.info frame counters because the server has no wait.idle method",
+    "MCP stdio adapter, WASM relay, visual diff, state.snapshot/restore, pointer/IME gestures and window targeting are P5.4b",
+    "one debug client at a time (server limit); commands connect per invocation"
+  ]
+}

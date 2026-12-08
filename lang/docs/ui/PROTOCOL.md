@@ -336,7 +336,8 @@ return `ResourceExhausted`, and `png.chunk` remains future work).
 ## 3. CLI
 
 `chemical ui` is a self-built Chemical app (cached) launched by a tiny compiler
-shim. Commands:
+shim (`scripts/ui-cli.sh` builds `lang/tests/ui_cli` with the same
+`TCCCompiler`; no second compiler binary). The frozen full command surface is:
 
 | Command | Purpose |
 |---------|---------|
@@ -356,8 +357,46 @@ shim. Commands:
 
 Selectors: `role=button name="Save"`, `test_id=save`, `key=action.save#12:0`,
 `node=n12:3`, `within=...`. Exit codes: 0 success, 2 usage, 3 not found,
-4 app/protocol error, 5 timeout, 6 gate failure. `--json` prints one JSON object
-per command (not a human table) and never logs to stdout.
+4 app/protocol error, 5 timeout, 6 gate failure. Every command prints exactly
+one JSON object per line by default (`{"ok":true,"command":…,"result":…}` or
+`{"ok":false,"command":…,"error":{…},"exit_code":N}`); `--human` selects a
+short summary instead. Machine mode never logs to stdout.
+
+### 3.1 P5.4a implemented CLI
+
+The first CLI release is built and tested end-to-end against the real debug
+server. `scripts/ui-cli.sh build` compiles `lang/tests/ui_cli` (TCC, cached) and
+`scripts/ui-cli-probe.sh` / `scripts/ui-test.sh --filter cli` drive the real
+`lang/tests/ui/debug_app`.
+
+Implemented commands:
+
+| Command | Real server method |
+|---------|--------------------|
+| `run <app> [app args]` | launches the app, discovers `chemical-ui-<pid>.json`, waits for `hello` to succeed (a published frame), prints `{pid,port,token,protocol,started_ms,exe}` |
+| `hello`, `info` | `hello`, `app.info` |
+| `snapshot` / `tree` | `tree.snapshot` |
+| `find --role\|--name\|--label\|--test-id` | `tree.find` |
+| `inspect <selector>`, `action`/`click <selector>` | `node.inspect`, `action.invoke` |
+| `type <selector> <text>`, `key <chord>` | `input.text`, `input.key` — the P5.1–P5.6 host has neither method, so these return a typed `MethodNotFound`/`Unsupported` failure (exit 4); no fake input |
+| `screenshot\|shot --out FILE [--scale 1..4] [--overlay]` | `screenshot`, Base64 decoded and written to a real PNG |
+| `audit` | `audit.run`; exits 6 when `passed:false` |
+| `perf` / `bench [--window N]` | `perf.stats` |
+| `wait idle [--stable-ms N]` | polls real `app.info` frame counters; exits 5 on timeout |
+| `capture start\|stop\|replay`, `record --out DIR` | `capture.start/stop/replay` |
+| `log [--limit N]`, `events [--count N]` | `log.tail`, `events.subscribe` + notification reads |
+| `shutdown` | `shutdown`; waits for discovery removal |
+| `capabilities` / `contract` | local contract advertisement checked against `contracts/protocol.json` |
+
+Common connection flags: `--pid N` (discovery by process), `--discovery FILE`,
+or explicit `--port N --token T`; `--timeout-ms` (discovery/idle/shutdown) and
+`--rpc-timeout-ms` (per request). With no selector, the CLI uses the only
+discovery record and refuses to guess when several exist.
+
+P5.4b still owns: MCP stdio adapter (`mcp`), WASM WebSocket relay (`relay`),
+visual `diff`, high-level selection/window targeting, `state.snapshot/restore`,
+and pointer/IME input. Those commands return a typed `Unsupported` failure
+(exit 4), not a success.
 
 MCP tools are high-level, not one per RPC: `ui_snapshot`, `ui_find`,
 `ui_inspect`, `ui_act`, `ui_clock`, `ui_screenshot`, `ui_capture`, `ui_audit`,

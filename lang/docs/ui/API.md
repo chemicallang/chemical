@@ -43,7 +43,7 @@ change construction or equality semantics.
 | `ui_gpu_webgpu` | WebGPU/WebGL2 backend (WASM). | `ui`, `ui_gpu`, `browser` |
 | `ui_debug` | JSON-RPC debug server, discovery file, audit, capture/replay, inspector overlay. | `ui`, `json`, `net`, `fs`, `osrand` |
 | `ui_test` | Headless harness: semantic queries, input, clock, goldens, geometry snapshots. | `ui`, `image`, `test` |
-| `ui_cli` | `chemical ui …` client (self-built Chemical app). | `json`, `net`, `image`, `process`, `fs` |
+| `ui_cli` | `chemical ui …` client (self-built Chemical app). | `json`, `net`, `fs`, `path`, `environment`, `process`, `encoding` |
 | `ui_lint` | Optional CBI compile-time rules (keyed lists, tokens, a11y). | `compiler` |
 
 **Dependency direction is one-way.** `ui` never imports a host, a widget, or the
@@ -1856,3 +1856,34 @@ normative in [`PROTOCOL.md`](PROTOCOL.md) §2.1.
   `-32601 MethodNotFound`, `-32602 InvalidArgument`, `-32603 Internal`
   (snapshot not ready), `-32001 Unauthorized`, `-32002 NotFound`,
   `-32004 Unsupported`, `-32005 ResourceExhausted`.
+
+---
+
+## 10.2 P5.4a `ui_cli` client — implemented
+
+`lang/libs/ui_cli` is the typed detector/client; `lang/tests/ui_cli` is the
+self-built executable (TCC, cached by `scripts/ui-cli.sh`). It speaks the real
+`ui.debug.v1` NDJSON transport only:
+
+- `ui_cli::Client` owns one `net::TcpStream`, a monotonically increasing request
+  id, a line buffer, and the token. `call` writes one request line and reads the
+  matching response, skipping notifications; `recv_line` exposes subscription
+  reads; `wait_ready` retries `hello` while the host answers `-32603 Internal`
+  (no frame published yet).
+- `ui_cli::Discovery` is parsed from the real discovery file; lookup accepts
+  `--pid`, `--discovery`, or the unique record in `$XDG_RUNTIME_DIR` (fallback
+  `/tmp`). Explicit `--port --token` bypasses discovery.
+- `ui_cli::UiCliError` maps transport/JSON-RPC failures onto PROTOCOL §3 exit
+  codes (2 usage, 3 not found, 4 app/protocol, 5 timeout, 6 gate) and preserves
+  the server's `code`/`data.ui_code`/`data.detail`.
+- JSON is parsed by the shared `json` library; the library has no second wire
+  parser.  Requests are assembled with the same escaping helper the CLI uses
+  for output.
+- `capabilities`/`contract` advertises the implemented method/command set and
+  exit codes; `scripts/ui_cli_probe.py` checks that set against
+  `contracts/protocol.json`.
+
+P5.4a commands/behaviour are normative in [`PROTOCOL.md`](PROTOCOL.md) §3.1.
+MCP, WASM relay, visual diff, `state.snapshot/restore`, pointer/IME input, and
+window targeting remain P5.4b; the CLI returns a typed `Unsupported` error for
+them.

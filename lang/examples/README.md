@@ -38,8 +38,13 @@ cmake-build-debug/TCCCompiler lang/examples/ui_chat/app/chemical.mod \
 
 cmake-build-debug/TCCCompiler lang/examples/ui_media/app/chemical.mod \
     -o /tmp/ui_media_tcc --mode release_fast --no-cache
-/tmp/ui_media_tcc
+CHEMICAL_UI_ASSETS_DEV=1 /tmp/ui_media_tcc
 ```
+
+The Media example resolves its covers through `ui_assets`; set
+`CHEMICAL_UI_ASSETS_DEV=1` when running a development binary from the repository
+root, or `CHEMICAL_UI_ASSETS=<path>/lang/examples/ui_media/assets` from anywhere.
+Packaged launchers set the asset root automatically.
 
 LLVM path:
 
@@ -58,7 +63,7 @@ cmake-build-debug/Compiler lang/examples/ui_chat/app/chemical.mod \
 
 cmake-build-debug/Compiler lang/examples/ui_media/app/chemical.mod \
     -o /tmp/ui_media_llvm --mode release_fast --no-cache
-/tmp/ui_media_llvm
+CHEMICAL_UI_ASSETS_DEV=1 /tmp/ui_media_llvm
 ```
 
 Headless smoke run:
@@ -67,7 +72,7 @@ Headless smoke run:
 /tmp/ui_settings_llvm --ui-headless
 /tmp/ui_dashboard_llvm --ui-headless
 /tmp/ui_chat_llvm --ui-headless
-/tmp/ui_media_llvm --ui-headless
+CHEMICAL_UI_ASSETS=/path/to/chemical/lang/examples/ui_media/assets /tmp/ui_media_llvm --ui-headless
 ```
 
 Run the optional benchmark app for an example, for example:
@@ -117,6 +122,22 @@ deterministic headless renders, not mock images.
 The Compact/200 captures use a 2× raster where runtime text-scale reflow is not
 available in the headless host. Hash and dimension evidence for all 44 PNGs is
 in `lang/docs/ui/evidence/P7.8b/screenshot-hashes.txt`.
+
+## Packaging (Linux)
+
+Build relocatable bundles and run the acceptance test:
+
+```bash
+scripts/ui-bundle-linux.sh --all
+scripts/ui-bundle-test.sh --all
+```
+
+Per app this produces `out/ui-bundles/chemical-ui-<app>_<version>_<arch>.deb`
+and `chemical-ui-<app>-<version>-linux-<arch>.tar.gz`. The launcher sets
+`CHEMICAL_UI_ASSETS`, the assets live under `usr/share/chemical-ui/<module>/assets`
+with a hashed `manifest.json`, and the app can be launched from any CWD. No
+AppImage is produced or claimed. See
+[`lang/docs/ui/BUNDLES.md`](../../docs/ui/BUNDLES.md).
 
 ## Publishing
 

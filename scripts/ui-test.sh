@@ -86,6 +86,10 @@ if [ "$RELEASE" = "1" ]; then
     export CHEMICAL_UI_RELEASE=1
 fi
 export CHEMICAL_UI_TEST_BACKEND="$BACKEND"
+# Tests run from the repository root; allow the explicit dev asset fallback so
+# the Media example can find its committed covers. Packaged apps use the
+# launcher-provided CHEMICAL_UI_ASSETS root instead.
+export CHEMICAL_UI_ASSETS_DEV=1
 mkdir -p "$BUILD_DIR"
 BUILD_LOG="$BUILD_DIR/ui-test-build.log"
 RUN_LOG="$BUILD_DIR/ui-test-run.log"

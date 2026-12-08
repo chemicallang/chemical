@@ -1,0 +1,5 @@
+ui settings PASS
+settings audit findings=8 errors=0 warnings=8
+settings audit findings=11 errors=0 warnings=11
+settings audit findings=10 errors=0 warnings=10
+ui-test: PASS (llvm, filter=settings)

@@ -1,0 +1,5 @@
+ui-bundle-test: [chat] checking artifacts
+ui-bundle-test: [chat] deb=894906 tar=1262091
+ui-bundle-test: [chat] manifest-ok assets=0
+ui-bundle-test: [chat] installed run rc=0
+ui-bundle-test: [chat] tar run rc=0

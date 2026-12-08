@@ -51,7 +51,16 @@ func sk_palette() : Key { return key_of("media_palette",6u64) }
 func sk_palette_search() : Key { return key_of("palette_search",sk_palette().id()) }
 func k_playlist() : Key { return key_of("media_playlist",7u64) }
 public func k_visualizer() : Key { return key_of("media_visualizer",900000u64) }
-func cover_path(i:u8) : string_view { if(i==0u8){return "lang/examples/ui_media/assets/covers/cover_0.png"};if(i==1u8){return "lang/examples/ui_media/assets/covers/cover_1.png"};if(i==2u8){return "lang/examples/ui_media/assets/covers/cover_2.png"};if(i==3u8){return "lang/examples/ui_media/assets/covers/cover_3.png"};if(i==4u8){return "lang/examples/ui_media/assets/covers/cover_4.png"};return "lang/examples/ui_media/assets/covers/cover_5.png" }
+func cover_path(i:u8) : string {
+    var idx=i
+    if(idx>=ALBUM_TOTAL){idx=0u8}
+    var rel=string("covers/cover_")
+    rel.append_uinteger(idx as ubigint)
+    rel.append_view(".png")
+    var r=ui_assets::resolve("ui_media",rel.to_view())
+    if(r is Result.Ok) { var Ok(p)=r else return string(); return p }
+    return string()
+}
 func album_name(i:u8) : string_view { if(i==0u8){return "Midnight Signals"};if(i==1u8){return "Glass Garden"};if(i==2u8){return "Violet Static"};if(i==3u8){return "Ember Lines"};if(i==4u8){return "Blue Current"};return "Soft Machine" }
 func album_artist(i:u8) : string_view { if(i==0u8){return "Nova Fields"};if(i==1u8){return "Mira Sol"};if(i==2u8){return "The Attic"};if(i==3u8){return "Rook & Ash"};if(i==4u8){return "Northbound"};return "Paper Lanterns" }
 func track_album_id(id:u32) : u8 { return (id%6u32) as u8 }
@@ -173,7 +182,7 @@ impl ItemSource for TrackSource {
         var id=self.app.order.at(index);var sel=index==self.app.selected_pos as size_t;var bg=ColorToken.Transparent;if(sel){bg=ColorToken.Selection}
         var row=b.row(key_of("media_track",id as u64),Style.new().width(Dim.Px(self.width-2.0f)).height(Dim.Px(TRACK_ROW_H)).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).radius(Radius.SM))
         var num=string();num.append_uinteger((index+1u32) as ubigint);var nt=b.text(key_of("media_num",100000u64+id as u64),num.to_view(),Style.new().width(Dim.Px(34.0f)).height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(row,nt)
-        var ai=track_album_id(id);var trtitle=track_title(id);var trtv=trtitle.to_view();var img=b.image(key_of("media_cover",200000u64+id as u64),ImageSource.Path(cover_path(ai)),Style.new().width(Dim.Px(36.0f)).height(Dim.Px(36.0f)).radius(Radius.SM).background(ColorToken.SurfaceSunken));b.semantics(img,kit_sem(Role.Image,trtv));b.child(row,img)
+        var ai=track_album_id(id);var trtitle=track_title(id);var trtv=trtitle.to_view();var cp=cover_path(ai);var img=b.image(key_of("media_cover",200000u64+id as u64),ImageSource.Path(cp.to_view()),Style.new().width(Dim.Px(36.0f)).height(Dim.Px(36.0f)).radius(Radius.SM).background(ColorToken.SurfaceSunken));b.semantics(img,kit_sem(Role.Image,trtv));b.child(row,img)
         var col=b.column(key_of("media_track_text",300000u64+id as u64),Style.new().width(Dim.Fill()).gap(Space.XXS));var title=trtitle;var tv=trtv;var tt=b.text(key_of("media_title",400000u64+id as u64),tv,Style.new().width(Dim.Fill()).height(Dim.Px(20.0f)).text(TextRole.Label).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(col,tt);var artist=album_artist(ai);var at=b.text(key_of("media_artist",500000u64+id as u64),artist,Style.new().height(Dim.Px(18.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(col,at);b.child(row,col)
         var dur=track_duration(id);var dt=duration_text(dur);var dn=b.text(key_of("media_duration",600000u64+id as u64),dt.to_view(),Style.new().width(Dim.Px(48.0f)).height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(row,dn)
         b.focusable(row,0i32);b.command(row,CommandId.make(CMD_TRACK_BASE+id));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var sem=kit_sem(Role.ListItem,tv);sem.description=album_name(ai);sem.states.selected=sel;b.semantics(row,sem)

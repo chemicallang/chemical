@@ -1,0 +1,12 @@
+ui media PASS
+media audit 1440x900 findings=10 errors=0 warnings=10
+media audit 1440x900 findings=10 errors=0 warnings=10
+media audit 1440x900 findings=10 errors=0 warnings=10
+media audit 1024x768 findings=14 errors=0 warnings=14
+media audit 640x900 findings=26 errors=0 warnings=26
+media audit 1440x900 findings=3 errors=0 warnings=3
+media audit 1440x900 findings=4 errors=0 warnings=4
+media audit 1440x900 findings=4 errors=0 warnings=4
+media_image_cache entries=6 bytes=294912 hits=81 misses=6
+media_visualizer_us p50=7 p95=9 p99=12
+ui-test: PASS (llvm, filter=media)

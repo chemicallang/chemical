@@ -1,0 +1,232 @@
+{
+  "packet": "P8.2a",
+  "name": "Linux bundles, assets and installed-path resolution",
+  "state": "done",
+  "notes": "Linux .deb + portable .tar.gz slice for the four UI examples. Adds typed ui_assets resolver with CHEMICAL_UI_ASSETS/executable-prefix resolution and explicit dev-only fallback; per-app hashed manifests; Media covers use the resolver; missing cover is a typed trace + placeholder. Bundles stage launcher/desktop/icon/license/README, sanitize embedded developer paths, build real debs with dpkg-deb, and are exercised from temporary install prefixes and relocated tars outside the repository. No AppImage/Windows/macOS/WASM/chemical new template; parent review pending.",
+  "commands": [
+    {
+      "id": "bundle-build",
+      "run": "scripts/ui-bundle-linux.sh --all",
+      "artifacts": [
+        "scripts/ui-bundle-linux.sh",
+        "lang/examples/ui_media/assets/manifest.json",
+        "lang/libs/ui_assets/src/assets.ch"
+      ]
+    },
+    {
+      "id": "bundle-test",
+      "run": "scripts/ui-bundle-test.sh --all",
+      "artifacts": [
+        "scripts/ui-bundle-test.sh",
+        "lang/docs/ui/evidence/P8.2a/bundle-test.log"
+      ]
+    },
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch"
+      ]
+    },
+    {
+      "id": "dashboard-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter dashboard",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/dashboard.ch"
+      ]
+    },
+    {
+      "id": "chat-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter chat",
+      "artifacts": [
+        "lang/examples/ui_chat/src/chat.ch"
+      ]
+    },
+    {
+      "id": "media-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter media",
+      "artifacts": [
+        "lang/examples/ui_media/src/media.ch",
+        "lang/examples/ui_media/src/ui.ch"
+      ]
+    },
+    {
+      "id": "media-tour",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter media_tour",
+      "artifacts": [
+        "lang/examples/ui_media/screenshots/"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "lint-fixtures",
+      "run": "scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/tests/ui/fixtures/lint/"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "theme",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    },
+    {
+      "id": "design",
+      "run": "scripts/ui-gen-design.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/packets/schema.json"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/"
+      ]
+    },
+    {
+      "id": "dashboard-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter dashboard",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/"
+      ]
+    },
+    {
+      "id": "chat-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter chat",
+      "artifacts": [
+        "lang/examples/ui_chat/src/"
+      ]
+    },
+    {
+      "id": "media-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter media",
+      "artifacts": [
+        "lang/examples/ui_media/src/"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_assets/chemical.mod",
+    "lang/libs/ui_assets/src/assets.ch",
+    "lang/examples/ui_media/chemical.mod",
+    "lang/examples/ui_media/src/media.ch",
+    "lang/examples/ui_media/src/ui.ch",
+    "lang/examples/ui_media/assets/manifest.json",
+    "lang/examples/ui_settings/assets/manifest.json",
+    "lang/examples/ui_dashboard/assets/manifest.json",
+    "lang/examples/ui_chat/assets/manifest.json",
+    "scripts/ui-bundle-linux.sh",
+    "scripts/ui-bundle-test.sh",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/BUNDLES.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/examples/README.md",
+    "lang/examples/ui_media/README.md",
+    "lang/docs/ui/evidence/P8.2a/REPORT.md",
+    "lang/docs/ui/README.md",
+    "lang/docs/ui/evidence/P8.2a/verify-packet.log"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P8.2a",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "api-index.log",
+      "bundle-test.log",
+      "catalog-check.log",
+      "chat-tcc.log",
+      "dashboard-tcc.log",
+      "design-check.log",
+      "lint-fixtures.log",
+      "lint.log",
+      "media-tcc.log",
+      "media-tour-tcc.log",
+      "settings-tcc.log",
+      "theme-check.log",
+      "verify-self-test.log",
+      "logs/bundle-build.log",
+      "logs/bundle-summary.txt",
+      "logs/chat-deb-contents.log",
+      "logs/chat-deb-info.log",
+      "logs/chat-desktop-validate.log",
+      "logs/chat-installed-run.log",
+      "logs/chat-tar-contents.log",
+      "logs/chat-tar-run.log",
+      "logs/chat.log",
+      "logs/dashboard-deb-contents.log",
+      "logs/dashboard-deb-info.log",
+      "logs/dashboard-desktop-validate.log",
+      "logs/dashboard-installed-run.log",
+      "logs/dashboard-tar-contents.log",
+      "logs/dashboard-tar-run.log",
+      "logs/dashboard.log",
+      "logs/media-deb-contents.log",
+      "logs/media-deb-info.log",
+      "logs/media-desktop-validate.log",
+      "logs/media-installed-run.log",
+      "logs/media-missing-run.log",
+      "logs/media-tar-contents.log",
+      "logs/media-tar-run.log",
+      "logs/media.log",
+      "logs/settings-deb-contents.log",
+      "logs/settings-deb-info.log",
+      "logs/settings-desktop-validate.log",
+      "logs/settings-installed-run.log",
+      "logs/settings-tar-contents.log",
+      "logs/settings-tar-run.log",
+      "logs/settings.log",
+      "settings-llvm.log",
+      "dashboard-llvm.log",
+      "chat-llvm.log",
+      "media-llvm.log",
+      "bundle-SHA256SUMS.txt"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "binary_bytes",
+      "deb_bytes",
+      "tar_bytes",
+      "installed_run"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Linux x86-64 TCC bundles only; no AppImage, Windows MSI/MSIX, macOS .app/notarization, or WASM packaging claim",
+    "No chemical new --ui template or update/crash-reporting feed in this slice; P8.2b remains open",
+    "DEBIAN/control Depends are manual (libc6, libgtk-3-0, libnotify4), not dpkg-shlibdeps-generated",
+    "Icons are center-cropped committed app screenshots, not designed brand icons",
+    "Compiler-embedded source diagnostic paths are rewritten to a neutral same-length /opt/chemical-ui prefix; values are diagnostics only",
+    "Media UX still uses placeholder for a missing cover; no visual error banner beyond the existing image placeholder/ErrorCode path"
+  ]
+}

@@ -14,7 +14,7 @@ TCC/native path:
 ```bash
 cmake-build-debug/TCCCompiler lang/examples/ui_media/app/chemical.mod \
     -o /tmp/ui_media_tcc --mode release_fast --no-cache
-/tmp/ui_media_tcc
+CHEMICAL_UI_ASSETS_DEV=1 /tmp/ui_media_tcc
 ```
 
 LLVM path:
@@ -22,14 +22,18 @@ LLVM path:
 ```bash
 cmake-build-debug/Compiler lang/examples/ui_media/app/chemical.mod \
     -o /tmp/ui_media_llvm --mode release_fast --no-cache
-/tmp/ui_media_llvm
+CHEMICAL_UI_ASSETS_DEV=1 /tmp/ui_media_llvm
 ```
 
 Headless smoke run:
 
 ```bash
-/tmp/ui_media_llvm --ui-headless
+CHEMICAL_UI_ASSETS=lang/examples/ui_media/assets /tmp/ui_media_llvm --ui-headless
 ```
+
+Covers are loaded through `ui_assets::resolve("ui_media", ...)`; the launcher in a
+Linux bundle supplies the asset root, while development runs use the explicit
+`CHEMICAL_UI_ASSETS_DEV=1` fallback (or set `CHEMICAL_UI_ASSETS` directly).
 
 Benchmark:
 

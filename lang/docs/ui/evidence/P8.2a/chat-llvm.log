@@ -1,0 +1,9 @@
+ui chat PASS
+chat audit 1440x900 findings=7 errors=0 warnings=7
+chat audit 1440x900 findings=7 errors=0 warnings=7
+chat audit 1024x768 findings=7 errors=0 warnings=7
+chat audit 640x900 findings=7 errors=0 warnings=7
+chat audit 1440x900 findings=5 errors=0 warnings=5
+chat audit 1440x900 findings=6 errors=0 warnings=6
+chat audit 1440x900 findings=6 errors=0 warnings=6
+ui-test: PASS (llvm, filter=chat)

@@ -1,0 +1,15 @@
+ new Debian package, version 2.0.
+ size 912302 bytes: control archive=396 bytes.
+     448 bytes,    12 lines      control
+ Package: chemical-ui-media
+ Version: 0.6.0
+ Section: graphics
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Chemical UI Examples <noreply@chemical-lang.org>
+ Depends: libc6, libgtk-3-0, libnotify4
+ Description: Chemical UI Media Library
+  Example local media library built with Chemical UI.
+  .
+  This package contains the example app, bundled assets, launcher, icon and
+  desktop entry. It is a demonstration build, not a production media/chat tool.

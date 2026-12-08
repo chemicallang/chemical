@@ -1,0 +1,15 @@
+ new Debian package, version 2.0.
+ size 928162 bytes: control archive=397 bytes.
+     458 bytes,    12 lines      control
+ Package: chemical-ui-dashboard
+ Version: 0.6.0
+ Section: graphics
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Chemical UI Examples <noreply@chemical-lang.org>
+ Depends: libc6, libgtk-3-0, libnotify4
+ Description: Chemical UI Analytics Dashboard
+  Example analytics dashboard built with Chemical UI.
+  .
+  This package contains the example app, bundled assets, launcher, icon and
+  desktop entry. It is a demonstration build, not a production media/chat tool.

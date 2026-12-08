@@ -1,0 +1,5 @@
+ui-bundle-test: [media] checking artifacts
+ui-bundle-test: [media] deb=912302 tar=1284400
+ui-bundle-test: [media] manifest-ok assets=6
+ui-bundle-test: [media] installed run rc=0
+ui-bundle-test: [media] tar run rc=0

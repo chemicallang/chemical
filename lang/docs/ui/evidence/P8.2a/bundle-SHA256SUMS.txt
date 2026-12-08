@@ -1,0 +1,8 @@
+14e977893b00483d6e9c960bccf11e85ce083f2cca6063c47f30244513963c29  chemical-ui-settings_0.6.0_amd64.deb
+99a943c39f4b060ac1365d043f46222340c3dbec715c8d9ebedae2f1e20a4a97  chemical-ui-settings-0.6.0-linux-amd64.tar.gz
+7f2c0727d09faa4d1e101a613976168d983653ec4cf67f38e9d398ef871b63a1  chemical-ui-dashboard_0.6.0_amd64.deb
+dcb5bb0a1d02f3b9618b39a250bc48dbc4227b93944f8f5608117bd4c8151607  chemical-ui-dashboard-0.6.0-linux-amd64.tar.gz
+51d3213c3e9b716326cb56ebe1f3df1f6cf857922369a39f135a65e15e810490  chemical-ui-chat_0.6.0_amd64.deb
+493869e8b4ff726e8fb983ea95b85c086ece35a1361cb9b86acf154e6070b508  chemical-ui-chat-0.6.0-linux-amd64.tar.gz
+a6b399e6c2b486c97a01c82b3b6e60595713e6833a13bbf184eb2d7efef1b5b2  chemical-ui-media_0.6.0_amd64.deb
+c3406d71941879c1cf19c0c2f70bd0283f73260812960cdccac9addc1e32d69d  chemical-ui-media-0.6.0-linux-amd64.tar.gz

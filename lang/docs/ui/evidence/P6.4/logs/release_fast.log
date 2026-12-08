@@ -1,0 +1,32 @@
+ui-bench: 7 scenes valid: chart-10k, chat-10k, components-1k, empty, list-100k, media-grid, static-1k
+ui-bench: chart-10k      release_fast-tcc-linux-x86_64            p50=20507us p95=20826us p99=20833us
+ui-bench: chat-10k       release_fast-tcc-linux-x86_64            p50=70303us p95=72102us p99=72272us
+ui-bench: components-1k  release_fast-tcc-linux-x86_64            p50=515078us p95=519389us p99=519389us
+ui-bench: empty          release_fast-tcc-linux-x86_64            p50=2027us p95=2027us p99=2027us
+ui-bench: list-100k      release_fast-tcc-linux-x86_64            p50=61199us p95=62257us p99=62306us
+ui-bench: media-grid     release_fast-tcc-linux-x86_64            p50=402202us p95=419424us p99=419857us
+ui-bench: static-1k      release_fast-tcc-linux-x86_64            p50=230066us p95=231335us p99=231453us
+ui-bench: chart-10k      release_fast-llvm-linux-x86_64           p50=2289us p95=3045us p99=3147us
+ui-bench: chat-10k       release_fast-llvm-linux-x86_64           p50=9793us p95=11090us p99=11341us
+ui-bench: components-1k  release_fast-llvm-linux-x86_64           p50=72881us p95=73534us p99=73534us
+ui-bench: empty          release_fast-llvm-linux-x86_64           p50=127us p95=127us p99=127us
+ui-bench: list-100k      release_fast-llvm-linux-x86_64           p50=8096us p95=9840us p99=10004us
+ui-bench: media-grid     release_fast-llvm-linux-x86_64           p50=38862us p95=40799us p99=41390us
+ui-bench: static-1k      release_fast-llvm-linux-x86_64           p50=18562us p95=19010us p99=19129us
+ui-bench: counter gate PASS (14 result(s), 2% tolerance)
+scenario       backend  build         frames  p50 us  p95 us  p99 us  nodes  commands  gate
+-------------  -------  ------------  ------  ------  ------  ------  -----  --------  ----
+chart-10k      tcc      release_fast  20      20507   20826   20833   24     75        PASS
+chat-10k       tcc      release_fast  20      70303   72102   72272   93     178       PASS
+components-1k  tcc      release_fast  10      515078  519389  519389  2668   1662      PASS
+empty          tcc      release_fast  1       2027    2027    2027    1      3         PASS
+list-100k      tcc      release_fast  20      61199   62257   62306   403    895       PASS
+media-grid     tcc      release_fast  20      402202  419424  419857  242    756       PASS
+static-1k      tcc      release_fast  20      230066  231335  231453  1002   4006      PASS
+chart-10k      llvm     release_fast  20      2289    3045    3147    24     75        PASS
+chat-10k       llvm     release_fast  20      9793    11090   11341   93     178       PASS
+components-1k  llvm     release_fast  10      72881   73534   73534   2668   1662      PASS
+empty          llvm     release_fast  1       127     127     127     1      3         PASS
+list-100k      llvm     release_fast  20      8096    9840    10004   403    895       PASS
+media-grid     llvm     release_fast  20      38862   40799   41390   242    756       PASS
+static-1k      llvm     release_fast  20      18562   19010   19129   1002   4006      PASS

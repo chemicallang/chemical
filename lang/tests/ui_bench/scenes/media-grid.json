@@ -1,0 +1,32 @@
+{
+  "name": "media-grid",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "renderer": "cpu",
+  "seed": 6,
+  "warmup_frames": 5,
+  "frames": 20,
+  "node_kind": "album-card",
+  "node_count": 60,
+  "node_size": {
+    "width": 160.0,
+    "height": 180.0
+  },
+  "overlap": 0.0,
+  "text": true,
+  "font_px": 14,
+  "max_width": 160,
+  "row_height": 180.0,
+  "overscan": 0,
+  "velocity": 0.0,
+  "digit_set": "0123456789",
+  "animation": {},
+  "gpu": {
+    "backend": "none",
+    "scene_texture": false
+  },
+  "scene_hash": "2e62fd46aeb34b08ac5088cba70f5b98179423c78b784bab8deb851dc685a8f9"
+}

@@ -1,0 +1,33 @@
+ui-bench: 7 scenes valid: chart-10k, chat-10k, components-1k, empty, list-100k, media-grid, static-1k
+ui-bench: chart-10k      debug_quick-tcc-linux-x86_64             p50=18807us p95=19114us p99=19210us
+ui-bench: chat-10k       debug_quick-tcc-linux-x86_64             p50=63092us p95=64379us p99=64763us
+ui-bench: components-1k  debug_quick-tcc-linux-x86_64             p50=502346us p95=507235us p99=507235us
+ui-bench: empty          debug_quick-tcc-linux-x86_64             p50=1838us p95=1838us p99=1838us
+ui-bench: list-100k      debug_quick-tcc-linux-x86_64             p50=56550us p95=57548us p99=57600us
+ui-bench: media-grid     debug_quick-tcc-linux-x86_64             p50=433317us p95=438876us p99=444103us
+ui-bench: static-1k      debug_quick-tcc-linux-x86_64             p50=235319us p95=236766us p99=236829us
+ui-bench: chart-10k      debug_quick-llvm-linux-x86_64            p50=5700us p95=6152us p99=7103us
+ui-bench: chat-10k       debug_quick-llvm-linux-x86_64            p50=18755us p95=19363us p99=19534us
+ui-bench: components-1k  debug_quick-llvm-linux-x86_64            p50=203718us p95=204178us p99=204178us
+ui-bench: empty          debug_quick-llvm-linux-x86_64            p50=314us p95=314us p99=314us
+ui-bench: list-100k      debug_quick-llvm-linux-x86_64            p50=23120us p95=23922us p99=23999us
+ui-bench: media-grid     debug_quick-llvm-linux-x86_64            p50=153170us p95=153992us p99=154107us
+ui-bench: static-1k      debug_quick-llvm-linux-x86_64            p50=105290us p95=105760us p99=106239us
+ui-bench: counter gate PASS (14 result(s), 2% tolerance)
+scenario       backend  build        frames  p50 us  p95 us  p99 us  nodes  commands  gate
+-------------  -------  -----------  ------  ------  ------  ------  -----  --------  ----
+chart-10k      tcc      debug_quick  20      18807   19114   19210   24     75        PASS
+chat-10k       tcc      debug_quick  20      63092   64379   64763   93     178       PASS
+components-1k  tcc      debug_quick  10      502346  507235  507235  2668   1662      PASS
+empty          tcc      debug_quick  1       1838    1838    1838    1      3         PASS
+list-100k      tcc      debug_quick  20      56550   57548   57600   403    895       PASS
+media-grid     tcc      debug_quick  20      433317  438876  444103  242    756       PASS
+static-1k      tcc      debug_quick  20      235319  236766  236829  1002   4006      PASS
+chart-10k      llvm     debug_quick  20      5700    6152    7103    24     75        PASS
+chat-10k       llvm     debug_quick  20      18755   19363   19534   93     178       PASS
+components-1k  llvm     debug_quick  10      203718  204178  204178  2668   1662      PASS
+empty          llvm     debug_quick  1       314     314     314     1      3         PASS
+list-100k      llvm     debug_quick  20      23120   23922   23999   403    895       PASS
+media-grid     llvm     debug_quick  20      153170  153992  154107  242    756       PASS
+static-1k      llvm     debug_quick  20      105290  105760  106239  1002   4006      PASS
+ui-bench: report written to /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/report/report.{md,html,json}

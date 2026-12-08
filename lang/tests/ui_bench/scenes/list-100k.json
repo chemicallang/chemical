@@ -5,10 +5,10 @@
     "height": 1080
   },
   "scale": 1.0,
-  "renderer": "none",
+  "renderer": "cpu",
   "seed": 2,
-  "warmup_frames": 10,
-  "frames": 2000,
+  "warmup_frames": 5,
+  "frames": 20,
   "node_kind": "table-row",
   "node_count": 100000,
   "node_size": {
@@ -20,7 +20,7 @@
   "font_px": 13,
   "max_width": 1920,
   "row_height": 28.0,
-  "overscan": 8,
+  "overscan": 4,
   "velocity": -1200.0,
   "digit_set": "0123456789",
   "animation": {},
@@ -28,5 +28,5 @@
     "backend": "none",
     "scene_texture": false
   },
-  "scene_hash": "27eea5dfcafe54214bc54ab7a7e07c0db388b5640cc5312760f6434eed40096a"
+  "scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a"
 }

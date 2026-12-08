@@ -1,0 +1,61 @@
+{
+  "backend": "tcc",
+  "binary_bytes": 3756268,
+  "binary_stripped_bytes": 3756268,
+  "build": "release_fast",
+  "commit": "a260cbb10c9f602b06aa1b664c1178cba53e9716",
+  "counters": {
+    "commands": 3,
+    "frames": 1,
+    "glyphs": 0,
+    "layout_nodes": 1,
+    "nodes": 1,
+    "paint_bytes": 2457600,
+    "relaid_out": 1,
+    "visited": 1
+  },
+  "dirty": true,
+  "font_bytes": 410820,
+  "font_sha256": "075e71be4c58beda172ecb574a799308f04c3d054c6a5b7434954d3b0f1b28d8",
+  "frame_us": {
+    "max": 2027,
+    "mean": 2027.0,
+    "p50": 2027,
+    "p95": 2027,
+    "p99": 2027,
+    "p999": null,
+    "samples": 1
+  },
+  "frames": 1,
+  "generated_at": "2026-12-08T17:53:36Z",
+  "machine": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "fingerprint": "1fc9ed4bdd651955",
+    "os": "Linux 7.0.0-44-generic x86_64"
+  },
+  "profile": "release_fast-tcc-linux-x86_64",
+  "renderer": "cpu",
+  "run_total_us": 78148,
+  "runner": "ui_bench/1",
+  "samples_us": [
+    2027
+  ],
+  "scenario": "empty",
+  "scene": {
+    "font_px": 0,
+    "height": 640,
+    "node_count": 0,
+    "row_height": 0.0,
+    "scale": 1.0,
+    "seed": 0,
+    "text": false,
+    "velocity": 0.0,
+    "width": 960
+  },
+  "scene_hash": "6b89a2801707240630323a44fd94e4a38001988cd71f52e347daf310d166888e",
+  "schema": 1,
+  "warmup_frames": 0,
+  "wasm_bytes": null,
+  "wasm_note": "not measured: no WASM backend in P6.4"
+}

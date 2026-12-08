@@ -1,0 +1,51 @@
+name: UI benchmark nightly (Linux CPU)
+
+on:
+  schedule:
+    - cron: '15 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  nightly:
+    name: Linux CPU wall-clock and counter report
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup libtcc + LLVM
+        run: ./scripts/setup.sh --with-llvm
+      - name: Configure
+        run: ./scripts/configure.sh
+      - name: Build TCCCompiler
+        run: ./scripts/build.sh --tcc -j 4
+      - name: Build LLVM Compiler
+        run: ./scripts/build.sh --llvm -j 4
+      - name: Record environment (read-only probe)
+        run: |
+          mkdir -p lang/tests/ui_bench/build
+          ./scripts/ui-probe-env.sh > lang/tests/ui_bench/build/ui-bench-env.log 2>&1
+      - name: Debug quick — deterministic counter gate (TCC + LLVM)
+        run: ./scripts/ui-bench.sh --all --both --mode debug_quick --compare
+      - name: Release fast — deterministic counter gate (TCC + LLVM)
+        run: ./scripts/ui-bench.sh --all --both --mode release_fast --compare
+      - name: Wall-clock sample pass — key scroll/chart scenes, 200 frames (TCC + LLVM)
+        run: ./scripts/ui-bench.sh --scenario list-100k --scenario chat-10k --scenario chart-10k --both --mode release_fast --frames 200 --no-build --compare
+      - name: Generate markdown/HTML/JSON report with wall-clock samples
+        run: ./scripts/ui-bench.sh --report
+      - name: State the wall-clock policy explicitly
+        run: |
+          echo "Wall-clock samples for every scene/profile are in the uploaded report and result JSON."
+          echo "Shared GitHub runners are not a pinned reference machine, so no cross-run wall-clock regression gate is applied here."
+          echo "The deterministic counter gate above is hard and fails the job on a regression beyond the documented 2% tolerance."
+      - name: Upload nightly report, JSON, logs and environment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-bench-nightly-${{ github.run_id }}
+          path: |
+            lang/tests/ui_bench/build/results/**
+            lang/tests/ui_bench/build/report/**
+            lang/tests/ui_bench/build/ui-bench-build-*.log
+            lang/tests/ui_bench/build/raw_*.json
+            lang/tests/ui_bench/build/ui-bench-run.log
+            lang/tests/ui_bench/build/ui-bench-env.log
+          if-no-files-found: error

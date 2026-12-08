@@ -1,0 +1,6 @@
+scenario=list-100k profile=release_fast-tcc-linux-x86_64 backend=tcc mode=release_fast result=/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/results/release_fast-tcc-linux-x86_64/list-100k.json
+scenario=chat-10k profile=release_fast-tcc-linux-x86_64 backend=tcc mode=release_fast result=/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/results/release_fast-tcc-linux-x86_64/chat-10k.json
+scenario=chart-10k profile=release_fast-tcc-linux-x86_64 backend=tcc mode=release_fast result=/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/results/release_fast-tcc-linux-x86_64/chart-10k.json
+scenario=list-100k profile=release_fast-llvm-linux-x86_64 backend=llvm mode=release_fast result=/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/list-100k.json
+scenario=chat-10k profile=release_fast-llvm-linux-x86_64 backend=llvm mode=release_fast result=/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chat-10k.json
+scenario=chart-10k profile=release_fast-llvm-linux-x86_64 backend=llvm mode=release_fast result=/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chart-10k.json

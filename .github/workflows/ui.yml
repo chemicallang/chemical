@@ -2,13 +2,14 @@ name: UI scaffold
 
 on:
   push:
-    branches: [feature/ui-v1]
+    branches: [main, feature/ui-v1]
     paths:
       - 'lang/docs/ui/**'
       - 'lang/libs/ui*/**'
       - 'lang/tests/ui/**'
       - 'lang/tests/ui_bench/**'
       - 'scripts/ui-*.sh'
+      - 'scripts/ui_bench.py'
       - '.github/workflows/ui.yml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'lang/tests/ui/**'
       - 'lang/tests/ui_bench/**'
       - 'scripts/ui-*.sh'
+      - 'scripts/ui_bench.py'
       - '.github/workflows/ui.yml'
   workflow_dispatch:
 
@@ -32,6 +34,8 @@ jobs:
         run: ./scripts/ui-api-index.sh --check
       - name: Verify P0.3a manifest/evidence
         run: ./scripts/ui-verify.sh --packet P0.3a
+      - name: UI bench scene/schema/gate self-test
+        run: ./scripts/ui-bench.sh --self-test
 
   scaffold-linux:
     name: Scaffold smoke (Linux)
@@ -114,3 +118,31 @@ jobs:
         run: ./scripts/ui-test.sh --llvm --filter contract
       - name: API index diff gate
         run: ./scripts/ui-api-index.sh --check
+
+  bench-counters:
+    name: Linux CPU deterministic counter gate (TCC + LLVM)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup libtcc + LLVM
+        run: ./scripts/setup.sh --with-llvm
+      - name: Configure
+        run: ./scripts/configure.sh
+      - name: Build TCCCompiler
+        run: ./scripts/build.sh --tcc -j 4
+      - name: Build LLVM Compiler
+        run: ./scripts/build.sh --llvm -j 4
+      - name: Run every scene and fail on counter regression (TCC + LLVM)
+        run: ./scripts/ui-bench.sh --all --both --mode debug_quick --compare --report --json
+      - name: Upload benchmark JSON, report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-bench-counters-${{ github.run_id }}
+          path: |
+            lang/tests/ui_bench/build/results/**
+            lang/tests/ui_bench/build/report/**
+            lang/tests/ui_bench/build/ui-bench-build-*.log
+            lang/tests/ui_bench/build/raw_*.json
+            lang/tests/ui_bench/build/ui-bench-run.log
+          if-no-files-found: error

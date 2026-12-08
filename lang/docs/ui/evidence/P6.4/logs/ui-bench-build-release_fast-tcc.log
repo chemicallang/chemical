@@ -1,0 +1,1056 @@
+File order seed: 15931728654090506991 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+<string>:3987: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:3988: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4003: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4004: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4107: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4108: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4114: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4115: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4304: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:4325: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5180: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5181: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5196: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5197: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5259: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5260: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5266: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:5267: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6354: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6355: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6370: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6371: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6452: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6453: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6459: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:6460: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7299: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7300: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7315: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7316: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7378: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7379: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7385: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:7386: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:11781: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:15612: warning: function might return no value: 'std_stdstringmutable_data' in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17082: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17089: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17096: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17103: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17111: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17119: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17127: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17135: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17143: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:17151: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:18365: warning: function might return no value: 'std_stdioIoErrorhas_message' in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20022: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20023: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20043: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20044: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20159: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20160: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20220: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20221: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20241: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20242: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20357: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20358: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20768: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20784: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20846: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20847: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20853: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:20854: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21346: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21347: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21362: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21363: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21425: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21426: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21432: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:21433: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22104: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22105: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22172: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22173: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22246: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22247: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22267: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22268: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22383: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22384: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22793: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22794: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22809: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22810: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22872: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22873: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22879: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:22880: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23292: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23293: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23358: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23359: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23379: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23380: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23495: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23496: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23711: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23712: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23777: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23798: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23913: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:23948: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:24846: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:24915: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:25003: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:25157: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:25292: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/lab/chemical.lab/build.lab.o
+<string>:3987: warning: assignment from incompatible pointer type in 
+<string>:3988: warning: assignment from incompatible pointer type in 
+<string>:4003: warning: assignment from incompatible pointer type in 
+<string>:4004: warning: assignment from incompatible pointer type in 
+<string>:4107: warning: assignment from incompatible pointer type in 
+<string>:4108: warning: assignment from incompatible pointer type in 
+<string>:4114: warning: assignment from incompatible pointer type in 
+<string>:4115: warning: assignment from incompatible pointer type in 
+<string>:4304: warning: assignment discards qualifiers from pointer target type in 
+<string>:4325: warning: assignment discards qualifiers from pointer target type in 
+<string>:5180: warning: assignment from incompatible pointer type in 
+<string>:5181: warning: assignment from incompatible pointer type in 
+<string>:5196: warning: assignment from incompatible pointer type in 
+<string>:5197: warning: assignment from incompatible pointer type in 
+<string>:5259: warning: assignment from incompatible pointer type in 
+<string>:5260: warning: assignment from incompatible pointer type in 
+<string>:5266: warning: assignment from incompatible pointer type in 
+<string>:5267: warning: assignment from incompatible pointer type in 
+<string>:6354: warning: assignment from incompatible pointer type in 
+<string>:6355: warning: assignment from incompatible pointer type in 
+<string>:6370: warning: assignment from incompatible pointer type in 
+<string>:6371: warning: assignment from incompatible pointer type in 
+<string>:6452: warning: assignment from incompatible pointer type in 
+<string>:6453: warning: assignment from incompatible pointer type in 
+<string>:6459: warning: assignment from incompatible pointer type in 
+<string>:6460: warning: assignment from incompatible pointer type in 
+<string>:7299: warning: assignment from incompatible pointer type in 
+<string>:7300: warning: assignment from incompatible pointer type in 
+<string>:7315: warning: assignment from incompatible pointer type in 
+<string>:7316: warning: assignment from incompatible pointer type in 
+<string>:7378: warning: assignment from incompatible pointer type in 
+<string>:7379: warning: assignment from incompatible pointer type in 
+<string>:7385: warning: assignment from incompatible pointer type in 
+<string>:7386: warning: assignment from incompatible pointer type in 
+<string>:11781: warning: assignment from incompatible pointer type in 
+<string>:15612: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:17082: warning: assignment from incompatible pointer type in 
+<string>:17089: warning: assignment from incompatible pointer type in 
+<string>:17096: warning: assignment from incompatible pointer type in 
+<string>:17103: warning: assignment from incompatible pointer type in 
+<string>:17111: warning: assignment from incompatible pointer type in 
+<string>:17119: warning: assignment from incompatible pointer type in 
+<string>:17127: warning: assignment from incompatible pointer type in 
+<string>:17135: warning: assignment from incompatible pointer type in 
+<string>:17143: warning: assignment from incompatible pointer type in 
+<string>:17151: warning: assignment from incompatible pointer type in 
+<string>:18365: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:20022: warning: assignment from incompatible pointer type in 
+<string>:20023: warning: assignment from incompatible pointer type in 
+<string>:20043: warning: assignment from incompatible pointer type in 
+<string>:20044: warning: assignment from incompatible pointer type in 
+<string>:20159: warning: assignment from incompatible pointer type in 
+<string>:20160: warning: assignment from incompatible pointer type in 
+<string>:20220: warning: assignment from incompatible pointer type in 
+<string>:20221: warning: assignment from incompatible pointer type in 
+<string>:20241: warning: assignment from incompatible pointer type in 
+<string>:20242: warning: assignment from incompatible pointer type in 
+<string>:20357: warning: assignment from incompatible pointer type in 
+<string>:20358: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20768: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20784: warning: assignment from incompatible pointer type in 
+<string>:20846: warning: assignment from incompatible pointer type in 
+<string>:20847: warning: assignment from incompatible pointer type in 
+<string>:20853: warning: assignment from incompatible pointer type in 
+<string>:20854: warning: assignment from incompatible pointer type in 
+<string>:21346: warning: assignment from incompatible pointer type in 
+<string>:21347: warning: assignment from incompatible pointer type in 
+<string>:21362: warning: assignment from incompatible pointer type in 
+<string>:21363: warning: assignment from incompatible pointer type in 
+<string>:21425: warning: assignment from incompatible pointer type in 
+<string>:21426: warning: assignment from incompatible pointer type in 
+<string>:21432: warning: assignment from incompatible pointer type in 
+<string>:21433: warning: assignment from incompatible pointer type in 
+<string>:22104: warning: assignment from incompatible pointer type in 
+<string>:22105: warning: assignment from incompatible pointer type in 
+<string>:22172: warning: assignment from incompatible pointer type in 
+<string>:22173: warning: assignment from incompatible pointer type in 
+<string>:22246: warning: assignment from incompatible pointer type in 
+<string>:22247: warning: assignment from incompatible pointer type in 
+<string>:22267: warning: assignment from incompatible pointer type in 
+<string>:22268: warning: assignment from incompatible pointer type in 
+<string>:22383: warning: assignment from incompatible pointer type in 
+<string>:22384: warning: assignment from incompatible pointer type in 
+<string>:22793: warning: assignment from incompatible pointer type in 
+<string>:22794: warning: assignment from incompatible pointer type in 
+<string>:22809: warning: assignment from incompatible pointer type in 
+<string>:22810: warning: assignment from incompatible pointer type in 
+<string>:22872: warning: assignment from incompatible pointer type in 
+<string>:22873: warning: assignment from incompatible pointer type in 
+<string>:22879: warning: assignment from incompatible pointer type in 
+<string>:22880: warning: assignment from incompatible pointer type in 
+<string>:23292: warning: assignment from incompatible pointer type in 
+<string>:23293: warning: assignment from incompatible pointer type in 
+<string>:23358: warning: assignment from incompatible pointer type in 
+<string>:23359: warning: assignment from incompatible pointer type in 
+<string>:23379: warning: assignment from incompatible pointer type in 
+<string>:23380: warning: assignment from incompatible pointer type in 
+<string>:23495: warning: assignment from incompatible pointer type in 
+<string>:23496: warning: assignment from incompatible pointer type in 
+<string>:23711: warning: assignment from incompatible pointer type in 
+<string>:23712: warning: assignment from incompatible pointer type in 
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25003: warning: assignment discards qualifiers from pointer target type in 
+<string>:25157: warning: assignment discards qualifiers from pointer target type in 
+<string>:25292: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path '/home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/ui_bench_release_fast_tcc.exe'
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'
+[lab] compiling c 'ui_cfile_2' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/shaping_ext.c'
+[lab] Building module cstd (4 / 18)
+[lab] Building module core (5 / 18)
+[lab] Building module std (6 / 18)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Building module path (7 / 18)
+[lab] Building module osrand (8 / 18)
+[lab] Building module crypto (9 / 18)
+[lab] Building module encoding (10 / 18)
+[lab] Building module async (11 / 18)
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Building module fs (12 / 18)
+[lab] Building module font (13 / 18)
+[lab] Building module image (14 / 18)
+[lab] Building module ui (15 / 18)
+[lab] Building module ui_kit (16 / 18)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:295:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:308:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:633:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1072:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1118:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1147:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1156:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1402:16
+[lab] Building module ui_charts (17 / 18)
+[lab] Building module ui_bench (18 / 18)
+<string>:3432: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:3453: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4127: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4128: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4143: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4144: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4206: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4207: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4213: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4214: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4756: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4757: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4772: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4773: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4876: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4877: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4883: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:4884: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5603: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5604: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5619: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5620: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5701: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5702: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5708: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:5709: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7223: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7224: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7239: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7240: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7302: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7303: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7309: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:7310: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:15741: warning: function might return no value: 'std_stdstringmutable_data' in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16492: warning: function might return no value: 'std_stdioIoErrorhas_message' in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16657: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16664: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16671: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16678: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16686: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16694: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16702: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16710: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16718: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:16726: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:17193: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26394: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26395: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26410: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26411: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26473: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26474: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26480: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26481: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26793: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:26814: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:36031: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:36572: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:38149: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:39152: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:39261: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:39372: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:44553: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45643: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45644: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45659: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45660: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45722: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45723: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45729: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:45730: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46220: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46221: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46236: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46237: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46299: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46300: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46306: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:46307: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70540: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70541: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70556: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70557: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70619: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70620: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70626: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:70627: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71189: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71190: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71205: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71206: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71268: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71269: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71275: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71276: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71489: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71490: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71510: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71511: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71626: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:71627: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72036: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72037: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72052: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72053: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72115: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72116: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72122: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72123: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72615: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72616: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72631: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72632: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72694: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72695: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72701: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:72702: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:73607: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:73608: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:73628: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:73629: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:73744: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:73745: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74154: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74155: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74170: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74171: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74233: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74234: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74240: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74241: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74839: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74840: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74855: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74856: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74918: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74919: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74925: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:74926: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75193: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75194: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75214: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75215: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75330: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75331: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75826: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75827: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75842: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75843: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75905: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75906: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75912: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:75913: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76405: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76406: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76421: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76422: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76484: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76485: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76491: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76492: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76705: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76706: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76726: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76727: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76843: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:76844: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77420: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77421: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77436: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77437: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77499: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77500: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77506: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:77507: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78137: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78138: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78153: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78154: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78257: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78258: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78264: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:78265: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:79309: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:79488: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:79489: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:79743: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:79744: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80252: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80253: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80268: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80269: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80331: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80332: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80338: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80339: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80482: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80483: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80503: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80504: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80619: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:80620: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81153: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81154: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81169: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81170: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81232: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81233: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81239: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81240: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81750: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81751: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81766: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81767: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81829: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81830: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81836: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:81837: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82576: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82577: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82592: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82593: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82720: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82721: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82727: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:82728: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83522: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83523: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83538: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83539: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83601: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83602: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83608: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:83609: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84217: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84218: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84676: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84677: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84692: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84693: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84796: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84797: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84803: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:84804: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85347: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85348: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85363: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85364: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85426: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85427: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85433: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85434: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85721: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:85722: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86602: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86603: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86618: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86619: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86842: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86843: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86849: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:86850: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87527: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87528: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87543: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87544: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87606: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87607: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87613: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:87614: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88735: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88736: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88751: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88752: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88814: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88815: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88821: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:88822: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89470: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89471: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89486: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89487: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89549: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89550: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89556: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:89557: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90207: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90208: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90223: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90224: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90286: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90287: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90293: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90294: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90950: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90951: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90966: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:90967: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91029: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91030: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91036: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91037: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91602: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91603: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91618: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91619: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91681: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91682: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91688: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:91689: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92358: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92359: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92374: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92375: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92437: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92438: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92444: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92445: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92851: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:92852: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93258: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93259: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93274: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93275: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93337: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93338: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93344: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93345: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93837: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93838: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93853: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93854: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93916: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93917: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93923: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:93924: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:94251: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:94252: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:94272: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:94273: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:94388: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:94389: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95006: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95007: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95022: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95023: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95085: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95086: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95092: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95093: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95440: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95441: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95461: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95462: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95577: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:95578: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96005: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96006: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96021: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96022: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96084: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96085: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96091: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96092: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96880: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96881: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96896: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96897: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96959: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96960: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96966: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:96967: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97511: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97512: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97527: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97528: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97631: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97632: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97638: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:97639: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98190: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98191: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98206: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98207: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98269: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98270: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98276: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:98277: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99476: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99477: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99492: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99493: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99596: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99597: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99603: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:99604: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100194: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100195: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100210: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100211: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100314: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100315: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100321: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:100322: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101419: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101420: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101435: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101436: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101498: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101499: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101505: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:101506: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102494: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102495: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102510: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102511: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102573: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102574: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102580: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102581: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102799: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102800: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102820: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102821: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102936: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:102937: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103413: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103414: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103429: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103430: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103492: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103493: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103499: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103500: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103653: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:103654: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104106: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104107: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104122: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104123: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104204: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104205: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104211: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104212: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104404: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:104405: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105008: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105009: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105024: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105025: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105087: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105088: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105094: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105095: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105859: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105860: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105875: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105876: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105979: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105980: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105986: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:105987: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106499: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106500: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106914: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106915: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106930: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106931: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106993: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:106994: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107000: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107001: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107511: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107512: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107527: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107528: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107590: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107591: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107597: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:107598: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:108320: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:108341: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109054: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109055: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109070: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109071: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109133: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109134: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109140: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109141: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109789: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109790: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109805: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109806: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109868: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109869: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109875: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:109876: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110630: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110631: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110646: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110647: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110709: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110710: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110716: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:110717: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111096: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111097: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111112: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111113: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111133: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111134: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111138: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:111139: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:117480: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:117547: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:117717: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118018: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118334: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118380: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118385: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118390: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118401: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118937: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118942: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:118957: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:119292: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:119335: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:122822: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:122828: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:126249: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:126448: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:126494: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:126703: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:126708: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131349: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131389: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131394: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131401: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131595: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131600: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131605: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131632: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:131637: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:151907: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:165880: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:167565: warning: integer constant overflow in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:174714: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:174715: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:174730: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:174731: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175074: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175075: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175081: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175082: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175762: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175763: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175778: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175779: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175882: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175883: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175889: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:175890: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:176309: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:176310: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:176330: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:176331: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:176447: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:176448: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177368: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177369: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177384: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177385: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177447: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177448: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177454: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:177455: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178166: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178167: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178182: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178183: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178245: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178246: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178252: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178253: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178666: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:178667: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179141: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179142: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179157: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179158: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179220: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179221: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179227: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179228: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179527: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179528: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179548: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179549: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179664: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:179665: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180074: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180075: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180090: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180091: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180153: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180154: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180160: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180161: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180573: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180574: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180639: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180640: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180660: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180661: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180776: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:180777: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181186: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181187: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181202: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181203: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181265: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181266: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181272: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181273: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181685: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181686: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181751: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181752: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181772: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181773: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181888: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:181889: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182298: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182299: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182314: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182315: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182377: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182378: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182384: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182385: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182797: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182798: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182863: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182864: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182884: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:182885: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183000: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183001: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183410: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183411: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183426: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183427: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183489: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183490: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183496: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183497: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183909: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183910: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183975: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183976: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183996: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:183997: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184112: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184113: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184522: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184523: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184538: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184539: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184601: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184602: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184608: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:184609: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185021: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185022: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185087: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185088: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185108: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185109: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185224: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185225: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185634: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185635: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185650: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185651: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185713: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185714: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185720: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:185721: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186133: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186134: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186199: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186200: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186220: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186221: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186336: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186337: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186746: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186747: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186762: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186763: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186825: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186826: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186832: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:186833: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187245: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187246: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187311: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187312: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187332: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187333: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187448: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187449: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187858: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187859: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187874: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187875: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187937: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187938: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187944: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:187945: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188357: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188358: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188423: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188424: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188444: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188445: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188560: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188561: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188970: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188971: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188986: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:188987: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189049: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189050: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189056: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189057: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189469: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189470: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189535: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189536: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189556: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189557: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189672: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:189673: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190082: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190083: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190098: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190099: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190161: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190162: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190168: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190169: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190581: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190582: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190647: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190648: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190668: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190669: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190784: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:190785: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191194: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191195: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191210: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191211: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191273: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191274: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191280: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191281: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191693: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191694: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191759: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191760: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191780: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191781: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191896: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:191897: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192306: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192307: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192322: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192323: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192385: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192386: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192392: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192393: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192805: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192806: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192871: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:192892: warning: assignment discards qualifiers from pointer target type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246315: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246316: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246331: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246332: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246394: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246395: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246401: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o
+<string>:246402: warning: assignment from incompatible pointer type in /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/object_tcc.o

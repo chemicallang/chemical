@@ -125,7 +125,7 @@
 | P6.1 ui_test harness | review | b0d91a728 | ui-P6.1a | `evidence/P6.1/` | reusable `lang/libs/ui_test` harness: real headless pipeline + `UiEvent` input, bounded settle/wait, scoped/stale queries, `assert_semantics`, `assert_no_overflow` with scroll exclusion, click/double/hover/press/release/drag/touch/Tab/text/IME; `--filter uitest` TCC+LLVM+ASAN/UBSAN PASS; full UI suite TCC+LLVM PASS; lint/API/catalog/verify PASS | no frozen `UiHarness.new` (generic static-constructor codegen bug; build via `make_harness`); few typed deviations (`text_of` string_view, owned query vectors, `&mut` screenshot/golden, yiq/masks ignored); no ComponentMeta-generated spec; no real-time clock |
 | P6.2 Golden corpus | todo | — | — | — | — | |
 | P6.3 Fuzz/sanitizers | todo | — | — | — | — | |
-| P6.4 Bench/CI gates | todo | — | — | — | — | |
+| P6.4 Bench/CI gates | review | — | — | `evidence/P6.4/` | 7 real scenes; 4 profiles; counters identical TCC/LLVM; release LLVM p50 chart 2.2ms/list 7.9ms/static 18.6ms; gate+report+CI PASS | GPU/WASM not real; nightly wall-clock recorded not cross-run gated |
 | P6.5 Cross-platform CI | todo | — | — | — | — | |
 | P6.6 A11y automation | review | 22d4e1d18 | ui-P6.6a | `evidence/P6.6/` | real AT-SPI smoke for Settings/Dashboard/Chat/Media TCC+LLVM (51/58/62/52 nodes; safe actions Appearance/Refresh/Channel/Play), fixture a11y + semantics/audit PASS; checklist added | full keyboard-only traversal, Orca walkthrough and runtime 200% reflow remain manual; ATK focus round-trip missing; extras primary-only |
 | P6.7 Comparison report | todo | — | — | — | — | stage gate |

@@ -1,0 +1,137 @@
+{
+  "backend": "llvm",
+  "build": "release_fast",
+  "commit": "a260cbb10c9f602b06aa1b664c1178cba53e9716",
+  "dirty": true,
+  "generated_at": "2026-12-08T17:44:56Z",
+  "machine": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "fingerprint": "1fc9ed4bdd651955",
+    "os": "Linux 7.0.0-44-generic x86_64"
+  },
+  "machine_fingerprint": "1fc9ed4bdd651955",
+  "platform": "linux-x86_64",
+  "profile": "release_fast-llvm-linux-x86_64",
+  "scenes": {
+    "chart-10k": {
+      "counters": {
+        "commands": 75,
+        "frames": 6,
+        "glyphs": 94,
+        "layout_nodes": 24,
+        "nodes": 24,
+        "paint_bytes": 8294400,
+        "relaid_out": 24,
+        "visited": 24
+      },
+      "frames": 20,
+      "scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "warmup_frames": 5
+    },
+    "chat-10k": {
+      "counters": {
+        "commands": 178,
+        "frames": 6,
+        "glyphs": 959,
+        "layout_nodes": 93,
+        "nodes": 93,
+        "paint_bytes": 8294400,
+        "relaid_out": 93,
+        "visited": 93
+      },
+      "frames": 20,
+      "scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "warmup_frames": 5
+    },
+    "components-1k": {
+      "counters": {
+        "commands": 1662,
+        "frames": 4,
+        "glyphs": 2626,
+        "layout_nodes": 2668,
+        "nodes": 2668,
+        "paint_bytes": 8294400,
+        "relaid_out": 2668,
+        "visited": 2668
+      },
+      "frames": 10,
+      "scene_hash": "93e98ba1d3ddc325e9a4784e7b9d8fac2328f5195c0a3047abdd8080e4d4cab7",
+      "warmup_frames": 3
+    },
+    "empty": {
+      "counters": {
+        "commands": 3,
+        "frames": 1,
+        "glyphs": 0,
+        "layout_nodes": 1,
+        "nodes": 1,
+        "paint_bytes": 2457600,
+        "relaid_out": 1,
+        "visited": 1
+      },
+      "frames": 1,
+      "scene_hash": "6b89a2801707240630323a44fd94e4a38001988cd71f52e347daf310d166888e",
+      "warmup_frames": 0
+    },
+    "list-100k": {
+      "counters": {
+        "commands": 895,
+        "frames": 6,
+        "glyphs": 1137,
+        "layout_nodes": 403,
+        "nodes": 403,
+        "paint_bytes": 8294400,
+        "relaid_out": 403,
+        "visited": 403
+      },
+      "frames": 20,
+      "scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "warmup_frames": 5
+    },
+    "media-grid": {
+      "counters": {
+        "commands": 756,
+        "frames": 6,
+        "glyphs": 1529,
+        "layout_nodes": 242,
+        "nodes": 242,
+        "paint_bytes": 8294400,
+        "relaid_out": 242,
+        "visited": 242
+      },
+      "frames": 20,
+      "scene_hash": "2e62fd46aeb34b08ac5088cba70f5b98179423c78b784bab8deb851dc685a8f9",
+      "warmup_frames": 5
+    },
+    "static-1k": {
+      "counters": {
+        "commands": 4006,
+        "frames": 6,
+        "glyphs": 0,
+        "layout_nodes": 1002,
+        "nodes": 1002,
+        "paint_bytes": 8294400,
+        "relaid_out": 1002,
+        "visited": 1002
+      },
+      "frames": 20,
+      "scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "warmup_frames": 5
+    }
+  },
+  "schema": 1,
+  "tolerance": {
+    "absolute": {
+      "commands": 2,
+      "frames": 0,
+      "glyphs": 4,
+      "layout_nodes": 1,
+      "nodes": 1,
+      "paint_bytes": 4096,
+      "relaid_out": 1,
+      "visited": 1
+    },
+    "percent": 2.0
+  }
+}

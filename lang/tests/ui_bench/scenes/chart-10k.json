@@ -1,0 +1,32 @@
+{
+  "name": "chart-10k",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "renderer": "cpu",
+  "seed": 4,
+  "warmup_frames": 5,
+  "frames": 20,
+  "node_kind": "chart-point",
+  "node_count": 10000,
+  "node_size": {
+    "width": 0.0,
+    "height": 0.0
+  },
+  "overlap": 0.0,
+  "text": true,
+  "font_px": 13,
+  "max_width": 0,
+  "row_height": 0.0,
+  "overscan": 0,
+  "velocity": 0.0,
+  "digit_set": "0123456789",
+  "animation": {},
+  "gpu": {
+    "backend": "none",
+    "scene_texture": false
+  },
+  "scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c"
+}

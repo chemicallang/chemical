@@ -1,0 +1,129 @@
+{
+  "packet": "P6.4",
+  "name": "Bench harness, baselines, CI gates",
+  "state": "review",
+  "notes": "CPU Linux bench/report/counter gate/CI are real and green. GPU scenarios (P3.15) and WASM size (P3.7/P3.13) are unavailable and are reported as limitations, never fabricated; the nightly records wall-clock samples but does not cross-run gate them on an unpinned shared runner.",
+  "commands": [
+    {
+      "id": "scene-schema",
+      "run": "python3 scripts/ui_bench.py validate-scene",
+      "artifacts": [
+        "lang/tests/ui_bench/scenes/schema.json",
+        "lang/tests/ui_bench/results.schema.json"
+      ]
+    },
+    {
+      "id": "self-test",
+      "run": "scripts/ui-bench.sh --self-test",
+      "artifacts": [
+        "scripts/ui_bench.py",
+        "scripts/ui-bench.sh"
+      ]
+    },
+    {
+      "id": "debug-both",
+      "run": "scripts/ui-bench.sh --all --both --mode debug_quick --compare --report",
+      "artifacts": [
+        "lang/tests/ui_bench/baselines/debug_quick-tcc-linux-x86_64.json",
+        "lang/tests/ui_bench/baselines/debug_quick-llvm-linux-x86_64.json"
+      ]
+    },
+    {
+      "id": "release-both",
+      "run": "scripts/ui-bench.sh --all --both --mode release_fast --compare",
+      "artifacts": [
+        "lang/tests/ui_bench/baselines/release_fast-tcc-linux-x86_64.json",
+        "lang/tests/ui_bench/baselines/release_fast-llvm-linux-x86_64.json"
+      ]
+    },
+    {
+      "id": "report",
+      "run": "scripts/ui-bench.sh --report",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.4/report.md",
+        "lang/docs/ui/evidence/P6.4/report.html",
+        "lang/docs/ui/evidence/P6.4/report.json"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/packets/P6.4.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/tests/ui_bench/README.md",
+    "lang/tests/ui_bench/chemical.mod",
+    "lang/tests/ui_bench/src/main.ch",
+    "lang/tests/ui_bench/scenes/schema.json",
+    "lang/tests/ui_bench/scenes/empty.json",
+    "lang/tests/ui_bench/scenes/static-1k.json",
+    "lang/tests/ui_bench/scenes/list-100k.json",
+    "lang/tests/ui_bench/scenes/components-1k.json",
+    "lang/tests/ui_bench/scenes/chart-10k.json",
+    "lang/tests/ui_bench/scenes/chat-10k.json",
+    "lang/tests/ui_bench/scenes/media-grid.json",
+    "lang/tests/ui_bench/results.schema.json",
+    "lang/tests/ui_bench/baselines/README.md",
+    "lang/tests/ui_bench/baselines/reference-linux-x86_64.json",
+    "lang/tests/ui_bench/baselines/debug_quick-tcc-linux-x86_64.json",
+    "lang/tests/ui_bench/baselines/debug_quick-llvm-linux-x86_64.json",
+    "lang/tests/ui_bench/baselines/release_fast-tcc-linux-x86_64.json",
+    "lang/tests/ui_bench/baselines/release_fast-llvm-linux-x86_64.json",
+    "scripts/ui-bench.sh",
+    "scripts/ui_bench.py",
+    ".github/workflows/ui.yml",
+    ".github/workflows/ui-bench-nightly.yml"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.4",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "report.md",
+      "report.html",
+      "report.json"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "empty",
+      "static-1k",
+      "list-100k",
+      "components-1k",
+      "chart-10k",
+      "chat-10k",
+      "media-grid"
+    ],
+    "compare": true
+  },
+  "stubs": [
+    "GPU scenarios are not run: no GPU renderer/decoder is implemented (P3.11/P3.15); no GPU number is emitted.",
+    "WASM size is not measured: no WASM backend/bundle exists in this packet (P3.7/P3.13); wasm_bytes is null.",
+    "Nightly wall-clock samples are recorded and uploaded; a pinned reference runner is required before cross-run p99 regression gating.",
+    "Windows and macOS benchmarks are not run or claimed."
+  ]
+}

@@ -1,180 +1,251 @@
 #!/usr/bin/env bash
-# Run the UI bench scaffold and compare deterministic counters.
+# P6.4 real UI benchmark runner and counter gate.
 #
 #   scripts/ui-bench.sh --scenario static-1k --tcc
-#   scripts/ui-bench.sh --scenario static-1k --compare
-#   CHEMICAL_UI_UPDATE_BASELINE=1 scripts/ui-bench.sh --scenario static-1k --update-baseline
+#   scripts/ui-bench.sh --all --both --compare
+#   scripts/ui-bench.sh --all --both --mode release_fast --compare --report
+#   CHEMICAL_UI_UPDATE_BASELINE=1 scripts/ui-bench.sh --all --tcc --update-baseline
 #
-# Exit codes: 0 pass, 1 regression/failure, 2 usage/validation, 3 no baseline.
+# Every scenario runs through the real headless view -> reconcile -> layout ->
+# display -> paint -> raster pipeline. `--compare` gates deterministic counters
+# against the per-profile baseline; wall-clock samples are reported but not the
+# shared-CI gate. Exit codes: 0 pass, 1 regression/failure, 2 usage/validation,
+# 3 no baseline.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKEND="tcc"
-SCENARIO="empty"
-COMPARE=0
-UPDATE=0
-JSON=0
+PY="$ROOT/scripts/ui_bench.py"
 BUILD_DIR="$ROOT/lang/tests/ui_bench/build"
 MOD="$ROOT/lang/tests/ui_bench/chemical.mod"
 SCENES="$ROOT/lang/tests/ui_bench/scenes"
-BASELINE="$ROOT/lang/tests/ui_bench/baselines/reference-linux-x86_64.json"
+BASELINES="$ROOT/lang/tests/ui_bench/baselines"
+RESULTS_DIR="$BUILD_DIR/results"
+REPORT_DIR="$BUILD_DIR/report"
+FONT="$ROOT/lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+
+MODE="debug_quick"
+BACKENDS=()
+SCENARIOS=()
+COMPARE=0
+UPDATE=0
+REPORT=0
+JSON=0
+NO_BUILD=0
+LIST=0
+EXPLICIT_PROFILE=""
+FRAME_OVERRIDE=""
+TITLE="Chemical UI benchmark report (P6.4)"
 
 usage() {
     cat <<'EOF'
 Usage: scripts/ui-bench.sh [options]
 
-  --scenario <name>     empty | static-1k | list-100k
-  --compare             Compare counters to baselines/reference-linux-x86_64.json
-  --update-baseline     With CHEMICAL_UI_UPDATE_BASELINE=1, rewrite the scene entry
-  --json                Print the benchmark JSON (and a JSON verdict)
-  --tcc | --llvm        Backend (default: --tcc)
-  --help                Show this help
+  --scenario <name>        Scene to run (repeatable). See --list.
+  --all                    Run every scene in lang/tests/ui_bench/scenes/
+  --tcc | --llvm | --both  Compiler backend(s) (default: --tcc)
+  --mode <mode>            debug_quick | release_fast (default: debug_quick)
+  --profile <name>         Override the baseline profile (single backend only)
+  --frames <n>             Override every scene's measured frame count (nightly)
+  --compare                Gate counters against baselines/<profile>.json
+  --update-baseline        Rewrite the profile baseline (requires
+                           CHEMICAL_UI_UPDATE_BASELINE=1, parent approval)
+  --report                 Generate report.md/report.html/report.json
+  --results-dir <dir>      Result directory (default: lang/tests/ui_bench/build/results)
+  --report-dir <dir>       Report directory (default: lang/tests/ui_bench/build/report)
+  --no-build               Reuse the existing benchmark executable
+  --json                   Machine-readable verdict (human table goes to stderr)
+  --list                   List scene names and exit
+  --self-test              Run the gate/schema/report self-test and exit
+  --help                   Show this help
 
-Baseline updates are parent-approved data changes; the env gate prevents an
-accidental local rewrite.
+Result JSON schema: lang/tests/ui_bench/results.schema.json
+Scene JSON schema:  lang/tests/ui_bench/scenes/schema.json
 EOF
 }
 
+die() { echo "ui-bench: $*" >&2; exit 2; }
+
 while [ $# -gt 0 ]; do
     case "$1" in
-        --scenario) shift; [ $# -gt 0 ] || { echo "ui-bench: --scenario needs a name" >&2; exit 2; }; SCENARIO="$1" ;;
-        --scenario=*) SCENARIO="${1#*=}" ;;
+        --scenario) shift; [ $# -gt 0 ] || die "--scenario needs a name"; SCENARIOS+=("$1") ;;
+        --scenario=*) SCENARIOS+=("${1#*=}") ;;
+        --all) SCENARIOS=()
+               while IFS= read -r _s; do SCENARIOS+=("$_s"); done < <(python3 - "$SCENES" <<'PY'
+import sys
+from pathlib import Path
+d=Path(sys.argv[1])
+for p in sorted(d.glob('*.json')):
+    if p.name!='schema.json': print(p.stem)
+PY
+) ;;
+        --tcc) BACKENDS+=(tcc) ;;
+        --llvm) BACKENDS+=(llvm) ;;
+        --both) BACKENDS+=(tcc llvm) ;;
+        --mode) shift; [ $# -gt 0 ] || die "--mode needs a value"; MODE="$1" ;;
+        --mode=*) MODE="${1#*=}" ;;
+        --profile) shift; [ $# -gt 0 ] || die "--profile needs a value"; EXPLICIT_PROFILE="$1" ;;
+        --profile=*) EXPLICIT_PROFILE="${1#*=}" ;;
+        --frames) shift; [ $# -gt 0 ] || die "--frames needs a value"; FRAME_OVERRIDE="$1" ;;
+        --frames=*) FRAME_OVERRIDE="${1#*=}" ;;
         --compare) COMPARE=1 ;;
         --update-baseline) UPDATE=1 ;;
+        --report) REPORT=1 ;;
+        --results-dir) shift; [ $# -gt 0 ] || die "--results-dir needs a path"; RESULTS_DIR="$1" ;;
+        --results-dir=*) RESULTS_DIR="${1#*=}" ;;
+        --report-dir) shift; [ $# -gt 0 ] || die "--report-dir needs a path"; REPORT_DIR="$1" ;;
+        --report-dir=*) REPORT_DIR="${1#*=}" ;;
+        --no-build) NO_BUILD=1 ;;
         --json) JSON=1 ;;
-        --tcc) BACKEND=tcc ;;
-        --llvm) BACKEND=llvm ;;
+        --list) LIST=1 ;;
+        --self-test) exec python3 "$PY" self-test ;;
         --help|-h) usage; exit 0 ;;
-        *) echo "ui-bench: unknown argument '$1'" >&2; usage >&2; exit 2 ;;
+        *) die "unknown argument '$1'" ;;
     esac
     shift
 done
 
-SCENE="$SCENES/$SCENARIO.json"
-if [ ! -f "$SCENE" ]; then
-    echo "ui-bench: unknown scenario '$SCENARIO' (no $SCENE)" >&2
-    exit 2
-fi
-
-if ! python3 - "$SCENE" "$SCENES/schema.json" <<'PY'
-import json, re, sys
-scene, schema = sys.argv[1], sys.argv[2]
-d = json.load(open(scene)); s = json.load(open(schema))
-errs = []
-def check(v, sch, path="$"):
-    t = sch.get("type")
-    kinds = {"object":dict,"array":list,"string":str,"integer":int,"number":(int,float),"boolean":bool}
-    if t and not isinstance(v, kinds[t]):
-        errs.append(f"{path}: expected {t}"); return
-    if isinstance(v,str):
-        if "minLength" in sch and len(v) < sch["minLength"]: errs.append(f"{path}: too short")
-        if "pattern" in sch and not re.search(sch["pattern"], v): errs.append(f"{path}: bad pattern")
-    if isinstance(v,dict):
-        for k in sch.get("required",[]):
-            if k not in v: errs.append(f"{path}: missing {k}")
-        props=sch.get("properties",{})
-        for k,sub in props.items():
-            if k in v: check(v[k],sub,f"{path}.{k}")
-        if sch.get("additionalProperties") is False:
-            for k in v:
-                if k not in props: errs.append(f"{path}: unknown field {k}")
-    if isinstance(v,list) and "items" in sch:
-        for i,item in enumerate(v): check(item,sch["items"],f"{path}[{i}]")
-check(d,s)
-if errs:
-    print("\n".join(errs), file=sys.stderr); sys.exit(1)
+case "$MODE" in
+    debug_quick|release_fast) ;;
+    *) die "--mode must be debug_quick or release_fast" ;;
+esac
+if [ ${#BACKENDS[@]} -eq 0 ]; then BACKENDS=(tcc); fi
+if [ "$LIST" = "1" ]; then
+    python3 - "$SCENES" <<'PY'
+import sys
+from pathlib import Path
+d=Path(sys.argv[1])
+for p in sorted(d.glob('*.json')):
+    if p.name!='schema.json': print(p.stem)
 PY
-then
-    echo "ui-bench: invalid scene $SCENE" >&2
-    exit 2
+    exit 0
 fi
-
-SCENE_HASH="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["scene_hash"])' "$SCENE")"
-SCENE_NAME="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["name"])' "$SCENE")"
-if [ "$SCENE_NAME" != "$SCENARIO" ]; then
-    echo "ui-bench: scene name '$SCENE_NAME' does not match '$SCENARIO'" >&2
-    exit 2
-fi
-
-mkdir -p "$BUILD_DIR"
-BUILD_LOG="$BUILD_DIR/ui-bench-build.log"
-EXE="$BUILD_DIR/ui_bench_${BACKEND}.exe"
-if [ "$BACKEND" = "tcc" ]; then
-    if ! "$ROOT/cmake-build-debug/TCCCompiler" "$MOD" -o "$EXE" \
-            --mode debug_quick --no-cache >"$BUILD_LOG" 2>&1; then
-        cat "$BUILD_LOG" >&2; echo "ui-bench: TCCCompiler build failed" >&2; exit 1
+if [ "$UPDATE" = "1" ] && [ "$COMPARE" = "1" ]; then die "--update-baseline and --compare are mutually exclusive"; fi
+if [ -n "$EXPLICIT_PROFILE" ] && [ ${#BACKENDS[@]} -ne 1 ]; then die "--profile needs exactly one backend"; fi
+if [ ${#SCENARIOS[@]} -eq 0 ]; then
+    if [ "$REPORT" = "1" ]; then
+        python3 "$PY" report --results-dir "$RESULTS_DIR" --baseline-dir "$BASELINES" \
+            --out-dir "$REPORT_DIR" --title "$TITLE"
+        exit $?
     fi
-else
-    if ! "$ROOT/cmake-build-debug/Compiler" "$MOD" -o "$EXE" \
-            --mode debug_quick --no-cache >"$BUILD_LOG" 2>&1; then
-        cat "$BUILD_LOG" >&2; echo "ui-bench: Compiler build failed" >&2; exit 1
-    fi
+    die "no scenario selected (use --scenario or --all)"
 fi
-[ -x "$EXE" ] || { echo "ui-bench: missing $EXE" >&2; exit 1; }
 
-CANDIDATE="$BUILD_DIR/result_${SCENARIO}_${BACKEND}.json"
-"$EXE" --scenario "$SCENARIO" --json --scene-hash "$SCENE_HASH" >"$CANDIDATE"
-python3 -c 'import json,sys;json.load(open(sys.argv[1]))' "$CANDIDATE" >/dev/null 2>&1 || {
-    echo "ui-bench: benchmark did not emit valid JSON" >&2; exit 1
+# Validate scenes and hashes before doing any build work.
+python3 "$PY" validate-scene || exit 2
+
+mkdir -p "$BUILD_DIR" "$RESULTS_DIR" "$REPORT_DIR"
+RUN_LOG="$BUILD_DIR/ui-bench-run.log"
+: > "$RUN_LOG"
+cd "$ROOT"
+
+build_backend() {
+    local backend="$1"
+    local exe="$BUILD_DIR/ui_bench_${MODE}_${backend}.exe"
+    local log="$BUILD_DIR/ui-bench-build-${MODE}-${backend}.log"
+    if [ "$NO_BUILD" = "1" ]; then
+        [ -x "$exe" ] || die "--no-build but $exe is missing"
+        echo "$exe"
+        return 0
+    fi
+    local compiler
+    if [ "$backend" = "tcc" ]; then compiler="$ROOT/cmake-build-debug/TCCCompiler"; else compiler="$ROOT/cmake-build-debug/Compiler"; fi
+    [ -x "$compiler" ] || die "missing compiler $compiler"
+    if ! "$compiler" "$MOD" -o "$exe" --mode "$MODE" --no-cache >"$log" 2>&1; then
+        cat "$log" >&2
+        echo "ui-bench: $backend build failed" >&2
+        exit 1
+    fi
+    [ -x "$exe" ] || die "missing $exe after build"
+    echo "$exe"
 }
+
+RESULTS=()
+for backend in "${BACKENDS[@]}"; do
+    EXE="$(build_backend "$backend")"
+    if [ -n "$EXPLICIT_PROFILE" ]; then
+        PROFILE="$EXPLICIT_PROFILE"
+    else
+        PROFILE="${MODE}-${backend}-linux-x86_64"
+    fi
+    for scenario in "${SCENARIOS[@]}"; do
+        scene="$SCENES/$scenario.json"
+        [ -f "$scene" ] || die "unknown scenario '$scenario' (no $scene)"
+        mapfile -t SCENE_ARGS < <(python3 "$PY" scene-args --scene "$scene")
+        if [ -n "$FRAME_OVERRIDE" ]; then SCENE_ARGS+=(--frames "$FRAME_OVERRIDE"); fi
+        outdir="$RESULTS_DIR/$PROFILE"
+        mkdir -p "$outdir"
+        raw="$BUILD_DIR/raw_${PROFILE}_${scenario}.json"
+        result="$outdir/$scenario.json"
+        if ! "$EXE" --scenario "$scenario" --json --profile "$PROFILE" --build "$MODE" \
+                --font "$FONT" "${SCENE_ARGS[@]}" >"$raw"; then
+            echo "ui-bench: scenario '$scenario' ($backend) failed to run" >&2
+            exit 1
+        fi
+        if ! python3 "$PY" finalize --raw "$raw" --out "$result" --profile "$PROFILE" \
+                --backend "$backend" --build "$MODE" --exe "$EXE" --font "$FONT"; then
+            echo "ui-bench: scenario '$scenario' ($backend) produced an invalid result" >&2
+            exit 1
+        fi
+        RESULTS+=("$result")
+        echo "scenario=$scenario profile=$PROFILE backend=$backend mode=$MODE result=$result" >> "$RUN_LOG"
+        if [ "$JSON" != "1" ]; then
+            python3 - "$result" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+f=d.get("frame_us",{})
+print(f"ui-bench: {d['scenario']:<14} {d['profile']:<40} p50={f.get('p50')}us p95={f.get('p95')}us p99={f.get('p99')}us")
+PY
+        fi
+    done
+done
 
 if [ "$UPDATE" = "1" ]; then
     if [ "${CHEMICAL_UI_UPDATE_BASELINE:-0}" != "1" ]; then
         echo "ui-bench: --update-baseline requires CHEMICAL_UI_UPDATE_BASELINE=1 (parent approval)" >&2
         exit 2
     fi
-    mkdir -p "$(dirname "$BASELINE")"
-    python3 - "$BASELINE" "$SCENARIO" "$CANDIDATE" <<'PY'
-import json, os, sys
-path, scenario, cand = sys.argv[1:4]
-base = {"schema": 1, "profile": "reference-linux-x86_64", "scenes": {}}
-if os.path.isfile(path):
-    base = json.load(open(path))
-base.setdefault("scenes", {})[scenario] = json.load(open(cand))
-json.dump(base, open(path, "w"), indent=2, sort_keys=True)
-open(path, "a").write("\n")
-print(f"ui-bench: updated {scenario} in {path}", file=sys.stderr)
+    # Group result files by profile and update each baseline once.
+    for profile in $(python3 - "${RESULTS[@]}" <<'PY'
+import json,sys
+print("\n".join(sorted({json.load(open(p))["profile"] for p in sys.argv[1:]})))
 PY
-    echo "ui-bench: baseline updated (parent-approved data change)"
-    exit 0
+    ); do
+        mapfile -t PROFILE_RESULTS < <(python3 - "${RESULTS[@]}" "$profile" <<'PY'
+import json,sys
+profile=sys.argv[-1]
+for p in sys.argv[1:-1]:
+    if json.load(open(p))["profile"]==profile: print(p)
+PY
+)
+        python3 "$PY" update-baseline --approved --baseline-dir "$BASELINES" "${PROFILE_RESULTS[@]}" || exit 1
+    done
+    echo "ui-bench: baseline updated (parent-approved data change)" >&2
 fi
 
+RC=0
 if [ "$COMPARE" = "1" ]; then
-    if [ ! -f "$BASELINE" ]; then
-        echo "ui-bench: --compare requires $BASELINE" >&2
-        [ "$JSON" = "1" ] && printf '{"scenario":"%s","status":"no-baseline","exit_code":3}\n' "$SCENARIO"
-        exit 3
-    fi
     set +e
-    python3 - "$BASELINE" "$CANDIDATE" "$SCENARIO" <<'PY'
-import json, sys
-base = json.load(open(sys.argv[1])); cand = json.load(open(sys.argv[2])); scenario = sys.argv[3]
-entry = base.get("scenes", {}).get(scenario)
-if entry is None:
-    print(f"ui-bench: no baseline for {scenario}", file=sys.stderr); sys.exit(1)
-if entry.get("scene_hash") != cand.get("scene_hash"):
-    print(f"ui-bench: scene hash changed for {scenario}; update the baseline explicitly", file=sys.stderr); sys.exit(1)
-bc = entry.get("counters", {}); cc = cand.get("counters", {})
-bad = []
-for k, bv in bc.items():
-    if not isinstance(bv, (int,float)): continue
-    cv = cc.get(k)
-    if not isinstance(cv, (int,float)):
-        bad.append((k,bv,cv,"missing"))
-    elif cv > bv * 1.02:
-        bad.append((k,bv,cv,"regression"))
-for k,bv,cv,why in bad:
-    print(f"ui-bench: {k}: baseline={bv} candidate={cv} ({why})", file=sys.stderr)
-if not bad:
-    print(f"ui-bench: counters within 2% of baseline ({len(bc)} keys)", file=sys.stderr)
-sys.exit(1 if bad else 0)
-PY
-    rc=$?
-    set -e
-    if [ "$rc" -ne 0 ]; then
-        [ "$JSON" = "1" ] && printf '{"scenario":"%s","status":"fail","exit_code":1}\n' "$SCENARIO"
-        exit 1
+    if [ "$JSON" = "1" ]; then
+        python3 "$PY" compare --json --baseline-dir "$BASELINES" "${RESULTS[@]}"
+        RC=$?
+    else
+        python3 "$PY" compare --baseline-dir "$BASELINES" "${RESULTS[@]}"
+        RC=$?
     fi
+    set -e
+    if [ "$RC" -ne 0 ]; then
+        exit "$RC"
+    fi
+elif [ "$JSON" = "1" ]; then
+    python3 - "${RESULTS[@]}" <<'PY'
+import json,sys
+print(json.dumps({"status":"pass","results":sys.argv[1:],"exit_code":0}, sort_keys=True))
+PY
 fi
 
-if [ "$JSON" = "1" ]; then cat "$CANDIDATE"; else cat "$CANDIDATE"; echo "ui-bench: PASS ($SCENARIO, $BACKEND)"; fi
+if [ "$REPORT" = "1" ]; then
+    python3 "$PY" report --results-dir "$RESULTS_DIR" --baseline-dir "$BASELINES" \
+        --out-dir "$REPORT_DIR" --title "$TITLE"
+fi
+
+exit "$RC"

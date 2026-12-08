@@ -5,7 +5,7 @@
     "height": 640
   },
   "scale": 1.0,
-  "renderer": "none",
+  "renderer": "cpu",
   "seed": 0,
   "warmup_frames": 0,
   "frames": 1,
@@ -28,5 +28,5 @@
     "backend": "none",
     "scene_texture": false
   },
-  "scene_hash": "e6961bb8ee16caec52485fccb756a3a31dad15066735ec8b49ce3e8bfc941d5e"
+  "scene_hash": "6b89a2801707240630323a44fd94e4a38001988cd71f52e347daf310d166888e"
 }

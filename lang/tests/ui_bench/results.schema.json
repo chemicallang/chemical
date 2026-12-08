@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chemical UI benchmark result (P6.4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "scenario", "profile", "backend", "build", "renderer",
+    "scene_hash", "frames", "warmup_frames", "run_total_us", "samples_us",
+    "frame_us", "counters", "scene", "machine", "commit", "dirty",
+    "generated_at", "binary_bytes", "binary_stripped_bytes", "font_bytes",
+    "font_sha256", "wasm_bytes", "wasm_note", "runner"
+  ],
+  "properties": {
+    "schema": {"type": "integer", "minimum": 1},
+    "scenario": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "minLength": 1},
+    "backend": {"enum": ["tcc", "llvm"]},
+    "build": {"type": "string", "minLength": 1},
+    "renderer": {"type": "string", "minLength": 1},
+    "scene_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "frames": {"type": "integer", "minimum": 1},
+    "warmup_frames": {"type": "integer", "minimum": 0},
+    "run_total_us": {"type": ["integer", "null"], "minimum": 0},
+    "samples_us": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}},
+    "frame_us": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["samples", "p50", "p95", "p99", "p999", "max", "mean"],
+      "properties": {
+        "samples": {"type": "integer", "minimum": 1},
+        "p50": {"type": ["number", "null"]},
+        "p95": {"type": ["number", "null"]},
+        "p99": {"type": ["number", "null"]},
+        "p999": {"type": ["number", "null"]},
+        "max": {"type": ["number", "null"]},
+        "mean": {"type": ["number", "null"]}
+      }
+    },
+    "counters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "visited", "relaid_out", "layout_nodes", "commands", "glyphs", "paint_bytes", "frames"],
+      "properties": {
+        "nodes": {"type": "integer", "minimum": 0},
+        "visited": {"type": "integer", "minimum": 0},
+        "relaid_out": {"type": "integer", "minimum": 0},
+        "layout_nodes": {"type": "integer", "minimum": 0},
+        "commands": {"type": "integer", "minimum": 0},
+        "glyphs": {"type": "integer", "minimum": 0},
+        "paint_bytes": {"type": "integer", "minimum": 0},
+        "frames": {"type": "integer", "minimum": 1}
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "scale", "node_count", "row_height", "font_px", "text", "velocity", "seed"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "scale": {"type": "number", "exclusiveMinimum": 0},
+        "node_count": {"type": "integer", "minimum": 0},
+        "row_height": {"type": "number", "minimum": 0},
+        "font_px": {"type": "integer", "minimum": 0},
+        "text": {"type": "boolean"},
+        "velocity": {"type": "number"},
+        "seed": {"type": "integer", "minimum": 0}
+      }
+    },
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "arch", "cpu", "fingerprint"],
+      "properties": {
+        "os": {"type": "string", "minLength": 1},
+        "arch": {"type": "string", "minLength": 1},
+        "cpu": {"type": "string", "minLength": 1},
+        "fingerprint": {"type": "string", "minLength": 1}
+      }
+    },
+    "commit": {"type": "string"},
+    "dirty": {"type": "boolean"},
+    "generated_at": {"type": "string", "minLength": 1},
+    "binary_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "binary_stripped_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "font_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "font_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{0,64}$"},
+    "wasm_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "wasm_note": {"type": "string", "minLength": 1},
+    "runner": {"type": "string", "minLength": 1}
+  }
+}

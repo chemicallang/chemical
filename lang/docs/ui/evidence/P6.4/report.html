@@ -1,0 +1,735 @@
+<!doctype html><html><head><meta charset='utf-8'>
+<title>Chemical UI benchmark report (P6.4)</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1300px;margin:2rem auto;padding:0 1rem;color:#111}table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.9rem}th,td{border:1px solid #ccc;padding:.35rem .5rem;text-align:right}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}th{background:#f3f4f6}code{background:#f3f4f6;padding:.1rem .25rem;border-radius:4px}.pass{color:#166534}.fail,.regression{color:#991b1b;font-weight:600}</style></head><body>
+<h1>Chemical UI benchmark report (P6.4)</h1>
+<p><strong>Generated:</strong> 2026-12-08T17:56:04Z<br><strong>Commit:</strong> <code>a260cbb10c9f602b06aa1b664c1178cba53e9716</code> (dirty)<br><strong>Machine:</strong> AMD Ryzen 5 7430U with Radeon Graphics · Linux 7.0.0-44-generic x86_64 (fingerprint <code>1fc9ed4bdd651955</code>)<br><strong>Profiles:</strong> debug_quick-llvm-linux-x86_64, debug_quick-tcc-linux-x86_64, release_fast-llvm-linux-x86_64, release_fast-tcc-linux-x86_64</p>
+<h2>Scenarios</h2><table><thead><tr>
+<th>Scenario</th>
+<th>Profile</th>
+<th>Backend</th>
+<th>Build</th>
+<th>Frames</th>
+<th>p50 µs</th>
+<th>p95 µs</th>
+<th>p99 µs</th>
+<th>Max µs</th>
+<th>Nodes</th>
+<th>Commands</th>
+<th>Glyphs</th>
+<th>Binary B</th>
+<th>Font B</th>
+<th>WASM B</th>
+<th>Hash</th>
+</tr></thead><tbody>
+<tr>
+<td>chart-10k</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>5700</td>
+<td>6152</td>
+<td>7103</td>
+<td>7103</td>
+<td>24</td>
+<td>75</td>
+<td>94</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a29f1c1572e4`</td>
+</tr>
+<tr>
+<td>chat-10k</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>18755</td>
+<td>19363</td>
+<td>19534</td>
+<td>19534</td>
+<td>93</td>
+<td>178</td>
+<td>959</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`5ec621cbc3b3`</td>
+</tr>
+<tr>
+<td>components-1k</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>10</td>
+<td>203718</td>
+<td>204178</td>
+<td>204178</td>
+<td>204178</td>
+<td>2668</td>
+<td>1662</td>
+<td>2626</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`93e98ba1d3dd`</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>1</td>
+<td>314</td>
+<td>314</td>
+<td>314</td>
+<td>314</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`6b89a2801707`</td>
+</tr>
+<tr>
+<td>list-100k</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>23120</td>
+<td>23922</td>
+<td>23999</td>
+<td>23999</td>
+<td>403</td>
+<td>895</td>
+<td>1137</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`154baea4887f`</td>
+</tr>
+<tr>
+<td>media-grid</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>153170</td>
+<td>153992</td>
+<td>154107</td>
+<td>154107</td>
+<td>242</td>
+<td>756</td>
+<td>1529</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`2e62fd46aeb3`</td>
+</tr>
+<tr>
+<td>static-1k</td>
+<td>debug_quick-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>105290</td>
+<td>105760</td>
+<td>106239</td>
+<td>106239</td>
+<td>1002</td>
+<td>4006</td>
+<td>0</td>
+<td>3362128</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a2982046c8ed`</td>
+</tr>
+<tr>
+<td>chart-10k</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>18807</td>
+<td>19114</td>
+<td>19210</td>
+<td>19210</td>
+<td>24</td>
+<td>75</td>
+<td>94</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a29f1c1572e4`</td>
+</tr>
+<tr>
+<td>chat-10k</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>63092</td>
+<td>64379</td>
+<td>64763</td>
+<td>64763</td>
+<td>93</td>
+<td>178</td>
+<td>959</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`5ec621cbc3b3`</td>
+</tr>
+<tr>
+<td>components-1k</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>10</td>
+<td>502346</td>
+<td>507235</td>
+<td>507235</td>
+<td>507235</td>
+<td>2668</td>
+<td>1662</td>
+<td>2626</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`93e98ba1d3dd`</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>1</td>
+<td>1838</td>
+<td>1838</td>
+<td>1838</td>
+<td>1838</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`6b89a2801707`</td>
+</tr>
+<tr>
+<td>list-100k</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>56550</td>
+<td>57548</td>
+<td>57600</td>
+<td>57600</td>
+<td>403</td>
+<td>895</td>
+<td>1137</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`154baea4887f`</td>
+</tr>
+<tr>
+<td>media-grid</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>433317</td>
+<td>438876</td>
+<td>444103</td>
+<td>444103</td>
+<td>242</td>
+<td>756</td>
+<td>1529</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`2e62fd46aeb3`</td>
+</tr>
+<tr>
+<td>static-1k</td>
+<td>debug_quick-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>debug_quick</td>
+<td>20</td>
+<td>235319</td>
+<td>236766</td>
+<td>236829</td>
+<td>236829</td>
+<td>1002</td>
+<td>4006</td>
+<td>0</td>
+<td>10415568</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a2982046c8ed`</td>
+</tr>
+<tr>
+<td>chart-10k</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>200</td>
+<td>2258</td>
+<td>2898</td>
+<td>3033</td>
+<td>3117</td>
+<td>24</td>
+<td>75</td>
+<td>94</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a29f1c1572e4`</td>
+</tr>
+<tr>
+<td>chat-10k</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>200</td>
+<td>10210</td>
+<td>10587</td>
+<td>11253</td>
+<td>11792</td>
+<td>93</td>
+<td>178</td>
+<td>959</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`5ec621cbc3b3`</td>
+</tr>
+<tr>
+<td>components-1k</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>10</td>
+<td>72881</td>
+<td>73534</td>
+<td>73534</td>
+<td>73534</td>
+<td>2668</td>
+<td>1662</td>
+<td>2626</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`93e98ba1d3dd`</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>1</td>
+<td>127</td>
+<td>127</td>
+<td>127</td>
+<td>127</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`6b89a2801707`</td>
+</tr>
+<tr>
+<td>list-100k</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>200</td>
+<td>7856</td>
+<td>8938</td>
+<td>9287</td>
+<td>10643</td>
+<td>403</td>
+<td>895</td>
+<td>1137</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`154baea4887f`</td>
+</tr>
+<tr>
+<td>media-grid</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>20</td>
+<td>38862</td>
+<td>40799</td>
+<td>41390</td>
+<td>41390</td>
+<td>242</td>
+<td>756</td>
+<td>1529</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`2e62fd46aeb3`</td>
+</tr>
+<tr>
+<td>static-1k</td>
+<td>release_fast-llvm-linux-x86_64</td>
+<td>llvm</td>
+<td>release_fast</td>
+<td>20</td>
+<td>18562</td>
+<td>19010</td>
+<td>19129</td>
+<td>19129</td>
+<td>1002</td>
+<td>4006</td>
+<td>0</td>
+<td>2293096</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a2982046c8ed`</td>
+</tr>
+<tr>
+<td>chart-10k</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>200</td>
+<td>21574</td>
+<td>22453</td>
+<td>22789</td>
+<td>23046</td>
+<td>24</td>
+<td>75</td>
+<td>94</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a29f1c1572e4`</td>
+</tr>
+<tr>
+<td>chat-10k</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>200</td>
+<td>72079</td>
+<td>73186</td>
+<td>73489</td>
+<td>73578</td>
+<td>93</td>
+<td>178</td>
+<td>959</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`5ec621cbc3b3`</td>
+</tr>
+<tr>
+<td>components-1k</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>10</td>
+<td>515078</td>
+<td>519389</td>
+<td>519389</td>
+<td>519389</td>
+<td>2668</td>
+<td>1662</td>
+<td>2626</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`93e98ba1d3dd`</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>1</td>
+<td>2027</td>
+<td>2027</td>
+<td>2027</td>
+<td>2027</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`6b89a2801707`</td>
+</tr>
+<tr>
+<td>list-100k</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>200</td>
+<td>60519</td>
+<td>103735</td>
+<td>104761</td>
+<td>114091</td>
+<td>403</td>
+<td>895</td>
+<td>1137</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`154baea4887f`</td>
+</tr>
+<tr>
+<td>media-grid</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>20</td>
+<td>402202</td>
+<td>419424</td>
+<td>419857</td>
+<td>419857</td>
+<td>242</td>
+<td>756</td>
+<td>1529</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`2e62fd46aeb3`</td>
+</tr>
+<tr>
+<td>static-1k</td>
+<td>release_fast-tcc-linux-x86_64</td>
+<td>tcc</td>
+<td>release_fast</td>
+<td>20</td>
+<td>230066</td>
+<td>231335</td>
+<td>231453</td>
+<td>231453</td>
+<td>1002</td>
+<td>4006</td>
+<td>0</td>
+<td>3756268</td>
+<td>410820</td>
+<td>n/a</td>
+<td>`a2982046c8ed`</td>
+</tr>
+</tbody></table>
+<h2>Counter deltas</h2>
+<table><thead><tr><th>Profile</th><th>Scenario</th><th>Counter</th><th>Baseline</th><th>Candidate</th><th>Δ%</th><th>Allowed</th><th>Status</th></tr></thead><tbody>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>commands</td><td>75</td><td>75</td><td>+0.000%</td><td>77.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>glyphs</td><td>94</td><td>94</td><td>+0.000%</td><td>98.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>layout_nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>relaid_out</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chart-10k</td><td>visited</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>commands</td><td>178</td><td>178</td><td>+0.000%</td><td>181.56</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>glyphs</td><td>959</td><td>959</td><td>+0.000%</td><td>978.18</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>layout_nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>relaid_out</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>chat-10k</td><td>visited</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>commands</td><td>1662</td><td>1662</td><td>+0.000%</td><td>1695.24</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>glyphs</td><td>2626</td><td>2626</td><td>+0.000%</td><td>2678.52</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>layout_nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>relaid_out</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>components-1k</td><td>visited</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>commands</td><td>3</td><td>3</td><td>+0.000%</td><td>5.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>layout_nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>paint_bytes</td><td>2457600</td><td>2457600</td><td>+0.000%</td><td>2506752.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>relaid_out</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>empty</td><td>visited</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>commands</td><td>895</td><td>895</td><td>+0.000%</td><td>912.9</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>glyphs</td><td>1137</td><td>1137</td><td>+0.000%</td><td>1159.74</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>layout_nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>relaid_out</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>list-100k</td><td>visited</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>commands</td><td>756</td><td>756</td><td>+0.000%</td><td>771.12</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>glyphs</td><td>1529</td><td>1529</td><td>+0.000%</td><td>1559.58</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>layout_nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>relaid_out</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>media-grid</td><td>visited</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>commands</td><td>4006</td><td>4006</td><td>+0.000%</td><td>4086.12</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>layout_nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>relaid_out</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-llvm-linux-x86_64</td><td>static-1k</td><td>visited</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>commands</td><td>75</td><td>75</td><td>+0.000%</td><td>77.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>glyphs</td><td>94</td><td>94</td><td>+0.000%</td><td>98.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>layout_nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>relaid_out</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chart-10k</td><td>visited</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>commands</td><td>178</td><td>178</td><td>+0.000%</td><td>181.56</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>glyphs</td><td>959</td><td>959</td><td>+0.000%</td><td>978.18</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>layout_nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>relaid_out</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>chat-10k</td><td>visited</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>commands</td><td>1662</td><td>1662</td><td>+0.000%</td><td>1695.24</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>glyphs</td><td>2626</td><td>2626</td><td>+0.000%</td><td>2678.52</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>layout_nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>relaid_out</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>components-1k</td><td>visited</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>commands</td><td>3</td><td>3</td><td>+0.000%</td><td>5.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>layout_nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>paint_bytes</td><td>2457600</td><td>2457600</td><td>+0.000%</td><td>2506752.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>relaid_out</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>empty</td><td>visited</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>commands</td><td>895</td><td>895</td><td>+0.000%</td><td>912.9</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>glyphs</td><td>1137</td><td>1137</td><td>+0.000%</td><td>1159.74</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>layout_nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>relaid_out</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>list-100k</td><td>visited</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>commands</td><td>756</td><td>756</td><td>+0.000%</td><td>771.12</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>glyphs</td><td>1529</td><td>1529</td><td>+0.000%</td><td>1559.58</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>layout_nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>relaid_out</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>media-grid</td><td>visited</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>commands</td><td>4006</td><td>4006</td><td>+0.000%</td><td>4086.12</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>layout_nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>relaid_out</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>debug_quick-tcc-linux-x86_64</td><td>static-1k</td><td>visited</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>commands</td><td>75</td><td>75</td><td>+0.000%</td><td>77.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>glyphs</td><td>94</td><td>94</td><td>+0.000%</td><td>98.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>layout_nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>relaid_out</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chart-10k</td><td>visited</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>commands</td><td>178</td><td>178</td><td>+0.000%</td><td>181.56</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>glyphs</td><td>959</td><td>959</td><td>+0.000%</td><td>978.18</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>layout_nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>relaid_out</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>chat-10k</td><td>visited</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>commands</td><td>1662</td><td>1662</td><td>+0.000%</td><td>1695.24</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>glyphs</td><td>2626</td><td>2626</td><td>+0.000%</td><td>2678.52</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>layout_nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>relaid_out</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>components-1k</td><td>visited</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>commands</td><td>3</td><td>3</td><td>+0.000%</td><td>5.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>layout_nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>paint_bytes</td><td>2457600</td><td>2457600</td><td>+0.000%</td><td>2506752.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>relaid_out</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>empty</td><td>visited</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>commands</td><td>895</td><td>895</td><td>+0.000%</td><td>912.9</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>glyphs</td><td>1137</td><td>1137</td><td>+0.000%</td><td>1159.74</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>layout_nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>relaid_out</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>list-100k</td><td>visited</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>commands</td><td>756</td><td>756</td><td>+0.000%</td><td>771.12</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>glyphs</td><td>1529</td><td>1529</td><td>+0.000%</td><td>1559.58</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>layout_nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>relaid_out</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>media-grid</td><td>visited</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>commands</td><td>4006</td><td>4006</td><td>+0.000%</td><td>4086.12</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>layout_nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>relaid_out</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-llvm-linux-x86_64</td><td>static-1k</td><td>visited</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>commands</td><td>75</td><td>75</td><td>+0.000%</td><td>77.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>glyphs</td><td>94</td><td>94</td><td>+0.000%</td><td>98.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>layout_nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>nodes</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>relaid_out</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chart-10k</td><td>visited</td><td>24</td><td>24</td><td>+0.000%</td><td>25.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>commands</td><td>178</td><td>178</td><td>+0.000%</td><td>181.56</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>glyphs</td><td>959</td><td>959</td><td>+0.000%</td><td>978.18</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>layout_nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>nodes</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>relaid_out</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>chat-10k</td><td>visited</td><td>93</td><td>93</td><td>+0.000%</td><td>94.86</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>commands</td><td>1662</td><td>1662</td><td>+0.000%</td><td>1695.24</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>glyphs</td><td>2626</td><td>2626</td><td>+0.000%</td><td>2678.52</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>layout_nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>nodes</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>relaid_out</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>components-1k</td><td>visited</td><td>2668</td><td>2668</td><td>+0.000%</td><td>2721.36</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>commands</td><td>3</td><td>3</td><td>+0.000%</td><td>5.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>layout_nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>nodes</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>paint_bytes</td><td>2457600</td><td>2457600</td><td>+0.000%</td><td>2506752.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>relaid_out</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>empty</td><td>visited</td><td>1</td><td>1</td><td>+0.000%</td><td>2.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>commands</td><td>895</td><td>895</td><td>+0.000%</td><td>912.9</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>glyphs</td><td>1137</td><td>1137</td><td>+0.000%</td><td>1159.74</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>layout_nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>nodes</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>relaid_out</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>list-100k</td><td>visited</td><td>403</td><td>403</td><td>+0.000%</td><td>411.06</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>commands</td><td>756</td><td>756</td><td>+0.000%</td><td>771.12</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>glyphs</td><td>1529</td><td>1529</td><td>+0.000%</td><td>1559.58</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>layout_nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>nodes</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>relaid_out</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>media-grid</td><td>visited</td><td>242</td><td>242</td><td>+0.000%</td><td>246.84</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>commands</td><td>4006</td><td>4006</td><td>+0.000%</td><td>4086.12</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>glyphs</td><td>0</td><td>0</td><td>n/a</td><td>4.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>layout_nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>nodes</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>paint_bytes</td><td>8294400</td><td>8294400</td><td>+0.000%</td><td>8460288.0</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>relaid_out</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+<tr><td>release_fast-tcc-linux-x86_64</td><td>static-1k</td><td>visited</td><td>1002</td><td>1002</td><td>+0.000%</td><td>1022.04</td><td class='ok'>ok</td></tr>
+</tbody></table>
+<h2>Limits and honesty</h2><ul>
+<li>CPU headless rasterizer only; no GPU claim.</li>
+<li>No WASM backend or WASM bundle was measured.</li>
+<li>font_bytes is the pinned test font asset used for deterministic text, not an embedded app font.</li>
+<li>Wall-clock timings are machine-specific and are not the CI counter gate.</li>
+</ul>
+<p>TCC/LLVM frame times are full <code>run_headless</code> frames: view → reconcile → layout → display → paint → raster.</p>
+</body></html>

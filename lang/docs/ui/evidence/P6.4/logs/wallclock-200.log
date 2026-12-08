@@ -1,0 +1,16 @@
+ui-bench: 7 scenes valid: chart-10k, chat-10k, components-1k, empty, list-100k, media-grid, static-1k
+ui-bench: list-100k      release_fast-tcc-linux-x86_64            p50=60519us p95=103735us p99=104761us
+ui-bench: chat-10k       release_fast-tcc-linux-x86_64            p50=72079us p95=73186us p99=73489us
+ui-bench: chart-10k      release_fast-tcc-linux-x86_64            p50=21574us p95=22453us p99=22789us
+ui-bench: list-100k      release_fast-llvm-linux-x86_64           p50=7856us p95=8938us p99=9287us
+ui-bench: chat-10k       release_fast-llvm-linux-x86_64           p50=10210us p95=10587us p99=11253us
+ui-bench: chart-10k      release_fast-llvm-linux-x86_64           p50=2258us p95=2898us p99=3033us
+ui-bench: counter gate PASS (6 result(s), 2% tolerance)
+scenario   backend  build         frames  p50 us  p95 us  p99 us  nodes  commands  gate
+---------  -------  ------------  ------  ------  ------  ------  -----  --------  ----
+list-100k  tcc      release_fast  200     60519   103735  104761  403    895       PASS
+chat-10k   tcc      release_fast  200     72079   73186   73489   93     178       PASS
+chart-10k  tcc      release_fast  200     21574   22453   22789   24     75        PASS
+list-100k  llvm     release_fast  200     7856    8938    9287    403    895       PASS
+chat-10k   llvm     release_fast  200     10210   10587   11253   93     178       PASS
+chart-10k  llvm     release_fast  200     2258    2898    3033    24     75        PASS

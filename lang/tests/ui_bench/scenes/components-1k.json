@@ -1,0 +1,32 @@
+{
+  "name": "components-1k",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "renderer": "cpu",
+  "seed": 3,
+  "warmup_frames": 3,
+  "frames": 10,
+  "node_kind": "component",
+  "node_count": 1000,
+  "node_size": {
+    "width": 180.0,
+    "height": 64.0
+  },
+  "overlap": 0.0,
+  "text": true,
+  "font_px": 14,
+  "max_width": 180,
+  "row_height": 64.0,
+  "overscan": 0,
+  "velocity": 0.0,
+  "digit_set": "0123456789",
+  "animation": {},
+  "gpu": {
+    "backend": "none",
+    "scene_texture": false
+  },
+  "scene_hash": "93e98ba1d3ddc325e9a4784e7b9d8fac2328f5195c0a3047abdd8080e4d4cab7"
+}

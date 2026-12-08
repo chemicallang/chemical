@@ -5,10 +5,10 @@
     "height": 1080
   },
   "scale": 1.0,
-  "renderer": "none",
+  "renderer": "cpu",
   "seed": 1,
-  "warmup_frames": 10,
-  "frames": 60,
+  "warmup_frames": 5,
+  "frames": 20,
   "node_kind": "card",
   "node_count": 1000,
   "node_size": {
@@ -28,5 +28,5 @@
     "backend": "none",
     "scene_texture": false
   },
-  "scene_hash": "d973933015bffb1c7694c2e8a306498302ccb40e6f84992c4d6e5079a467b3a1"
+  "scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4"
 }

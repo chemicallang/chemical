@@ -204,8 +204,20 @@ Scene JSON schema: `{name, viewport, scale, renderer, seed, warmup_frames,
 frames, node_kind, node_count, node_size, overlap, text, font_px, max_width,
 row_height, overscan, velocity, digit_set, animation:{property,duration,easing,count,card_size},
 gpu:{backend,scene_texture}}`. Every run echoes `scene_hash`, resolution, renderer,
-backend/device/driver, CPU/OS/governor, and font hash. P0.3b commits `empty`,
-`static-1k`, `list-100k`; the rest land with their packets.
+backend/device/driver, CPU/OS/font hash in the result metadata.
+
+P0.3b shipped the `empty`, `static-1k`, `list-100k` scaffold. P6.4 replaces the
+scaffold runner with real production-pipeline scenes and adds
+`empty`, `static-1k`, `list-100k`, `components-1k`, `chart-10k`, `chat-10k`,
+and `media-grid` under `lang/tests/ui_bench/scenes/`. The P6.4 runner is
+headless, fixed-time, CPU-raster only (`renderer:"cpu"`); it records one
+wall-clock sample per post-warmup frame plus the first post-warmup frame's
+real `FrameStats` counters. Baselines are per
+`(mode, backend, platform)` profile:
+`debug_quick-{tcc,llvm}-linux-x86_64` and
+`release_fast-{tcc,llvm}-linux-x86_64`. GPU scenarios remain P3.15 (the GPU
+renderer is not implemented); WASM remains P3.7/P3.13. No GPU or WASM number
+is emitted.
 
 1. `empty` — create/show/quit.
 2. `static-1k` — 1,000 nodes, no input, first frame + 60 settled frames.
@@ -267,8 +279,15 @@ Each scenario prints one JSON object:
 }
 ```
 
-Baselines live in `lang/tests/ui_bench/baseline/<profile>.json` and are updated
-only in a dedicated commit with the raw run attached.
+Baselines live in `lang/tests/ui_bench/baselines/<profile>.json` and are updated
+only in a dedicated commit with the raw run attached. `scripts/ui-bench.sh
+--compare` gates deterministic counters at 2% plus the documented per-counter
+absolute floor (to avoid meaningless failures on 0/1 counters); a scene-hash
+change or a missing counter is also a failure. `--update-baseline` requires
+`CHEMICAL_UI_UPDATE_BASELINE=1` (parent approval). `--report` writes
+`build/report/report.{md,html,json}` with p50/p95/p99/max, counter deltas,
+binary size, pinned font size, scene hashes, and commit/profile/machine
+metadata; WASM is reported as unavailable, never guessed.
 
 ---
 
@@ -278,7 +297,12 @@ only in a dedicated commit with the raw run attached.
 
 - Build TCC + LLVM.
 - Unit, integration, semantic, geometry, and CPU golden tests.
-- Deterministic counter comparison against baseline (fail >2%).
+- Deterministic counter comparison against baseline (fail >2% + documented
+  absolute floor): `.github/workflows/ui.yml` `bench-counters` runs every P6.4
+  scene on TCC + LLVM (`--all --both --compare --report`) and uploads the
+  result JSON, report, and build/run logs. Self-test:
+  `scripts/ui-bench.sh --self-test` (clean pass, tampered baseline/regression
+  fails, schema, report).
 - `ui audit` on the component gallery and dogfood apps.
 - ASAN+UBSAN on the Linux headless suite.
 - No-panic audit: no `panic`/`unwrap`/`expect`/`unreachable`/`unsafe` in the
@@ -298,7 +322,12 @@ only in a dedicated commit with the raw run attached.
 ### Nightly (dedicated runner)
 
 - Wall-clock scenarios with 30 interleaved samples; fail on p99 regression
-  >10% or startup >15%.
+  >10% or startup >15%. P6.4's
+  `.github/workflows/ui-bench-nightly.yml` runs every scene on TCC + LLVM in
+  `debug_quick` and `release_fast`, applies the hard counter gate, publishes
+  the report and raw samples, and explicitly does not cross-run gate wall-clock
+  on a shared, unpinned GitHub runner. A pinned reference runner is required
+  before that wall-clock comparison can be enforced.
 - TSAN on async/image decode paths.
 - Fuzz smoke: 10k iterations per target.
 - Leak/long-run: 10k window create/destroy, 1h idle.

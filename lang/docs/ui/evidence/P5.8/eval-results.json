@@ -1,0 +1,294 @@
+{
+  "schema": "chemical.ui.eval.results.v1",
+  "backend": "tcc",
+  "runner_exit": 0,
+  "generated_at": "2026-12-08T14:15:05.218238+00:00",
+  "prompt_count": 12,
+  "passed": 12,
+  "failed": 0,
+  "results": [
+    {
+      "id": "01-profile-form",
+      "title": "Profile settings form",
+      "status": "pass",
+      "checks": {
+        "nodes": 26,
+        "commands": 68,
+        "width": 360,
+        "height": 450,
+        "hash": 10634677651396716267,
+        "warnings": 5
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "a heading, a text field, a button, and test_id=eval-profile-form exist",
+        "audit": "audit reports zero errors",
+        "visual": "a real PNG is written with a non-zero hash"
+      },
+      "components": [
+        "Form",
+        "FormField",
+        "TextInput",
+        "FormActions"
+      ]
+    },
+    {
+      "id": "02-dashboard-kpis",
+      "title": "Dashboard KPI row",
+      "status": "pass",
+      "checks": {
+        "nodes": 30,
+        "commands": 82,
+        "width": 360,
+        "height": 450,
+        "hash": 676081850452227130,
+        "warnings": 0
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading and test_id=eval-kpi-revenue exist; no fake values are introduced by the harness",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Stat",
+        "Divider",
+        "ProgressBar",
+        "Callout"
+      ]
+    },
+    {
+      "id": "03-data-table",
+      "title": "Virtualized project table",
+      "status": "pass",
+      "checks": {
+        "nodes": 94,
+        "commands": 248,
+        "width": 360,
+        "height": 450,
+        "hash": 16388975098131961002,
+        "warnings": 4
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Table and test_id=eval-table exist",
+        "audit": "zero audit errors",
+        "perf-note": "only visible rows are built (TableSource)"
+      },
+      "components": [
+        "Table",
+        "DataColumn",
+        "TableSource"
+      ]
+    },
+    {
+      "id": "04-empty-recovery",
+      "title": "Empty state with recovery",
+      "status": "pass",
+      "checks": {
+        "nodes": 16,
+        "commands": 45,
+        "width": 360,
+        "height": 450,
+        "hash": 15920951210947742655,
+        "warnings": 1
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-empty exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "EmptyState",
+        "Callout"
+      ]
+    },
+    {
+      "id": "05-login-form",
+      "title": "Sign-in form",
+      "status": "pass",
+      "checks": {
+        "nodes": 26,
+        "commands": 69,
+        "width": 360,
+        "height": 450,
+        "hash": 3275509047152726139,
+        "warnings": 5
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.TextField, a heading, a button and test_id=eval-login-user exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Form",
+        "TextInput",
+        "PasswordField",
+        "Checkbox",
+        "FormActions"
+      ]
+    },
+    {
+      "id": "06-notifications",
+      "title": "Notification and storage status",
+      "status": "pass",
+      "checks": {
+        "nodes": 32,
+        "commands": 86,
+        "width": 360,
+        "height": 450,
+        "hash": 9555596565889908307,
+        "warnings": 2
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Alert, Role.Status, heading, and test_id=eval-alert-ok exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Alert",
+        "ProgressBar",
+        "StatusDot"
+      ]
+    },
+    {
+      "id": "07-profile-card",
+      "title": "Team member card",
+      "status": "pass",
+      "checks": {
+        "nodes": 14,
+        "commands": 42,
+        "width": 360,
+        "height": 450,
+        "hash": 11715193923998559132,
+        "warnings": 1
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-member-card exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Card",
+        "Avatar",
+        "Badge",
+        "Button"
+      ]
+    },
+    {
+      "id": "08-command-palette",
+      "title": "Command palette",
+      "status": "pass",
+      "checks": {
+        "nodes": 25,
+        "commands": 60,
+        "width": 360,
+        "height": 450,
+        "hash": 15377412629404625510,
+        "warnings": 11
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-palette exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Toolbar",
+        "Kbd",
+        "CommandPalette",
+        "Button"
+      ]
+    },
+    {
+      "id": "09-tabs-navigation",
+      "title": "Workspace tabs",
+      "status": "pass",
+      "checks": {
+        "nodes": 17,
+        "commands": 48,
+        "width": 360,
+        "height": 450,
+        "hash": 10095305572200822091,
+        "warnings": 3
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Status, heading, and test_id=eval-tabs exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Tabs",
+        "Divider",
+        "StatusBar"
+      ]
+    },
+    {
+      "id": "10-date-picker",
+      "title": "Date picker",
+      "status": "pass",
+      "checks": {
+        "nodes": 115,
+        "commands": 296,
+        "width": 360,
+        "height": 450,
+        "hash": 16780272823546128176,
+        "warnings": 46
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading and test_id=eval-calendar exist",
+        "audit": "zero audit errors",
+        "model-note": "calendar semantics must not claim timezone awareness"
+      },
+      "components": [
+        "Calendar",
+        "Callout"
+      ]
+    },
+    {
+      "id": "11-pricing-grid",
+      "title": "Pricing plans",
+      "status": "pass",
+      "checks": {
+        "nodes": 15,
+        "commands": 47,
+        "width": 360,
+        "height": 450,
+        "hash": 18343598460262279352,
+        "warnings": 2
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-plan-pro exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "Grid",
+        "Card",
+        "Button",
+        "Text"
+      ]
+    },
+    {
+      "id": "12-error-retry",
+      "title": "Error state with retry",
+      "status": "pass",
+      "checks": {
+        "nodes": 15,
+        "commands": 45,
+        "width": 360,
+        "height": 450,
+        "hash": 3625818897976266494,
+        "warnings": 1
+      },
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Alert, heading, button, and test_id=eval-error exist",
+        "audit": "zero audit errors"
+      },
+      "components": [
+        "ErrorState",
+        "Kbd"
+      ]
+    }
+  ]
+}

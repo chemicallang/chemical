@@ -20,6 +20,10 @@ validating, and committing each packet before the next one starts.
 | [`TEXT.md`](TEXT.md) | Text/font architecture: formats, shaping tiers, metrics, cache keys, bidi, IME, editing, WASM, determinism. |
 | [`HOST.md`](HOST.md) | Host presenter/surface/units, frame trigger, input/IME, a11y, threading, macOS/WASM. |
 | [`PROTOCOL.md`](PROTOCOL.md) | JSON-RPC schema, auth/limits/redaction, CLI commands, WASM bridge. |
+| [`AGENT-TOOLS.md`](AGENT-TOOLS.md) | Exact `ui_cli`/`ui_test`/protocol/screenshot/capture/audit commands, exit codes, and result rules. |
+| [`components/`](components/README.md) | Generated per-component pages: props, usage, semantics, do/don't, test/golden reference. |
+| [`CHARTS-PATTERNS.md`](CHARTS-PATTERNS.md) | `ui_charts` and `ui_patterns` v1 API, do/don't, and real fixtures. |
+| [`llms.txt`](llms.txt) | Generated machine catalog for agents (props, examples, a11y, do/don't). |
 | [`CATALOG.md`](CATALOG.md) | ComponentMeta schema, API index, data views, test harness, goldens, lint rules. |
 | [`DESIGN.md`](DESIGN.md) | Exact v1 tokens: colors, spacing, type, elevation, motion, breakpoints, audit rules. |
 | [`GUIDELINES.md`](GUIDELINES.md) | Page-pattern hierarchy, spacing/density, type, colour, responsive, motion, a11y and do/don't rules with gallery screenshots + snippets. |

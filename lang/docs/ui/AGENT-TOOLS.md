@@ -1,0 +1,190 @@
+# Agent tools: `ui_cli`, `ui_test`, debug protocol, capture, audit
+
+**Status:** current for P5.1–P5.6 native GTK3/Linux. Normative details:
+[`PROTOCOL.md`](PROTOCOL.md), [`HOST.md`](HOST.md), [`API.md`](API.md) §10.
+Component guide: [`.agents/skills/ui/SKILL.md`](../../.agents/skills/ui/SKILL.md).
+
+---
+
+## 1. `ui_cli` — talk to a running app
+
+Build (cached TCC):
+
+```bash
+scripts/ui-cli.sh build          # binary: lang/tests/ui/build/cli/ui_cli
+```
+
+Connect with exactly one selector:
+
+```bash
+scripts/ui-cli.sh --pid 1234 hello
+scripts/ui-cli.sh --discovery /run/user/1000/chemical-ui-1234.json hello
+scripts/ui-cli.sh --port 49152 --token <hex> hello
+```
+
+Launch and wait for the real discovery file + first `hello`:
+
+```bash
+scripts/ui-cli.sh run path/to/app --audit-fixture
+```
+
+Commands (JSON one-object-per-line by default; `--human` for a summary):
+
+```bash
+scripts/ui-cli.sh --pid 1234 hello
+scripts/ui-cli.sh --pid 1234 info
+scripts/ui-cli.sh --pid 1234 tree --json
+scripts/ui-cli.sh --pid 1234 find --role button --name Save
+scripts/ui-cli.sh --pid 1234 inspect test_id=save
+scripts/ui-cli.sh --pid 1234 click test_id=save
+scripts/ui-cli.sh --pid 1234 hover test_id=save
+scripts/ui-cli.sh --pid 1234 drag test_id=slider --to 220,40
+scripts/ui-cli.sh --pid 1234 scroll test_id=list --dy 240
+scripts/ui-cli.sh --pid 1234 type test_id=name "Ada"
+scripts/ui-cli.sh --pid 1234 key Ctrl+K
+scripts/ui-cli.sh --pid 1234 frame step
+scripts/ui-cli.sh --pid 1234 wait idle --timeout-ms 2000
+scripts/ui-cli.sh --pid 1234 shot --out /tmp/ui.png
+scripts/ui-cli.sh --pid 1234 audit --json
+scripts/ui-cli.sh --pid 1234 perf --window 120
+scripts/ui-cli.sh --pid 1234 capture start --path /tmp/ui-capture
+scripts/ui-cli.sh --pid 1234 capture stop
+scripts/ui-cli.sh --pid 1234 record --out /tmp/ui-recording
+scripts/ui-cli.sh --pid 1234 replay /tmp/ui-recording
+scripts/ui-cli.sh --pid 1234 log --limit 20
+scripts/ui-cli.sh --pid 1234 events --count 3
+scripts/ui-cli.sh --pid 1234 shutdown
+```
+
+Exit codes (CLI): `0` success · `2` usage · `3` not found (discovery/node) ·
+`4` app/protocol/error or typed `Unsupported` · `5` timeout · `6` gate failure
+(`audit` with `errors > 0`). The wrapper additionally exits `1` on a build
+failure.
+
+Implemented native methods: `hello`, `app.info`, `tree.snapshot`, `tree.find`,
+`node.inspect`, `action.invoke` (press), `input.click/double_click/move/press/
+release/drag/scroll/key/text/ime`, `input.status`, `frame.step`, `wait.idle`,
+`clock.*`, `animation.*`, `screenshot`, `capture.start/stop/replay`,
+`audit.run`, `perf.stats`, `log.tail`, `events.subscribe/unsubscribe`,
+`shutdown`. Not implemented (typed `Unsupported`, exit 4): MCP, WebSocket/WASM
+relay, visual diff, `state.snapshot/restore`, non-press `action.invoke`.
+
+### Screenshot
+
+```bash
+scripts/ui-cli.sh --pid 1234 shot --out /tmp/ui.png --scale 2
+```
+
+The server returns `png_base64`, `width`, `height`, `frame`, and an FNV-1a
+`hash`; the CLI decodes and writes a real PNG. Verify the decoded bytes/hash
+instead of trusting a path. Overlays are opt-in (`--overlay`); region/scale are
+bounded.
+
+### Capture / replay
+
+```bash
+scripts/ui-cli.sh --pid 1234 capture start --path /tmp/cap --fps 30 --max-frames 120
+scripts/ui-cli.sh --pid 1234 capture stop
+scripts/ui-cli.sh --pid 1234 replay /tmp/cap
+```
+
+Capture writes a bounded frame/input manifest and PNGs under the configured
+root (canonicalized, no symlinks). Replay is deterministic for the supported
+action/press subset; pointer/key/text replay is not claimed complete.
+
+### Audit / perf / logs
+
+```bash
+scripts/ui-cli.sh --pid 1234 audit --json     # exit 6 if errors > 0
+scripts/ui-cli.sh --pid 1234 perf --window 120
+scripts/ui-cli.sh --pid 1234 log --limit 50
+```
+
+`audit.run` rebuilds the published semantics tree on the server thread and runs
+the same `semantics_audit` used by tests. It reports only facts the tree carries
+(raw-token checks stay in `ui_lint`). `perf.stats` keeps at most 120 published
+frames and returns nearest-rank p50/p95/p99. Rings are in-memory.
+
+---
+
+## 2. `ui_test` — headless harness
+
+Use the real harness (`lang/libs/ui_test`), not a model stub:
+
+```chemical
+var h_r = make_harness(&mut app, options())   // generic make_harness
+if(h_r is Result.Err) { return }
+var Ok(h) = h_r else return
+var _ = h.settle()                            // bounded; no sleeps
+var _ = h.frame()                             // one real frame
+
+var Some(n) = h.find_test_id("save") else return
+var _ = h.click(n)
+var _ = h.type_text("Ada")
+var _ = h.key(KeyCode.Tab, Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+var _ = h.assert_semantics(&ComponentSpec.make().with_role(Role.Button).with_name("Save"))
+var _ = h.assert_no_overflow()
+var rep = h.audit()                            // rep.errors / warnings / findings
+var shot = h.screenshot("out.png")             // real PNG + FNV hash
+```
+
+It drives view → reconcile → layout → display → semantics and routes input
+through the real `UiEvent` path. Queries are scoped/stale-checked; `wait_for`
+is frame-budgeted.
+
+Run suites:
+
+```bash
+scripts/ui-test.sh --tcc --filter uitest
+scripts/ui-test.sh --tcc --filter kit
+scripts/ui-test.sh --llvm --filter forms
+scripts/ui-test.sh --tcc --filter eval        # P5.8 agent eval
+scripts/ui-test.sh --tcc --filter lint
+```
+
+Exit codes: `0` pass · `1` test/build failure · `2` usage · `3` blocked (no
+display/sanitizer runtime).
+
+Agent eval (12 prompts, real screenshots/hashes):
+
+```bash
+scripts/ui-eval.sh
+scripts/ui-eval.sh --backend llvm
+scripts/ui-eval.sh --no-build
+```
+
+Results: `lang/tests/ui_eval/results/results.json`, `run.log`, `*.png`.
+
+---
+
+## 3. Debug protocol (native subset)
+
+- Transport: newline-delimited JSON-RPC 2.0 over `127.0.0.1` TCP; one request
+  and one response per line. One client at a time today.
+- Discovery: `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` (fallback `/tmp`), mode
+  `0600`, removed on clean exit. It contains pid, port, token, protocol
+  (`ui.debug.v1`), protocol_version, started_ms.
+- Auth: every request carries `token` (constant-time compare). A missing env
+  token generates a 128-bit token; the server never runs unauthenticated.
+- Redaction: secure text is `"••••"` in every method unless the app started with
+  `--ui-reveal-secrets`.
+- Threading: socket parses/enqueues; tree/surface work runs on the UI thread.
+  Bounded request/response sizes, depth 64, 100 req/s, 5 s/request.
+- Errors: JSON-RPC error object with `data.ui_code` (`InvalidArgument`,
+  `NotFound`, `Unsupported`, `Timeout`, `Unauthorized`, ...).
+
+Discovery is asynchronous: wait until `hello` succeeds (the CLI `run` does this)
+before sending other methods.
+
+---
+
+## 4. Rules that keep results real
+
+- A suite that did not run is not a pass; record the exact command and log.
+- Do not synthesize audit findings, screenshots, hashes, or scores.
+- Exit code 6 from `audit` means real errors; fix the screen or document the
+  reviewed exception.
+- `ui_lint` is source-level; `audit.run` is live semantics. They are different
+  gates and both matter.
+- After changing components, regenerate with `scripts/ui-catalog.sh` and run
+  `--check`, `ui-api-index.sh --check`, `ui-lint.sh`, and the narrow test filter.

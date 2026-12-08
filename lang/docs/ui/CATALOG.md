@@ -59,11 +59,13 @@ amendment. This is the API-freeze gate.
   (`dropdown`→Select, `modal`→Dialog) are part of the catalog.
 - `ui_icons::find(name) : Option<IconId>` and `ui_icons::list()`; no magic ids.
 - `chemical ui tokens [--json]`; every token has a swatch/preview.
-- `.agents/skills/ui/SKILL.md`, `lang/libs/ui/AGENTS.md`, and `llms.txt` are
-  generated from the catalog in P4.1 and drift-checked in CI. P5.8 expands
-  examples/evals; it does not create discoverability from scratch.
-- Each component doc has: purpose, props table, slots, variants, 2 examples,
-  a11y contract, keyboard, when to use/not, and a screenshot.
+- `.agents/skills/ui/SKILL.md` is the hand-written agent guide; `lang/libs/ui/AGENTS.md`
+  is the hand-written internal rule sheet. `llms.txt`, `catalog.md`, and
+  `lang/docs/ui/components/*.md` are generated from `catalog.json` by
+  `scripts/ui_catalog.py` and drift-checked with `scripts/ui-catalog.sh --check`
+  (P5.8). Do not hand-edit generated pages.
+- Each generated component doc has: props/types/defaults/values, minimal usage,
+  semantics/a11y, keyboard, do/don't, and a real test filter/golden reference.
 
 ---
 

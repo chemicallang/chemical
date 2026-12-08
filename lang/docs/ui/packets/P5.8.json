@@ -1,0 +1,129 @@
+{
+  "packet": "P5.8",
+  "name": "Agent docs, skill, catalog/llms and eval harness",
+  "state": "review",
+  "notes": "Comprehensive hand-written UI skill + internal AGENTS rules; generated 73 per-component pages and richer llms.txt with a --check drift gate; exact agent tool docs; real 12-prompt eval harness that runs the production UI pipeline through the existing ui-test suite. Real baseline: TCC 12/12, LLVM 12/12, identical screenshot hashes. Marked review because the 12 prompts are validated single-screen scenes, not 12 full multi-screen applications; harness/result format are complete.",
+  "commands": [
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/catalog-check.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/api-index.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "eval-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter eval",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/eval-tcc.log",
+        "lang/docs/ui/evidence/P5.8/eval-results.json"
+      ]
+    },
+    {
+      "id": "eval-llvm",
+      "run": "scripts/ui-eval.sh --backend llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/eval-llvm.log",
+        "lang/docs/ui/evidence/P5.8/eval-results-llvm.json"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.8",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/verify.log"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter kit",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/kit-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/semantics-tcc.log"
+      ]
+    },
+    {
+      "id": "verify-self",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8/verify-self-test.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    ".agents/skills/ui/SKILL.md",
+    "lang/libs/ui/AGENTS.md",
+    "scripts/ui_catalog.py",
+    "scripts/ui-eval.sh",
+    "lang/docs/ui/llms.txt",
+    "lang/docs/ui/catalog.md",
+    "lang/docs/ui/components/",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/README.md",
+    "lang/tests/ui/src/eval.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/tests/ui_eval/prompts.json",
+    "lang/tests/ui_eval/README.md",
+    "lang/tests/ui_eval/results/",
+    "lang/docs/ui/evidence/P5.8/",
+    "lang/docs/ui/CHARTS-PATTERNS.md",
+    "lang/docs/ui/CATALOG.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.8",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "catalog-check.log",
+      "lint.log",
+      "api-index.log",
+      "uitest-tcc.log",
+      "eval-tcc.log",
+      "eval-results.json",
+      "eval-llvm.log",
+      "eval-results-llvm.json",
+      "verify.log",
+      "kit-tcc.log",
+      "semantics-tcc.log",
+      "verify-self-test.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "eval prompts are validated single-screen scenes, not 12 full multi-screen apps",
+    "eval audit disables contrast; contrast is gated by design/theme suites",
+    "debug server is native GTK3/Linux, one TCP client; no WebSocket/WASM/MCP/diff/state restore",
+    "per-group golden reference is shared where no per-component PNG exists"
+  ]
+}

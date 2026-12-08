@@ -466,6 +466,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("semantics", 9u)) { return semantics_checks() }
     if(filter.equals_with_len("audit", 5u)) { return semantics_checks() }
     if(filter.equals_with_len("uitest", 6u) || filter.equals_with_len("harness", 7u)) { return uitest_checks() }
+    if(filter.equals_with_len("eval", 4u)) { return eval_tests::run() }
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
     if(filter.equals_with_len("fault", 5u)) { return error_boundary_checks() }
     if(filter.equals_with_len("gtk", 3u)) { return gtk_checks() }
@@ -582,6 +583,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui semantics PASS\n" as *void, 18u) }
         } else if(filter.equals_with_len("uitest", 6u) || filter.equals_with_len("harness", 7u)) {
             unsafe { write(1, "ui uitest PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("eval", 4u)) {
+            unsafe { write(1, "ui eval PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("errors", 6u) || filter.equals_with_len("fault", 5u)) {
             unsafe { write(1, "ui errors PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("gtk", 3u)) {

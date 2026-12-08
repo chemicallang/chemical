@@ -1,366 +1,996 @@
-# Chemical UI catalog (P4.1)
+# Chemical UI component catalog (generated)
 
-## Badge
+> Generated from `lang/docs/ui/catalog.json` by `scripts/ui_catalog.py`.
+> Regenerate or drift-check with `scripts/ui-catalog.sh` / `--check`.
+
+Guidance: compose `ui_kit` components with stable keys, typed tokens, and
+semantic props. The canonical agent guide is `.agents/skills/ui/SKILL.md`;
+per-component pages live in `lang/docs/ui/components/`.
+
+## Example applications
+Full-app references (not catalog components):
+- Settings: `lang/examples/ui_settings` — Sidebar/search settings app, profile + appearance + sessions
+- Analytics dashboard: `lang/examples/ui_dashboard` — Responsive KPIs, charts, virtualized sortable table
+- Chat: `lang/examples/ui_chat` — Workspace/channels, 10k message list, composer, threads
+- Media library: `lang/examples/ui_media` — Album grid, 10k playlist, now-playing, CPU visualizer
+
+## Badge (ui_kit)
 Compact status/category label.
 Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: tone=Neutral, size=Md
+A11y: role=Status; required=name
+Usage:
+- Primary: `let n = badge(b, key("badge"), BadgeProps.make("New", BadgeTone.Primary))`
+- Danger: `let n = badge(b, key("badge"), BadgeProps.make("Error", BadgeTone.Danger, BadgeSize.Sm))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/badge.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Divider
+## Divider (ui_kit)
 Horizontal or vertical separator.
 Props: axis:DividerAxis, inset:bool, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: axis=Horizontal, inset=false
+A11y: role=Separator
+Usage:
+- Horizontal: `let n = divider(b, key("div"), DividerProps.make())`
+- Vertical: `let n = divider(b, key("div"), DividerProps.make(DividerAxis.Vertical))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/divider.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Card
+## Card (ui_kit)
 Token-styled raised surface with free-form children.
 Props: label:string_view, padding:Space, elevation:Elevation, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Children: free-form children accepted.
+Defaults: padding=LG, elevation=Low
+A11y: role=Group; required=name
+Usage:
+- Basic: `let c = card(b, key("card"), CardProps.make("Account")); b.child(c, b.text(key("t"), "Ada", Style.new().text(TextRole.Body)))`
+- Compact: `let c = card(b, key("card"), CardProps.make("", Space.MD, Elevation.Medium))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/card.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Text
+## Text (ui_kit)
 Token-styled text run.
 Props: text:string_view, role:TextRole, tone:ColorToken, align:TextAlign, wrap:WrapMode, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: role=Body, tone=OnSurface, align=Start, wrap=NoWrap
+A11y: role=Text; required=name
+Usage:
+- Body: `let n = kit_text(b, key("t"), TextProps.make("Hello"))`
+- Wrap: `let n = kit_text(b, key("t"), TextProps.make("Long text", TextRole.Body, ColorToken.OnSurface, TextAlign.Start, WrapMode.Wrap))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/text.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Heading
+## Heading (ui_kit)
 Semantic heading levels H1-H4.
 Props: text:string_view, level:u8, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: level=2
+A11y: role=Heading; required=name
+Usage:
+- H2: `let n = heading(b, key("h"), HeadingProps.make("Title"))`
+- H4: `let n = heading(b, key("h"), HeadingProps.make("Small", 4u8))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/heading.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Label
+## Label (ui_kit)
 Form/field label text.
 Props: text:string_view, tone:ColorToken, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: tone=OnSurfaceMuted
+A11y: role=Label; required=name
+Usage:
+- Label: `let n = label(b, key("l"), LabelProps.make("Email"))`
+- Muted: `let n = label(b, key("l"), LabelProps.make("Hint", ColorToken.OnSurfaceFaint))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/label.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Icon
+## Icon (ui_kit)
 Token-tinted icon with accessible label.
 Props: icon:IconId, label:string_view, size:Space, tone:ColorToken, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: size=MD, tone=OnSurface
+A11y: role=Image; required=name
+Usage:
+- Search: `let n = icon(b, key("i"), IconProps.make(ui_icons::find("search")!, "Search"))`
+- Large: `let n = icon(b, key("i"), IconProps.make(ui_icons::find("settings")!, "Settings", Space.LG))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/icon.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Image
+## Image (ui_kit)
 Token-framed image with alt text and fit.
 Props: src:ImageSource, alt:string_view, fit:ImageFit, width:float, height:float, radius:Radius, test_id:string_view
-States: default, dark, high-contrast, compact, text200, missing
+Defaults: fit=Cover, width=96, height=64, radius=MD
+A11y: role=Image; required=alt
+Usage:
+- Cover: `let n = kit_image(b, key("img"), ImageProps.make(ImageSource.Path("asset.png"), "Preview"))`
+- Rounded: `let n = kit_image(b, key("img"), ImageProps.make(ImageSource.Path("asset.png"), "Preview", ImageFit.Contain, 64.0f, 64.0f, Radius.Full))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/image.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Avatar
+## Avatar (ui_kit)
 Circular image with accessible name.
 Props: src:ImageSource, label:string_view, size:float, test_id:string_view
-States: default, dark, high-contrast, compact, text200, missing
+Defaults: size=32
+A11y: role=Image; required=name
+Usage:
+- Mina: `let n = avatar(b, key("av"), AvatarProps.make(ImageSource.Path("avatar.png"), "Mina Lee"))`
+- Large: `let n = avatar(b, key("av"), AvatarProps.make(ImageSource.Path("avatar.png"), "Ada Chen", 48.0f))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/avatar.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Spacer
+## Spacer (ui_kit)
 Token-sized axis spacer.
 Props: axis:Axis, size:Space, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Defaults: axis=Vertical, size=MD
+A11y: role=Unknown
+Usage:
+- Vertical: `let n = spacer(b, key("s"), SpacerProps.make())`
+- Horizontal: `let n = spacer(b, key("s"), SpacerProps.make(Axis.Horizontal, Space.LG))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/spacer.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Surface
+## Surface (ui_kit)
 Tone-only surface container with free children.
 Props: tone:SurfaceTone, padding:Space, radius:Radius, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+Children: free-form children accepted.
+Defaults: tone=Raised, padding=LG, radius=LG
+A11y: role=Group
+Usage:
+- Raised: `let n = surface(b, key("s"), SurfaceProps.make())`
+- Sunken: `let n = surface(b, key("s"), SurfaceProps.make(SurfaceTone.Sunken, Space.MD, Radius.MD))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/surface.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Skeleton
+## Skeleton (ui_kit)
 Static or animated loading placeholder; motion respects reduced-motion.
 Props: width:float, height:float, radius:Radius, test_id:string_view, animated:bool
-States: static, animated, reduced-motion, dark, high-contrast, compact, text200
+Defaults: width=120, height=12, radius=SM, animated=false
+A11y: role=ProgressBar; states=busy
+Usage:
+- Animated: `let n = skeleton(b, key("sk"), SkeletonProps.make(120.0f, 12.0f, Radius.SM, "", true))`
+- Static: `let n = skeleton(b, key("sk"), SkeletonProps.make(160.0f, 48.0f, Radius.MD, "", false))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/skeleton.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Link
+## Link (ui_kit)
 Link-styled text with destination metadata.
 Props: text:string_view, href:string_view, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+A11y: role=Link; required=name
+Usage:
+- Link: `let n = link(b, key("ln"), LinkProps.make("Documentation", "https://example.com"))`
+- Short: `let n = link(b, key("ln"), LinkProps.make("Docs", "#docs"))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/link.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Code
+## Code (ui_kit)
 Inline code text on a sunken surface.
 Props: text:string_view, test_id:string_view
-States: default, dark, high-contrast, compact, text200
+A11y: role=Text; required=name
+Usage:
+- Code: `let n = code(b, key("c"), CodeProps.make("--focus-width: 2px;"))`
+- Short: `let n = code(b, key("c"), CodeProps.make("fn()"))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/code.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Button
+## Button (ui_kit)
 Command-backed action button with variants and states.
 Props: label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, icon:u32, loading:bool, disabled:bool, test_id:string_view
-States: default, hover, focus, pressed, disabled, loading, dark, compact, text200
+Defaults: variant=Secondary, size=Md, loading=false, disabled=false
+A11y: role=Button; states=disabled,busy; required=name
+Keyboard: Space/Enter activates; Tab focuses
+Usage:
+- Primary: `let n = button(b, key("save"), ButtonProps.make("Save", CommandId.make(1u32), ButtonVariant.Primary))`
+- Danger: `let n = button(b, key("delete"), ButtonProps.make("Delete", CommandId.make(2u32), ButtonVariant.Danger, ControlSize.Sm))`
+Do: Use one primary action per surface; make it the default `Enter` target. Set `disabled`/`loading` from model state; command dispatch stays in `update`. Keep the label a verb (`Save`, `Delete`) and give icon-only actions an `IconButton` label.
+Don't: Do not put destructive actions on the primary path without `ButtonVariant.Danger`. Do not fake loading by changing the label; pass `loading:true`.
+Docs: `lang/docs/ui/components/button.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## IconButton
+## IconButton (ui_kit)
 Command-backed icon-only action.
 Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view
-States: default, hover, focus, pressed, disabled, dark, compact, text200
+Defaults: variant=Secondary, size=Md, disabled=false
+A11y: role=Button; states=disabled; required=name
+Keyboard: Space/Enter activates; Tab focuses
+Usage:
+- Settings: `let n = icon_button(b, key("settings"), IconButtonProps.make(IconId.make(1u32), "Settings", CommandId.make(3u32)))`
+- Danger: `let n = icon_button(b, key("trash"), IconButtonProps.make(IconId.make(2u32), "Delete", CommandId.make(4u32), ButtonVariant.Danger))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/icon-button.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Toggle
+## Toggle (ui_kit)
 Command-backed toggle row.
 Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
-States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+Defaults: checked=false, disabled=false
+A11y: role=Switch; states=checked,disabled; required=name
+Keyboard: Space/Enter toggles; Tab focuses
+Usage:
+- Toggle: `let n = toggle(b, key("t"), ToggleProps.make("Enabled", CommandId.make(5u32), true))`
+- Disabled: `let n = toggle(b, key("t"), ToggleProps.make("Locked", CommandId.make(6u32), false, true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/toggle.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Checkbox
+## Checkbox (ui_kit)
 Command-backed checkbox.
 Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
-States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+Defaults: checked=false, disabled=false
+A11y: role=Checkbox; states=checked,disabled; required=name
+Keyboard: Space/Enter toggles; Tab focuses
+Usage:
+- Checkbox: `let n = checkbox(b, key("c"), CheckboxProps.make("Remember", CommandId.make(7u32), true))`
+- Disabled: `let n = checkbox(b, key("c"), CheckboxProps.make("Locked", CommandId.make(8u32), false, true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/checkbox.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Radio
+## Radio (ui_kit)
 Single radio option; RadioGroup coordinates selection.
 Props: label:string_view, command:CommandId, selected:bool, disabled:bool, test_id:string_view
-States: default, hover, focus, pressed, disabled, selected, dark, compact, text200
+Defaults: selected=false, disabled=false
+A11y: role=Radio; states=selected,disabled; required=name
+Keyboard: Space/Enter selects; Tab focuses
+Usage:
+- Radio: `let n = radio(b, key("r"), RadioProps.make("Option A", CommandId.make(9u32), true))`
+- Disabled: `let n = radio(b, key("r"), RadioProps.make("Locked", CommandId.make(10u32), false, true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/radio.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## RadioGroup
+## RadioGroup (ui_kit)
 Exclusive radio group with one command per option.
 Props: label:string_view, options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
-States: default, hover, focus, disabled, selected, dark, compact, text200
+Defaults: selected=0, disabled=false
+A11y: role=Group; states=disabled; required=name
+Keyboard: Space/Enter selects; Arrow keys move
+Usage:
+- Group: `let n = radio_group(b, key("rg"), RadioGroupProps.make("Choice", options, 0u32, CommandId.make(20u32)))`
+- Disabled: `let n = radio_group(b, key("rg"), RadioGroupProps.make("Choice", options, 1u32, CommandId.make(30u32), true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/radio-group.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Switch
+## Switch (ui_kit)
 Command-backed switch row.
 Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
-States: default, hover, focus, pressed, disabled, checked, dark, compact, text200
+Defaults: checked=false, disabled=false
+A11y: role=Switch; states=checked,disabled; required=name
+Keyboard: Space/Enter toggles; Tab focuses
+Usage:
+- On: `let n = switch_control(b, key("s"), SwitchProps.make("Notifications", CommandId.make(40u32), true))`
+- Off: `let n = switch_control(b, key("s"), SwitchProps.make("Notifications", CommandId.make(41u32), false))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/switch.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Slider
+## Slider (ui_kit)
 Command-backed clamped/stepped value slider.
 Props: label:string_view, value:float, min_value:float, max_value:float, step:float, command:CommandId, disabled:bool, test_id:string_view
-States: default, hover, focus, disabled, dark, compact, text200
+Defaults: disabled=false
+A11y: role=Slider; states=disabled; required=name
+Keyboard: Arrow keys adjust; Home/End bounds
+Usage:
+- Slider: `let n = slider(b, key("sl"), SliderProps.make("Volume", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(50u32)))`
+- Disabled: `let n = slider(b, key("sl"), SliderProps.make("Volume", 40.0f, 0.0f, 100.0f, 5.0f, CommandId.make(51u32), true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/slider.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## SegmentedControl
+## SegmentedControl (ui_kit)
 Horizontal exclusive segmented options.
 Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
-States: default, hover, focus, disabled, selected, dark, compact, text200
+Defaults: selected=0, disabled=false
+A11y: role=Group; states=disabled; required=name
+Keyboard: Space/Enter selects; Arrow keys move
+Usage:
+- Segments: `let n = segmented_control(b, key("seg"), SegmentedControlProps.make(options, 0u32, CommandId.make(60u32)))`
+- Disabled: `let n = segmented_control(b, key("seg"), SegmentedControlProps.make(options, 1u32, CommandId.make(70u32), true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/segmented-control.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## ToggleGroup
+## ToggleGroup (ui_kit)
 Single or multiple toggle group with one command per option.
 Props: options:&[string_view], selected_mask:u32, command_base:CommandId, multiple:bool, disabled:bool, test_id:string_view
-States: default, hover, focus, disabled, checked, dark, compact, text200
+Defaults: selected_mask=0, multiple=false, disabled=false
+A11y: role=Group; states=disabled; required=name
+Keyboard: Space/Enter toggles; Tab focuses
+Usage:
+- Group: `let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 1u32, CommandId.make(80u32)))`
+- Multiple: `let n = toggle_group(b, key("tg"), ToggleGroupProps.make(options, 3u32, CommandId.make(90u32), true))`
+Do: Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys. Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them.
+Don't: Do not hard-code colours, pixel spacing, or font sizes in app chrome. Do not mutate app state or call commands from `view`.
+Docs: `lang/docs/ui/components/toggle-group.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## TextInput
+## TextInput (ui_kit)
 Controlled single-line text field over the P2.4 edit core.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view
-States: empty, focus, filled, error, disabled, read-only, secure, clear, count, dark, compact, text200
+Defaults: max_length=0, show_count=false, clearable=false, read_only=false, disabled=false, secure=false, required=false, invalid=false
+A11y: role=TextField; states=disabled,readonly,required,invalid,secure; required=name
+Keyboard: Tab focuses; Enter submits; Ctrl+Z/Y undo/redo
+Usage:
+- Name: `let n = text_input(b, key("name"), TextInputProps.make("Name", "Ada", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(3u32), "Type your name", "Hint"))`
+- Error: `let n = text_input(b, key("email"), TextInputProps.make("Email", "bad", CommandId.make(4u32), CommandId.make(5u32), CommandId.make(6u32), "Email", "", "Enter a valid email", "", "", 64u32, true, false, false, false, false, true, true))`
+Do: Use `FormField` when the field needs a required marker, help text, or error relation. Wire `command`, `change_command`, and `clear_command`; the field is controlled. Set `invalid` from validation, not by colouring the text.
+Don't: Do not edit the model inside `view`; commit through the change command in `update`. Do not use the secure `PasswordField` path for ordinary text.
+Docs: `lang/docs/ui/components/text-input.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## TextArea
+## TextArea (ui_kit)
 Multiline controlled text field with newline and wrap support.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, rows:u32, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, required:bool, invalid:bool, test_id:string_view
-States: empty, focus, filled, error, disabled, read-only, count, dark, compact, text200
+Defaults: rows=3, max_length=0, show_count=false, read_only=false, disabled=false, required=false, invalid=false
+A11y: role=MultilineTextField; states=disabled,readonly,required,invalid; required=name
+Keyboard: Tab focuses; Ctrl+Enter submits; newlines accepted
+Usage:
+- Notes: `let n = text_area(b, key("notes"), TextInputProps.make("Notes", "Line one\nLine two", CommandId.make(10u32), CommandId.make(11u32), CommandId.make(0u32)), 3u32)`
+- Error: `let n = text_area(b, key("notes"), TextInputProps.make("Notes", "", CommandId.make(12u32), CommandId.make(13u32), CommandId.make(0u32), "", "", "Required", "", "", 0u32, false, false, false, false, false, true, true), 4u32)`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/text-area.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## SearchField
+## SearchField (ui_kit)
 Search field with prefix and clear command.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, test_id:string_view
-States: empty, focus, filled, clear, disabled, read-only, dark, compact, text200
+Defaults: placeholder=Search, clearable=true, max_length=0, show_count=false
+A11y: role=SearchBox; states=disabled,readonly; required=name
+Keyboard: Tab focuses; Enter submits; clear command
+Usage:
+- Search: `let n = search_field(b, key("search"), TextInputProps.make("Search", "chemical", CommandId.make(20u32), CommandId.make(21u32), CommandId.make(22u32), "Search"))`
+- Empty: `let n = search_field(b, key("search"), TextInputProps.make("Search", "", CommandId.make(23u32), CommandId.make(24u32), CommandId.make(25u32), "Search docs"))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/search-field.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## PasswordField
+## PasswordField (ui_kit)
 Secure text field; values are always redacted.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, required:bool, invalid:bool, test_id:string_view
-States: empty, focus, filled, error, disabled, read-only, secure, dark, compact, text200
+Defaults: secure=true, placeholder=Password, max_length=0, show_count=false
+A11y: role=TextField; states=disabled,readonly,required,invalid,secure; required=name
+Keyboard: Tab focuses; Enter submits; secure redaction
+Usage:
+- Password: `let n = password_field(b, key("password"), TextInputProps.make("Password", "hunter2", CommandId.make(30u32), CommandId.make(31u32), CommandId.make(0u32), "Password"))`
+- Required: `let n = password_field(b, key("password"), TextInputProps.make("Password", "", CommandId.make(32u32), CommandId.make(33u32), CommandId.make(0u32), "Password", "", "Required", "", "", 0u32, false, false, false, false, false, true, false))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/password-field.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## NumberField
+## NumberField (ui_kit)
 Numeric text field with min/max/step validation metadata.
 Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, min_value:float, max_value:float, step:float, placeholder:string_view, hint:string_view, error:string_view, invalid:bool, disabled:bool, read_only:bool, required:bool, test_id:string_view
-States: empty, focus, filled, error, disabled, read-only, number-invalid, dark, compact, text200
+Defaults: placeholder=0, invalid=false, disabled=false, read_only=false, required=false
+A11y: role=Spinbutton; states=disabled,readonly,required,invalid; required=name
+Keyboard: Tab focuses; Enter submits; Arrow/Home/End after commit
+Usage:
+- Count: `let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "42", CommandId.make(40u32), CommandId.make(41u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f))`
+- Invalid: `let n = number_field(b, key("count"), NumberFieldProps.make(TextInputProps.make("Count", "abc", CommandId.make(42u32), CommandId.make(43u32), CommandId.make(0u32), "0"), 0.0f, 100.0f, 1.0f, true))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/number-field.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## Form
+## Form (ui_kit)
 Form container with title, description, body slot and Role.Form semantics.
 Props: title:string_view, description:string_view, surface:bool, disabled:bool, read_only:bool, test_id:string_view
-States: default, error, disabled, read-only, dark, compact, text200
+Slots: body
+Defaults: surface=true, disabled=false, read_only=false
+A11y: role=Form; states=disabled,readonly; relations=labelled_by,described_by; required=name
+Keyboard: Tab focuses fields; Enter submits the focused field
+Usage:
+- Form: `let f = form(b, key_of("form", 1u64), FormProps.make("Profile", "Update your details"))`
+- Plain: `let f = form(b, key_of("form", 2u64), FormProps.make("Filters", "", false))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/form.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## FormSection
+## FormSection (ui_kit)
 Titled form section that groups related fields with Role.Group semantics.
 Props: title:string_view, description:string_view, test_id:string_view
-States: default, dark, compact, text200
+Children: free-form children accepted.
+A11y: role=Group; relations=labelled_by,described_by; required=name
+Usage:
+- Identity: `let s = form_section(b, key_of("identity", 1u64), FormSectionProps.make("Identity", "Public profile fields"))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/form-section.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## FormField
+## FormField (ui_kit)
 Text-input field composition with required/optional marker, help/error text, autofocus intent and label/description relations.
 Props: input:TextInputProps, optional:bool, autofocus:bool, multiline:bool, rows:u32, test_id:string_view
-States: default, required, optional, error, disabled, read-only, multiline, dark, compact, text200
+Defaults: optional=false, autofocus=false, multiline=false, rows=3
+A11y: role=Group; states=disabled,readonly,required,invalid; relations=labelled_by,described_by; required=name
+Keyboard: Tab focuses; Enter submits (Ctrl+Enter for multiline)
+Usage:
+- Required: `let f = form_field(b, key("name"), FormFieldProps.make(TextInputProps.make("Display name", "Ada", CommandId.make(1u32), CommandId.make(2u32), CommandId.make(0u32), "", "Visible to teammates"), false, true))`
+- Optional: `let f = form_field(b, key("role"), FormFieldProps.make(TextInputProps.make("Role", "Engineer", CommandId.make(3u32), CommandId.make(4u32), CommandId.make(0u32)), true))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/form-field.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## FormActions
+## FormActions (ui_kit)
 Submit/cancel command row for a form with disabled states and alignment.
 Props: submit_label:string_view, submit_command:CommandId, cancel_label:string_view, cancel_command:CommandId, submit_disabled:bool, cancel_disabled:bool, submit_variant:ButtonVariant, align:Justify, test_id:string_view
-States: default, disabled, dark, compact, text200
+Defaults: cancel_label=Cancel, submit_disabled=false, cancel_disabled=false, submit_variant=Primary, align=End
+A11y: role=Toolbar; states=disabled; required=name
+Keyboard: Tab focuses actions; Space/Enter activates
+Usage:
+- Save: `let a = form_actions(b, key("actions"), FormActionsProps.make("Save", CommandId.make(10u32), CommandId.make(11u32), "Cancel"))`
+- Destructive: `let a = form_actions(b, key("actions"), FormActionsProps.make("Delete", CommandId.make(12u32), CommandId.make(13u32), "Keep", false, false, ButtonVariant.Danger))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/form-actions.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## FormErrorSummary
+## FormErrorSummary (ui_kit)
 Dismissible validation summary that reuses Alert and lists each field error with an optional focus command.
 Props: errors:&[FormError], title:string_view, body:string_view, close_command:CommandId, test_id:string_view
-States: empty, errors, dismiss, dark, compact, text200
+Defaults: title=Please fix the following errors, body=
+A11y: role=Alert; states=live; relations=described_by; required=name
+Keyboard: Tab focuses error rows; Enter focuses the field (when command set); Escape/close command dismisses
+Usage:
+- Errors: `let s = form_error_summary(b, key("errors"), FormErrorSummaryProps.make(errors, CommandId.make(0u32)))`
+- Dismiss: `let s = form_error_summary(b, key("errors"), FormErrorSummaryProps.make(errors, CommandId.make(20u32), "Fix these fields"))`
+Do: Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related. Keep values controlled and validate in the model; render `invalid`/`error` from it. Give submit/cancel explicit commands through `FormActions`.
+Don't: Do not hand-roll label/description relations for form controls. Do not submit from `view`; dispatch the command in `update`.
+Docs: `lang/docs/ui/components/form-error-summary.md`
+Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/forms/forms_light_1x.png`
 
-## Menu
+## Menu (ui_kit)
 Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.
 Props: anchor:NodeId, open:bool, items:&[MenuEntry], close_command:CommandId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
-States: closed, open, hover, focus, selected, disabled, danger, dark, compact, text200
+Defaults: selected=0, width=220, placement=BottomStart
+A11y: role=Menu; states=disabled,checked,selected; required=name
+Keyboard: Arrow keys move; Home/End bounds; Enter selects; Escape closes
+Usage:
+- Menu: `let n = menu(b, key("menu"), MenuProps.make(anchor, true, items, CommandId.make(1u32), 0u32))`
+- Closed: `let n = menu(b, key("menu"), MenuProps.make(anchor, false, items, CommandId.make(2u32)))`
+Do: Anchor the menu to a real `NodeId` and close through `close_command`. Group destructive items last and mark them `danger`. Provide keyboard shortcuts as display text and real commands.
+Don't: Do not use a menu for primary navigation. Do not leave a menu open across unrelated routes.
+Docs: `lang/docs/ui/components/menu.md`
+Test: `scripts/ui-test.sh --tcc --filter overlays`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Popover
+## Popover (ui_kit)
 Anchored popover with placement, flip/clamp, modal focus trap and command close.
 Props: anchor:NodeId, open:bool, close_command:CommandId, placement:OverlayPlacement, gap:float, width:float, modal:bool, test_id:string_view
-States: closed, open, focus, modal, flip, clamp, dark, compact, text200
+Children: free-form children accepted.
+Defaults: placement=BottomStart, gap=6, width=240, modal=false
+A11y: role=Group; states=disabled; required=name
+Keyboard: Escape closes; Tab trapped when modal; focus restored on close
+Usage:
+- Popover: `let n = popover(b, key("pop"), PopoverProps.make(anchor, true, CommandId.make(3u32)))`
+- Modal: `let n = popover(b, key("pop"), PopoverProps.make(anchor, true, CommandId.make(4u32), OverlayPlacement.BottomStart, 6.0f, 260.0f, true))`
+Do: Anchor overlays to a real node and keep open/selected state in the model. Close with the supplied command and let the overlay manage focus/keyboard. Use `CommandPalette` only for searchable command sets.
+Don't: Do not render an overlay without an anchor or leave it open on route change. Do not implement your own focus trap around an overlay.
+Docs: `lang/docs/ui/components/popover.md`
+Test: `scripts/ui-test.sh --tcc --filter overlays`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Tooltip
+## Tooltip (ui_kit)
 Hover/focus tooltip with deterministic delay, placement and max width.
 Props: anchor:NodeId, visible:bool, text:string_view, placement:OverlayPlacement, gap:float, max_width:float, delay_ms:u32, shown_at_ms:double, test_id:string_view
-States: hidden, visible, hover, focus, dark, compact, text200
+Defaults: placement=TopStart, gap=6, max_width=240, delay_ms=500
+A11y: role=Tooltip; required=name
+Keyboard: hover/focus delayed; no focus trap
+Usage:
+- Tooltip: `let n = tooltip(b, key("tip"), TooltipProps.make(anchor, true, "Tooltip content"))`
+- Delayed: `let n = tooltip(b, key("tip"), TooltipProps.make(anchor, true, "Delayed", OverlayPlacement.TopStart, 6.0f, 220.0f, 500u32, 0.0))`
+Do: Anchor overlays to a real node and keep open/selected state in the model. Close with the supplied command and let the overlay manage focus/keyboard. Use `CommandPalette` only for searchable command sets.
+Don't: Do not render an overlay without an anchor or leave it open on route change. Do not implement your own focus trap around an overlay.
+Docs: `lang/docs/ui/components/tooltip.md`
+Test: `scripts/ui-test.sh --tcc --filter overlays`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## CommandPalette
+## CommandPalette (ui_kit)
 Searchable command palette with groups, shortcuts, empty state and command dispatch.
 Props: open:bool, query:string_view, commands:&[PaletteCommand], anchor:NodeId, selected:u32, width:float, placement:OverlayPlacement, test_id:string_view
-States: closed, open, query, empty, focus, selected, disabled, dark, compact, text200
+Defaults: selected=0, width=380, placement=Center
+A11y: role=Menu; states=disabled,selected; required=name
+Keyboard: type to filter; Arrow keys move; Enter selects; Escape closes; focus trap
+Usage:
+- Palette: `let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "file", commands, anchor))`
+- Empty: `let n = command_palette(b, key("palette"), CommandPaletteProps.make(true, "zzz", commands, anchor))`
+Do: Anchor overlays to a real node and keep open/selected state in the model. Close with the supplied command and let the overlay manage focus/keyboard. Use `CommandPalette` only for searchable command sets.
+Don't: Do not render an overlay without an anchor or leave it open on route change. Do not implement your own focus trap around an overlay.
+Docs: `lang/docs/ui/components/command-palette.md`
+Test: `scripts/ui-test.sh --tcc --filter overlays`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Dialog
+## Dialog (ui_kit)
 Modal dialog with title, description, scrollable body, actions and scrim.
 Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
-States: closed, open, focus, danger, modal, scrim, dark, compact, text200
+Slots: body
+Defaults: width=420, body_height=220, danger=false, modal=true, scrim=true
+A11y: role=Dialog; states=modal,disabled; required=name
+Keyboard: Escape closes; focus trap; Tab cycles actions
+Usage:
+- Dialog: `let d = dialog(b, key("dialog"), DialogProps.make(true, "Edit profile", "Update your details", actions, CommandId.make(1u32)))`
+- Danger: `let d = confirm_dialog(b, key("confirm"), DialogProps.make(true, "Delete item", "Cannot be undone", actions, CommandId.make(2u32), 420.0f, 160.0f, true))`
+Do: Open from a model flag and close through `close_command`; keep actions explicit. Use `ConfirmDialog`/`AlertDialog` for destructive or blocking decisions. Let the dialog own the focus trap; restore focus by closing it.
+Don't: Do not stack dialogs or open one during `view`. Do not use a dialog for non-blocking status; use `ToastHost`/`Alert`.
+Docs: `lang/docs/ui/components/dialog.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/dialog_light_1x.png`
 
-## AlertDialog
+## AlertDialog (ui_kit)
 Alert dialog variant with a modal scrim and explicit actions.
 Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
-States: closed, open, focus, danger, modal, dark, compact, text200
+Slots: body
+Defaults: width=420, body_height=180, danger=false, modal=true, scrim=true
+A11y: role=AlertDialog; states=modal; required=name
+Keyboard: Escape closes; focus trap
+Usage:
+- Alert: `let d = alert_dialog(b, key("alert"), DialogProps.make(true, "Heads up", "Something happened", actions, CommandId.make(3u32)))`
+Do: Keep open/closed in model state and close through the command. Use the danger/alert variants for destructive decisions and provide explicit actions. Let the dialog own scrim, focus trap, and dismiss semantics.
+Don't: Do not stack modal surfaces. Do not use an overlay for content that should live in the page.
+Docs: `lang/docs/ui/components/alert-dialog.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/dialog_light_1x.png`
 
-## ConfirmDialog
+## ConfirmDialog (ui_kit)
 Confirmation dialog with danger styling and explicit confirm/cancel actions.
 Props: open:bool, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, width:float, body_height:float, danger:bool, modal:bool, scrim:bool, test_id:string_view
-States: closed, open, focus, danger, modal, dark, compact, text200
+Slots: body
+Defaults: width=420, body_height=160, danger=true, modal=true, scrim=true
+A11y: role=AlertDialog; states=modal; required=name
+Keyboard: Escape closes; focus trap; Enter confirms
+Usage:
+- Confirm: `let d = confirm_dialog(b, key("confirm"), DialogProps.make(true, "Delete item", "Cannot be undone", actions, CommandId.make(4u32)))`
+Do: Keep open/closed in model state and close through the command. Use the danger/alert variants for destructive decisions and provide explicit actions. Let the dialog own scrim, focus trap, and dismiss semantics.
+Don't: Do not stack modal surfaces. Do not use an overlay for content that should live in the page.
+Docs: `lang/docs/ui/components/confirm-dialog.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/dialog_light_1x.png`
 
-## Sheet
+## Sheet (ui_kit)
 Side or bottom sheet with size, scrim, modal focus trap and actions.
 Props: open:bool, side:SheetSide, size:float, title:string_view, description:string_view, actions:&[DialogAction], close_command:CommandId, body_height:float, modal:bool, scrim:bool, test_id:string_view
-States: closed, open, left, right, bottom, modal, dark, compact, text200
+Slots: body
+Defaults: body_height=240, modal=true, scrim=true
+A11y: role=Dialog; states=modal; required=name
+Keyboard: Escape closes; focus trap
+Usage:
+- Sheet: `let s = sheet(b, key("sheet"), SheetProps.make(true, SheetSide.Right, 240.0f, "Filters", "Choose filters", actions, CommandId.make(5u32)))`
+- Bottom: `let s = sheet(b, key("sheet"), SheetProps.make(true, SheetSide.Bottom, 180.0f, "Details", "", actions, CommandId.make(6u32)))`
+Do: Keep open/closed in model state and close through the command. Use the danger/alert variants for destructive decisions and provide explicit actions. Let the dialog own scrim, focus trap, and dismiss semantics.
+Don't: Do not stack modal surfaces. Do not use an overlay for content that should live in the page.
+Docs: `lang/docs/ui/components/sheet.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/sheet_light_1x.png`
 
-## Toast
+## Toast (ui_kit)
 Single toast row with tone, body, action and close command.
 Props: title:string_view, body:string_view, tone:ToastTone, action_label:string_view, action_command:CommandId, close_command:CommandId, duration_ms:u32, shown_at_ms:double, paused:bool, test_id:string_view
-States: info, success, warning, danger, paused, dark, compact, text200
+Defaults: duration_ms=5000, paused=false
+A11y: role=Status; states=live; required=name
+Keyboard: action/close buttons focusable; auto-dismiss data-only
+Usage:
+- Toast: `let t = toast(b, key("toast"), ToastData.make("Saved", "All changes saved", ToastTone.Success, "Undo", CommandId.make(7u32), CommandId.make(8u32)))`
+Do: Use `ToastHost` for bounded transient status; cap with `max_visible`. Give each toast a stable test id and an optional undo action. Respect reduced motion and keep auto-dismiss data-driven.
+Don't: Do not use toasts for errors that require a decision; use a dialog or `ErrorState`. Do not create an unbounded toast list.
+Docs: `lang/docs/ui/components/toast.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/dialog_light_1x.png`
 
-## ToastHost
+## ToastHost (ui_kit)
 Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.
 Props: toasts:&[ToastData], max_visible:u32, placement:OverlayPlacement, test_id:string_view
-States: empty, stack, limit, success, danger, dark, compact, text200
+Defaults: max_visible=3, placement=TopEnd
+A11y: role=Status; states=live; required=name
+Keyboard: action/close buttons focusable; no focus trap
+Usage:
+- Stack: `let t = toast_host(b, key("toasts"), ToastHostProps.make(toasts, 3u32))`
+Do: Keep open/closed in model state and close through the command. Use the danger/alert variants for destructive decisions and provide explicit actions. Let the dialog own scrim, focus trap, and dismiss semantics.
+Don't: Do not stack modal surfaces. Do not use an overlay for content that should live in the page.
+Docs: `lang/docs/ui/components/toast-host.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/dialog_light_1x.png`
 
-## Scrim
+## Scrim (ui_kit)
 Full-window scrim overlay used by modal surfaces.
 Props: open:bool
-States: closed, open, dark, compact, text200
+A11y: role=Custom; required=name
+Keyboard: no focus trap
+Usage:
+- Scrim: `let n = scrim(b, key("scrim"), true)`
+Do: Keep open/closed in model state and close through the command. Use the danger/alert variants for destructive decisions and provide explicit actions. Let the dialog own scrim, focus trap, and dismiss semantics.
+Don't: Do not stack modal surfaces. Do not use an overlay for content that should live in the page.
+Docs: `lang/docs/ui/components/scrim.md`
+Test: `scripts/ui-test.sh --tcc --filter dialogs`; golden `lang/tests/ui/fixtures/kit/dialog_light_1x.png`
 
-## Grid
+## Grid (ui_kit)
 Token-gap grid layout with fixed/fractional/auto tracks.
 Props: columns:&[GridTrack], rows:&[GridTrack], gap:Space, test_id:string_view
-States: default, compact, dark, text200
+Children: free-form children accepted.
+Defaults: gap=SM
+A11y: role=Grid
+Usage:
+- Grid: `let n = layout_grid(b, key("grid"), GridProps.make(cols, rows))`
+Do: Use `Grid`/`Wrap`/`SplitPane` with token gaps and responsive tracks. Let children use `Dim.Fill()`/`Dim.Fr()` instead of magic widths. Keep split ratios in the model when the split is controlled.
+Don't: Do not nest layouts to fake spacing; use a token gap. Do not hard-code breakpoints in app code.
+Docs: `lang/docs/ui/components/grid.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Wrap
+## Wrap (ui_kit)
 Wrapping layout row with token gap and alignment.
 Props: gap:Space, align:Align, test_id:string_view
-States: default, compact, dark, text200
+Children: free-form children accepted.
+Defaults: gap=SM, align=Start
+A11y: role=Group
+Usage:
+- Wrap: `let n = layout_wrap(b, key("wrap"), WrapProps.make())`
+Do: Use `Grid`/`Wrap`/`SplitPane` with token gaps and responsive tracks. Let children use `Dim.Fill()`/`Dim.Fr()` instead of magic widths. Keep split ratios in the model when the split is controlled.
+Don't: Do not nest layouts to fake spacing; use a token gap. Do not hard-code breakpoints in app code.
+Docs: `lang/docs/ui/components/wrap.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## SplitPane
+## SplitPane (ui_kit)
 Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.
 Props: axis:SplitAxis, ratio:float, command:CommandId, min_ratio:float, max_ratio:float, step:float, test_id:string_view
-States: horizontal, vertical, min, max, dark, compact, text200
+Slots: first, second
+Defaults: min_ratio=0.2, max_ratio=0.8, step=0.05
+A11y: role=Separator
+Keyboard: Arrow keys adjust ratio; Home/End bounds
+Usage:
+- Split: `let s = split_pane(b, key("split"), SplitPaneProps.make(SplitAxis.Horizontal, 0.5f, CommandId.make(1u32)))`
+Do: Use `Grid`/`Wrap`/`SplitPane` with token gaps and responsive tracks. Let children use `Dim.Fill()`/`Dim.Fr()` instead of magic widths. Keep split ratios in the model when the split is controlled.
+Don't: Do not nest layouts to fake spacing; use a token gap. Do not hard-code breakpoints in app code.
+Docs: `lang/docs/ui/components/split-pane.md`
+Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
-## Sidebar
+## Sidebar (ui_kit)
 Collapsible sectioned navigation with active/disabled items and keyboard navigation.
 Props: collapsed:bool, sections:&[SidebarSection], toggle_command:CommandId, width:float, test_id:string_view
-States: expanded, collapsed, active, disabled, dark, compact, text200
+Defaults: width=220
+A11y: role=Navigation; states=disabled,selected; required=name
+Keyboard: Arrow keys move; Enter selects; toggle command
+Usage:
+- Sidebar: `let s = sidebar(b, key("sidebar"), SidebarProps.make(false, sections, CommandId.make(2u32)))`
+- Collapsed: `let s = sidebar(b, key("sidebar"), SidebarProps.make(true, sections, CommandId.make(3u32)))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/sidebar.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## Shell
+## Shell (ui_kit)
 Responsive page shell with header, nav, content, aside and footer slots.
 Props: title:string_view, sidebar_collapsed:bool, show_aside:bool, test_id:string_view
-States: 640, 1024, 1440, dark, compact, text200
+Slots: header, nav, content, aside, footer
+Defaults: sidebar_collapsed=false, show_aside=true
+A11y: role=Main; required=name
+Usage:
+- Shell: `let s = shell(b, key("shell"), ShellProps.make("App"))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/shell.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## Tabs
+## Tabs (ui_kit)
 Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.
 Props: selected:u32, items:&[TabItem], test_id:string_view
-States: default, selected, disabled, badge, overflow, dark, compact, text200
+A11y: role=Tab; states=selected,disabled; required=name
+Keyboard: Left/Right move; Home/End bounds; Enter selects
+Usage:
+- Tabs: `let n = tabs(b, key("tabs"), TabsProps.make(0u32, tabs_list))`
+Do: Keep `selected` in the model and give each `TabItem` a command. Use tabs for peer views in one context, not for sequential steps. Keep labels short and stable; badges carry counts.
+Don't: Do not nest tab sets or use tabs as a navigation sidebar. Do not hide required content behind an unselected tab.
+Docs: `lang/docs/ui/components/tabs.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## Navbar
+## Navbar (ui_kit)
 Responsive top navigation with active/disabled links.
 Props: title:string_view, items:&[NavItem], test_id:string_view
-States: 640, 1024, 1440, active, disabled, dark, compact, text200
+A11y: role=Navigation; states=disabled,selected; required=name
+Keyboard: Tab focuses links
+Usage:
+- Navbar: `let n = navbar(b, key("nav"), NavbarProps.make("App", items))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/navbar.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## Breadcrumb
+## Breadcrumb (ui_kit)
 Breadcrumb trail with max-item truncation and ellipsis.
 Props: items:&[Crumb], max_items:u32, test_id:string_view
-States: full, truncated, ellipsis, dark, compact, text200
+Defaults: max_items=4
+A11y: role=Navigation; required=name
+Keyboard: Tab focuses crumbs
+Usage:
+- Breadcrumb: `let n = breadcrumb(b, key("crumbs"), BreadcrumbProps.make(items, 3u32))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/breadcrumb.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## Pagination
+## Pagination (ui_kit)
 Bounded page navigation with previous/next and numbered page commands.
 Props: page:u32, page_count:u32, command_base:CommandId, test_id:string_view
-States: first, middle, last, disabled, dark, compact, text200
+A11y: role=Navigation; states=disabled,selected; required=name
+Keyboard: Tab focuses pages; Enter selects
+Usage:
+- Pagination: `let n = pagination(b, key("pages"), PaginationProps.make(2u32, 20u32, CommandId.make(4u32)))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/pagination.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## Toolbar
+## Toolbar (ui_kit)
 Wrapping command toolbar with disabled actions.
 Props: items:&[ToolbarItem], test_id:string_view
-States: default, disabled, wrap, dark, compact, text200
+A11y: role=Toolbar; states=disabled; required=name
+Keyboard: Tab focuses actions; Enter activates
+Usage:
+- Toolbar: `let n = toolbar(b, key("toolbar"), ToolbarProps.make(items))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/toolbar.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## StatusBar
+## StatusBar (ui_kit)
 Compact status strip with live-region semantics.
 Props: items:&[StatusItem], test_id:string_view
-States: default, dark, compact, text200
+A11y: role=Status; states=live; required=name
+Usage:
+- StatusBar: `let n = status_bar(b, key("status"), StatusBarProps.make(items))`
+Do: Keep the active item explicit in the model and use commands for transitions. Keep labels short; use badges for counts and status for live updates. Rely on the responsive breakpoints rather than branching on width in app code.
+Don't: Do not use navigation components as the only place state lives. Do not hide the only path to required content on small widths.
+Docs: `lang/docs/ui/components/status-bar.md`
+Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
-## VirtualList
+## VirtualList (ui_kit)
 Fixed or variable-height virtual list; only visible plus overscan items are built.
 Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, variable:bool, test_id:string_view
-States: fixed, variable, overscan, selected, 100k, dark, compact, text200
+Defaults: selected=0, overscan=2, variable=false
+A11y: role=List; states=selected; required=name
+Keyboard: Arrow/Home/End row navigation app-controlled
+Usage:
+- Virtual list: `let n = virtual_list_view(b, key("list"), source, VirtualListProps.make(28.0f, 320.0f, offset))`
+Do: Implement `ItemSource` with stable keys and a correct `extent`. Keep `viewport_height`/`offset_y` in the model and update on scroll. Use it for long homogeneous lists; use `Table` for columns.
+Don't: Do not construct offscreen item views yourself. Do not use variable heights without providing the real extent per index.
+Docs: `lang/docs/ui/components/virtual-list.md`
+Test: `scripts/ui-test.sh --tcc --filter table`; golden `lang/tests/ui/fixtures/kit/table_light_1x.png`
 
-## Table
+## Table (ui_kit)
 Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.
 Props: columns:&[DataColumn], row_height:float, header_height:float, viewport_height:float, offset_y:float, offset_x:float, selected:u32, overscan:u32, test_id:string_view
-States: 100k, sticky-header, scroll, sort, filter, selected, empty, loading, dark, compact, text200
+Defaults: row_height=32, header_height=32, viewport_height=320, offset_y=0, offset_x=0, selected=0, overscan=2
+A11y: role=Table; states=selected; required=name
+Keyboard: app-controlled row navigation
+Usage:
+- Table: `let n = table_view(b, key("table"), source, TableProps.make(columns))`
+Do: Implement `TableSource` with stable `row_key`; the table only builds visible rows. Use `Dim.Fill()` columns and pin at most the leading identifier column. Drive sort/filter through the source and `TableProps`; keep selection in the model.
+Don't: Do not build all rows eagerly or allocate per offscreen row. Do not expect trailing pinned columns or multi/range selection in v1.
+Docs: `lang/docs/ui/components/table.md`
+Test: `scripts/ui-test.sh --tcc --filter table`; golden `lang/tests/ui/fixtures/kit/table_light_1x.png`
 
-## Tree
+## Tree (ui_kit)
 Virtualized flattened tree rows with expand/collapse source state and selection.
 Props: row_height:float, viewport_height:float, offset_y:float, selected:u32, overscan:u32, test_id:string_view
-States: 10k, 100k, expanded, collapsed, selected, dark, compact, text200
+Defaults: row_height=28, viewport_height=320, offset_y=0, selected=0, overscan=2
+A11y: role=Tree; states=expanded,selected; required=name
+Keyboard: app-controlled expand/collapse and row navigation
+Usage:
+- Tree: `let n = tree_view(b, key("tree"), source, TreeProps.make())`
+Do: Virtualize with a real source and stable row keys. Keep scroll/selection/sort state in the model and update through commands. Use the table for columns; use `VirtualList` for a single-column feed.
+Don't: Do not build every row or allocate per offscreen row. Do not assume multi/range selection or trailing pinned columns in v1.
+Docs: `lang/docs/ui/components/tree.md`
+Test: `scripts/ui-test.sh --tcc --filter table`; golden `lang/tests/ui/fixtures/kit/tree_light_1x.png`
 
-## Calendar
+## Calendar (ui_kit)
 Month grid with weekday headers, selected/today/outside-month cells, min/max bounds and controlled keyboard navigation helpers.
 Props: month:UiDate, selected:UiDate, today:UiDate, min_date:UiDate, max_date:UiDate, command_base:CommandId, prev_command:CommandId, next_command:CommandId, show_outside:bool, invalid:bool, disabled:bool, test_id:string_view
-States: default, selected, today, outside-month, min, max, invalid, disabled, dark, compact, text200
+Defaults: show_outside=true, invalid=false, disabled=false
+A11y: role=Group; states=disabled,selected,invalid; required=name
+Keyboard: Arrow keys move by day/week; Home/End start/end of week; PageUp/PageDown previous/next month; Enter selects the focused day
+Usage:
+- Month: `let n = calendar(b, key("cal"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(100u32), CommandId.make(200u32), CommandId.make(201u32)))`
+- Bounded: `let n = calendar(b, key("cal"), CalendarProps.make(month, selected, today, min_date, max_date, CommandId.make(110u32), CommandId.make(210u32), CommandId.make(211u32), false, false, true))`
+Do: Keep `month`, `selected`, and `today` as model state; use `UiDate` (UTC civil date). Pass real `min_date`/`max_date` bounds and disable out-of-range days. Pair with `DatePicker` for a field, or use `Calendar` inline.
+Don't: Do not treat the civil date as a timezone-aware timestamp. Do not compute month grids in app code; the component owns them.
+Docs: `lang/docs/ui/components/calendar.md`
+Test: `scripts/ui-test.sh --tcc --filter pickers`; golden `lang/tests/ui/fixtures/pickers/pickers_light_1x.png`
 
-## DatePicker
+## DatePicker (ui_kit)
 Controlled date field with an anchored calendar popover, ISO value and UTC-only civil date model.
 Props: label:string_view, value:UiDate, month:UiDate, open:bool, min_date:UiDate, max_date:UiDate, command_base:CommandId, prev_command:CommandId, next_command:CommandId, open_command:CommandId, close_command:CommandId, show_outside:bool, invalid:bool, disabled:bool, test_id:string_view
-States: closed, open, selected, invalid, disabled, dark, compact, text200
+Defaults: show_outside=true, invalid=false, disabled=false
+A11y: role=Button; states=disabled,invalid; required=name
+Keyboard: Enter/Space opens; Escape closes; Calendar arrows/Home/End/PageUp/PageDown
+Usage:
+- Date: `let n = date_picker(b, key("date"), DatePickerProps.make("Start date", value, month, true, min_date, max_date, CommandId.make(300u32), CommandId.make(400u32), CommandId.make(401u32), CommandId.make(402u32), CommandId.make(403u32)))`
+- Invalid: `let n = date_picker(b, key("date"), DatePickerProps.make("Start date", value, month, false, min_date, max_date, CommandId.make(310u32), CommandId.make(410u32), CommandId.make(411u32), CommandId.make(412u32), CommandId.make(413u32), true, true, false))`
+Do: Store the ISO `UiDate` value and month in the model. Open/close through the supplied commands and keep one picker open at a time. Validate order/bounds in the model and pass `invalid`.
+Don't: Do not parse locale strings in the app; the picker owns the civil date model. Do not assume a timezone conversion.
+Docs: `lang/docs/ui/components/date-picker.md`
+Test: `scripts/ui-test.sh --tcc --filter pickers`; golden `lang/tests/ui/fixtures/pickers/pickers_light_1x.png`
 
-## DateRangePicker
+## DateRangePicker (ui_kit)
 Controlled start/end range panel with order validation, preview hover and open/apply/cancel commands.
 Props: label:string_view, start:UiDate, end:UiDate, hover:UiDate, month:UiDate, open:bool, min_date:UiDate, max_date:UiDate, command_base:CommandId, prev_command:CommandId, next_command:CommandId, open_command:CommandId, apply_command:CommandId, cancel_command:CommandId, show_outside:bool, invalid:bool, disabled:bool, test_id:string_view
-States: closed, open, start, end, in-range, hover-preview, invalid-order, disabled, dark, compact, text200
+Defaults: show_outside=true, invalid=false, disabled=false
+A11y: role=Group; states=disabled,invalid; required=name
+Keyboard: Arrow keys move days; Home/End week bounds; PageUp/PageDown month; Apply requires start <= end
+Usage:
+- Range: `let n = date_range_picker(b, key("range"), DateRangePickerProps.make("Date range", start, end, hover, month, true, min_date, max_date, CommandId.make(500u32), CommandId.make(600u32), CommandId.make(601u32), CommandId.make(602u32), CommandId.make(603u32), CommandId.make(604u32)))`
+- Invalid: `let n = date_range_picker(b, key("range"), DateRangePickerProps.make("Date range", end, start, hover, month, true, min_date, max_date, CommandId.make(510u32), CommandId.make(610u32), CommandId.make(611u32), CommandId.make(612u32), CommandId.make(613u32), CommandId.make(614u32)))`
+Do: Use the UTC civil date/time types (`UiDate`/`UiTime`) and the supplied commands. Validate bounds/order/step in the model and pass `invalid`. Keep one popover open at a time.
+Don't: Do not inject locale parsing or timezone conversion. Do not bypass `min_date`/`max_date`/`minute_step` validation.
+Docs: `lang/docs/ui/components/date-range-picker.md`
+Test: `scripts/ui-test.sh --tcc --filter pickers`; golden `lang/tests/ui/fixtures/pickers/pickers_light_1x.png`
 
-## TimePicker
+## TimePicker (ui_kit)
 Controlled hour/minute picker with 12/24-hour display, minute step, fixed UTC offset and validation.
 Props: label:string_view, value:UiTime, format:TimeFormat, minute_step:u8, offset_minutes:i32, open:bool, command_base:CommandId, open_command:CommandId, close_command:CommandId, invalid:bool, disabled:bool, test_id:string_view
-States: closed, open, h12, h24, utc, fixed-offset, invalid-step, disabled, dark, compact, text200
+Defaults: invalid=false, disabled=false
+A11y: role=Group; states=disabled,invalid; required=name
+Keyboard: Enter/Space opens; Escape closes; Hour/minute cells are focusable buttons
+Usage:
+- 24-hour: `let n = time_picker(b, key("time"), TimePickerProps.make("Start time", value, TimeFormat.H24, 15u8, 0i32, true, CommandId.make(700u32), CommandId.make(701u32), CommandId.make(702u32)))`
+- 12-hour offset: `let n = time_picker(b, key("time"), TimePickerProps.make("Start time", value, TimeFormat.H12, 30u8, 330i32, false, CommandId.make(710u32), CommandId.make(711u32), CommandId.make(712u32)))`
+Do: Choose 12/24-hour display and a minute step that divides 60. Use a fixed UTC offset; there is no timezone database. Validate with `time_is_valid` before committing.
+Don't: Do not claim DST or local-timezone behaviour. Do not pass a minute step that does not divide 60.
+Docs: `lang/docs/ui/components/time-picker.md`
+Test: `scripts/ui-test.sh --tcc --filter pickers`; golden `lang/tests/ui/fixtures/pickers/pickers_light_1x.png`
 
-## ColorPicker
+## ColorPicker (ui_kit)
 Token swatches plus a controlled custom #RRGGBB/rgb() field with parse validation and command dispatch.
 Props: label:string_view, value:string_view, selected_token:i32, tokens:&[ColorToken], command_base:CommandId, input:TextInputProps, invalid:bool, disabled:bool, test_id:string_view
-States: token, custom, selected, invalid, disabled, dark, compact, text200
+Defaults: invalid=false, disabled=false
+A11y: role=Group; states=disabled,invalid,selected; required=name
+Keyboard: Tab focuses swatches and input; Enter/Space selects a swatch; Input accepts hex/rgb text
+Usage:
+- Tokens: `let n = color_picker(b, key("color"), ColorPickerProps.make("Accent", "", 0i32, tokens, CommandId.make(800u32), input))`
+- Custom: `let n = color_picker(b, key("color"), ColorPickerProps.make("Accent", "#1D4ED8", -1i32, tokens, CommandId.make(810u32), input, false, false))`
+Do: Offer token swatches first; the custom field is for explicit `#RRGGBB`/`rgb()` values. Validate with the picker's parse result and keep `invalid` in the model. Use tokens for chrome; custom colours are app data.
+Don't: Do not use a raw custom colour where a design token exists. Do not silently coerce an unparseable value.
+Docs: `lang/docs/ui/components/color-picker.md`
+Test: `scripts/ui-test.sh --tcc --filter pickers`; golden `lang/tests/ui/fixtures/pickers/pickers_light_1x.png`
 
-## Alert
+## Alert (ui_kit)
 Inline alert with tone, variant, icon, action and dismiss command.
 Props: title:string_view, action_command:CommandId, close_command:CommandId, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, action_label:string_view, test_id:string_view
-States: info, success, warning, danger, soft, outline, action, dismiss, dark, compact, text200
+Defaults: tone=Info, variant=Soft, size=Md
+A11y: role=Alert; states=live; required=name
+Keyboard: Tab focuses action/close; Enter/Space activates
+Usage:
+- Success: `let n = alert(b, key("alert"), AlertProps.make("Saved", CommandId.make(1u32), CommandId.make(2u32), "All changes saved", FeedbackTone.Success, FeedbackVariant.Soft, ControlSize.Md, "✓", "Undo"))`
+- Danger: `let n = alert(b, key("alert"), AlertProps.make("Failed", CommandId.make(3u32), CommandId.make(4u32), "Retry the request", FeedbackTone.Danger, FeedbackVariant.Outline, ControlSize.Sm, "!", "Retry"))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/alert.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## Callout
+## Callout (ui_kit)
 Non-modal callout for contextual guidance with tone and variant.
 Props: title:string_view, body:string_view, tone:FeedbackTone, variant:FeedbackVariant, size:ControlSize, icon:string_view, test_id:string_view
-States: neutral, info, success, warning, danger, soft, outline, dark, compact, text200
+Defaults: tone=Neutral, variant=Soft, size=Md
+A11y: role=Status; states=live; required=name
+Usage:
+- Info: `let n = callout(b, key("callout"), CalloutProps.make("Tip", "Use keyboard shortcuts", FeedbackTone.Info))`
+- Warning: `let n = callout(b, key("callout"), CalloutProps.make("Careful", "This cannot be undone", FeedbackTone.Warning, FeedbackVariant.Outline, ControlSize.Sm, "!"))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/callout.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## ProgressBar
+## ProgressBar (ui_kit)
 Determinate or indeterminate progress bar with value and busy semantics.
 Props: value:float, max_value:float, indeterminate:bool, label:string_view, value_label:string_view, show_value:bool, tone:FeedbackTone, height:float, test_id:string_view
-States: determinate, indeterminate, zero, complete, dark, compact, text200
+Defaults: value=0, max_value=100, indeterminate=false, show_value=true, tone=Info, height=8
+A11y: role=ProgressBar; states=busy; required=name
+Usage:
+- Determinate: `let n = progress_bar(b, key("progress"), ProgressBarProps.make(40.0f, 100.0f, false, "Upload"))`
+- Indeterminate: `let n = progress_bar(b, key("progress"), ProgressBarProps.make(0.0f, 100.0f, true, "Syncing", "", false))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/progress-bar.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## Spinner
+## Spinner (ui_kit)
 Indeterminate loading spinner; rotation stops under reduced-motion.
 Props: size:float, label:string_view, tone:FeedbackTone, animated:bool, test_id:string_view
-States: animated, reduced-motion, dark, compact, text200
+Defaults: size=24, label=Loading, tone=Info, animated=false
+A11y: role=ProgressBar; states=busy; required=name
+Usage:
+- Loading: `let n = spinner(b, key("spinner"), SpinnerProps.make(24.0f, "Loading"))`
+- Static: `let n = spinner(b, key("spinner"), SpinnerProps.make(16.0f, "Syncing", FeedbackTone.Neutral, false))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/spinner.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## EmptyState
+## EmptyState (ui_kit)
 Centered empty-state card with icon, copy and optional action.
 Props: title:string_view, action_command:CommandId, body:string_view, icon:string_view, action_label:string_view, test_id:string_view
-States: empty, action, dark, compact, text200
+Defaults: icon=○
+A11y: role=Status; required=name
+Keyboard: Tab focuses action; Enter/Space activates
+Usage:
+- Empty: `let n = empty_state(b, key("empty"), EmptyStateProps.make("No results", CommandId.make(5u32), "Try another search", "○", "Reset"))`
+- No action: `let n = empty_state(b, key("empty"), EmptyStateProps.make("No data", CommandId.make(0u32)))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/empty-state.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## ErrorState
+## ErrorState (ui_kit)
 Error card with details and retry action; assertive live region.
 Props: title:string_view, retry_command:CommandId, body:string_view, details:string_view, retry_label:string_view, test_id:string_view
-States: error, details, retry, dark, compact, text200
+Defaults: retry_label=Retry
+A11y: role=Alert; states=live; required=name
+Keyboard: Tab focuses retry; Enter/Space activates
+Usage:
+- Error: `let n = error_state(b, key("error"), ErrorStateProps.make("Request failed", CommandId.make(6u32), "Check your connection", "HTTP 503"))`
+- No retry: `let n = error_state(b, key("error"), ErrorStateProps.make("Unavailable", CommandId.make(0u32), "Try again later"))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/error-state.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## Stat
+## Stat (ui_kit)
 Label/value/delta metric with semantic value and delta tone.
 Props: label:string_view, value:string_view, delta:string_view, delta_tone:StatDeltaTone, size:ControlSize, test_id:string_view
-States: neutral, positive, negative, sm, md, lg, dark, compact, text200
+Defaults: delta_tone=Neutral, size=Md
+A11y: role=Status; required=name
+Usage:
+- Revenue: `let n = stat(b, key("stat"), StatProps.make("Revenue", "$42k", "+12%", StatDeltaTone.Positive))`
+- Negative: `let n = stat(b, key("stat"), StatProps.make("Churn", "2.4%", "+0.3%", StatDeltaTone.Negative, ControlSize.Sm))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/stat.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## Kbd
+## Kbd (ui_kit)
 Keyboard shortcut keycap text.
 Props: text:string_view, test_id:string_view
-States: default, dark, compact, text200
+A11y: role=Text; required=name
+Usage:
+- Shortcut: `let n = kbd(b, key("kbd"), KbdProps.make("Ctrl + K"))`
+- Escape: `let n = kbd(b, key("kbd"), KbdProps.make("Esc"))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/kbd.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`
 
-## StatusDot
+## StatusDot (ui_kit)
 Tone-colored status dot with optional label and pulse.
 Props: tone:FeedbackTone, label:string_view, pulse:bool, test_id:string_view
-States: neutral, info, success, warning, danger, pulse, reduced-motion, dark, compact, text200
+Defaults: tone=Neutral, pulse=false
+A11y: role=Status; states=live; required=name
+Usage:
+- Online: `let n = status_dot(b, key("dot"), StatusDotProps.make(FeedbackTone.Success, "Online"))`
+- Warning: `let n = status_dot(b, key("dot"), StatusDotProps.make(FeedbackTone.Warning, "Degraded", true))`
+Do: Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states. Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status. Show determinate progress with a real value; use the indeterminate mode only when unknown.
+Don't: Do not use colour alone to convey status; keep a label. Do not animate repeatedly when reduced motion is on.
+Docs: `lang/docs/ui/components/status-dot.md`
+Test: `scripts/ui-test.sh --tcc --filter feedback`

@@ -1,0 +1,194 @@
+{
+  "schema": "chemical.ui.eval.v1",
+  "note": "Representative prompts a coding agent may receive. Each maps to a real ui_kit scene in lang/tests/ui_eval/src/main.ch and is validated by running the production pipeline through ui_test. Scores are produced only by scripts/ui-eval.sh; do not hand-edit.",
+  "runner": "scripts/ui-eval.sh",
+  "prompts": [
+    {
+      "id": "01-profile-form",
+      "title": "Profile settings form",
+      "prompt": "Build a profile settings form with display name and email fields, required markers, and Save/Cancel actions. Use the UI kit form components.",
+      "components": [
+        "Form",
+        "FormField",
+        "TextInput",
+        "FormActions"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "a heading, a text field, a button, and test_id=eval-profile-form exist",
+        "audit": "audit reports zero errors",
+        "visual": "a real PNG is written with a non-zero hash"
+      }
+    },
+    {
+      "id": "02-dashboard-kpis",
+      "title": "Dashboard KPI row",
+      "prompt": "Build a dashboard header with three KPI stats (revenue, active users, churn), a divider, a progress bar, and a status callout.",
+      "components": [
+        "Stat",
+        "Divider",
+        "ProgressBar",
+        "Callout"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading and test_id=eval-kpi-revenue exist; no fake values are introduced by the harness",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "03-data-table",
+      "title": "Virtualized project table",
+      "prompt": "Build a virtualized table of 100k projects with Name/Owner/Status columns, a pinned name column, sorting metadata, and a caption.",
+      "components": [
+        "Table",
+        "DataColumn",
+        "TableSource"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Table and test_id=eval-table exist",
+        "audit": "zero audit errors",
+        "perf-note": "only visible rows are built (TableSource)"
+      }
+    },
+    {
+      "id": "04-empty-recovery",
+      "title": "Empty state with recovery",
+      "prompt": "Build an empty projects screen with a clear title, body copy, a primary recovery action, and a keyboard tip.",
+      "components": [
+        "EmptyState",
+        "Callout"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-empty exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "05-login-form",
+      "title": "Sign-in form",
+      "prompt": "Build a sign-in form with an email field, secure password field, remember-me checkbox, and Sign in/Cancel actions.",
+      "components": [
+        "Form",
+        "TextInput",
+        "PasswordField",
+        "Checkbox",
+        "FormActions"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.TextField, a heading, a button and test_id=eval-login-user exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "06-notifications",
+      "title": "Notification and storage status",
+      "prompt": "Build a notifications panel with a success alert, a warning alert, a storage progress bar, and a live status dot.",
+      "components": [
+        "Alert",
+        "ProgressBar",
+        "StatusDot"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Alert, Role.Status, heading, and test_id=eval-alert-ok exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "07-profile-card",
+      "title": "Team member card",
+      "prompt": "Build a member card with an avatar, name, role, admin badge, and a secondary View profile button.",
+      "components": [
+        "Card",
+        "Avatar",
+        "Badge",
+        "Button"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-member-card exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "08-command-palette",
+      "title": "Command palette",
+      "prompt": "Build a command palette screen with a toolbar, a Ctrl+K shortcut hint, an anchor button, and a searchable command list.",
+      "components": [
+        "Toolbar",
+        "Kbd",
+        "CommandPalette",
+        "Button"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-palette exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "09-tabs-navigation",
+      "title": "Workspace tabs",
+      "prompt": "Build a workspace screen with Overview/Activity/Settings tabs, a divider, body content, and a status bar.",
+      "components": [
+        "Tabs",
+        "Divider",
+        "StatusBar"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Status, heading, and test_id=eval-tabs exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "10-date-picker",
+      "title": "Date picker",
+      "prompt": "Build a date selection screen with a calendar for December 2026, a selected day, and a UTC civil-date note.",
+      "components": [
+        "Calendar",
+        "Callout"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading and test_id=eval-calendar exist",
+        "audit": "zero audit errors",
+        "model-note": "calendar semantics must not claim timezone awareness"
+      }
+    },
+    {
+      "id": "11-pricing-grid",
+      "title": "Pricing plans",
+      "prompt": "Build a two-plan pricing comparison using a grid of cards, price headings, descriptions, and one primary action per plan.",
+      "components": [
+        "Grid",
+        "Card",
+        "Button",
+        "Text"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "heading, button, and test_id=eval-plan-pro exist",
+        "audit": "zero audit errors"
+      }
+    },
+    {
+      "id": "12-error-retry",
+      "title": "Error state with retry",
+      "prompt": "Build a request-failure screen with an error title, details, a Retry action, and a keyboard shortcut hint.",
+      "components": [
+        "ErrorState",
+        "Kbd"
+      ],
+      "rubric": {
+        "compile": "the ui_tests module builds and the eval scene runs",
+        "semantics": "Role.Alert, heading, button, and test_id=eval-error exist",
+        "audit": "zero audit errors"
+      }
+    }
+  ]
+}

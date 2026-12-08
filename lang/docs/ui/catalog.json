@@ -3,6 +3,15 @@
     "name": "Badge",
     "module": "ui_kit",
     "summary": "Compact status/category label.",
+    "docs": "lang/docs/ui/components/badge.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -81,6 +90,15 @@
     "name": "Divider",
     "module": "ui_kit",
     "summary": "Horizontal or vertical separator.",
+    "docs": "lang/docs/ui/components/divider.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -144,6 +162,15 @@
     "name": "Card",
     "module": "ui_kit",
     "summary": "Token-styled raised surface with free-form children.",
+    "docs": "lang/docs/ui/components/card.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -226,6 +253,15 @@
     "name": "Text",
     "module": "ui_kit",
     "summary": "Token-styled text run.",
+    "docs": "lang/docs/ui/components/text.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -323,6 +359,15 @@
     "name": "Heading",
     "module": "ui_kit",
     "summary": "Semantic heading levels H1-H4.",
+    "docs": "lang/docs/ui/components/heading.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -391,6 +436,15 @@
     "name": "Label",
     "module": "ui_kit",
     "summary": "Form/field label text.",
+    "docs": "lang/docs/ui/components/label.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -453,6 +507,15 @@
     "name": "Icon",
     "module": "ui_kit",
     "summary": "Token-tinted icon with accessible label.",
+    "docs": "lang/docs/ui/components/icon.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -530,6 +593,15 @@
     "name": "Image",
     "module": "ui_kit",
     "summary": "Token-framed image with alt text and fit.",
+    "docs": "lang/docs/ui/components/image.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -626,6 +698,15 @@
     "name": "Avatar",
     "module": "ui_kit",
     "summary": "Circular image with accessible name.",
+    "docs": "lang/docs/ui/components/avatar.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -693,6 +774,15 @@
     "name": "Spacer",
     "module": "ui_kit",
     "summary": "Token-sized axis spacer.",
+    "docs": "lang/docs/ui/components/spacer.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -764,6 +854,15 @@
     "name": "Surface",
     "module": "ui_kit",
     "summary": "Tone-only surface container with free children.",
+    "docs": "lang/docs/ui/components/surface.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -854,6 +953,15 @@
     "name": "Skeleton",
     "module": "ui_kit",
     "summary": "Static or animated loading placeholder; motion respects reduced-motion.",
+    "docs": "lang/docs/ui/components/skeleton.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -938,6 +1046,15 @@
     "name": "Link",
     "module": "ui_kit",
     "summary": "Link-styled text with destination metadata.",
+    "docs": "lang/docs/ui/components/link.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -997,6 +1114,15 @@
     "name": "Code",
     "module": "ui_kit",
     "summary": "Inline code text on a sunken surface.",
+    "docs": "lang/docs/ui/components/code.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1052,6 +1178,16 @@
     "name": "Button",
     "module": "ui_kit",
     "summary": "Command-backed action button with variants and states.",
+    "docs": "lang/docs/ui/components/button.md",
+    "do": [
+      "Use one primary action per surface; make it the default `Enter` target.",
+      "Set `disabled`/`loading` from model state; command dispatch stays in `update`.",
+      "Keep the label a verb (`Save`, `Delete`) and give icon-only actions an `IconButton` label."
+    ],
+    "dont": [
+      "Do not put destructive actions on the primary path without `ButtonVariant.Danger`.",
+      "Do not fake loading by changing the label; pass `loading:true`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1155,6 +1291,15 @@
     "name": "IconButton",
     "module": "ui_kit",
     "summary": "Command-backed icon-only action.",
+    "docs": "lang/docs/ui/components/icon-button.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1253,6 +1398,15 @@
     "name": "Toggle",
     "module": "ui_kit",
     "summary": "Command-backed toggle row.",
+    "docs": "lang/docs/ui/components/toggle.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1331,6 +1485,15 @@
     "name": "Checkbox",
     "module": "ui_kit",
     "summary": "Command-backed checkbox.",
+    "docs": "lang/docs/ui/components/checkbox.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1409,6 +1572,15 @@
     "name": "Radio",
     "module": "ui_kit",
     "summary": "Single radio option; RadioGroup coordinates selection.",
+    "docs": "lang/docs/ui/components/radio.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1487,6 +1659,15 @@
     "name": "RadioGroup",
     "module": "ui_kit",
     "summary": "Exclusive radio group with one command per option.",
+    "docs": "lang/docs/ui/components/radio-group.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1569,6 +1750,15 @@
     "name": "Switch",
     "module": "ui_kit",
     "summary": "Command-backed switch row.",
+    "docs": "lang/docs/ui/components/switch.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1647,6 +1837,15 @@
     "name": "Slider",
     "module": "ui_kit",
     "summary": "Command-backed clamped/stepped value slider.",
+    "docs": "lang/docs/ui/components/slider.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1736,6 +1935,15 @@
     "name": "SegmentedControl",
     "module": "ui_kit",
     "summary": "Horizontal exclusive segmented options.",
+    "docs": "lang/docs/ui/components/segmented-control.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1814,6 +2022,15 @@
     "name": "ToggleGroup",
     "module": "ui_kit",
     "summary": "Single or multiple toggle group with one command per option.",
+    "docs": "lang/docs/ui/components/toggle-group.md",
+    "do": [
+      "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
+      "Give interactive or labelled nodes an accessible name and a `test_id` when tests need to find them."
+    ],
+    "dont": [
+      "Do not hard-code colours, pixel spacing, or font sizes in app chrome.",
+      "Do not mutate app state or call commands from `view`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1896,6 +2113,16 @@
     "name": "TextInput",
     "module": "ui_kit",
     "summary": "Controlled single-line text field over the P2.4 edit core.",
+    "docs": "lang/docs/ui/components/text-input.md",
+    "do": [
+      "Use `FormField` when the field needs a required marker, help text, or error relation.",
+      "Wire `command`, `change_command`, and `clear_command`; the field is controlled.",
+      "Set `invalid` from validation, not by colouring the text."
+    ],
+    "dont": [
+      "Do not edit the model inside `view`; commit through the change command in `update`.",
+      "Do not use the secure `PasswordField` path for ordinary text."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2036,6 +2263,16 @@
     "name": "TextArea",
     "module": "ui_kit",
     "summary": "Multiline controlled text field with newline and wrap support.",
+    "docs": "lang/docs/ui/components/text-area.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2162,6 +2399,16 @@
     "name": "SearchField",
     "module": "ui_kit",
     "summary": "Search field with prefix and clear command.",
+    "docs": "lang/docs/ui/components/search-field.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2272,6 +2519,16 @@
     "name": "PasswordField",
     "module": "ui_kit",
     "summary": "Secure text field; values are always redacted.",
+    "docs": "lang/docs/ui/components/password-field.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2393,6 +2650,16 @@
     "name": "NumberField",
     "module": "ui_kit",
     "summary": "Numeric text field with min/max/step validation metadata.",
+    "docs": "lang/docs/ui/components/number-field.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2520,6 +2787,16 @@
     "name": "Form",
     "module": "ui_kit",
     "summary": "Form container with title, description, body slot and Role.Form semantics.",
+    "docs": "lang/docs/ui/components/form.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2612,6 +2889,16 @@
     "name": "FormSection",
     "module": "ui_kit",
     "summary": "Titled form section that groups related fields with Role.Group semantics.",
+    "docs": "lang/docs/ui/components/form-section.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2671,6 +2958,16 @@
     "name": "FormField",
     "module": "ui_kit",
     "summary": "Text-input field composition with required/optional marker, help/error text, autofocus intent and label/description relations.",
+    "docs": "lang/docs/ui/components/form-field.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2768,6 +3065,16 @@
     "name": "FormActions",
     "module": "ui_kit",
     "summary": "Submit/cancel command row for a form with disabled states and alignment.",
+    "docs": "lang/docs/ui/components/form-actions.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2874,6 +3181,16 @@
     "name": "FormErrorSummary",
     "module": "ui_kit",
     "summary": "Dismissible validation summary that reuses Alert and lists each field error with an optional focus command.",
+    "docs": "lang/docs/ui/components/form-error-summary.md",
+    "do": [
+      "Use `Form`/`FormSection`/`FormField` so labels, hints, errors, and required state stay related.",
+      "Keep values controlled and validate in the model; render `invalid`/`error` from it.",
+      "Give submit/cancel explicit commands through `FormActions`."
+    ],
+    "dont": [
+      "Do not hand-roll label/description relations for form controls.",
+      "Do not submit from `view`; dispatch the command in `update`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2956,6 +3273,16 @@
     "name": "Menu",
     "module": "ui_kit",
     "summary": "Anchored menu with sections, shortcuts, checked/danger/disabled items and command dispatch.",
+    "docs": "lang/docs/ui/components/menu.md",
+    "do": [
+      "Anchor the menu to a real `NodeId` and close through `close_command`.",
+      "Group destructive items last and mark them `danger`.",
+      "Provide keyboard shortcuts as display text and real commands."
+    ],
+    "dont": [
+      "Do not use a menu for primary navigation.",
+      "Do not leave a menu open across unrelated routes."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3054,6 +3381,16 @@
     "name": "Popover",
     "module": "ui_kit",
     "summary": "Anchored popover with placement, flip/clamp, modal focus trap and command close.",
+    "docs": "lang/docs/ui/components/popover.md",
+    "do": [
+      "Anchor overlays to a real node and keep open/selected state in the model.",
+      "Close with the supplied command and let the overlay manage focus/keyboard.",
+      "Use `CommandPalette` only for searchable command sets."
+    ],
+    "dont": [
+      "Do not render an overlay without an anchor or leave it open on route change.",
+      "Do not implement your own focus trap around an overlay."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3147,6 +3484,16 @@
     "name": "Tooltip",
     "module": "ui_kit",
     "summary": "Hover/focus tooltip with deterministic delay, placement and max width.",
+    "docs": "lang/docs/ui/components/tooltip.md",
+    "do": [
+      "Anchor overlays to a real node and keep open/selected state in the model.",
+      "Close with the supplied command and let the overlay manage focus/keyboard.",
+      "Use `CommandPalette` only for searchable command sets."
+    ],
+    "dont": [
+      "Do not render an overlay without an anchor or leave it open on route change.",
+      "Do not implement your own focus trap around an overlay."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3238,6 +3585,16 @@
     "name": "CommandPalette",
     "module": "ui_kit",
     "summary": "Searchable command palette with groups, shortcuts, empty state and command dispatch.",
+    "docs": "lang/docs/ui/components/command-palette.md",
+    "do": [
+      "Anchor overlays to a real node and keep open/selected state in the model.",
+      "Close with the supplied command and let the overlay manage focus/keyboard.",
+      "Use `CommandPalette` only for searchable command sets."
+    ],
+    "dont": [
+      "Do not render an overlay without an anchor or leave it open on route change.",
+      "Do not implement your own focus trap around an overlay."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3336,6 +3693,16 @@
     "name": "Dialog",
     "module": "ui_kit",
     "summary": "Modal dialog with title, description, scrollable body, actions and scrim.",
+    "docs": "lang/docs/ui/components/dialog.md",
+    "do": [
+      "Open from a model flag and close through `close_command`; keep actions explicit.",
+      "Use `ConfirmDialog`/`AlertDialog` for destructive or blocking decisions.",
+      "Let the dialog own the focus trap; restore focus by closing it."
+    ],
+    "dont": [
+      "Do not stack dialogs or open one during `view`.",
+      "Do not use a dialog for non-blocking status; use `ToastHost`/`Alert`."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3450,6 +3817,16 @@
     "name": "AlertDialog",
     "module": "ui_kit",
     "summary": "Alert dialog variant with a modal scrim and explicit actions.",
+    "docs": "lang/docs/ui/components/alert-dialog.md",
+    "do": [
+      "Keep open/closed in model state and close through the command.",
+      "Use the danger/alert variants for destructive decisions and provide explicit actions.",
+      "Let the dialog own scrim, focus trap, and dismiss semantics."
+    ],
+    "dont": [
+      "Do not stack modal surfaces.",
+      "Do not use an overlay for content that should live in the page."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3555,6 +3932,16 @@
     "name": "ConfirmDialog",
     "module": "ui_kit",
     "summary": "Confirmation dialog with danger styling and explicit confirm/cancel actions.",
+    "docs": "lang/docs/ui/components/confirm-dialog.md",
+    "do": [
+      "Keep open/closed in model state and close through the command.",
+      "Use the danger/alert variants for destructive decisions and provide explicit actions.",
+      "Let the dialog own scrim, focus trap, and dismiss semantics."
+    ],
+    "dont": [
+      "Do not stack modal surfaces.",
+      "Do not use an overlay for content that should live in the page."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3661,6 +4048,16 @@
     "name": "Sheet",
     "module": "ui_kit",
     "summary": "Side or bottom sheet with size, scrim, modal focus trap and actions.",
+    "docs": "lang/docs/ui/components/sheet.md",
+    "do": [
+      "Keep open/closed in model state and close through the command.",
+      "Use the danger/alert variants for destructive decisions and provide explicit actions.",
+      "Let the dialog own scrim, focus trap, and dismiss semantics."
+    ],
+    "dont": [
+      "Do not stack modal surfaces.",
+      "Do not use an overlay for content that should live in the page."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3772,6 +4169,16 @@
     "name": "Toast",
     "module": "ui_kit",
     "summary": "Single toast row with tone, body, action and close command.",
+    "docs": "lang/docs/ui/components/toast.md",
+    "do": [
+      "Use `ToastHost` for bounded transient status; cap with `max_visible`.",
+      "Give each toast a stable test id and an optional undo action.",
+      "Respect reduced motion and keep auto-dismiss data-driven."
+    ],
+    "dont": [
+      "Do not use toasts for errors that require a decision; use a dialog or `ErrorState`.",
+      "Do not create an unbounded toast list."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3865,6 +4272,16 @@
     "name": "ToastHost",
     "module": "ui_kit",
     "summary": "Bounded toast stack with deterministic auto-dismiss metadata and live-region rows.",
+    "docs": "lang/docs/ui/components/toast-host.md",
+    "do": [
+      "Keep open/closed in model state and close through the command.",
+      "Use the danger/alert variants for destructive decisions and provide explicit actions.",
+      "Let the dialog own scrim, focus trap, and dismiss semantics."
+    ],
+    "dont": [
+      "Do not stack modal surfaces.",
+      "Do not use an overlay for content that should live in the page."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3936,6 +4353,16 @@
     "name": "Scrim",
     "module": "ui_kit",
     "summary": "Full-window scrim overlay used by modal surfaces.",
+    "docs": "lang/docs/ui/components/scrim.md",
+    "do": [
+      "Keep open/closed in model state and close through the command.",
+      "Use the danger/alert variants for destructive decisions and provide explicit actions.",
+      "Let the dialog own scrim, focus trap, and dismiss semantics."
+    ],
+    "dont": [
+      "Do not stack modal surfaces.",
+      "Do not use an overlay for content that should live in the page."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3988,6 +4415,16 @@
     "name": "Grid",
     "module": "ui_kit",
     "summary": "Token-gap grid layout with fixed/fractional/auto tracks.",
+    "docs": "lang/docs/ui/components/grid.md",
+    "do": [
+      "Use `Grid`/`Wrap`/`SplitPane` with token gaps and responsive tracks.",
+      "Let children use `Dim.Fill()`/`Dim.Fr()` instead of magic widths.",
+      "Keep split ratios in the model when the split is controlled."
+    ],
+    "dont": [
+      "Do not nest layouts to fake spacing; use a token gap.",
+      "Do not hard-code breakpoints in app code."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4047,6 +4484,16 @@
     "name": "Wrap",
     "module": "ui_kit",
     "summary": "Wrapping layout row with token gap and alignment.",
+    "docs": "lang/docs/ui/components/wrap.md",
+    "do": [
+      "Use `Grid`/`Wrap`/`SplitPane` with token gaps and responsive tracks.",
+      "Let children use `Dim.Fill()`/`Dim.Fr()` instead of magic widths.",
+      "Keep split ratios in the model when the split is controlled."
+    ],
+    "dont": [
+      "Do not nest layouts to fake spacing; use a token gap.",
+      "Do not hard-code breakpoints in app code."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4100,6 +4547,16 @@
     "name": "SplitPane",
     "module": "ui_kit",
     "summary": "Controlled two-pane split with keyboard/pointer ratio helper and minimum sizes.",
+    "docs": "lang/docs/ui/components/split-pane.md",
+    "do": [
+      "Use `Grid`/`Wrap`/`SplitPane` with token gaps and responsive tracks.",
+      "Let children use `Dim.Fill()`/`Dim.Fr()` instead of magic widths.",
+      "Keep split ratios in the model when the split is controlled."
+    ],
+    "dont": [
+      "Do not nest layouts to fake spacing; use a token gap.",
+      "Do not hard-code breakpoints in app code."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4188,6 +4645,16 @@
     "name": "Sidebar",
     "module": "ui_kit",
     "summary": "Collapsible sectioned navigation with active/disabled items and keyboard navigation.",
+    "docs": "lang/docs/ui/components/sidebar.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4267,6 +4734,16 @@
     "name": "Shell",
     "module": "ui_kit",
     "summary": "Responsive page shell with header, nav, content, aside and footer slots.",
+    "docs": "lang/docs/ui/components/shell.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4358,6 +4835,16 @@
     "name": "Tabs",
     "module": "ui_kit",
     "summary": "Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.",
+    "docs": "lang/docs/ui/components/tabs.md",
+    "do": [
+      "Keep `selected` in the model and give each `TabItem` a command.",
+      "Use tabs for peer views in one context, not for sequential steps.",
+      "Keep labels short and stable; badges carry counts."
+    ],
+    "dont": [
+      "Do not nest tab sets or use tabs as a navigation sidebar.",
+      "Do not hide required content behind an unselected tab."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4425,6 +4912,16 @@
     "name": "Navbar",
     "module": "ui_kit",
     "summary": "Responsive top navigation with active/disabled links.",
+    "docs": "lang/docs/ui/components/navbar.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4489,6 +4986,16 @@
     "name": "Breadcrumb",
     "module": "ui_kit",
     "summary": "Breadcrumb trail with max-item truncation and ellipsis.",
+    "docs": "lang/docs/ui/components/breadcrumb.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4550,6 +5057,16 @@
     "name": "Pagination",
     "module": "ui_kit",
     "summary": "Bounded page navigation with previous/next and numbered page commands.",
+    "docs": "lang/docs/ui/components/pagination.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4619,6 +5136,16 @@
     "name": "Toolbar",
     "module": "ui_kit",
     "summary": "Wrapping command toolbar with disabled actions.",
+    "docs": "lang/docs/ui/components/toolbar.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4676,6 +5203,16 @@
     "name": "StatusBar",
     "module": "ui_kit",
     "summary": "Compact status strip with live-region semantics.",
+    "docs": "lang/docs/ui/components/status-bar.md",
+    "do": [
+      "Keep the active item explicit in the model and use commands for transitions.",
+      "Keep labels short; use badges for counts and status for live updates.",
+      "Rely on the responsive breakpoints rather than branching on width in app code."
+    ],
+    "dont": [
+      "Do not use navigation components as the only place state lives.",
+      "Do not hide the only path to required content on small widths."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4728,6 +5265,16 @@
     "name": "VirtualList",
     "module": "ui_kit",
     "summary": "Fixed or variable-height virtual list; only visible plus overscan items are built.",
+    "docs": "lang/docs/ui/components/virtual-list.md",
+    "do": [
+      "Implement `ItemSource` with stable keys and a correct `extent`.",
+      "Keep `viewport_height`/`offset_y` in the model and update on scroll.",
+      "Use it for long homogeneous lists; use `Table` for columns."
+    ],
+    "dont": [
+      "Do not construct offscreen item views yourself.",
+      "Do not use variable heights without providing the real extent per index."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4810,6 +5357,16 @@
     "name": "Table",
     "module": "ui_kit",
     "summary": "Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.",
+    "docs": "lang/docs/ui/components/table.md",
+    "do": [
+      "Implement `TableSource` with stable `row_key`; the table only builds visible rows.",
+      "Use `Dim.Fill()` columns and pin at most the leading identifier column.",
+      "Drive sort/filter through the source and `TableProps`; keep selection in the model."
+    ],
+    "dont": [
+      "Do not build all rows eagerly or allocate per offscreen row.",
+      "Do not expect trailing pinned columns or multi/range selection in v1."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4905,6 +5462,16 @@
     "name": "Tree",
     "module": "ui_kit",
     "summary": "Virtualized flattened tree rows with expand/collapse source state and selection.",
+    "docs": "lang/docs/ui/components/tree.md",
+    "do": [
+      "Virtualize with a real source and stable row keys.",
+      "Keep scroll/selection/sort state in the model and update through commands.",
+      "Use the table for columns; use `VirtualList` for a single-column feed."
+    ],
+    "dont": [
+      "Do not build every row or allocate per offscreen row.",
+      "Do not assume multi/range selection or trailing pinned columns in v1."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4983,6 +5550,16 @@
     "name": "Calendar",
     "module": "ui_kit",
     "summary": "Month grid with weekday headers, selected/today/outside-month cells, min/max bounds and controlled keyboard navigation helpers.",
+    "docs": "lang/docs/ui/components/calendar.md",
+    "do": [
+      "Keep `month`, `selected`, and `today` as model state; use `UiDate` (UTC civil date).",
+      "Pass real `min_date`/`max_date` bounds and disable out-of-range days.",
+      "Pair with `DatePicker` for a field, or use `Calendar` inline."
+    ],
+    "dont": [
+      "Do not treat the civil date as a timezone-aware timestamp.",
+      "Do not compute month grids in app code; the component owns them."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5100,6 +5677,16 @@
     "name": "DatePicker",
     "module": "ui_kit",
     "summary": "Controlled date field with an anchored calendar popover, ISO value and UTC-only civil date model.",
+    "docs": "lang/docs/ui/components/date-picker.md",
+    "do": [
+      "Store the ISO `UiDate` value and month in the model.",
+      "Open/close through the supplied commands and keep one picker open at a time.",
+      "Validate order/bounds in the model and pass `invalid`."
+    ],
+    "dont": [
+      "Do not parse locale strings in the app; the picker owns the civil date model.",
+      "Do not assume a timezone conversion."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5223,6 +5810,16 @@
     "name": "DateRangePicker",
     "module": "ui_kit",
     "summary": "Controlled start/end range panel with order validation, preview hover and open/apply/cancel commands.",
+    "docs": "lang/docs/ui/components/date-range-picker.md",
+    "do": [
+      "Use the UTC civil date/time types (`UiDate`/`UiTime`) and the supplied commands.",
+      "Validate bounds/order/step in the model and pass `invalid`.",
+      "Keep one popover open at a time."
+    ],
+    "dont": [
+      "Do not inject locale parsing or timezone conversion.",
+      "Do not bypass `min_date`/`max_date`/`minute_step` validation."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5365,6 +5962,16 @@
     "name": "TimePicker",
     "module": "ui_kit",
     "summary": "Controlled hour/minute picker with 12/24-hour display, minute step, fixed UTC offset and validation.",
+    "docs": "lang/docs/ui/components/time-picker.md",
+    "do": [
+      "Choose 12/24-hour display and a minute step that divides 60.",
+      "Use a fixed UTC offset; there is no timezone database.",
+      "Validate with `time_is_valid` before committing."
+    ],
+    "dont": [
+      "Do not claim DST or local-timezone behaviour.",
+      "Do not pass a minute step that does not divide 60."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5483,6 +6090,16 @@
     "name": "ColorPicker",
     "module": "ui_kit",
     "summary": "Token swatches plus a controlled custom #RRGGBB/rgb() field with parse validation and command dispatch.",
+    "docs": "lang/docs/ui/components/color-picker.md",
+    "do": [
+      "Offer token swatches first; the custom field is for explicit `#RRGGBB`/`rgb()` values.",
+      "Validate with the picker's parse result and keep `invalid` in the model.",
+      "Use tokens for chrome; custom colours are app data."
+    ],
+    "dont": [
+      "Do not use a raw custom colour where a design token exists.",
+      "Do not silently coerce an unparseable value."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5584,6 +6201,16 @@
     "name": "Alert",
     "module": "ui_kit",
     "summary": "Inline alert with tone, variant, icon, action and dismiss command.",
+    "docs": "lang/docs/ui/components/alert.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5701,6 +6328,16 @@
     "name": "Callout",
     "module": "ui_kit",
     "summary": "Non-modal callout for contextual guidance with tone and variant.",
+    "docs": "lang/docs/ui/components/callout.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5803,6 +6440,16 @@
     "name": "ProgressBar",
     "module": "ui_kit",
     "summary": "Determinate or indeterminate progress bar with value and busy semantics.",
+    "docs": "lang/docs/ui/components/progress-bar.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5899,6 +6546,16 @@
     "name": "Spinner",
     "module": "ui_kit",
     "summary": "Indeterminate loading spinner; rotation stops under reduced-motion.",
+    "docs": "lang/docs/ui/components/spinner.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5980,6 +6637,16 @@
     "name": "EmptyState",
     "module": "ui_kit",
     "summary": "Centered empty-state card with icon, copy and optional action.",
+    "docs": "lang/docs/ui/components/empty-state.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -6057,6 +6724,16 @@
     "name": "ErrorState",
     "module": "ui_kit",
     "summary": "Error card with details and retry action; assertive live region.",
+    "docs": "lang/docs/ui/components/error-state.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -6137,6 +6814,16 @@
     "name": "Stat",
     "module": "ui_kit",
     "summary": "Label/value/delta metric with semantic value and delta tone.",
+    "docs": "lang/docs/ui/components/stat.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -6226,6 +6913,16 @@
     "name": "Kbd",
     "module": "ui_kit",
     "summary": "Keyboard shortcut keycap text.",
+    "docs": "lang/docs/ui/components/kbd.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -6280,6 +6977,16 @@
     "name": "StatusDot",
     "module": "ui_kit",
     "summary": "Tone-colored status dot with optional label and pulse.",
+    "docs": "lang/docs/ui/components/status-dot.md",
+    "do": [
+      "Choose the semantic surface: `Alert` for actionable status, `Callout` for guidance, `EmptyState`/`ErrorState` for whole-panel states.",
+      "Use live-region components (`Alert`, `StatusBar`, `StatusDot`) for changing status.",
+      "Show determinate progress with a real value; use the indeterminate mode only when unknown."
+    ],
+    "dont": [
+      "Do not use colour alone to convey status; keep a label.",
+      "Do not animate repeatedly when reduced motion is on."
+    ],
     "props_schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

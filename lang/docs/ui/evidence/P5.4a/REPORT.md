@@ -1,7 +1,7 @@
 # P5.4a — Self-built `ui_cli` (real end-to-end)
 
 **State:** done core (P5.4b remains separate).
-**Commit:** recorded as `ui-P5.4a`.
+**Commit:** `3d47f2892` · tag `ui-P5.4a`.
 
 ## What shipped
 

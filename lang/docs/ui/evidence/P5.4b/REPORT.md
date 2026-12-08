@@ -1,5 +1,6 @@
 # P5.4b — MCP stdio adapter, real diff, typed client-side extras
 
+**Commit:** `17b373e2f` · tag `ui-P5.4b`
 **State:** review (MCP core; relay/restore/window remain) (real MCP + real tool calls + real pixel diff).
 **Scope:** MCP stdio adapter; client-side visual diff; typed Unsupported for
 features the native server genuinely cannot provide (state restore, window

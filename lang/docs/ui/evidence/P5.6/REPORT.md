@@ -1,7 +1,7 @@
 # P5.6 — Debug audit, perf ring, structured logs, event subscription
 
 **Packet:** P5.6 · **State:** done · **Date:** 2026-12-08
-**Branch:** `main` · **Commit:** recorded as `ui-P5.6` · **Scope:** native GTK3/Linux host, real TCP/NDJSON.
+**Branch:** `main` · **Commit:** `ae933c229` · tag `ui-P5.6` · **Scope:** native GTK3/Linux host, real TCP/NDJSON.
 
 ## Files changed
 

@@ -50,6 +50,7 @@ fi
 if [ -z "$CLI" ]; then CLI="$ROOT/lang/tests/ui/build/cli/ui_cli"; fi
 if [ -z "$APP" ]; then APP="$BUILD/ui_debug_app"; fi
 
-python3 "$ROOT/scripts/ui_cli_probe.py" --cli "$CLI" --app "$APP" --timeout "$TIMEOUT" 2>&1 | tee "$LOG"
+python3 "$ROOT/scripts/ui_cli_probe.py" --cli "$CLI" --app "$APP" \
+    --diff-cli "$ROOT/scripts/ui-cli.sh" --timeout "$TIMEOUT" 2>&1 | tee "$LOG"
 rc=${PIPESTATUS[0]}
 exit "$rc"

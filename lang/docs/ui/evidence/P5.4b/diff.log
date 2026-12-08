@@ -1,0 +1,4 @@
+{"ok":true,"command":"diff","result":{"a":"lang/tests/ui/fixtures/gtk/before.png","b":"lang/tests/ui/fixtures/gtk/after_click.png","width":640,"height":480,"channels_a":3,"channels_b":3,"decoded_channels":4,"total_pixels":307200,"changed_pixels":12780,"changed_ratio":0.041602,"max_channel_delta":197,"changed_bbox":{"x":0,"y":0,"w":160,"h":80},"identical":false,"hash_a":"f4724de8a32bb053","hash_b":"84f0adb0f0640cbb"}}
+diff_rc=0
+{"ok":true,"command":"diff","result":{"a":"lang/tests/ui/fixtures/gtk/before.png","b":"lang/tests/ui/fixtures/gtk/after_click.png","width":640,"height":480,"channels_a":3,"channels_b":3,"decoded_channels":4,"total_pixels":307200,"changed_pixels":12780,"changed_ratio":0.041602,"max_channel_delta":197,"changed_bbox":{"x":0,"y":0,"w":160,"h":80},"identical":false,"hash_a":"f4724de8a32bb053","hash_b":"84f0adb0f0640cbb","max_diff_pixels":0,"within_budget":false}}
+gate_rc=6

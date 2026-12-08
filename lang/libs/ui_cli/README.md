@@ -50,9 +50,19 @@ Every command prints one JSON object per line by default:
 `capture start|stop|replay`, `record`, `replay`, `log`, `events`, `shutdown`,
 `capabilities`/`contract`.
 
-`type`/`key` call the real `input.text`/`input.key` methods; the P5.1–P5.6
-host does not implement them, so the CLI reports a typed `MethodNotFound`
-failure (exit 4) instead of faking input.
+`type`/`key` call the real `input.text`/`input.key` methods. P5.2+ hosts
+implement them; an older host reports typed `MethodNotFound` (exit 4) instead
+of a fake success.
+
+`diff` is provided by `scripts/ui-cli.sh diff` → `scripts/ui-diff.py`: it
+decodes two real PNGs (stdlib zlib, 8-bit non-interlaced), compares RGBA
+pixels, reports the changed count/bbox plus per-image FNV-1a hashes (the same
+seed as `screenshot.hash`), and exits 6 when `--max-diff-pixels` is exceeded.
+
+`mcp` is provided by `scripts/ui-cli.sh mcp` → `scripts/ui-mcp.py`, a real MCP
+stdio server (newline JSON-RPC) driving this CLI. Build output is redirected to
+stderr so it cannot contaminate the MCP stream; tool failures are typed and
+`isError:true`, never fake success. See `lang/docs/ui/AGENT-TOOLS.md` §3.1.
 
 ## Test
 
@@ -66,7 +76,9 @@ hello/snapshot/find/inspect/action/screenshot (PNG decoded + FNV hash
 recomputed)/audit/perf/wait/capture/log/events/shutdown, plus bad-token and
 missing-discovery failures.
 
-## Remaining (P5.4b)
+## Remaining limits
 
-`mcp`, `relay`, `diff`, `state.snapshot/restore`, pointer/IME gestures, and
-window targeting return typed `Unsupported` results for now.
+The native GTK debug server still has no WASM WebSocket relay, no
+`state.snapshot`/`state.restore`, no window-scoped RPCs, and no GPU/font/catalog
+RPCs. Those commands/tools return a typed `Unsupported` result (exit 4) with a
+precise reason. `diff`/`mcp` are real client-side P5.4b features.

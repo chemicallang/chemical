@@ -22,8 +22,9 @@ Usage: scripts/ui-cli.sh [--rebuild] <command> [...]
        scripts/ui-cli.sh build
 
 Builds lang/tests/ui_cli (cached TCCCompiler build) and executes the ui_cli
-binary with the remaining arguments. Set CHEMICAL_UI_CLI_EXE to override the
-output path.
+binary with the remaining arguments. `diff` runs scripts/ui-diff.py (real PNG
+pixels); `mcp` runs scripts/ui-mcp.py (MCP stdio adapter). Set
+CHEMICAL_UI_CLI_EXE to override the binary path.
 EOF
 }
 
@@ -64,6 +65,21 @@ if [ "$1" = "build" ] && [ $# -eq 1 ]; then
     build
     echo "ui-cli: built $EXE"
     exit 0
+fi
+
+# P5.4b client-side extras live in small self-contained Python stdlib helpers
+# (no third-party dependencies). They use the real PNG pixels / real ui_cli
+# subprocess and keep protocol stdout clean.
+if [ "$1" = "diff" ]; then
+    shift
+    exec python3 "$ROOT/scripts/ui-diff.py" "$@"
+fi
+if [ "$1" = "mcp" ]; then
+    shift
+    # Any compiler/build output must go to stderr so it can never contaminate
+    # the MCP JSON-RPC stream on stdout.
+    build >&2
+    exec python3 "$ROOT/scripts/ui-mcp.py" --cli "$EXE" "$@"
 fi
 
 build

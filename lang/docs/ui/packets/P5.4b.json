@@ -1,0 +1,192 @@
+{
+  "packet": "P5.4b",
+  "name": "MCP stdio adapter, real diff, typed client-side extras",
+  "state": "review",
+  "notes": "Real MCP server over stdio (initialize/tools/list/tools/call/notifications) implemented in stdlib Python at scripts/ui-mcp.py; every tool drives the real ui_cli/debug socket (launch/attach, snapshot/find/inspect, click/type/key/drag/scroll, screenshot, audit, perf, wait, capture start/stop/replay, log/events, shutdown, capabilities). scripts/ui-diff.py decodes real PNG pixels, compares every RGBA pixel, reports changed count/bbox and UI-FNV hashes matching screenshot.hash, and gates with --max-diff-pixels. MCP and CLI probes are real subprocess/e2e tests. state.restore/window selection/WASM relay/GPU/font/catalog live RPCs remain typed Unsupported with precise reasons. Marked review, not done: state.snapshot/restore, window selection and the WASM relay/DOM bridge are still typed Unsupported; the MCP stdio adapter and real pixel diff are complete.",
+  "commands": [
+    {
+      "id": "mcp-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter mcp",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-mcp-tcc.log"
+      ]
+    },
+    {
+      "id": "mcp-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter mcp",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-mcp-llvm.log"
+      ]
+    },
+    {
+      "id": "mcp-probe-tcc",
+      "run": "scripts/ui-mcp-probe.sh --tcc --timeout 30",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/mcp-probe-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-cli-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-cli-llvm.log"
+      ]
+    },
+    {
+      "id": "cli-probe-tcc",
+      "run": "scripts/ui-cli-probe.sh --tcc --timeout 25",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/probe-tcc.log"
+      ]
+    },
+    {
+      "id": "diff",
+      "run": "scripts/ui-cli.sh diff lang/tests/ui/fixtures/gtk/before.png lang/tests/ui/fixtures/gtk/after_click.png && scripts/ui-cli.sh diff lang/tests/ui/fixtures/gtk/before.png lang/tests/ui/fixtures/gtk/after_click.png --max-diff-pixels 0",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/diff.log"
+      ]
+    },
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-debug-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-headless-tcc.log"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "contract-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-contract-tcc.log"
+      ]
+    },
+    {
+      "id": "scaffold-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter scaffold",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/ui-test-scaffold-tcc.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/catalog.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.4b",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4b/verify.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "scripts/ui-mcp.py",
+    "scripts/ui-mcp-probe.py",
+    "scripts/ui-mcp-probe.sh",
+    "scripts/ui-diff.py",
+    "scripts/ui-cli.sh",
+    "scripts/ui-cli-probe.sh",
+    "scripts/ui_cli_probe.py",
+    "scripts/ui-test.sh",
+    "lang/tests/ui_cli/src/main.ch",
+    "lang/libs/ui_cli/README.md",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P5.4b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.4b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "ui-test-mcp-tcc.log",
+      "ui-test-mcp-llvm.log",
+      "mcp-probe-tcc.log",
+      "ui-test-cli-tcc.log",
+      "ui-test-cli-llvm.log",
+      "probe-tcc.log",
+      "diff.log",
+      "ui-test-debug-tcc.log",
+      "ui-test-headless-tcc.log",
+      "ui-test-a11y-tcc.log",
+      "ui-test-uitest-tcc.log",
+      "ui-test-gtk-tcc.log",
+      "ui-test-contract-tcc.log",
+      "ui-test-scaffold-tcc.log",
+      "lint.log",
+      "api-index.log",
+      "catalog.log",
+      "mcp-wrapper-handshake.log",
+      "mcp-wrapper-handshake.stderr.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "state.snapshot/state.restore is typed Unsupported: the native server implements no such RPC (no focus/scroll/text/theme/window capture or restore)",
+    "window selection is typed Unsupported: only app.info.window exists; there is no window.list/open/close or window-scoped input/screenshot RPC",
+    "WASM DOM bridge/WebSocket relay is typed Unsupported: the native GTK host has no relay transport; relay needs a WASM build with --ui-debug",
+    "gpu.info/gpu.set, fonts.*, catalog.get/tokens.get live RPCs are typed Unsupported; catalog/font generation remains offline",
+    "diff supports 8-bit non-interlaced PNG (the server emits 8-bit RGBA non-interlaced); other depths/interlacing are typed Unsupported",
+    "MCP adapter invokes ui_cli per tool call; the native debug server remains single-client",
+    "no IME CLI verb and no non-press action.invoke were added in this packet"
+  ]
+}

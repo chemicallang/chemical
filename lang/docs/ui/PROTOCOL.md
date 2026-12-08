@@ -482,7 +482,9 @@ Implemented commands:
 | `clock get\|pause\|resume\|step MS\|set MS` | `clock.*` (the host's real virtual timeline) |
 | `animation state\|pause\|resume\|seek MS\|step MS` | `animation.*` |
 | `capture start\|stop\|replay`, `record --out DIR` | `capture.start/stop/replay` |
-| `log [--limit N]`, `events [--count N]` | `log.tail`, `events.subscribe` + notification reads |
+| `log [--limit N] [--since SEQ]`, `events [--count N] [--wait-ms N]` | `log.tail`, `events.subscribe` + notification reads |
+| `diff A.png B.png [--max-diff-pixels N]` | scripts/ui-diff.py; real decoded pixels, FNV-1a, changed count/bbox; exits 6 over the gate |
+| `mcp` | scripts/ui-mcp.py; real MCP stdio server over `ui_cli` (see §3.2) |
 | `shutdown` | `shutdown`; waits for discovery removal |
 | `capabilities` / `contract` | local contract advertisement checked against `contracts/protocol.json` |
 
@@ -491,15 +493,60 @@ or explicit `--port N --token T`; `--timeout-ms` (discovery/idle/shutdown) and
 `--rpc-timeout-ms` (per request). With no selector, the CLI uses the only
 discovery record and refuses to guess when several exist.
 
-P5.4b still owns: MCP stdio adapter (`mcp`), WASM WebSocket relay (`relay`),
-visual `diff`, high-level selection/window targeting, `state.snapshot/restore`,
-and an IME CLI verb. Those commands return a typed `Unsupported` failure
-(exit 4), not a success.
+### 3.2 P5.4b MCP stdio adapter
 
-MCP tools are high-level, not one per RPC: `ui_snapshot`, `ui_find`,
-`ui_inspect`, `ui_act`, `ui_clock`, `ui_screenshot`, `ui_capture`, `ui_audit`,
-`ui_perf`, `ui_gpu`, `ui_fonts`, `ui_catalog`. Each returns markdown + JSON and
-points to artifacts; errors are actionable.
+`scripts/ui-cli.sh mcp` builds the CLI (build output goes to stderr) and starts
+`scripts/ui-mcp.py`, a real MCP server over newline-delimited JSON-RPC on
+stdin/stdout. It uses only the Python standard library and every tool drives
+the real `ui_cli` process/socket. Stdout carries only MCP messages; diagnostics
+go to stderr.
+
+Handshake: `initialize` (protocol versions `2024-11-05`, `2025-03-26`,
+`2025-06-18`; capabilities `{tools:{listChanged:false},logging:{}}`),
+`notifications/initialized`, `ping`, `tools/list`, `tools/call`, and
+`logging/setLevel`. Unknown methods return `-32601`; malformed params return
+`-32602`. A tool failure is a normal MCP result with `isError:true` and a JSON
+payload containing the CLI `exit_code` and typed `error.code`; it is never a
+fabricated success.
+
+Tools (high-level, not one per RPC):
+
+| Tool | Real operation |
+|------|----------------|
+| `ui_launch`, `ui_attach`, `ui_capabilities` | `run` (discovery + first frame), `hello`, `capabilities` |
+| `ui_snapshot`, `ui_find`, `ui_inspect` | `tree.snapshot`, `tree.find`, `node.inspect` |
+| `ui_act` | `click`, `hover`, `drag`, `scroll`, `type`, `key`, `action` (real input path) |
+| `ui_wait`, `ui_clock` | `wait.idle`, `clock.*`/`animation.*` |
+| `ui_screenshot`, `ui_capture` | `screenshot` (optional MCP image block), `capture.start/stop/replay` |
+| `ui_audit`, `ui_perf`, `ui_log`, `ui_events` | `audit.run` (exit 6 is a failed tool result), `perf.stats`, `log.tail`, `events.subscribe` |
+| `ui_diff` | scripts/ui-diff.py over two real PNGs |
+| `ui_shutdown` | `shutdown` + discovery removal |
+| `ui_state`, `ui_window`, `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` with a precise reason |
+
+`ui_state` is unsupported because the native server implements no
+`state.snapshot`/`state.restore` RPC. `ui_window` is unsupported because the
+server exposes only `app.info.window` and has no `window.list/open/close` or
+window-scoped input/screenshot RPC. `ui_relay` is unsupported because the
+native GTK host has no WASM DOM bridge or WebSocket relay transport. GPU/font/
+catalog RPCs are not implemented by the native debug host.
+
+### 3.3 `diff`
+
+`diff A.png B.png [--max-diff-pixels N]` decodes both PNGs (stdlib zlib; 8-bit,
+non-interlaced), expands them to RGBA, and compares every pixel. Output:
+
+```json
+{"width":640,"height":480,"channels_a":4,"channels_b":4,
+ "total_pixels":307200,"changed_pixels":42,"changed_ratio":0.000137,
+ "max_channel_delta":255,"identical":false,
+ "changed_bbox":{"x":20,"y":30,"w":16,"h":12},
+ "hash_a":"…","hash_b":"…"}
+```
+
+Hashes are the same UI FNV-1a seed the screenshot server uses, so `hash_a`
+matches the `screenshot.hash` field for a server PNG. `--max-diff-pixels` is a
+real gate: exit 6 when the changed count exceeds it. There is no perceptual or
+metadata shortcut.
 
 ---
 

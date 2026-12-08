@@ -28,7 +28,7 @@ usage() {
 Usage: scripts/ui-test.sh [options]
 
   --tcc | --llvm           Backend (default: --tcc)
-  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | damage | headless | input | inputs | pickers | forms | overlays | dialogs | navigation | table | virtual | tree | feedback | patterns | charts | chart | settings | settings_tour | semantics | audit | uitest | harness | eval | errors | fault | gtk | native | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | multiwindow | kit | catalog | primitives | controls | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | gpu | host | present | golden | a11y | debug | cli | lint | contract (default: scaffold)
+  --filter <tag|glob>      scaffold | core | design | geometry | error | arena | keys | view | reconcile | style | theme | text_metrics | font_metrics | layout | layout_v2 | wrap | grid | scroll | layers | display | raster | damage | headless | input | inputs | pickers | forms | overlays | dialogs | navigation | table | virtual | tree | feedback | patterns | charts | chart | settings | settings_tour | semantics | audit | uitest | harness | eval | errors | fault | gtk | native | fonts | font_cache | fallback | glyph | atlas | text | text_pipeline | shaping | linebreak | rich_text | edit | text_edit | edit_display | ime | windows | multiwindow | kit | catalog | primitives | controls | shaper | bidi | complex_text | icons | path | images | image_scale | effects | gradient | animation | anim | gpu | host | present | golden | a11y | debug | cli | mcp | lint | contract (default: scaffold)
   --no-build               Use an existing build artifact
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc
@@ -77,7 +77,7 @@ if [ "$BACKEND" = "llvm" ] && [ -n "$SANITIZE" ]; then
     fi
 fi
 case "$FILTER" in
-    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|uitest|uitest*|harness|harness*|eval|eval*|errors|errors*|fault|fault*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|multiwindow|multiwindow*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*|cli|cli*|lint|lint*) FILTER="${FILTER:-scaffold}" ;;
+    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|uitest|uitest*|harness|harness*|eval|eval*|errors|errors*|fault|fault*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|multiwindow|multiwindow*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*|cli|cli*|mcp|mcp*|lint|lint*) FILTER="${FILTER:-scaffold}" ;;
     contract|contract*) FILTER=contract ;;
     *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|fonts|font_cache|fallback|glyph|atlas|text|text_pipeline|shaping|linebreak|rich_text|edit|text_edit|edit_display|shaper|bidi|complex_text|icons|path|golden|contract)" >&2; exit 2 ;;
 esac
@@ -254,6 +254,47 @@ if [ "$FILTER" = "cli" ]; then
         printf '{"suite":"ui","backend":"%s","filter":"cli","status":"pass","tests":1,"exit_code":0}\n' "$BACKEND"
     else
         echo "ui-test: PASS ($BACKEND, filter=cli)"
+    fi
+    exit 0
+fi
+
+if [ "$FILTER" = "mcp" ]; then
+    MCP_DIR="$BUILD_DIR/mcp-probe"
+    MCP_LOG="$MCP_DIR/ui-test.log"
+    mkdir -p "$MCP_DIR"
+    BACKEND_FLAG="--tcc"
+    [ "$BACKEND" = "llvm" ] && BACKEND_FLAG="--llvm"
+    NOBUILD_FLAG=()
+    [ "$NO_BUILD" = "1" ] && NOBUILD_FLAG=("--no-build")
+    set +e
+    "$ROOT/scripts/ui-mcp-probe.sh" "$BACKEND_FLAG" "${NOBUILD_FLAG[@]}" --timeout 30 >"$MCP_LOG" 2>&1
+    rc=$?
+    set -e
+    if [ "$JSON" = "1" ]; then
+        cat "$MCP_LOG" >&2
+    else
+        cat "$MCP_LOG"
+    fi
+    if [ "$rc" -eq 3 ]; then
+        if [ "$JSON" = "1" ]; then
+            printf '{"suite":"ui","backend":"%s","filter":"mcp","status":"blocked","exit_code":3}\n' "$BACKEND"
+        else
+            echo "ui-test: BLOCKED (MCP probe has no display/session)"
+        fi
+        exit 3
+    fi
+    if [ "$rc" -ne 0 ] || ! grep -q "ui-mcp PASS" "$MCP_LOG"; then
+        if [ "$JSON" = "1" ]; then
+            printf '{"suite":"ui","backend":"%s","filter":"mcp","status":"fail","exit_code":%d}\n' "$BACKEND" "$rc"
+        else
+            echo "ui-test: mcp FAIL (exit $rc)" >&2
+        fi
+        exit 1
+    fi
+    if [ "$JSON" = "1" ]; then
+        printf '{"suite":"ui","backend":"%s","filter":"mcp","status":"pass","tests":1,"exit_code":0}\n' "$BACKEND"
+    else
+        echo "ui-test: PASS ($BACKEND, filter=mcp)"
     fi
     exit 0
 fi

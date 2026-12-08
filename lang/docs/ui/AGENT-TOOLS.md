@@ -1,6 +1,6 @@
 # Agent tools: `ui_cli`, `ui_test`, debug protocol, capture, audit
 
-**Status:** current for P5.1–P5.6 native GTK3/Linux. Normative details:
+**Status:** current for P5.1–P5.6 + P5.4b native GTK3/Linux. Normative details:
 [`PROTOCOL.md`](PROTOCOL.md), [`HOST.md`](HOST.md), [`API.md`](API.md) §10.
 Component guide: [`.agents/skills/ui/SKILL.md`](../../.agents/skills/ui/SKILL.md).
 
@@ -53,7 +53,15 @@ scripts/ui-cli.sh --pid 1234 record --out /tmp/ui-recording
 scripts/ui-cli.sh --pid 1234 replay /tmp/ui-recording
 scripts/ui-cli.sh --pid 1234 log --limit 20
 scripts/ui-cli.sh --pid 1234 events --count 3
+scripts/ui-cli.sh --pid 1234 diff a.png b.png --max-diff-pixels 0
 scripts/ui-cli.sh --pid 1234 shutdown
+```
+
+MCP (real stdio server; stdout is protocol only):
+
+```bash
+scripts/ui-cli.sh mcp          # initialize/tools/list/tools/call over stdio
+python3 scripts/ui-mcp.py --cli lang/tests/ui/build/cli/ui_cli --help
 ```
 
 Exit codes (CLI): `0` success · `2` usage · `3` not found (discovery/node) ·
@@ -66,8 +74,10 @@ Implemented native methods: `hello`, `app.info`, `tree.snapshot`, `tree.find`,
 release/drag/scroll/key/text/ime`, `input.status`, `frame.step`, `wait.idle`,
 `clock.*`, `animation.*`, `screenshot`, `capture.start/stop/replay`,
 `audit.run`, `perf.stats`, `log.tail`, `events.subscribe/unsubscribe`,
-`shutdown`. Not implemented (typed `Unsupported`, exit 4): MCP, WebSocket/WASM
-relay, visual diff, `state.snapshot/restore`, non-press `action.invoke`.
+`shutdown`. Client-side P5.4b: `diff` (real PNG pixel diff) and `mcp` (real MCP
+stdio adapter). Not implemented by the native server (typed `Unsupported`,
+exit 4): WebSocket/WASM relay, `state.snapshot/restore`, window selection,
+GPU/font/catalog RPCs, non-press `action.invoke`.
 
 ### Screenshot
 
@@ -175,6 +185,43 @@ Results: `lang/tests/ui_eval/results/results.json`, `run.log`, `*.png`.
 
 Discovery is asynchronous: wait until `hello` succeeds (the CLI `run` does this)
 before sending other methods.
+
+---
+
+## 3.1 MCP stdio tools
+
+`scripts/ui-mcp.py` is a stdlib-only MCP server. It speaks newline-delimited
+JSON-RPC on stdin/stdout; logs go to stderr. Tool results are JSON text blocks
+(the CLI envelope plus `exit_code`/`error`), and `ui_screenshot` can add a real
+PNG `image` content block. Tool errors set `isError:true`; a failed audit (exit
+6) is a failed tool result with the real findings, not a fake pass.
+
+| Tool | Args / purpose |
+|------|----------------|
+| `ui_launch` | `{app, app_args?, debug_port?}` → real `ui_cli run`; stores pid |
+| `ui_attach` | `{pid?|discovery?|port+token?}` → real `hello`; stores target |
+| `ui_capabilities` | CLI contract advertisement |
+| `ui_snapshot` / `ui_find` / `ui_inspect` | snapshot, query, inspect |
+| `ui_act` | `{action:click|hover|drag|scroll|type|key|action|press, selector/test_id/node_id, …}` |
+| `ui_wait` | `{timeout_ms}` → real `wait.idle` |
+| `ui_clock` | `{action:get|pause|resume|step|set|animation_*}` |
+| `ui_screenshot` | `{out?, scale?, overlay?, include_image?}` |
+| `ui_capture` | `{action:start|stop|replay, path?, fps?, max_frames?, …}` |
+| `ui_audit` | real findings; `exit_code:6` when the gate fails |
+| `ui_perf` / `ui_log` / `ui_events` | perf ring, log ring, event subscription |
+| `ui_diff` | `{a,b,max_diff_pixels?}` → real pixel diff |
+| `ui_shutdown` | shutdown + discovery removal |
+| `ui_state`, `ui_window`, `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` (native server has no such RPC/transport) |
+
+`ui_state` cannot restore focus/scroll/text/theme/windows because the server
+implements none of those RPCs. `ui_window` cannot select a window because only
+`app.info.window` exists. `ui_relay` needs a WASM debug host; the native GTK
+server has no relay.
+
+Probe: `scripts/ui-mcp-probe.sh` launches the adapter as a subprocess and does
+a real MCP initialize/tools/list/tools/call flow (launch, snapshot, click/type/
+key/drag/scroll, screenshot+diff, audit, perf, capture, log/events, typed
+failures, shutdown). `scripts/ui-test.sh --tcc --filter mcp` runs it.
 
 ---
 

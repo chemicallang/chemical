@@ -937,6 +937,10 @@ func cmd_screenshot(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcom
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, human))
 }
 
+func cmd_unsupported(reason : string_view) : Result<Outcome, UiCliError> {
+    return Result.Err<Outcome, UiCliError>(UiCliError.Unsupported(string(reason)))
+}
+
 func cmd_audit(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var params = string()
     var first = true
@@ -1199,6 +1203,8 @@ func cmd_record(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, U
 
 func cmd_log(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var limit = 50i64
+    var since = 0i64
+    var have_since = false
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
@@ -1210,12 +1216,23 @@ func cmd_log(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCl
             i = i + 2u
             continue
         }
+        if(tok.equals(&string_view("--since")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--since"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --since"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --since")
+            if(v < 0) { return usage_error("--since must be >= 0") }
+            since = v as i64
+            have_since = true
+            i = i + 2u
+            continue
+        }
         return usage_error("log: unknown argument")
     }
     var params = string()
     params.append('{')
     var first = true
     json_add_i64(&mut params, &mut first, string_view("limit"), limit)
+    if(have_since) { json_add_i64(&mut params, &mut first, string_view("since"), since) }
     params.append('}')
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
@@ -1484,9 +1501,9 @@ func cmd_capabilities(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outc
     var raw = string()
     raw.append_view("{\"api\":\"ui.debug.v1\",\"cli\":\"ui_cli\",\"transport\":\"tcp-jsonrpc\",")
     raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
-    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"shutdown\",\"capabilities\",\"contract\"],")
+    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
     raw.append_view("\"exit_codes\":{\"success\":0,\"usage\":2,\"not_found\":3,\"app_or_protocol\":4,\"timeout\":5,\"gate_failure\":6},")
-    raw.append_view("\"remaining\":[\"mcp\",\"relay\",\"diff\",\"catalog\",\"tokens\",\"fonts\",\"test\",\"state.snapshot\",\"window selection\"]}")
+    raw.append_view("\"remaining\":[\"relay\",\"state.snapshot\",\"state.restore\",\"window selection\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, string("ui_cli ui.debug.v1 client")))
 }
 
@@ -1503,6 +1520,8 @@ func print_usage() {
     out_line("  screenshot|shot --out FILE [--scale 1..4] [--overlay]")
     out_line("  audit | perf [--window N] | log [--limit N] | events [--count N] [--wait-ms N]")
     out_line("  capture start|stop|replay ... | record --out DIR [--seconds N]")
+    out_line("  diff A.png B.png [--max-diff-pixels N]")
+    out_line("  mcp (scripts/ui-cli.sh mcp runs the MCP stdio adapter)")
     out_line("  shutdown | capabilities|contract")
     out_line("common: --pid N | --port N --token T | --discovery FILE | --timeout-ms N")
     out_line("        --rpc-timeout-ms N | --json (default) | --human")
@@ -1545,10 +1564,22 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(cmd.equals(&string_view("events"))) { return cmd_events(&rest, g) }
     if(cmd.equals(&string_view("shutdown"))) { return cmd_shutdown(&rest, g) }
     if(cmd.equals(&string_view("run"))) { return cmd_run(&rest, g) }
-    if(cmd.equals(&string_view("capabilities")) || cmd.equals(&string_view("contract"))) { return cmd_capabilities(&rest, g) }
-    if(cmd.equals(&string_view("mcp")) || cmd.equals(&string_view("relay")) || cmd.equals(&string_view("diff"))) {
-        return Result.Err<Outcome, UiCliError>(UiCliError.Unsupported(string("this command is P5.4b (not implemented in this build)")))
+    if(cmd.equals(&string_view("diff"))) {
+        return cmd_unsupported(string_view("diff is provided by scripts/ui-cli.sh diff (scripts/ui-diff.py, Python stdlib PNG decode + pixel diff)"))
     }
+    if(cmd.equals(&string_view("mcp"))) {
+        return cmd_unsupported(string_view("MCP stdio is served by scripts/ui-mcp.py; run it through scripts/ui-cli.sh mcp"))
+    }
+    if(cmd.equals(&string_view("state"))) {
+        return cmd_unsupported(string_view("the native debug server implements no state.snapshot/state.restore RPC (PROTOCOL.md §2 lists it as required, §2.1 is the implemented subset)"))
+    }
+    if(cmd.equals(&string_view("window"))) {
+        return cmd_unsupported(string_view("the native debug server exposes only app.info.window and has no window.list/window.open/window.close RPC; use --pid/--discovery to choose the app"))
+    }
+    if(cmd.equals(&string_view("relay"))) {
+        return cmd_unsupported(string_view("the native GTK debug host has no WASM DOM bridge or WebSocket relay transport; relay requires a WASM build with --ui-debug"))
+    }
+    if(cmd.equals(&string_view("capabilities")) || cmd.equals(&string_view("contract"))) { return cmd_capabilities(&rest, g) }
     if(cmd.equals(&string_view("catalog")) || cmd.equals(&string_view("tokens")) || cmd.equals(&string_view("fonts")) || cmd.equals(&string_view("test"))) {
         return Result.Err<Outcome, UiCliError>(UiCliError.Unsupported(string("this command is outside P5.4a")))
     }

@@ -116,6 +116,8 @@ def main():
     parser = argparse.ArgumentParser(description="Real end-to-end probe for the Chemical ui_cli")
     parser.add_argument("--cli", required=True)
     parser.add_argument("--app", required=True)
+    parser.add_argument("--diff-cli", default="",
+                        help="Optional ui-cli wrapper used for a real CLI diff check")
     parser.add_argument("--timeout", type=float, default=25.0)
     args = parser.parse_args()
 
@@ -132,6 +134,7 @@ def main():
     env = dict(os.environ)
     env["CHEMICAL_UI_CAPTURE_ROOT"] = capture_root
     cli = Cli(args.cli, env)
+    diff_cli = Cli(args.diff_cli, env) if args.diff_cli else None
     pid = None
     failures = []
     checks = 0
@@ -273,6 +276,24 @@ def main():
         cli.ok("wait", "idle", "--pid", pid)
         check(cli_counter(cli_label(), "clicks") > cli_counter(base_label, "clicks"),
               "click did not change app state")
+
+        # P5.4b: the `diff` CLI command compares two real screenshots. The
+        # second shot is taken after the click above, so its pixels must differ.
+        if diff_cli is not None:
+            same = diff_cli.ok("diff", shot_path, shot_path)
+            check(same.get("identical") is True and int(same.get("changed_pixels", -1)) == 0,
+                  f"CLI diff of the same screenshot is not identical: {same}")
+
+            after_path = os.path.join(root, "shot-after-click.png")
+            cli.ok("screenshot", "--pid", pid, "--out", after_path)
+            changed = diff_cli.ok("diff", shot_path, after_path)
+            check(int(changed.get("changed_pixels", 0)) > 0,
+                  f"CLI diff did not find real changed pixels: {changed}")
+            bbox = changed.get("changed_bbox") or {}
+            check(int(bbox.get("w", 0)) > 0 and int(bbox.get("h", 0)) > 0,
+                  f"CLI diff changed_bbox invalid: {bbox}")
+            check(changed.get("hash_a") == shot.get("hash"),
+                  f"CLI diff hash_a {changed.get('hash_a')!r} != screenshot hash {shot.get('hash')!r}")
 
         typed = cli.ok("type", "--pid", pid, "--test-id", "debug-entry", "hello")
         check(typed.get("completed") is True and typed.get("status") == "applied",

@@ -4,7 +4,8 @@
 **State:** `review`  
 **Date:** 2026-12-08  
 **Host:** AMD Ryzen 5 7430U with Radeon Graphics · Linux 7.0.0-44-generic x86_64 · fingerprint `1fc9ed4bdd651955`  
-**Commit measured:** `a260cbb10c9f602b06aa1b664c1178cba53e9716` (working tree dirty)  
+**Packet commit:** `acc61bb54` · tag `ui-P6.4a`  
+**Bench base commit:** `a260cbb10c9f602b06aa1b664c1178cba53e9716` (working tree dirty)  
 **Backends:** TCCCompiler (TinyCC/C) and Compiler (LLVM), `debug_quick` and `release_fast`  
 **Renderer:** CPU headless only (`renderer:"cpu"`); fixed time; pinned Liberation Sans font
 

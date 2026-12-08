@@ -1,7 +1,7 @@
 # P5.3 — Screenshot, overlay, capture and replay
 
 **Packet:** P5.3 · **State:** done · **Date:** 2026-12-08
-**Branch:** `main` · **Commit:** recorded as `ui-P5.3` · **Scope:** native GTK3/Linux
+**Branch:** `main` · **Commit:** `5e8fcf46d` · tag `ui-P5.3` · **Scope:** native GTK3/Linux
 host, real TCP/NDJSON, real `ColorBuffer` pixels.
 
 ## Files changed

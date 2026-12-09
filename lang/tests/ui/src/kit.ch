@@ -250,6 +250,9 @@ func expected_gallery_hash(name:string_view) : u64 {
     if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0xb8b3fa40f09cec44u64}
     if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x7f79bd3414d1852au64}
     if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0xc7b73b4b9a5d183eu64}
+    if(name.equals_with_len("gallery_hc_1x.png",17u)){return 0x23a161f9b1329bd2u64}
+    if(name.equals_with_len("gallery_hc_2x.png",17u)){return 0xd414ca8eb73a25beu64}
+    if(name.equals_with_len("gallery_hc_compact_1x.png",25u)){return 0x4686732e76a27fcfu64}
     return 0u64
 }
 
@@ -439,22 +442,53 @@ func gallery_bounds_checks() : bool {
     return true
 }
 
-func render_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
+func render_gallery(name:string_view,mode:u8,compact:bool,scale:float,update:bool) : bool {
     ui_internal::style_store_reset()
-    var app=KitApp{dark:dark};var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
+    var app=KitApp{dark:mode==1u8};var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(mode==1u8){o.theme=ThemeMode.Dark}else if(mode==2u8){o.theme=ThemeMode.HighContrast};var th=Theme.light();if(mode==1u8){th=Theme.dark()}else if(mode==2u8){th=Theme.high_contrast()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
     var out=path::PathBuf.from("/tmp/kit_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected}
     var shot=run_headless_shot(&mut app,o,out.as_view());if(shot is Result.Err){return fail("gallery-shot")};var Ok(s)=shot else return false;if(!update && s.hash!=expected_gallery_hash(name)){unsafe{printf("gallery %s got=%llx want=%llx\n",name.data(),s.hash,expected_gallery_hash(name))};return fail("gallery-golden")};return true
 }
 func gallery() : bool {
     var up=false;var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
-    if(!render_gallery("gallery_light_1x.png",false,false,1.0f,up)){return false}
-    if(!render_gallery("gallery_light_2x.png",false,false,2.0f,up)){return false}
-    if(!render_gallery("gallery_dark_1x.png",true,false,1.0f,up)){return false}
-    if(!render_gallery("gallery_dark_2x.png",true,false,2.0f,up)){return false}
-    if(!render_gallery("gallery_light_compact_1x.png",false,true,1.0f,up)){return false}
-    if(!render_gallery("gallery_light_compact_2x.png",false,true,2.0f,up)){return false}
-    if(!render_gallery("gallery_dark_compact_1x.png",true,true,1.0f,up)){return false}
-    if(!render_gallery("gallery_dark_compact_2x.png",true,true,2.0f,up)){return false}
+    if(!render_gallery("gallery_light_1x.png",0u8,false,1.0f,up)){return false}
+    if(!render_gallery("gallery_light_2x.png",0u8,false,2.0f,up)){return false}
+    if(!render_gallery("gallery_dark_1x.png",1u8,false,1.0f,up)){return false}
+    if(!render_gallery("gallery_dark_2x.png",1u8,false,2.0f,up)){return false}
+    if(!render_gallery("gallery_light_compact_1x.png",0u8,true,1.0f,up)){return false}
+    if(!render_gallery("gallery_light_compact_2x.png",0u8,true,2.0f,up)){return false}
+    if(!render_gallery("gallery_dark_compact_1x.png",1u8,true,1.0f,up)){return false}
+    if(!render_gallery("gallery_dark_compact_2x.png",1u8,true,2.0f,up)){return false}
+    if(!render_gallery("gallery_hc_1x.png",2u8,false,1.0f,up)){return false}
+    if(!render_gallery("gallery_hc_2x.png",2u8,false,2.0f,up)){return false}
+    if(!render_gallery("gallery_hc_compact_1x.png",2u8,true,1.0f,up)){return false}
+    return true
+}
+func gallery_page_check() : bool {
+    var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("page-font")}
+    var b=ui_internal::new_view_builder(8192u32,480.0f,3200.0f)
+    var vp=Viewport{size:Size.new(480.0f,3200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
+    var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var app=KitApp{dark:false}
+    var vr=app.view(&fr,&mut b);if(vr is Result.Err){fs.close();return fail("page-view")}
+    var th=Theme.light()
+    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),480.0f,3200.0f)
+    var ls=ui_internal::new_layout_state(8192u32)
+    var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(480.0f,3200.0f),Option.Some<Key>(key_of("g_input_filled",12u64)))
+    var snapshot_value=capture(&tree,&ls)
+    fs.close()
+    var spec=PageSpec.make("kit/gallery")
+    spec.require_min_nodes(60u32)
+    spec.add(ComponentSpec.make().with_key(key("g_btn_primary")).with_role(Role.Button).with_name("Primary"))
+    spec.add(ComponentSpec.make().with_key(key("g_btn_disabled")).with_role(Role.Button).with_disabled(true))
+    spec.add(ComponentSpec.make().with_key(key_of("g_input_filled",12u64)).with_role(Role.TextField).with_name("Email").with_focused(true))
+    spec.add(ComponentSpec.make().with_key(key_of("g_input_error",13u64)).with_role(Role.TextField).with_name("Email").with_invalid(true))
+    spec.add(ComponentSpec.make().with_key(key("g_state_checked")).with_role(Role.Checkbox).with_checked(true))
+    spec.add(ComponentSpec.make().with_key(key("g_switch")).with_role(Role.Switch).with_checked(true))
+    var pr=assert_page_snapshot(&snapshot_value,&spec)
+    if(pr is Result.Err){var Err(pe)=pr else return false;switch(pe){Assertion(code,message,tree)=>{unsafe{printf("kit page %s\n%s\n",code.data(),message.data())}}default=>{unsafe{printf("kit page error\n")}}};return fail("page-semantics")}
+    if(assert_no_overflow_snapshot(&snapshot_value) is Result.Err){return fail("page-overflow")}
     return true
 }
 public func run() : bool {
@@ -470,6 +504,7 @@ public func run() : bool {
     if(!command_checks()){return false}
     if(!control_checks()){return false}
     if(!semantics_checks()){return false}
+    if(!gallery_page_check()){return false}
     if(!missing_checks()){return false}
     if(!gallery()){return false}
     if(!modal_gallery()){return false}

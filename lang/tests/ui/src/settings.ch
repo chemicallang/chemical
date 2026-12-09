@@ -38,19 +38,55 @@ func interaction_checks() : bool {
     var dg=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.X,Modifiers{shift:true,ctrl:true,alt:false,meta:false,caps:false},false,"");headless_input_key(EventKind.KeyDown,KeyCode.Delete,Modifiers{shift:true,ctrl:true,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut dg,1100,760)){return sfail("danger-run")};if(!dg.danger_done || dg.danger_open){return sfail("danger-confirm")}
     return true
 }
-func shot(app:&mut ui_settings::SettingsApp,name:string_view,w:i32,h:i32,scale:float) : bool {
-    var o=sopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_settings/screenshots/");var _=fs::create_dir_all(&p.as_path())
-    var out=string("lang/examples/ui_settings/screenshots/");out.append_view(&name);out.append_view(".png")
-    var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return sfail("shot")};return true
+func shot(app:&mut ui_settings::SettingsApp,name:string_view,w:i32,h:i32,scale:float,update:bool) : bool {
+    var o=sopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_settings/screenshots/");var _outer=fs::create_dir_all(&p.as_path())
+    var expected=string("lang/examples/ui_settings/screenshots/");expected.append_view(&name);expected.append_view(".png")
+    var out=expected.copy()
+    if(!update){var t=path::PathBuf.from("/tmp/ui_goldens/settings/");var _tmpdir=fs::create_dir_all(&t.as_path());var tmp=string("/tmp/ui_goldens/settings/");tmp.append_view(&name);tmp.append_view(".png");out=tmp}
+    var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return sfail("shot")}
+    var Ok(s)=r else return false
+    if(update){return true}
+    if(s.hash!=screenshot_expected_hash(expected.to_view())){var _saved=write_golden_actual(out.to_view(),expected.to_view());return sfail("shot-golden")}
+    return true
+}
+func page_check() : bool {
+    var a=app_make()
+    var o=sopts(1100,760)
+    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return sfail("page-font")}
+    var b=ui_internal::new_view_builder(8192u32,1100.0f,760.0f)
+    var vp=Viewport{size:Size.new(1100.0f,760.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1100.0f)}
+    var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var vr=a.view(&fr,&mut b);if(vr is Result.Err){fs.close();return sfail("page-view")}
+    var th=a.make_theme()
+    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1100.0f,760.0f)
+    var ls=ui_internal::new_layout_state(8192u32)
+    var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1100.0f,760.0f),Option.None<Key>())
+    var snap=capture(&tree,&ls)
+    fs.close()
+    var spec=PageSpec.make("settings/profile")
+    spec.require_min_nodes(30u32)
+    spec.add(ComponentSpec.make().with_test_id("settings_sidebar").with_role(Role.Navigation).with_name("Sidebar"))
+    spec.add(ComponentSpec.make().with_key(key_of("settings_search_field",9u64)).with_role(Role.SearchBox).with_name("Search"))
+    spec.add(ComponentSpec.make().with_key(key("settings_title")).with_role(Role.Text).with_name("Settings"))
+    spec.add(ComponentSpec.make().with_test_id("profile_actions").with_role(Role.Toolbar))
+    spec.add(ComponentSpec.make().with_key(key_of("settings_name",1u64)).with_role(Role.TextField).with_name("Display name"))
+    var pr=assert_page_snapshot(&snap,&spec)
+    if(pr is Result.Err){var Err(pe)=pr else return false;switch(pe){Assertion(code,message,tree)=>{unsafe{printf("settings page %s\n%s\n",code.data(),message.data())}}default=>{unsafe{printf("settings page error\n")}}};return sfail("page-semantics")}
+    if(assert_no_overflow_snapshot(&snap) is Result.Err){return sfail("page-overflow")}
+    return true
 }
 public func tour() : bool {
-    var a=ui_settings::SettingsApp.make();a.start_focus=0u8;if(!shot(&mut a,"profile_light",1100,760,1.0f)){return false}
-    var d=ui_settings::SettingsApp.make();d.theme_mode=ThemeMode.Dark;if(!shot(&mut d,"profile_dark",1100,760,1.0f)){return false}
-    var ap=ui_settings::SettingsApp.make();ap.page=1u8;if(!shot(&mut ap,"appearance_light",1100,1000,1.0f)){return false}
-    var nt=ui_settings::SettingsApp.make();nt.page=2u8;if(!shot(&mut nt,"notifications_light",1100,760,1.0f)){return false}
-    var se=ui_settings::SettingsApp.make();se.page=3u8;se.danger_open=true;if(!shot(&mut se,"security_dialog",1100,900,1.0f)){return false}
-    var sc=ui_settings::SettingsApp.make();sc.page=3u8;if(!shot(&mut sc,"security_light",1100,900,1.0f)){return false}
-    var c=ui_settings::SettingsApp.make();c.density=Density.Compact;c.text_scale=1.0f;if(!shot(&mut c,"profile_compact_200",1200,900,2.0f)){return false}
+    if(!page_check()){return false}
+    var up=golden_update_requested()
+    var a=ui_settings::SettingsApp.make();a.start_focus=0u8;if(!shot(&mut a,"profile_light",1100,760,1.0f,up)){return false}
+    var d=ui_settings::SettingsApp.make();d.theme_mode=ThemeMode.Dark;if(!shot(&mut d,"profile_dark",1100,760,1.0f,up)){return false}
+    var hc=ui_settings::SettingsApp.make();hc.theme_mode=ThemeMode.HighContrast;if(!shot(&mut hc,"profile_high_contrast",1100,760,1.0f,up)){return false}
+    var ap=ui_settings::SettingsApp.make();ap.page=1u8;if(!shot(&mut ap,"appearance_light",1100,1000,1.0f,up)){return false}
+    var nt=ui_settings::SettingsApp.make();nt.page=2u8;if(!shot(&mut nt,"notifications_light",1100,760,1.0f,up)){return false}
+    var se=ui_settings::SettingsApp.make();se.page=3u8;se.danger_open=true;if(!shot(&mut se,"security_dialog",1100,900,1.0f,up)){return false}
+    var sc=ui_settings::SettingsApp.make();sc.page=3u8;if(!shot(&mut sc,"security_light",1100,900,1.0f,up)){return false}
+    var c=ui_settings::SettingsApp.make();c.density=Density.Compact;c.text_scale=1.0f;if(!shot(&mut c,"profile_compact_200",1200,900,2.0f,up)){return false}
     return true
 }
 func danger_contrast() : bool {

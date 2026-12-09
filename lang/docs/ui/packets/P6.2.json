@@ -1,0 +1,23 @@
+{
+  "packet": "P6.2",
+  "name": "Golden corpus expansion and review workflow",
+  "state": "review",
+  "notes": "271-scene indexed corpus with file+pixel hashes, coverage report, 271-thumbnail reference gallery, approval-gated update/optimize modes, and independent PageSpec/ComponentSpec assertions. TCC check passes all golden filters. Review because only 0/73 components are conservatively state-complete; high-contrast/text200/GPU/CI-artifact coverage remains partial.",
+  "commands": [
+    {"id":"goldens-tcc","run":"scripts/ui-goldens.sh --check --tcc","artifacts":["lang/docs/ui/evidence/P6.2/ui-goldens-check-tcc.log"]},
+    {"id":"goldens-report","run":"scripts/ui-goldens.sh --report","artifacts":["lang/tests/ui_goldens/corpus_report.md","lang/tests/ui_goldens/coverage.json"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P6.2","artifacts":["lang/docs/ui/evidence/P6.2/REPORT.md"]}
+  ],
+  "artifacts": [
+    "scripts/ui-goldens.sh",
+    "scripts/ui_goldens.py",
+    "lang/tests/ui_goldens/corpus.json",
+    "lang/tests/ui_goldens/coverage.json",
+    "lang/tests/ui_goldens/corpus_report.md",
+    "lang/docs/ui/goldens/index.html",
+    "lang/docs/ui/evidence/P6.2/"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P6.2","required":true,"files":["REPORT.md","ui-goldens-check-tcc.log","corpus_report.md","coverage.json"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": ["state-complete matrix for all 73 components","full high-contrast/text200 matrix","GPU/WASM/GTK-host goldens","CI artifact upload"]
+}

@@ -1,0 +1,3188 @@
+{
+  "components": {
+    "Alert": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "info",
+        "success",
+        "warning"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "action",
+        "dismiss",
+        "outline",
+        "soft",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "AlertDialog": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "focus",
+        "modal",
+        "open",
+        "scrim"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Avatar": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "missing",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Badge": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Breadcrumb": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "ellipsis",
+        "full",
+        "truncated"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Button": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "focus",
+        "hover",
+        "loading",
+        "pressed"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Calendar": {
+      "covered_states": [
+        "compact",
+        "default",
+        "disabled",
+        "invalid",
+        "max",
+        "min",
+        "outside-month",
+        "selected",
+        "text200",
+        "today"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "pickers/pickers_dark_1x",
+        "pickers/pickers_light_1x",
+        "pickers/pickers_light_compact_1x",
+        "pickers/pickers_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "Callout": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "info",
+        "warning"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "danger",
+        "neutral",
+        "outline",
+        "soft",
+        "success",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Card": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Checkbox": {
+      "covered_states": [
+        "checked",
+        "compact",
+        "dark",
+        "default",
+        "disabled"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "focus",
+        "hover",
+        "pressed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Code": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "ColorPicker": {
+      "covered_states": [
+        "compact",
+        "custom",
+        "default",
+        "disabled",
+        "invalid",
+        "selected",
+        "text200",
+        "token"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "pickers/pickers_dark_1x",
+        "pickers/pickers_light_1x",
+        "pickers/pickers_light_compact_1x",
+        "pickers/pickers_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "CommandPalette": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "empty",
+        "focus",
+        "open",
+        "query",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "ConfirmDialog": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "focus",
+        "modal",
+        "open",
+        "scrim"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "DatePicker": {
+      "covered_states": [
+        "closed",
+        "compact",
+        "default",
+        "disabled",
+        "invalid",
+        "open",
+        "selected",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "pickers/pickers_dark_1x",
+        "pickers/pickers_light_1x",
+        "pickers/pickers_light_compact_1x",
+        "pickers/pickers_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "DateRangePicker": {
+      "covered_states": [
+        "closed",
+        "compact",
+        "default",
+        "disabled",
+        "end",
+        "hover-preview",
+        "in-range",
+        "invalid-order",
+        "open",
+        "start",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "pickers/pickers_dark_1x",
+        "pickers/pickers_light_1x",
+        "pickers/pickers_light_compact_1x",
+        "pickers/pickers_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "Dialog": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "focus",
+        "modal",
+        "open",
+        "scrim"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Divider": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "EmptyState": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "action",
+        "empty",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "ErrorState": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "details",
+        "error",
+        "retry",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Form": {
+      "covered_states": [
+        "compact",
+        "default",
+        "disabled",
+        "error",
+        "read-only",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "FormActions": {
+      "covered_states": [
+        "compact",
+        "default",
+        "disabled",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "FormErrorSummary": {
+      "covered_states": [
+        "compact",
+        "default",
+        "dismiss",
+        "empty",
+        "errors",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "FormField": {
+      "covered_states": [
+        "compact",
+        "default",
+        "disabled",
+        "error",
+        "multiline",
+        "optional",
+        "read-only",
+        "required",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "FormSection": {
+      "covered_states": [
+        "compact",
+        "default",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "Grid": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Heading": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Icon": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "IconButton": {
+      "covered_states": [],
+      "densities": [],
+      "dpi_scales": [],
+      "missing_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "focus",
+        "hover",
+        "pressed",
+        "text200"
+      ],
+      "scenes": [],
+      "state_complete": false,
+      "text_scales": [],
+      "themes": []
+    },
+    "Image": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "missing",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Kbd": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Label": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Link": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Menu": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "disabled",
+        "focus",
+        "open",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "hover",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Navbar": {
+      "covered_states": [
+        "1024",
+        "1440",
+        "640",
+        "active",
+        "compact",
+        "dark",
+        "default",
+        "disabled"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "NumberField": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "error",
+        "invalid",
+        "read-only",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "empty",
+        "filled",
+        "focus",
+        "number-invalid"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x",
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Pagination": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "first",
+        "last",
+        "middle"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "PasswordField": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "error",
+        "filled",
+        "read-only",
+        "secure",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "empty",
+        "focus"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x",
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Popover": {
+      "covered_states": [
+        "clamp",
+        "compact",
+        "dark",
+        "default",
+        "flip",
+        "focus",
+        "modal",
+        "open"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "ProgressBar": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "determinate",
+        "indeterminate"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "complete",
+        "text200",
+        "zero"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Radio": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "focus",
+        "hover",
+        "pressed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "RadioGroup": {
+      "covered_states": [],
+      "densities": [],
+      "dpi_scales": [],
+      "missing_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "focus",
+        "hover",
+        "selected",
+        "text200"
+      ],
+      "scenes": [],
+      "state_complete": false,
+      "text_scales": [],
+      "themes": []
+    },
+    "Scrim": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "open"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "SearchField": {
+      "covered_states": [
+        "clear",
+        "compact",
+        "dark",
+        "default",
+        "filled"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "disabled",
+        "empty",
+        "focus",
+        "read-only",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "SegmentedControl": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "focus",
+        "hover",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Sheet": {
+      "covered_states": [
+        "bottom",
+        "compact",
+        "dark",
+        "default",
+        "left",
+        "modal",
+        "open",
+        "right",
+        "scrim"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "closed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Shell": {
+      "covered_states": [
+        "1024",
+        "1440",
+        "640",
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Sidebar": {
+      "covered_states": [
+        "active",
+        "collapsed",
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "expanded"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Skeleton": {
+      "covered_states": [
+        "animated",
+        "compact",
+        "dark",
+        "default",
+        "static"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "reduced-motion",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x",
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Slider": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "focus",
+        "hover",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Spacer": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Spinner": {
+      "covered_states": [
+        "animated",
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "reduced-motion",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "SplitPane": {
+      "covered_states": [],
+      "densities": [],
+      "dpi_scales": [],
+      "missing_states": [
+        "compact",
+        "dark",
+        "horizontal",
+        "max",
+        "min",
+        "text200",
+        "vertical"
+      ],
+      "scenes": [],
+      "state_complete": false,
+      "text_scales": [],
+      "themes": []
+    },
+    "Stat": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "negative",
+        "neutral",
+        "positive"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "lg",
+        "md",
+        "sm",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "StatusBar": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "StatusDot": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "success",
+        "warning"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "info",
+        "neutral",
+        "pulse",
+        "reduced-motion",
+        "text200"
+      ],
+      "scenes": [
+        "kit/feedback_dark_1x",
+        "kit/feedback_dark_2x",
+        "kit/feedback_dark_compact_1x",
+        "kit/feedback_dark_compact_2x",
+        "kit/feedback_light_1x",
+        "kit/feedback_light_2x",
+        "kit/feedback_light_compact_1x",
+        "kit/feedback_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Surface": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Switch": {
+      "covered_states": [
+        "checked",
+        "compact",
+        "dark",
+        "default",
+        "disabled"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "focus",
+        "hover",
+        "pressed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Table": {
+      "covered_states": [
+        "100k",
+        "compact",
+        "dark",
+        "default",
+        "empty",
+        "error",
+        "filter",
+        "loading",
+        "scroll",
+        "selected",
+        "sort",
+        "sticky-header"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/table_dark_1x",
+        "kit/table_dark_2x",
+        "kit/table_dark_compact_1x",
+        "kit/table_dark_compact_2x",
+        "kit/table_light_1x",
+        "kit/table_light_2x",
+        "kit/table_light_compact_1x",
+        "kit/table_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Tabs": {
+      "covered_states": [
+        "badge",
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "overflow",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Text": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "high-contrast",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "TextArea": {
+      "covered_states": [
+        "compact",
+        "count",
+        "dark",
+        "default",
+        "filled",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "disabled",
+        "empty",
+        "error",
+        "focus",
+        "read-only"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x",
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "TextInput": {
+      "covered_states": [
+        "clear",
+        "compact",
+        "count",
+        "dark",
+        "default",
+        "disabled",
+        "error",
+        "filled",
+        "focus",
+        "read-only",
+        "text200"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "empty",
+        "secure"
+      ],
+      "scenes": [
+        "forms/forms_dark_1x",
+        "forms/forms_dark_2x",
+        "forms/forms_dark_compact_1x",
+        "forms/forms_dark_compact_2x",
+        "forms/forms_dark_text200_1x",
+        "forms/forms_light_1x",
+        "forms/forms_light_2x",
+        "forms/forms_light_compact_1x",
+        "forms/forms_light_compact_2x",
+        "forms/forms_light_text200_1x",
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "TimePicker": {
+      "covered_states": [
+        "closed",
+        "compact",
+        "default",
+        "disabled",
+        "fixed-offset",
+        "h12",
+        "h24",
+        "invalid-step",
+        "open",
+        "text200",
+        "utc"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0
+      ],
+      "missing_states": [
+        "dark"
+      ],
+      "scenes": [
+        "pickers/pickers_dark_1x",
+        "pickers/pickers_light_1x",
+        "pickers/pickers_light_compact_1x",
+        "pickers/pickers_light_text200_1x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0,
+        2.0
+      ],
+      "themes": [
+        "light"
+      ]
+    },
+    "Toast": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "info",
+        "paused",
+        "success",
+        "warning"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "ToastHost": {
+      "covered_states": [
+        "compact",
+        "danger",
+        "dark",
+        "default",
+        "limit",
+        "stack",
+        "success"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "empty",
+        "text200"
+      ],
+      "scenes": [
+        "kit/dialog_dark_1x",
+        "kit/dialog_dark_2x",
+        "kit/dialog_dark_compact_1x",
+        "kit/dialog_dark_compact_2x",
+        "kit/dialog_light_1x",
+        "kit/dialog_light_2x",
+        "kit/dialog_light_compact_1x",
+        "kit/dialog_light_compact_2x",
+        "kit/sheet_dark_1x",
+        "kit/sheet_dark_2x",
+        "kit/sheet_dark_compact_1x",
+        "kit/sheet_dark_compact_2x",
+        "kit/sheet_light_1x",
+        "kit/sheet_light_2x",
+        "kit/sheet_light_compact_1x",
+        "kit/sheet_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Toggle": {
+      "covered_states": [
+        "checked",
+        "compact",
+        "dark",
+        "default",
+        "disabled"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "focus",
+        "hover",
+        "pressed",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "ToggleGroup": {
+      "covered_states": [],
+      "densities": [],
+      "dpi_scales": [],
+      "missing_states": [
+        "checked",
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "focus",
+        "hover",
+        "text200"
+      ],
+      "scenes": [],
+      "state_complete": false,
+      "text_scales": [],
+      "themes": []
+    },
+    "Toolbar": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "disabled",
+        "wrap"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/nav_1024_dark_1x",
+        "kit/nav_1024_dark_2x",
+        "kit/nav_1024_dark_compact_1x",
+        "kit/nav_1024_dark_compact_2x",
+        "kit/nav_1024_light_1x",
+        "kit/nav_1024_light_2x",
+        "kit/nav_1024_light_compact_1x",
+        "kit/nav_1024_light_compact_2x",
+        "kit/nav_1440_dark_1x",
+        "kit/nav_1440_dark_2x",
+        "kit/nav_1440_dark_compact_1x",
+        "kit/nav_1440_dark_compact_2x",
+        "kit/nav_1440_light_1x",
+        "kit/nav_1440_light_2x",
+        "kit/nav_1440_light_compact_1x",
+        "kit/nav_1440_light_compact_2x",
+        "kit/nav_640_dark_1x",
+        "kit/nav_640_dark_2x",
+        "kit/nav_640_dark_compact_1x",
+        "kit/nav_640_dark_compact_2x",
+        "kit/nav_640_light_1x",
+        "kit/nav_640_light_2x",
+        "kit/nav_640_light_compact_1x",
+        "kit/nav_640_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Tooltip": {
+      "covered_states": [
+        "compact",
+        "dark",
+        "default",
+        "focus",
+        "hover",
+        "visible"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "hidden",
+        "text200"
+      ],
+      "scenes": [
+        "kit/gallery_dark_1x",
+        "kit/gallery_dark_2x",
+        "kit/gallery_dark_compact_1x",
+        "kit/gallery_dark_compact_2x",
+        "kit/gallery_hc_1x",
+        "kit/gallery_hc_2x",
+        "kit/gallery_hc_compact_1x",
+        "kit/gallery_light_1x",
+        "kit/gallery_light_2x",
+        "kit/gallery_light_compact_1x",
+        "kit/gallery_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "high-contrast",
+        "light"
+      ]
+    },
+    "Tree": {
+      "covered_states": [
+        "100k",
+        "10k",
+        "collapsed",
+        "compact",
+        "dark",
+        "default",
+        "expanded",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200"
+      ],
+      "scenes": [
+        "kit/tree_dark_1x",
+        "kit/tree_dark_2x",
+        "kit/tree_dark_compact_1x",
+        "kit/tree_dark_compact_2x",
+        "kit/tree_light_1x",
+        "kit/tree_light_2x",
+        "kit/tree_light_compact_1x",
+        "kit/tree_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "VirtualList": {
+      "covered_states": [
+        "100k",
+        "compact",
+        "dark",
+        "default",
+        "fixed",
+        "overscan",
+        "selected"
+      ],
+      "densities": [
+        "comfortable",
+        "compact"
+      ],
+      "dpi_scales": [
+        1.0,
+        2.0
+      ],
+      "missing_states": [
+        "text200",
+        "variable"
+      ],
+      "scenes": [
+        "kit/table_dark_1x",
+        "kit/table_dark_2x",
+        "kit/table_dark_compact_1x",
+        "kit/table_dark_compact_2x",
+        "kit/table_light_1x",
+        "kit/table_light_2x",
+        "kit/table_light_compact_1x",
+        "kit/table_light_compact_2x"
+      ],
+      "state_complete": false,
+      "text_scales": [
+        1.0
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ]
+    },
+    "Wrap": {
+      "covered_states": [],
+      "densities": [],
+      "dpi_scales": [],
+      "missing_states": [
+        "compact",
+        "dark",
+        "default",
+        "text200"
+      ],
+      "scenes": [],
+      "state_complete": false,
+      "text_scales": [],
+      "themes": []
+    }
+  },
+  "schema": 1,
+  "summary": {
+    "components": 73,
+    "dark_covered": 58,
+    "dpi_or_text_scale_2x_covered": 63,
+    "high_contrast_covered": 30,
+    "note": "Coverage is deliberately conservative: interaction-only states are not counted as golden coverage.",
+    "state_complete": 0,
+    "state_complete_pct": 0.0,
+    "text200_covered": 14
+  }
+}

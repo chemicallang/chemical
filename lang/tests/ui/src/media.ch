@@ -51,23 +51,69 @@ func image_cache_check() : bool {
 func visualizer_perf() : bool {
     var app=app_make();app.playing=true;var ds=DisplayState.new(8192u32);var th=Theme.light();var p=ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(320.0f,96.0f));var cp=CanvasPaint{node:zeroed<NodeId>(),key:ui_media::k_visualizer(),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,320.0f,96.0f),scale:1.0f};var times:[31]i64=zeroed:unsafe<[31]i64>();var i:size_t=0u;while(i<31u){var t=std::chrono::Instant.now();app.paint_visualizer(cp,&mut p,(i as double)*16.0);times[i]=t.elapsed().as_micros();i=i+1u};i=0u;while(i<31u){var j=i+1u;while(j<31u){if(times[j]<times[i]){var z=times[i];times[i]=times[j];times[j]=z};j=j+1u};i=i+1u};unsafe{printf("media_visualizer_us p50=%ld p95=%ld p99=%ld\n",times[15],times[29],times[30])};if(times[30]>8000i64){return mfail("visualizer-budget")};return true
 }
-func shot(app:&mut ui_media::MediaApp,name:string_view,w:i32,h:i32,scale:float) : bool {
-    var o=mopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_media/screenshots/");var _=fs::create_dir_all(&p.as_path());var out=string("lang/examples/ui_media/screenshots/");out.append_view(&name);out.append_view(".png");var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return mfail("shot")};return true
+func shot(app:&mut ui_media::MediaApp,name:string_view,w:i32,h:i32,scale:float,update:bool) : bool {
+    var o=mopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_media/screenshots/");var _outer=fs::create_dir_all(&p.as_path())
+    var expected=string("lang/examples/ui_media/screenshots/");expected.append_view(&name);expected.append_view(".png")
+    var out=expected.copy()
+    if(!update){var t=path::PathBuf.from("/tmp/ui_goldens/media/");var _tmpdir=fs::create_dir_all(&t.as_path());var tmp=string("/tmp/ui_goldens/media/");tmp.append_view(&name);tmp.append_view(".png");out=tmp}
+    var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return mfail("shot")}
+    var Ok(s)=r else return false
+    if(update){return true}
+    if(s.hash!=screenshot_expected_hash(expected.to_view())){var _saved=write_golden_actual(out.to_view(),expected.to_view());return mfail("shot-golden")}
+    return true
+}
+func page_assert(app:&mut ui_media::MediaApp, spec:&PageSpec) : bool {
+    var o=mopts(1440,900)
+    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return mfail("page-font")}
+    var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f)
+    var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)}
+    var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var vr=app.view(&fr,&mut b);if(vr is Result.Err){fs.close();return mfail("page-view")}
+    var th=app.make_theme()
+    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f)
+    var ls=ui_internal::new_layout_state(16384u32)
+    var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1440.0f,900.0f),Option.None<Key>())
+    var snap=capture(&tree,&ls)
+    fs.close()
+    var pr=assert_page_snapshot(&snap,spec)
+    if(pr is Result.Err){var Err(pe)=pr else return false;switch(pe){Assertion(code,message,tree)=>{unsafe{printf("media page %s\n%s\n",code.data(),message.data())}}default=>{unsafe{printf("media page error\n")}}};return mfail("page-semantics")}
+    if(assert_no_overflow_snapshot(&snap) is Result.Err){return mfail("page-overflow")}
+    return true
+}
+func page_check() : bool {
+    var a=app_make()
+    var s1=PageSpec.make("media/library")
+    s1.require_min_nodes(30u32)
+    s1.add(ComponentSpec.make().with_test_id("media_sidebar").with_role(Role.Navigation).with_name("Sidebar"))
+    var media_sidebar=key_of("media_key",2002u64)
+    s1.add(ComponentSpec.make().with_key(key_of("sidebar_item",media_sidebar.id()<<16u64)).with_role(Role.ListItem).with_name("Albums").with_selected(true))
+    if(!page_assert(&mut a,&s1)){return false}
+
+    var p=app_make();p.section=1u8
+    var s2=PageSpec.make("media/playlist")
+    s2.require_min_nodes(30u32)
+    s2.add(ComponentSpec.make().with_test_id("media_sidebar").with_role(Role.Navigation).with_name("Sidebar"))
+    s2.add(ComponentSpec.make().with_key(key_of("media_key",1701u64)).with_role(Role.List).with_name("Virtual list"))
+    if(!page_assert(&mut p,&s2)){return false}
+    return true
 }
 public func tour() : bool {
-    var a=app_make();if(!shot(&mut a,"library_light",1440,900,1.0f)){return false}
-    var d=app_make();d.theme_mode=ThemeMode.Dark;if(!shot(&mut d,"library_dark",1440,900,1.0f)){return false}
-    var hc=app_make();hc.theme_mode=ThemeMode.HighContrast;if(!shot(&mut hc,"library_hc",1440,900,1.0f)){return false}
-    var p=app_make();p.section=1u8;p.selected_pos=9990u32;p.playlist_offset=9990.0f*58.0f-240.0f;if(!shot(&mut p,"playlist_10000",1440,900,1.0f)){return false}
-    var n=app_make();n.section=1u8;n.current_track=42u32;n.playing=true;n.position=73u32;if(!shot(&mut n,"now_playing",1440,900,1.0f)){return false}
-    var v=app_make();v.section=1u8;v.current_track=17u32;v.playing=true;v.position=91u32;if(!shot(&mut v,"visualizer",1440,900,1.0f)){return false}
-    var c=app_make();c.section=1u8;c.context_open=true;if(!shot(&mut c,"context_menu",1440,900,1.0f)){return false}
-    var m=app_make();m.section=1u8;if(!shot(&mut m,"playlist_1024",1024,768,1.0f)){return false}
-    var s=app_make();if(!shot(&mut s,"library_640",640,900,1.0f)){return false}
-    var k=app_make();k.density=Density.Compact;if(!shot(&mut k,"compact_200",1024,900,2.0f)){return false}
-    var l=app_make();l.data_state=ui_media::STATE_LOADING;if(!shot(&mut l,"loading_light",1440,900,1.0f)){return false}
-    var e=app_make();e.data_state=ui_media::STATE_EMPTY;if(!shot(&mut e,"empty_light",1440,900,1.0f)){return false}
-    var r=app_make();r.data_state=ui_media::STATE_ERROR;if(!shot(&mut r,"error_light",1440,900,1.0f)){return false}
+    if(!page_check()){return false}
+    var up=golden_update_requested()
+    var a=app_make();if(!shot(&mut a,"library_light",1440,900,1.0f,up)){return false}
+    var d=app_make();d.theme_mode=ThemeMode.Dark;if(!shot(&mut d,"library_dark",1440,900,1.0f,up)){return false}
+    var hc=app_make();hc.theme_mode=ThemeMode.HighContrast;if(!shot(&mut hc,"library_hc",1440,900,1.0f,up)){return false}
+    var p=app_make();p.section=1u8;p.selected_pos=9990u32;p.playlist_offset=9990.0f*58.0f-240.0f;if(!shot(&mut p,"playlist_10000",1440,900,1.0f,up)){return false}
+    var n=app_make();n.section=1u8;n.current_track=42u32;n.playing=true;n.position=73u32;if(!shot(&mut n,"now_playing",1440,900,1.0f,up)){return false}
+    var v=app_make();v.section=1u8;v.current_track=17u32;v.playing=true;v.position=91u32;if(!shot(&mut v,"visualizer",1440,900,1.0f,up)){return false}
+    var c=app_make();c.section=1u8;c.context_open=true;if(!shot(&mut c,"context_menu",1440,900,1.0f,up)){return false}
+    var m=app_make();m.section=1u8;if(!shot(&mut m,"playlist_1024",1024,768,1.0f,up)){return false}
+    var s=app_make();if(!shot(&mut s,"library_640",640,900,1.0f,up)){return false}
+    var k=app_make();k.density=Density.Compact;if(!shot(&mut k,"compact_200",1024,900,2.0f,up)){return false}
+    var l=app_make();l.data_state=ui_media::STATE_LOADING;if(!shot(&mut l,"loading_light",1440,900,1.0f,up)){return false}
+    var e=app_make();e.data_state=ui_media::STATE_EMPTY;if(!shot(&mut e,"empty_light",1440,900,1.0f,up)){return false}
+    var r=app_make();r.data_state=ui_media::STATE_ERROR;if(!shot(&mut r,"error_light",1440,900,1.0f,up)){return false}
     return true
 }
 

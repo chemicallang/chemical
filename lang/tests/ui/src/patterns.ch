@@ -486,5 +486,41 @@ func pattern_gallery() : bool {
     return true
 }
 
-public func run() : bool { if(!builder_checks()){return false};if(!command_checks()){return false};if(!bounds_checks()){return false};if(!pattern_gallery()){return false};return true }
+func page_snapshot_check(kind:u8,w:float,h:float,spec:&PageSpec) : bool {
+    var o=prepare(1.0f,false,w,h)
+    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("page-font")}
+    var b=ui_internal::new_view_builder(16384u32,w,h)
+    var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)}
+    var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var app=PatternsGalleryApp{kind:kind,compact:false,dark:false,text_scale:1.0f}
+    var vr=app.view(&fr,&mut b);if(vr is Result.Err){fs.close();return pfail("page-view")}
+    var th=theme_for(1.0f,false)
+    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w,h)
+    var ls=ui_internal::new_layout_state(16384u32)
+    var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w,h),Option.None<Key>())
+    var snap=capture(&tree,&ls)
+    fs.close()
+    var pr=assert_page_snapshot(&snap,spec)
+    if(pr is Result.Err){var Err(pe)=pr else return false;switch(pe){Assertion(code,message,tree)=>{unsafe{printf("patterns page %s\n%s\n",code.data(),message.data())}}default=>{unsafe{printf("patterns page error\n")}}};return pfail("page-semantics")}
+    if(assert_no_overflow_snapshot(&snap) is Result.Err){return pfail("page-overflow")}
+    return true
+}
+func page_semantics_checks() : bool {
+    var ds=PageSpec.make("patterns/dashboard")
+    ds.require_min_nodes(20u32)
+    var dash_sidebar=key_of("pattern_sidebar",k_dashboard().id())
+    ds.add(ComponentSpec.make().with_key(dash_sidebar).with_role(Role.Navigation).with_name("Sidebar"))
+    ds.add(ComponentSpec.make().with_key(key_of("sidebar_item",dash_sidebar.id()<<16u64)).with_role(Role.ListItem).with_name("Overview").with_selected(true))
+    ds.add(ComponentSpec.make().with_key(key_of("page_title",key_of("page_header",k_dashboard().id()).id())).with_role(Role.Text).with_name("Workspace overview"))
+    ds.add(ComponentSpec.make().with_key(key_of("refresh",k_dashboard().id())).with_role(Role.Button).with_name("Refresh"))
+    if(!page_snapshot_check(KIND_DASHBOARD,1200.0f,980.0f,&ds)){return false}
+
+    var ss=PageSpec.make("patterns/states")
+    ss.require_min_nodes(10u32)
+    ss.add(ComponentSpec.make().with_key(key_of("page_title",key_of("state_page_header",k_states().id()).id())).with_role(Role.Text).with_name("Workspace states"))
+    if(!page_snapshot_check(KIND_STATES,1200.0f,1600.0f,&ss)){return false}
+    return true
+}
+public func run() : bool { if(!builder_checks()){return false};if(!command_checks()){return false};if(!bounds_checks()){return false};if(!page_semantics_checks()){return false};if(!pattern_gallery()){return false};return true }
 }

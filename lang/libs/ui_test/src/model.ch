@@ -82,6 +82,67 @@ public struct GoldenResult {
     var new_path : string
 }
 
+// ---------------------------------------------------------------------------
+// Golden file helpers shared by the harness and app screenshot tours
+// ---------------------------------------------------------------------------
+
+// Update mode is opt-in: the driver scripts require an explicit approval
+// environment variable before exporting CHEMICAL_UI_UPDATE_GOLDENS=1.
+@retained
+public func golden_update_requested() : bool {
+    var e = environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
+    if(e is Option.Some) {
+        var Some(v) = e else return false
+        return v.to_view().equals_with_len("1", 1u)
+    }
+    return false
+}
+
+// Compare two PNGs by decoded RGBA pixels, not by file bytes. PNG encoders are
+// allowed to choose different (lossless) filters/compression without changing
+// the rendered scene, so byte equality would be a false drift signal.
+@retained
+public func png_pixels_equal(a_path : string_view, b_path : string_view) : bool {
+    var pa = path::PathBuf.from(a_path)
+    var pb = path::PathBuf.from(b_path)
+    var ra = fs::read(&pa.as_path())
+    var rb = fs::read(&pb.as_path())
+    if(ra is Result.Err || rb is Result.Err) { return false }
+    var Ok(da) = ra else return false
+    var Ok(db) = rb else return false
+    var ia = image::Image.from_png(da.as_span())
+    var ib = image::Image.from_png(db.as_span())
+    if(ia is Result.Err || ib is Result.Err) { return false }
+    var Ok(ia_img) = ia else return false
+    var Ok(ib_img) = ib else return false
+    if(ia_img.width() != ib_img.width() || ia_img.height() != ib_img.height()) { return false }
+    var pa_px = ia_img.pixels()
+    var pb_px = ib_img.pixels()
+    var na = pa_px.size()
+    var nb = pb_px.size()
+    if(na != nb) { return false }
+    var a = pa_px.data()
+    var b = pb_px.data()
+    var i : size_t = 0u
+    while(i < na) {
+        if(unsafe(a[i]) != unsafe(b[i])) { return false }
+        i = i + 1u
+    }
+    return true
+}
+
+// Keep a failed render next to the committed golden (as `<golden>.actual.png`)
+// so a reviewer can inspect the drift without the test silently overwriting it.
+@retained
+public func write_golden_actual(actual_path : string_view, expected_path : string_view) : bool {
+    var dst = copy_view(expected_path)
+    dst.append_view(".actual.png")
+    var src_p = path::PathBuf.from(actual_path)
+    var dst_p = path::PathBuf.from(dst.to_view())
+    var r = fs::copy_file(&src_p.as_path(), &dst_p.as_path())
+    return r is Result.Ok
+}
+
 @retained
 public func rect_contains(outer : Rect, inner : Rect) : bool {
     // Half-open rects; a small epsilon keeps fractional layout values from
@@ -545,6 +606,12 @@ public struct ComponentSpec {
     public func with_selected(&self, v : bool) : ComponentSpec { var s = *self; s.selected = Option.Some<bool>(v); return s }
     @retained
     public func with_expanded(&self, v : bool) : ComponentSpec { var s = *self; s.expanded = Option.Some<bool>(v); return s }
+    @retained
+    public func with_busy(&self, v : bool) : ComponentSpec { var s = *self; s.busy = Option.Some<bool>(v); return s }
+    @retained
+    public func with_invalid(&self, v : bool) : ComponentSpec { var s = *self; s.invalid = Option.Some<bool>(v); return s }
+    @retained
+    public func with_readonly(&self, v : bool) : ComponentSpec { var s = *self; s.readonly = Option.Some<bool>(v); return s }
 }
 
 @retained
@@ -729,6 +796,81 @@ public func assert_semantics_snapshot(s : &Snapshot, spec : &ComponentSpec) : Re
     if(ok) { return Result.Ok<Unit, TestError>(Unit{}) }
     var tree = tree_summary_text(s)
     return Result.Err<Unit, TestError>(error_assertion("SEM-MISMATCH", problems.to_view(), tree.to_view()))
+}
+
+// ---------------------------------------------------------------------------
+// PageSpec: independent page/scene assertion
+// ---------------------------------------------------------------------------
+
+// A page golden must also prove its composition. PageSpec is intentionally
+// independent from the pixels: it names the required nodes (selectors, roles,
+// names, states, actions, ancestry), a minimum node count, and optionally
+// requires the audit to be free of errors.
+public struct PageSpec {
+    var name : string_view
+    var components : vector<ComponentSpec>
+    var min_nodes : u32
+    var require_audit_clean : bool
+
+    @make public func make(page_name : string_view) : PageSpec {
+        return PageSpec {
+            name : page_name, components : vector<ComponentSpec>(),
+            min_nodes : 0u32, require_audit_clean : false
+        }
+    }
+    @retained
+    public func add(&mut self, component : ComponentSpec) {
+        self.components.push(component)
+    }
+    @retained
+    public func require_min_nodes(&mut self, n : u32) { self.min_nodes = n }
+    @retained
+    public func require_audit(&mut self, clean : bool) { self.require_audit_clean = clean }
+}
+
+@retained
+public func assert_page_snapshot(s : &Snapshot, spec : &PageSpec) : Result<Unit, TestError> {
+    var problems = string()
+    var ok = true
+    if(spec.min_nodes > 0u32) {
+        var count = snapshot_node_count(s)
+        if(count < spec.min_nodes) {
+            problems.append_view("  - min_nodes: expected at least ")
+            append_u32(&mut problems, spec.min_nodes)
+            problems.append_view(", got ")
+            append_u32(&mut problems, count)
+            problems.append_view("\n")
+            ok = false
+        }
+    }
+    var i : size_t = 0u
+    while(i < spec.components.size()) {
+        var c = unsafe(spec.components.get_ptr(i)[0])
+        var r = assert_semantics_snapshot(s, &c)
+        if(r is Result.Err) {
+            var Err(e) = r else return Result.Err<Unit, TestError>(TestError.InvalidArgument("page component assertion corrupt"))
+            switch(e) {
+                Assertion(code, message, tree) => {
+                    problems.append_view("  - component ")
+                    append_u32(&mut problems, i as u32)
+                    problems.append_view(" [")
+                    problems.append_view(code.to_view())
+                    problems.append_view("]\n")
+                    problems.append_view(message.to_view())
+                }
+                default => {
+                    problems.append_view("  - component ")
+                    append_u32(&mut problems, i as u32)
+                    problems.append_view(" failed\n")
+                }
+            }
+            ok = false
+        }
+        i = i + 1u
+    }
+    if(ok) { return Result.Ok<Unit, TestError>(Unit{}) }
+    var tree = tree_summary_text(s)
+    return Result.Err<Unit, TestError>(error_assertion("PAGE-MISMATCH", problems.to_view(), tree.to_view()))
 }
 
 // ---------------------------------------------------------------------------

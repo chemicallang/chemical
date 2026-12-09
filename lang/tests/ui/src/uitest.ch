@@ -363,6 +363,28 @@ func semantics_checks() : bool {
     var missing = ComponentSpec.make().with_test_id("nope")
     var d = h.assert_semantics(&missing)
     ok = check("sem-missing", d is Result.Err) && ok
+
+    // PageSpec keeps the page-level assertion independent from a golden diff.
+    var page = PageSpec.make("uitest/page")
+    page.require_min_nodes(3u32)
+    page.add(ComponentSpec.make().with_key(k_header()).with_role(Role.Group))
+    page.add(ComponentSpec.make().with_test_id("save").with_role(Role.Button).with_name("Save"))
+    ok = check("page-pass", h.assert_page(&page) is Result.Ok) && ok
+
+    var bad_page = PageSpec.make("uitest/bad-page")
+    bad_page.require_min_nodes(999u32)
+    var pbad = h.assert_page(&bad_page)
+    ok = check("page-fail", pbad is Result.Err) && ok
+    if(pbad is Result.Err) {
+        var Err(pe) = pbad else return false
+        switch(pe) {
+            Assertion(code, message, tree) => {
+                ok = check("page-fail-code", code.to_view().equals_with_len("PAGE-MISMATCH", 13u)) && ok
+                ok = check("page-fail-message", message.to_view().size() > 4u) && ok
+            }
+            default => { ok = check("page-fail-typed", false) && ok }
+        }
+    }
     h.close()
     return ok
 }

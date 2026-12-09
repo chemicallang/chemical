@@ -1,0 +1,2 @@
+ui pickers PASS
+ui-test: PASS (tcc, filter=pickers)

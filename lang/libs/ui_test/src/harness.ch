@@ -513,6 +513,23 @@ public struct UiHarness<'a, A : Application> {
         return assert_semantics_snapshot(&self.snapshot_value, expected)
     }
     @retained
+    public func assert_page(&self, expected : &PageSpec) : Result<Unit, TestError> {
+        var r = assert_page_snapshot(&self.snapshot_value, expected)
+        if(r is Result.Err) { return r }
+        if(expected.require_audit_clean) {
+            var report = self.audit()
+            var errors = ui_internal::audit_error_count(&report)
+            if(errors != 0u32) {
+                var msg = string("  - audit: expected 0 errors, got ")
+                append_u32(&mut msg, errors)
+                msg.append_view("\n")
+                var tree = tree_summary_text(&self.snapshot_value)
+                return Result.Err<Unit, TestError>(error_assertion("PAGE-AUDIT", msg.to_view(), tree.to_view()))
+            }
+        }
+        return Result.Ok<Unit, TestError>(Unit{})
+    }
+    @retained
     public func assert_no_overflow(&self) : Result<Unit, TestError> {
         return assert_no_overflow_snapshot(&self.snapshot_value)
     }

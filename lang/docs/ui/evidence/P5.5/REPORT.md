@@ -1,7 +1,7 @@
 # P5.5 — In-app inspector overlay
 
 **Packet:** P5.5 · **State:** done · **Date:** 2026-12-09
-**Branch:** `main` · **Commit:** recorded as `ui-P5.5` · **Scope:** native
+**Branch:** `main` · **Commit:** `d5e2d0e66` · tag `ui-P5.5` · **Scope:** native
 GTK3/Linux host, real TCP/NDJSON, real `ColorBuffer` pixels.
 
 ## What is real

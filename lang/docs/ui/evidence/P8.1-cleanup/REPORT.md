@@ -3,7 +3,7 @@
 **State:** `review` (fixes applied; P8.1 remains `blocked` on budgets /
 comparison / examples-repo refresh)
 **Date:** 2026-12-09
-**Branch / HEAD:** `main` · **Commit:** core recorded as `ui-P8.1b`
+**Branch / HEAD:** `main` · **Commit:** `5db9f5e80` · tag `ui-P8.1b`
 **Host:** AMD Ryzen 5 7430U, 12 threads, 14 GB RAM, Linux x86_64,
 `DISPLAY=:0`, `WAYLAND_DISPLAY=wayland-0`, AT-SPI available.
 **Scope:** fix B1, B5, B6, B7; investigate B2/B3 cheap wins without lowering

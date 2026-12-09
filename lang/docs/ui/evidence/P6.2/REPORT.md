@@ -1,7 +1,7 @@
 # P6.2 — Golden corpus expansion and review workflow
 
 **Packet:** P6.2 · **State:** review · **Date:** 2026-12-09
-**Branch:** `main` · **Scope:** headless CPU golden corpus. No GPU/WASM/OS-host goldens.
+**Branch:** `main` · **Commit:** `d86931fc6` · tag `ui-P6.2` · **Scope:** headless CPU golden corpus. No GPU/WASM/OS-host goldens.
 
 ## What is real
 

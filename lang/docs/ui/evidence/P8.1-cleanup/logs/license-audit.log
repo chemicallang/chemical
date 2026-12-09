@@ -1,0 +1,67 @@
+# License/attribution audit (P8.1-cleanup, 2026-12-09)
+
+## Root license
+MIT License
+
+Copyright (c) 2023 Chemical Programming Language
+
+## THIRD_PARTY files
+-rw-rw-r-- 1 wakaztahir wakaztahir 2727 Dec  9 13:31 THIRD_PARTY.md
+-rw-rw-r-- 1 wakaztahir wakaztahir 1445 Dec  9 13:31 lang/examples/THIRD_PARTY.md
+-rw-rw-r-- 1 wakaztahir wakaztahir 1203 Dec  9 13:31 lang/examples/ui_media/assets/covers/README.md
+
+## Font
+{
+  "schema": 1,
+  "fonts": [
+    {
+      "family": "Liberation Sans",
+      "style": "Regular",
+      "path": "fonts/LiberationSans-Regular.ttf",
+      "sha256": "075e71be4c58beda172ecb574a799308f04c3d054c6a5b7434954d3b0f1b28d8",
+      "version": "2.1.5",
+      "license": "OFL-1.1",
+      "source": "https://github.com/liberationfonts",
+      "license_file": "fonts/LiberationSans-OFL.txt",
+      "embedded_by_default": false
+    }
+  ]
+}
+OFL text head:
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Liberation Fonts
+Source: https://github.com/liberationfonts
+
+Files: *
+Copyright:
+
+## Icons
+# ui_icons path-data provenance
+
+All built-in icon geometry in `src/scaffold.ch` is original simple geometric
+path data authored for Chemical. It is not copied from an icon font, a
+third-party icon set, or a network asset. The paths are dedicated to the public
+domain under CC0-1.0; the surrounding source remains under the repository's
+MIT license (see the root `LICENSE`). No image files, fonts, or network
+resources are used.
+
+Icon ids 1..24, names, and 24x24 viewBox are stable registry metadata. Aliases
+are limited to `gear -> settings`, `close -> x`, `add -> plus`, and
+`delete -> trash`. The zero id is reserved for "missing" and is never returned
+by `ui_icons.find`.
+
+## Media covers (hashes match assets/manifest.json)
+125ff01ae3bcac863e197e74f477670434b41bb94b2e9e690970e1ca0794c265  lang/examples/ui_media/assets/covers/cover_0.png
+0182b908ab27b808cd429cd995ab49557dee18782a36cdc4cafec43e7d77ee03  lang/examples/ui_media/assets/covers/cover_1.png
+31fcf2abf3eb254caee3ee37b618d6606d008a5c57f80aa31b6b9b48c1218d57  lang/examples/ui_media/assets/covers/cover_2.png
+87d1a4bd370f4d820e2622748c6e0492b14674ba8db46e9ffed2a84221611911  lang/examples/ui_media/assets/covers/cover_3.png
+fadfd39a0e08499dd576059db01604eafd4f7edfe9d08798e202d885c8b39ab3  lang/examples/ui_media/assets/covers/cover_4.png
+cb9f388840ddff18f1e3dca0761e93c6b82524512d2c4ef7073cf684e5dee692  lang/examples/ui_media/assets/covers/cover_5.png
+
+## Cover PNG structure (no text/EXIF chunks; synthetic gradient+orb)
+cover_0.png chunks=[('IHDR', 13), ('IDAT', 49291), ('IEND', 0)]
+cover_1.png chunks=[('IHDR', 13), ('IDAT', 49291), ('IEND', 0)]
+cover_2.png chunks=[('IHDR', 13), ('IDAT', 49291), ('IEND', 0)]
+cover_3.png chunks=[('IHDR', 13), ('IDAT', 49291), ('IEND', 0)]
+cover_4.png chunks=[('IHDR', 13), ('IDAT', 49291), ('IEND', 0)]
+cover_5.png chunks=[('IHDR', 13), ('IDAT', 49291), ('IEND', 0)]

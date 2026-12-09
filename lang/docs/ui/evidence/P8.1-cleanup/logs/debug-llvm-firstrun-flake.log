@@ -1,0 +1,2 @@
+debug FAIL two idle screenshots differ: 612a390525d1eecd != 8f2b6b3ece0b703d; overlay off did not restore the original hash: 8f2b6b3ece0b703d != 612a390525d1eecd
+ui-test: debug FAIL (exit 1)

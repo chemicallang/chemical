@@ -19,6 +19,14 @@ public namespace ui_debug {
 func protocol_name() : string_view { return string_view("ui.debug.v1") }
 const PROTOCOL_VERSION : u32 = 1u32
 const MAX_LINE_BYTES : size_t = 1048576u
+// POSIX file creation for the discovery file and capture output: create with
+// 0600 (never chmod-after) and reject a symlink at the final component. The
+// O_NOFOLLOW value is architecture-specific: x86 uses 0o400000; the
+// asm-generic arches (arm/aarch64/riscv) use 0o100000.
+const O_NOFOLLOW_X86 : int = 0o400000
+const O_NOFOLLOW_ASM_GENERIC : int = 0o100000
+const O_EXCL_FLAG : int = 0o200
+const PATH_MAX_CHARS : size_t = 4096u
 const MAX_JSON_DEPTH : u32 = 64u32
 const READ_TIMEOUT_MS : u64 = 100u
 
@@ -1832,10 +1840,139 @@ func path_of(text : string_view) : path::PathBuf {
     return path::PathBuf.from_view(text)
 }
 
-func write_file_at(p : string_view, data : &[u8]) : bool {
+func path_is_symlink(p : string_view) : bool {
     var pb = path_of(p)
-    var r = fs::write(&pb.as_path(), data)
-    return r is Result.Ok
+    var m = fs::metadata(&pb.as_path())
+    if(m is Result.Err) { return false }
+    var Ok(md) = m else return false
+    return md.is_symlink
+}
+
+func path_is_regular_file(p : string_view) : bool {
+    var pb = path_of(p)
+    var m = fs::metadata(&pb.as_path())
+    if(m is Result.Err) { return false }
+    var Ok(md) = m else return false
+    return md.is_file && !md.is_symlink
+}
+
+// An existing write destination is unsafe when it is a symlink or not a
+// regular file. Absent paths are fine (they are created by the caller).
+func existing_write_target_unsafe(p : string_view) : bool {
+    var pb = path_of(p)
+    var m = fs::metadata(&pb.as_path())
+    if(m is Result.Err) { return false }
+    var Ok(md) = m else return true
+    return md.is_symlink || !md.is_file
+}
+
+// Real (symlink-resolved) absolute path. Empty when the path does not exist or
+// cannot be resolved. This is deliberately realpath(), not lexical
+// normalization, so a symlink inside the capture root cannot escape it.
+func real_path(v : string_view) : string {
+    comptime if(def.windows) {
+        // The native debug/capture server is GTK/Linux today; Windows has no
+        // realpath extern in fs. Keep the function compile-safe and let capture
+        // start reject the non-POSIX root instead of guessing.
+        return canonical_path(v)
+    } else {
+        var buf = zeroed<[4096]char>()
+        var made = std::cstring_make(std::str.make_view(v))
+        switch(made) {
+            Ok(cs) => {
+                var r = unsafe(fs::realpath(unsafe(cs.as_ptr()), &raw mut buf[0]))
+                if(r == null) { return string() }
+                var out = string()
+                var i : size_t = 0u
+                while(i < PATH_MAX_CHARS - 1u) {
+                    if(unsafe(buf[i]) == 0) { break }
+                    out.append(unsafe(buf[i]))
+                    i = i + 1u
+                }
+                return out
+            }
+            Err(e) => { return string() }
+        }
+    }
+}
+
+// Reject any symlink (and any non-directory intermediate component) between the
+// configured root and the requested capture subdirectory. `root` itself is
+// canonicalized separately and is intentionally not checked here.
+func has_symlink_component(root : string_view, candidate : string_view) : bool {
+    var r = trim_trailing_slash(root)
+    if(candidate.size() <= r.size()) { return false }
+    var i : size_t = r.size()
+    while(i < candidate.size()) {
+        if((unsafe(candidate.data()[i]) as u8) == 47u8) {
+            i = i + 1u
+            continue
+        }
+        var start = i
+        while(i < candidate.size() && (unsafe(candidate.data()[i]) as u8) != 47u8) {
+            i = i + 1u
+        }
+        if(i > start) {
+            var prefix = candidate.subview(0u, i)
+            if(path_is_symlink(prefix)) { return true }
+            if(i < candidate.size()) {
+                var pb = path_of(prefix)
+                var m = fs::metadata(&pb.as_path())
+                if(m is Result.Ok) {
+                    var Ok(md) = m else return true
+                    if(!md.is_dir) { return true }
+                }
+            }
+        }
+    }
+    return false
+}
+
+// Create/truncate a file with an atomic 0600 open. On Linux O_NOFOLLOW rejects
+// a symlink planted at the final component; lstat before open rejects symlink
+// and non-regular destinations on every host. `exclusive` uses O_EXCL for the
+// /tmp discovery fallback so a pre-created path cannot be reused.
+func write_private_file(p : string_view, data : &[u8], exclusive : bool) : bool {
+    if(existing_write_target_unsafe(p)) { return false }
+    comptime if(def.windows) {
+        var pb = path_of(p)
+        var r = fs::write(&pb.as_path(), data)
+        return r is Result.Ok
+    } else {
+        var made = std::cstring_make(std::str.make_view(p))
+        switch(made) {
+            Ok(cs) => {
+                var flags : int = O_WRONLY | O_CREAT
+                if(exclusive) {
+                    flags = flags | O_EXCL_FLAG
+                } else {
+                    flags = flags | O_TRUNC
+                }
+                comptime if(def.linux) {
+                    comptime if(def.x86_64 || def.i386) { flags = flags | O_NOFOLLOW_X86 }
+                    comptime if(def.arm || def.aarch64 || def.riscv64) { flags = flags | O_NOFOLLOW_ASM_GENERIC }
+                }
+                var fd = unsafe(open(unsafe(cs.as_ptr()), flags, 0o600))
+                if(fd < 0) { return false }
+                var fchmod_rc = unsafe(fchmod(fd, 384u))
+                var off : size_t = 0u
+                var n = data.size()
+                var ok = true
+                while(off < n) {
+                    var w = unsafe(write(fd, (data.data() + off) as *void, (n - off) as ulong))
+                    if(w <= 0) { ok = false; break }
+                    off = off + (w as size_t)
+                }
+                var close_rc = unsafe(close(fd))
+                return ok
+            }
+            Err(e) => { return false }
+        }
+    }
+}
+
+func write_file_at(p : string_view, data : &[u8]) : bool {
+    return write_private_file(p, data, false)
 }
 
 func make_dir_at(p : string_view) : bool {
@@ -2420,6 +2557,7 @@ if(def.windows) {
     @extern public unsafe func pthread_create(thread_out:*usize,attr:*void,start_routine:*void,arg:*void):int
     @extern public unsafe func pthread_join(thread : usize, retval : *mut *void) : int
     @extern public unsafe func chmod(path : *char, mode : u32) : int
+    @extern public unsafe func fchmod(fd : int, mode : u32) : int
 }
 
 func current_pid() : int {
@@ -2474,6 +2612,18 @@ func runtime_dir() : string {
     return out
 }
 
+// True when discovery falls back to /tmp because XDG_RUNTIME_DIR is unset or
+// empty. That path is created exclusively so a pre-created symlink/file cannot
+// redirect the token write.
+func runtime_dir_is_fallback() : bool {
+    var key = string_view("XDG_RUNTIME_DIR")
+    var got = std::get_env(&key)
+    switch(got) {
+        Some(v) => { return v.size() == 0u }
+        None() => { return true }
+    }
+}
+
 func discovery_path_for(pid : int) : string {
     var dir = runtime_dir()
     var out = string()
@@ -2509,18 +2659,21 @@ func write_discovery(discovery : string_view, pid : int, port : u16, token : str
     body.append_view(&string_view(",\"started_ms\":"))
     body.append_integer(now_ms() as bigint)
     body.append_view(&string_view("}\n"))
-    var writable = dbg_copy(discovery)
-    var pb = path::PathBuf.from(writable.to_view())
-    var w = fs::write(&pb.as_path(), body.as_bytes())
-    if(w is Result.Err) {
-        return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Io, "debug discovery write failed"))
-    }
-    comptime if(!def.windows) {
-        var made = std::cstring_make(std::str.make_view(writable.to_view()))
-        switch(made) {
-            Ok(cs) => { unsafe { var _ = chmod(unsafe(cs.as_ptr()), 384u) } }
-            Err(e) => { }
+    var fallback = runtime_dir_is_fallback()
+    var wrote = write_private_file(discovery, body.as_bytes(), fallback)
+    if(!wrote && fallback) {
+        // A crashed same-user process can leave a stale regular discovery file.
+        // Remove only a regular non-symlink file and retry the exclusive create
+        // once; never follow or replace a symlink/non-regular path.
+        if(path_is_regular_file(discovery)) {
+            var writable = dbg_copy(discovery)
+            var pb = path::PathBuf.from(writable.to_view())
+            var _ = fs::remove_file(&pb.as_path())
         }
+        wrote = write_private_file(discovery, body.as_bytes(), true)
+    }
+    if(!wrote) {
+        return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Io, "debug discovery write failed"))
     }
     return Result.Ok<std::Unit,UiError>(std::Unit{})
 }
@@ -3563,17 +3716,24 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
         *reason = string_view("CHEMICAL_UI_CAPTURE_ROOT is not configured")
         return string()
     }
-    var canon_root = canonical_path(root.to_view())
-    if(canon_root.size() == 0u) {
-        var made = make_dir_at(root.to_view())
-        if(!made) {
-            *err_code = ERR_INTERNAL
-            *err_ui = string_view("Io")
-            *reason = string_view("capture root is not available")
-            return string()
-        }
-        canon_root = canonical_path(root.to_view())
+    // Lexical root for path construction (must be absolute); then create it and
+    // resolve symlinks. realpath() is what actually confines the capture: a
+    // symlink inside the root that points elsewhere is rejected below instead of
+    // being treated as a prefix match.
+    var lex_root = canonical_path(root.to_view())
+    if(lex_root.size() == 0u) {
+        *err_code = ERR_INVALID_PARAMS
+        *err_ui = string_view("InvalidArgument")
+        *reason = string_view("capture root must be an absolute path")
+        return string()
     }
+    if(!make_dir_at(lex_root.to_view())) {
+        *err_code = ERR_INTERNAL
+        *err_ui = string_view("Io")
+        *reason = string_view("capture root is not available")
+        return string()
+    }
+    var canon_root = real_path(lex_root.to_view())
     if(canon_root.size() == 0u) {
         *err_code = ERR_INTERNAL
         *err_ui = string_view("Io")
@@ -3581,10 +3741,16 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
         return string()
     }
     var candidate = string()
-    if(!confined_path(canon_root.to_view(), req.to_view(), &mut candidate)) {
+    if(!confined_path(lex_root.to_view(), req.to_view(), &mut candidate)) {
         *err_code = ERR_UNAUTHORIZED
         *err_ui = string_view("PermissionDenied")
         *reason = string_view("capture path escapes the configured capture root")
+        return string()
+    }
+    if(has_symlink_component(lex_root.to_view(), candidate.to_view())) {
+        *err_code = ERR_UNAUTHORIZED
+        *err_ui = string_view("PermissionDenied")
+        *reason = string_view("capture path contains a symlink component")
         return string()
     }
     if(!make_dir_at(candidate.to_view())) {
@@ -3593,7 +3759,7 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
         *reason = string_view("capture directory could not be created")
         return string()
     }
-    var canon_dir = canonical_path(candidate.to_view())
+    var canon_dir = real_path(candidate.to_view())
     if(canon_dir.size() == 0u || !path_starts_with(canon_root.to_view(), canon_dir.to_view())) {
         *err_code = ERR_UNAUTHORIZED
         *err_ui = string_view("PermissionDenied")
@@ -3749,10 +3915,23 @@ func make_capture_stop(ctx : &ServerContext, params : &vector<JsonField>, ok : &
                 var png = png_from_rgba(mp.width, mp.height, &fv)
                 if(png is Result.Ok) {
                     var Ok(bytes) = png else return string()
+                    if(has_symlink_component(dir.to_view(), frames_dir.to_view())) {
+                        *err_code = ERR_UNAUTHORIZED
+                        *err_ui = string_view("PermissionDenied")
+                        *reason = string_view("capture frames path contains a symlink component")
+                        return string()
+                    }
                     if(!make_dir_at(frames_dir.to_view())) {
                         *err_code = ERR_INTERNAL
                         *err_ui = string_view("Io")
                         *reason = string_view("capture frames directory could not be created")
+                        return string()
+                    }
+                    var canon_frames = real_path(frames_dir.to_view())
+                    if(canon_frames.size() == 0u || !path_starts_with(dir.to_view(), canon_frames.to_view())) {
+                        *err_code = ERR_UNAUTHORIZED
+                        *err_ui = string_view("PermissionDenied")
+                        *reason = string_view("capture frames directory resolves outside the capture directory")
                         return string()
                     }
                     var file = frames_dir.copy()

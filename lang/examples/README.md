@@ -139,6 +139,14 @@ with a hashed `manifest.json`, and the app can be launched from any CWD. No
 AppImage is produced or claimed. See
 [`lang/docs/ui/BUNDLES.md`](../docs/ui/BUNDLES.md).
 
+## Licenses and attribution
+
+The examples source and screenshots are MIT, with the exceptions listed in
+[`THIRD_PARTY.md`](THIRD_PARTY.md): original CC0-1.0 Media cover art and UI icon
+geometry, and OFL-1.1 for the pinned test font (which lives in the main test
+tree). Media cover provenance and per-file hashes are in
+[`ui_media/assets/covers/README.md`](ui_media/assets/covers/README.md).
+
 ## Publishing
 
 Prepared for P7.9. Repo creation/push is intentionally not done in P7.8b.

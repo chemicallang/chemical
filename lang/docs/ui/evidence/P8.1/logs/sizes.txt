@@ -1,0 +1,15 @@
+/tmp/ui_hello_tcc                                     4650012 bytes     4.650 MB     4.435 MiB
+/tmp/ui_hello_tcc_stripped                            4651656 bytes     4.652 MB     4.436 MiB
+/tmp/ui_hello_llvm                                    3607064 bytes     3.607 MB     3.440 MiB
+/tmp/ui_hello_llvm_stripped                           2958592 bytes     2.959 MB     2.822 MiB
+cmake-build-release/TCCCompiler                       4001592 bytes     4.002 MB     3.816 MiB
+cmake-build-debug/TCCCompiler                       100852880 bytes   100.853 MB    96.181 MiB
+cmake-build-debug/Compiler                          355724904 bytes   355.725 MB   339.246 MiB
+/tmp/p81-ui_settings-tcc                              4944812 bytes     4.945 MB     4.716 MiB
+/tmp/p81-ui_dashboard-tcc                             5048444 bytes     5.048 MB     4.815 MiB
+/tmp/p81-ui_chat-tcc                                  4966188 bytes     4.966 MB     4.736 MiB
+/tmp/p81-ui_media-tcc                                 4953820 bytes     4.954 MB     4.724 MiB
+/tmp/p81-ui_settings-llvm-stripped                    3142992 bytes     3.143 MB     2.997 MiB
+/tmp/p81-ui_dashboard-llvm-stripped                   3196240 bytes     3.196 MB     3.048 MiB
+/tmp/p81-ui_chat-llvm-stripped                        3147128 bytes     3.147 MB     3.001 MiB
+/tmp/p81-ui_media-llvm-stripped                       3147136 bytes     3.147 MB     3.001 MiB

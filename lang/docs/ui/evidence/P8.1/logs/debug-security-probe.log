@@ -1,0 +1,9 @@
+discovery path=/run/user/1000/chemical-ui-757053.json
+discovery mode=0o600 token_len=32 port=55195
+bind=['LISTEN 0      128        127.0.0.1:55195      0.0.0.0:*    users:(("ui_debug_app_tc",pid=757053,fd=13))']
+wrong_token={"jsonrpc": "2.0", "id": 1, "error": {"code": -32001, "message": "unauthorized", "data": {"ui_code": "Unauthorized", "detail": "missing or invalid token"}}}
+hello_protocol=None
+oversized_response={"jsonrpc": "2.0", "id": null, "error": {"code": -32005, "message": "request too large", "data": {"ui_code": "ResourceExhausted", "detail": "line exceeds 1 MiB"}}}
+symlink_capture_start={"jsonrpc": "2.0", "id": 3, "result": {"capture_id": "cap-757053-1796801579655", "path": "/tmp/p81-sec-capture/link", "fps": 0, "max_frames": 2, "include_input": true, "include_screenshots": false}}
+symlink_capture_stop={"jsonrpc": "2.0", "id": 4, "result": {"capture_id": "cap-757053-1796801579655", "stopped": true, "path": "/tmp/p81-sec-capture/link", "frames": 0, "png_files": 0, "inputs": 0, "dropped": 0, "input_dropped": 0, "manifest": true, "inputs_file": true}}
+outside_manifest_exists=True outside_files=['inputs.jsonl', 'manifest.json']

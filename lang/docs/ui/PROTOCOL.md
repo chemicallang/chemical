@@ -20,7 +20,11 @@ conform to it.
   disabled. Optional WebSocket relay to `chemical ui relay` (the CLI listens).
 - Discovery (P5.1 native): `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json`, or
   `/tmp/chemical-ui-<pid>.json` when `XDG_RUNTIME_DIR` is unset/empty. The file
-  is written with mode `0600` (POSIX `chmod`) and removed on clean exit.
+  is created atomically with mode `0600` (`open(O_CREAT, 0600)` + `fchmod`, no
+  chmod-after window) and removed on clean exit. The `/tmp` fallback additionally
+  uses `O_EXCL` (and `O_NOFOLLOW` on Linux) so a pre-created path cannot redirect
+  the token; a stale regular file is removed and retried once, a symlink or
+  non-regular path is never followed or replaced.
   Contents (exact P5.1 schema):
   `{"pid":<int>,"port":<u16>,"token":"<hex>","protocol":"ui.debug.v1","protocol_version":1,"started_ms":<unix-ms>}`.
   A missing `CHEMICAL_UI_DEBUG_TOKEN` generates a 128-bit token; the server
@@ -29,11 +33,19 @@ conform to it.
 - Auth: every request includes `"token"` (constant-time compare). `hello`
   carries it and returns capabilities; there is no unauthenticated method. WASM
   DOM bridge uses a page-scoped token injected at creation.
-- Limits: max 4 MiB request message (P5.3 screenshot responses are bounded at
-  16 MiB Base64 until chunking lands), max depth 64, max 100 requests/s, 5 s per
-  request, max 64 concurrent; screenshots chunked (`png.chunk {id, seq, data}`).
-- No `eval`, no arbitrary filesystem writes outside the configured capture root
-  (canonicalized, `O_NOFOLLOW`, 0700, atomic create), no network.
+- Limits: max **1 MiB** request line (P5.1), max JSON depth 64, one client at a
+  time. There is **no rate limit** and no concurrency beyond the single client;
+  responses are not truncated or paged (the 4 MiB/100 req/s/64 client values are
+  not implemented and must not be claimed). Screenshots are bounded at 16 MiB
+  Base64.
+- No `eval`, no arbitrary filesystem writes outside the configured capture root.
+  Capture confinement is real: the root must be an absolute path; the requested
+  path is lexically contained under it (no `..`), every existing component is
+  checked with `lstat` and a symlink or non-directory intermediate component is
+  rejected, and the created directory is re-resolved with `realpath()` and must
+  still be under the `realpath()` of the root. Capture files are created with
+  `O_NOFOLLOW` (Linux) and mode `0600`, and existing symlink/non-regular
+  destinations are refused. No network.
 - Redaction: secure text values are `"••••"` in **every** method — snapshot,
   inspect props, subscribe deltas, capture input/frames, logs, a11y, and
   screenshots — unless the app started with `--ui-reveal-secrets`. The flag is
@@ -296,11 +308,14 @@ widget, consumes no events, and does not alter layout or app state.
 `capture.start {path, fps?, max_frames?, include_input?, include_screenshots?}`.
 Writes are confined to the configured root (`CHEMICAL_UI_CAPTURE_ROOT`, an
 absolute path). Relative paths are resolved under the root; absolute paths and
-`..` segments must stay under it; escapes return `PermissionDenied`. One
-capture at a time (`Busy`). `max_frames` is `1..300` (default 16); memory is
-bounded at 128 MiB of real RGBA and 4096 input records. `fps=0` (default)
-captures every published frame; the frame stream includes frame index, wall
-time, device size, FNV-1a hash and optional PNG.
+`..` segments must stay under it; escapes return `PermissionDenied`. Existing
+symlink components (including the final capture/frames directory) are rejected
+with `PermissionDenied`, and the created directory is re-checked with
+`realpath()` against the canonical root. One capture at a time (`Busy`).
+`max_frames` is `1..300` (default 16); memory is bounded at 128 MiB of real RGBA
+and 4096 input records. `fps=0` (default) captures every published frame; the
+frame stream includes frame index, wall time, device size, FNV-1a hash and
+optional PNG.
 
 `capture.stop {}` returns `{capture_id, stopped, path, frames, png_files,
 inputs, dropped, input_dropped, manifest, inputs_file}` and writes:

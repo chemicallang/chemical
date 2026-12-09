@@ -1,0 +1,51 @@
+ui-bundle-test: building bundles
+ui-bundle-linux: [settings] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/settings
+ui-bundle-linux: [settings] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [settings] assets=0
+ui-bundle-linux: [settings] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-settings_0.6.0_amd64.deb (893092 bytes)
+ui-bundle-linux: [settings] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-settings-0.6.0-linux-amd64.tar.gz (1260158 bytes)
+ui-bundle-linux: [dashboard] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/dashboard
+ui-bundle-linux: [dashboard] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [dashboard] assets=0
+ui-bundle-linux: [dashboard] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-dashboard_0.6.0_amd64.deb (930636 bytes)
+ui-bundle-linux: [dashboard] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-dashboard-0.6.0-linux-amd64.tar.gz (1308989 bytes)
+ui-bundle-linux: [chat] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/chat
+ui-bundle-linux: [chat] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [chat] assets=0
+ui-bundle-linux: [chat] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-chat_0.6.0_amd64.deb (897498 bytes)
+ui-bundle-linux: [chat] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-chat-0.6.0-linux-amd64.tar.gz (1265553 bytes)
+ui-bundle-linux: [media] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/media
+ui-bundle-linux: [media] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [media] assets=6
+ui-bundle-linux: [media] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-media_0.6.0_amd64.deb (914230 bytes)
+ui-bundle-linux: [media] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-media-0.6.0-linux-amd64.tar.gz (1287441 bytes)
+ui-bundle-linux: wrote /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/SHA256SUMS
+ui-bundle-test: [settings] checking artifacts
+ui-bundle-test: [settings] deb=893092 tar=1260158
+ui-bundle-test: [settings] manifest-ok assets=0
+ui-bundle-test: [settings] installed run rc=0
+ui-bundle-test: [settings] tar run rc=0
+ui-bundle-test: [dashboard] checking artifacts
+ui-bundle-test: [dashboard] deb=930636 tar=1308989
+ui-bundle-test: [dashboard] manifest-ok assets=0
+ui-bundle-test: [dashboard] installed run rc=0
+ui-bundle-test: [dashboard] tar run rc=0
+ui-bundle-test: [chat] checking artifacts
+ui-bundle-test: [chat] deb=897498 tar=1265553
+ui-bundle-test: [chat] manifest-ok assets=0
+ui-bundle-test: [chat] installed run rc=0
+ui-bundle-test: [chat] tar run rc=0
+ui-bundle-test: [media] checking artifacts
+ui-bundle-test: [media] deb=914230 tar=1287441
+ui-bundle-test: [media] manifest-ok assets=6
+ui-bundle-test: [media] installed run rc=0
+ui-bundle-test: [media] tar run rc=0
+
+APP       RESULT  NOTE
+--------  ------  ----
+settings  PASS    -
+dashboard  PASS    -
+chat      PASS    -
+media     PASS    -
+ui-bundle-test: logs in /home/wakaztahir/work/Chemical/chemical/out/ui-bundle-test-logs
+ui-bundle-test: PASS (4 app(s))

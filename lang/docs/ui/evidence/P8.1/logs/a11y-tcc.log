@@ -1,0 +1,40 @@
+== AT-SPI example smoke (tcc) ==
+--- AT-SPI tree: media failure ---
+application 'ui_media_tcc'
+  frame 'Chemical UI P1.14'
+    panel ''
+      filler ''
+        separator ''
+        button 'Minimize'
+        button 'Restore'
+        button 'Close'
+      filler ''
+        label 'Chemical UI P1.14'
+        label ''
+    panel ''
+      drawing area ''
+      panel ''
+--- end AT-SPI tree ---
+--- media stdout/stderr tail ---
+  A11Y_MIRROR mirrored=0 total=0 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=0
+  A11Y_MIRROR mirrored=0 total=0 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=0
+  A11Y_MIRROR mirrored=0 total=0 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=0
+a11y-examples PASS app=settings nodes=51 buttons=7 entries=5 frame='Chemical UI P1.14' action=Appearance
+a11y-examples PASS app=dashboard nodes=58 buttons=10 entries=1 frame='Chemical UI P1.14' action=Refresh
+a11y-examples PASS app=chat nodes=62 buttons=7 entries=2 frame='Chemical UI P1.14' action=Channel
+a11y-examples FAIL app=media reason=tree has 14 nodes, expected >= 20; no entry role in accessibility tree; missing expected label: now playing; missing expected label: transport: Play; missing expected label: library: track
+== P3.8 AT-SPI fixture probe (tcc) ==
+a11y PASS frame='Chemical UI P1.14' button='Accessible Save' role='button' entry='Name' value='Ada Lovelace' activated=1
+  A11Y_MIRROR mirrored=7 total=7 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=1
+ui-test: PASS (tcc, filter=a11y)
+== semantics/audit suite (tcc) ==
+ui semantics PASS
+ui-test: PASS (tcc, filter=semantics)
+
+== Manual accessibility checklist ==
+See lang/docs/ui/A11Y-CHECKLIST.md.
+KEYBOARD-MANUAL: full keyboard-only traversal requires a native key injector
+and is not automated by this script.
+SCREEN-READER-MANUAL: Orca walkthrough is not claimed by this run.
+TEXT200-MANUAL: runtime 200% reflow of each app is not claimed by this run.
+ui-a11y: FAIL

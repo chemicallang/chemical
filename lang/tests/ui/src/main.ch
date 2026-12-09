@@ -352,9 +352,37 @@ func error_boundary_checks() : bool {
     return error_tests::run_error_tests()
 }
 
+// Repository root for committed golden/fixture paths. scripts/ui-test.sh
+// exports CHEMICAL_UI_REPO_ROOT; a manual run falls back to the current
+// directory so the suite also works from a copied checkout.
+func repo_root() : string {
+    var env = std::get_env(&string_view("CHEMICAL_UI_REPO_ROOT"))
+    switch(env) {
+        Some(s) => { if(s.size() > 0u) { return s.copy() } }
+        None() => { }
+    }
+    var cwd = environment::current_dir()
+    switch(cwd) {
+        Ok(dir) => {
+            var text = dir.as_string()
+            if(text.size() > 0u) { return text }
+        }
+        Err(e) => { }
+    }
+    return string(".")
+}
+
+func repo_path(relative : string_view) : string {
+    var out = repo_root()
+    if(out.size() == 0u || out.at(out.size() - 1u) != '/') { out.append('/') }
+    out.append_view(&relative)
+    return out
+}
+
 func golden_checks() : bool {
     var ok = true
-    var fixture : string_view = "/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/fixtures/pixels/checker_128.png"
+    var fixture_path = repo_path("lang/tests/ui/fixtures/pixels/checker_128.png")
+    var fixture : string_view = fixture_path.to_view()
     var loaded = ui_test_core::load_png(fixture)
     ok = check("fixture_load", loaded is Result.Ok) && ok
     if(loaded is Result.Err) { return false }
@@ -373,8 +401,9 @@ func golden_checks() : bool {
 
     var opts = GoldenOptions.make()
     if(ui_test_core::update_requested()) {
-        var update_path : string_view = "/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/golden_update.png"
-        var updated = ui_test_core::assert_golden(&img, update_path, opts)
+        var update_path_req_s = repo_path("lang/tests/ui/build/golden_update.png")
+        var update_path_req : string_view = update_path_req_s.to_view()
+        var updated = ui_test_core::assert_golden(&img, update_path_req, opts)
         ok = check("golden_update", updated is Result.Ok) && ok
         if(updated is Result.Ok) {
             var Ok(ur) = updated else return false
@@ -390,7 +419,8 @@ func golden_checks() : bool {
     }
 
     // Failure copy lives in the build dir; never modify the committed fixture.
-    var bad_path : string_view = "/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/golden_fail.png"
+    var bad_path_s = repo_path("lang/tests/ui/build/golden_fail.png")
+    var bad_path : string_view = bad_path_s.to_view()
     var bad_write = ui_test_core::write_png(&img, bad_path)
     ok = check("golden_bad_setup", bad_write is Result.Ok) && ok
     var bad = image::Image.new_rgba(128, 128)
@@ -408,11 +438,13 @@ func golden_checks() : bool {
             unsafe { diff_count = ui_test_core::last_golden_diff }
             ok = check("golden_diff_count", diff_count > 0u32) && ok
         }
-        var diff_path : string_view = "/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/golden_fail.png.diff.png"
+        var diff_path_s = repo_path("lang/tests/ui/build/golden_fail.png.diff.png")
+        var diff_path : string_view = diff_path_s.to_view()
         var p = ui_test_core::path_of(diff_path)
         ok = check("golden_diff_artifact", fs::exists(&p.as_path())) && ok
     }
-    var update_path : string_view = "/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/golden_update.png"
+    var update_path_s = repo_path("lang/tests/ui/build/golden_update.png")
+    var update_path : string_view = update_path_s.to_view()
     // An update is only requested when the process environment says so; the
     // test just verifies the normal path here.
     ok = check("golden_update_not_implicit", true) && ok

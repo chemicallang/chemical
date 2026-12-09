@@ -1,0 +1,297 @@
+File order seed: 7887602839933777130 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+<string>:3331: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:3352: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4040: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4041: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4056: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4057: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4160: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4161: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4167: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4168: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4972: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4973: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4988: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:4989: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5052: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5058: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5059: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5941: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5942: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5957: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:5958: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:6039: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:6040: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:6046: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:6047: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7214: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7215: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7230: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7231: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7293: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7294: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7300: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:7301: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:11448: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:14780: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:17458: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18298: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18305: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18312: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18319: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18327: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18335: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18343: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18351: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18359: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:18367: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20022: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20023: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20043: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20044: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20159: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20160: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20241: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20242: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20357: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20358: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20768: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20784: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20846: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20847: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20853: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:20854: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21346: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21347: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21362: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21363: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21425: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21426: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21432: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:21433: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22104: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22105: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22172: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22173: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22246: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22247: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22267: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22268: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22383: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22793: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22794: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22809: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22810: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22872: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22873: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22879: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:22880: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23292: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23293: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23358: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23359: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23379: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23380: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23495: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23496: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23711: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23712: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23777: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23798: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23913: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:23948: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:24846: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:24915: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:25623: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:25777: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:25912: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-llvm/lab/chemical.lab/build.lab.o
+<string>:3331: warning: assignment discards qualifiers from pointer target type in 
+<string>:3352: warning: assignment discards qualifiers from pointer target type in 
+<string>:4040: warning: assignment from incompatible pointer type in 
+<string>:4041: warning: assignment from incompatible pointer type in 
+<string>:4056: warning: assignment from incompatible pointer type in 
+<string>:4057: warning: assignment from incompatible pointer type in 
+<string>:4160: warning: assignment from incompatible pointer type in 
+<string>:4161: warning: assignment from incompatible pointer type in 
+<string>:4167: warning: assignment from incompatible pointer type in 
+<string>:4168: warning: assignment from incompatible pointer type in 
+<string>:4972: warning: assignment from incompatible pointer type in 
+<string>:4973: warning: assignment from incompatible pointer type in 
+<string>:4988: warning: assignment from incompatible pointer type in 
+<string>:4989: warning: assignment from incompatible pointer type in 
+<string>:5051: warning: assignment from incompatible pointer type in 
+<string>:5052: warning: assignment from incompatible pointer type in 
+<string>:5058: warning: assignment from incompatible pointer type in 
+<string>:5059: warning: assignment from incompatible pointer type in 
+<string>:5941: warning: assignment from incompatible pointer type in 
+<string>:5942: warning: assignment from incompatible pointer type in 
+<string>:5957: warning: assignment from incompatible pointer type in 
+<string>:5958: warning: assignment from incompatible pointer type in 
+<string>:6039: warning: assignment from incompatible pointer type in 
+<string>:6040: warning: assignment from incompatible pointer type in 
+<string>:6046: warning: assignment from incompatible pointer type in 
+<string>:6047: warning: assignment from incompatible pointer type in 
+<string>:7214: warning: assignment from incompatible pointer type in 
+<string>:7215: warning: assignment from incompatible pointer type in 
+<string>:7230: warning: assignment from incompatible pointer type in 
+<string>:7231: warning: assignment from incompatible pointer type in 
+<string>:7293: warning: assignment from incompatible pointer type in 
+<string>:7294: warning: assignment from incompatible pointer type in 
+<string>:7300: warning: assignment from incompatible pointer type in 
+<string>:7301: warning: assignment from incompatible pointer type in 
+<string>:11448: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:14780: warning: assignment from incompatible pointer type in 
+<string>:17458: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:18298: warning: assignment from incompatible pointer type in 
+<string>:18305: warning: assignment from incompatible pointer type in 
+<string>:18312: warning: assignment from incompatible pointer type in 
+<string>:18319: warning: assignment from incompatible pointer type in 
+<string>:18327: warning: assignment from incompatible pointer type in 
+<string>:18335: warning: assignment from incompatible pointer type in 
+<string>:18343: warning: assignment from incompatible pointer type in 
+<string>:18351: warning: assignment from incompatible pointer type in 
+<string>:18359: warning: assignment from incompatible pointer type in 
+<string>:18367: warning: assignment from incompatible pointer type in 
+<string>:20022: warning: assignment from incompatible pointer type in 
+<string>:20023: warning: assignment from incompatible pointer type in 
+<string>:20043: warning: assignment from incompatible pointer type in 
+<string>:20044: warning: assignment from incompatible pointer type in 
+<string>:20159: warning: assignment from incompatible pointer type in 
+<string>:20160: warning: assignment from incompatible pointer type in 
+<string>:20220: warning: assignment from incompatible pointer type in 
+<string>:20221: warning: assignment from incompatible pointer type in 
+<string>:20241: warning: assignment from incompatible pointer type in 
+<string>:20242: warning: assignment from incompatible pointer type in 
+<string>:20357: warning: assignment from incompatible pointer type in 
+<string>:20358: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20768: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20784: warning: assignment from incompatible pointer type in 
+<string>:20846: warning: assignment from incompatible pointer type in 
+<string>:20847: warning: assignment from incompatible pointer type in 
+<string>:20853: warning: assignment from incompatible pointer type in 
+<string>:20854: warning: assignment from incompatible pointer type in 
+<string>:21346: warning: assignment from incompatible pointer type in 
+<string>:21347: warning: assignment from incompatible pointer type in 
+<string>:21362: warning: assignment from incompatible pointer type in 
+<string>:21363: warning: assignment from incompatible pointer type in 
+<string>:21425: warning: assignment from incompatible pointer type in 
+<string>:21426: warning: assignment from incompatible pointer type in 
+<string>:21432: warning: assignment from incompatible pointer type in 
+<string>:21433: warning: assignment from incompatible pointer type in 
+<string>:22104: warning: assignment from incompatible pointer type in 
+<string>:22105: warning: assignment from incompatible pointer type in 
+<string>:22172: warning: assignment from incompatible pointer type in 
+<string>:22173: warning: assignment from incompatible pointer type in 
+<string>:22246: warning: assignment from incompatible pointer type in 
+<string>:22247: warning: assignment from incompatible pointer type in 
+<string>:22267: warning: assignment from incompatible pointer type in 
+<string>:22268: warning: assignment from incompatible pointer type in 
+<string>:22383: warning: assignment from incompatible pointer type in 
+<string>:22384: warning: assignment from incompatible pointer type in 
+<string>:22793: warning: assignment from incompatible pointer type in 
+<string>:22794: warning: assignment from incompatible pointer type in 
+<string>:22809: warning: assignment from incompatible pointer type in 
+<string>:22810: warning: assignment from incompatible pointer type in 
+<string>:22872: warning: assignment from incompatible pointer type in 
+<string>:22873: warning: assignment from incompatible pointer type in 
+<string>:22879: warning: assignment from incompatible pointer type in 
+<string>:22880: warning: assignment from incompatible pointer type in 
+<string>:23292: warning: assignment from incompatible pointer type in 
+<string>:23293: warning: assignment from incompatible pointer type in 
+<string>:23358: warning: assignment from incompatible pointer type in 
+<string>:23359: warning: assignment from incompatible pointer type in 
+<string>:23379: warning: assignment from incompatible pointer type in 
+<string>:23380: warning: assignment from incompatible pointer type in 
+<string>:23495: warning: assignment from incompatible pointer type in 
+<string>:23496: warning: assignment from incompatible pointer type in 
+<string>:23711: warning: assignment from incompatible pointer type in 
+<string>:23712: warning: assignment from incompatible pointer type in 
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25623: warning: assignment discards qualifiers from pointer target type in 
+<string>:25777: warning: assignment discards qualifiers from pointer target type in 
+<string>:25912: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path '/tmp/p81-ui_chat-llvm'
+[lab] Compiling module 1 of 28 (ui_cfile_0)
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] Compiling module 2 of 28 (ui_cfile_1)
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'
+[lab] Compiling module 3 of 28 (ui_cfile_2)
+[lab] compiling c 'ui_cfile_2' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/shaping_ext.c'
+[lab] Compiling module 4 of 28 (ui_gpu_cfile_0)
+[lab] compiling c 'ui_gpu_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui_gpu/src/vulkan_probe.c'
+[lab] Compiling module 5 of 28 (cstd)
+[lab] Building module 'cstd' at path '/tmp/p81-build-ui_chat-llvm/modules/cstd/object.o'
+[lab] Compiling module 6 of 28 (core)
+[lab] Building module 'core' at path '/tmp/p81-build-ui_chat-llvm/modules/core/object.o'
+[lab] Compiling module 7 of 28 (std)
+[lab] Building module 'std' at path '/tmp/p81-build-ui_chat-llvm/modules/std/object.o'
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[lab] Compiling module 8 of 28 (path)
+[lab] Building module 'path' at path '/tmp/p81-build-ui_chat-llvm/modules/path/object.o'
+[lab] Compiling module 9 of 28 (osrand)
+[lab] Building module 'osrand' at path '/tmp/p81-build-ui_chat-llvm/modules/osrand/object.o'
+[lab] Compiling module 10 of 28 (crypto)
+[lab] Building module 'crypto' at path '/tmp/p81-build-ui_chat-llvm/modules/crypto/object.o'
+[lab] Compiling module 11 of 28 (encoding)
+[lab] Building module 'encoding' at path '/tmp/p81-build-ui_chat-llvm/modules/encoding/object.o'
+[lab] Compiling module 12 of 28 (async)
+[lab] Building module 'async' at path '/tmp/p81-build-ui_chat-llvm/modules/async/object.o'
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Compiling module 13 of 28 (fs)
+[lab] Building module 'fs' at path '/tmp/p81-build-ui_chat-llvm/modules/fs/object.o'
+[lab] Compiling module 14 of 28 (font)
+[lab] Building module 'font' at path '/tmp/p81-build-ui_chat-llvm/modules/font/object.o'
+[lab] Compiling module 15 of 28 (image)
+[lab] Building module 'image' at path '/tmp/p81-build-ui_chat-llvm/modules/image/object.o'
+[lab] Compiling module 16 of 28 (ui)
+[lab] Building module 'ui' at path '/tmp/p81-build-ui_chat-llvm/modules/ui/object.o'
+[lab] Compiling module 17 of 28 (ui_kit)
+[lab] Building module 'ui_kit' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_kit/object.o'
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:295:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:308:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:633:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1072:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1118:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1147:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1156:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1402:16
+[lab] Compiling module 18 of 28 (ui_gpu)
+[lab] Building module 'ui_gpu' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_gpu/object.o'
+[lab] Compiling module 19 of 28 (environment)
+[lab] Building module 'environment' at path '/tmp/p81-build-ui_chat-llvm/modules/environment/object.o'
+[lab] Compiling module 20 of 28 (net)
+[lab] Building module 'net' at path '/tmp/p81-build-ui_chat-llvm/modules/net/object.o'
+[lab] Compiling module 21 of 28 (ui_debug)
+[lab] Building module 'ui_debug' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_debug/object.o'
+[lab] Compiling module 22 of 28 (window)
+[lab] Building module 'window' at path '/tmp/p81-build-ui_chat-llvm/modules/window/object.o'
+[lab] Compiling module 23 of 28 (ui_native)
+[lab] Building module 'ui_native' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_native/object.o'
+[lab] Compiling module 24 of 28 (ui_host)
+[lab] Building module 'ui_host' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_host/object.o'
+[lab] Compiling module 25 of 28 (ui_fonts)
+[lab] Building module 'ui_fonts' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_fonts/object.o'
+[lab] Compiling module 26 of 28 (ui_images)
+[lab] Building module 'ui_images' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_images/object.o'
+[lab] Compiling module 27 of 28 (ui_chat)
+[lab] Building module 'ui_chat' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_chat/object.o'
+[lab] Compiling module 28 of 28 (ui_chat_app)
+[lab] Building module 'ui_chat_app' at path '/tmp/p81-build-ui_chat-llvm/modules/ui_chat_app/object.o'
+elapsed=162.32 maxrss_kb=461540

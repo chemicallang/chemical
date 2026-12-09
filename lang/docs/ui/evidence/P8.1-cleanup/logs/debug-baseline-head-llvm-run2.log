@@ -1,0 +1,1 @@
+debug FAIL wait.idle after input did not settle: {'jsonrpc': '2.0', 'id': 104, 'result': {'frame': 39, 'stable': False, 'pending': 0, 'waited_ms': 5001, 'anim_active': False, 'dirty': True, 'input_completed_seq': 17}}; capture.stop reported no real frames; events.subscribe did not receive the real host error: no error notification within 4.0s

@@ -1,0 +1,4 @@
+./scripts/ui-test.sh: line 487: 834363 Killed                     "$EXE" --filter "$FILTER" > "$RUN_LOG" 2>&1
+
+(ui_tests_tcc.exe:834363): Gtk-WARNING **: 14:50:31.262: no trigger event for menu popup
+ui-test: FAIL (exit 137)

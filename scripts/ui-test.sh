@@ -86,6 +86,10 @@ if [ "$RELEASE" = "1" ]; then
     export CHEMICAL_UI_RELEASE=1
 fi
 export CHEMICAL_UI_TEST_BACKEND="$BACKEND"
+# Golden/fixture checks must work from a copied checkout. The test binary also
+# falls back to the current directory, but exporting the resolved repo root here
+# keeps it correct even when a caller runs the binary from another directory.
+export CHEMICAL_UI_REPO_ROOT="$ROOT"
 # Tests run from the repository root; allow the explicit dev asset fallback so
 # the Media example can find its committed covers. Packaged apps use the
 # launcher-provided CHEMICAL_UI_ASSETS root instead.

@@ -1,0 +1,61 @@
+P8.1-cleanup budget investigation (2026-12-09, host 1fc9ed4bdd651955)
+
+Gate: TCC example/hello binary <= 4.0 MB (hard gate as written; not amended).
+No budget or gate was changed by this cleanup.
+
+CURRENT MEASUREMENTS (TCC, release_fast, current tree after the security fix)
+
+  TCCCompiler (cmake-build-release, stripped)
+    4,001,592 B  (unchanged; <= 5 MB hard ceiling; 1,592 B over a decimal 4 MB goal)
+
+  Hello TCC (docs book example, release_fast)
+    4,660,028 B  (+10,016 B vs P8.1's 4,650,012 B; the +10 KB is the new
+                  capture-confinement/discovery helpers compiled into ui_debug,
+                  which ui_native/ui_host pull into every app)
+    stripped copy  4,661,672 B  (+1,644 B: stripping adds a section/header, so
+                  strip is NOT a size win on the TinyCC-linked ELF)
+
+  Example apps (current release_fast binaries staged by scripts/ui-bundle-test.sh)
+    settings   4,958,588 B   (P8.1: 4,944,812; +13,776)
+    dashboard  5,063,468 B   (P8.1: 5,048,444; +15,024)
+    chat       4,976,188 B   (P8.1: 4,966,188; +10,000)
+    media      4,979,116 B   (P8.1: 4,953,820; +25,296)
+    All four remain over the 4.0 MB gate.
+
+  LLVM example binaries are unchanged (~3.14-3.20 MB stripped; hard 3.5 MB pass).
+
+CHEAP-WIN CHECKS PERFORMED
+
+1. Strip: no win. Hello TCC stripped is 1,636 B larger. The release TCC ELF is
+   already stripped; `size` shows text dominates:
+     text 4,471,930 / data 175,584 / bss 436,064  (hello TCC)
+   versus LLVM 2,942,310 / 4,412 / 435,128. The bloat is unoptimized TinyCC
+   codegen, not symbols/debug data.
+
+2. Dead code / sections, measured with the generated C and the system compiler
+   (this is a diagnostic of the opportunity, NOT the shipped TCC path):
+     TCCCompiler hello.mod --emit-c --mode release_fast  -> Translated.c (16 MB)
+     cc -O2 -s Translated.c + C-module objects           -> 2,142,184 B
+     cc -O2 -ffunction-sections -fdata-sections
+        -Wl,--gc-sections -Wl,--no-eh-frame-hdr -s       ->   753,432 B
+   So roughly 3.9 MB of the 4.66 MB hello is dead/unoptimized code that the
+   system linker can remove. The shipped TCCCompiler path links with embedded
+   TinyCC (`tcc_link_objects` -> `tcc_output_file`); TinyCC has no
+   `--gc-sections`/function-sections support, and TCCCompiler does not embed
+   Clang. Using `--emit-c` + external cc would no longer be a TCC binary and is
+   not the release gate. This is not a cheap in-scope win.
+
+3. Linking: no linker flag exposed by TinyCC removes the dead code; `-s`/strip
+   do not help; whole modules (ui_host -> ui_native -> ui_debug/window) are
+   linked because the imports are real.
+
+CONCLUSION: B2 remains blocked. Reaching 4.0 MB requires either (a) a TCC linker
+with section GC / a real optimizing TCC backend, (b) dropping real imported
+capability from hello/examples, or (c) a parent-approved gate amendment. None is
+a cheap cleanup change; do not lower the budget.
+
+B3 (PSS / full-frame): no cheap change was attempted. No host, renderer, damage
+path, font-cache policy, or budget was modified in this cleanup. The P8.1
+measurements still stand: empty-window PSS ~75 MB vs 12/24 MB; LLVM full-frame
+1k/100k misses vs 3/6 ms and 4/8 ms. Reaching those requires the P7.5 host /
+damage-only full-frame work or a parent-approved amendment, not a cleanup edit.

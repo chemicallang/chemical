@@ -1,0 +1,11 @@
+== @deprecated in UI libs/examples ==
+none
+
+== @deprecated in UI docs (mentions only) ==
+lang/docs/ui/book/07-migration-versioning.md:79:Chemical supports `@deprecated("use replacement")` on functions/structs. The UI
+lang/docs/ui/book/07-migration-versioning.md:81:`git grep -n "@deprecated" lang/libs/ui*`).
+lang/docs/ui/book/07-migration-versioning.md:85:1. Mark the old symbol `@deprecated("use X")`; keep it working.
+
+== parser deprecation warnings observed during the full suite build ==
+[Parser] warn: deprecated syntax, brackets should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/json/src/encode.ch:115:20
+[Parser] warn: deprecated syntax, brackets should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/json/src/encode.ch:142:20

@@ -1,0 +1,4 @@
+media_frame_us p50=127315 p95=129671 p99=129671
+media_scroll_update_us p50=0 p95=0 p99=0
+media_visualizer_us p50=4 p95=4 p99=5
+media_image_cache entries=6 bytes=294912 hits=50 misses=6 dedup=50

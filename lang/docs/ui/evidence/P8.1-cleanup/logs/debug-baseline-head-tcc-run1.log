@@ -1,0 +1,1 @@
+debug FAIL overlay.set mutated app layout/semantics bounds; overlay off did not restore the original hash: b450058ea77ed7a9 != 612a390525d1eecd; capture.stop reported no real frames

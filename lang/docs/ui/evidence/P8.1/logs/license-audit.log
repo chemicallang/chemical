@@ -1,0 +1,60 @@
+== main LICENSE ==
+MIT License
+
+Copyright (c) 2023 Chemical Programming Language
+
+== font asset ==
+{
+  "schema": 1,
+  "fonts": [
+    {
+      "family": "Liberation Sans",
+      "style": "Regular",
+      "path": "fonts/LiberationSans-Regular.ttf",
+      "sha256": "075e71be4c58beda172ecb574a799308f04c3d054c6a5b7434954d3b0f1b28d8",
+      "version": "2.1.5",
+      "license": "OFL-1.1",
+      "source": "https://github.com/liberationfonts",
+      "license_file": "fonts/LiberationSans-OFL.txt",
+      "embedded_by_default": false
+    }
+  ]
+}
+
+== icon provenance ==
+# ui_icons path-data provenance
+
+All built-in icon geometry in `src/scaffold.ch` is original simple geometric
+path data authored for Chemical. It is not copied from an icon font, a
+third-party icon set, or a network asset. The paths are dedicated to the public
+domain under CC0-1.0; the surrounding source remains under the repository's
+license (ISC). No image files, fonts, or network resources are used.
+
+Icon ids 1..24, names, and 24x24 viewBox are stable registry metadata. Aliases
+are limited to `gear -> settings`, `close -> x`, `add -> plus`, and
+`delete -> trash`. The zero id is reserved for "missing" and is never returned
+by `ui_icons.find`.
+
+== example assets ==
+(none above means no per-example license file)
+
+== covers provenance mentions ==
+9:- `lang/examples/ui_media/` — app model, deterministic 10k-track data, image cover
+11:- `lang/examples/ui_media/assets/covers/` — six deterministic, committed PNG cover
+23:- Six real PNG album covers shown in an album/artist grid, loaded through the
+27:- Visible-only virtualized playlist with cover thumbnails, track number, title,
+33:- Now-playing panel with cover, metadata, progress, controls and visualizer.
+58:missing alt/name, duplicate-key, clipping or secure-value errors. Album covers,
+59:now-playing cover and playlist thumbnails carry image alt names.
+65:| `library_light.png` | Album grid, cover art, now-playing panel and visualizer | `0x611191b8e657b8d9` |
+
+== private examples repo top-level ==
+.gitignore
+BENCHMARKS.md
+LICENSE
+MACHINE.md
+README.md
+SCREENSHOTS.md
+lang
+THIRD_PARTY.md present?
+NO

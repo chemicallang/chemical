@@ -1,0 +1,3 @@
+ui-goldens: report OK (271 scenes, 0/73 state-complete components)
+ui-goldens: gallery OK (271 thumbnails -> lang/docs/ui/goldens/index.html)
+ui-goldens: PASS (corpus, tcc golden filters, report, gallery)

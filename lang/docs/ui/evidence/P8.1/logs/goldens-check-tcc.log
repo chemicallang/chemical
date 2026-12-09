@@ -1,0 +1,26 @@
+== ui-goldens: golden ==
+== ui-goldens: design ==
+== ui-goldens: kit ==
+== ui-goldens: patterns ==
+== ui-goldens: pickers ==
+== ui-goldens: forms ==
+== ui-goldens: table ==
+== ui-goldens: effects ==
+== ui-goldens: icons ==
+== ui-goldens: images ==
+== ui-goldens: shaping ==
+== ui-goldens: edit ==
+== ui-goldens: animation ==
+== ui-goldens: complex_text ==
+== ui-goldens: text_pipeline ==
+== ui-goldens: glyph ==
+== ui-goldens: headless ==
+== ui-goldens: input ==
+== ui-goldens: display ==
+== ui-goldens: settings_tour ==
+== ui-goldens: dashboard_tour ==
+== ui-goldens: chat_tour ==
+== ui-goldens: media_tour ==
+ui-goldens: report OK (271 scenes, 0/73 state-complete components)
+ui-goldens: gallery OK (271 thumbnails -> lang/docs/ui/goldens/index.html)
+ui-goldens: PASS (corpus, tcc golden filters, report, gallery)

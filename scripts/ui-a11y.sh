@@ -44,6 +44,11 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+# Repository-built example binaries resolve their covers through the explicit
+# dev-only ui_assets fallback. Packaged/bundled apps use CHEMICAL_UI_ASSETS
+# instead, but this harness builds and launches the repository examples.
+export CHEMICAL_UI_ASSETS_DEV=1
+
 STATUS=0
 RUN_ARGS=()
 if [ "$NO_BUILD" = "1" ]; then RUN_ARGS+=(--no-build); fi

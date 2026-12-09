@@ -1,0 +1,1336 @@
+File order seed: 2507220685694819285 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+<string>:3424: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:3445: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4101: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4102: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4117: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4118: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4180: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4181: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4187: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4188: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4738: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4739: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4754: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4755: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4858: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4859: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4865: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:4866: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5830: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5831: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5846: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5847: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5928: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5929: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5935: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:5936: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7141: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7142: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7157: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7158: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7227: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:7228: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:11448: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12022: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12029: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12036: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12043: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12059: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12067: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12075: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12083: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:12091: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:13144: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:14332: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20022: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20023: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20043: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20044: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20159: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20160: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20241: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20242: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20357: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20358: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20768: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20784: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20846: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20847: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20853: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:20854: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21346: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21347: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21362: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21363: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21425: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21426: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21432: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:21433: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22104: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22105: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22172: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22173: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22246: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22247: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22267: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22268: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22383: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22793: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22794: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22809: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22810: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22872: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22873: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22879: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:22880: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23334: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23335: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23400: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23401: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23421: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23422: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23537: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23538: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23711: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23712: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23777: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23798: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23913: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:23948: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:24846: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:24915: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:25056: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:25210: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:25345: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/lab/chemical.lab/build.lab.o
+<string>:3424: warning: assignment discards qualifiers from pointer target type in 
+<string>:3445: warning: assignment discards qualifiers from pointer target type in 
+<string>:4101: warning: assignment from incompatible pointer type in 
+<string>:4102: warning: assignment from incompatible pointer type in 
+<string>:4117: warning: assignment from incompatible pointer type in 
+<string>:4118: warning: assignment from incompatible pointer type in 
+<string>:4180: warning: assignment from incompatible pointer type in 
+<string>:4181: warning: assignment from incompatible pointer type in 
+<string>:4187: warning: assignment from incompatible pointer type in 
+<string>:4188: warning: assignment from incompatible pointer type in 
+<string>:4738: warning: assignment from incompatible pointer type in 
+<string>:4739: warning: assignment from incompatible pointer type in 
+<string>:4754: warning: assignment from incompatible pointer type in 
+<string>:4755: warning: assignment from incompatible pointer type in 
+<string>:4858: warning: assignment from incompatible pointer type in 
+<string>:4859: warning: assignment from incompatible pointer type in 
+<string>:4865: warning: assignment from incompatible pointer type in 
+<string>:4866: warning: assignment from incompatible pointer type in 
+<string>:5830: warning: assignment from incompatible pointer type in 
+<string>:5831: warning: assignment from incompatible pointer type in 
+<string>:5846: warning: assignment from incompatible pointer type in 
+<string>:5847: warning: assignment from incompatible pointer type in 
+<string>:5928: warning: assignment from incompatible pointer type in 
+<string>:5929: warning: assignment from incompatible pointer type in 
+<string>:5935: warning: assignment from incompatible pointer type in 
+<string>:5936: warning: assignment from incompatible pointer type in 
+<string>:7141: warning: assignment from incompatible pointer type in 
+<string>:7142: warning: assignment from incompatible pointer type in 
+<string>:7157: warning: assignment from incompatible pointer type in 
+<string>:7158: warning: assignment from incompatible pointer type in 
+<string>:7220: warning: assignment from incompatible pointer type in 
+<string>:7221: warning: assignment from incompatible pointer type in 
+<string>:7227: warning: assignment from incompatible pointer type in 
+<string>:7228: warning: assignment from incompatible pointer type in 
+<string>:11448: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:12022: warning: assignment from incompatible pointer type in 
+<string>:12029: warning: assignment from incompatible pointer type in 
+<string>:12036: warning: assignment from incompatible pointer type in 
+<string>:12043: warning: assignment from incompatible pointer type in 
+<string>:12051: warning: assignment from incompatible pointer type in 
+<string>:12059: warning: assignment from incompatible pointer type in 
+<string>:12067: warning: assignment from incompatible pointer type in 
+<string>:12075: warning: assignment from incompatible pointer type in 
+<string>:12083: warning: assignment from incompatible pointer type in 
+<string>:12091: warning: assignment from incompatible pointer type in 
+<string>:13144: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:14332: warning: assignment from incompatible pointer type in 
+<string>:20022: warning: assignment from incompatible pointer type in 
+<string>:20023: warning: assignment from incompatible pointer type in 
+<string>:20043: warning: assignment from incompatible pointer type in 
+<string>:20044: warning: assignment from incompatible pointer type in 
+<string>:20159: warning: assignment from incompatible pointer type in 
+<string>:20160: warning: assignment from incompatible pointer type in 
+<string>:20220: warning: assignment from incompatible pointer type in 
+<string>:20221: warning: assignment from incompatible pointer type in 
+<string>:20241: warning: assignment from incompatible pointer type in 
+<string>:20242: warning: assignment from incompatible pointer type in 
+<string>:20357: warning: assignment from incompatible pointer type in 
+<string>:20358: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20768: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20784: warning: assignment from incompatible pointer type in 
+<string>:20846: warning: assignment from incompatible pointer type in 
+<string>:20847: warning: assignment from incompatible pointer type in 
+<string>:20853: warning: assignment from incompatible pointer type in 
+<string>:20854: warning: assignment from incompatible pointer type in 
+<string>:21346: warning: assignment from incompatible pointer type in 
+<string>:21347: warning: assignment from incompatible pointer type in 
+<string>:21362: warning: assignment from incompatible pointer type in 
+<string>:21363: warning: assignment from incompatible pointer type in 
+<string>:21425: warning: assignment from incompatible pointer type in 
+<string>:21426: warning: assignment from incompatible pointer type in 
+<string>:21432: warning: assignment from incompatible pointer type in 
+<string>:21433: warning: assignment from incompatible pointer type in 
+<string>:22104: warning: assignment from incompatible pointer type in 
+<string>:22105: warning: assignment from incompatible pointer type in 
+<string>:22172: warning: assignment from incompatible pointer type in 
+<string>:22173: warning: assignment from incompatible pointer type in 
+<string>:22246: warning: assignment from incompatible pointer type in 
+<string>:22247: warning: assignment from incompatible pointer type in 
+<string>:22267: warning: assignment from incompatible pointer type in 
+<string>:22268: warning: assignment from incompatible pointer type in 
+<string>:22383: warning: assignment from incompatible pointer type in 
+<string>:22384: warning: assignment from incompatible pointer type in 
+<string>:22793: warning: assignment from incompatible pointer type in 
+<string>:22794: warning: assignment from incompatible pointer type in 
+<string>:22809: warning: assignment from incompatible pointer type in 
+<string>:22810: warning: assignment from incompatible pointer type in 
+<string>:22872: warning: assignment from incompatible pointer type in 
+<string>:22873: warning: assignment from incompatible pointer type in 
+<string>:22879: warning: assignment from incompatible pointer type in 
+<string>:22880: warning: assignment from incompatible pointer type in 
+<string>:23334: warning: assignment from incompatible pointer type in 
+<string>:23335: warning: assignment from incompatible pointer type in 
+<string>:23400: warning: assignment from incompatible pointer type in 
+<string>:23401: warning: assignment from incompatible pointer type in 
+<string>:23421: warning: assignment from incompatible pointer type in 
+<string>:23422: warning: assignment from incompatible pointer type in 
+<string>:23537: warning: assignment from incompatible pointer type in 
+<string>:23538: warning: assignment from incompatible pointer type in 
+<string>:23711: warning: assignment from incompatible pointer type in 
+<string>:23712: warning: assignment from incompatible pointer type in 
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25056: warning: assignment discards qualifiers from pointer target type in 
+<string>:25210: warning: assignment discards qualifiers from pointer target type in 
+<string>:25345: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path '/tmp/p81-ui_chat-tcc'
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'
+[lab] compiling c 'ui_cfile_2' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/shaping_ext.c'
+[lab] compiling c 'ui_gpu_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui_gpu/src/vulkan_probe.c'
+[lab] Building module cstd (5 / 28)
+[lab] Building module core (6 / 28)
+[lab] Building module std (7 / 28)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Building module path (8 / 28)
+[lab] Building module osrand (9 / 28)
+[lab] Building module crypto (10 / 28)
+[lab] Building module encoding (11 / 28)
+[lab] Building module async (12 / 28)
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Building module fs (13 / 28)
+[lab] Building module font (14 / 28)
+[lab] Building module image (15 / 28)
+[lab] Building module ui (16 / 28)
+[lab] Building module ui_kit (17 / 28)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:295:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:308:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:633:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1072:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1118:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1147:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1156:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1402:16
+[lab] Building module ui_gpu (18 / 28)
+[lab] Building module environment (19 / 28)
+[lab] Building module net (20 / 28)
+[lab] Building module ui_debug (21 / 28)
+[lab] Building module window (22 / 28)
+[lab] Building module ui_native (23 / 28)
+[lab] Building module ui_host (24 / 28)
+[lab] Building module ui_fonts (25 / 28)
+[lab] Building module ui_images (26 / 28)
+[lab] Building module ui_chat (27 / 28)
+[lab] Building module ui_chat_app (28 / 28)
+<string>:4034: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4035: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4050: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4154: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4155: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4161: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4162: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4351: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4372: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4972: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4973: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4988: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:4989: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:5051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:5052: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:5058: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:5059: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6367: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6368: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6383: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6465: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6466: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6472: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:6473: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7112: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7113: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7128: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7129: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7191: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7192: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7198: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:7199: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:12076: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:12875: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:15535: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16874: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16881: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16888: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16895: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16903: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16911: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16919: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16927: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16935: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:16943: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26394: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26395: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26410: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26411: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26473: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26474: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26480: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26481: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26793: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:26814: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:36031: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:36532: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:38788: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:39357: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:39466: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:39577: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:44540: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45643: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45644: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45659: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45660: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45722: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45723: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45729: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:45730: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46236: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46237: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46299: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46300: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46306: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:46307: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70470: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70471: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70486: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70487: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70549: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70550: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70556: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70557: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70700: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70701: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70721: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70722: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70837: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70838: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70898: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70899: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70919: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:70920: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71035: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71036: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71445: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71446: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71461: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71462: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71524: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71525: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71531: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:71532: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72786: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72787: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72802: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72803: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72865: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72866: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72872: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:72873: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73365: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73366: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73381: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73382: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73444: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73445: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73451: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73452: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73944: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73945: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73960: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:73961: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74023: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74024: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74030: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74031: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74192: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74193: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74213: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74214: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74330: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74331: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74844: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74845: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74860: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74861: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74923: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74924: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74930: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:74931: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75423: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75424: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75439: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75440: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75502: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75503: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75509: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75510: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75997: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:75998: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:76013: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:76014: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:76076: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:76077: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:76083: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:76084: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77536: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77537: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77552: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77553: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77615: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77616: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77622: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:77623: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:78058: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:78570: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:78571: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79107: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79108: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79123: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79124: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79227: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79228: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79234: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79235: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79851: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79852: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79989: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:79990: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80047: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80048: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80068: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80069: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80184: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80185: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80602: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80603: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80618: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80619: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80681: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80682: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80688: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:80689: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81267: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81268: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81283: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81284: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81346: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81347: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81353: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:81354: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82128: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82129: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82144: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82145: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82368: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82369: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82375: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:82376: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83149: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83150: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83165: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83166: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83228: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83229: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83235: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:83236: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84005: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84006: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84021: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84022: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84084: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84085: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84091: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84092: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84644: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84645: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84660: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84661: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84764: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84765: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84771: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:84772: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85434: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85435: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85450: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85451: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85513: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85514: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85520: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:85521: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86359: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86360: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86375: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86376: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86479: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86480: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86486: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:86487: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87305: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87306: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87321: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87322: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87385: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87391: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87392: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87884: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87885: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87900: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87901: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87963: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87964: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87970: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:87971: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89355: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89356: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89371: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89372: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89475: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89476: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89482: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:89483: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90093: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90094: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90109: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90110: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90172: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90173: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90179: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90180: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90331: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90332: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90880: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90881: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90896: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90897: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90959: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90960: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90966: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:90967: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91511: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91512: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91527: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91528: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91631: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91632: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91638: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91639: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91960: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91961: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91981: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:91982: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92097: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92098: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92582: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92583: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92598: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92599: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92661: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92662: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92668: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:92669: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93161: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93162: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93177: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93178: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93240: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93241: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93247: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93248: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93687: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93688: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93708: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93709: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93824: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:93825: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94496: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94497: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94512: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94513: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94575: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94576: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94582: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:94583: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95159: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95160: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95175: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95176: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95303: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95304: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95310: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95311: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95858: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95859: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95874: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95875: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95937: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95938: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95944: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:95945: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:96920: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:96921: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:96936: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:96937: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:96999: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97000: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97006: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97007: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97653: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97654: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97669: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97670: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97732: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97733: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97739: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:97740: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98727: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98728: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98743: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98744: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98806: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98807: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98813: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:98814: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99327: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99328: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99343: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99344: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99406: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99407: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99413: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99414: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99901: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99902: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99917: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99918: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99980: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99981: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99987: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:99988: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:100590: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:100591: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101101: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101102: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101117: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101118: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101199: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101200: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101206: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101207: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101544: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101545: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101565: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101566: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101681: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:101682: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102199: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102200: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102215: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102216: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102278: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102279: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102285: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102286: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102895: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102896: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102911: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102912: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102974: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102975: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102981: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:102982: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103816: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103817: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103832: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103833: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103895: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103896: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103902: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:103903: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104395: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104396: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104411: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104412: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104474: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104475: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104481: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:104482: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105026: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105027: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105042: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105043: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105146: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105147: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105153: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105154: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105545: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:105546: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106358: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106359: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106374: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106375: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106437: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106438: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106444: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:106445: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107002: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107003: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107060: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107081: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107615: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107616: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107631: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107632: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107694: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107695: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107701: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107702: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107871: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107872: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107892: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:107893: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108008: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108009: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108320: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108321: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108805: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108806: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108821: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108822: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108884: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108885: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108891: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:108892: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109542: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109543: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109558: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109559: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109621: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109622: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109628: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:109629: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110524: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110525: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110540: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110541: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110603: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110604: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110610: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:110611: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111084: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111085: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111100: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111101: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111121: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111122: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111126: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:111127: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:118862: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:118929: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119099: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119400: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119716: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119762: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119767: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119772: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:119783: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:120319: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:120324: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:120339: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:120674: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:120717: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:124204: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:124210: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:135070: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:144059: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:145744: warning: integer constant overflow in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:156489: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:156688: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:156734: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:156943: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:156948: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161589: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161629: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161634: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161641: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161835: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161840: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161845: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161872: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:161877: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:174714: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:174715: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:174730: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:174731: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175074: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175075: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175081: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175082: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175832: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175833: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175848: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175849: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175952: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175953: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175959: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:175960: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:176723: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:176724: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:176744: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:176745: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:176861: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:176862: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177368: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177369: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177385: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177447: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177448: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177454: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:177455: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178166: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178167: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178182: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178183: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178245: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178246: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178252: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178253: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178666: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:178667: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179141: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179142: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179157: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179158: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179227: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179228: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179527: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179528: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179548: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179549: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179664: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:179665: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180074: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180075: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180090: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180091: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180153: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180154: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180160: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180161: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180573: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180574: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180639: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180640: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180660: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180661: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180776: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:180777: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181186: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181187: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181202: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181203: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181265: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181266: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181272: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181273: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181685: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181686: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181751: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181752: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181772: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181773: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181888: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:181889: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182298: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182299: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182314: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182315: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182377: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182378: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182385: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182797: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182798: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182863: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182864: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182884: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:182885: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183000: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183001: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183410: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183411: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183426: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183427: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183489: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183490: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183496: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183497: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183909: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183910: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183975: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183976: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183996: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:183997: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184112: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184113: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184522: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184523: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184538: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184539: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184601: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184602: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184608: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:184609: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185021: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185022: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185087: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185088: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185108: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185109: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185224: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185225: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185634: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185635: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185650: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185651: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185713: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185714: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185720: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:185721: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186133: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186134: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186199: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186200: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186336: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186337: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186746: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186747: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186762: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186763: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186825: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186826: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186832: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:186833: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187245: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187246: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187311: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187312: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187332: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187333: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187448: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187449: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187858: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187859: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187874: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187875: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187937: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187938: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187944: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:187945: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188357: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188358: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188423: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188424: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188444: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188445: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188560: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188561: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188970: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188971: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188986: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:188987: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189049: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189050: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189056: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189057: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189469: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189470: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189535: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189536: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189556: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189557: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189672: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:189673: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190082: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190083: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190098: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190099: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190161: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190162: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190168: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190169: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190581: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190582: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190647: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190648: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190668: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190669: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190784: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:190785: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191194: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191195: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191210: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191211: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191273: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191274: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191280: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191281: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191693: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191694: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191759: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191760: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191780: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191781: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191896: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:191897: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192306: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192307: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192322: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192323: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192385: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192386: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192392: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192393: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192805: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192806: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192871: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:192892: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:250140: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:250144: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:251361: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:253492: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256560: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256561: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256576: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256577: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256776: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256777: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256783: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:256784: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257684: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257685: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257700: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257701: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257763: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257764: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257770: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:257771: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258535: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258536: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258551: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258552: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258703: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258704: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258710: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:258711: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259530: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259531: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259546: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259547: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259609: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259610: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259616: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:259617: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260362: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260363: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260378: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260379: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260506: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260507: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260513: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:260514: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261300: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261301: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261316: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261317: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261379: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261380: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261386: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:261387: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262035: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262036: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262052: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262114: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262115: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262121: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262122: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262770: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262771: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262786: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262787: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262849: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262850: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262856: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:262857: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263589: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263590: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263605: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263606: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263733: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263734: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263740: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:263741: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264611: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264612: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264627: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264628: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264755: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264756: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264762: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:264763: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265549: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265550: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265565: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265566: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265628: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265629: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265635: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:265636: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:295800: warning: cast between pointer and integer of different size in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:295848: warning: cast between pointer and integer of different size in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297799: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297800: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297815: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297816: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297878: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297879: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297885: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:297886: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298029: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298030: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298050: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298166: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298167: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298576: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298577: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298592: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298593: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298655: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298656: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298662: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:298663: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299462: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299463: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299478: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299479: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299541: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299542: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299548: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299549: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299956: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:299957: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300030: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300031: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300052: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300167: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300168: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300577: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300578: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300593: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300594: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300656: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300657: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300663: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:300664: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:301076: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:301077: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:301150: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:301171: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:314145: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:314274: warning: function might return no value: 'ui_native_ui_nativepss_kb' in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319485: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319486: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319501: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319502: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319677: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319678: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319684: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:319685: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320278: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320279: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320294: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320295: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320376: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320377: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320383: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:320384: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321273: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321274: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321289: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321290: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321609: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321610: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321616: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:321617: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:322911: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:322912: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:322932: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:322933: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323050: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323051: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323514: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323515: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323530: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323531: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323634: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323635: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323641: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:323642: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324180: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324181: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324610: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324611: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324626: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324627: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324689: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324690: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324696: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:324697: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326158: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326179: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326566: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326567: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326582: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326583: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326603: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326604: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326608: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:326609: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:327330: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:327339: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:328305: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:328310: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:328640: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:328645: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329464: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329469: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329492: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329504: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329525: warning: assignment of read-only location in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329650: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329655: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329734: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329761: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:329937: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:330084: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:330191: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:330197: warning: assignment of read-only location in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:330626: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334790: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334791: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334806: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334807: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334827: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334828: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334832: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:334833: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335183: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335184: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335199: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335200: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335220: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335221: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335225: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335226: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335409: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335410: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335425: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335426: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335446: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335447: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335451: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335452: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335635: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335636: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335651: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335652: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335672: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335673: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335677: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335678: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335861: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335862: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335877: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335878: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335898: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335899: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335903: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:335904: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336087: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336088: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336103: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336104: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336124: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336125: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336129: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:336130: warning: assignment from incompatible pointer type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:343336: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:343350: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:343361: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:343375: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+<string>:345022: warning: assignment discards qualifiers from pointer target type in /tmp/p81-build-ui_chat-tcc/object_tcc.o
+elapsed=10.55 maxrss_kb=144892

@@ -1,0 +1,14 @@
+stale examples revision: 54f38e6a222df00d28f776eeb3bab03f9b182e1e
+stale examples commit time: 2026-12-03T23:00:25+05:00
+note: repo is stale (2026-12-03); it predates P8.2a assets/manifests and has no THIRD_PARTY.md/setup-examples.sh/CI
+
+TCC builds (release_fast, current Chemical ff38973ec, examples placed at lang/examples):
+ui_settings    build=rc0 bytes=4944812  headless=rc0
+ui_dashboard   build=rc0 bytes=5048444  headless=rc0
+ui_chat        build=rc0 bytes=4966188  headless=rc0
+ui_media       build=rc0 bytes=4953820  headless=rc0
+LLVM builds (release_fast, same):
+ui_settings    build=rc0 bytes=3839928  headless=rc0
+ui_dashboard   build=rc0 bytes=3905840  headless=rc0
+ui_chat        build=rc0 bytes=3848744  headless=rc0
+ui_media       build=rc0 bytes=3846424  headless=rc0

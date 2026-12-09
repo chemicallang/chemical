@@ -1,0 +1,1682 @@
+[  2%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/values/Negative.cpp.o
+[  2%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/utils/GlobalFunctions.cpp.o
+[  2%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/values/IntNumValue.cpp.o
+[  2%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/values/Expression.cpp.o
+[  4%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/base/InterpretScope.cpp.o
+[  6%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/values/NotValue.cpp.o
+[  6%] Building CXX object CMakeFiles/TCCCompiler.dir/ast/values/VariableIdentifier.cpp.o
+[  6%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/ASTProcessor.cpp.o
+[  9%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/cbi/bindings/TransformerContextCBI.cpp.o
+[  9%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/frontend/AnnotationController.cpp.o
+[ 11%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/cbi/bindings/BuildContextCBI.cpp.o
+[ 11%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/lab/LabBuildCompiler.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/cbi/bindings/BuildContextCBI.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/cbi/bindings/BuildContextCBI.cpp:4:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/GlobalInterpretScope.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/utils/GlobalFunctions.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/utils/Operation.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Expression.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Expression.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.cpp:4:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/utils/Operation.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Negative.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/EnumDeclaration.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Expression.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/utils/Operation.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/VariableIdentifier.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/VariableIdentifier.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/Scope.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/cbi/bindings/TransformerContextCBI.h:4,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/cbi/bindings/TransformerContextCBI.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/Scope.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/ASTProcessor.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/ASTProcessor.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Negative.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/statements/VarInit.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/VariableIdentifier.h:13:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/utils/Operation.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/IntNumValue.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabJob.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.cpp:4:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/IntNumValue.cpp:4:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleFileData.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/parser/Parser.h:24,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:5:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.cpp:12:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/types/IntNType.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/TypeBuilder.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.cpp:6:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/ASTProcessor.h:20:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/cbi/bindings/BuildContextCBI.cpp:6:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/utils/GlobalFunctions.cpp:4:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.cpp:16:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.cpp:29:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/cbi/bindings/TransformerContextCBI.cpp:5:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Negative.cpp:17:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/2c/TranslationContext.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/ASTProcessor.cpp:18:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/VariableIdentifier.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/Expression.cpp:24:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/values/VariableIdentifier.cpp:8:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/values/IntNumValue.cpp:20:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTUnit.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ASTFileResult.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleDependencyRecord.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/ImportPathHandler.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:14:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:16,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/ASTProcessor.cpp:101:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/EnumDeclaration.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:19:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:20:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/parser/Parser.h:20,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/ASTProcessor.cpp:15:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:21:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:93:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:94:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:95:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:100:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:103:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/visitors/RecursiveVisitor.h:111:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+[ 11%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/lab/LabBuildContext.cpp.o
+[ 11%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRComptime.cpp.o
+[ 11%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRDeclEmitter.cpp.o
+[ 11%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIREmitter.cpp.o
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRGlobalDecl.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildContext.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildContext.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerAggregate.cpp.o
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerAsync.cpp.o
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerCall.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRTaskContext.h:18,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:9:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionParam.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionDeclaration.h:11,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:16:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/EnumDeclaration.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:20:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerComptime.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:18,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIREmitter.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:19:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionDeclaration.h:12:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:35:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRComptime.cpp:36:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:18,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRDeclEmitter.cpp:5:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:19:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRGlobalDecl.cpp:10:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/statements/VarInit.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRGlobalDecl.cpp:12:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRDeclEmitter.cpp:17:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAggregate.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRGlobalDecl.cpp:13:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRDeclEmitter.cpp:29:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/EnumDeclaration.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRDeclEmitter.cpp:30:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRDeclEmitter.cpp:43:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:13,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildContext.cpp:9:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/lab/LabBuildCompiler.h:15:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerCall.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:12:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:21:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerComptime.cpp:15:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:23:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:14:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:24:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:25:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:45:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:53:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:59:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:64:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:72:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerAsync.cpp:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:21:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:32:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:23:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:62:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:73:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:81:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:86:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerConst.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:32:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:23:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:62:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:73:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:81:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:86:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:21,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerComptime.cpp:17:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:32:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:23:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:62:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:73:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:81:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:86:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:13:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:24:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:15:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:25:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:26:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+[ 13%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerExpr.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:46:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:60:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:65:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:69:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:73:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerConst.cpp:78:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+[ 15%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerLambda.cpp.o
+[ 18%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerStmt.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerExpr.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+[ 18%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRLowerer.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/statements/Unreachable.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerStmt.cpp:2:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:4:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:14:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:21:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+[ 18%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRPrototype.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:25:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:16:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:26:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:27:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:32:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:23:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:47:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:55:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:61:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:66:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:70:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:74:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerLambda.cpp:79:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:62:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:73:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:81:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:86:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.cpp:3:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:32,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerStmt.cpp:8:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:23:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+[ 20%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRTargetSupport.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:62:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:73:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:81:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:86:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+[ 20%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRTypeBuilder.cpp.o
+[ 20%] Building CXX object CMakeFiles/TCCCompiler.dir/compiler/mir/MIRVtable.cpp.o
+[ 20%] Building CXX object CMakeFiles/TCCCompiler.dir/core/main/CompilerMain.cpp.o
+In file included from /home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRPrototype.cpp:10:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/LinkedType.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/GenericType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:21,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.cpp:5:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRPrototype.cpp:16:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:32:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h: In constructor ‘constexpr NegativeValue::NegativeValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/Negative.h:30:55: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NegativeValue, value->getType(), location), value(value) {
+      |                                         ~~~~~~~~~~~~~~^~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:23:
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:33:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h: In constructor ‘constexpr NotValue::NotValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NotValue.h:30:50: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   30 |     ) : Value(ValueKind::NotValue, value->getType(), location), value(value) {}
+      |                                    ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:34:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h: In constructor ‘constexpr BitwiseNot::BitwiseNot(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/BitwiseNot.h:23:52: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::BitwiseNot, value->getType(), location), value(value) {}
+      |                                      ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:54:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:62:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h: In constructor ‘constexpr EnumMember::EnumMember(chem::string_view, int, Value*, EnumDeclaration*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/EnumMember.h:42:42: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   42 |     ) : ASTNode(ASTNodeKind::EnumMember, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/statements/IncDecNode.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:68:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h: In constructor ‘constexpr IncDecValue::IncDecValue(Value*, bool, bool, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/IncDecValue.h:29:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   29 |     ) : Value(ValueKind::IncDecValue, value->getType(), location), value(value), increment(increment), post(post) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:73:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h: In constructor ‘constexpr ValueWrapperNode::ValueWrapperNode(Value*, ASTNode*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/statements/ValueWrapperNode.h:17:80: warning: call to non-‘constexpr’ function ‘SourceLocation Value::encoded_location() const’ [-Winvalid-constexpr]
+   17 |     ) : ASTNode(ASTNodeKind::ValueWrapper, parent_node, value->encoded_location()), value(value) {
+      |                                                         ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:126:27: note: ‘SourceLocation Value::encoded_location() const’ declared here
+  126 |     inline SourceLocation encoded_location() const noexcept {
+      |                           ^~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:77:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h: In constructor ‘constexpr UnsafeValue::UnsafeValue(ASTAllocator*, Value*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/UnsafeValue.h:32:53: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   32 |     ) : Value(ValueKind::UnsafeValue, value->getType(), value->encoded_location()), allocator(allocator), value(value) {
+      |                                       ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:81:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h: In constructor ‘constexpr VariantCase::VariantCase(VariantMember*, SwitchStatement*, VoidType*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/VariantCase.h:23:39: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   23 |     ) : Value(ValueKind::VariantCase, (BaseType*) voidTy, location), member(member), switch_statement(statement) {
+      |                                       ^~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowererHelpers.h:86:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h: In constructor ‘constexpr NewValue::NewValue(Value*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/values/NewValue.h:20:95: warning: call to non-‘constexpr’ function ‘BaseType* Value::getType() const’ [-Winvalid-constexpr]
+   20 |     ) : Value(ValueKind::NewValue, &ptr_type, location), value(value), ptr_type(value->getType(), true) {
+      |                                                                                 ~~~~~~~~~~~~~~^~
+/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:97:22: note: ‘BaseType* Value::getType() const’ declared here
+   97 |     inline BaseType* getType() const noexcept {
+      |                      ^~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:18,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRVtable.cpp:7:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:19:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/core/diag/Diagnostic.h:11,
+                 from /home/wakaztahir/work/Chemical/chemical/stream/SourceProvider.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/parser/Parser.h:12,
+                 from /home/wakaztahir/work/Chemical/chemical/core/main/CompilerMain.cpp:8:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/stream/SourceProvider.h:12:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:7,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRTypeBuilder.cpp:6:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string_view&)’ has not been declared within ‘chem’
+  195 | std::ostream& chem::operator<<(std::ostream& os, const chem::string_view& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30: note: only here as a ‘friend’
+  170 |         friend std::ostream& operator<<(std::ostream& os, const chem::string_view& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionParam.h:5,
+                 from /home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRTypeBuilder.cpp:12:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:15,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRVtable.cpp:12:
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15: warning: ‘std::ostream& chem::operator<<(std::ostream&, const string&)’ has not been declared within ‘chem’
+  585 | std::ostream& chem::operator<<(std::ostream& os, const chem::string& str);
+      |               ^~~~
+/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30: note: only here as a ‘friend’
+  543 |         friend std::ostream& operator<<(std::ostream& os, const chem::string& str);
+      |                              ^~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleFileData.h:8,
+                 from /home/wakaztahir/work/Chemical/chemical/parser/Parser.h:24:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h: In constructor ‘constexpr FileScope::FileScope(ASTFileMetaData&, ModuleScope*)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, (ASTNode*) moduleScope, 0),
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMember.h:10,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRTypeBuilder.cpp:27:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h: In constructor ‘constexpr VariantMemberParam::VariantMemberParam(chem::string_view, unsigned int, bool, TypeLoc, Value*, VariantMember*, SourceLocation)’:
+/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantMemberParam.h:30:50: warning: ‘reinterpret_cast’ is not a constant expression [-Winvalid-constexpr]
+   30 |     ) : ASTNode(ASTNodeKind::VariantMemberParam, (ASTNode*) parent_node, location), name(name), index(index),
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/compiler/mangler/NameMangler.h:6,
+                 from /home/wakaztahir/work/Chemical/chemical/preprocess/2c/TranslationContext.h:14,
+                 from /home/wakaztahir/work/Chemical/chemical/core/main/CompilerMain.cpp:19:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h: At global scope:
+/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17: warning: ‘nodiscard’ attribute applied to ‘void BufferedWriter::setPositionUnsafely(std::size_t)’ with void return type [-Wattributes]
+   78 |     inline void setPositionUnsafely(std::size_t position) noexcept {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from /home/wakaztahir/work/Chemical/chemical/preprocess/2c/TranslationContext.h:15:
+/home/wakaztahir/work/Chemical/chemical/core/source/LocationManager.h:135:48: warning: ‘nodicard’ attribute directive ignored [-Wattributes]
+  135 |     unsigned int getFileId(SourceLocation loc) const {
+      |                                                ^~~~~
+In file included from /usr/include/x86_64-linux-gnu/c++/15/bits/c++allocator.h:33,
+                 from /usr/include/c++/15/bits/allocator.h:46,
+                 from /usr/include/c++/15/vector:65,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRStableArray.h:32,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRBytePool.h:23,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRTypeTable.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRModule.h:9,
+                 from /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerer.h:10:
+In member function ‘void std::__new_allocator<_Tp>::deallocate(_Tp*, size_type) [with _Tp = unsigned int]’,
+    inlined from ‘constexpr void std::allocator< <template-parameter-1-1> >::deallocate(_Tp*, std::size_t) [with _Tp = unsigned int]’ at /usr/include/c++/15/bits/allocator.h:215:35,
+    inlined from ‘static constexpr void std::allocator_traits<std::allocator<_Up> >::deallocate(allocator_type&, pointer, size_type) [with _Tp = unsigned int]’ at /usr/include/c++/15/bits/alloc_traits.h:649:23,
+    inlined from ‘constexpr void std::_Vector_base<_Tp, _Alloc>::_M_deallocate(pointer, std::size_t) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:396:19,
+    inlined from ‘constexpr void std::_Vector_base<_Tp, _Alloc>::_M_deallocate(pointer, std::size_t) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:392:7,
+    inlined from ‘constexpr std::vector<_Tp, _Alloc>::_Guard_alloc::~_Guard_alloc() [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:1883:27,
+    inlined from ‘constexpr void std::vector<_Tp, _Alloc>::_M_realloc_append(_Args&& ...) [with _Args = {const unsigned int&}; _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/vector.tcc:640:7,
+    inlined from ‘constexpr void std::vector<_Tp, _Alloc>::push_back(const value_type&) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:1427:21,
+    inlined from ‘bool mir::MIRLowerer::lower_pattern_match_node(PatternMatchExprNode*, std::string&)’ at /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerCall.cpp:8996:61:
+/usr/include/c++/15/bits/new_allocator.h:172:66: warning: ‘void operator delete(void*, std::size_t)’ called on pointer ‘<unknown>’ with nonzero offset [1, 9223372036854775807] [-Wfree-nonheap-object]
+  172 |         _GLIBCXX_OPERATOR_DELETE(_GLIBCXX_SIZED_DEALLOC(__p, __n));
+      |                                                                  ^
+In member function ‘_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = unsigned int]’,
+    inlined from ‘constexpr _Tp* std::allocator< <template-parameter-1-1> >::allocate(std::size_t) [with _Tp = unsigned int]’ at /usr/include/c++/15/bits/allocator.h:203:40,
+    inlined from ‘static constexpr _Tp* std::allocator_traits<std::allocator<_Up> >::allocate(allocator_type&, size_type) [with _Tp = unsigned int]’ at /usr/include/c++/15/bits/alloc_traits.h:614:28,
+    inlined from ‘constexpr std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:387:33,
+    inlined from ‘constexpr void std::_Vector_base<_Tp, _Alloc>::_M_create_storage(std::size_t) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:405:44,
+    inlined from ‘constexpr std::_Vector_base<_Tp, _Alloc>::_Vector_base(std::size_t, const allocator_type&) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:341:26,
+    inlined from ‘constexpr std::vector<_Tp, _Alloc>::vector(const std::vector<_Tp, _Alloc>&) [with _Tp = unsigned int; _Alloc = std::allocator<unsigned int>]’ at /usr/include/c++/15/bits/stl_vector.h:633:61,
+    inlined from ‘bool mir::MIRLowerer::lower_pattern_match_node(PatternMatchExprNode*, std::string&)’ at /home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRLowerCall.cpp:8995:56:
+/usr/include/c++/15/bits/new_allocator.h:151:73: note: returned from ‘void* operator new(std::size_t)’
+  151 |         return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                                         ^
+[ 20%] Linking CXX executable TCCCompiler
+[100%] Built target TCCCompiler

@@ -1,0 +1,177 @@
+{
+  "packet": "P8.1b",
+  "name": "P8.1 blocker cleanup (a11y env, license, capture confinement, checkout portability, budget investigation)",
+  "state": "review",
+  "notes": "Fixes the machine-actionable P8.1 blockers B1 (Media a11y asset env), B5 (license/attribution), B6 (real capture-root confinement + discovery hardening + PROTOCOL corrections) and B7 (checkout-portable golden paths), and records exact B2/B3 budget investigation without lowering any gate. B1 verified with real AT-SPI on TCC+LLVM all four; B6 with a real socket probe on TCC, LLVM and the /tmp discovery fallback; B7 from a copied checkout and a different cwd. B2/B3 still fail as written (hello TCC 4,660,028 B; apps 4,958,588-5,063,468 B; PSS ~75 MB; LLVM full-frame misses); no budget was amended. The stale chemicallang/ui-examples repo was not updated or published. P8.1 remains blocked.",
+  "commands": [
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-a11y.sh --tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "a11y-llvm",
+      "run": "scripts/ui-a11y.sh --llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/a11y-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-security-tcc",
+      "run": "python3 p81_cleanup_security_probe.py <tcc-debug-app>",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/debug-security-probe-tcc.log"
+      ]
+    },
+    {
+      "id": "debug-security-llvm",
+      "run": "python3 p81_cleanup_security_probe.py <llvm-debug-app>",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/debug-security-probe-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-security-tmp-fallback",
+      "run": "XDG_RUNTIME_DIR= python3 p81_cleanup_security_probe.py <tcc-debug-app>",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/debug-security-probe-tmp-fallback.log"
+      ]
+    },
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/debug-tcc.log"
+      ]
+    },
+    {
+      "id": "debug-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/debug-llvm.log"
+      ]
+    },
+    {
+      "id": "golden-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter golden",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/golden-tcc.log"
+      ]
+    },
+    {
+      "id": "golden-copied-checkout",
+      "run": "(copied checkout) scripts/ui-test.sh --tcc --filter golden",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/golden-copied-checkout.log"
+      ]
+    },
+    {
+      "id": "golden-different-cwd",
+      "run": "(cd /tmp && CHEMICAL_UI_REPO_ROOT=<repo> ui_tests_tcc.exe --filter golden)",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/golden-from-different-cwd-env.log"
+      ]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/docs-check.log"
+      ]
+    },
+    {
+      "id": "bundle-test",
+      "run": "scripts/ui-bundle-test.sh --all",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/bundle-test.log"
+      ]
+    },
+    {
+      "id": "budget-investigation",
+      "run": "TCC release sizes + strip + generated-C/system-cc section-GC diagnostic",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/budget-investigation.txt"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1-cleanup/logs/full-llvm.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "scripts/ui-a11y.sh",
+    "scripts/ui-test.sh",
+    "lang/tests/ui/src/main.ch",
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/libs/ui_icons/LICENSES.md",
+    "THIRD_PARTY.md",
+    "lang/examples/THIRD_PARTY.md",
+    "lang/examples/ui_media/assets/covers/README.md",
+    "lang/docs/ui/evidence/P8.1-cleanup/REPORT.md",
+    "lang/docs/ui/evidence/P8.1-cleanup/logs/budget-investigation.txt",
+    "lang/docs/ui/evidence/P8.1-cleanup/logs/license-audit.log",
+    "lang/examples/README.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P8.1-cleanup",
+    "required": true,
+    "commit": "ff38973ec",
+    "files": [
+      "REPORT.md",
+      "logs/a11y-llvm.log",
+      "logs/a11y-tcc.log",
+      "logs/budget-investigation.txt",
+      "logs/bundle-test.log",
+      "logs/debug-baseline-head-llvm-flake.log",
+      "logs/debug-baseline-head-llvm-pass.log",
+      "logs/debug-baseline-head-llvm-run1.log",
+      "logs/debug-baseline-head-llvm-run2.log",
+      "logs/debug-baseline-head-llvm-run3.log",
+      "logs/debug-baseline-head-tcc-run1.log",
+      "logs/debug-baseline-head-tcc-run2.log",
+      "logs/debug-baseline-head-tcc-run3.log",
+      "logs/debug-llvm-firstrun-flake.log",
+      "logs/debug-llvm.log",
+      "logs/debug-security-probe-llvm.log",
+      "logs/debug-security-probe-tcc.log",
+      "logs/debug-security-probe-tmp-fallback.log",
+      "logs/debug-tcc-firstrun-flake.log",
+      "logs/debug-tcc-flake.log",
+      "logs/debug-tcc.log",
+      "logs/docs-check.log",
+      "logs/full-llvm.log",
+      "logs/full-tcc-sigkill-rerun.log",
+      "logs/full-tcc-sigkill.log",
+      "logs/golden-copied-checkout.log",
+      "logs/golden-from-different-cwd-env.log",
+      "logs/golden-from-different-cwd-noenv.log",
+      "logs/golden-tcc.log",
+      "logs/license-audit.log",
+      "logs/verify-self-test.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "binary_bytes",
+      "tcc_binary_bytes",
+      "frame_p50_us",
+      "frame_p99_us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "B2 TCC binary budgets still fail: hello 4,660,028 B and apps 4,958,588-5,063,468 B vs 4.0 MB; no gate lowered. TinyCC has no section GC and TCCCompiler does not embed Clang.",
+    "B3 PSS ~75 MB and LLVM full-frame budgets still miss; no host/damage/font-cache change in this cleanup.",
+    "B4 stale chemicallang/ui-examples not updated or published; parent must refresh it with the new THIRD_PARTY/cover provenance.",
+    "B8 P6.7 comparison remains todo/blocked and P8.2b updates/crash remains deferred.",
+    "Manual a11y (Orca, keyboard-only, runtime 200%) not performed.",
+    "Standard debug probe is host-flaky on TCC and LLVM (capture/replay timing); an unmodified HEAD baseline flakes the same way. The real-socket security probe passes consistently.",
+    "Full single-process TCC '*' re-run was externally SIGKILLed at the GTK/menu section; individual filters pass and P8.1 full-suite logs remain green."
+  ]
+}

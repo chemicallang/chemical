@@ -1,0 +1,8 @@
+discovery path=/tmp/chemical-ui-852007.json mode=0o600 token_len=32
+hello protocol=ui.debug.v1 frame=0
+symlink_dir_start={"jsonrpc": "2.0", "id": 32, "error": {"code": -32001, "message": "capture.start failed", "data": {"ui_code": "PermissionDenied", "detail": "capture path contains a symlink component"}}}
+absolute_outside_start={"jsonrpc": "2.0", "id": 33, "error": {"code": -32001, "message": "capture.start failed", "data": {"ui_code": "PermissionDenied", "detail": "capture path escapes the configured capture root"}}}
+normal_stop={"jsonrpc": "2.0", "id": 36, "result": {"capture_id": "cap-852007-1796810664359", "stopped": true, "path": "/tmp/p81-cleanup-capture-root/normal", "frames": 0, "png_files": 0, "inputs": 0, "dropped": 0, "input_dropped": 0, "manifest": true, "inputs_file": true}}
+manifest_symlink_stop={"jsonrpc": "2.0", "id": 38, "result": {"capture_id": "cap-852007-1796810664361", "stopped": true, "path": "/tmp/p81-cleanup-capture-root/filesafe", "frames": 0, "png_files": 0, "inputs": 0, "dropped": 0, "input_dropped": 0, "manifest": false, "inputs_file": true}}
+frames_symlink_stop={"jsonrpc": "2.0", "id": 41, "error": {"code": -32001, "message": "capture.stop failed", "data": {"ui_code": "PermissionDenied", "detail": "capture frames path contains a symlink component"}}}
+security-probe PASS symlink-dir-denied absolute-outside-denied normal-capture-ok manifest-symlink-refused frames-symlink-denied discovery-0600 removed

@@ -72,9 +72,9 @@ failure.
 Implemented native methods: `hello`, `app.info`, `tree.snapshot`, `tree.find`,
 `node.inspect`, `action.invoke` (press), `input.click/double_click/move/press/
 release/drag/scroll/key/text/ime`, `input.status`, `frame.step`, `wait.idle`,
-`clock.*`, `animation.*`, `screenshot`, `capture.start/stop/replay`,
-`audit.run`, `perf.stats`, `log.tail`, `events.subscribe/unsubscribe`,
-`shutdown`. Client-side P5.4b: `diff` (real PNG pixel diff) and `mcp` (real MCP
+`clock.*`, `animation.*`, `screenshot`, `inspector.set/get`,
+`capture.start/stop/replay`, `audit.run`, `perf.stats`, `log.tail`,
+`events.subscribe/unsubscribe`, `shutdown`. Client-side P5.4b: `diff` (real PNG pixel diff) and `mcp` (real MCP
 stdio adapter). Not implemented by the native server (typed `Unsupported`,
 exit 4): WebSocket/WASM relay, `state.snapshot/restore`, window selection,
 GPU/font/catalog RPCs, non-press `action.invoke`.
@@ -89,6 +89,26 @@ The server returns `png_base64`, `width`, `height`, `frame`, and an FNV-1a
 `hash`; the CLI decodes and writes a real PNG. Verify the decoded bytes/hash
 instead of trusting a path. Overlays are opt-in (`--overlay`); region/scale are
 bounded.
+
+### Inspector
+
+```bash
+scripts/ui-cli.sh --pid 1234 inspector get
+scripts/ui-cli.sh --pid 1234 inspector on --layers all --select debug-action
+scripts/ui-cli.sh --pid 1234 inspector set --layers boxes,panel --no-pick
+scripts/ui-cli.sh --pid 1234 inspector off
+```
+
+The inspector is composited into the live frame (not the screenshot copy). F12
+toggles it and Escape closes it; both shortcuts are consumed only for the
+inspector. With `pick` on, a click selects the live semantics node under the
+pointer and is consumed, so app buttons do not fire. `inspector.get` returns
+the selected node's key (16 hex chars) and exact `test_id` for copying, plus
+the real layer mask/pick/panel/revision. The live panel shows key/tag/id, test
+id, role, name, bounds, states/actions, parent/children and focus path, real
+foreground/background swatches, recent bounded host log lines, and a real
+frame-time graph. Use `inspector.get` rather than reading pixels to assert the
+selection.
 
 ### Capture / replay
 
@@ -205,6 +225,7 @@ PNG `image` content block. Tool errors set `isError:true`; a failed audit (exit
 | `ui_act` | `{action:click|hover|drag|scroll|type|key|action|press, selector/test_id/node_id, …}` |
 | `ui_wait` | `{timeout_ms}` → real `wait.idle` |
 | `ui_clock` | `{action:get|pause|resume|step|set|animation_*}` |
+| `ui_inspector` | `{action:get|set|on|off, layers?, pick?, panel?, select?, clear?}` → live inspector state/selection |
 | `ui_screenshot` | `{out?, scale?, overlay?, include_image?}` |
 | `ui_capture` | `{action:start|stop|replay, path?, fps?, max_frames?, …}` |
 | `ui_audit` | real findings; `exit_code:6` when the gate fails |

@@ -46,9 +46,14 @@ Every command prints one JSON object per line by default:
 ## Implemented P5.4a commands
 
 `run`, `hello`, `info`, `snapshot`/`tree`, `find`, `inspect`, `action`/`click`,
-`type`, `key`, `screenshot`/`shot`, `audit`, `perf`/`bench`, `wait idle`,
-`capture start|stop|replay`, `record`, `replay`, `log`, `events`, `shutdown`,
-`capabilities`/`contract`.
+`type`, `key`, `screenshot`/`shot`, `inspector get|set|on|off`, `audit`,
+`perf`/`bench`, `wait idle`, `capture start|stop|replay`, `record`, `replay`,
+`log`, `events`, `shutdown`, `capabilities`/`contract`.
+
+`inspector` drives the live in-app overlay/panel: F12-equivalent on/off,
+layer masks, pick mode, and selection by node id or test id. `inspector get`
+returns the real selected key/test id plus the layer state; see
+`lang/docs/ui/PROTOCOL.md` §2.4.
 
 `type`/`key` call the real `input.text`/`input.key` methods. P5.2+ hosts
 implement them; an older host reports typed `MethodNotFound` (exit 4) instead

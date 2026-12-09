@@ -1,0 +1,199 @@
+{
+  "packet": "P5.5",
+  "name": "In-app inspector overlay",
+  "state": "done",
+  "notes": "Live host-composited inspector drawn into the real RGBA frame before present (not screenshot-only): boxes, layout, text baselines, focus/tab order, damage, fps, semantics ids, keys/test ids, tokens/colours, clip/overflow and a real right-side panel. F12 toggles and Escape closes through the raw GDK key filter / input.key; pick-mode pointer clicks select a live semantics node and are consumed; selection survives view rebuilds by durable key identity. inspector.set/get expose enabled/layers/pick/panel/select with typed errors. The GTK probe asserts the frame hash changes with the overlay and restores when off, picks debug-entry by pointer, checks key/test id survive a frame, and writes real inspector PNGs. TCC+LLVM debug, LLVM ASAN probe, gtk, a11y, headless, uitest, semantics, contract PASS; lint/API/catalog/verify PASS.",
+  "commands": [
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/debug-tcc.log"
+      ]
+    },
+    {
+      "id": "debug-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/debug-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-asan-llvm",
+      "run": "ASAN_OPTIONS=detect_leaks=0 cmake-build-debug/Compiler lang/tests/ui/debug_app/chemical.mod -o /tmp/ui_debug_app_asan --sanitize=address --mode debug_quick --no-cache && ASAN_OPTIONS=detect_leaks=0 python3 scripts/ui_debug_probe.py --exe /tmp/ui_debug_app_asan --timeout 30",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/debug-asan-llvm.log"
+      ]
+    },
+    {
+      "id": "inspector-probe-tcc",
+      "run": "python3 scripts/ui_debug_probe.py --exe /tmp/ui_debug_app_test --timeout 30 --artifact-dir lang/docs/ui/evidence/P5.5",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/inspector-probe.log",
+        "lang/docs/ui/evidence/P5.5/inspector-on.png",
+        "lang/docs/ui/evidence/P5.5/inspector-picked.png",
+        "lang/docs/ui/evidence/P5.5/inspector-off.png"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/gtk-tcc.log"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/gtk-llvm.log"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/headless-tcc.log"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/headless-llvm.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/uitest-llvm.log"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/semantics-tcc.log"
+      ]
+    },
+    {
+      "id": "contract-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/contract-tcc.log"
+      ]
+    },
+    {
+      "id": "cli-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/cli-tcc.log"
+      ]
+    },
+    {
+      "id": "mcp-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter mcp",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/mcp-tcc.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/catalog-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.5",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.5/verify.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_cli/README.md",
+    "lang/tests/ui_cli/src/main.ch",
+    "scripts/ui_debug_probe.py",
+    "scripts/ui-mcp.py",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P5.5/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.5",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "debug-tcc.log",
+      "debug-llvm.log",
+      "debug-asan-llvm.log",
+      "inspector-probe.log",
+      "inspector-on.png",
+      "inspector-picked.png",
+      "inspector-off.png",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "a11y-tcc.log",
+      "semantics-tcc.log",
+      "contract-tcc.log",
+      "cli-tcc.log",
+      "mcp-tcc.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "live inspector is GTK/Linux only; Windows/macOS/WASM hosts remain typed Unsupported",
+    "panel text uses a built-in 5x7 bitmap font (ASCII uppercase), not the app text shaper; long labels truncate at the panel edge",
+    "inspector-on frames force a full underlay raster per rendered frame to prevent ghosting; TCC debug app first enable ~1.3s cold, later ~60-130ms on the probe window, LLVM debug p99 ~0.5s for the same frame path; layer drawing caps at 2048 nodes/layout rects and 512 id/test-id labels per frame while the protocol exposes the full arrays",
+    "one client at a time; native TCP only",
+    "no system clipboard copy; inspector.get returns the selected key and test id for the caller to copy"
+  ]
+}

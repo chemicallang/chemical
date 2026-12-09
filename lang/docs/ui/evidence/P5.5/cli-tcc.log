@@ -1,0 +1,2 @@
+ui-cli PASS checks=81 calls=48
+ui-test: PASS (tcc, filter=cli)

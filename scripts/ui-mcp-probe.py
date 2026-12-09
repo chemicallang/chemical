@@ -27,7 +27,7 @@ BLOCKED = 3
 
 EXPECTED_TOOLS = {
     "ui_launch", "ui_attach", "ui_capabilities", "ui_snapshot", "ui_find",
-    "ui_inspect", "ui_act", "ui_wait", "ui_clock", "ui_screenshot",
+    "ui_inspect", "ui_inspector", "ui_act", "ui_wait", "ui_clock", "ui_screenshot",
     "ui_capture", "ui_audit", "ui_perf", "ui_log", "ui_events", "ui_diff",
     "ui_state", "ui_window", "ui_relay", "ui_gpu", "ui_fonts", "ui_catalog",
     "ui_shutdown",
@@ -259,6 +259,31 @@ def main():
         ip = payload_ok(inspected, "ui_inspect")
         check((ip.get("result") or {}).get("test_id") == "debug-action",
               "ui_inspect returned the wrong node")
+
+        # 3b. Live inspector through the MCP tool (real inspector.set/get).
+        _, iget, _ = client.call_tool("ui_inspector", {"action": "get"})
+        igr = payload_ok(iget, "ui_inspector get").get("result") or {}
+        check(igr.get("enabled") is False, f"ui_inspector get enabled={igr.get('enabled')!r}")
+        check("panel" in (igr.get("layers") or {}), "ui_inspector get lacks layers")
+        _, iset, _ = client.call_tool(
+            "ui_inspector",
+            {"action": "set", "enabled": True, "layers": "boxes,panel",
+             "pick": False, "select": "debug-action"},
+        )
+        isr = payload_ok(iset, "ui_inspector set").get("result") or {}
+        check(isr.get("enabled") is True, "ui_inspector set did not enable")
+        check((isr.get("layers") or {}).get("boxes") is True and
+              (isr.get("layers") or {}).get("panel") is True and
+              (isr.get("layers") or {}).get("layout") is False,
+              f"ui_inspector layer mask wrong: {isr.get('layers')}")
+        check((isr.get("selected") or {}).get("test_id") == "debug-action",
+              "ui_inspector set did not select debug-action")
+        check(len(str(isr.get("key", ""))) == 16, "ui_inspector key is not 16 hex chars")
+        _, ioff, _ = client.call_tool("ui_inspector", {"action": "off"})
+        ior = payload_ok(ioff, "ui_inspector off").get("result") or {}
+        check(ior.get("enabled") is False, "ui_inspector off did not disable")
+        check("inspector.set" in (capres.get("methods") or []),
+              "capabilities missing inspector.set")
 
         # 4. Real screenshot + MCP image content + real pixel diff.
         shot_path = os.path.join(artifacts, "shot-1.png")

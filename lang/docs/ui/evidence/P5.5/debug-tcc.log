@@ -1,0 +1,2 @@
+debug PASS port=37325 nodes=19 button=n4:1 entry=n6:79 snapshot_10k_us=8180 json_10k_us=126886 json_10k_bytes=6393990 audit_codes=UI-A11Y-001,UI-A11Y-005,UI-A11Y-007,UI-A11Y-010,UI-A11Y-013 perf_count=75 frame_p99_us=1298706.0 log_records=20 events=frame+error screenshots=5 overlay_changes=1 capture_frames=2 inputs=2 replay_exact=2 replay_review=False inspector_toggles=2 inspector_picks=1 inspector_shots=4 input_clicks=1 input_keys=1 frame_steps=1 clock=1
+ui-test: PASS (tcc, filter=debug)

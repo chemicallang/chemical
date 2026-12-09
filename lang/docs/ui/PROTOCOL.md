@@ -96,6 +96,8 @@ All methods from `API.md` §10, plus these mandatory additions:
 | `gpu.info` / `gpu.set` | `{}` / `{renderer,backend,prefer}` | `GpuInfo` / `{}` |
 | `action.invoke` | `{node_id}` (P5.2a: `press` only) | `{queued, id}`; non-press actions return typed `Unsupported` |
 | `screenshot` | `{region?,scale?,background?,at_time?,include_overlay?}` | `{png_base64,width,height,frame,hash}` |
+| `inspector.set` | `{enabled?,layers?,pick?,panel?,select?,clear_selection?}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
+| `inspector.get` | `{}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
 | `capture.start` | `{path, fps?, max_frames?, include_input?, include_screenshots?}` | `{capture_id}` |
 | `state.snapshot` / `state.restore` | `{}` / `{version,state}` | `{version,state}` / `{}` |
 
@@ -302,6 +304,68 @@ returns the current state. The overlay is a server-side drawing over real
 published data: semantics/layout boxes, real layout baselines, focus/tab
 order, real damage rects, real achieved fps, and semantics ids. It adds no GTK
 widget, consumes no events, and does not alter layout or app state.
+
+### 2.4 P5.5 live inspector overlay and panel
+
+P5.3 `overlay.set` draws on the screenshot copy only. P5.5 adds a host-side
+inspector that is composited into the **real** `ColorBuffer` before `present`,
+so the live GTK frame, screenshots, and captures all contain the same overlay
+pixels. `overlay.set`/`overlay.get` keep their P5.3 behaviour unchanged.
+
+F12 toggles the inspector on the real GTK host (Windows/macOS/WASM hosts remain
+typed `Unsupported`). Escape closes it; both are consumed only while the
+inspector owns them. When the inspector is enabled **and** `pick` is true, a
+primary click selects the live semantics node under the pointer and is
+consumed; the app receives no press/release for that gesture. When disabled
+(or `pick:false`) input follows the normal host path with no interception.
+
+Layers are a bit mask: `boxes` (semantic layout boxes), `layout` (real layout
+rects), `text` (real baselines/metrics), `focus` (focus ring + focusable/tab
+marks), `damage` (this frame's real damage rects), `fps` (achieved-fps bar),
+`semantics` (node ids), `keys` (test ids), `tokens` (real theme/node colour
+swatches), `clip` (inherited clip rects + clipped nodes), and `panel` (the live
+inspector panel). The panel shows the selected node's key/tag/id, test id,
+role, name, bounds, states, actions, parent/children, focus path, foreground/
+background colours, the bounded host log ring, and a real frame-time graph; it
+is drawn into the same RGBA frame with a built-in 5x7 raster font, not a second
+widget tree or synthetic data.
+
+The selection is stored by durable `Key` identity (hash/tag/id) with `test_id`
+as the author fallback. A view rebuild that reissues `NodeId` generations keeps
+the same selected node, and `inspector.get` reports the node resolved against
+the current published snapshot.
+
+#### `inspector.set`
+
+Params: `enabled?` (bool), `layers?` (object of layer-name booleans, or
+`"all"`/`"none"`), `pick?` (bool), `panel?` (bool), `select?` / `node_id?`
+(node id `n<index>:<gen>` or exact test id), `select_test_id?`, `clear_selection?`
+(bool), `color?` (`[r,g,b(,a)]` or `"#rrggbb"`), `alpha?` (`0..255`). Unknown
+layers or a selection target absent from the live tree return `InvalidArgument`
+(`-32602`). Any accepted change bumps a revision; the UI thread applies it on
+the next debug tick and forces one clean full underlay raster before
+compositing.
+
+Result is the same shape as `inspector.get`: `{enabled, mask, layers, pick,
+panel, revision, selected, key, test_id}`. `selected` is a real `node.inspect`-
+shaped object extended with `child_count`, `focused`, the selected node's
+`focus_path` (ancestors), the real focused-node `focus_chain`, and
+`key_hash_hex`; it is `null` when nothing is selected. The top-level `key` is
+16 lowercase hex characters (the same FNV identity the tree uses) and
+`test_id` is the exact author test id, so an agent can copy either without
+parsing the node object.
+
+#### `inspector.get`
+
+Returns the same shape. `frame`/`fps` are the real published frame and measured
+achieved rate. No tree state is mutated by reading.
+
+Capturing inspector evidence: the GTK probe runs the real app, toggles F12,
+picks `debug-entry` by pointer, asserts the selected test id/key, steps a frame
+to prove keyed selection survives, then closes with Escape and asserts the
+underlay PNG hash is restored. `scripts/ui_debug_probe.py --artifact-dir DIR`
+writes the real `inspector-on.png`, `inspector-picked.png`, and
+`inspector-off.png` frames.
 
 #### `capture.start` / `capture.stop`
 

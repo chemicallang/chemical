@@ -854,6 +854,109 @@ func png_signature_ok(bytes : &vector<u8>) : bool {
     return true
 }
 
+func cmd_inspector(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    var sub = string_view("get")
+    var enabled = false
+    var has_enabled = false
+    var pick = false
+    var has_pick = false
+    var panel = false
+    var has_panel = false
+    var layers = string()
+    var select = string()
+    var clear = false
+    var i : size_t = 0u
+    if(rest.size() > 0u) {
+        var first = arg_view(rest, 0u)
+        if(first.equals(&string_view("get"))) { sub = string_view("get"); i = 1u }
+        else if(first.equals(&string_view("set")) || first.equals(&string_view("on")) || first.equals(&string_view("off"))) {
+            sub = string_view("set")
+            if(first.equals(&string_view("on"))) { enabled = true; has_enabled = true }
+            if(first.equals(&string_view("off"))) { enabled = false; has_enabled = true }
+            i = 1u
+        } else { return usage_error("inspector takes get|set|on|off") }
+    }
+    while(i < rest.size()) {
+        var tok = arg_view(rest, i)
+        if(tok.equals(&string_view("--enabled"))) { enabled = true; has_enabled = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--disabled")) || tok.equals(&string_view("--disable"))) { enabled = false; has_enabled = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--pick"))) { pick = true; has_pick = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--no-pick"))) { pick = false; has_pick = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--panel"))) { panel = true; has_panel = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--no-panel"))) { panel = false; has_panel = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--clear"))) { clear = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--layers")) && i + 1u < rest.size()) { layers = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
+        if(tok.starts_with(&string_view("--layers="))) { layers = string(tok.subview(9u, tok.size())); i = i + 1u; continue }
+        if(tok.equals(&string_view("--select")) && i + 1u < rest.size()) { select = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
+        if(tok.starts_with(&string_view("--select="))) { select = string(tok.subview(9u, tok.size())); i = i + 1u; continue }
+        return usage_error("inspector: unknown argument")
+    }
+    var method = string("inspector.")
+    method.append_view(&sub)
+    var params = string()
+    params.append('{')
+    var firstf = true
+    if(sub.equals(&string_view("set"))) {
+        if(has_enabled) { json_add_bool(&mut params, &mut firstf, string_view("enabled"), enabled) }
+        if(has_pick) { json_add_bool(&mut params, &mut firstf, string_view("pick"), pick) }
+        if(has_panel) { json_add_bool(&mut params, &mut firstf, string_view("panel"), panel) }
+        if(clear) { json_add_bool(&mut params, &mut firstf, string_view("clear_selection"), true) }
+        if(layers.size() > 0u) {
+            if(layers.to_view().equals(&string_view("all")) || layers.to_view().equals(&string_view("none"))) {
+                json_add_string(&mut params, &mut firstf, string_view("layers"), layers.to_view())
+            } else {
+                // Comma list -> object of booleans.
+                if(!firstf) { params.append(',') }
+                firstf = false
+                params.append_view("\"layers\":{")
+                var lfirst = true
+                var start : size_t = 0u
+                var k : size_t = 0u
+                while(k <= layers.size()) {
+                    var at_end2 = k == layers.size()
+                    var ch : u8 = 44u8
+                    if(!at_end2) { ch = unsafe(layers.data()[k]) as u8 }
+                    if(ch == 44u8) {
+                        if(k > start) {
+                            var nm = layers.to_view().subview(start, k)
+                            if(!lfirst) { params.append(',') }
+                            lfirst = false
+                            params.append('"'); params.append_view(&nm); params.append_view("\":true")
+                        }
+                        start = k + 1u
+                    }
+                    k = k + 1u
+                }
+                params.append('}')
+            }
+        }
+        if(select.size() > 0u) { json_add_string(&mut params, &mut firstf, string_view("select"), select.to_view()) }
+    }
+    params.append('}')
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    var got = client.call(method.to_view(), params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("inspector failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("inspector failed")
+    var on = json_get_bool(&result, "enabled")
+    var mask = json_get_i64(&result, "mask")
+    var pk = json_get_bool(&result, "pick")
+    var pn = json_get_bool(&result, "panel")
+    var key = json_get_string(&result, "key")
+    var test_id = json_get_string(&result, "test_id")
+    var human = string("inspector enabled=")
+    if(on) { human.append_view("true") } else { human.append_view("false") }
+    human.append_view(" mask="); human.append_integer(mask as bigint)
+    human.append_view(" pick="); if(pk) { human.append_view("true") } else { human.append_view("false") }
+    human.append_view(" panel="); if(pn) { human.append_view("true") } else { human.append_view("false") }
+    if(test_id.size() > 0u) {
+        human.append_view(" test_id="); human.append_string(&test_id)
+        human.append_view(" key="); human.append_string(&key)
+    }
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
 func cmd_screenshot(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var out_path = string()
     var scale = 1i64
@@ -1500,8 +1603,8 @@ func cmd_capabilities(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outc
     if(rest.size() > 0u) { return usage_error("capabilities takes no arguments") }
     var raw = string()
     raw.append_view("{\"api\":\"ui.debug.v1\",\"cli\":\"ui_cli\",\"transport\":\"tcp-jsonrpc\",")
-    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
-    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
+    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"inspector.set\",\"inspector.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
+    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"inspector\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
     raw.append_view("\"exit_codes\":{\"success\":0,\"usage\":2,\"not_found\":3,\"app_or_protocol\":4,\"timeout\":5,\"gate_failure\":6},")
     raw.append_view("\"remaining\":[\"relay\",\"state.snapshot\",\"state.restore\",\"window selection\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, string("ui_cli ui.debug.v1 client")))
@@ -1517,6 +1620,7 @@ func print_usage() {
     out_line("  wait idle [--timeout-ms N] | frame step")
     out_line("  clock get|pause|resume|step MS|set MS")
     out_line("  animation state|pause|resume|seek MS|step MS")
+    out_line("  inspector get|set|on|off [--layers all|none|boxes,layout,...] [--select ID] [--clear]")
     out_line("  screenshot|shot --out FILE [--scale 1..4] [--overlay]")
     out_line("  audit | perf [--window N] | log [--limit N] | events [--count N] [--wait-ms N]")
     out_line("  capture start|stop|replay ... | record --out DIR [--seconds N]")
@@ -1548,6 +1652,7 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(cmd.equals(&string_view("frame"))) { return cmd_frame(&rest, g) }
     if(cmd.equals(&string_view("clock"))) { return cmd_clock(&rest, g) }
     if(cmd.equals(&string_view("animation"))) { return cmd_animation(&rest, g) }
+    if(cmd.equals(&string_view("inspector"))) { return cmd_inspector(&rest, g) }
     if(cmd.equals(&string_view("screenshot")) || cmd.equals(&string_view("shot"))) { return cmd_screenshot(&rest, g) }
     if(cmd.equals(&string_view("audit"))) { return cmd_audit(&rest, g) }
     if(cmd.equals(&string_view("perf")) || cmd.equals(&string_view("bench"))) { return cmd_perf(&rest, g) }

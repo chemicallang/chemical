@@ -166,6 +166,18 @@ TOOLS = [
               "include_image": {"type": "boolean",
                                 "description": "Also return the PNG as an MCP image content block."},
           })),
+    _tool("ui_inspector",
+          "Live in-app inspector: F12-equivalent toggle, layer mask, pointer pick state and selected key/test id.",
+          _merge(_selector_props(), {
+              "action": {"type": "string", "enum": ["get", "set", "on", "off"]},
+              "enabled": {"type": "boolean"},
+              "layers": {"type": "string",
+                         "description": "all, none, or comma-separated boxes,layout,text,focus,damage,fps,semantics,keys,tokens,clip,panel."},
+              "pick": {"type": "boolean"},
+              "panel": {"type": "boolean"},
+              "select": {"type": "string", "description": "node id n<index>:<gen> or exact test id."},
+              "clear": {"type": "boolean", "description": "Clear the current selection."},
+          })),
     _tool("ui_capture",
           "Start/stop/replay a real bounded capture (manifest + input/frame files).",
           _merge(_selector_props(), {
@@ -545,6 +557,36 @@ class McpServer:
                 result.payload["image_error"] = f"cannot read screenshot {out}: {exc}"
         return result
 
+    def tool_ui_inspector(self, args):
+        action = _as_str(args.get("action", "get"), "action")
+        if action not in ("get", "set", "on", "off"):
+            raise InvalidParams("action must be get, set, on or off")
+        cmd = [action]
+        if "layers" in args:
+            cmd += ["--layers", _as_str(args["layers"], "layers")]
+        if "select" in args:
+            cmd += ["--select", _as_str(args["select"], "select")]
+        if _truthy_arg(args, "clear", False):
+            cmd.append("--clear")
+        if action == "set":
+            if "enabled" in args:
+                en = args["enabled"]
+                if not isinstance(en, bool):
+                    raise InvalidParams("enabled must be a boolean")
+                cmd.append("--enabled" if en else "--disabled")
+            if "pick" in args:
+                pk = args["pick"]
+                if not isinstance(pk, bool):
+                    raise InvalidParams("pick must be a boolean")
+                cmd.append("--pick" if pk else "--no-pick")
+            if "panel" in args:
+                pn = args["panel"]
+                if not isinstance(pn, bool):
+                    raise InvalidParams("panel must be a boolean")
+                cmd.append("--panel" if pn else "--no-panel")
+        proc, obj, err = self._run_cli("inspector", args, cmd)
+        return self._result("ui_inspector", proc, obj, err)
+
     def tool_ui_capture(self, args):
         action = _as_str(args.get("action"), "action")
         if action == "start":
@@ -674,7 +716,7 @@ class McpServer:
                 "capabilities": {"tools": {"listChanged": False}, "logging": {}},
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
                 "instructions": ("Chemical UI debug MCP: use ui_launch/ui_attach, then ui_snapshot, "
-                                 "ui_find, ui_inspect, ui_act, ui_screenshot, ui_audit, ui_perf, "
+                                 "ui_find, ui_inspect, ui_inspector, ui_act, ui_screenshot, ui_audit, ui_perf, "
                                  "ui_wait, ui_capture, ui_log, ui_events, ui_diff. Results are real "
                                  "ui_cli/debug-server calls; unsupported native features are typed errors."),
             }

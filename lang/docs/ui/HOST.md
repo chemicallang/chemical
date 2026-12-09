@@ -538,6 +538,19 @@ remain blocked as recorded in `STATUS.md`.
   widget and intercepts no input. Capture paths are confined to
   `CHEMICAL_UI_CAPTURE_ROOT` (absolute, `..` rejected, lexical normalization);
   capture frames and inputs are bounded (128 MiB / 4096 records).
+- P5.5 adds a live inspector composited by the host into the real
+  `ColorBuffer` between rasterisation and present, so screenshots/captures and
+  the GTK window agree. `gtk_inspector_refresh` copies the small protocol state
+  only when its revision changes; `DebugServer.render_live` reads the live
+  semantics/layout/theme/damage and draws the selected-node layers plus the
+  right-side panel directly into RGBA pixels with a built-in 5x7 font. While
+  the inspector is on the host forces one full underlay raster per rendered
+  frame (so old overlay pixels cannot ghost) and presents the full frame; the
+  overlay itself loops only live nodes/layout rects/damage. F12 toggles and
+  Escape closes through the raw `GdkEventKey` filter (the same state transitions
+  are reachable through `input.key` for tests); pick-mode primary clicks select
+  the live semantics node and are consumed, while inspector-off input is
+  untouched. The panel is not a GTK widget and adds no focus/event routing.
 - P5.2 adds bounded input/frame/clock queues beside the snapshot. The socket
   thread validates a gesture against the published tree and enqueues a typed
   record (capacity 256, results 64); the 50 ms debug tick drains at most 32 per

@@ -799,6 +799,53 @@ func gtk_debug_latch(hp : *mut GtkHost) {
     }
 }
 
+// P5.5: apply a protocol-side inspector change on the UI thread. The revision
+// is bumped by inspector.set and by F12/shortcuts; copying the small state here
+// is the only allocation and only happens on a real change.
+@retained
+func gtk_inspector_refresh(hp : *mut GtkHost) : bool {
+    unsafe {
+        if(hp == null || hp.debug == null) { return false }
+        var rev = hp.debug.inspector_revision()
+        if(rev == hp.inspector_revision) { return false }
+        hp.inspector = hp.debug.inspector_state()
+        hp.inspector_revision = rev
+        hp.state.dirty = true
+        hp.force_full_present = true
+        return true
+    }
+}
+
+// P5.5 raw-key interception. F12 toggles the inspector and Escape closes it
+// only while the inspector is enabled, so normal keys/app shortcuts are
+// untouched when it is off. Returning true consumes the key before IME/app
+// dispatch (the same contract P3.5 uses).
+@retained
+func gtk_inspector_raw_key(hp : *mut GtkHost, kind : int, raw : *mut void) : bool {
+    unsafe {
+        if(hp == null || hp.debug == null || raw == null) { return false }
+        if(kind != window::EVENT_KEY_DOWN) { return false }
+        var ev = raw as *mut window::GdkEventKey
+        if(ev == null) { return false }
+        var keyval = ev.keyval as int
+        if(keyval == 0xFFC9) { // GDK_KEY_F12
+            var _on = hp.debug.toggle_inspector()
+            var _r = gtk_inspector_refresh(hp)
+            host_queue_draw(hp)
+            return true
+        }
+        if(keyval == 0xFF1B) { // GDK_KEY_Escape
+            if(hp.inspector.enabled) {
+                var _closed = hp.debug.close_inspector()
+                var _r = gtk_inspector_refresh(hp)
+                host_queue_draw(hp)
+                return true
+            }
+        }
+        return false
+    }
+}
+
 func gtk_debug_no_mods() : Modifiers {
     return Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
 }
@@ -856,6 +903,25 @@ func gtk_debug_scale_point(hp : *mut GtkHost, lx : float, ly : float,
         *out_x = x
         *out_y = y
     }
+}
+
+// P5.5: real pointer pick shared by the native GTK event path and debug
+// input. Coordinates are device pixels (the same space GTK and damage use).
+// Returns true when the inspector consumed the press.
+@retained
+func gtk_inspector_pick_device(hp : *mut GtkHost, dx : float, dy : float) : bool {
+    unsafe {
+        if(hp == null || hp.debug == null) { return false }
+        if(!hp.inspector.enabled || !hp.inspector.pick) { return false }
+        if(hp.debug.inspector_point_in_panel(dx, dy, hp.width, hp.height, hp.scale)) { return true }
+        var lx = dx / hp.scale
+        var ly = dy / hp.scale
+        var _picked = hp.debug.pick_inspector_at(&hp.a11y.tree, lx, ly)
+        var _r = gtk_inspector_refresh(hp)
+        hp.state.dirty = true
+        host_queue_draw(hp)
+    }
+    return true
 }
 
 @retained
@@ -975,6 +1041,16 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
         var y : float = 0.0f
         if(has_point) { gtk_debug_scale_point(hp, lx, ly, &mut x, &mut y) }
 
+        // P5.5: a pick-mode click selects the live semantics node and is
+        // consumed (the app sees no click). Release is consumed so no half
+        // gesture reaches the normal path.
+        if(cmd.kind == ui_debug::IC_CLICK || cmd.kind == ui_debug::IC_PRESS || cmd.kind == ui_debug::IC_DOUBLE_CLICK) {
+            if(gtk_inspector_pick_device(hp, x, y)) { return ui_debug::IR_APPLIED }
+        }
+        if(cmd.kind == ui_debug::IC_RELEASE && hp.inspector.enabled && hp.inspector.pick) {
+            return ui_debug::IR_APPLIED
+        }
+
         if(cmd.kind == ui_debug::IC_CLICK) {
             var r = gtk_debug_focus_click(hp, x, y, cmd.button)
             if(r != ui_debug::IR_APPLIED) { return r }
@@ -1032,6 +1108,23 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
                 hp.state.frame.now_ms, cmd.scroll_dx, cmd.scroll_dy)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_KEY) {
+            // P5.5 F12/Escape use the same real inspector state transitions as
+            // the raw GDK key filter; this makes the shortcut testable through
+            // input.key without a fake GTK event. Other keys fall through.
+            if(cmd.action != ui_debug::IK_UP && cmd.key_code == KeyCode.F12 as i32) {
+                var _on = hp.debug.toggle_inspector()
+                var _r = gtk_inspector_refresh(hp)
+                hp.state.dirty = true
+                host_queue_draw(hp)
+                return ui_debug::IR_APPLIED
+            }
+            if(cmd.action != ui_debug::IK_UP && cmd.key_code == KeyCode.Escape as i32 && hp.inspector.enabled) {
+                var _closed = hp.debug.close_inspector()
+                var _r = gtk_inspector_refresh(hp)
+                hp.state.dirty = true
+                host_queue_draw(hp)
+                return ui_debug::IR_APPLIED
+            }
             if(has_target) {
                 var r0 = gtk_debug_focus_click(hp, x, y, cmd.button)
                 if(r0 != ui_debug::IR_APPLIED) { return r0 }
@@ -1114,6 +1207,7 @@ func gtk_debug_tick(data : *mut void) : int {
         var hp = data as *mut GtkHost
         if(hp == null) { return 0 }
         if(hp.debug == null) { return 0 }
+        if(gtk_inspector_refresh(hp)) { host_queue_draw(hp) }
         var quit = hp.debug.quit_requested()
         if(quit) {
             window::raw::window_quit()
@@ -1300,6 +1394,11 @@ public struct GtkHost {
     var a11y : GtkA11y
     var debug : *mut ui_debug::DebugServer
     var debug_error_logged : bool
+    // P5.5 live inspector: cached protocol state (copied only on revision
+    // change) and the last seen revision. F12/pointer pick update the server
+    // and this cache; rendering reads the cached values without locking.
+    var inspector : ui_debug::InspectorHostState
+    var inspector_revision : u64
     // P3.5 diagnostics / test observability.
     var ime_seen_preedit : u32
     var ime_seen_preedit_events : u32
@@ -2133,6 +2232,8 @@ func host_render(host : *mut GtkHost) : bool {
     unsafe {
         var hp = host
         if(!hp.state.dirty) { return false }
+        var _inspector_refresh = gtk_inspector_refresh(hp)
+        var inspector_on = hp.debug != null && hp.inspector.enabled
         var render_start = clock()
         var aw = gtk_widget_get_allocated_width(hp.area)
         var ah = gtk_widget_get_allocated_height(hp.area)
@@ -2223,7 +2324,11 @@ func host_render(host : *mut GtkHost) : bool {
         gtk_a11y_sync(hp)
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
-        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready
+        // The live inspector is composited over a freshly rasterised underlay.
+        // Force the full path while it is enabled so old overlay pixels cannot
+        // ghost outside the damaged region; the overlay cost stays bounded by
+        // the inspector layers themselves.
+        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready || inspector_on
         var dn = ui_internal::damage_update(&hp.state.display, &mut hp.damage,
             Size.new(hp.width as float, hp.height as float), hp.state.frame.theme,
             hp.state.frame.text_scale, force_full)
@@ -2289,6 +2394,24 @@ func host_render(host : *mut GtkHost) : bool {
         hp.state.stats.gpu_backend = hp.state.frame.gpu_backend
         hp.state.stats.build_us = build_us
         hp.state.stats.layout_us = layout_us
+        if(inspector_on) {
+            // Real achieved fps from this frame's measured build/layout/paint
+            // work (the same numbers perf.stats exposes), and real layout /
+            // semantics / damage data from the live frame.
+            var live_us = build_us + layout_us + ((clock() - paint_start) as double)
+            var live_fps = 0.0
+            if(live_us > 0.0) { live_fps = 1000000.0 / live_us }
+            var _drawn = hp.debug.render_live(&mut hp.state.buffer, &hp.a11y.tree, &hp.state.layout,
+                &hp.state.theme, hp.present_damage.as_span(), hp.scale, hp.state.frame.frame,
+                live_fps)
+            if(_drawn) {
+                hp.present_full = true
+                hp.present_damage.clear()
+                hp.present_damage.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+                hp.last_damage_bounds = Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float)
+                hp.last_damage_count = 1u32
+            }
+        }
         hp.state.stats.paint_us = (clock() - paint_start) as double
         hp.state.stats.nodes = ui_internal::view_node_count(&hp.state.builder)
         hp.state.stats.visited = hp.state.stats.nodes
@@ -2519,7 +2642,9 @@ public func gtk_host_drain_ime(host : *mut GtkHost) {
 public func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) : bool {
     unsafe {
         var hp = host
-        if(hp == null || raw == null || !hp.ime_bridge.is_available()) { return false }
+        if(hp == null || raw == null) { return false }
+        if(gtk_inspector_raw_key(hp, kind, raw)) { return true }
+        if(!hp.ime_bridge.is_available()) { return false }
         var cand = hp.ctx.ime_candidate_rect()
         if(cand is Option.Some) {
             var Some(cr) = cand else return false
@@ -2573,6 +2698,20 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
     unsafe {
         var hp = host
         if(hp == null) { return }
+        // P5.5 pointer pick. While the inspector is enabled and pick mode is
+        // on, a primary click selects the live semantics node under the
+        // pointer and is consumed; clicks on the panel are consumed without
+        // changing selection. With the inspector off (or pick off) input is
+        // untouched and follows the normal host path below.
+        if(hp.debug != null && hp.inspector.enabled && hp.inspector.pick && window_id.equals_window(hp.primary) &&
+           (ev.kind == window::EVENT_MOUSE_DOWN || ev.kind == window::EVENT_MOUSE_UP)) {
+            if(ev.kind == window::EVENT_MOUSE_DOWN) {
+                var _picked = gtk_inspector_pick_device(hp, ev.x as float, ev.y as float)
+                return
+            }
+            // Consume the matching release so the app never sees a half click.
+            return
+        }
         if(drain_ime) { gtk_host_drain_ime(hp) }
         if(ev.kind == window::EVENT_CHAR) {
             var ch = ev.key_char
@@ -2947,6 +3086,13 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
             active : false, truncated : false, mirrored : 0u32,
             skipped_clipped : 0u32, skipped_role : 0u32, overflow : 0u32 },
         debug : null, debug_error_logged : false,
+        inspector : ui_debug::InspectorHostState {
+            enabled : false, mask : 0u32, pick : false, panel : false, revision : 0u64,
+            has_selection : false, sel_index : 0u32, sel_generation : 0u32,
+            sel_key_hash : 0u64, sel_key_tag : 0u64, sel_key_id : 0u64,
+            sel_test_id : string(), color : Color { r : 0u8, g : 220u8, b : 255u8, a : 255u8 }, alpha : 255u8
+        },
+        inspector_revision : 0u64,
         ime_seen_preedit : 0u32, ime_seen_preedit_events : 0u32, ime_filtered : 0u32, ime_committed : 0u32, ime_preedits : 0u32,
         primary : primary_id, extras : vector<*mut GtkExtraWindow>(),
         multi_window : true, extra_created : false, in_extra_draw : false,

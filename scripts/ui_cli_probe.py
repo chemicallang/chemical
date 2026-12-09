@@ -192,6 +192,18 @@ def main():
         check(inspected.get("test_id") == "debug-action", "node.inspect returned the wrong node")
         check(isinstance(inspected.get("bounds"), dict), "node.inspect has no bounds")
 
+        iget = cli.ok("inspector", "--pid", pid, "get")
+        check(iget.get("enabled") is False, f"inspector get enabled={iget.get('enabled')!r}")
+        check("panel" in (iget.get("layers") or {}), "inspector get lacks layers")
+        iset = cli.ok("inspector", "--pid", pid, "set", "--enabled",
+                      "--layers", "all", "--select", "debug-action")
+        check(iset.get("enabled") is True, "inspector set did not enable")
+        check((iset.get("selected") or {}).get("test_id") == "debug-action",
+              "inspector set did not select debug-action")
+        check(len(str(iset.get("key", ""))) == 16, f"inspector key invalid: {iset.get('key')!r}")
+        ioff = cli.ok("inspector", "--pid", pid, "off")
+        check(ioff.get("enabled") is False, "inspector off did not disable")
+
         acted = cli.ok("action", "--pid", pid, "--test-id", "debug-action")
         check(acted.get("queued") is True, f"action.invoke did not queue: {acted}")
         check(acted.get("id") == button.get("id") if button else True, "action.invoke id differs from snapshot")
@@ -369,12 +381,12 @@ def main():
             check(set(caps.get("methods") or []).issubset(methods),
                   "capabilities methods are not a subset of contracts/protocol.json")
             required = {"run", "tree", "inspect", "click", "type", "key", "shot",
-                        "record", "replay", "audit", "bench"}
+                        "inspector", "record", "replay", "audit", "bench"}
             declared = set((contract.get("cli") or {}).get("commands") or [])
-            check(required.issubset(declared), "contract is missing P5.4a commands")
+            check(required.issubset(declared), "contract is missing P5.4a/P5.5 commands")
             have = set(caps.get("commands") or [])
             alias_ok = {"run", "tree", "inspect", "click", "type", "key", "shot",
-                        "record", "replay", "audit", "bench"}.issubset(have)
+                        "inspector", "record", "replay", "audit", "bench"}.issubset(have)
             check(alias_ok, f"CLI is missing required commands: {sorted(have)}")
             exit_codes = (contract.get("cli") or {}).get("exit_codes") or {}
             check(int(exit_codes.get("success", -1)) == int(caps["exit_codes"]["success"]),

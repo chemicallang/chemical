@@ -271,6 +271,8 @@ def main():
     parser = argparse.ArgumentParser(description="Real TCP probe for the Chemical UI debug server")
     parser.add_argument("--exe", required=True, help="built ui_debug_app executable")
     parser.add_argument("--timeout", type=float, default=20.0, help="startup/request timeout seconds")
+    parser.add_argument("--artifact-dir", default="",
+                        help="optional directory for real inspector screenshots")
     args = parser.parse_args()
 
     if not os.path.isfile(args.exe) or not os.access(args.exe, os.X_OK):
@@ -305,6 +307,7 @@ def main():
     log_count = 0
     p53 = {"shots": 0, "overlay": 0, "capture_frames": 0, "inputs": 0,
            "replay_exact": 0, "replay_review": None}
+    p55 = {"toggles": 0, "picks": 0, "screenshots": 0}
     sock = None
     try:
         while time.monotonic() < deadline:
@@ -955,6 +958,137 @@ def main():
             failures.append(f"overlay.set alpha=999 did not return -32602: {bad_alpha}")
         rpc.call("overlay.set", {"kind": "boxes", "enabled": False}, token)
 
+        # --- P5.5 live inspector overlay / panel / pick / protocol ---
+        # The inspector is a host-composited overlay on the real frame (not a
+        # screenshot-only drawing). F12 toggles it, a pick-mode click selects a
+        # live semantics node, the selection survives a new frame by key, and
+        # Escape restores the exact underlay hash.
+        # Force one real render+present so the baseline is the current underlay,
+        # not a buffer still reflecting an earlier P5.2/P5.3 interaction.
+        rpc.call("frame.step", {}, token)
+        rpc.call("wait.idle", {"timeout_ms": 10000}, token)
+        pre_inspector = screenshot_result(rpc, token, {}, failures, "inspector-base")
+        if pre_inspector is not None:
+            p55["screenshots"] += 1
+        _, ig0 = rpc.call("inspector.get", {}, token)
+        if "error" in ig0:
+            failures.append(f"inspector.get before toggle failed: {ig0}")
+        else:
+            r0 = ig0.get("result", {})
+            if r0.get("enabled") is not False:
+                failures.append(f"inspector.get initial enabled != false: {r0}")
+            for lname in ("boxes", "panel", "keys", "tokens", "clip"):
+                if lname not in (r0.get("layers") or {}):
+                    failures.append(f"inspector.get lacks layer {lname}: {r0}")
+        _, f12 = rpc.call("input.key", {"code": "F12"}, token)
+        if "error" in f12 or not f12.get("result", {}).get("completed"):
+            failures.append(f"F12 inspector toggle failed: {f12}")
+        _, ig1 = rpc.call("inspector.get", {}, token)
+        if "error" in ig1 or not ig1.get("result", {}).get("enabled"):
+            failures.append(f"inspector did not enable after F12: {ig1}")
+        else:
+            p55["toggles"] += 1
+        rpc.call("wait.idle", {"timeout_ms": 10000}, token)
+        on_shot = screenshot_result(rpc, token, {}, failures, "inspector-on")
+        if on_shot is not None and pre_inspector is not None:
+            p55["screenshots"] += 1
+            if on_shot.get("hash") == pre_inspector.get("hash"):
+                failures.append("live inspector did not change the real frame hash")
+            try:
+                ow, oh, orgba = decode_png_rgba(base64.b64decode(on_shot.get("png_base64", ""), validate=True))
+                _, _, base_rgba = decode_png_rgba(base64.b64decode(pre_inspector.get("png_base64", ""), validate=True))
+                if len(orgba) == len(base_rgba):
+                    changed = sum(1 for i in range(0, len(orgba), 4) if orgba[i:i + 4] != base_rgba[i:i + 4])
+                    if changed <= 0:
+                        failures.append("live inspector changed no real pixels")
+            except Exception as exc:
+                failures.append(f"live inspector PNG did not decode: {exc}")
+            if args.artifact_dir:
+                os.makedirs(args.artifact_dir, exist_ok=True)
+                with open(os.path.join(args.artifact_dir, "inspector-on.png"), "wb") as f:
+                    f.write(base64.b64decode(on_shot["png_base64"]))
+        nodes_now = rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", [])
+        entry = find_node(nodes_now, test_id="debug-entry")
+        if entry is None:
+            failures.append("inspector pick target debug-entry is missing")
+        else:
+            b = entry.get("bounds", {})
+            cx = float(b.get("x", 0.0)) + float(b.get("w", 0.0)) / 2.0
+            cy = float(b.get("y", 0.0)) + float(b.get("h", 0.0)) / 2.0
+            _, pick_resp = rpc.call("input.click", {"x": cx, "y": cy}, token)
+            if "error" in pick_resp:
+                failures.append(f"inspector pick click failed: {pick_resp}")
+            _, ig2 = rpc.call("inspector.get", {}, token)
+            r2 = ig2.get("result", {}) if "error" not in ig2 else {}
+            sel = r2.get("selected") or {}
+            if sel.get("test_id") != "debug-entry":
+                failures.append(f"inspector pick did not select debug-entry: {ig2}")
+            else:
+                p55["picks"] += 1
+            first_key = r2.get("key")
+            if not first_key:
+                failures.append("inspector.get did not return a selected key")
+            # The selection is stored by key; a new frame must still resolve it.
+            rpc.call("frame.step", {}, token)
+            rpc.call("wait.idle", {"timeout_ms": 10000}, token)
+            _, ig3 = rpc.call("inspector.get", {}, token)
+            r3 = ig3.get("result", {}) if "error" not in ig3 else {}
+            sel3 = r3.get("selected") or {}
+            if first_key and (r3.get("key") != first_key or sel3.get("test_id") != "debug-entry"):
+                failures.append(f"inspector selection did not survive a frame: {ig3}")
+            picked_shot = screenshot_result(rpc, token, {}, failures, "inspector-picked")
+            if picked_shot is not None:
+                p55["screenshots"] += 1
+                if args.artifact_dir:
+                    with open(os.path.join(args.artifact_dir, "inspector-picked.png"), "wb") as f:
+                        f.write(base64.b64decode(picked_shot["png_base64"]))
+        _, esc = rpc.call("input.key", {"code": "Escape"}, token)
+        if "error" in esc or not esc.get("result", {}).get("completed"):
+            failures.append(f"Escape inspector close failed: {esc}")
+        _, ig4 = rpc.call("inspector.get", {}, token)
+        if "error" in ig4 or ig4.get("result", {}).get("enabled") is not False:
+            failures.append(f"inspector did not close on Escape: {ig4}")
+        else:
+            p55["toggles"] += 1
+        rpc.call("frame.step", {}, token)
+        rpc.call("wait.idle", {"timeout_ms": 10000}, token)
+        off_shot = screenshot_result(rpc, token, {}, failures, "inspector-off")
+        if off_shot is not None and pre_inspector is not None:
+            p55["screenshots"] += 1
+            if off_shot.get("hash") != pre_inspector.get("hash"):
+                failures.append(
+                    f"inspector off did not restore the frame hash: {off_shot.get('hash')} != {pre_inspector.get('hash')}")
+            if args.artifact_dir:
+                with open(os.path.join(args.artifact_dir, "inspector-off.png"), "wb") as f:
+                    f.write(base64.b64decode(off_shot["png_base64"]))
+        # Protocol set/get: layer object and explicit selection without F12.
+        _, iset = rpc.call(
+            "inspector.set",
+            {"enabled": True, "layers": {"boxes": True, "panel": False},
+             "pick": False, "select": "debug-action"},
+            token,
+        )
+        if "error" in iset:
+            failures.append(f"inspector.set failed: {iset}")
+        else:
+            ir = iset.get("result", {})
+            layers = ir.get("layers") or {}
+            if not ir.get("enabled") or not layers.get("boxes") or layers.get("panel") or ir.get("pick"):
+                failures.append(f"inspector.set did not apply enabled/layers/pick: {iset}")
+            if (ir.get("selected") or {}).get("test_id") != "debug-action":
+                failures.append(f"inspector.set select did not resolve debug-action: {iset}")
+            if not ir.get("key"):
+                failures.append(f"inspector.set did not return a selected key: {iset}")
+        bad_layers = rpc.call("inspector.set", {"enabled": True, "layers": {"nope": True}}, token)[1]
+        if bad_layers.get("error", {}).get("code") != -32602:
+            failures.append(f"inspector.set unknown layer did not return -32602: {bad_layers}")
+        bad_select = rpc.call("inspector.set", {"select": "no-such-node"}, token)[1]
+        if bad_select.get("error", {}).get("code") != -32602:
+            failures.append(f"inspector.set unknown selection did not return -32602: {bad_select}")
+        # Off again and clear the selection.
+        rpc.call("inspector.set", {"enabled": False, "clear_selection": True}, token)
+        rpc.call("wait.idle", {"timeout_ms": 10000}, token)
+
         # Capture root confinement.
         trav = rpc.call("capture.start", {"path": "../escape"}, token)[1]
         if trav.get("error", {}).get("code") not in (-32001, -32602):
@@ -1174,6 +1308,8 @@ def main():
         f"screenshots={p53['shots']} overlay_changes={p53['overlay']} "
         f"capture_frames={p53['capture_frames']} inputs={p53['inputs']} "
         f"replay_exact={p53['replay_exact']} replay_review={p53['replay_review']} "
+        f"inspector_toggles={p55['toggles']} inspector_picks={p55['picks']} "
+        f"inspector_shots={p55['screenshots']} "
         f"input_clicks={p52['clicks']} input_keys={p52['keys']} "
         f"frame_steps={p52['frame_steps']} clock={p52['clock']}"
     )

@@ -52,6 +52,21 @@ const OV_DAMAGE : u32 = 16u32
 const OV_FPS : u32 = 32u32
 const OV_SEMANTICS : u32 = 64u32
 const OV_ALL : u32 = 127u32
+// P5.5 live inspector layers. These are intentionally separate from the P5.3
+// screenshot overlay mask (`OV_ALL` stays 127 so the screenshot contract does
+// not change); the inspector mask is read by the host and composited into the
+// real frame before present.
+const OV_KEYS : u32 = 128u32
+const OV_TOKENS : u32 = 256u32
+const OV_CLIP : u32 = 512u32
+const OV_PANEL : u32 = 1024u32
+const OV_INSPECTOR_ALL : u32 = 2047u32
+const INSPECTOR_LOG_LINES : u32 = 3u32
+const INSPECTOR_FPS_SAMPLES : u32 = 60u32
+// Per-layer draw caps. The full semantics/layout arrays remain available to
+// the protocol; these only bound the live overlay's per-frame pixel work.
+const INSPECTOR_NODE_CAP : u32 = 2048u32
+const INSPECTOR_ID_CAP : u32 = 512u32
 
 // P5.3 input record kinds.
 const IN_PRESS : u32 = 1u32
@@ -348,6 +363,26 @@ public struct DebugSnapshot {
     var surface_h : u32
     var damage : vector<Rect>
     var layout : vector<DebugLayoutRect>
+}
+
+// P5.5: the host copies this once per inspector revision (not per frame) so it
+// can decide whether F12/pointer pick must intercept input without allocating.
+@direct_init
+public struct InspectorHostState {
+    var enabled : bool
+    var mask : u32
+    var pick : bool
+    var panel : bool
+    var revision : u64
+    var has_selection : bool
+    var sel_index : u32
+    var sel_generation : u32
+    var sel_key_hash : u64
+    var sel_key_tag : u64
+    var sel_key_id : u64
+    var sel_test_id : string
+    var color : Color
+    var alpha : u8
 }
 
 // ---------------------------------------------------------------------------
@@ -731,14 +766,24 @@ func json_node_full(out : &mut string, n : &DebugNode) {
     out.append_uinteger(n.depth as ubigint)
     out.append_view(&string_view(",\"role\":"))
     json_escape(out, ui_internal::semantics_role_name(n.role))
+    var label_v = n.label.to_view()
+    var desc_v = n.description.to_view()
+    var value_v = n.value.to_view()
+    var alt_v = n.alt.to_view()
+    if(n.secure) {
+        label_v = string_view("[redacted]")
+        desc_v = string_view("[redacted]")
+        value_v = string_view("[redacted]")
+        alt_v = string_view("[redacted]")
+    }
     out.append_view(&string_view(",\"label\":"))
-    json_escape(out, n.label.to_view())
+    json_escape(out, label_v)
     out.append_view(&string_view(",\"description\":"))
-    json_escape(out, n.description.to_view())
+    json_escape(out, desc_v)
     out.append_view(&string_view(",\"value\":"))
-    json_escape(out, n.value.to_view())
+    json_escape(out, value_v)
     out.append_view(&string_view(",\"alt\":"))
-    json_escape(out, n.alt.to_view())
+    json_escape(out, alt_v)
     out.append_view(&string_view(",\"test_id\":"))
     json_escape(out, n.test_id.to_view())
     out.append_view(&string_view(",\"level\":"))
@@ -780,7 +825,7 @@ func json_node_min(out : &mut string, n : &DebugNode) {
     out.append_view(&string_view(",\"role\":"))
     json_escape(out, ui_internal::semantics_role_name(n.role))
     out.append_view(&string_view(",\"name\":"))
-    json_escape(out, n.label.to_view())
+    if(n.secure) { json_escape(out, string_view("[redacted]")) } else { json_escape(out, n.label.to_view()) }
     out.append_view(&string_view(",\"test_id\":"))
     json_escape(out, n.test_id.to_view())
     out.append_view(&string_view(",\"bounds\":"))
@@ -1506,6 +1551,41 @@ func ov_outline(pix : &mut vector<u8>, w : u32, h : u32, r : Rect, c : Color, al
     }
 }
 
+// Tight solid fill for the large panel background: one bounds check per row
+// instead of a per-pixel blend call (the panel is ~1.2M device pixels at 2x).
+func ov_fill_solid(pix : &mut vector<u8>, w : u32, h : u32, r : Rect, c : Color, alpha : u8) {
+    var x0 = ov_floor(r.x) as i32
+    var y0 = ov_floor(r.y) as i32
+    var x1 = ov_ceil(r.x2()) as i32 - 1
+    var y1 = ov_ceil(r.y2()) as i32 - 1
+    if(x1 < 0 || y1 < 0 || x0 >= w as i32 || y0 >= h as i32) { return }
+    if(x0 < 0) { x0 = 0 }
+    if(y0 < 0) { y0 = 0 }
+    if(x1 >= w as i32) { x1 = w as i32 - 1 }
+    if(y1 >= h as i32) { y1 = h as i32 - 1 }
+    var a = (c.a as u32 * alpha as u32) / 255u32
+    var ia = 255u32 - a
+    unsafe {
+        var p = pix.mutable_data()
+        var y = y0
+        while(y <= y1) {
+            var o = ((y as size_t) * (w as size_t) + (x0 as size_t)) * 4u
+            var x = x0
+            while(x <= x1) {
+                if(o + 3u < pix.size()) {
+                    p[o] = (((c.r as u32 * a) + (p[o] as u32 * ia) + 127u32) / 255u32) as u8
+                    p[o + 1u] = (((c.g as u32 * a) + (p[o + 1u] as u32 * ia) + 127u32) / 255u32) as u8
+                    p[o + 2u] = (((c.b as u32 * a) + (p[o + 2u] as u32 * ia) + 127u32) / 255u32) as u8
+                    p[o + 3u] = 255u8
+                }
+                o = o + 4u
+                x = x + 1
+            }
+            y = y + 1
+        }
+    }
+}
+
 func ov_fill(pix : &mut vector<u8>, w : u32, h : u32, r : Rect, c : Color, alpha : u8) {
     var x0 = ov_floor(r.x) as i32
     var y0 = ov_floor(r.y) as i32
@@ -1578,7 +1658,7 @@ func ov_hex_draw(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
     while(val > 0u32 && n < 8) {
         var d = val & 15u32
         var dc : u8 = (48u32 + d) as u8
-        if(d >= 10u32) { dc = (87u32 + d) as u8 }
+        if(d >= 10u32) { dc = (55u32 + d) as u8 } // uppercase A..F
         digits[n] = dc
         val = val >> 4u32
         n = n + 1
@@ -1675,6 +1755,595 @@ func overlay_render(snap : &DebugSnapshot, mask : u32, base : Color, alpha : u8,
         }
         ov_hex_draw(pix, w, h, 4, (h as i32) - 22, (fps as u32),
             Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, alpha, 2)
+    }
+}
+
+// --- P5.5 live inspector font/panel ---------------------------------------
+// A real 5x7 bitmap font drawn into the same RGBA frame buffer the app
+// presents. The panel is not a GTK widget, so server screenshots and the live
+// frame agree and the panel costs no extra window/event routing.
+func ov_rows7(a : u64, b : u64, c : u64, d : u64, e : u64, f : u64, g : u64) : u64 {
+    return (a << 30u64) | (b << 25u64) | (c << 20u64) | (d << 15u64) | (e << 10u64) | (f << 5u64) | g
+}
+
+func ov_glyph7(ch : u8) : u64 {
+    if(ch == 65u8) { return ov_rows7(14u64,17u64,17u64,31u64,17u64,17u64,17u64) } // A
+    if(ch == 66u8) { return ov_rows7(30u64,17u64,17u64,30u64,17u64,17u64,30u64) } // B
+    if(ch == 67u8) { return ov_rows7(14u64,17u64,16u64,16u64,16u64,17u64,14u64) } // C
+    if(ch == 68u8) { return ov_rows7(30u64,17u64,17u64,17u64,17u64,17u64,30u64) } // D
+    if(ch == 69u8) { return ov_rows7(31u64,16u64,16u64,30u64,16u64,16u64,31u64) } // E
+    if(ch == 70u8) { return ov_rows7(31u64,16u64,16u64,30u64,16u64,16u64,16u64) } // F
+    if(ch == 71u8) { return ov_rows7(14u64,17u64,16u64,23u64,17u64,17u64,14u64) } // G
+    if(ch == 72u8) { return ov_rows7(17u64,17u64,17u64,31u64,17u64,17u64,17u64) } // H
+    if(ch == 73u8) { return ov_rows7(31u64,4u64,4u64,4u64,4u64,4u64,31u64) } // I
+    if(ch == 74u8) { return ov_rows7(7u64,2u64,2u64,2u64,2u64,18u64,12u64) } // J
+    if(ch == 75u8) { return ov_rows7(17u64,18u64,20u64,24u64,20u64,18u64,17u64) } // K
+    if(ch == 76u8) { return ov_rows7(16u64,16u64,16u64,16u64,16u64,16u64,31u64) } // L
+    if(ch == 77u8) { return ov_rows7(17u64,27u64,21u64,21u64,17u64,17u64,17u64) } // M
+    if(ch == 78u8) { return ov_rows7(17u64,25u64,21u64,19u64,17u64,17u64,17u64) } // N
+    if(ch == 79u8) { return ov_rows7(14u64,17u64,17u64,17u64,17u64,17u64,14u64) } // O
+    if(ch == 80u8) { return ov_rows7(30u64,17u64,17u64,30u64,16u64,16u64,16u64) } // P
+    if(ch == 81u8) { return ov_rows7(14u64,17u64,17u64,17u64,21u64,18u64,13u64) } // Q
+    if(ch == 82u8) { return ov_rows7(30u64,17u64,17u64,30u64,20u64,18u64,17u64) } // R
+    if(ch == 83u8) { return ov_rows7(15u64,16u64,16u64,14u64,1u64,1u64,30u64) } // S
+    if(ch == 84u8) { return ov_rows7(31u64,4u64,4u64,4u64,4u64,4u64,4u64) } // T
+    if(ch == 85u8) { return ov_rows7(17u64,17u64,17u64,17u64,17u64,17u64,14u64) } // U
+    if(ch == 86u8) { return ov_rows7(17u64,17u64,17u64,17u64,17u64,10u64,4u64) } // V
+    if(ch == 87u8) { return ov_rows7(17u64,17u64,17u64,21u64,21u64,21u64,10u64) } // W
+    if(ch == 88u8) { return ov_rows7(17u64,17u64,10u64,4u64,10u64,17u64,17u64) } // X
+    if(ch == 89u8) { return ov_rows7(17u64,17u64,10u64,4u64,4u64,4u64,4u64) } // Y
+    if(ch == 90u8) { return ov_rows7(31u64,1u64,2u64,4u64,8u64,16u64,31u64) } // Z
+    if(ch == 48u8) { return ov_rows7(14u64,17u64,19u64,21u64,25u64,17u64,14u64) } // 0
+    if(ch == 49u8) { return ov_rows7(4u64,12u64,4u64,4u64,4u64,4u64,14u64) } // 1
+    if(ch == 50u8) { return ov_rows7(14u64,17u64,1u64,2u64,4u64,8u64,31u64) } // 2
+    if(ch == 51u8) { return ov_rows7(31u64,2u64,4u64,2u64,1u64,17u64,14u64) } // 3
+    if(ch == 52u8) { return ov_rows7(2u64,6u64,10u64,18u64,31u64,2u64,2u64) } // 4
+    if(ch == 53u8) { return ov_rows7(31u64,16u64,30u64,1u64,1u64,17u64,14u64) } // 5
+    if(ch == 54u8) { return ov_rows7(6u64,8u64,16u64,30u64,17u64,17u64,14u64) } // 6
+    if(ch == 55u8) { return ov_rows7(31u64,1u64,2u64,4u64,8u64,8u64,8u64) } // 7
+    if(ch == 56u8) { return ov_rows7(14u64,17u64,17u64,14u64,17u64,17u64,14u64) } // 8
+    if(ch == 57u8) { return ov_rows7(14u64,17u64,17u64,15u64,1u64,2u64,12u64) } // 9
+    if(ch == 46u8) { return ov_rows7(0u64,0u64,0u64,0u64,0u64,6u64,6u64) } // .
+    if(ch == 58u8) { return ov_rows7(0u64,6u64,6u64,0u64,6u64,6u64,0u64) } // :
+    if(ch == 45u8) { return ov_rows7(0u64,0u64,0u64,31u64,0u64,0u64,0u64) } // -
+    if(ch == 95u8) { return ov_rows7(0u64,0u64,0u64,0u64,0u64,0u64,31u64) } // _
+    if(ch == 47u8) { return ov_rows7(1u64,2u64,2u64,4u64,8u64,8u64,16u64) } // /
+    if(ch == 44u8) { return ov_rows7(0u64,0u64,0u64,0u64,6u64,6u64,8u64) } // ,
+    if(ch == 40u8) { return ov_rows7(2u64,4u64,8u64,8u64,8u64,4u64,2u64) } // (
+    if(ch == 41u8) { return ov_rows7(8u64,4u64,2u64,2u64,2u64,4u64,8u64) } // )
+    if(ch == 91u8) { return ov_rows7(14u64,8u64,8u64,8u64,8u64,8u64,14u64) } // [
+    if(ch == 93u8) { return ov_rows7(14u64,2u64,2u64,2u64,2u64,2u64,14u64) } // ]
+    if(ch == 61u8) { return ov_rows7(0u64,0u64,31u64,0u64,31u64,0u64,0u64) } // =
+    if(ch == 43u8) { return ov_rows7(0u64,4u64,4u64,31u64,4u64,4u64,0u64) } // +
+    if(ch == 33u8) { return ov_rows7(4u64,4u64,4u64,4u64,4u64,0u64,4u64) } // !
+    if(ch == 63u8) { return ov_rows7(14u64,17u64,1u64,2u64,4u64,0u64,4u64) } // ?
+    if(ch == 35u8) { return ov_rows7(10u64,10u64,31u64,10u64,31u64,10u64,10u64) } // #
+    if(ch == 42u8) { return ov_rows7(0u64,21u64,14u64,31u64,14u64,21u64,0u64) } // *
+    if(ch == 60u8) { return ov_rows7(2u64,4u64,8u64,16u64,8u64,4u64,2u64) } // <
+    if(ch == 62u8) { return ov_rows7(8u64,4u64,2u64,1u64,2u64,4u64,8u64) } // >
+    return 0u64
+}
+
+func ov_glyph7_draw(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                    ch : u8, c : Color, alpha : u8, scale : i32) {
+    var bits = ov_glyph7(ch)
+    if(bits == 0u64) { return }
+    var row : i32 = 0
+    while(row < 7) {
+        var col : i32 = 0
+        while(col < 5) {
+            var bit = (bits >> (((6 - row) * 5 + (4 - col)) as u32)) & 1u64
+            if(bit != 0u64) {
+                var yy : i32 = 0
+                while(yy < scale) {
+                    var xx : i32 = 0
+                    while(xx < scale) {
+                        ov_blend(pix, w, h, x + col * scale + xx, y + row * scale + yy, c, alpha)
+                        xx = xx + 1
+                    }
+                    yy = yy + 1
+                }
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+}
+
+func ov_text_run(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                 text : string_view, c : Color, alpha : u8, scale : i32) {
+    var cx = x
+    var i : size_t = 0u
+    while(i < text.size()) {
+        var ch = unsafe(text.data()[i]) as u8
+        if(ch >= 97u8 && ch <= 122u8) { ch = ch - 32u8 }
+        ov_glyph7_draw(pix, w, h, cx, y, ch, c, alpha, scale)
+        cx = cx + 6 * scale
+        i = i + 1u
+    }
+}
+
+func ov_text_u32(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                 value : u64, c : Color, alpha : u8, scale : i32) {
+    var digits : [32]u8 = zeroed<[32]u8>()
+    var n : i32 = 0
+    var v = value
+    if(v == 0u64) { digits[0] = 48u8; n = 1 }
+    while(v > 0u64 && n < 32) {
+        unsafe { digits[n] = (48u64 + (v % 10u64)) as u8 }
+        v = v / 10u64
+        n = n + 1
+    }
+    var cx = x
+    var i = n - 1
+    while(i >= 0) {
+        ov_glyph7_draw(pix, w, h, cx, y, unsafe(digits[i]), c, alpha, scale)
+        cx = cx + 6 * scale
+        i = i - 1
+    }
+}
+
+func ov_text_i32(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                 value : i32, c : Color, alpha : u8, scale : i32) {
+    if(value < 0) {
+        ov_glyph7_draw(pix, w, h, x, y, 45u8, c, alpha, scale)
+        ov_text_u32(pix, w, h, x + 6 * scale, y, (0i32 - value) as u64, c, alpha, scale)
+    } else {
+        ov_text_u32(pix, w, h, x, y, value as u64, c, alpha, scale)
+    }
+}
+
+func ov_text_hex64(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                   value : u64, c : Color, alpha : u8, scale : i32) {
+    var cx = x
+    var shift : u32 = 60u32
+    var i : u32 = 0u32
+    while(i < 16u32) {
+        var d = ((value >> shift) & 15u64) as u8
+        var ch : u8 = (48u32 + d as u32) as u8
+        if(d >= 10u8) { ch = (55u32 + d as u32) as u8 } // uppercase A..F
+        ov_glyph7_draw(pix, w, h, cx, y, ch, c, alpha, scale)
+        cx = cx + 6 * scale
+        if(shift == 0u32) { break }
+        shift = shift - 4u32
+        i = i + 1u32
+    }
+}
+
+func if_i32_digits(v : u64) : i32 {
+    if(v == 0u64) { return 1 }
+    var n : i32 = 0
+    var x = v
+    while(x > 0u64) { x = x / 10u64; n = n + 1 }
+    return n
+}
+
+// Character width of a signed integer including a leading '-'.
+func ov_i32_chars(v : i32) : i32 {
+    if(v < 0) {
+        return if_i32_digits((0i32 - v) as u64) + 1
+    }
+    return if_i32_digits(v as u64)
+}
+
+func ov_device_rect(n : &ui_internal::SemanticsNode, scale : float) : Rect {
+    if(n.device_bounds.w > 0.0f && n.device_bounds.h > 0.0f) { return n.device_bounds }
+    return Rect.new(n.bounds.x * scale, n.bounds.y * scale, n.bounds.w * scale, n.bounds.h * scale)
+}
+
+func inspector_find_node(tree : &ui_internal::SemanticsTree, st : &InspectorHostState) : i32 {
+    if(!st.has_selection) { return -1i32 }
+    var tv = st.sel_test_id.to_view()
+    var i : size_t = 0u
+    var count = ui_internal::semantics_count(tree)
+    while(i < count as size_t) {
+        var n = ui_internal::semantics_node_at(tree, i as u32)
+        if(n.key.hash() == st.sel_key_hash && n.key.tag() == st.sel_key_tag && n.key.id() == st.sel_key_id) {
+            return i as i32
+        }
+        i = i + 1u
+    }
+    if(tv.size() > 0u) {
+        i = 0u
+        while(i < count as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            if(n.test_id.equals(&tv)) { return i as i32 }
+            i = i + 1u
+        }
+    }
+    return -1i32
+}
+
+func inspector_draw_swatch(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
+                           c : Color, alpha : u8, size : i32) {
+    ov_fill(pix, w, h, Rect.new(x as float, y as float, size as float, size as float), c, alpha)
+}
+
+// Draw the live inspector. `st` is a copy taken under the debug mutex; the
+// arrays below are fixed-size copies of the real rings, so rendering never
+// touches the socket-thread state or allocates.
+func inspector_draw_live(pix : &mut vector<u8>, w : u32, h : u32,
+                         tree : &ui_internal::SemanticsTree, layout : &ui_internal::LayoutState,
+                         theme : &Theme, damage : &[Rect], scale : float,
+                         st : &InspectorHostState, logs : *char,
+                         log_levels : *u8, log_count : u32,
+                         fps_us : *float, fps_count : u32, frame : u64, fps : double) {
+    if(!st.enabled || st.mask == 0u32) { return }
+    var mask = st.mask
+    var s = scale
+    if(s <= 0.0f) { s = 1.0f }
+    // Layer: layout boxes (semantic node bounds).
+    if((mask & OV_BOXES) != 0u32) {
+        var i : size_t = 0u
+        var count = ui_internal::semantics_count(tree)
+        while(i < count as size_t && i < INSPECTOR_NODE_CAP as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            ov_outline(pix, w, h, ov_device_rect(&n, s), st.color, st.alpha, 1)
+            i = i + 1u
+        }
+    }
+    // Layer: semantic ids and keys/test ids.
+    if((mask & OV_SEMANTICS) != 0u32) {
+        var i : size_t = 0u
+        while(i < ui_internal::semantics_count(tree) as size_t && i < INSPECTOR_ID_CAP as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            var dr = ov_device_rect(&n, s)
+            ov_text_hex64(pix, w, h, ov_floor(dr.x) as i32 + 2, ov_floor(dr.y) as i32 + 2,
+                n.id.index() as u64, st.color, st.alpha, 1)
+            i = i + 1u
+        }
+    }
+    if((mask & OV_KEYS) != 0u32) {
+        var shown : u32 = 0u32
+        var i : size_t = 0u
+        while(i < ui_internal::semantics_count(tree) as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            if(n.test_id.size() > 0u && shown < 64u32) {
+                var dr = ov_device_rect(&n, s)
+                ov_text_run(pix, w, h, ov_floor(dr.x) as i32 + 2, ov_floor(dr.y) as i32 + 14,
+                    n.test_id, Color { r : 120u8, g : 255u8, b : 170u8, a : 255u8 }, st.alpha, 1)
+                shown = shown + 1u32
+            }
+            if(st.has_selection && n.key.hash() == st.sel_key_hash &&
+               n.key.tag() == st.sel_key_tag && n.key.id() == st.sel_key_id) {
+                var dr = ov_device_rect(&n, s)
+                ov_text_run(pix, w, h, ov_floor(dr.x) as i32 + 2, ov_floor(dr.y) as i32 + 24,
+                    string_view("KEY"), Color { r : 255u8, g : 220u8, b : 0u8, a : 255u8 }, st.alpha, 1)
+                ov_text_hex64(pix, w, h, ov_floor(dr.x) as i32 + 2 + 6 * 4, ov_floor(dr.y) as i32 + 24,
+                    n.key.hash(), Color { r : 255u8, g : 220u8, b : 0u8, a : 255u8 }, st.alpha, 1)
+            }
+            i = i + 1u
+        }
+    }
+    // Layer: focus + tab order.
+    if((mask & OV_FOCUS) != 0u32) {
+        var tab : u32 = 0u32
+        var i : size_t = 0u
+        while(i < ui_internal::semantics_count(tree) as size_t && i < INSPECTOR_NODE_CAP as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            var dr = ov_device_rect(&n, s)
+            if(n.semantics.states.focused) {
+                ov_outline(pix, w, h, dr, Color { r : 255u8, g : 220u8, b : 0u8, a : 255u8 }, st.alpha, 3)
+            } else if(n.focusable) {
+                ov_fill(pix, w, h, Rect.new(dr.x, dr.y, 4.0f * s, 4.0f * s),
+                    Color { r : 0u8, g : 200u8, b : 255u8, a : 255u8 }, st.alpha)
+            }
+            if(n.focusable) {
+                ov_text_u32(pix, w, h, ov_floor(dr.x) as i32 + 2, ov_floor(dr.y) as i32 + 24,
+                    tab as u64, Color { r : 0u8, g : 200u8, b : 255u8, a : 255u8 }, st.alpha, 1)
+                tab = tab + 1u32
+            }
+            i = i + 1u
+        }
+    }
+    // Layer: layout rects and text baselines/metrics.
+    if((mask & OV_LAYOUT) != 0u32) {
+        var li : u32 = 0u32
+        var lc = ui_internal::layout_node_count(layout)
+        while(li < lc && li < INSPECTOR_NODE_CAP) {
+            var lr = ui_internal::layout_rect_at(layout, li)
+            if(lr.is_some()) {
+                var rr = Rect.zero()
+                switch(lr) { Some(v) => { rr = v } None() => { } }
+                ov_outline(pix, w, h, Rect.new(rr.x * s, rr.y * s, rr.w * s, rr.h * s),
+                    Color { r : 0u8, g : 255u8, b : 120u8, a : 255u8 }, st.alpha / 2u8, 1)
+            }
+            li = li + 1u32
+        }
+    }
+    if((mask & OV_TEXT) != 0u32) {
+        var li : u32 = 0u32
+        var lc = ui_internal::layout_node_count(layout)
+        while(li < lc && li < INSPECTOR_NODE_CAP) {
+            var bl = ui_internal::layout_baseline_at(layout, li)
+            if(bl.is_some()) {
+                var bv : float = 0.0f
+                switch(bl) { Some(v) => { bv = v } None() => { } }
+                var lr = ui_internal::layout_rect_at(layout, li)
+                if(lr.is_some()) {
+                    var rr = Rect.zero()
+                    switch(lr) { Some(v) => { rr = v } None() => { } }
+                    var by = ov_floor(bv * s) as i32
+                    ov_hline(pix, w, h, ov_floor(rr.x * s) as i32, ov_ceil(rr.x2() * s) as i32 - 1, by,
+                        Color { r : 255u8, g : 0u8, b : 255u8, a : 255u8 }, st.alpha)
+                    ov_vline(pix, w, h, ov_floor(rr.x * s) as i32, by - 2, by + 2,
+                        Color { r : 255u8, g : 0u8, b : 255u8, a : 255u8 }, st.alpha)
+                    ov_vline(pix, w, h, ov_ceil(rr.x2() * s) as i32 - 1, by - 2, by + 2,
+                        Color { r : 255u8, g : 0u8, b : 255u8, a : 255u8 }, st.alpha)
+                }
+            }
+            li = li + 1u32
+        }
+    }
+    // Layer: real damage rects (device space, already presented this frame).
+    if((mask & OV_DAMAGE) != 0u32) {
+        // Outlines, not full fills: a full-frame damage rect would otherwise
+        // blend every device pixel and dominate the overlay cost.
+        var di : size_t = 0u
+        while(di < damage.size()) {
+            var dr = unsafe(damage.data()[di])
+            ov_outline(pix, w, h, dr, Color { r : 255u8, g : 96u8, b : 0u8, a : 255u8 }, 60u8, 2)
+            di = di + 1u
+        }
+    }
+    // Layer: fps + frame graph legend.
+    if((mask & OV_FPS) != 0u32) {
+        var f = fps
+        if(f < 0.0) { f = 0.0 }
+        if(f > 120.0) { f = 120.0 }
+        var bar_w = (w as double * f / 120.0) as u32
+        if(bar_w > 0u32) {
+            ov_fill(pix, w, h, Rect.new(0.0f, (h as float) - 6.0f, bar_w as float, 6.0f),
+                Color { r : 0u8, g : 255u8, b : 0u8, a : 255u8 }, st.alpha)
+        }
+        ov_text_run(pix, w, h, 4, (h as i32) - 26, string_view("FPS"), st.color, st.alpha, 2)
+        ov_text_u32(pix, w, h, 4 + 6 * 2 * 4, (h as i32) - 26, f as u64, st.color, st.alpha, 2)
+    }
+    // Layer: token/colour swatches. Theme tokens on the left; node fg/bg
+    // swatches on each semantic box.
+    if((mask & OV_TOKENS) != 0u32) {
+        var tx : i32 = 6
+        var ty : i32 = 6
+        inspector_draw_swatch(pix, w, h, tx, ty, theme.color(ColorToken.Surface), st.alpha, 10)
+        inspector_draw_swatch(pix, w, h, tx + 12, ty, theme.color(ColorToken.OnSurface), st.alpha, 10)
+        inspector_draw_swatch(pix, w, h, tx + 24, ty, theme.color(ColorToken.Primary), st.alpha, 10)
+        inspector_draw_swatch(pix, w, h, tx + 36, ty, theme.color(ColorToken.OnPrimary), st.alpha, 10)
+        inspector_draw_swatch(pix, w, h, tx + 48, ty, theme.color(ColorToken.Danger), st.alpha, 10)
+        inspector_draw_swatch(pix, w, h, tx + 60, ty, theme.color(ColorToken.Success), st.alpha, 10)
+        var i : size_t = 0u
+        while(i < ui_internal::semantics_count(tree) as size_t && i < INSPECTOR_ID_CAP as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            var dr = ov_device_rect(&n, s)
+            inspector_draw_swatch(pix, w, h, ov_floor(dr.x2()) as i32 - 12, ov_floor(dr.y) as i32 + 2, n.foreground, st.alpha, 4)
+            inspector_draw_swatch(pix, w, h, ov_floor(dr.x2()) as i32 - 6, ov_floor(dr.y) as i32 + 2, n.background, st.alpha, 4)
+            i = i + 1u
+        }
+    }
+    // Layer: clip/overflow. Outline inherited clip rects and mark clipped
+    // nodes, whose pixels are actually absent from the real frame.
+    if((mask & OV_CLIP) != 0u32) {
+        var i : size_t = 0u
+        while(i < ui_internal::semantics_count(tree) as size_t && i < INSPECTOR_NODE_CAP as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            if(n.has_clip) {
+                ov_outline(pix, w, h, Rect.new(n.clip.x * s, n.clip.y * s, n.clip.w * s, n.clip.h * s),
+                    Color { r : 255u8, g : 120u8, b : 0u8, a : 255u8 }, st.alpha / 2u8, 1)
+            }
+            if(n.clipped) {
+                var dr = ov_device_rect(&n, s)
+                ov_outline(pix, w, h, dr, Color { r : 255u8, g : 0u8, b : 0u8, a : 255u8 }, st.alpha, 2)
+            }
+            i = i + 1u
+        }
+    }
+
+    // Selection highlight: always visible while the inspector is on, even if
+    // the boxes layer is disabled.
+    var sel = inspector_find_node(tree, st)
+    if(sel >= 0) {
+        var sn = ui_internal::semantics_node_at(tree, sel as u32)
+        var sr = ov_device_rect(&sn, s)
+        ov_outline(pix, w, h, sr, Color { r : 255u8, g : 64u8, b : 200u8, a : 255u8 }, 255u8, 2)
+        ov_text_run(pix, w, h, ov_floor(sr.x) as i32 + 2, ov_floor(sr.y2()) as i32 + 4,
+            string_view("SELECTED"), Color { r : 255u8, g : 64u8, b : 200u8, a : 255u8 }, 255u8, 2)
+    }
+
+    if((mask & OV_PANEL) == 0u32 || !st.panel) { return }
+
+    // Panel: right side, dark translucent card. Text is the real selected
+    // node/test id/role/name/bounds/states/actions/parent/children/path plus
+    // the bounded event ring and the real frame-time graph.
+    var fs : i32 = 3
+    if(s < 1.5f) { fs = 2 }
+    var pad : i32 = 8 * fs
+    var pw : i32 = 340 * (s as i32)
+    if(pw > (w as i32) - 16) { pw = (w as i32) - 16 }
+    if(pw < 220) { pw = 220 }
+    var px0 : i32 = (w as i32) - pw
+    if(px0 < 0) { px0 = 0 }
+    var py0 : i32 = 0
+    var ph : i32 = h as i32
+    ov_fill_solid(pix, w, h, Rect.new(px0 as float, py0 as float, pw as float, ph as float),
+        Color { r : 12u8, g : 14u8, b : 18u8, a : 245u8 }, st.alpha)
+    ov_outline(pix, w, h, Rect.new(px0 as float, py0 as float, pw as float, ph as float),
+        Color { r : 0u8, g : 220u8, b : 255u8, a : 255u8 }, st.alpha, 1)
+    var tx : i32 = px0 + pad
+    var ty : i32 = py0 + pad
+    var line : i32 = 9 * fs
+    var white = Color { r : 235u8, g : 240u8, b : 245u8, a : 255u8 }
+    var muted = Color { r : 160u8, g : 172u8, b : 184u8, a : 255u8 }
+    var labelc = Color { r : 0u8, g : 220u8, b : 255u8, a : 255u8 }
+    ov_text_run(pix, w, h, tx, ty, string_view("INSPECTOR"), labelc, st.alpha, fs); ty = ty + line
+    ov_text_run(pix, w, h, tx, ty, string_view("F12 TOGGLE  ESC CLOSE"), muted, st.alpha, fs); ty = ty + line
+    ov_text_run(pix, w, h, tx, ty, string_view("FRAME"), muted, st.alpha, fs)
+    ov_text_u32(pix, w, h, tx + 6 * fs * 6, ty, frame, white, st.alpha, fs)
+    ov_text_run(pix, w, h, tx + 6 * fs * 6 + 6 * fs * 7, ty, string_view("FPS"), muted, st.alpha, fs)
+    ov_text_u32(pix, w, h, tx + 6 * fs * 6 + 6 * fs * 7 + 6 * fs * 4, ty, fps as u64, white, st.alpha, fs)
+    ty = ty + line
+
+    if(sel < 0) {
+        ov_text_run(pix, w, h, tx, ty, string_view("PICK A NODE WITH POINTER"), muted, st.alpha, fs); ty = ty + line
+    } else {
+        var n = ui_internal::semantics_node_at(tree, sel as u32)
+        ov_text_run(pix, w, h, tx, ty, string_view("KEY 0X"), labelc, st.alpha, fs)
+        ov_text_hex64(pix, w, h, tx + 6 * fs * 6, ty, n.key.hash(), white, st.alpha, fs)
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("TAG"), muted, st.alpha, fs)
+        ov_text_u32(pix, w, h, tx + 6 * fs * 4, ty, n.key.tag(), white, st.alpha, fs)
+        ov_text_run(pix, w, h, tx + 6 * fs * 4 + 6 * fs * 8, ty, string_view("ID"), muted, st.alpha, fs)
+        ov_text_u32(pix, w, h, tx + 6 * fs * 4 + 6 * fs * 10, ty, n.key.id(), white, st.alpha, fs)
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("TEST"), labelc, st.alpha, fs)
+        if(n.test_id.size() > 0u) {
+            ov_text_run(pix, w, h, tx + 6 * fs * 5, ty, n.test_id, white, st.alpha, fs)
+        } else {
+            ov_text_run(pix, w, h, tx + 6 * fs * 5, ty, string_view("-"), muted, st.alpha, fs)
+        }
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("ROLE"), labelc, st.alpha, fs)
+        ov_text_run(pix, w, h, tx + 6 * fs * 5, ty, ui_internal::semantics_role_name(n.semantics.role), white, st.alpha, fs)
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("NAME"), labelc, st.alpha, fs)
+        var sec = n.semantics.secure
+        var nm = n.semantics.label
+        if(nm.size() == 0u) { nm = n.semantics.value }
+        if(nm.size() == 0u) { nm = n.semantics.alt }
+        if(nm.size() == 0u) { nm = n.semantics.description }
+        if(sec && nm.size() > 0u) { nm = string_view("[REDACTED]") }
+        if(nm.size() > 0u) { ov_text_run(pix, w, h, tx + 6 * fs * 5, ty, nm, white, st.alpha, fs) }
+        ty = ty + line
+        if(!sec && n.semantics.value.size() > 0u) {
+            ov_text_run(pix, w, h, tx, ty, string_view("VALUE"), labelc, st.alpha, fs)
+            ov_text_run(pix, w, h, tx + 6 * fs * 6, ty, n.semantics.value, white, st.alpha, fs)
+            ty = ty + line
+        }
+        if(!sec && n.semantics.description.size() > 0u) {
+            ov_text_run(pix, w, h, tx, ty, string_view("DESC"), labelc, st.alpha, fs)
+            ov_text_run(pix, w, h, tx + 6 * fs * 5, ty, n.semantics.description, white, st.alpha, fs)
+            ty = ty + line
+        }
+        ov_text_run(pix, w, h, tx, ty, string_view("BOUNDS"), labelc, st.alpha, fs)
+        var bx = tx + 6 * fs * 7
+        var bxx = n.bounds.x as i32
+        var bxy = n.bounds.y as i32
+        var bxw = n.bounds.w as i32
+        var bxh = n.bounds.h as i32
+        ov_text_i32(pix, w, h, bx, ty, bxx, white, st.alpha, fs)
+        bx = bx + 6 * fs * (ov_i32_chars(bxx) + 2)
+        ov_text_i32(pix, w, h, bx, ty, bxy, white, st.alpha, fs)
+        bx = bx + 6 * fs * (ov_i32_chars(bxy) + 2)
+        ov_text_i32(pix, w, h, bx, ty, bxw, white, st.alpha, fs)
+        bx = bx + 6 * fs * (ov_i32_chars(bxw) + 2)
+        ov_text_i32(pix, w, h, bx, ty, bxh, white, st.alpha, fs)
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("STATES"), labelc, st.alpha, fs)
+        var sx = tx + 6 * fs * 7
+        if(n.semantics.states.focusable) { ov_text_run(pix, w, h, sx, ty, string_view("FOC"), white, st.alpha, fs); sx = sx + 6 * fs * 4 }
+        if(n.semantics.states.focused) { ov_text_run(pix, w, h, sx, ty, string_view("FCS"), white, st.alpha, fs); sx = sx + 6 * fs * 4 }
+        if(n.semantics.states.disabled) { ov_text_run(pix, w, h, sx, ty, string_view("DIS"), white, st.alpha, fs); sx = sx + 6 * fs * 4 }
+        if(n.semantics.states.checked) { ov_text_run(pix, w, h, sx, ty, string_view("CHK"), white, st.alpha, fs); sx = sx + 6 * fs * 4 }
+        if(n.semantics.states.selected) { ov_text_run(pix, w, h, sx, ty, string_view("SEL"), white, st.alpha, fs); sx = sx + 6 * fs * 4 }
+        if(n.semantics.states.expanded) { ov_text_run(pix, w, h, sx, ty, string_view("EXP"), white, st.alpha, fs); sx = sx + 6 * fs * 4 }
+        if(n.clipped) { ov_text_run(pix, w, h, sx, ty, string_view("CLP"), white, st.alpha, fs) }
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("ACTIONS"), labelc, st.alpha, fs)
+        var ax = tx + 6 * fs * 8
+        if(n.semantics.actions.press) { ov_text_run(pix, w, h, ax, ty, string_view("PRS"), white, st.alpha, fs); ax = ax + 6 * fs * 4 }
+        if(n.semantics.actions.focus) { ov_text_run(pix, w, h, ax, ty, string_view("FOC"), white, st.alpha, fs); ax = ax + 6 * fs * 4 }
+        if(n.semantics.actions.set_value) { ov_text_run(pix, w, h, ax, ty, string_view("SET"), white, st.alpha, fs); ax = ax + 6 * fs * 4 }
+        if(n.semantics.actions.scroll_into_view) { ov_text_run(pix, w, h, ax, ty, string_view("SCR"), white, st.alpha, fs); ax = ax + 6 * fs * 4 }
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("PARENT"), labelc, st.alpha, fs)
+        ov_text_i32(pix, w, h, tx + 6 * fs * 7, ty, n.parent, white, st.alpha, fs)
+        var child_count : u32 = 0u32
+        var ci : size_t = 0u
+        while(ci < ui_internal::semantics_count(tree) as size_t) {
+            var cn = ui_internal::semantics_node_at(tree, ci as u32)
+            if(cn.parent == sel as i32) { child_count = child_count + 1u32 }
+            ci = ci + 1u
+        }
+        ov_text_run(pix, w, h, tx + 6 * fs * 16, ty, string_view("CHILDREN"), labelc, st.alpha, fs)
+        ov_text_u32(pix, w, h, tx + 6 * fs * 25, ty, child_count as u64, white, st.alpha, fs)
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("PATH"), labelc, st.alpha, fs)
+        var px = tx + 6 * fs * 5
+        var cur = n.parent
+        var steps : u32 = 0u32
+        while(cur >= 0 && steps < 5u32) {
+            ov_text_i32(pix, w, h, px, ty, cur, muted, st.alpha, fs)
+            px = px + 6 * fs * 6
+            var pn = ui_internal::semantics_node_at(tree, cur as u32)
+            cur = pn.parent
+            steps = steps + 1u32
+        }
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("FOCUS"), labelc, st.alpha, fs)
+        var focus_ix : i32 = -1i32
+        var fxi : size_t = 0u
+        while(fxi < ui_internal::semantics_count(tree) as size_t) {
+            var fn = ui_internal::semantics_node_at(tree, fxi as u32)
+            if(fn.semantics.states.focused) { focus_ix = fxi as i32; break }
+            fxi = fxi + 1u
+        }
+        if(focus_ix >= 0) {
+            ov_text_i32(pix, w, h, tx + 6 * fs * 6, ty, focus_ix, white, st.alpha, fs)
+        } else {
+            ov_text_run(pix, w, h, tx + 6 * fs * 6, ty, string_view("-"), muted, st.alpha, fs)
+        }
+        ty = ty + line
+        ov_text_run(pix, w, h, tx, ty, string_view("FG/BG"), labelc, st.alpha, fs)
+        inspector_draw_swatch(pix, w, h, tx + 6 * fs * 6, ty, n.foreground, st.alpha, 5 * fs)
+        inspector_draw_swatch(pix, w, h, tx + 6 * fs * 6 + 6 * fs, ty, n.background, st.alpha, 5 * fs)
+        ty = ty + line
+    }
+
+    // Recent real host log records (the same bounded ring log.tail reads).
+    ov_text_run(pix, w, h, tx, ty, string_view("EVENTS"), labelc, st.alpha, fs); ty = ty + line
+    var li : u32 = 0u32
+    while(li < log_count && li < INSPECTOR_LOG_LINES) {
+        var lv = unsafe(log_levels[li])
+        var lc = white
+        if(lv == LEVEL_ERROR) { lc = Color { r : 255u8, g : 96u8, b : 96u8, a : 255u8 } }
+        else if(lv == LEVEL_WARN) { lc = Color { r : 255u8, g : 200u8, b : 80u8, a : 255u8 } }
+        var lp = unsafe(logs + (li as size_t) * 96u)
+        ov_text_run(pix, w, h, tx, ty, unsafe(string_view.make_no_len(lp)), lc, st.alpha, fs)
+        ty = ty + line
+        li = li + 1u32
+    }
+
+    // Real frame-time graph (last bounded perf samples), drawn from the same
+    // numbers perf.stats percentiles use.
+    ty = ty + line
+    ov_text_run(pix, w, h, tx, ty, string_view("FRAME US GRAPH"), labelc, st.alpha, fs); ty = ty + line
+    var graph_h : i32 = 40 * fs / 2
+    var gx : i32 = tx
+    var gw : i32 = px0 + pw - pad - tx
+    if(gw > 8) {
+        var maxv : float = 1.0f
+        var gi : u32 = 0u32
+        while(gi < fps_count) {
+            var v = unsafe(fps_us[gi])
+            if(v > maxv) { maxv = v }
+            gi = gi + 1u32
+        }
+        var prev_x = gx
+        var prev_y = ty + graph_h
+        gi = 0u32
+        while(gi < fps_count) {
+            var v = unsafe(fps_us[gi])
+            if(v < 0.0f) { v = 0.0f }
+            var x = gx + ((gw * gi as i32) / (fps_count as i32))
+            var y = ty + graph_h - ((v / maxv) * graph_h as float) as i32
+            if(gi > 0u32) {
+                ov_hline(pix, w, h, prev_x, x, prev_y, Color { r : 80u8, g : 220u8, b : 120u8, a : 255u8 }, st.alpha)
+                ov_hline(pix, w, h, prev_x, x, y, Color { r : 80u8, g : 220u8, b : 120u8, a : 255u8 }, st.alpha)
+            }
+            ov_vline(pix, w, h, prev_x, prev_y, y, Color { r : 80u8, g : 220u8, b : 120u8, a : 255u8 }, st.alpha)
+            prev_x = x; prev_y = y
+            gi = gi + 1u32
+        }
+        ov_text_run(pix, w, h, gx, ty + graph_h + 2, string_view("MAX"), muted, st.alpha, fs)
+        ov_text_u32(pix, w, h, gx + 6 * fs * 4, ty + graph_h + 2, maxv as u64, white, st.alpha, fs)
     }
 }
 
@@ -2051,6 +2720,24 @@ public struct DebugShared {
     var overlay_color : Color
     var overlay_alpha : u8
 
+    // P5.5 live inspector. Written by the server thread under this mutex and
+    // read by the UI thread; the UI thread never touches live GTK state from
+    // the socket thread.
+    var inspector_enabled : bool
+    var inspector_mask : u32
+    var inspector_pick : bool
+    var inspector_panel : bool
+    var inspector_revision : u64
+    var inspector_color : Color
+    var inspector_alpha : u8
+    var inspector_has_selection : bool
+    var inspector_sel_index : u32
+    var inspector_sel_generation : u32
+    var inspector_sel_key_hash : u64
+    var inspector_sel_key_tag : u64
+    var inspector_sel_key_id : u64
+    var inspector_sel_test_id : string
+
     var capture_active : bool
     var capture_id : string
     var capture_dir : string
@@ -2377,6 +3064,221 @@ public struct DebugServer {
             node_index : node_index, node_generation : node_generation,
             result_frame : 0u64, result_hash : 0u64
         })
+    }
+
+    // P5.5: copy the small inspector state. The host calls this only when the
+    // revision changed; the revision is bumped by every protocol/F12 change.
+    public func inspector_revision(&self) : u64 {
+        var g = self.shared.get().lock()
+        return g.get_ref().inspector_revision
+    }
+
+    public func inspector_state(&self) : InspectorHostState {
+        var g = self.shared.get().lock()
+        return InspectorHostState {
+            enabled : g.get_ref().inspector_enabled,
+            mask : g.get_ref().inspector_mask,
+            pick : g.get_ref().inspector_pick,
+            panel : g.get_ref().inspector_panel,
+            revision : g.get_ref().inspector_revision,
+            has_selection : g.get_ref().inspector_has_selection,
+            sel_index : g.get_ref().inspector_sel_index,
+            sel_generation : g.get_ref().inspector_sel_generation,
+            sel_key_hash : g.get_ref().inspector_sel_key_hash,
+            sel_key_tag : g.get_ref().inspector_sel_key_tag,
+            sel_key_id : g.get_ref().inspector_sel_key_id,
+            sel_test_id : dbg_copy(g.get_ref().inspector_sel_test_id.to_view()),
+            color : g.get_ref().inspector_color,
+            alpha : g.get_ref().inspector_alpha
+        }
+    }
+
+    public func toggle_inspector(&self) : bool {
+        var g = self.shared.get().lock()
+        var on = !g.get_ref().inspector_enabled
+        var rev = g.get_ref().inspector_revision
+        var serial = g.get_ref().host_serial
+        g.get().inspector_enabled = on
+        if(on) {
+            g.get().inspector_mask = OV_INSPECTOR_ALL
+            g.get().inspector_pick = true
+            g.get().inspector_panel = true
+        } else {
+            g.get().inspector_pick = false
+        }
+        g.get().inspector_revision = rev + 1u64
+        g.get().host_dirty = true
+        g.get().host_serial = serial + 1u64
+        g.get().cv.notify_all()
+        return on
+    }
+
+    public func close_inspector(&self) : bool {
+        var g = self.shared.get().lock()
+        if(!g.get_ref().inspector_enabled) { return false }
+        var rev = g.get_ref().inspector_revision
+        var serial = g.get_ref().host_serial
+        g.get().inspector_enabled = false
+        g.get().inspector_pick = false
+        g.get().inspector_revision = rev + 1u64
+        g.get().host_dirty = true
+        g.get().host_serial = serial + 1u64
+        g.get().cv.notify_all()
+        return true
+    }
+
+    public func inspector_pick_enabled(&self) : bool {
+        var g = self.shared.get().lock()
+        return g.get_ref().inspector_enabled && g.get_ref().inspector_pick
+    }
+
+    public func clear_inspector_selection(&self) {
+        var g = self.shared.get().lock()
+        var rev = g.get_ref().inspector_revision
+        var serial = g.get_ref().host_serial
+        g.get().inspector_has_selection = false
+        g.get().inspector_sel_index = 0u32
+        g.get().inspector_sel_generation = 0u32
+        g.get().inspector_sel_key_hash = 0u64
+        g.get().inspector_sel_key_tag = 0u64
+        g.get().inspector_sel_key_id = 0u64
+        g.get().inspector_sel_test_id = string()
+        g.get().inspector_revision = rev + 1u64
+        g.get().host_dirty = true
+        g.get().host_serial = serial + 1u64
+        g.get().cv.notify_all()
+    }
+
+    public func select_inspector_node(&self, index : u32, generation : u32,
+                                      key_hash : u64, key_tag : u64, key_id : u64,
+                                      test_id : string_view) {
+        var g = self.shared.get().lock()
+        var rev = g.get_ref().inspector_revision
+        var serial = g.get_ref().host_serial
+        g.get().inspector_has_selection = true
+        g.get().inspector_sel_index = index
+        g.get().inspector_sel_generation = generation
+        g.get().inspector_sel_key_hash = key_hash
+        g.get().inspector_sel_key_tag = key_tag
+        g.get().inspector_sel_key_id = key_id
+        g.get().inspector_sel_test_id = dbg_copy(test_id)
+        g.get().inspector_revision = rev + 1u64
+        g.get().host_dirty = true
+        g.get().host_serial = serial + 1u64
+        g.get().cv.notify_all()
+    }
+
+    // Pointer pick against the live semantics tree. Bounds are logical;
+    // callers pass logical coordinates. The last containing node wins (deepest
+    // in preorder), matching the visible stacking order.
+    public func pick_inspector_at(&self, tree : &ui_internal::SemanticsTree, x : float, y : float) : bool {
+        var best : i32 = -1i32
+        var i : size_t = 0u
+        var count = ui_internal::semantics_count(tree)
+        while(i < count as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            if(n.bounds.w > 0.0f && n.bounds.h > 0.0f && !n.clipped) {
+                if(x >= n.bounds.x && y >= n.bounds.y && x <= n.bounds.x2() && y <= n.bounds.y2()) {
+                    best = i as i32
+                }
+            }
+            i = i + 1u
+        }
+        if(best < 0) { return false }
+        var n = ui_internal::semantics_node_at(tree, best as u32)
+        self.select_inspector_node(n.id.index(), n.id.generation(), n.key.hash(),
+            n.key.tag(), n.key.id(), n.test_id)
+        return true
+    }
+
+    // Panel hit test so pointer pick ignores the inspector card itself.
+    public func inspector_point_in_panel(&self, x : float, y : float, surface_w : u32,
+                                         surface_h : u32, scale : float) : bool {
+        var g = self.shared.get().lock()
+        if(!g.get_ref().inspector_enabled || !g.get_ref().inspector_panel) { return false }
+        if((g.get_ref().inspector_mask & OV_PANEL) == 0u32) { return false }
+        var s = scale
+        if(s <= 0.0f) { s = 1.0f }
+        var pw : float = 340.0f * s
+        if(pw > (surface_w as float) - 16.0f * s) { pw = (surface_w as float) - 16.0f * s }
+        if(pw < 220.0f) { pw = 220.0f }
+        var px0 = (surface_w as float) - pw
+        if(px0 < 0.0f) { px0 = 0.0f }
+        return x >= px0 && x <= (surface_w as float) && y >= 0.0f && y <= (surface_h as float)
+    }
+
+    // Draw the live overlay directly into the real frame buffer. Called by the
+    // UI thread after rasterisation and before present. Returns true when any
+    // inspector pixels were drawn so the host can force a full present.
+    public func render_live(&self, buffer : &mut ui_internal::ColorBuffer,
+                            tree : &ui_internal::SemanticsTree,
+                            layout : &ui_internal::LayoutState,
+                            theme : &Theme, damage : &[Rect], scale : float,
+                            frame : u64, fps : double) : bool {
+        if(!buffer.valid()) { return false }
+        var st = InspectorHostState {
+            enabled : false, mask : 0u32, pick : false, panel : false, revision : 0u64,
+            has_selection : false, sel_index : 0u32, sel_generation : 0u32,
+            sel_key_hash : 0u64, sel_key_tag : 0u64, sel_key_id : 0u64,
+            sel_test_id : string(), color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, alpha : 0u8
+        }
+        var logs : [288]char = zeroed<[288]char>()
+        var levels : [3]u8 = zeroed<[3]u8>()
+        var log_count : u32 = 0u32
+        var perf : [60]float = zeroed<[60]float>()
+        var perf_count : u32 = 0u32
+        {
+            var g = self.shared.get().lock()
+            if(!g.get_ref().inspector_enabled || g.get_ref().inspector_mask == 0u32) { return false }
+            st.enabled = g.get_ref().inspector_enabled
+            st.mask = g.get_ref().inspector_mask
+            st.pick = g.get_ref().inspector_pick
+            st.panel = g.get_ref().inspector_panel
+            st.revision = g.get_ref().inspector_revision
+            st.has_selection = g.get_ref().inspector_has_selection
+            st.sel_index = g.get_ref().inspector_sel_index
+            st.sel_generation = g.get_ref().inspector_sel_generation
+            st.sel_key_hash = g.get_ref().inspector_sel_key_hash
+            st.sel_key_tag = g.get_ref().inspector_sel_key_tag
+            st.sel_key_id = g.get_ref().inspector_sel_key_id
+            // The live render resolves the durable key only; `inspector.get`
+            // keeps the test-id fallback on the server side. This avoids one
+            // string allocation per rendered frame.
+            st.sel_test_id = string()
+            st.color = g.get_ref().inspector_color
+            st.alpha = g.get_ref().inspector_alpha
+            var lc = g.get_ref().logs.size()
+            var take = lc
+            if(take > INSPECTOR_LOG_LINES as size_t) { take = INSPECTOR_LOG_LINES as size_t }
+            var oi : size_t = 0u
+            while(oi < take) {
+                var rec = unsafe(g.get_ref().logs.get_ptr(lc - take + oi))
+                var cp = unsafe(&raw mut logs[oi * 96u])
+                var n : size_t = 0u
+                var code_view = unsafe(rec.code.to_view())
+                while(n < 95u && n < code_view.size()) { unsafe { cp[n] = code_view.data()[n] } ; n = n + 1u }
+                unsafe { cp[n] = 0 as char }
+                unsafe { levels[oi] = rec.level }
+                log_count = log_count + 1u32
+                oi = oi + 1u
+            }
+            var pc = g.get_ref().perf.size()
+            var take_p = pc
+            if(take_p > INSPECTOR_FPS_SAMPLES as size_t) { take_p = INSPECTOR_FPS_SAMPLES as size_t }
+            var pi : size_t = 0u
+            while(pi < take_p) {
+                var rec = unsafe(g.get_ref().perf.get_ptr(pc - take_p + pi))
+                unsafe { perf[pi] = (rec.build_us + rec.layout_us + rec.paint_us + rec.present_us) as float }
+                pi = pi + 1u
+                perf_count = perf_count + 1u32
+            }
+        }
+        var logs_ptr = unsafe(&raw mut logs[0])
+        var levels_ptr = unsafe(&raw mut levels[0])
+        var perf_ptr = unsafe(&raw mut perf[0])
+        inspector_draw_live(&mut buffer.pixels, buffer.width, buffer.height, tree, layout, theme,
+            damage, scale, &st, logs_ptr, levels_ptr, log_count, perf_ptr, perf_count, frame, fps)
+        return true
     }
 
     public func quit_requested(&self) : bool {
@@ -3670,6 +4572,325 @@ func make_overlay_get(ctx : &ServerContext) : string {
     return out
 }
 
+// ---- P5.5 inspector protocol ----------------------------------------------
+
+func inspector_kind_mask(name : string_view) : u32 {
+    if(name.equals(&string_view("boxes"))) { return OV_BOXES }
+    if(name.equals(&string_view("layout"))) { return OV_LAYOUT }
+    if(name.equals(&string_view("text"))) { return OV_TEXT }
+    if(name.equals(&string_view("focus"))) { return OV_FOCUS }
+    if(name.equals(&string_view("damage"))) { return OV_DAMAGE }
+    if(name.equals(&string_view("fps"))) { return OV_FPS }
+    if(name.equals(&string_view("semantics"))) { return OV_SEMANTICS }
+    if(name.equals(&string_view("keys"))) { return OV_KEYS }
+    if(name.equals(&string_view("tokens"))) { return OV_TOKENS }
+    if(name.equals(&string_view("clip"))) { return OV_CLIP }
+    if(name.equals(&string_view("panel"))) { return OV_PANEL }
+    if(name.equals(&string_view("all"))) { return OV_INSPECTOR_ALL }
+    return 0u32
+}
+
+func inspector_mask_json(out : &mut string, mask : u32) {
+    out.append_view(&string_view("{\"boxes\":")); json_bool(out, (mask & OV_BOXES) != 0u32)
+    out.append_view(&string_view(",\"layout\":")); json_bool(out, (mask & OV_LAYOUT) != 0u32)
+    out.append_view(&string_view(",\"text\":")); json_bool(out, (mask & OV_TEXT) != 0u32)
+    out.append_view(&string_view(",\"focus\":")); json_bool(out, (mask & OV_FOCUS) != 0u32)
+    out.append_view(&string_view(",\"damage\":")); json_bool(out, (mask & OV_DAMAGE) != 0u32)
+    out.append_view(&string_view(",\"fps\":")); json_bool(out, (mask & OV_FPS) != 0u32)
+    out.append_view(&string_view(",\"semantics\":")); json_bool(out, (mask & OV_SEMANTICS) != 0u32)
+    out.append_view(&string_view(",\"keys\":")); json_bool(out, (mask & OV_KEYS) != 0u32)
+    out.append_view(&string_view(",\"tokens\":")); json_bool(out, (mask & OV_TOKENS) != 0u32)
+    out.append_view(&string_view(",\"clip\":")); json_bool(out, (mask & OV_CLIP) != 0u32)
+    out.append_view(&string_view(",\"panel\":")); json_bool(out, (mask & OV_PANEL) != 0u32)
+    out.append('}')
+}
+
+func inspector_selection_json(out : &mut string, snap : &DebugSnapshot, idx : i32) {
+    if(idx < 0) { out.append_view(&string_view("null")); return }
+    unsafe {
+        var n = snap.nodes.get_ptr(idx as size_t)
+        json_node_full(out, &*n)
+        // Extend the full node with the inspector-only fields: the live focus
+        // path (parent chain) and the real child count.
+        if(out.size() > 0u) { out.resize(out.size() - 1u) }
+        out.append_view(&string_view(",\"key_hash_hex\":\""))
+        var kh = string()
+        append_hash_hex(&mut kh, n.key_hash)
+        out.append_view(kh.to_view())
+        out.append_view(&string_view("\",\"child_count\":"))
+        var c : u32 = 0u32
+        var i : size_t = 0u
+        while(i < snap.nodes.size()) {
+            var cn = unsafe(snap.nodes.get_ptr(i))
+            if(cn.parent == idx) { c = c + 1u32 }
+            i = i + 1u
+        }
+        out.append_uinteger(c as ubigint)
+        out.append_view(&string_view(",\"focused\":")); json_bool(out, n.focused)
+        out.append_view(&string_view(",\"focus_path\":["))
+        var cur = n.parent
+        var first = true
+        var steps : u32 = 0u32
+        while(cur >= 0 && steps < 32u32) {
+            if(!first) { out.append(',') }
+            first = false
+            var pn = unsafe(snap.nodes.get_ptr(cur as size_t))
+            json_node_id(out, cur as u32, unsafe(pn.generation))
+            cur = unsafe(pn.parent)
+            steps = steps + 1u32
+        }
+        // Real focused-node chain: the currently focused live node and its
+        // ancestors (empty when nothing has focus in this frame).
+        var focus_idx = -1i32
+        var fi : size_t = 0u
+        while(fi < snap.nodes.size()) {
+            var fn = unsafe(snap.nodes.get_ptr(fi))
+            if(fn.focused) { focus_idx = fi as i32; break }
+            fi = fi + 1u
+        }
+        out.append_view(&string_view("],\"focus_chain\":["))
+        var ff = true
+        var fsteps : u32 = 0u32
+        var fcur = focus_idx
+        while(fcur >= 0 && fsteps < 32u32) {
+            if(!ff) { out.append(',') }
+            ff = false
+            var pn = unsafe(snap.nodes.get_ptr(fcur as size_t))
+            json_node_id(out, fcur as u32, unsafe(pn.generation))
+            fcur = unsafe(pn.parent)
+            fsteps = fsteps + 1u32
+        }
+        out.append_view(&string_view("]}"))
+    }
+}
+
+func make_inspector_get(ctx : &ServerContext, snap : &DebugSnapshot) : string {
+    var enabled = false
+    var mask : u32 = 0u32
+    var pick = false
+    var panel = false
+    var revision : u64 = 0u64
+    var has_sel = false
+    var sel_hash : u64 = 0u64
+    var sel_tag : u64 = 0u64
+    var sel_id : u64 = 0u64
+    var sel_index : u32 = 0u32
+    var sel_gen : u32 = 0u32
+    var sel_test = string()
+    {
+        var g = ctx.shared.get().lock()
+        enabled = g.get_ref().inspector_enabled
+        mask = g.get_ref().inspector_mask
+        pick = g.get_ref().inspector_pick
+        panel = g.get_ref().inspector_panel
+        revision = g.get_ref().inspector_revision
+        has_sel = g.get_ref().inspector_has_selection
+        sel_hash = g.get_ref().inspector_sel_key_hash
+        sel_tag = g.get_ref().inspector_sel_key_tag
+        sel_id = g.get_ref().inspector_sel_key_id
+        sel_index = g.get_ref().inspector_sel_index
+        sel_gen = g.get_ref().inspector_sel_generation
+        sel_test = dbg_copy(g.get_ref().inspector_sel_test_id.to_view())
+    }
+    var idx = -1i32
+    if(has_sel) {
+        idx = snapshot_find_index(snap, sel_index, sel_gen)
+        if(idx < 0) {
+            // Rebuilds reissue generations; the key identity is the durable
+            // selection, with test_id as the explicit author fallback.
+            var i : size_t = 0u
+            while(i < snap.nodes.size()) {
+                var n = unsafe(snap.nodes.get_ptr(i))
+                var kh = unsafe(n.key_hash)
+                var kt = unsafe(n.key_tag)
+                var ki = unsafe(n.key_id)
+                if(kh == sel_hash && kt == sel_tag && ki == sel_id) { idx = i as i32; break }
+                i = i + 1u
+            }
+        }
+        if(idx < 0 && sel_test.size() > 0u) {
+            var tv = sel_test.to_view()
+            var i : size_t = 0u
+            while(i < snap.nodes.size()) {
+                var n = unsafe(snap.nodes.get_ptr(i))
+                var ntv = unsafe(n.test_id.to_view())
+                if(ntv.equals(&tv)) { idx = i as i32; break }
+                i = i + 1u
+            }
+        }
+    }
+    var out = string()
+    out.append_view(&string_view("{\"enabled\":")); json_bool(&mut out, enabled)
+    out.append_view(&string_view(",\"mask\":")); out.append_uinteger(mask as ubigint)
+    out.append_view(&string_view(",\"layers\":")); inspector_mask_json(&mut out, mask)
+    out.append_view(&string_view(",\"pick\":")); json_bool(&mut out, pick)
+    out.append_view(&string_view(",\"panel\":")); json_bool(&mut out, panel)
+    out.append_view(&string_view(",\"revision\":")); out.append_uinteger(revision as ubigint)
+    out.append_view(&string_view(",\"frame\":")); out.append_uinteger(snap.frame as ubigint)
+    out.append_view(&string_view(",\"fps\":")); out.append_float(snap.fps as float, 2)
+    out.append_view(&string_view(",\"selected\":"))
+    inspector_selection_json(&mut out, snap, idx)
+    out.append_view(&string_view(",\"key\":\""))
+    if(idx >= 0) {
+        var kh = string()
+        var n = unsafe(snap.nodes.get_ptr(idx as size_t))
+        append_hash_hex(&mut kh, unsafe(n.key_hash))
+        out.append_view(kh.to_view())
+    }
+    out.append_view(&string_view("\",\"test_id\":"))
+    if(idx >= 0) {
+        var n = unsafe(snap.nodes.get_ptr(idx as size_t))
+        json_escape(&mut out, unsafe(n.test_id.to_view()))
+    } else {
+        json_escape(&mut out, sel_test.to_view())
+    }
+    out.append_view(&string_view("}"))
+    return out
+}
+
+func inspector_target_index(snap : &DebugSnapshot, target : string_view) : i32 {
+    if(target.size() == 0u) { return -1i32 }
+    if(target.equals(&string_view("none")) || target.equals(&string_view("null"))) { return -1i32 }
+    var nref = parse_node_id(target)
+    if(nref.valid) {
+        var idx = snapshot_find_index(snap, nref.index, nref.generation)
+        if(idx >= 0) { return idx }
+    }
+    var i : size_t = 0u
+    while(i < snap.nodes.size()) {
+        var n = unsafe(snap.nodes.get_ptr(i))
+        var ntv = unsafe(n.test_id.to_view())
+        if(ntv.equals(&target)) { return i as i32 }
+        i = i + 1u
+    }
+    return -1i32
+}
+
+func make_inspector_set(ctx : &ServerContext, snap : &DebugSnapshot, params : &vector<JsonField>,
+                        ok : &mut bool, reason : &mut string_view) : string {
+    *ok = false
+    var enabled = false
+    var has_enabled = jd_bool(params, jd_find(params, string_view("enabled")), &mut enabled)
+    var pick = false
+    var has_pick = jd_bool(params, jd_find(params, string_view("pick")), &mut pick)
+    var panel = false
+    var has_panel = jd_bool(params, jd_find(params, string_view("panel")), &mut panel)
+    var color = Color { r : 0u8, g : 220u8, b : 255u8, a : 255u8 }
+    var have_color = false
+    if(!jd_color(params, jd_find(params, string_view("color")), &mut color, &mut have_color)) {
+        *reason = string_view("color must be [r,g,b(,a)] or #rrggbb"); return string()
+    }
+    var alpha_val : u32 = 255u32
+    var alpha_at = jd_find(params, string_view("alpha"))
+    if(alpha_at >= 0) {
+        var a : double = 0.0
+        if(!jd_number(params, alpha_at, &mut a) || a != a || a < 0.0 || a > 255.0) {
+            *reason = string_view("alpha must be 0..255"); return string()
+        }
+        alpha_val = (a + 0.5) as u32
+    }
+    // Parse layer toggles (object) or an "all"/"none"/comma string.
+    // `layers` is a replacement set: object booleans or a layer-name string.
+    // Omitting it keeps the current mask (individual toggles still work by
+    // sending the desired complete set).
+    var set_mask : u32 = 0u32
+    var has_layers = false
+    var layers_at = jd_find(params, string_view("layers"))
+    if(layers_at >= 0) {
+        has_layers = true
+        var raw = string()
+        if(!jd_raw(params, layers_at, &mut raw)) { *reason = string_view("layers must be an object or string"); return string() }
+        var lv = raw.to_view()
+        if(lv.size() > 0u && (unsafe(lv.data()[0]) as u8) == 123u8) {
+            var lf = vector<JsonField>()
+            if(!jd_parse_fields(lv, &mut lf)) { *reason = string_view("layers object is invalid"); return string() }
+            var li : size_t = 0u
+            while(li < lf.size()) {
+                var f = unsafe(lf.get_ptr(li))
+                var bit = inspector_kind_mask(unsafe(f.key.to_view()))
+                if(bit == 0u32) { *reason = string_view("unknown inspector layer"); return string() }
+                var on = false
+                if(!jd_bool(&lf, li as i32, &mut on)) { *reason = string_view("layer values must be booleans"); return string() }
+                if(on) { set_mask = set_mask | bit }
+                li = li + 1u
+            }
+        } else {
+            var lname = string()
+            if(!jd_string(params, layers_at, &mut lname)) { *reason = string_view("layers must be an object or string"); return string() }
+            var lv2 = lname.to_view()
+            if(lv2.equals(&string_view("none"))) { set_mask = 0u32 }
+            else {
+                var bit = inspector_kind_mask(lv2)
+                if(bit == 0u32) { *reason = string_view("unknown inspector layer"); return string() }
+                set_mask = bit
+            }
+        }
+    }
+    var target = string()
+    var has_target = jd_string(params, jd_find(params, string_view("select")), &mut target)
+    if(!has_target) { has_target = jd_string(params, jd_find(params, string_view("node_id")), &mut target) }
+    var target_test = string()
+    var has_target_test = jd_string(params, jd_find(params, string_view("select_test_id")), &mut target_test)
+    var clear_sel = false
+    var has_clear = jd_bool(params, jd_find(params, string_view("clear_selection")), &mut clear_sel)
+    var sel_idx = -1i32
+    if(has_target) { sel_idx = inspector_target_index(snap, target.to_view()) }
+    if(sel_idx < 0 && has_target_test) { sel_idx = inspector_target_index(snap, target_test.to_view()) }
+    if((has_target || has_target_test) && !has_clear && sel_idx < 0) {
+        *reason = string_view("select target was not found in the live tree"); return string()
+    }
+    if(!has_enabled && !has_pick && !has_panel && !has_layers &&
+       !have_color && alpha_at < 0 && !has_target && !has_target_test && !has_clear) {
+        *reason = string_view("inspector.set needs enabled, layers, pick, panel, color, alpha, select or clear_selection")
+        return string()
+    }
+    {
+        var g = ctx.shared.get().lock()
+        var cur_mask = g.get_ref().inspector_mask
+        if(has_layers) { cur_mask = set_mask }
+        var cur_rev = g.get_ref().inspector_revision
+        var cur_serial = g.get_ref().host_serial
+        var sel_has = g.get_ref().inspector_has_selection
+        var sel_ix = g.get_ref().inspector_sel_index
+        var sel_gen = g.get_ref().inspector_sel_generation
+        var sel_kh = g.get_ref().inspector_sel_key_hash
+        var sel_kt = g.get_ref().inspector_sel_key_tag
+        var sel_ki = g.get_ref().inspector_sel_key_id
+        var sel_tid = dbg_copy(g.get_ref().inspector_sel_test_id.to_view())
+        if(has_clear && clear_sel) { sel_has = false; sel_tid = string() }
+        if(sel_idx >= 0) {
+            var n = unsafe(snap.nodes.get_ptr(sel_idx as size_t))
+            sel_has = true
+            sel_ix = unsafe(n.index)
+            sel_gen = unsafe(n.generation)
+            sel_kh = unsafe(n.key_hash)
+            sel_kt = unsafe(n.key_tag)
+            sel_ki = unsafe(n.key_id)
+            var ntv = unsafe(n.test_id.to_view())
+            sel_tid = dbg_copy(ntv)
+        }
+        if(has_enabled) { g.get().inspector_enabled = enabled }
+        if(has_pick) { g.get().inspector_pick = pick }
+        if(has_panel) { g.get().inspector_panel = panel }
+        g.get().inspector_mask = cur_mask
+        if(have_color) { g.get().inspector_color = color }
+        if(alpha_at >= 0) { g.get().inspector_alpha = alpha_val as u8 }
+        g.get().inspector_has_selection = sel_has
+        g.get().inspector_sel_index = sel_ix
+        g.get().inspector_sel_generation = sel_gen
+        g.get().inspector_sel_key_hash = sel_kh
+        g.get().inspector_sel_key_tag = sel_kt
+        g.get().inspector_sel_key_id = sel_ki
+        g.get().inspector_sel_test_id = sel_tid
+        g.get().inspector_revision = cur_rev + 1u64
+        g.get().host_dirty = true
+        g.get().host_serial = cur_serial + 1u64
+        g.get().cv.notify_all()
+    }
+    *ok = true
+    return make_inspector_get(ctx, snap)
+}
+
 func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool,
                         reason : &mut string_view, err_code : &mut int, err_ui : &mut string_view) : string {
     *ok = false
@@ -4881,6 +6102,26 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         release_snapshot(ctx, snap_box)
         return false
     }
+    if(method.to_view().equals(&string_view("inspector.set"))) {
+        var ok = true
+        var reason = string_view("")
+        var result = make_inspector_set(ctx, snap, &params, &mut ok, &mut reason)
+        if(!ok) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), reason)
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("inspector.get"))) {
+        var result = make_inspector_get(ctx, snap)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
     if(method.to_view().equals(&string_view("screenshot"))) {
         var ok = true
         var reason = string_view("")
@@ -5513,6 +6754,20 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         overlay_mask : 0u32,
         overlay_color : Color { r : 255u8, g : 32u8, b : 32u8, a : 255u8 },
         overlay_alpha : 255u8,
+        inspector_enabled : false,
+        inspector_mask : OV_INSPECTOR_ALL,
+        inspector_pick : true,
+        inspector_panel : true,
+        inspector_revision : 1u64,
+        inspector_color : Color { r : 0u8, g : 220u8, b : 255u8, a : 255u8 },
+        inspector_alpha : 255u8,
+        inspector_has_selection : false,
+        inspector_sel_index : 0u32,
+        inspector_sel_generation : 0u32,
+        inspector_sel_key_hash : 0u64,
+        inspector_sel_key_tag : 0u64,
+        inspector_sel_key_id : 0u64,
+        inspector_sel_test_id : string(),
         capture_active : false,
         capture_id : string(),
         capture_dir : string(),

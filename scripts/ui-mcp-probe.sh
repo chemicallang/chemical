@@ -32,6 +32,10 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+if [ "${CHEMICAL_UI_TEST_HEADED:-0}" != "1" ]; then
+    export CHEMICAL_UI_TEST_HIDDEN=1
+fi
+
 BUILD="$ROOT/lang/tests/ui/build/mcp-probe"
 mkdir -p "$BUILD"
 LOG="$BUILD/probe.log"

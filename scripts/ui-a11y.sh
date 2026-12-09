@@ -44,6 +44,10 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+if [ "${CHEMICAL_UI_TEST_HEADED:-0}" != "1" ]; then
+    export CHEMICAL_UI_TEST_HIDDEN=1
+fi
+
 # Repository-built example binaries resolve their covers through the explicit
 # dev-only ui_assets fallback. Packaged/bundled apps use CHEMICAL_UI_ASSETS
 # instead, but this harness builds and launches the repository examples.

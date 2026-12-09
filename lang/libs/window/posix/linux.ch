@@ -192,6 +192,8 @@ const GDK_ACTION_COPY = 2
 @extern public unsafe func gtk_window_unfullscreen(window : *mut GtkWindow)
 @extern public unsafe func gtk_window_set_decorated(window : *mut GtkWindow, setting : int)
 @extern public unsafe func gtk_window_set_opacity(window : *mut GtkWindow, opacity : double)
+@extern public unsafe func gtk_window_set_skip_taskbar_hint(window : *mut GtkWindow, setting : int)
+@extern public unsafe func gtk_window_set_skip_pager_hint(window : *mut GtkWindow, setting : int)
 @extern public unsafe func gtk_window_set_keep_above(window : *mut GtkWindow, setting : int)
 @extern public unsafe func gtk_window_set_icon_from_file(window : *mut GtkWindow, filename : *char, error : *mut *mut GError) : int
 @extern public unsafe func gtk_window_set_geometry_hints(window : *mut GtkWindow, geometry_widget : *mut GtkWidget, geometry : *mut GdkGeometry, flags : int)
@@ -705,6 +707,16 @@ func linux_on_drag_data_received(
 // Raw platform API: `window::NativeWindow` (platform state) + `window::raw`. The safe handle is `window::Window`.
 public namespace raw {
 
+// Repository test suites set this; a real mapped window still renders and
+// receives input, but it is fully transparent and absent from taskbars/pagers.
+func test_window_hidden() : bool {
+    unsafe {
+        var p = getenv("CHEMICAL_UI_TEST_HIDDEN\0" as *char)
+        if(p == null) { return false }
+        return p[0] != 0 as char && p[0] != '0'
+    }
+}
+
 public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit, WindowError> {
         unsafe {
         if(w.created) {
@@ -735,6 +747,16 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
         unsafe { gtk_window_set_title(w.widget as *mut GtkWindow, w.title.data()) }
         unsafe { gtk_window_set_default_size(w.widget as *mut GtkWindow, (w.width * scale), (w.height * scale)) }
         unsafe { gtk_window_set_position(w.widget as *mut GtkWindow, GTK_WIN_POS_CENTER) }
+        // Test runs must not flash hundreds of windows on the developer's
+        // desktop. The window is still a real mapped GTK surface (layout,
+        // input, WebKit JS and the present path all run); only compositing is
+        // suppressed. Production apps never set this variable.
+        if(test_window_hidden()) {
+            unsafe { gtk_window_set_opacity(w.widget as *mut GtkWindow, 0.0) }
+            unsafe { gtk_window_set_skip_taskbar_hint(w.widget as *mut GtkWindow, TRUE) }
+            unsafe { gtk_window_set_skip_pager_hint(w.widget as *mut GtkWindow, TRUE) }
+            unsafe { gtk_window_set_decorated(w.widget as *mut GtkWindow, FALSE) }
+        }
         if(!w.decorated) {
             unsafe { gtk_window_set_decorated(w.widget as *mut GtkWindow, FALSE) }
         }

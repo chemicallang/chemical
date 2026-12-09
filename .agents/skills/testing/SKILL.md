@@ -1198,3 +1198,13 @@ cmake-build-debug/Compiler "lang/tests/build.lab" -o "lang/tests/build/tests.exe
 - **Build System** (`.agents/skills/build_system/SKILL.md`) — How tests are built: `build.lab` wiring, interpretation jobs, library tests
 - **Interpreter Internals** (`.agents/skills/interpreter/SKILL.md`) — How interpretation tests run, move semantics, debugging
 - **Intrinsics & Reflection** (`.agents/skills/intrinsics_compiler_reflection/SKILL.md`) — `is_interpretation()`, `expr_println()`, `get_tests()`, and other intrinsics used in tests
+
+
+### UI/WebView test windows
+
+`scripts/ui-test.sh` and `scripts/test.sh` set `CHEMICAL_UI_TEST_HIDDEN=1`.
+`window::raw::window_create` then maps a real GTK/WebKit surface at zero
+opacity, undecorated and skipped from taskbars/pagers; layout, input, JS and
+screenshots are unchanged. Use `CHEMICAL_UI_TEST_HEADED=1` or `--ut-headed`
+only for interactive debugging. Never claim a hidden window was visually
+inspected.

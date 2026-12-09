@@ -188,6 +188,13 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# Test windows are real mapped surfaces but transparent/taskbar-skipped so a
+# suite cannot flash hundreds of windows. --ut-headed / CHEMICAL_UI_TEST_HEADED=1
+# opt back into visible windows for debugging.
+if [ "$UT_HEADED" != true ] && [ "${CHEMICAL_UI_TEST_HEADED:-0}" != "1" ]; then
+  export CHEMICAL_UI_TEST_HIDDEN=1
+fi
+
 if [ -z "$TARGET" ]; then
   if [ "$RUN_ALL" = true ]; then
     # A fresh-clone sanity run should work without LLVM; default to TinyCC.

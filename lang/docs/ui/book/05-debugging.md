@@ -192,3 +192,13 @@ Collect, at minimum:
 
 Put packet evidence under [`../evidence/`](../evidence/) using the existing
 packet layout and update [`../STATUS.md`](../STATUS.md) only with real results.
+
+## Test windows
+
+Repository tests create real GTK/WebKit windows (layout, input, JS, present
+and screenshots all run), but `scripts/ui-test.sh` and `scripts/test.sh` set
+`CHEMICAL_UI_TEST_HIDDEN=1` by default. The window is mapped at zero opacity,
+undecorated, and skipped from taskbars/pagers so hundreds of tests do not flash
+windows on the desktop. Set `CHEMICAL_UI_TEST_HEADED=1` (or use
+`--ut-headed` for universal tests) only when debugging a test interactively.
+The production app path never sets this variable.

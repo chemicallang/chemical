@@ -94,6 +94,11 @@ export CHEMICAL_UI_REPO_ROOT="$ROOT"
 # the Media example can find its committed covers. Packaged apps use the
 # launcher-provided CHEMICAL_UI_ASSETS root instead.
 export CHEMICAL_UI_ASSETS_DEV=1
+# Keep the real GTK/WebKit test surfaces off the desktop. Set
+# CHEMICAL_UI_TEST_HEADED=1 only when debugging a test interactively.
+if [ "${CHEMICAL_UI_TEST_HEADED:-0}" != "1" ]; then
+    export CHEMICAL_UI_TEST_HIDDEN=1
+fi
 mkdir -p "$BUILD_DIR"
 BUILD_LOG="$BUILD_DIR/ui-test-build.log"
 RUN_LOG="$BUILD_DIR/ui-test-run.log"

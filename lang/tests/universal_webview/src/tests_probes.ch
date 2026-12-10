@@ -1323,3 +1323,58 @@
         expect(byTestId('probe-numsep-btn')).toHaveText('1002')
     </script>
 }
+
+// ===========================================================================
+// Round 7 (app probes): derived-list reconciliation and computed freshness
+// found by driving real apps (todo/admin) in Chromium.
+// ===========================================================================
+
+#universal ProbeDerivedList(props) {
+    state items = ["alpha", "beta", "gamma"]
+    state hide_beta = false
+    var visible = items.filter((x) => hide_beta ? x != "beta" : true)
+    return <div>
+        <button data-testid="probe-derived-toggle" onClick={() => hide_beta = !hide_beta}>toggle</button>
+        <ul>{visible.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+}
+
+#universal_test("probe: derived list re-renders without duplicating rows") {
+    <ProbeDerivedList />
+    <script>
+        const list = () => byTestId('probe-derived-toggle').el.parentElement.querySelectorAll('li')
+        expect(list().length).toBe(3)
+        byTestId('probe-derived-toggle').click()
+        await t.sleep(50)
+        expect(list().length).toBe(2)
+        const texts = [...list()].map((el) => el.textContent)
+        expect(texts.includes('beta')).toBe(false)
+        byTestId('probe-derived-toggle').click()
+        await t.sleep(50)
+        expect(list().length).toBe(3)
+    </script>
+}
+
+#universal ProbeDirtyInput(props) {
+    state name = "Ada"
+    state saved = "Ada"
+    var dirty = name != saved
+    return <div>
+        <Input data-testid="probe-dirtyinput-field" value={name} onInput={(e) => { name = e.target.value }} />
+        <span data-testid="probe-dirtyinput-label">{dirty ? "dirty" : "clean"}</span>
+        <button data-testid="probe-dirtyinput-save" onClick={() => saved = name}>save</button>
+    </div>
+}
+
+#universal_test("probe: components Input onInput drives computed") {
+    <ProbeDirtyInput />
+    <script>
+        expect(byTestId('probe-dirtyinput-label')).toHaveText('clean')
+        byTestId('probe-dirtyinput-field').fill('Grace')
+        await t.sleep(800)
+        expect(byTestId('probe-dirtyinput-label')).toHaveText('dirty')
+        byTestId('probe-dirtyinput-save').click()
+        await t.sleep(800)
+        expect(byTestId('probe-dirtyinput-label')).toHaveText('clean')
+    </script>
+}

@@ -121,6 +121,17 @@ func append_style_js_node_text(node : *mut JsNode, out : &mut std::string) : boo
 
 func append_kebab_case(input: std::string_view, out: &mut std::string) {
         unsafe {
+        // Vendor-prefixed properties keep their leading dash in CSS:
+        // `WebkitTransform` -> `-webkit-transform`, `MozBoxSizing` ->
+        // `-moz-box-sizing`, `msTransform` -> `-ms-transform`, `OTransform`
+        // -> `-o-transform`. React's rule: a leading capital gains a dash,
+        // and a leading lowercase `ms` before a capital does too.
+        if(input.size() >= 2 && input.at(0) == 'm' && input.at(1) == 's' &&
+            input.size() >= 3 && input.at(2) >= 'A' && input.at(2) <= 'Z') {
+            out.append('-');
+        } else if(input.size() >= 1 && input.at(0) >= 'A' && input.at(0) <= 'Z') {
+            out.append('-');
+        }
         for (var i: uint = 0; i < input.size(); i++) {
             const c = input.at(i);
             if (c >= 'A' && c <= 'Z') {

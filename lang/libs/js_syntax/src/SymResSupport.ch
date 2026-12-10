@@ -27,6 +27,7 @@ public struct SymResSupport {
     var ssrTextStartsWithFoldFn : *mut ASTNode = null
     var ssrTextEndsWithFoldFn : *mut ASTNode = null
     var isSsrAttributeValueTruthyFn : *mut ASTNode = null
+    var ssrValueIsNullishFn : *mut ASTNode = null
     var getMultipleAttributeValuesFn : *mut ASTNode = null
     var ssrMultipleGetFn : *mut ASTNode = null
     var ssrTextEqualsFn : *mut ASTNode = null

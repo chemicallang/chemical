@@ -301,6 +301,12 @@ func sym_res_support(resolver : *mut SymbolResolver, support : &mut SymResSuppor
             return false;
         }
 
+        const ssrValueIsNullishFn = resolver.resolve("ssrValueIsNullish")
+        if(ssrValueIsNullishFn == null) {
+            diagnoser.error("couldn't find 'ssrValueIsNullish' node", loc);
+            return false;
+        }
+
         const getMultipleAttributeValuesFn = resolver.resolve("getMultipleAttributeValues")
         if(getMultipleAttributeValuesFn == null) {
             diagnoser.error("couldn't find 'getMultipleAttributeValues' node", loc);
@@ -392,6 +398,7 @@ func sym_res_support(resolver : *mut SymbolResolver, support : &mut SymResSuppor
         support.ssrTextStartsWithFoldFn = ssrTextStartsWithFoldFn
         support.ssrTextEndsWithFoldFn = ssrTextEndsWithFoldFn
         support.isSsrAttributeValueTruthyFn = isSsrAttributeValueTruthyFn
+        support.ssrValueIsNullishFn = ssrValueIsNullishFn
         support.getMultipleAttributeValuesFn = getMultipleAttributeValuesFn
         support.ssrMultipleGetFn = ssrMultipleGetFn
         support.ssrTextEqualsFn = ssrTextEqualsFn

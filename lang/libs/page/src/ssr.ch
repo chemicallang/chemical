@@ -339,6 +339,19 @@ public func ssrValuesEqual(left : &SsrAttributeValue, right : &SsrAttributeValue
     return a.equals(&b)
 }
 
+// True only for the `None` value: the SSR form of `null`/`undefined` and of a
+// missing prop. `a ?? b` picks `b` exactly when this holds (0, "" and false
+// are values, not nullish).
+public func ssrValueIsNullish(val : &SsrAttributeValue) : bool {
+        unsafe {
+        switch(val) {
+            None() => return true
+            default => return false
+        }
+
+        }
+    }
+
 // Picks between two attribute values based on a runtime condition.
 // Used by the SSR evaluator for ternary expressions like
 // `class={props.variant === "primary" ? "a" : "b"}`.

@@ -998,6 +998,9 @@ struct SsrJsExprEval {
     var kind : int
     var boolValue : bool
     var numberValue : bigint
+    // Kind 4 carries a fractional number here (kind 2 is whole); textValue
+    // always holds the rendered form either way.
+    var doubleValue : double
     var textValue : std::string_view
 }
 
@@ -1008,6 +1011,7 @@ func ssr_js_eval_invalid() : SsrJsExprEval {
             kind : 0,
             boolValue : false,
             numberValue : 0,
+            doubleValue : 0.0,
             textValue : view("")
         };
 
@@ -1021,6 +1025,7 @@ func ssr_js_eval_bool(value : bool) : SsrJsExprEval {
             kind : 1,
             boolValue : value,
             numberValue : if(value) 1 else 0,
+            doubleValue : if(value) 1.0 else 0.0,
             textValue : if(value) view("true") else view("false")
         };
 
@@ -1034,6 +1039,7 @@ func ssr_js_eval_number(value : bigint, text : std::string_view) : SsrJsExprEval
             kind : 2,
             boolValue : value != 0,
             numberValue : value,
+            doubleValue : value as double,
             textValue : text
         };
 
@@ -1047,8 +1053,66 @@ func ssr_js_eval_text(text : std::string_view) : SsrJsExprEval {
             kind : 3,
             boolValue : !text.empty(),
             numberValue : 0,
+            doubleValue : 0.0,
             textValue : text
         };
+
+        }
+    }
+
+func ssr_js_eval_double(value : double, text : std::string_view) : SsrJsExprEval {
+        unsafe {
+        return SsrJsExprEval {
+            valid : true,
+            kind : 4,
+            boolValue : value != 0.0,
+            numberValue : value as bigint,
+            doubleValue : value,
+            textValue : text
+        };
+
+        }
+    }
+
+// The numeric value of a kind-2/kind-4 evaluation as a double (0 otherwise).
+func ssr_eval_as_double(eval : SsrJsExprEval) : double {
+        unsafe {
+        if(eval.kind == 2) return eval.numberValue as double;
+        if(eval.kind == 4) return eval.doubleValue;
+        return 0.0;
+
+        }
+    }
+
+func ssr_eval_is_number(eval : SsrJsExprEval) : bool {
+        unsafe {
+        return eval.kind == 2 || eval.kind == 4;
+
+        }
+    }
+
+// Wraps a computed double as an evaluation: a whole result inside bigint
+// range stays kind 2 (exact integer text), anything else is kind 4 with the
+// decimal text the client would render (trimmed fixed notation).
+func (converter : &mut JsConverter) ssr_eval_from_double(value : double) : SsrJsExprEval {
+        unsafe {
+        if(value == 0.0) return ssr_js_eval_number(0, view("0"));
+        var whole : bigint = value as bigint;
+        if((whole as double) == value && value < 9007199254740992.0 && value > -9007199254740992.0) {
+            var text = std::string();
+            text.append_integer(whole);
+            const textView = converter.builder.allocate_view(text.to_view());
+            return ssr_js_eval_number(whole, textView);
+        }
+        var text = std::string();
+        var magnitude = value;
+        if(magnitude < 0.0) {
+            text.append('-');
+            magnitude = -magnitude;
+        }
+        text.append_double_fixed(magnitude, 10, true);
+        const textView = converter.builder.allocate_view(text.to_view());
+        return ssr_js_eval_double(value, textView);
 
         }
     }
@@ -1399,11 +1463,17 @@ func ssr_js_eval_equals(left : SsrJsExprEval, right : SsrJsExprEval) : bool {
                 1 => return left.boolValue == right.boolValue
                 2 => return left.numberValue == right.numberValue
                 3 => return left.textValue.equals(&right.textValue)
+                4 => return left.doubleValue == right.doubleValue
                 default => return false
             }
         }
+        if(ssr_eval_is_number(left) && ssr_eval_is_number(right)) {
+            return ssr_eval_as_double(left) == ssr_eval_as_double(right);
+        }
         if(left.kind == 2 && right.kind == 1) return left.numberValue == (if(right.boolValue) 1 else 0);
         if(left.kind == 1 && right.kind == 2) return (if(left.boolValue) 1 else 0) == right.numberValue;
+        if(left.kind == 4 && right.kind == 1) return left.doubleValue == (if(right.boolValue) 1.0 else 0.0);
+        if(left.kind == 1 && right.kind == 4) return (if(left.boolValue) 1.0 else 0.0) == right.doubleValue;
         return left.textValue.equals(&right.textValue);
 
         }
@@ -1423,6 +1493,23 @@ func ssr_js_eval_from_text(text : std::string_view) : SsrJsExprEval {
         if(stripped.size() < t.size()) return ssr_js_eval_text(stripped);
         var num : bigint = 0;
         if(parse_ssr_bigint(t, &mut num)) return ssr_js_eval_number(num, t);
+        // Fractional/exponent literal: the client renders a double, so the
+        // static evaluator must value it as one instead of giving up.
+        var is_double_text = false;
+        var scan : uint = 0;
+        while(scan < t.size()) {
+            const ch = t.at(scan);
+            if(ch == '.' || ch == 'e' || ch == 'E') is_double_text = true;
+            scan++;
+        }
+        if(is_double_text) {
+            var owned = std::string(t);
+            var parsed = owned.to_double();
+            if(parsed is std::Result.Ok) {
+                var Ok(dv) = parsed else unsafe { unreachable }
+                return ssr_js_eval_double(dv, t);
+            }
+        }
         return ssr_js_eval_invalid();
 
         }
@@ -1460,21 +1547,111 @@ func (converter : &mut JsConverter) eval_ssr_js_expr(node : *mut JsNode) : SsrJs
                         return ssr_js_eval_from_text(converter.find_state_init_text(id.value));
                     }
                 }
+                // `<text>.length`: a statically-known string's length (`word.length`
+                // over `state word = "hi"`, a bound map parameter, a literal).
+                if(mem.property.equals(view("length")) && mem.object != null) {
+                    const objEval = converter.eval_ssr_js_expr(mem.object);
+                    if(objEval.valid && objEval.kind == 3) {
+                        var lenText = std::string();
+                        lenText.append_integer(objEval.textValue.size() as bigint);
+                        const lenView = converter.builder.allocate_view(lenText.to_view());
+                        return ssr_js_eval_number(objEval.textValue.size() as bigint, lenView);
+                    }
+                    if(mem.object.kind == JsNodeKind.ArrayLiteral) {
+                        const arr = mem.object as *mut JsArrayLiteral;
+                        var lenText2 = std::string();
+                        lenText2.append_integer(arr.elements.size() as bigint);
+                        const lenView2 = converter.builder.allocate_view(lenText2.to_view());
+                        return ssr_js_eval_number(arr.elements.size() as bigint, lenView2);
+                    }
+                }
                 return ssr_js_eval_invalid();
             }
             JsNodeKind.UnaryOp => {
                 const unary = node as *mut JsUnaryOp;
                 if(unary.operator.equals(view("!"))) {
                     const operand = converter.eval_ssr_js_expr(unary.operand);
-                    if(operand.valid && operand.kind == 1) return ssr_js_eval_bool(!operand.boolValue);
+                    if(operand.valid) {
+                        var truthy = false;
+                        if(operand.kind == 1) truthy = operand.boolValue;
+                        else if(operand.kind == 2) truthy = operand.numberValue != 0;
+                        else if(operand.kind == 4) truthy = operand.doubleValue != 0.0;
+                        else if(operand.kind == 3) truthy = !operand.textValue.empty();
+                        else return ssr_js_eval_invalid();
+                        return ssr_js_eval_bool(!truthy);
+                    }
+                }
+                if(unary.operator.equals(view("-")) || unary.operator.equals(view("+"))) {
+                    const operand = converter.eval_ssr_js_expr(unary.operand);
+                    if(operand.valid && operand.kind == 2) {
+                        if(unary.operator.equals(view("+"))) return operand;
+                        var negText = std::string();
+                        negText.append_integer(-operand.numberValue);
+                        const negView = converter.builder.allocate_view(negText.to_view());
+                        return ssr_js_eval_number(-operand.numberValue, negView);
+                    }
+                    if(operand.valid && operand.kind == 4) {
+                        if(unary.operator.equals(view("+"))) return operand;
+                        return converter.ssr_eval_from_double(-operand.doubleValue);
+                    }
                 }
                 return ssr_js_eval_invalid();
             }
             JsNodeKind.BinaryOp => {
                 const bin = node as *mut JsBinaryOp;
                 const left = converter.eval_ssr_js_expr(bin.left);
+                // `a ?? b`: a statically-known `a` is never nullish (nullish
+                // values do not evaluate), so the result is `a`. An unknown
+                // `a` stays unknown here; the runtime SSR path picks with
+                // ssrValueIsNullish instead.
+                if(bin.op.equals(view("??"))) {
+                    if(left.valid) return left;
+                    return ssr_js_eval_invalid();
+                }
                 const right = converter.eval_ssr_js_expr(bin.right);
                 if(!left.valid || !right.valid) return ssr_js_eval_invalid();
+                // Relational comparisons: numeric when both sides are numbers,
+                // lexicographic when both are strings (JS semantics).
+                if(bin.op.equals(view("<")) || bin.op.equals(view("<=")) || bin.op.equals(view(">")) || bin.op.equals(view(">="))) {
+                    if(ssr_eval_is_number(left) && ssr_eval_is_number(right)) {
+                        var cmp : int = 0;
+                        if(left.kind == 2 && right.kind == 2) {
+                            if(left.numberValue < right.numberValue) cmp = -1;
+                            else if(left.numberValue > right.numberValue) cmp = 1;
+                        } else {
+                            var ld = ssr_eval_as_double(left);
+                            var rd = ssr_eval_as_double(right);
+                            if(ld < rd) cmp = -1;
+                            else if(ld > rd) cmp = 1;
+                        }
+                        if(bin.op.equals(view("<"))) return ssr_js_eval_bool(cmp < 0);
+                        if(bin.op.equals(view("<="))) return ssr_js_eval_bool(cmp <= 0);
+                        if(bin.op.equals(view(">"))) return ssr_js_eval_bool(cmp > 0);
+                        return ssr_js_eval_bool(cmp >= 0);
+                    }
+                    if(left.kind == 3 && right.kind == 3) {
+                        var cmp2 : int = 0;
+                        var common = left.textValue.size();
+                        if(right.textValue.size() < common) common = right.textValue.size();
+                        var ci : uint = 0;
+                        while(ci < common) {
+                            var lc = left.textValue.at(ci) as int;
+                            var rc = right.textValue.at(ci) as int;
+                            if(lc < rc) { cmp2 = -1; break; }
+                            if(lc > rc) { cmp2 = 1; break; }
+                            ci++;
+                        }
+                        if(cmp2 == 0) {
+                            if(left.textValue.size() < right.textValue.size()) cmp2 = -1;
+                            else if(left.textValue.size() > right.textValue.size()) cmp2 = 1;
+                        }
+                        if(bin.op.equals(view("<"))) return ssr_js_eval_bool(cmp2 < 0);
+                        if(bin.op.equals(view("<="))) return ssr_js_eval_bool(cmp2 <= 0);
+                        if(bin.op.equals(view(">"))) return ssr_js_eval_bool(cmp2 > 0);
+                        return ssr_js_eval_bool(cmp2 >= 0);
+                    }
+                    return ssr_js_eval_invalid();
+                }
                 if(bin.op.equals(view("==")) || bin.op.equals(view("==="))) {
                     return ssr_js_eval_bool(ssr_js_eval_equals(left, right));
                 }
@@ -1488,6 +1665,9 @@ func (converter : &mut JsConverter) eval_ssr_js_expr(node : *mut JsNode) : SsrJs
                     return ssr_js_eval_bool(left.boolValue || right.boolValue);
                 }
                 if(bin.op.equals(view("+"))) {
+                    if((left.kind == 4 || right.kind == 4) && ssr_eval_is_number(left) && ssr_eval_is_number(right)) {
+                        return converter.ssr_eval_from_double(ssr_eval_as_double(left) + ssr_eval_as_double(right));
+                    }
                     if(left.kind == 2 && right.kind == 2) {
                         // numeric addition
                         var sumText = std::string();
@@ -1504,8 +1684,10 @@ func (converter : &mut JsConverter) eval_ssr_js_expr(node : *mut JsNode) : SsrJs
                         return ssr_js_eval_text(catView);
                     }
                 }
-                // Arithmetic: -, *, / (whole-number results) so static JSX
-                // expressions like {1 + 2 * 3} evaluate numerically at SSR.
+                // Arithmetic: -, *, /, %, ** so static JSX expressions like
+                // {1 + 2 * 3}, {10 % 3}, {2 ** 8} and {5 / 2} evaluate
+                // numerically at SSR. Whole-number paths stay exact in
+                // bigint; anything fractional goes through double.
                 if(left.kind == 2 && right.kind == 2) {
                     if(bin.op.equals(view("-"))) {
                         var subText = std::string();
@@ -1519,11 +1701,79 @@ func (converter : &mut JsConverter) eval_ssr_js_expr(node : *mut JsNode) : SsrJs
                         const mulView = converter.builder.allocate_view(mulText.to_view());
                         return ssr_js_eval_number(left.numberValue * right.numberValue, mulView);
                     }
-                    if(bin.op.equals(view("/")) && right.numberValue != 0 && left.numberValue % right.numberValue == 0) {
-                        var divText = std::string();
-                        divText.append_integer(left.numberValue / right.numberValue);
-                        const divView = converter.builder.allocate_view(divText.to_view());
-                        return ssr_js_eval_number(left.numberValue / right.numberValue, divView);
+                    if(bin.op.equals(view("/")) && right.numberValue != 0) {
+                        if(left.numberValue % right.numberValue == 0) {
+                            var divText = std::string();
+                            divText.append_integer(left.numberValue / right.numberValue);
+                            const divView = converter.builder.allocate_view(divText.to_view());
+                            return ssr_js_eval_number(left.numberValue / right.numberValue, divView);
+                        }
+                        return converter.ssr_eval_from_double(ssr_eval_as_double(left) / ssr_eval_as_double(right));
+                    }
+                    if(bin.op.equals(view("%")) && right.numberValue != 0) {
+                        var modText = std::string();
+                        modText.append_integer(left.numberValue % right.numberValue);
+                        const modView = converter.builder.allocate_view(modText.to_view());
+                        return ssr_js_eval_number(left.numberValue % right.numberValue, modView);
+                    }
+                    if(bin.op.equals(view("**"))) {
+                        if(right.numberValue >= 0 && right.numberValue <= 1000) {
+                            var acc : bigint = 1;
+                            var remaining = right.numberValue;
+                            while(remaining > 0) {
+                                acc = acc * left.numberValue;
+                                remaining = remaining - 1;
+                            }
+                            var powText = std::string();
+                            powText.append_integer(acc);
+                            const powView = converter.builder.allocate_view(powText.to_view());
+                            return ssr_js_eval_number(acc, powView);
+                        }
+                        if(right.numberValue < 0 && right.numberValue >= -1000 && left.numberValue != 0) {
+                            var accd = 1.0;
+                            var remd = -right.numberValue;
+                            while(remd > 0) {
+                                accd = accd * ssr_eval_as_double(left);
+                                remd = remd - 1;
+                            }
+                            return converter.ssr_eval_from_double(1.0 / accd);
+                        }
+                    }
+                }
+                if(ssr_eval_is_number(left) && ssr_eval_is_number(right)) {
+                    var ld = ssr_eval_as_double(left);
+                    var rd = ssr_eval_as_double(right);
+                    if(bin.op.equals(view("-"))) return converter.ssr_eval_from_double(ld - rd);
+                    if(bin.op.equals(view("*"))) return converter.ssr_eval_from_double(ld * rd);
+                    if(bin.op.equals(view("/"))) {
+                        if(rd == 0.0) return ssr_js_eval_invalid();
+                        return converter.ssr_eval_from_double(ld / rd);
+                    }
+                    if(bin.op.equals(view("%"))) {
+                        if(rd == 0.0) return ssr_js_eval_invalid();
+                        var quotient = ld / rd;
+                        var whole_q = quotient as bigint;
+                        if((whole_q as double) != quotient && quotient < 9007199254740992.0 && quotient > -9007199254740992.0) {
+                            // fractional quotient: truncating cast already applied
+                        }
+                        return converter.ssr_eval_from_double(ld - (whole_q as double) * rd);
+                    }
+                    if(bin.op.equals(view("**"))) {
+                        var exp_whole = rd as bigint;
+                        if((exp_whole as double) == rd && exp_whole >= -1000 && exp_whole <= 1000) {
+                            var accd2 = 1.0;
+                            var rem2 = exp_whole;
+                            if(rem2 < 0) rem2 = -rem2;
+                            while(rem2 > 0) {
+                                accd2 = accd2 * ld;
+                                rem2 = rem2 - 1;
+                            }
+                            if(exp_whole < 0) {
+                                if(accd2 == 0.0) return ssr_js_eval_invalid();
+                                return converter.ssr_eval_from_double(1.0 / accd2);
+                            }
+                            return converter.ssr_eval_from_double(accd2);
+                        }
                     }
                 }
                 return ssr_js_eval_invalid();
@@ -1531,8 +1781,13 @@ func (converter : &mut JsConverter) eval_ssr_js_expr(node : *mut JsNode) : SsrJs
             JsNodeKind.Ternary => {
                 const tern = node as *mut JsTernary;
                 const cond = converter.eval_ssr_js_expr(tern.condition);
-                if(!cond.valid || cond.kind != 1) return ssr_js_eval_invalid();
-                return converter.eval_ssr_js_expr(if(cond.boolValue) tern.consequent else tern.alternate);
+                if(!cond.valid) return ssr_js_eval_invalid();
+                var truthy = cond.boolValue;
+                if(cond.kind == 2) truthy = cond.numberValue != 0;
+                else if(cond.kind == 4) truthy = cond.doubleValue != 0.0;
+                else if(cond.kind == 3) truthy = !cond.textValue.empty();
+                else if(cond.kind != 1) return ssr_js_eval_invalid();
+                return converter.eval_ssr_js_expr(if(truthy) tern.consequent else tern.alternate);
             }
             JsNodeKind.Paren => {
                 return converter.eval_ssr_js_expr((node as *mut JsParen).expression);
@@ -1728,6 +1983,15 @@ func (converter : &mut JsConverter) convert_jsx_ssr_expression(node : *mut JsNod
                     return;
                 }
             }
+            JsNodeKind.UnaryOp => {
+                // `{-5}`, `{!flag}`: fold through the canonical evaluator like
+                // binary operators do, instead of rendering nothing.
+                const eval = converter.eval_ssr_js_expr(node);
+                if(eval.valid) {
+                    converter.append_ssr_eval(eval);
+                    return;
+                }
+            }
             JsNodeKind.JSXElement, JsNodeKind.JSXFragment => {
                 converter.convertJsNode(node);
             }
@@ -1740,6 +2004,16 @@ func (converter : &mut JsConverter) convert_jsx_ssr_expression(node : *mut JsNod
             }
             JsNodeKind.MemberAccess => {
                 const mem = node as *mut JsMemberAccess;
+                // Static folds first (`<text>.length` over a state string, a
+                // bound parameter, or an array literal): the canonical
+                // evaluator answers those, the handlers below answer the rest.
+                {
+                    const memEval = converter.eval_ssr_js_expr(node);
+                    if(memEval.valid) {
+                        converter.append_ssr_eval(memEval);
+                        return;
+                    }
+                }
                 // Object element bound during static `.map()` unrolling: resolve
                 // `item.<prop>` to the element's property value text.
                 if(converter.ssr_bound_object_valid && mem.object != null && mem.object.kind == JsNodeKind.Identifier) {
@@ -3725,7 +3999,7 @@ func (converter : &mut JsConverter) convert_ssr_attr_value_expr(node : *mut JsNo
                     boolCall.get_args().push(builder.make_bool_value(staticEval.boolValue, location));
                     return boolCall as *mut Value;
                 }
-                2, 3 => {
+                2, 3, 4 => {
                     const textCall = builder.make_function_call_value(builder.make_identifier("ssrMakeTextValue", support.ssrMakeTextValueFn, false, location), location);
                     textCall.get_args().push(converter.make_ssr_text(&staticEval.textValue, location));
                     return textCall as *mut Value;
@@ -3883,7 +4157,27 @@ func (converter : &mut JsConverter) convert_ssr_attr_value_expr(node : *mut JsNo
                     // the result can be safely passed to `&SsrAttributeValue` params
                     // (renderHtmlChildValue) without leaving the call type unresolved.
                     return converter.make_ssr_make_call(support.ssrMakeMultipleValueFn, "ssrMakeMultipleValue", multiStruct);
-                }            if(bin.op.equals(view("&&")) || bin.op.equals(view("||"))) {
+                }
+                if(bin.op.equals(view("??"))) {
+                    // Runtime nullish pick: `a ?? b` is `b` exactly when `a`
+                    // evaluates to None (missing prop / null / undefined);
+                    // 0, "" and false are values and stay.
+                    const left = converter.convert_ssr_attr_value_expr(bin.left, attrValConv);
+                    if(left == null) return null;
+                    const right = converter.convert_ssr_attr_value_expr(bin.right, attrValConv);
+                    if(right == null) return null;
+
+                    const nullishCall = builder.make_function_call_value(builder.make_identifier("ssrValueIsNullish", support.ssrValueIsNullishFn, false, location), location);
+                    nullishCall.get_args().push(left);
+
+                    const pickCall = builder.make_function_call_value(builder.make_identifier("ssrPickValue", support.ssrPickValueFn, false, location), location);
+                    pickCall.get_args().push(nullishCall);
+                    pickCall.get_args().push(right);
+                    pickCall.get_args().push(left);
+                    return pickCall as *mut Value;
+
+                }
+                if(bin.op.equals(view("&&")) || bin.op.equals(view("||"))) {
                     const left = converter.convert_ssr_attr_value_expr(bin.left, attrValConv);
                     if(left == null) return null;
                     const right = converter.convert_ssr_attr_value_expr(bin.right, attrValConv);

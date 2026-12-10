@@ -68,8 +68,13 @@ public func normalize_path_view(path : std::string_view, base : std::string_view
     var p = path
     const q = p.find_or_npos(std::string_view("?"))
     if(q != std::NPOS) { p = p.subview(0, q) }
+    const f = p.find_or_npos(std::string_view("#"))
+    if(f != std::NPOS) { p = p.subview(0, f) }
     if(base.size() > 0 && p.size() >= base.size() && p.starts_with(&base)) {
-        p = p.subview(base.size(), p.size())
+        const boundary = p.size() == base.size() || p.at(base.size()) == '/' || base.at(base.size() - 1) == '/'
+        if(boundary) {
+            p = p.subview(base.size(), p.size())
+        }
     }
     if(p.size() == 0) { return std::string_view("/") }
     if(p.size() > 1 && p.at(p.size() - 1) == '/') {

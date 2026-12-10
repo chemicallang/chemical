@@ -157,6 +157,35 @@ func test_path_normalize_tricky(env : &mut TestEnv) {
     }
 }
 
+// Popping the ONLY component of an absolute path must land on the root, not
+// past it: "/a/../c" is "/c", and "/a/b/../../c" is "/c" too. The backtrack
+// steps one too far when the component sits directly under '/', losing the
+// root and turning an absolute path relative.
+@test
+func test_path_normalize_dotdot_to_root(env : &mut TestEnv) {
+    var buf : [4096]char;
+    var r = unsafe(path::raw::normalize("/a/../c", &raw mut buf[0], 4096));
+    if(r is Result.Err) { env.error("normalize failed"); return; }
+    var Ok(len) = r else unsafe { unreachable };
+    if(!(len == 2 && buf[0] == '/' && buf[1] == 'c' && buf[2] == '\0')) {
+        env.error("normalize /a/../c should return /c");
+    }
+    var buf2 : [4096]char;
+    var r2 = unsafe(path::raw::normalize("/a/b/../../c", &raw mut buf2[0], 4096));
+    if(r2 is Result.Err) { env.error("normalize failed"); return; }
+    var Ok(len2) = r2 else unsafe { unreachable };
+    if(!(len2 == 2 && buf2[0] == '/' && buf2[1] == 'c' && buf2[2] == '\0')) {
+        env.error("normalize /a/b/../../c should return /c");
+    }
+    var buf3 : [4096]char;
+    var r3 = unsafe(path::raw::normalize("/a/b/../c", &raw mut buf3[0], 4096));
+    if(r3 is Result.Err) { env.error("normalize failed"); return; }
+    var Ok(len3) = r3 else unsafe { unreachable };
+    if(!(len3 == 4 && buf3[0] == '/' && buf3[1] == 'a' && buf3[2] == '/' && buf3[3] == 'c')) {
+        env.error("normalize /a/b/../c should return /a/c");
+    }
+}
+
 @test
 func test_path_extension_multi_dot(env : &mut TestEnv) {
     var buf : [256]char;

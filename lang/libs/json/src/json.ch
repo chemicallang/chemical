@@ -390,6 +390,9 @@ private:
                             if (!(lo >= 0xDC00 && lo <= 0xDFFF)) return json::raw::ParseResult::Err(pos, "invalid low surrogate");
                             var full : uint32_t = (0x10000 + (((code - 0xD800) << 10) | (lo - 0xDC00))) as uint32_t;
                             if (!self.emit_codepoint(full, outlen)) return json::raw::ParseResult::Err(pos, "string exceeds max_string or invalid unicode");
+                        } else if (code >= 0xDC00 && code <= 0xDFFF) {
+                            /* a lone low surrogate is as unpaired as a lone high one */
+                            return json::raw::ParseResult::Err(pos, "lone low surrogate");
                         } else {
                             if (!self.emit_codepoint(code, outlen)) return json::raw::ParseResult::Err(pos, "string exceeds max_string or invalid unicode");
                         }
@@ -512,10 +515,21 @@ public unsafe func parse_double(s : *char) : double {
                 exp_val = exp_val * 10 + (s[i] - '0') as int
                 i++
             }
-            var multiplier : double = 1.0
-            for(var j = 0; j < exp_val; j++) { multiplier *= 10.0 }
-            if(exp_sign > 0) result *= multiplier
-            else result /= multiplier
+            // Apply the exponent in chunks of at most 10^308: one giant
+            // multiplier overflows to infinity on subnormal inputs (5e-324
+            // would divide by infinity and flush to zero).
+            var remaining = exp_val
+            while(remaining > 0) {
+                var step = remaining
+                if(step > 308) step = 308
+                var multiplier : double = 1.0
+                for(var j = 0; j < step; j++) { multiplier *= 10.0 }
+                if(exp_sign > 0) result *= multiplier
+                else result /= multiplier
+                remaining -= step
+                if(result == 0.0) break
+                if(result / result != 1.0) break
+            }
         }
         if(negative) result = -result
         return result

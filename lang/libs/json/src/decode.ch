@@ -59,6 +59,89 @@ public func se_err(message : std::string_view) : std::SerializationError {
     }
 }
 
+// Exact integer value of a JSON number spelling: the full digit sequence
+// (integer and fraction parts) becomes one magnitude, then the net exponent
+// `exp - frac_digits` scales it. A non-integral result ("3.99"), an
+// out-of-range magnitude, or malformed input is refused — never truncated
+// ("1e3" is 1000 or an error, never 1) and never wrapped.
+func json_exact_magnitude(s : std::string_view, neg_out : *mut bool, mag_out : *mut u64) : bool {
+    var i : size_t = 0
+    var neg = false
+    if(i < s.size() && s.at(i) == '-') {
+        neg = true
+        i = i + 1
+    }
+    var mag : u64 = 0u
+    var all_ones : u64 = 0
+    all_ones = all_ones - 1
+    var limit10 = all_ones / 10
+    var any_digit = false
+    var frac_digits : i64 = 0
+    while(i < s.size() && s.at(i) >= '0' && s.at(i) <= '9') {
+        var d = (s.at(i) as u64) - 48u
+        if(mag > limit10 || (mag == limit10 && d > 5u)) { return false }
+        mag = mag * 10u + d
+        any_digit = true
+        i = i + 1
+    }
+    if(i < s.size() && s.at(i) == '.') {
+        i = i + 1
+        while(i < s.size() && s.at(i) >= '0' && s.at(i) <= '9') {
+            var d = (s.at(i) as u64) - 48u
+            if(mag > limit10 || (mag == limit10 && d > 5u)) { return false }
+            mag = mag * 10u + d
+            any_digit = true
+            frac_digits = frac_digits + 1
+            i = i + 1
+        }
+    }
+    if(!any_digit) { return false }
+    var exp_val : i64 = 0
+    if(i < s.size() && (s.at(i) == 'e' || s.at(i) == 'E')) {
+        i = i + 1
+        var exp_neg = false
+        if(i < s.size() && s.at(i) == '+') { i = i + 1 }
+        else if(i < s.size() && s.at(i) == '-') {
+            exp_neg = true
+            i = i + 1
+        }
+        var exp_any = false
+        while(i < s.size() && s.at(i) >= '0' && s.at(i) <= '9') {
+            if(exp_val <= 100000) { exp_val = exp_val * 10 + ((s.at(i) as i64) - 48) }
+            exp_any = true
+            i = i + 1
+        }
+        if(!exp_any) { return false }
+        if(exp_neg) { exp_val = -exp_val }
+    }
+    if(i != s.size()) { return false }
+    if(mag == 0u) {
+        unsafe { *neg_out = false }
+        unsafe { *mag_out = 0u }
+        return true
+    }
+    var eff = exp_val - frac_digits
+    if(eff >= 0) {
+        var k : i64 = 0
+        while(k < eff) {
+            if(mag > limit10) { return false }
+            mag = mag * 10u
+            k = k + 1
+            if(k > 25 && mag != 0u) { return false }
+        }
+    } else {
+        var steps = -eff
+        while(steps > 0) {
+            if(mag % 10u != 0u) { return false }
+            mag = mag / 10u
+            steps = steps - 1
+        }
+    }
+    unsafe { *neg_out = neg }
+    unsafe { *mag_out = mag }
+    return true
+}
+
 // ===== Decoder Interface Implementation =====
 
 impl std::Decoder for JsonDecoder {
@@ -91,7 +174,16 @@ impl std::Decoder for JsonDecoder {
     func decode_u64(&self) : std::Result<u64, std::SerializationError> {
         if(self.value is JsonValue.Number) {
             var Number(s) = self.value else unsafe { unreachable }
-            return std::Result.Ok(unsafe(json::raw::parse_u64(s.data())))
+            var neg = false
+            var mag : u64 = 0u
+            var sv = s.to_view()
+            if(!json_exact_magnitude(sv, &raw mut neg, &raw mut mag)) {
+                return std::Result.Err(se_err("expected unsigned integer"))
+            }
+            if(neg) {
+                return std::Result.Err(se_err("expected unsigned integer"))
+            }
+            return std::Result.Ok(mag)
         }
         return std::Result.Err(se_err("expected number"))
     }
@@ -99,11 +191,31 @@ impl std::Decoder for JsonDecoder {
     func decode_i64(&self) : std::Result<i64, std::SerializationError> {
         if(self.value is JsonValue.Number) {
             var Number(s) = self.value else unsafe { unreachable }
-            return std::Result.Ok(unsafe(json::raw::parse_i64(s.data())))
-        }
-        if(self.value is JsonValue.Bool) {
-            var Bool(v) = self.value else unsafe { unreachable }
-            return std::Result.Ok(if(v) 1i64 else 0i64)
+            var neg = false
+            var mag : u64 = 0u
+            var sv = s.to_view()
+            if(!json_exact_magnitude(sv, &raw mut neg, &raw mut mag)) {
+                return std::Result.Err(se_err("expected integer"))
+            }
+            if(neg) {
+                // 2^63 spelled as u64 arithmetic: the literal itself would be
+                // typed signed and corrupt the comparison.
+                var min_mag : u64 = 1u
+                min_mag = min_mag << 63
+                if(mag == min_mag) {
+                    return std::Result.Ok(-9223372036854775807i64 - 1i64)
+                }
+                if(mag > min_mag) {
+                    return std::Result.Err(se_err("expected integer"))
+                }
+                return std::Result.Ok(-(mag as i64))
+            }
+            var max_mag : u64 = 1u
+            max_mag = (max_mag << 63) - 1u
+            if(mag > max_mag) {
+                return std::Result.Err(se_err("expected integer"))
+            }
+            return std::Result.Ok(mag as i64)
         }
         return std::Result.Err(se_err("expected number"))
     }

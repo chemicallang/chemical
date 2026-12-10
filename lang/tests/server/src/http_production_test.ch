@@ -1115,3 +1115,51 @@ public func PROD_accept_encoding_q_zero_with_other_params(env : &mut TestEnv) {
         env.error("encoding tokens are case-insensitive: GZIP should be accepted")
     }
 }
+
+// `is_imf_fixdate` checks punctuation and digits, but a date whose weekday or
+// month is not a name, or whose fields are out of range, is not well-formed
+// either: "Xyz, 99 Zzz 9999 99:99:99 GMT" has the right shape and no meaning.
+@test
+public func PROD_imf_fixdate_validates_names_and_ranges(env : &mut TestEnv) {
+    if(!http::is_imf_fixdate(std::string_view("Sun, 06 Nov 1994 08:49:37 GMT"))) {
+        env.error("the canonical example must be accepted")
+    }
+    if(http::is_imf_fixdate(std::string_view("Xyz, 06 Nov 1994 08:49:37 GMT"))) {
+        env.error("an unknown weekday name must be refused")
+    }
+    if(http::is_imf_fixdate(std::string_view("Sun, 06 Foo 1994 08:49:37 GMT"))) {
+        env.error("an unknown month name must be refused")
+    }
+    if(http::is_imf_fixdate(std::string_view("Sun, 00 Nov 1994 08:49:37 GMT"))) {
+        env.error("day 00 must be refused")
+    }
+    if(http::is_imf_fixdate(std::string_view("Sun, 32 Nov 1994 08:49:37 GMT"))) {
+        env.error("day 32 must be refused")
+    }
+    if(http::is_imf_fixdate(std::string_view("Sun, 06 Nov 1994 24:00:00 GMT"))) {
+        env.error("hour 24 must be refused")
+    }
+    if(http::is_imf_fixdate(std::string_view("Sun, 06 Nov 1994 08:60:00 GMT"))) {
+        env.error("minute 60 must be refused")
+    }
+}
+
+// Range units are tokens and case-insensitive (RFC 9110 §14): `BYTES=0-9`
+// asks for the same slice as `bytes=0-9`, it is not an unknown unit.
+@test
+public func PROD_range_unit_is_case_insensitive(env : &mut TestEnv) {
+    var upper = http::parse_byte_range(std::string_view("BYTES=0-9"), 100u)
+    if(upper is http::RangeDecision.Slice) {
+        var Slice(first, last) = upper else unsafe { unreachable }
+        if(first != 0u || last != 9u) { env.error("BYTES=0-9 should slice 0..9") }
+    } else {
+        env.error("BYTES=0-9 must be recognised as a byte range")
+    }
+    var mixed = http::parse_byte_range(std::string_view("Bytes=5-"), 100u)
+    if(mixed is http::RangeDecision.Slice) {
+        var Slice(first2, last2) = mixed else unsafe { unreachable }
+        if(first2 != 5u || last2 != 99u) { env.error("Bytes=5- should slice 5..99") }
+    } else {
+        env.error("Bytes=5- must be recognised as a byte range")
+    }
+}

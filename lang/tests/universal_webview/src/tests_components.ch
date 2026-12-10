@@ -1378,3 +1378,31 @@
         expect(input.el.getAttribute('aria-describedby')).toBe(err.el.id)
     </script>
 }
+
+// ---- Round-5 probes batch 4 ------------------------------------------------
+
+#universal_test("nested dialogs escape closes only topmost", isolate) {
+    <NestedDialogsFixture />
+    <script>
+        const f = byTestId('nested-dialogs-fixture')
+        f.getByTestId('nd-open-outer').click()
+        await t.sleep(30)
+        expect(byTestId('nd-outer-content')).toBeVisible()
+        byTestId('nd-open-inner').click()
+        await t.sleep(30)
+        expect(byTestId('nd-inner-content')).toBeVisible()
+        t.press('Escape')
+        await t.sleep(30)
+        expect(byTestId('nd-inner-content')).toBeHidden()
+        expect(byTestId('nd-outer-content')).toBeVisible()
+    </script>
+}
+
+#universal_test("popover escape while closed does not fire onClose", isolate) {
+    <PopoverControlledFixture />
+    <script>
+        t.press('Escape')
+        await t.sleep(30)
+        expect(window.__popClose || 0).toBe(0)
+    </script>
+}

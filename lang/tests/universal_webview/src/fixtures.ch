@@ -1387,3 +1387,20 @@
         </Dropdown>
     </div>
 }
+
+#universal NestedDialogsFixture(props) {
+    state outer = false
+    state inner = false
+    return <div data-testid="nested-dialogs-fixture">
+        <Button data-testid="nd-open-outer" onClick={() => outer = true}>Open outer</Button>
+        <Dialog open={outer} onClose={() => { outer = false }}>
+            <DialogContent data-testid="nd-outer-content">
+                <p>Outer body</p>
+                <Button data-testid="nd-open-inner" onClick={() => inner = true}>Open inner</Button>
+            </DialogContent>
+        </Dialog>
+        <Dialog open={inner} onClose={() => { inner = false }}>
+            <DialogContent data-testid="nd-inner-content"><p>Inner body</p></DialogContent>
+        </Dialog>
+    </div>
+}

@@ -556,7 +556,7 @@
 // ---------------------------------------------------------------------------
 #universal AccordionMultiFixture(props) {
     return <div data-testid="accordion-multi-fixture">
-        <Accordion>             <AccordionItem trigger="Item A" defaultOpen={true}>Content A</AccordionItem>
+        <Accordion multiple={true}>             <AccordionItem trigger="Item A" defaultOpen={true}>Content A</AccordionItem>
              <AccordionItem trigger="Item B" defaultOpen={true}>Content B</AccordionItem>
              <AccordionItem trigger="Item C" defaultOpen={false}>Content C</AccordionItem>
         </Accordion>

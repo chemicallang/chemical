@@ -1,0 +1,1962 @@
+{
+  "blockers": [],
+  "charts": [
+    {
+      "groups": [
+        {
+          "label": "Chemical",
+          "p50": 6115,
+          "p99": 8418,
+          "scope": "full headless CPU pipeline"
+        },
+        {
+          "label": "gtk",
+          "p50": 33255.99801610224,
+          "p99": 35361.58299539238,
+          "scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)"
+        }
+      ],
+      "labels": [
+        "Chemical",
+        "gtk"
+      ],
+      "p50": [
+        6115,
+        33255.99801610224
+      ],
+      "p99": [
+        8418,
+        35361.58299539238
+      ],
+      "scenario": "static-1k",
+      "unit": "us"
+    },
+    {
+      "groups": [
+        {
+          "label": "Chemical",
+          "p50": 3207,
+          "p99": 4605,
+          "scope": "full headless CPU pipeline"
+        },
+        {
+          "label": "gtk",
+          "p50": 3834.863018710166,
+          "p99": 4290.054988814518,
+          "scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)"
+        }
+      ],
+      "labels": [
+        "Chemical",
+        "gtk"
+      ],
+      "p50": [
+        3207,
+        3834.863018710166
+      ],
+      "p99": [
+        4605,
+        4290.054988814518
+      ],
+      "scenario": "list-100k",
+      "unit": "us"
+    },
+    {
+      "groups": [
+        {
+          "label": "Chemical",
+          "p50": 1515,
+          "p99": 1842,
+          "scope": "full headless CPU pipeline"
+        },
+        {
+          "label": "gtk",
+          "p50": 3736.8010089267045,
+          "p99": 4340.818006312475,
+          "scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)"
+        }
+      ],
+      "labels": [
+        "Chemical",
+        "gtk"
+      ],
+      "p50": [
+        1515,
+        3736.8010089267045
+      ],
+      "p99": [
+        1842,
+        4340.818006312475
+      ],
+      "scenario": "chat-10k",
+      "unit": "us"
+    }
+  ],
+  "chemical": {
+    "chart-10k": {
+      "backend": "llvm",
+      "binary_bytes": 2894448,
+      "binary_stripped_bytes": 2358696,
+      "build": "release_fast",
+      "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+      "dirty": true,
+      "frame_us": {
+        "max": 3030,
+        "mean": 2647.15,
+        "p50": 2691,
+        "p95": 3012,
+        "p99": 3030,
+        "p999": null,
+        "samples": 20
+      },
+      "frames": 20,
+      "generated_at": "2026-12-10T18:34:17Z",
+      "machine": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "os": "Linux 7.0.0-44-generic x86_64"
+      },
+      "notes": [
+        "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+        "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+      ],
+      "profile": "release_fast-llvm-linux-x86_64",
+      "rss_kb": null,
+      "scenario": "chart-10k",
+      "scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chart-10k.json",
+      "startup_ms": null,
+      "status": "ok",
+      "warmup_frames": 5
+    },
+    "chat-10k": {
+      "backend": "llvm",
+      "binary_bytes": 2894448,
+      "binary_stripped_bytes": 2358696,
+      "build": "release_fast",
+      "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+      "dirty": true,
+      "frame_us": {
+        "max": 1842,
+        "mean": 1486.3,
+        "p50": 1515,
+        "p95": 1714,
+        "p99": 1842,
+        "p999": null,
+        "samples": 20
+      },
+      "frames": 20,
+      "generated_at": "2026-12-10T18:34:18Z",
+      "machine": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "os": "Linux 7.0.0-44-generic x86_64"
+      },
+      "notes": [
+        "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+        "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+      ],
+      "profile": "release_fast-llvm-linux-x86_64",
+      "rss_kb": null,
+      "scenario": "chat-10k",
+      "scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chat-10k.json",
+      "startup_ms": null,
+      "status": "ok",
+      "warmup_frames": 5
+    },
+    "list-100k": {
+      "backend": "llvm",
+      "binary_bytes": 2894448,
+      "binary_stripped_bytes": 2358696,
+      "build": "release_fast",
+      "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+      "dirty": true,
+      "frame_us": {
+        "max": 4605,
+        "mean": 3341.55,
+        "p50": 3207,
+        "p95": 3995,
+        "p99": 4605,
+        "p999": null,
+        "samples": 20
+      },
+      "frames": 20,
+      "generated_at": "2026-12-10T18:34:19Z",
+      "machine": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "os": "Linux 7.0.0-44-generic x86_64"
+      },
+      "notes": [
+        "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+        "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+      ],
+      "profile": "release_fast-llvm-linux-x86_64",
+      "rss_kb": null,
+      "scenario": "list-100k",
+      "scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/list-100k.json",
+      "startup_ms": null,
+      "status": "ok",
+      "warmup_frames": 5
+    },
+    "static-1k": {
+      "backend": "llvm",
+      "binary_bytes": 2894448,
+      "binary_stripped_bytes": 2358696,
+      "build": "release_fast",
+      "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+      "dirty": true,
+      "frame_us": {
+        "max": 8418,
+        "mean": 6461.75,
+        "p50": 6115,
+        "p95": 8346,
+        "p99": 8418,
+        "p999": null,
+        "samples": 20
+      },
+      "frames": 20,
+      "generated_at": "2026-12-10T18:34:20Z",
+      "machine": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "os": "Linux 7.0.0-44-generic x86_64"
+      },
+      "notes": [
+        "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+        "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+      ],
+      "profile": "release_fast-llvm-linux-x86_64",
+      "rss_kb": null,
+      "scenario": "static-1k",
+      "scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/static-1k.json",
+      "startup_ms": null,
+      "status": "ok",
+      "warmup_frames": 5
+    }
+  },
+  "claims_policy": [
+    "No README or release claim may cite this report unless it links a same-scenario pair with raw JSON on the same host.",
+    "A toolkit that cannot express a scenario is marked not-expressible, not forced into a misleading widget path.",
+    "Unavailable is not zero: every missing toolkit is printed as unavailable with the exact failed probe.",
+    "No combined score, rank, or normalised index is computed.",
+    "If a toolkit wins a scenario, the report states it and links the raw record."
+  ],
+  "commit": "3136bf568e8152220952bfb16ce435b3fe3db3b4",
+  "contracts": [
+    {
+      "chemical_scene": {
+        "animation": {},
+        "digit_set": "0123456789",
+        "font_px": 13,
+        "frames": 20,
+        "gpu": {
+          "backend": "none",
+          "scene_texture": false
+        },
+        "max_width": 0,
+        "name": "chart-10k",
+        "node_count": 10000,
+        "node_kind": "chart-point",
+        "node_size": {
+          "height": 0.0,
+          "width": 0.0
+        },
+        "overlap": 0.0,
+        "overscan": 0,
+        "renderer": "cpu",
+        "row_height": 0.0,
+        "scale": 1.0,
+        "scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+        "seed": 4,
+        "text": true,
+        "velocity": 0.0,
+        "viewport": {
+          "height": 1080,
+          "width": 1920
+        },
+        "warmup_frames": 5
+      },
+      "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "comparable": "conditional",
+      "comparable_note": "10000 ordered line points over a 0..9999 x / 0..160 y domain, plus a title and four axis labels. Comparable only to toolkits whose native canvas/plot path can draw 10k points in one frame; any toolkit that must build 10k widgets is marked not-expressible instead of being forced into a widget path.",
+      "contract": 1,
+      "contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+      "frames": 20,
+      "measurement": [
+        "startup_ms",
+        "rss_kb",
+        "binary_bytes",
+        "frame_us.p50",
+        "frame_us.p95",
+        "frame_us.p99",
+        "frame_us.max"
+      ],
+      "name": "chart-10k",
+      "scale": 1.0,
+      "scene": {
+        "font_px": 13,
+        "kind": "chart-point",
+        "layout": "canvas",
+        "node_count": 10000,
+        "node_size": {
+          "height": 0.0,
+          "width": 0.0
+        },
+        "overscan": 0,
+        "row_height": 0.0,
+        "text": true,
+        "velocity_px_s": 0.0,
+        "virtualized": false
+      },
+      "seed": 4,
+      "source_scene": "lang/tests/ui_bench/scenes/chart-10k.json",
+      "viewport": {
+        "height": 1080,
+        "width": 1920
+      },
+      "warmup_frames": 5
+    },
+    {
+      "chemical_scene": {
+        "animation": {},
+        "digit_set": "0123456789",
+        "font_px": 14,
+        "frames": 20,
+        "gpu": {
+          "backend": "none",
+          "scene_texture": false
+        },
+        "max_width": 1920,
+        "name": "chat-10k",
+        "node_count": 10000,
+        "node_kind": "chat-row",
+        "node_size": {
+          "height": 72.0,
+          "width": 1920.0
+        },
+        "overlap": 0.0,
+        "overscan": 4,
+        "renderer": "cpu",
+        "row_height": 76.0,
+        "scale": 1.0,
+        "scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+        "seed": 5,
+        "text": true,
+        "velocity": -900.0,
+        "viewport": {
+          "height": 1080,
+          "width": 1920
+        },
+        "warmup_frames": 5
+      },
+      "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "comparable": true,
+      "comparable_note": "10000 logical 76 px chat rows (72 px body + 4 px gap); only visible rows plus 4 overscan rows are materialised; scrolls at 900 px/s downward with a fixed 16 ms step; each row draws a 32 px avatar circle, a bold name and a wrapped message line at 14 px.",
+      "contract": 1,
+      "contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+      "frames": 20,
+      "measurement": [
+        "startup_ms",
+        "rss_kb",
+        "binary_bytes",
+        "frame_us.p50",
+        "frame_us.p95",
+        "frame_us.p99",
+        "frame_us.max"
+      ],
+      "name": "chat-10k",
+      "scale": 1.0,
+      "scene": {
+        "font_px": 14,
+        "kind": "chat-row",
+        "layout": "virtualized",
+        "node_count": 10000,
+        "node_size": {
+          "height": 72.0,
+          "width": 1920.0
+        },
+        "overscan": 4,
+        "row_height": 76.0,
+        "text": true,
+        "velocity_px_s": -900.0,
+        "virtualized": true
+      },
+      "seed": 5,
+      "source_scene": "lang/tests/ui_bench/scenes/chat-10k.json",
+      "viewport": {
+        "height": 1080,
+        "width": 1920
+      },
+      "warmup_frames": 5
+    },
+    {
+      "chemical_scene": {
+        "animation": {},
+        "digit_set": "0123456789",
+        "font_px": 13,
+        "frames": 20,
+        "gpu": {
+          "backend": "none",
+          "scene_texture": false
+        },
+        "max_width": 1920,
+        "name": "list-100k",
+        "node_count": 100000,
+        "node_kind": "table-row",
+        "node_size": {
+          "height": 28.0,
+          "width": 1920.0
+        },
+        "overlap": 0.0,
+        "overscan": 4,
+        "renderer": "cpu",
+        "row_height": 28.0,
+        "scale": 1.0,
+        "scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+        "seed": 2,
+        "text": true,
+        "velocity": -1200.0,
+        "viewport": {
+          "height": 1080,
+          "width": 1920
+        },
+        "warmup_frames": 5
+      },
+      "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "comparable": true,
+      "comparable_note": "100000 logical 28 px table rows; only visible rows plus 4 overscan rows are materialised each frame; the viewport scrolls at 1200 px/s downward with a fixed 16 ms step; each row draws four short text cells at 13 px.",
+      "contract": 1,
+      "contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+      "frames": 20,
+      "measurement": [
+        "startup_ms",
+        "rss_kb",
+        "binary_bytes",
+        "frame_us.p50",
+        "frame_us.p95",
+        "frame_us.p99",
+        "frame_us.max"
+      ],
+      "name": "list-100k",
+      "scale": 1.0,
+      "scene": {
+        "font_px": 13,
+        "kind": "table-row",
+        "layout": "virtualized",
+        "node_count": 100000,
+        "node_size": {
+          "height": 28.0,
+          "width": 1920.0
+        },
+        "overscan": 4,
+        "row_height": 28.0,
+        "text": true,
+        "velocity_px_s": -1200.0,
+        "virtualized": true
+      },
+      "seed": 2,
+      "source_scene": "lang/tests/ui_bench/scenes/list-100k.json",
+      "viewport": {
+        "height": 1080,
+        "width": 1920
+      },
+      "warmup_frames": 5
+    },
+    {
+      "chemical_scene": {
+        "animation": {},
+        "digit_set": "",
+        "font_px": 0,
+        "frames": 20,
+        "gpu": {
+          "backend": "none",
+          "scene_texture": false
+        },
+        "max_width": 0,
+        "name": "static-1k",
+        "node_count": 1000,
+        "node_kind": "card",
+        "node_size": {
+          "height": 24.0,
+          "width": 48.0
+        },
+        "overlap": 0.0,
+        "overscan": 0,
+        "renderer": "cpu",
+        "row_height": 0.0,
+        "scale": 1.0,
+        "scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+        "seed": 1,
+        "text": false,
+        "velocity": 0.0,
+        "viewport": {
+          "height": 1080,
+          "width": 1920
+        },
+        "warmup_frames": 5
+      },
+      "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "comparable": true,
+      "comparable_note": "1000 non-overlapping 48x24 cards in a 1920x1080 viewport, no scroll and no text; each adapter draws solid stroked rectangles using its native painter/retained widget path.",
+      "contract": 1,
+      "contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+      "frames": 20,
+      "measurement": [
+        "startup_ms",
+        "rss_kb",
+        "binary_bytes",
+        "frame_us.p50",
+        "frame_us.p95",
+        "frame_us.p99",
+        "frame_us.max"
+      ],
+      "name": "static-1k",
+      "scale": 1.0,
+      "scene": {
+        "font_px": 0,
+        "kind": "card",
+        "layout": "wrap",
+        "node_count": 1000,
+        "node_size": {
+          "height": 24.0,
+          "width": 48.0
+        },
+        "overscan": 0,
+        "row_height": 0.0,
+        "text": false,
+        "velocity_px_s": 0.0,
+        "virtualized": false
+      },
+      "seed": 1,
+      "source_scene": "lang/tests/ui_bench/scenes/static-1k.json",
+      "viewport": {
+        "height": 1080,
+        "width": 1920
+      },
+      "warmup_frames": 5
+    }
+  ],
+  "detection": {
+    "available": [
+      "gtk"
+    ],
+    "generated_at": "2026-12-10T21:55:44Z",
+    "host": {
+      "arch": "x86_64",
+      "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+      "fingerprint": "1fc9ed4bdd651955",
+      "kernel": "7.0.0-44-generic",
+      "logical_cpus": 12,
+      "memory_kb": 15225056,
+      "os": "Linux 7.0.0-44-generic",
+      "python": "3.14.4"
+    },
+    "schema": 1,
+    "state": "available",
+    "toolkits": [
+      {
+        "minimum_install": [
+          "sudo apt-get update",
+          "sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev xvfb",
+          "cargo build --release --manifest-path bench/ui-compare/adapters/egui/Cargo.toml"
+        ],
+        "probes": [
+          {
+            "detail": "cargo 1.96.0 (30a34c682 2026-05-25)",
+            "name": "cargo",
+            "ok": true
+          },
+          {
+            "detail": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+            "name": "rustc",
+            "ok": true
+          },
+          {
+            "detail": "pkg-config x11: missing",
+            "name": "pkg-config x11",
+            "ok": false
+          },
+          {
+            "detail": "pkg-config xkbcommon: missing",
+            "name": "pkg-config xkbcommon",
+            "ok": false
+          },
+          {
+            "detail": "pkg-config gl: missing",
+            "name": "pkg-config gl",
+            "ok": false
+          },
+          {
+            "detail": "pkg-config egl: missing",
+            "name": "pkg-config egl",
+            "ok": false
+          },
+          {
+            "detail": "DISPLAY=:0 WAYLAND_DISPLAY=wayland-0",
+            "name": "display",
+            "ok": true
+          },
+          {
+            "detail": "egui crate is not in the cargo cache; build needs network",
+            "name": "crate egui",
+            "ok": false
+          }
+        ],
+        "reasons": [
+          "pkg-config x11: missing",
+          "pkg-config xkbcommon: missing",
+          "pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)"
+        ],
+        "status": "unavailable",
+        "toolkit": "egui",
+        "versions": {
+          "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+          "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)"
+        }
+      },
+      {
+        "minimum_install": [
+          "sudo apt-get update",
+          "sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev libvulkan-dev mesa-vulkan-drivers xvfb",
+          "cargo build --release --manifest-path bench/ui-compare/adapters/iced/Cargo.toml"
+        ],
+        "probes": [
+          {
+            "detail": "cargo 1.96.0 (30a34c682 2026-05-25)",
+            "name": "cargo",
+            "ok": true
+          },
+          {
+            "detail": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+            "name": "rustc",
+            "ok": true
+          },
+          {
+            "detail": "pkg-config x11: missing",
+            "name": "pkg-config x11",
+            "ok": false
+          },
+          {
+            "detail": "pkg-config xkbcommon: missing",
+            "name": "pkg-config xkbcommon",
+            "ok": false
+          },
+          {
+            "detail": "pkg-config wayland-client: missing",
+            "name": "pkg-config wayland-client",
+            "ok": false
+          },
+          {
+            "detail": "DISPLAY=:0 WAYLAND_DISPLAY=wayland-0",
+            "name": "display",
+            "ok": true
+          },
+          {
+            "detail": "libvulkan.so found",
+            "name": "vulkan runtime",
+            "ok": true
+          },
+          {
+            "detail": "iced crate is not in the cargo cache; build needs network",
+            "name": "crate iced",
+            "ok": false
+          }
+        ],
+        "reasons": [
+          "pkg-config x11: missing",
+          "pkg-config xkbcommon: missing"
+        ],
+        "status": "unavailable",
+        "toolkit": "iced",
+        "versions": {
+          "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+          "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)"
+        }
+      },
+      {
+        "minimum_install": [
+          "sudo apt-get update",
+          "sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-qpa-plugins cmake g++",
+          "cmake -S bench/ui-compare/adapters/qt -B bench/ui-compare/build/qt -DCMAKE_BUILD_TYPE=Release",
+          "cmake --build bench/ui-compare/build/qt --parallel"
+        ],
+        "probes": [
+          {
+            "detail": "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module",
+            "name": "Qt Widgets development",
+            "ok": false
+          },
+          {
+            "detail": "cmake version 4.2.3",
+            "name": "cmake",
+            "ok": true
+          },
+          {
+            "detail": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+            "name": "g++",
+            "ok": true
+          }
+        ],
+        "reasons": [
+          "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module"
+        ],
+        "status": "unavailable",
+        "toolkit": "qt",
+        "versions": {}
+      },
+      {
+        "minimum_install": [
+          "sudo apt-get update",
+          "sudo apt-get install -y build-essential pkg-config libgtk-3-dev xvfb  # compiled C adapter",
+          "sudo apt-get install -y python3-gi gir1.2-gtk-3.0  # runtime/PyGObject fallback",
+          "make -C bench/ui-compare/adapters/gtk"
+        ],
+        "probes": [
+          {
+            "detail": "pkg-config gtk+-3.0: missing",
+            "name": "pkg-config gtk+-3.0",
+            "ok": false
+          },
+          {
+            "detail": "pkg-config gtk4: missing",
+            "name": "pkg-config gtk4",
+            "ok": false
+          },
+          {
+            "detail": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+            "name": "cc",
+            "ok": true
+          },
+          {
+            "detail": "GTK 3.24.52 (PyGObject)",
+            "name": "GTK3 runtime (PyGObject)",
+            "ok": true
+          },
+          {
+            "detail": "DISPLAY=:0 WAYLAND_DISPLAY=wayland-0",
+            "name": "display",
+            "ok": true
+          }
+        ],
+        "reasons": [],
+        "status": "available",
+        "toolkit": "gtk",
+        "versions": {
+          "gtk": "GTK 3.24.52 (PyGObject)"
+        }
+      },
+      {
+        "minimum_install": [
+          "install the Flutter SDK (stable) and put `flutter`/`dart` on PATH",
+          "flutter config --enable-linux-desktop  # only needed if you also run the windowed Flutter path",
+          "cd bench/ui-compare/adapters/flutter && flutter test test/ui_compare_test.dart"
+        ],
+        "probes": [
+          {
+            "detail": "flutter: missing",
+            "name": "flutter",
+            "ok": false
+          },
+          {
+            "detail": "dart: missing",
+            "name": "dart",
+            "ok": false
+          },
+          {
+            "detail": "cmake version 4.2.3",
+            "name": "cmake",
+            "ok": true
+          }
+        ],
+        "reasons": [
+          "flutter: missing",
+          "dart: missing"
+        ],
+        "status": "unavailable",
+        "toolkit": "flutter",
+        "versions": {
+          "dart": null,
+          "flutter": null
+        }
+      }
+    ]
+  },
+  "dirty": true,
+  "generated_at": "2026-12-10T21:56:03Z",
+  "host": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "fingerprint": "1fc9ed4bdd651955",
+    "kernel": "7.0.0-44-generic",
+    "logical_cpus": 12,
+    "memory_kb": 15225056,
+    "os": "Linux 7.0.0-44-generic",
+    "python": "3.14.4"
+  },
+  "methodology": {
+    "absent_toolkit_rule": "absent/unbuildable toolkits are recorded as unavailable with failed probes and install commands; no timing or binary number is invented",
+    "chemical_side": "lang/tests/ui_bench result JSON, full view -> reconcile -> layout -> display -> paint -> CPU raster frame",
+    "comparison_rule": "a pair is emitted only when both sides are same-scenario status=ok records; values are raw microseconds, never normalised",
+    "frame_protocol": "5 warmup frames, then the contract's 20 measured frames; per-frame samples are raw microseconds, p50/p95/p99 use nearest-rank",
+    "hardware_rule": "never compare across machines; the report records the host fingerprint and each Chemical result's own machine fingerprint"
+  },
+  "observations": [
+    "Raw same-host pairs: static-1k/gtk, list-100k/gtk, chat-10k/gtk",
+    "Chemical side profile(s): release_fast-llvm-linux-x86_64; read from the P6.4 result JSON (not regenerated by this report run).",
+    "GTK uses the PyGObject retained-widget runtime fallback: GTK layout/draw plus Gdk.pixbuf_get_from_window readback, with Python host overhead. It is not the compiled GTK C adapter and not a windowed app.",
+    "Chemical p50 is lower on: static-1k, list-100k, chat-10k",
+    "No universal claim: the scopes differ (full Chemical frame vs toolkit-native probe), only one competitor produced data, and chart-10k is not-expressible for the GTK runtime probe."
+  ],
+  "pairs": [
+    {
+      "chemical": {
+        "backend": "llvm",
+        "binary_bytes": 2894448,
+        "binary_stripped_bytes": 2358696,
+        "build": "release_fast",
+        "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+        "dirty": true,
+        "frame_us": {
+          "max": 8418,
+          "mean": 6461.75,
+          "p50": 6115,
+          "p95": 8346,
+          "p99": 8418,
+          "p999": null,
+          "samples": 20
+        },
+        "frames": 20,
+        "generated_at": "2026-12-10T18:34:20Z",
+        "machine": {
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+          "fingerprint": "1fc9ed4bdd651955",
+          "os": "Linux 7.0.0-44-generic x86_64"
+        },
+        "notes": [
+          "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+          "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+        ],
+        "profile": "release_fast-llvm-linux-x86_64",
+        "rss_kb": null,
+        "scenario": "static-1k",
+        "scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+        "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/static-1k.json",
+        "startup_ms": null,
+        "status": "ok",
+        "warmup_frames": 5
+      },
+      "scenario": "static-1k",
+      "toolkit": "gtk",
+      "toolkit_result": {
+        "_path": "bench/ui-compare/build/raw/gtk/static-1k.json",
+        "binary_bytes": null,
+        "build_ms": 4.933,
+        "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario static-1k --width 1920 --height 1080 --nodes 1000 --row-height 0.0 --font-px 0 --text 0 --velocity 0.0 --frames 20 --warmup 5 --seed 1 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/static-1k.json",
+        "deviations": [
+          "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+          "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+          "text uses the host Sans font, not the Chemical pinned test font"
+        ],
+        "display": ":0",
+        "frame_us": {
+          "max": 35361.58299539238,
+          "mean": 33567.42280011531,
+          "p50": 33255.99801610224,
+          "p95": 35202.91898166761,
+          "p99": 35361.58299539238,
+          "samples": 20
+        },
+        "frames": 20,
+        "host": {
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+          "fingerprint": "1fc9ed4bdd651955",
+          "kernel": "7.0.0-44-generic",
+          "os": "Linux 7.0.0-44-generic"
+        },
+        "measured_at": "2026-12-10T21:51:34Z",
+        "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+        "notes": [
+          "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+          "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+          "sample includes GTK layout/draw plus the pixbuf readback"
+        ],
+        "reasons": [],
+        "rss_kb": 90392,
+        "samples_us": [
+          33511.490997625515,
+          35111.13999411464,
+          32793.042017146945,
+          32942.749006906524,
+          32687.777013052255,
+          34718.55298266746,
+          32649.086002493277,
+          33552.275999682024,
+          34116.48000474088,
+          33331.08697552234,
+          32994.695007801056,
+          32659.17400131002,
+          32983.56500454247,
+          35361.58299539238,
+          34147.65701745637,
+          33013.55999428779,
+          35202.91898166761,
+          33255.99801610224,
+          33422.005973989144,
+          32893.61801580526
+        ],
+        "scenario": "static-1k",
+        "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+        "schema": 1,
+        "startup_ms": 255.72683700011112,
+        "status": "ok",
+        "toolkit": "gtk",
+        "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+        "warmup_frames": 5
+      }
+    },
+    {
+      "chemical": {
+        "backend": "llvm",
+        "binary_bytes": 2894448,
+        "binary_stripped_bytes": 2358696,
+        "build": "release_fast",
+        "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+        "dirty": true,
+        "frame_us": {
+          "max": 4605,
+          "mean": 3341.55,
+          "p50": 3207,
+          "p95": 3995,
+          "p99": 4605,
+          "p999": null,
+          "samples": 20
+        },
+        "frames": 20,
+        "generated_at": "2026-12-10T18:34:19Z",
+        "machine": {
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+          "fingerprint": "1fc9ed4bdd651955",
+          "os": "Linux 7.0.0-44-generic x86_64"
+        },
+        "notes": [
+          "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+          "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+        ],
+        "profile": "release_fast-llvm-linux-x86_64",
+        "rss_kb": null,
+        "scenario": "list-100k",
+        "scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+        "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/list-100k.json",
+        "startup_ms": null,
+        "status": "ok",
+        "warmup_frames": 5
+      },
+      "scenario": "list-100k",
+      "toolkit": "gtk",
+      "toolkit_result": {
+        "_path": "bench/ui-compare/build/raw/gtk/list-100k.json",
+        "binary_bytes": null,
+        "build_ms": 5.429,
+        "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario list-100k --width 1920 --height 1080 --nodes 100000 --row-height 28.0 --font-px 13 --text 1 --velocity -1200.0 --frames 20 --warmup 5 --seed 2 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/list-100k.json",
+        "deviations": [
+          "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+          "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+          "text uses the host Sans font, not the Chemical pinned test font"
+        ],
+        "display": ":0",
+        "frame_us": {
+          "max": 4290.054988814518,
+          "mean": 3877.5613444158807,
+          "p50": 3834.863018710166,
+          "p95": 4195.699992123991,
+          "p99": 4290.054988814518,
+          "samples": 20
+        },
+        "frames": 20,
+        "host": {
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+          "fingerprint": "1fc9ed4bdd651955",
+          "kernel": "7.0.0-44-generic",
+          "os": "Linux 7.0.0-44-generic"
+        },
+        "measured_at": "2026-12-10T21:51:50Z",
+        "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+        "notes": [
+          "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+          "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+          "sample includes GTK layout/draw plus the pixbuf readback"
+        ],
+        "reasons": [],
+        "rss_kb": 116488,
+        "samples_us": [
+          3931.4909954555333,
+          4195.699992123991,
+          3735.859994776547,
+          3763.5209737345576,
+          3700.1439777668566,
+          4290.054988814518,
+          3834.863018710166,
+          3872.1619930583984,
+          3729.7089875210077,
+          4056.1619971413165,
+          3692.6399916410446,
+          3279.566008131951,
+          3582.425997592509,
+          3998.455998953432,
+          4046.4339836034924,
+          3728.3349956851453,
+          4165.814985753968,
+          4126.63200404495,
+          4096.727003343403,
+          3724.529000464827
+        ],
+        "scenario": "list-100k",
+        "scenario_contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+        "schema": 1,
+        "startup_ms": 15176.470111007802,
+        "status": "ok",
+        "toolkit": "gtk",
+        "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+        "warmup_frames": 5
+      }
+    },
+    {
+      "chemical": {
+        "backend": "llvm",
+        "binary_bytes": 2894448,
+        "binary_stripped_bytes": 2358696,
+        "build": "release_fast",
+        "commit": "bf0c5e6993bc0423ec36142fedad8489a5c0b76f",
+        "dirty": true,
+        "frame_us": {
+          "max": 1842,
+          "mean": 1486.3,
+          "p50": 1515,
+          "p95": 1714,
+          "p99": 1842,
+          "p999": null,
+          "samples": 20
+        },
+        "frames": 20,
+        "generated_at": "2026-12-10T18:34:18Z",
+        "machine": {
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+          "fingerprint": "1fc9ed4bdd651955",
+          "os": "Linux 7.0.0-44-generic x86_64"
+        },
+        "notes": [
+          "startup and RSS are not measured by the P6.4 headless scene runner; they are left null, not synthesised",
+          "Chemical frame_us comes from a full view -> reconcile -> layout -> display -> paint -> CPU raster frame"
+        ],
+        "profile": "release_fast-llvm-linux-x86_64",
+        "rss_kb": null,
+        "scenario": "chat-10k",
+        "scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+        "source": "lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chat-10k.json",
+        "startup_ms": null,
+        "status": "ok",
+        "warmup_frames": 5
+      },
+      "scenario": "chat-10k",
+      "toolkit": "gtk",
+      "toolkit_result": {
+        "_path": "bench/ui-compare/build/raw/gtk/chat-10k.json",
+        "binary_bytes": null,
+        "build_ms": 3.609,
+        "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario chat-10k --width 1920 --height 1080 --nodes 10000 --row-height 76.0 --font-px 14 --text 1 --velocity -900.0 --frames 20 --warmup 5 --seed 5 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/chat-10k.json",
+        "deviations": [
+          "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+          "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+          "text uses the host Sans font, not the Chemical pinned test font"
+        ],
+        "display": ":0",
+        "frame_us": {
+          "max": 4340.818006312475,
+          "mean": 3829.662999487482,
+          "p50": 3736.8010089267045,
+          "p95": 4297.938983654603,
+          "p99": 4340.818006312475,
+          "samples": 20
+        },
+        "frames": 20,
+        "host": {
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+          "fingerprint": "1fc9ed4bdd651955",
+          "kernel": "7.0.0-44-generic",
+          "os": "Linux 7.0.0-44-generic"
+        },
+        "measured_at": "2026-12-10T21:51:52Z",
+        "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+        "notes": [
+          "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+          "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+          "sample includes GTK layout/draw plus the pixbuf readback"
+        ],
+        "reasons": [],
+        "rss_kb": 83236,
+        "samples_us": [
+          3769.5520150009543,
+          4078.452999237925,
+          4297.938983654603,
+          3610.738000134006,
+          3617.4400011077523,
+          3908.8889898266643,
+          4069.4659983273596,
+          3642.938012490049,
+          3478.1229915097356,
+          3644.2700074985623,
+          4188.417020486668,
+          4340.818006312475,
+          3490.896982839331,
+          3589.808999095112,
+          3770.9850003011525,
+          4078.383994055912,
+          3586.182981962338,
+          3553.371992893517,
+          3736.8010089267045,
+          4139.786004088819
+        ],
+        "scenario": "chat-10k",
+        "scenario_contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+        "schema": 1,
+        "startup_ms": 1426.8593069864437,
+        "status": "ok",
+        "toolkit": "gtk",
+        "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+        "warmup_frames": 5
+      }
+    }
+  ],
+  "raw": [
+    {
+      "_path": "bench/ui-compare/build/raw/egui/chart-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "wall-clock interval between eframe App::update calls (vsync disabled; excludes a pinned compositor)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing",
+        "pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chart-10k",
+      "scenario_contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "egui",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/egui/chat-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "wall-clock interval between eframe App::update calls (vsync disabled; excludes a pinned compositor)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing",
+        "pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chat-10k",
+      "scenario_contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "egui",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/egui/list-100k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "wall-clock interval between eframe App::update calls (vsync disabled; excludes a pinned compositor)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing",
+        "pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "list-100k",
+      "scenario_contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "egui",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/egui/static-1k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "wall-clock interval between eframe App::update calls (vsync disabled; excludes a pinned compositor)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing",
+        "pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "static-1k",
+      "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "egui",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/flutter/chart-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:52Z",
+      "measurement_scope": "headless Skia raster in flutter test (Canvas/Picture.toImage/toByteData; includes raster, excludes process startup and compositor present)",
+      "notes": [],
+      "reasons": [
+        "flutter: missing",
+        "dart: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chart-10k",
+      "scenario_contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "flutter",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/flutter/chat-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:52Z",
+      "measurement_scope": "headless Skia raster in flutter test (Canvas/Picture.toImage/toByteData; includes raster, excludes process startup and compositor present)",
+      "notes": [],
+      "reasons": [
+        "flutter: missing",
+        "dart: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chat-10k",
+      "scenario_contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "flutter",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/flutter/list-100k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:52Z",
+      "measurement_scope": "headless Skia raster in flutter test (Canvas/Picture.toImage/toByteData; includes raster, excludes process startup and compositor present)",
+      "notes": [],
+      "reasons": [
+        "flutter: missing",
+        "dart: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "list-100k",
+      "scenario_contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "flutter",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/flutter/static-1k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:52Z",
+      "measurement_scope": "headless Skia raster in flutter test (Canvas/Picture.toImage/toByteData; includes raster, excludes process startup and compositor present)",
+      "notes": [],
+      "reasons": [
+        "flutter: missing",
+        "dart: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "static-1k",
+      "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "flutter",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/gtk/chart-10k.json",
+      "binary_bytes": null,
+      "build_ms": 3.035,
+      "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "command": null,
+      "deviations": [],
+      "display": ":0",
+      "frame_us": null,
+      "frames": 20,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:50Z",
+      "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+      "notes": [],
+      "reasons": [
+        "the GTK runtime/PyGObject retained-widget probe has no fair chart path; install libgtk-3-dev to use the cairo C adapter"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chart-10k",
+      "scenario_contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "not-expressible",
+      "toolkit": "gtk",
+      "warmup_frames": 5
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/gtk/chat-10k.json",
+      "binary_bytes": null,
+      "build_ms": 3.609,
+      "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario chat-10k --width 1920 --height 1080 --nodes 10000 --row-height 76.0 --font-px 14 --text 1 --velocity -900.0 --frames 20 --warmup 5 --seed 5 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/chat-10k.json",
+      "deviations": [
+        "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+        "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+        "text uses the host Sans font, not the Chemical pinned test font"
+      ],
+      "display": ":0",
+      "frame_us": {
+        "max": 4340.818006312475,
+        "mean": 3829.662999487482,
+        "p50": 3736.8010089267045,
+        "p95": 4297.938983654603,
+        "p99": 4340.818006312475,
+        "samples": 20
+      },
+      "frames": 20,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:52Z",
+      "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+      "notes": [
+        "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+        "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+        "sample includes GTK layout/draw plus the pixbuf readback"
+      ],
+      "reasons": [],
+      "rss_kb": 83236,
+      "samples_us": [
+        3769.5520150009543,
+        4078.452999237925,
+        4297.938983654603,
+        3610.738000134006,
+        3617.4400011077523,
+        3908.8889898266643,
+        4069.4659983273596,
+        3642.938012490049,
+        3478.1229915097356,
+        3644.2700074985623,
+        4188.417020486668,
+        4340.818006312475,
+        3490.896982839331,
+        3589.808999095112,
+        3770.9850003011525,
+        4078.383994055912,
+        3586.182981962338,
+        3553.371992893517,
+        3736.8010089267045,
+        4139.786004088819
+      ],
+      "scenario": "chat-10k",
+      "scenario_contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+      "schema": 1,
+      "startup_ms": 1426.8593069864437,
+      "status": "ok",
+      "toolkit": "gtk",
+      "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+      "warmup_frames": 5
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/gtk/list-100k.json",
+      "binary_bytes": null,
+      "build_ms": 5.429,
+      "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario list-100k --width 1920 --height 1080 --nodes 100000 --row-height 28.0 --font-px 13 --text 1 --velocity -1200.0 --frames 20 --warmup 5 --seed 2 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/list-100k.json",
+      "deviations": [
+        "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+        "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+        "text uses the host Sans font, not the Chemical pinned test font"
+      ],
+      "display": ":0",
+      "frame_us": {
+        "max": 4290.054988814518,
+        "mean": 3877.5613444158807,
+        "p50": 3834.863018710166,
+        "p95": 4195.699992123991,
+        "p99": 4290.054988814518,
+        "samples": 20
+      },
+      "frames": 20,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:50Z",
+      "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+      "notes": [
+        "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+        "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+        "sample includes GTK layout/draw plus the pixbuf readback"
+      ],
+      "reasons": [],
+      "rss_kb": 116488,
+      "samples_us": [
+        3931.4909954555333,
+        4195.699992123991,
+        3735.859994776547,
+        3763.5209737345576,
+        3700.1439777668566,
+        4290.054988814518,
+        3834.863018710166,
+        3872.1619930583984,
+        3729.7089875210077,
+        4056.1619971413165,
+        3692.6399916410446,
+        3279.566008131951,
+        3582.425997592509,
+        3998.455998953432,
+        4046.4339836034924,
+        3728.3349956851453,
+        4165.814985753968,
+        4126.63200404495,
+        4096.727003343403,
+        3724.529000464827
+      ],
+      "scenario": "list-100k",
+      "scenario_contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+      "schema": 1,
+      "startup_ms": 15176.470111007802,
+      "status": "ok",
+      "toolkit": "gtk",
+      "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+      "warmup_frames": 5
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/gtk/static-1k.json",
+      "binary_bytes": null,
+      "build_ms": 4.933,
+      "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario static-1k --width 1920 --height 1080 --nodes 1000 --row-height 0.0 --font-px 0 --text 0 --velocity 0.0 --frames 20 --warmup 5 --seed 1 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/static-1k.json",
+      "deviations": [
+        "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+        "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+        "text uses the host Sans font, not the Chemical pinned test font"
+      ],
+      "display": ":0",
+      "frame_us": {
+        "max": 35361.58299539238,
+        "mean": 33567.42280011531,
+        "p50": 33255.99801610224,
+        "p95": 35202.91898166761,
+        "p99": 35361.58299539238,
+        "samples": 20
+      },
+      "frames": 20,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:34Z",
+      "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+      "notes": [
+        "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+        "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+        "sample includes GTK layout/draw plus the pixbuf readback"
+      ],
+      "reasons": [],
+      "rss_kb": 90392,
+      "samples_us": [
+        33511.490997625515,
+        35111.13999411464,
+        32793.042017146945,
+        32942.749006906524,
+        32687.777013052255,
+        34718.55298266746,
+        32649.086002493277,
+        33552.275999682024,
+        34116.48000474088,
+        33331.08697552234,
+        32994.695007801056,
+        32659.17400131002,
+        32983.56500454247,
+        35361.58299539238,
+        34147.65701745637,
+        33013.55999428779,
+        35202.91898166761,
+        33255.99801610224,
+        33422.005973989144,
+        32893.61801580526
+      ],
+      "scenario": "static-1k",
+      "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+      "schema": 1,
+      "startup_ms": 255.72683700011112,
+      "status": "ok",
+      "toolkit": "gtk",
+      "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+      "warmup_frames": 5
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/iced/chart-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "CPU-side iced Canvas::draw geometry build (excludes GPU submit/present and app update/view)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chart-10k",
+      "scenario_contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "iced",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/iced/chat-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "CPU-side iced Canvas::draw geometry build (excludes GPU submit/present and app update/view)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chat-10k",
+      "scenario_contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "iced",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/iced/list-100k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "CPU-side iced Canvas::draw geometry build (excludes GPU submit/present and app update/view)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "list-100k",
+      "scenario_contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "iced",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/iced/static-1k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "CPU-side iced Canvas::draw geometry build (excludes GPU submit/present and app update/view)",
+      "notes": [],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "static-1k",
+      "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "iced",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/qt/chart-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "offscreen QImage raster (QPainter on QT_QPA_PLATFORM=offscreen; includes painting/raster, excludes compositor present)",
+      "notes": [],
+      "reasons": [
+        "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chart-10k",
+      "scenario_contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "qt",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/qt/chat-10k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "offscreen QImage raster (QPainter on QT_QPA_PLATFORM=offscreen; includes painting/raster, excludes compositor present)",
+      "notes": [],
+      "reasons": [
+        "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "chat-10k",
+      "scenario_contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "qt",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/qt/list-100k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "offscreen QImage raster (QPainter on QT_QPA_PLATFORM=offscreen; includes painting/raster, excludes compositor present)",
+      "notes": [],
+      "reasons": [
+        "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "list-100k",
+      "scenario_contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "qt",
+      "toolkit_version": null,
+      "warmup_frames": null
+    },
+    {
+      "_path": "bench/ui-compare/build/raw/qt/static-1k.json",
+      "binary_bytes": null,
+      "build_ms": null,
+      "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+      "command": null,
+      "deviations": [],
+      "display": null,
+      "frame_us": null,
+      "frames": null,
+      "host": {
+        "arch": "x86_64",
+        "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+        "fingerprint": "1fc9ed4bdd651955",
+        "kernel": "7.0.0-44-generic",
+        "os": "Linux 7.0.0-44-generic"
+      },
+      "measured_at": "2026-12-10T21:51:33Z",
+      "measurement_scope": "offscreen QImage raster (QPainter on QT_QPA_PLATFORM=offscreen; includes painting/raster, excludes compositor present)",
+      "notes": [],
+      "reasons": [
+        "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module"
+      ],
+      "rss_kb": null,
+      "samples_us": null,
+      "scenario": "static-1k",
+      "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+      "schema": 1,
+      "startup_ms": null,
+      "status": "unavailable",
+      "toolkit": "qt",
+      "toolkit_version": null,
+      "warmup_frames": null
+    }
+  ],
+  "scenarios": [
+    "static-1k",
+    "list-100k",
+    "chart-10k",
+    "chat-10k"
+  ],
+  "schema": 1,
+  "state": "comparison",
+  "title": "P6.7 same-scenario UI comparison report",
+  "toolkits": [
+    "egui",
+    "iced",
+    "qt",
+    "gtk",
+    "flutter"
+  ]
+}

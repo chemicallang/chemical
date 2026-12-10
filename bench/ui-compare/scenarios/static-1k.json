@@ -1,0 +1,73 @@
+{
+  "contract": 1,
+  "name": "static-1k",
+  "source_scene": "lang/tests/ui_bench/scenes/static-1k.json",
+  "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+  "chemical_scene": {
+    "name": "static-1k",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "scale": 1.0,
+    "renderer": "cpu",
+    "seed": 1,
+    "warmup_frames": 5,
+    "frames": 20,
+    "node_kind": "card",
+    "node_count": 1000,
+    "node_size": {
+      "width": 48.0,
+      "height": 24.0
+    },
+    "overlap": 0.0,
+    "text": false,
+    "font_px": 0,
+    "max_width": 0,
+    "row_height": 0.0,
+    "overscan": 0,
+    "velocity": 0.0,
+    "digit_set": "",
+    "animation": {},
+    "gpu": {
+      "backend": "none",
+      "scene_texture": false
+    },
+    "scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "seed": 1,
+  "warmup_frames": 5,
+  "frames": 20,
+  "scene": {
+    "kind": "card",
+    "layout": "wrap",
+    "node_count": 1000,
+    "node_size": {
+      "width": 48.0,
+      "height": 24.0
+    },
+    "row_height": 0.0,
+    "overscan": 0,
+    "velocity_px_s": 0.0,
+    "text": false,
+    "font_px": 0,
+    "virtualized": false
+  },
+  "comparable": true,
+  "comparable_note": "1000 non-overlapping 48x24 cards in a 1920x1080 viewport, no scroll and no text; each adapter draws solid stroked rectangles using its native painter/retained widget path.",
+  "measurement": [
+    "startup_ms",
+    "rss_kb",
+    "binary_bytes",
+    "frame_us.p50",
+    "frame_us.p95",
+    "frame_us.p99",
+    "frame_us.max"
+  ],
+  "contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2"
+}

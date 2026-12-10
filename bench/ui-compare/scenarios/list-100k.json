@@ -1,0 +1,73 @@
+{
+  "contract": 1,
+  "name": "list-100k",
+  "source_scene": "lang/tests/ui_bench/scenes/list-100k.json",
+  "chemical_scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a",
+  "chemical_scene": {
+    "name": "list-100k",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "scale": 1.0,
+    "renderer": "cpu",
+    "seed": 2,
+    "warmup_frames": 5,
+    "frames": 20,
+    "node_kind": "table-row",
+    "node_count": 100000,
+    "node_size": {
+      "width": 1920.0,
+      "height": 28.0
+    },
+    "overlap": 0.0,
+    "text": true,
+    "font_px": 13,
+    "max_width": 1920,
+    "row_height": 28.0,
+    "overscan": 4,
+    "velocity": -1200.0,
+    "digit_set": "0123456789",
+    "animation": {},
+    "gpu": {
+      "backend": "none",
+      "scene_texture": false
+    },
+    "scene_hash": "154baea4887fada46ce0e702cefbcf031a5228fad93b65221bd7edb51705663a"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "seed": 2,
+  "warmup_frames": 5,
+  "frames": 20,
+  "scene": {
+    "kind": "table-row",
+    "layout": "virtualized",
+    "node_count": 100000,
+    "node_size": {
+      "width": 1920.0,
+      "height": 28.0
+    },
+    "row_height": 28.0,
+    "overscan": 4,
+    "velocity_px_s": -1200.0,
+    "text": true,
+    "font_px": 13,
+    "virtualized": true
+  },
+  "comparable": true,
+  "comparable_note": "100000 logical 28 px table rows; only visible rows plus 4 overscan rows are materialised each frame; the viewport scrolls at 1200 px/s downward with a fixed 16 ms step; each row draws four short text cells at 13 px.",
+  "measurement": [
+    "startup_ms",
+    "rss_kb",
+    "binary_bytes",
+    "frame_us.p50",
+    "frame_us.p95",
+    "frame_us.p99",
+    "frame_us.max"
+  ],
+  "contract_hash": "69999a64629cd5e546785452d33e4b24075b9fa1f0861badde01a18acbd098b9"
+}

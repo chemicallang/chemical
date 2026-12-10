@@ -1,0 +1,245 @@
+{
+  "available": [
+    "gtk"
+  ],
+  "generated_at": "2026-12-10T21:55:44Z",
+  "host": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "fingerprint": "1fc9ed4bdd651955",
+    "kernel": "7.0.0-44-generic",
+    "logical_cpus": 12,
+    "memory_kb": 15225056,
+    "os": "Linux 7.0.0-44-generic",
+    "python": "3.14.4"
+  },
+  "schema": 1,
+  "state": "available",
+  "toolkits": [
+    {
+      "minimum_install": [
+        "sudo apt-get update",
+        "sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev xvfb",
+        "cargo build --release --manifest-path bench/ui-compare/adapters/egui/Cargo.toml"
+      ],
+      "probes": [
+        {
+          "detail": "cargo 1.96.0 (30a34c682 2026-05-25)",
+          "name": "cargo",
+          "ok": true
+        },
+        {
+          "detail": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+          "name": "rustc",
+          "ok": true
+        },
+        {
+          "detail": "pkg-config x11: missing",
+          "name": "pkg-config x11",
+          "ok": false
+        },
+        {
+          "detail": "pkg-config xkbcommon: missing",
+          "name": "pkg-config xkbcommon",
+          "ok": false
+        },
+        {
+          "detail": "pkg-config gl: missing",
+          "name": "pkg-config gl",
+          "ok": false
+        },
+        {
+          "detail": "pkg-config egl: missing",
+          "name": "pkg-config egl",
+          "ok": false
+        },
+        {
+          "detail": "DISPLAY=:0 WAYLAND_DISPLAY=wayland-0",
+          "name": "display",
+          "ok": true
+        },
+        {
+          "detail": "egui crate is not in the cargo cache; build needs network",
+          "name": "crate egui",
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing",
+        "pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)"
+      ],
+      "status": "unavailable",
+      "toolkit": "egui",
+      "versions": {
+        "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+        "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)"
+      }
+    },
+    {
+      "minimum_install": [
+        "sudo apt-get update",
+        "sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev libvulkan-dev mesa-vulkan-drivers xvfb",
+        "cargo build --release --manifest-path bench/ui-compare/adapters/iced/Cargo.toml"
+      ],
+      "probes": [
+        {
+          "detail": "cargo 1.96.0 (30a34c682 2026-05-25)",
+          "name": "cargo",
+          "ok": true
+        },
+        {
+          "detail": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+          "name": "rustc",
+          "ok": true
+        },
+        {
+          "detail": "pkg-config x11: missing",
+          "name": "pkg-config x11",
+          "ok": false
+        },
+        {
+          "detail": "pkg-config xkbcommon: missing",
+          "name": "pkg-config xkbcommon",
+          "ok": false
+        },
+        {
+          "detail": "pkg-config wayland-client: missing",
+          "name": "pkg-config wayland-client",
+          "ok": false
+        },
+        {
+          "detail": "DISPLAY=:0 WAYLAND_DISPLAY=wayland-0",
+          "name": "display",
+          "ok": true
+        },
+        {
+          "detail": "libvulkan.so found",
+          "name": "vulkan runtime",
+          "ok": true
+        },
+        {
+          "detail": "iced crate is not in the cargo cache; build needs network",
+          "name": "crate iced",
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "pkg-config x11: missing",
+        "pkg-config xkbcommon: missing"
+      ],
+      "status": "unavailable",
+      "toolkit": "iced",
+      "versions": {
+        "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+        "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)"
+      }
+    },
+    {
+      "minimum_install": [
+        "sudo apt-get update",
+        "sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-qpa-plugins cmake g++",
+        "cmake -S bench/ui-compare/adapters/qt -B bench/ui-compare/build/qt -DCMAKE_BUILD_TYPE=Release",
+        "cmake --build bench/ui-compare/build/qt --parallel"
+      ],
+      "probes": [
+        {
+          "detail": "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module",
+          "name": "Qt Widgets development",
+          "ok": false
+        },
+        {
+          "detail": "cmake version 4.2.3",
+          "name": "cmake",
+          "ok": true
+        },
+        {
+          "detail": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "name": "g++",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module"
+      ],
+      "status": "unavailable",
+      "toolkit": "qt",
+      "versions": {}
+    },
+    {
+      "minimum_install": [
+        "sudo apt-get update",
+        "sudo apt-get install -y build-essential pkg-config libgtk-3-dev xvfb  # compiled C adapter",
+        "sudo apt-get install -y python3-gi gir1.2-gtk-3.0  # runtime/PyGObject fallback",
+        "make -C bench/ui-compare/adapters/gtk"
+      ],
+      "probes": [
+        {
+          "detail": "pkg-config gtk+-3.0: missing",
+          "name": "pkg-config gtk+-3.0",
+          "ok": false
+        },
+        {
+          "detail": "pkg-config gtk4: missing",
+          "name": "pkg-config gtk4",
+          "ok": false
+        },
+        {
+          "detail": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "name": "cc",
+          "ok": true
+        },
+        {
+          "detail": "GTK 3.24.52 (PyGObject)",
+          "name": "GTK3 runtime (PyGObject)",
+          "ok": true
+        },
+        {
+          "detail": "DISPLAY=:0 WAYLAND_DISPLAY=wayland-0",
+          "name": "display",
+          "ok": true
+        }
+      ],
+      "reasons": [],
+      "status": "available",
+      "toolkit": "gtk",
+      "versions": {
+        "gtk": "GTK 3.24.52 (PyGObject)"
+      }
+    },
+    {
+      "minimum_install": [
+        "install the Flutter SDK (stable) and put `flutter`/`dart` on PATH",
+        "flutter config --enable-linux-desktop  # only needed if you also run the windowed Flutter path",
+        "cd bench/ui-compare/adapters/flutter && flutter test test/ui_compare_test.dart"
+      ],
+      "probes": [
+        {
+          "detail": "flutter: missing",
+          "name": "flutter",
+          "ok": false
+        },
+        {
+          "detail": "dart: missing",
+          "name": "dart",
+          "ok": false
+        },
+        {
+          "detail": "cmake version 4.2.3",
+          "name": "cmake",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "flutter: missing",
+        "dart: missing"
+      ],
+      "status": "unavailable",
+      "toolkit": "flutter",
+      "versions": {
+        "dart": null,
+        "flutter": null
+      }
+    }
+  ]
+}

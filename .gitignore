@@ -1,3 +1,4 @@
+bench/ui-compare/build/
 /cmake-build-debug/
 /cmake-build-asan/
 /cmake-build-debugwsl/

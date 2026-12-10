@@ -1,0 +1,73 @@
+{
+  "contract": 1,
+  "name": "chat-10k",
+  "source_scene": "lang/tests/ui_bench/scenes/chat-10k.json",
+  "chemical_scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1",
+  "chemical_scene": {
+    "name": "chat-10k",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "scale": 1.0,
+    "renderer": "cpu",
+    "seed": 5,
+    "warmup_frames": 5,
+    "frames": 20,
+    "node_kind": "chat-row",
+    "node_count": 10000,
+    "node_size": {
+      "width": 1920.0,
+      "height": 72.0
+    },
+    "overlap": 0.0,
+    "text": true,
+    "font_px": 14,
+    "max_width": 1920,
+    "row_height": 76.0,
+    "overscan": 4,
+    "velocity": -900.0,
+    "digit_set": "0123456789",
+    "animation": {},
+    "gpu": {
+      "backend": "none",
+      "scene_texture": false
+    },
+    "scene_hash": "5ec621cbc3b30f23d9d5fe50e818c34f4e3698f914932f85b1e26b0cba7f4cd1"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "seed": 5,
+  "warmup_frames": 5,
+  "frames": 20,
+  "scene": {
+    "kind": "chat-row",
+    "layout": "virtualized",
+    "node_count": 10000,
+    "node_size": {
+      "width": 1920.0,
+      "height": 72.0
+    },
+    "row_height": 76.0,
+    "overscan": 4,
+    "velocity_px_s": -900.0,
+    "text": true,
+    "font_px": 14,
+    "virtualized": true
+  },
+  "comparable": true,
+  "comparable_note": "10000 logical 76 px chat rows (72 px body + 4 px gap); only visible rows plus 4 overscan rows are materialised; scrolls at 900 px/s downward with a fixed 16 ms step; each row draws a 32 px avatar circle, a bold name and a wrapped message line at 14 px.",
+  "measurement": [
+    "startup_ms",
+    "rss_kb",
+    "binary_bytes",
+    "frame_us.p50",
+    "frame_us.p95",
+    "frame_us.p99",
+    "frame_us.max"
+  ],
+  "contract_hash": "a208a524010bc07bb2e8a3ed5c83578524f4e96354882ff5dd0f40f5b5bed762"
+}

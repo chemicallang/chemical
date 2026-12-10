@@ -1,0 +1,73 @@
+{
+  "contract": 1,
+  "name": "chart-10k",
+  "source_scene": "lang/tests/ui_bench/scenes/chart-10k.json",
+  "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+  "chemical_scene": {
+    "name": "chart-10k",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "scale": 1.0,
+    "renderer": "cpu",
+    "seed": 4,
+    "warmup_frames": 5,
+    "frames": 20,
+    "node_kind": "chart-point",
+    "node_count": 10000,
+    "node_size": {
+      "width": 0.0,
+      "height": 0.0
+    },
+    "overlap": 0.0,
+    "text": true,
+    "font_px": 13,
+    "max_width": 0,
+    "row_height": 0.0,
+    "overscan": 0,
+    "velocity": 0.0,
+    "digit_set": "0123456789",
+    "animation": {},
+    "gpu": {
+      "backend": "none",
+      "scene_texture": false
+    },
+    "scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1.0,
+  "seed": 4,
+  "warmup_frames": 5,
+  "frames": 20,
+  "scene": {
+    "kind": "chart-point",
+    "layout": "canvas",
+    "node_count": 10000,
+    "node_size": {
+      "width": 0.0,
+      "height": 0.0
+    },
+    "row_height": 0.0,
+    "overscan": 0,
+    "velocity_px_s": 0.0,
+    "text": true,
+    "font_px": 13,
+    "virtualized": false
+  },
+  "comparable": "conditional",
+  "comparable_note": "10000 ordered line points over a 0..9999 x / 0..160 y domain, plus a title and four axis labels. Comparable only to toolkits whose native canvas/plot path can draw 10k points in one frame; any toolkit that must build 10k widgets is marked not-expressible instead of being forced into a widget path.",
+  "measurement": [
+    "startup_ms",
+    "rss_kb",
+    "binary_bytes",
+    "frame_us.p50",
+    "frame_us.p95",
+    "frame_us.p99",
+    "frame_us.max"
+  ],
+  "contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d"
+}

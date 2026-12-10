@@ -1,0 +1,120 @@
+<!doctype html><html><head><meta charset='utf-8'>
+<title>P6.7 same-scenario UI comparison report</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1300px;margin:2rem auto;padding:0 1rem;color:#111}table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.9rem}th,td{border:1px solid #ccc;padding:.35rem .5rem;text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left}th{background:#f3f4f6}code{background:#f3f4f6;padding:.1rem .25rem;border-radius:4px}.blocked{color:#991b1b;font-weight:700}.available{color:#166534}.unavailable{color:#991b1b}svg{max-width:100%;height:auto;border:1px solid #ddd;margin:.5rem 0}pre{background:#f3f4f6;padding:.75rem;overflow:auto}</style></head><body>
+<h1>P6.7 same-scenario UI comparison report</h1>
+<p><strong>State:</strong> <span class='comparison'>comparison</span><br><strong>Generated:</strong> 2026-12-10T21:56:03Z<br><strong>Commit:</strong> <code>3136bf568e8152220952bfb16ce435b3fe3db3b4</code> (dirty)<br><strong>Host:</strong> AMD Ryzen 5 7430U with Radeon Graphics · Linux 7.0.0-44-generic · <code>1fc9ed4bdd651955</code></p>
+<h2>1. Toolkit detection</h2><table><thead><tr><th>Toolkit</th><th>Status</th><th>Version</th><th>Failed probes</th></tr></thead><tbody>
+<tr><td>egui</td><td class='unavailable'>unavailable</td><td>cargo 1.96.0 (30a34c682 2026-05-25); rustc 1.96.0 (ac68faa20 2026-05-25)</td><td>pkg-config x11: missing; pkg-config xkbcommon: missing; pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)</td></tr>
+<tr><td>iced</td><td class='unavailable'>unavailable</td><td>cargo 1.96.0 (30a34c682 2026-05-25); rustc 1.96.0 (ac68faa20 2026-05-25)</td><td>pkg-config x11: missing; pkg-config xkbcommon: missing</td></tr>
+<tr><td>qt</td><td class='unavailable'>unavailable</td><td>unavailable</td><td>no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module</td></tr>
+<tr><td>gtk</td><td class='available'>available</td><td>GTK 3.24.52 (PyGObject)</td><td>—</td></tr>
+<tr><td>flutter</td><td class='unavailable'>unavailable</td><td>unavailable</td><td>flutter: missing; dart: missing</td></tr>
+</tbody></table>
+<h3>egui minimum install</h3><pre>sudo apt-get update
+sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev xvfb
+cargo build --release --manifest-path bench/ui-compare/adapters/egui/Cargo.toml</pre>
+<h3>iced minimum install</h3><pre>sudo apt-get update
+sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev libvulkan-dev mesa-vulkan-drivers xvfb
+cargo build --release --manifest-path bench/ui-compare/adapters/iced/Cargo.toml</pre>
+<h3>qt minimum install</h3><pre>sudo apt-get update
+sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-qpa-plugins cmake g++
+cmake -S bench/ui-compare/adapters/qt -B bench/ui-compare/build/qt -DCMAKE_BUILD_TYPE=Release
+cmake --build bench/ui-compare/build/qt --parallel</pre>
+<h3>flutter minimum install</h3><pre>install the Flutter SDK (stable) and put `flutter`/`dart` on PATH
+flutter config --enable-linux-desktop  # only needed if you also run the windowed Flutter path
+cd bench/ui-compare/adapters/flutter &amp;&amp; flutter test test/ui_compare_test.dart</pre>
+<h2>2. Scenario contract</h2><table><thead><tr><th>Scenario</th><th>Nodes</th><th>Layout</th><th>Text</th><th>Scroll px/s</th><th>Contract hash</th><th>Comparable</th></tr></thead><tbody>
+<tr><td>chart-10k</td><td>10000</td><td>canvas</td><td>13 px</td><td>0.0</td><td><code>736985ea6cf7</code></td><td>conditional</td></tr>
+<tr><td>chat-10k</td><td>10000</td><td>virtualized</td><td>14 px</td><td>-900.0</td><td><code>a208a524010b</code></td><td>true</td></tr>
+<tr><td>list-100k</td><td>100000</td><td>virtualized</td><td>13 px</td><td>-1200.0</td><td><code>69999a64629c</code></td><td>true</td></tr>
+<tr><td>static-1k</td><td>1000</td><td>wrap</td><td>none</td><td>0.0</td><td><code>9517bbbf8daf</code></td><td>true</td></tr>
+</tbody></table>
+<h2>3. Comparison matrix</h2><table><thead><tr><th>Toolkit</th>
+<th>static-1k</th>
+<th>list-100k</th>
+<th>chart-10k</th>
+<th>chat-10k</th>
+</tr></thead><tbody>
+<tr><td>egui</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+</tr>
+<tr><td>iced</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+</tr>
+<tr><td>qt</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+</tr>
+<tr><td>gtk</td>
+<td class='compared'>compared</td>
+<td class='compared'>compared</td>
+<td class='not-expressible'>not-expressible</td>
+<td class='compared'>compared</td>
+</tr>
+<tr><td>flutter</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+<td class='unavailable'>unavailable</td>
+</tr>
+</tbody></table>
+<h2>4. Raw comparison</h2>
+<table><thead><tr><th>Scenario</th><th>Toolkit</th><th>Chemical p50 µs</th><th>Chemical p99 µs</th><th>Toolkit p50 µs</th><th>Toolkit p99 µs</th><th>Scope</th><th>Binary B</th><th>Startup ms</th><th>RSS kB</th></tr></thead><tbody>
+<tr><td>static-1k</td><td>gtk</td><td>6115</td><td>8418</td><td>33255.99801610224</td><td>35361.58299539238</td><td>GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)</td><td>not measured</td><td>255.727</td><td>90392</td></tr>
+<tr><td>list-100k</td><td>gtk</td><td>3207</td><td>4605</td><td>3834.863018710166</td><td>4290.054988814518</td><td>GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)</td><td>not measured</td><td>15176.470</td><td>116488</td></tr>
+<tr><td>chat-10k</td><td>gtk</td><td>1515</td><td>1842</td><td>3736.8010089267045</td><td>4340.818006312475</td><td>GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)</td><td>not measured</td><td>1426.859</td><td>83236</td></tr>
+</tbody></table>
+<p>Chemical startup and RSS are null in the P6.4 scene JSON; they are printed as not measured, not as zero or an estimate.</p>
+<h3>Chemical provenance</h3><table><thead><tr><th>Scenario</th><th>Profile</th><th>Commit</th><th>Generated</th><th>Machine fingerprint</th><th>Source</th></tr></thead><tbody>
+<tr><td>static-1k</td><td>release_fast-llvm-linux-x86_64</td><td><code>bf0c5e6993bc0423ec36142fedad8489a5c0b76f</code></td><td>2026-12-10T18:34:20Z</td><td><code>1fc9ed4bdd651955</code></td><td><code>lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/static-1k.json</code></td></tr>
+<tr><td>list-100k</td><td>release_fast-llvm-linux-x86_64</td><td><code>bf0c5e6993bc0423ec36142fedad8489a5c0b76f</code></td><td>2026-12-10T18:34:19Z</td><td><code>1fc9ed4bdd651955</code></td><td><code>lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/list-100k.json</code></td></tr>
+<tr><td>chart-10k</td><td>release_fast-llvm-linux-x86_64</td><td><code>bf0c5e6993bc0423ec36142fedad8489a5c0b76f</code></td><td>2026-12-10T18:34:17Z</td><td><code>1fc9ed4bdd651955</code></td><td><code>lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chart-10k.json</code></td></tr>
+<tr><td>chat-10k</td><td>release_fast-llvm-linux-x86_64</td><td><code>bf0c5e6993bc0423ec36142fedad8489a5c0b76f</code></td><td>2026-12-10T18:34:18Z</td><td><code>1fc9ed4bdd651955</code></td><td><code>lang/tests/ui_bench/build/results/release_fast-llvm-linux-x86_64/chat-10k.json</code></td></tr>
+</tbody></table><p>The Chemical records above were read from the P6.4 result JSON; this report run did not rebuild or re-time Chemical.</p>
+<h3>What this shows, and what it does not</h3><ul>
+<li>Raw same-host pairs: static-1k/gtk, list-100k/gtk, chat-10k/gtk</li>
+<li>Chemical side profile(s): release_fast-llvm-linux-x86_64; read from the P6.4 result JSON (not regenerated by this report run).</li>
+<li>GTK uses the PyGObject retained-widget runtime fallback: GTK layout/draw plus Gdk.pixbuf_get_from_window readback, with Python host overhead. It is not the compiled GTK C adapter and not a windowed app.</li>
+<li>Chemical p50 is lower on: static-1k, list-100k, chat-10k</li>
+<li>No universal claim: the scopes differ (full Chemical frame vs toolkit-native probe), only one competitor produced data, and chart-10k is not-expressible for the GTK runtime probe.</li>
+</ul>
+<h2>5. Charts</h2>
+<h3>static-1k</h3>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" role="img" aria-label="static-1k frame times"><text x="70" y="18" font-family="system-ui,sans-serif" font-size="14">static-1k frame time (raw µs, lower is better)</text><line x1="70" y1="190" x2="700" y2="190" stroke="#888"/><line x1="70" y1="30" x2="70" y2="190" stroke="#888"/><rect x="122.5" y="162.3" width="103.0" height="27.7" fill="#2563eb"><title>Chemical p50: 6115 µs</title></rect><rect x="227.5" y="151.9" width="103.0" height="38.1" fill="#dc2626"><title>Chemical p99: 8418 µs</title></rect><text x="227.5" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11">Chemical</text><text x="227.5" y="222" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#444">p50 6115 · p99 8418</text><rect x="437.5" y="39.5" width="103.0" height="150.5" fill="#2563eb"><title>gtk p50: 33255.99801610224 µs</title></rect><rect x="542.5" y="30.0" width="103.0" height="160.0" fill="#dc2626"><title>gtk p99: 35361.58299539238 µs</title></rect><text x="542.5" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11">gtk</text><text x="542.5" y="222" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#444">p50 33255.99801610224 · p99 35361.58299539238</text><text x="8" y="40" font-family="system-ui,sans-serif" font-size="10">35362</text><text x="8" y="190" font-family="system-ui,sans-serif" font-size="10">0</text></svg>
+<h3>list-100k</h3>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" role="img" aria-label="list-100k frame times"><text x="70" y="18" font-family="system-ui,sans-serif" font-size="14">list-100k frame time (raw µs, lower is better)</text><line x1="70" y1="190" x2="700" y2="190" stroke="#888"/><line x1="70" y1="30" x2="70" y2="190" stroke="#888"/><rect x="122.5" y="78.6" width="103.0" height="111.4" fill="#2563eb"><title>Chemical p50: 3207 µs</title></rect><rect x="227.5" y="30.0" width="103.0" height="160.0" fill="#dc2626"><title>Chemical p99: 4605 µs</title></rect><text x="227.5" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11">Chemical</text><text x="227.5" y="222" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#444">p50 3207 · p99 4605</text><rect x="437.5" y="56.8" width="103.0" height="133.2" fill="#2563eb"><title>gtk p50: 3834.863018710166 µs</title></rect><rect x="542.5" y="40.9" width="103.0" height="149.1" fill="#dc2626"><title>gtk p99: 4290.054988814518 µs</title></rect><text x="542.5" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11">gtk</text><text x="542.5" y="222" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#444">p50 3834.863018710166 · p99 4290.054988814518</text><text x="8" y="40" font-family="system-ui,sans-serif" font-size="10">4605</text><text x="8" y="190" font-family="system-ui,sans-serif" font-size="10">0</text></svg>
+<h3>chat-10k</h3>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" role="img" aria-label="chat-10k frame times"><text x="70" y="18" font-family="system-ui,sans-serif" font-size="14">chat-10k frame time (raw µs, lower is better)</text><line x1="70" y1="190" x2="700" y2="190" stroke="#888"/><line x1="70" y1="30" x2="70" y2="190" stroke="#888"/><rect x="122.5" y="134.2" width="103.0" height="55.8" fill="#2563eb"><title>Chemical p50: 1515 µs</title></rect><rect x="227.5" y="122.1" width="103.0" height="67.9" fill="#dc2626"><title>Chemical p99: 1842 µs</title></rect><text x="227.5" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11">Chemical</text><text x="227.5" y="222" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#444">p50 1515 · p99 1842</text><rect x="437.5" y="52.3" width="103.0" height="137.7" fill="#2563eb"><title>gtk p50: 3736.8010089267045 µs</title></rect><rect x="542.5" y="30.0" width="103.0" height="160.0" fill="#dc2626"><title>gtk p99: 4340.818006312475 µs</title></rect><text x="542.5" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11">gtk</text><text x="542.5" y="222" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#444">p50 3736.8010089267045 · p99 4340.818006312475</text><text x="8" y="40" font-family="system-ui,sans-serif" font-size="10">4341</text><text x="8" y="190" font-family="system-ui,sans-serif" font-size="10">0</text></svg>
+<h2>6. Methodology</h2><ul>
+<li><strong>frame protocol:</strong> 5 warmup frames, then the contract&#x27;s 20 measured frames; per-frame samples are raw microseconds, p50/p95/p99 use nearest-rank</li>
+<li><strong>chemical side:</strong> lang/tests/ui_bench result JSON, full view -&gt; reconcile -&gt; layout -&gt; display -&gt; paint -&gt; CPU raster frame</li>
+<li><strong>comparison rule:</strong> a pair is emitted only when both sides are same-scenario status=ok records; values are raw microseconds, never normalised</li>
+<li><strong>hardware rule:</strong> never compare across machines; the report records the host fingerprint and each Chemical result&#x27;s own machine fingerprint</li>
+<li><strong>absent toolkit rule:</strong> absent/unbuildable toolkits are recorded as unavailable with failed probes and install commands; no timing or binary number is invented</li>
+</ul><h3>Measurement scopes</h3><ul>
+<li><strong>egui:</strong> wall-clock interval between eframe App::update calls (vsync disabled; excludes a pinned compositor)</li>
+<li><strong>iced:</strong> CPU-side iced Canvas::draw geometry build (excludes GPU submit/present and app update/view)</li>
+<li><strong>qt:</strong> offscreen QImage raster (QPainter on QT_QPA_PLATFORM=offscreen; includes painting/raster, excludes compositor present)</li>
+<li><strong>gtk:</strong> GTK3 offscreen GtkDrawingArea drawn via gtk_widget_draw into a cairo image surface (real GTK/cairo/Pango raster; excludes compositor present)</li>
+<li><strong>flutter:</strong> headless Skia raster in flutter test (Canvas/Picture.toImage/toByteData; includes raster, excludes process startup and compositor present)</li>
+<li><strong>GTK runtime fallback:</strong> GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)</li>
+</ul><h2>7. Blockers</h2>
+<p>None for the emitted pairs. This does not imply a universal win; read the caveats and raw records.</p>
+<h2>8. Claims policy</h2><ul>
+<li>No README or release claim may cite this report unless it links a same-scenario pair with raw JSON on the same host.</li>
+<li>A toolkit that cannot express a scenario is marked not-expressible, not forced into a misleading widget path.</li>
+<li>Unavailable is not zero: every missing toolkit is printed as unavailable with the exact failed probe.</li>
+<li>No combined score, rank, or normalised index is computed.</li>
+<li>If a toolkit wins a scenario, the report states it and links the raw record.</li>
+</ul><h2>9. Reproduce</h2><pre>./scripts/ui-compare.sh --detect
+./scripts/ui-compare.sh --check
+./scripts/ui-compare.sh --report</pre>
+</body></html>

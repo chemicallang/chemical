@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chemical UI comparison toolkit detection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated_at", "host", "state", "available", "toolkits"],
+  "properties": {
+    "schema": {"type": "integer", "minimum": 1},
+    "generated_at": {"type": "string", "minLength": 1},
+    "host": {"type": "object"},
+    "state": {"enum": ["available", "blocked"]},
+    "available": {"type": "array", "items": {"type": "string"}},
+    "toolkits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "toolkit", "status", "reasons", "minimum_install", "probes",
+          "versions"
+        ],
+        "properties": {
+          "toolkit": {"type": "string", "minLength": 1},
+          "status": {"enum": ["available", "unavailable"]},
+          "reasons": {"type": "array", "items": {"type": "string"}},
+          "minimum_install": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "probes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "ok", "detail"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "ok": {"type": "boolean"},
+                "detail": {"type": "string"}
+              }
+            }
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {"type": ["string", "null"]}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+name: ui_compare_flutter
+description: P6.7 headless Flutter Skia comparison probe.
+publish_to: none
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: false

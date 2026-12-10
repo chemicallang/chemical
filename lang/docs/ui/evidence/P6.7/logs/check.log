@@ -1,0 +1,29 @@
+ui-compare: egui     unavailable  pkg-config x11: missing; pkg-config xkbcommon: missing; pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)
+ui-compare: iced     unavailable  pkg-config x11: missing; pkg-config xkbcommon: missing
+ui-compare: qt       unavailable  no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module
+ui-compare: gtk      available    all required probes passed
+ui-compare: flutter  unavailable  flutter: missing; dart: missing
+ui-compare: detection state=available available=1
+ui-compare: egui     static-1k    unavailable
+ui-compare: egui     list-100k    unavailable
+ui-compare: egui     chart-10k    unavailable
+ui-compare: egui     chat-10k     unavailable
+ui-compare: iced     static-1k    unavailable
+ui-compare: iced     list-100k    unavailable
+ui-compare: iced     chart-10k    unavailable
+ui-compare: iced     chat-10k     unavailable
+ui-compare: qt       static-1k    unavailable
+ui-compare: qt       list-100k    unavailable
+ui-compare: qt       chart-10k    unavailable
+ui-compare: qt       chat-10k     unavailable
+ui-compare: gtk      static-1k    ok p50=33255.99801610224us p99=35361.58299539238us
+ui-compare: gtk      list-100k    ok p50=3834.863018710166us p99=4290.054988814518us
+ui-compare: gtk      chart-10k    not-expressible
+ui-compare: gtk      chat-10k     ok p50=3736.8010089267045us p99=4340.818006312475us
+ui-compare: flutter  static-1k    unavailable
+ui-compare: flutter  list-100k    unavailable
+ui-compare: flutter  chart-10k    unavailable
+ui-compare: flutter  chat-10k     unavailable
+ui-compare: report state=comparison pairs=3 -> /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/report/report.{md,html,json}
+ui-compare: PASS: real same-scenario comparison dataset exists (see /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/report/report.md)
+check_rc=0

@@ -1,0 +1,147 @@
+{
+  "available": [
+    "gtk"
+  ],
+  "detection_state": "available",
+  "error": 0,
+  "generated_at": "2026-12-10T21:51:52Z",
+  "not_expressible": 1,
+  "ok": 3,
+  "records": [
+    {
+      "result_path": "bench/ui-compare/build/raw/egui/static-1k.json",
+      "scenario": "static-1k",
+      "status": "unavailable",
+      "toolkit": "egui"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/egui/list-100k.json",
+      "scenario": "list-100k",
+      "status": "unavailable",
+      "toolkit": "egui"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/egui/chart-10k.json",
+      "scenario": "chart-10k",
+      "status": "unavailable",
+      "toolkit": "egui"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/egui/chat-10k.json",
+      "scenario": "chat-10k",
+      "status": "unavailable",
+      "toolkit": "egui"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/iced/static-1k.json",
+      "scenario": "static-1k",
+      "status": "unavailable",
+      "toolkit": "iced"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/iced/list-100k.json",
+      "scenario": "list-100k",
+      "status": "unavailable",
+      "toolkit": "iced"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/iced/chart-10k.json",
+      "scenario": "chart-10k",
+      "status": "unavailable",
+      "toolkit": "iced"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/iced/chat-10k.json",
+      "scenario": "chat-10k",
+      "status": "unavailable",
+      "toolkit": "iced"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/qt/static-1k.json",
+      "scenario": "static-1k",
+      "status": "unavailable",
+      "toolkit": "qt"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/qt/list-100k.json",
+      "scenario": "list-100k",
+      "status": "unavailable",
+      "toolkit": "qt"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/qt/chart-10k.json",
+      "scenario": "chart-10k",
+      "status": "unavailable",
+      "toolkit": "qt"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/qt/chat-10k.json",
+      "scenario": "chat-10k",
+      "status": "unavailable",
+      "toolkit": "qt"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/gtk/static-1k.json",
+      "scenario": "static-1k",
+      "status": "ok",
+      "toolkit": "gtk"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/gtk/list-100k.json",
+      "scenario": "list-100k",
+      "status": "ok",
+      "toolkit": "gtk"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/gtk/chart-10k.json",
+      "scenario": "chart-10k",
+      "status": "not-expressible",
+      "toolkit": "gtk"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/gtk/chat-10k.json",
+      "scenario": "chat-10k",
+      "status": "ok",
+      "toolkit": "gtk"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/flutter/static-1k.json",
+      "scenario": "static-1k",
+      "status": "unavailable",
+      "toolkit": "flutter"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/flutter/list-100k.json",
+      "scenario": "list-100k",
+      "status": "unavailable",
+      "toolkit": "flutter"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/flutter/chart-10k.json",
+      "scenario": "chart-10k",
+      "status": "unavailable",
+      "toolkit": "flutter"
+    },
+    {
+      "result_path": "bench/ui-compare/build/raw/flutter/chat-10k.json",
+      "scenario": "chat-10k",
+      "status": "unavailable",
+      "toolkit": "flutter"
+    }
+  ],
+  "schema": 1,
+  "selected_scenarios": [
+    "static-1k",
+    "list-100k",
+    "chart-10k",
+    "chat-10k"
+  ],
+  "selected_toolkits": [
+    "egui",
+    "iced",
+    "qt",
+    "gtk",
+    "flutter"
+  ],
+  "unavailable": 16
+}

@@ -1,0 +1,7 @@
+ui-compare: egui     unavailable  pkg-config x11: missing; pkg-config xkbcommon: missing; pkg-config gl/egl: missing (eframe needs an OpenGL/EGL surface)
+ui-compare: iced     unavailable  pkg-config x11: missing; pkg-config xkbcommon: missing
+ui-compare: qt       unavailable  no qmake/qmake6 and no Qt5Gui/Qt6Gui/Qt5Widgets/Qt6Widgets pkg-config module
+ui-compare: gtk      available    all required probes passed
+ui-compare: flutter  unavailable  flutter: missing; dart: missing
+ui-compare: detection state=available available=1
+detect_rc=0

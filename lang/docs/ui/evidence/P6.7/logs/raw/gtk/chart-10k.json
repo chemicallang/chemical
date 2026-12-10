@@ -1,0 +1,32 @@
+{
+  "binary_bytes": null,
+  "build_ms": 3.035,
+  "chemical_scene_hash": "a29f1c1572e4d3af36036879c8f314a3c4c28ee9786c78eb42bd45b5eddf0f7c",
+  "command": null,
+  "deviations": [],
+  "display": ":0",
+  "frame_us": null,
+  "frames": 20,
+  "host": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "fingerprint": "1fc9ed4bdd651955",
+    "kernel": "7.0.0-44-generic",
+    "os": "Linux 7.0.0-44-generic"
+  },
+  "measured_at": "2026-12-10T21:51:50Z",
+  "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+  "notes": [],
+  "reasons": [
+    "the GTK runtime/PyGObject retained-widget probe has no fair chart path; install libgtk-3-dev to use the cairo C adapter"
+  ],
+  "rss_kb": null,
+  "samples_us": null,
+  "scenario": "chart-10k",
+  "scenario_contract_hash": "736985ea6cf7d5778f85cb32815cd1c85fd2e457b56672a720771d4f7e3c5c6d",
+  "schema": 1,
+  "startup_ms": null,
+  "status": "not-expressible",
+  "toolkit": "gtk",
+  "warmup_frames": 5
+}

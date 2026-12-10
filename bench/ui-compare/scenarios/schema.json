@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chemical UI comparison scenario contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract", "name", "source_scene", "chemical_scene_hash",
+    "chemical_scene", "viewport", "scale", "seed", "warmup_frames",
+    "frames", "scene", "comparable", "comparable_note", "measurement",
+    "contract_hash"
+  ],
+  "properties": {
+    "contract": {"type": "integer", "minimum": 1},
+    "name": {"type": "string", "minLength": 1},
+    "source_scene": {"type": "string", "minLength": 1},
+    "chemical_scene_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "chemical_scene": {"type": "object"},
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      }
+    },
+    "scale": {"type": "number", "exclusiveMinimum": 0},
+    "seed": {"type": "integer", "minimum": 0},
+    "warmup_frames": {"type": "integer", "minimum": 0},
+    "frames": {"type": "integer", "minimum": 1},
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind", "layout", "node_count", "node_size", "row_height",
+        "overscan", "velocity_px_s", "text", "font_px", "virtualized"
+      ],
+      "properties": {
+        "kind": {"type": "string", "minLength": 1},
+        "layout": {"enum": ["wrap", "virtualized", "canvas"]},
+        "node_count": {"type": "integer", "minimum": 0},
+        "node_size": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": {"type": "number", "minimum": 0},
+            "height": {"type": "number", "minimum": 0}
+          }
+        },
+        "row_height": {"type": "number", "minimum": 0},
+        "overscan": {"type": "integer", "minimum": 0},
+        "velocity_px_s": {"type": "number"},
+        "text": {"type": "boolean"},
+        "font_px": {"type": "integer", "minimum": 0},
+        "virtualized": {"type": "boolean"}
+      }
+    },
+    "comparable": {"enum": [true, false, "conditional"]},
+    "comparable_note": {"type": "string", "minLength": 1},
+    "measurement": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "contract_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,174 @@
+name: UI comparison (P6.7)
+
+# Same-scenario comparison against egui/iced/Qt/GTK/Flutter. Each matrix job
+# installs one real toolchain and runs the adapter against the committed
+# scenario contract. The final report job merges only real raw records and
+# fails (`--strict`, exit 3) when no same-scenario comparison pair exists.
+# No continue-on-error and no silent skip: an uninstalled/unbuildable toolkit
+# is either fixed in its install step or fails the job visibly.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 6 * * 3'
+  pull_request:
+    paths:
+      - 'bench/ui-compare/**'
+      - 'scripts/ui-compare.sh'
+      - 'lang/tests/ui_bench/**'
+      - 'scripts/ui_bench.py'
+      - '.github/workflows/ui-compare.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'bench/ui-compare/**'
+      - 'scripts/ui-compare.sh'
+      - '.github/workflows/ui-compare.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-compare-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Compare ${{ matrix.toolkit }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        toolkit: [egui, iced, qt, gtk, flutter]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install apt dependencies
+        if: matrix.toolkit != 'flutter'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          case "${{ matrix.toolkit }}" in
+            egui)
+              sudo apt-get install -y build-essential pkg-config \
+                libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+                libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+                libegl1-mesa-dev libgl1-mesa-dri xvfb
+              ;;
+            iced)
+              sudo apt-get install -y build-essential pkg-config \
+                libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+                libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+                libegl1-mesa-dev libgl1-mesa-dri libvulkan-dev mesa-vulkan-drivers xvfb
+              ;;
+            qt)
+              sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-qpa-plugins cmake g++ \
+                libgl1-mesa-dev
+              ;;
+            gtk)
+              sudo apt-get install -y build-essential pkg-config libgtk-3-dev xvfb
+              ;;
+          esac
+      - name: Install Flutter SDK
+        if: matrix.toolkit == 'flutter'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Probe the installed toolkit
+        run: |
+          set -euo pipefail
+          ./scripts/ui-compare.sh --detect --strict --out bench/ui-compare/build
+      - name: Build and run one toolkit
+        run: |
+          set -euo pipefail
+          ./scripts/ui-compare.sh --run --toolkit "${{ matrix.toolkit }}" \
+            --out bench/ui-compare/build
+      - name: Preserve the per-toolkit detection record
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p bench/ui-compare/build
+          if [ -f bench/ui-compare/build/detection.json ]; then
+            cp bench/ui-compare/build/detection.json \
+              "bench/ui-compare/build/detection-${{ matrix.toolkit }}.json"
+          fi
+      - name: Upload raw records and detection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-compare-${{ matrix.toolkit }}
+          path: |
+            bench/ui-compare/build/detection-${{ matrix.toolkit }}.json
+            bench/ui-compare/build/raw/${{ matrix.toolkit }}/
+          retention-days: 14
+          if-no-files-found: error
+
+  chemical:
+    name: Chemical release_fast reference results
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup libtcc
+        run: ./scripts/setup.sh
+      - name: Configure TCC build
+        run: ./scripts/configure.sh --no-llvm --generator Ninja
+      - name: Build TCCCompiler
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
+      - name: Run the P6.4 release_fast scene set
+        run: ./scripts/ui-bench.sh --all --tcc --mode release_fast --compare --report
+      - name: Upload Chemical reference results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-compare-chemical-results
+          path: |
+            lang/tests/ui_bench/build/results/**
+            lang/tests/ui_bench/build/report/**
+          retention-days: 14
+          if-no-files-found: error
+
+  report:
+    name: Merge raw records and gate the comparison
+    needs: [compare, chemical]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all toolkit and Chemical artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ui-compare-*
+          path: .
+          merge-multiple: true
+      - name: Merge per-toolkit detection records
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(bench/ui-compare/build/detection-*.json)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no per-toolkit detection records were uploaded" >&2
+            exit 1
+          fi
+          python3 bench/ui-compare/tools/ui_compare.py merge-detection \
+            "${files[@]}" --out bench/ui-compare/build/detection.json
+      - name: Render the comparison report and fail if blocked
+        run: |
+          set -euo pipefail
+          ./scripts/ui-compare.sh --report --strict \
+            --out bench/ui-compare/build \
+            --chemical-results lang/tests/ui_bench/build/results
+      - name: Upload report, raw records and detection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-compare-report-${{ github.run_id }}
+          path: |
+            bench/ui-compare/build/report/
+            bench/ui-compare/build/raw/
+            bench/ui-compare/build/detection.json
+            bench/ui-compare/build/run-summary.json
+          retention-days: 30
+          if-no-files-found: warn

@@ -29,6 +29,7 @@ below. It requires `python3-yaml` (`sudo apt-get install -y python3-yaml`).
 | Linux goldens | implemented | `linux-goldens`: `scripts/ui-goldens.sh --check`; pixel/file hashes gated; logs uploaded |
 | Linux LLVM | implemented | `contract-snippets`: TCC + LLVM builds, TCC/LLVM contract, LLVM `headless` + `uitest` |
 | Linux bench counters | implemented | `bench-counters`: TCC + LLVM, all 7 scenes, deterministic counter gate + report; artifacts uploaded |
+| UI comparison matrix | implemented | separate `ui-compare.yml` (P6.7): egui/iced/Qt/GTK/Flutter matrix + Chemical reference; report job fails with `--strict` when no same-scenario pair exists |
 | Flake policy | implemented | this document + `scripts/ui-ci-check.sh` |
 | Windows native | **blocked** | No native Windows runner job is claimed. The Win32 host (P3.3) is not implemented/verified, so a `windows-*` job would be a false claim. |
 | macOS native | **blocked** | No native macOS runner job is claimed. The Cocoa host (P3.4) is not implemented/verified. |

@@ -1,0 +1,67 @@
+{
+  "binary_bytes": null,
+  "build_ms": 4.933,
+  "chemical_scene_hash": "a2982046c8edec04ee9b99616c50207f22ecf135e04127d126dc03e44db5dbe4",
+  "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/adapters/gtk/runtime_probe.py --scenario static-1k --width 1920 --height 1080 --nodes 1000 --row-height 0.0 --font-px 0 --text 0 --velocity 0.0 --frames 20 --warmup 5 --seed 1 --out /home/wakaztahir/work/Chemical/chemical/bench/ui-compare/build/raw/gtk/static-1k.json",
+  "deviations": [
+    "Python/PyGObject host overhead is part of the sample; this is not a compiled GTK C app",
+    "TreeView row height is approximated with CellRendererText ypad instead of the contract's exact 28/76 px",
+    "text uses the host Sans font, not the Chemical pinned test font"
+  ],
+  "display": ":0",
+  "frame_us": {
+    "max": 35361.58299539238,
+    "mean": 33567.42280011531,
+    "p50": 33255.99801610224,
+    "p95": 35202.91898166761,
+    "p99": 35361.58299539238,
+    "samples": 20
+  },
+  "frames": 20,
+  "host": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "fingerprint": "1fc9ed4bdd651955",
+    "kernel": "7.0.0-44-generic",
+    "os": "Linux 7.0.0-44-generic"
+  },
+  "measured_at": "2026-12-10T21:51:34Z",
+  "measurement_scope": "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window via PyGObject (no GTK dev headers; includes GTK layout/draw, readback and Python host overhead)",
+  "notes": [
+    "GTK3 OffscreenWindow retained widget tree snapshotted by Gdk.pixbuf_get_from_window; PyGObject runtime, no GTK dev headers",
+    "the compiled C adapter is used instead when pkg-config gtk+-3.0 is available",
+    "sample includes GTK layout/draw plus the pixbuf readback"
+  ],
+  "reasons": [],
+  "rss_kb": 90392,
+  "samples_us": [
+    33511.490997625515,
+    35111.13999411464,
+    32793.042017146945,
+    32942.749006906524,
+    32687.777013052255,
+    34718.55298266746,
+    32649.086002493277,
+    33552.275999682024,
+    34116.48000474088,
+    33331.08697552234,
+    32994.695007801056,
+    32659.17400131002,
+    32983.56500454247,
+    35361.58299539238,
+    34147.65701745637,
+    33013.55999428779,
+    35202.91898166761,
+    33255.99801610224,
+    33422.005973989144,
+    32893.61801580526
+  ],
+  "scenario": "static-1k",
+  "scenario_contract_hash": "9517bbbf8daf086f79b57de23b2be00d549382877e4f94d75d39e469afef2ca2",
+  "schema": 1,
+  "startup_ms": 255.72683700011112,
+  "status": "ok",
+  "toolkit": "gtk",
+  "toolkit_version": "GTK 3.24.52 (PyGObject retained-widget runtime)",
+  "warmup_frames": 5
+}

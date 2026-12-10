@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chemical UI comparison raw measurement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "toolkit", "scenario", "status", "scenario_contract_hash",
+    "chemical_scene_hash", "measurement_scope", "host", "measured_at"
+  ],
+  "properties": {
+    "schema": {"type": "integer", "minimum": 1},
+    "toolkit": {"type": "string", "minLength": 1},
+    "toolkit_version": {"type": ["string", "null"]},
+    "scenario": {"type": "string", "minLength": 1},
+    "status": {"enum": ["ok", "unavailable", "not-expressible", "error"]},
+    "scenario_contract_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "chemical_scene_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "measurement_scope": {"type": "string", "minLength": 1},
+    "display": {"type": ["string", "null"]},
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "arch", "cpu", "kernel", "fingerprint"],
+      "properties": {
+        "os": {"type": "string", "minLength": 1},
+        "arch": {"type": "string", "minLength": 1},
+        "cpu": {"type": "string", "minLength": 1},
+        "kernel": {"type": "string", "minLength": 1},
+        "fingerprint": {"type": "string", "minLength": 1}
+      }
+    },
+    "command": {"type": ["string", "null"]},
+    "measured_at": {"type": "string", "minLength": 1},
+    "warmup_frames": {"type": ["integer", "null"], "minimum": 0},
+    "frames": {"type": ["integer", "null"], "minimum": 1},
+    "samples_us": {"type": ["array", "null"], "items": {"type": "number", "minimum": 0}},
+    "frame_us": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["samples", "p50", "p95", "p99", "max", "mean"],
+      "properties": {
+        "samples": {"type": "integer", "minimum": 1},
+        "p50": {"type": "number", "minimum": 0},
+        "p95": {"type": "number", "minimum": 0},
+        "p99": {"type": "number", "minimum": 0},
+        "max": {"type": "number", "minimum": 0},
+        "mean": {"type": "number", "minimum": 0}
+      }
+    },
+    "startup_ms": {"type": ["number", "null"], "minimum": 0},
+    "rss_kb": {"type": ["integer", "null"], "minimum": 0},
+    "binary_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "build_ms": {"type": ["number", "null"], "minimum": 0},
+    "reasons": {"type": "array", "items": {"type": "string"}},
+    "notes": {"type": "array", "items": {"type": "string"}},
+    "deviations": {"type": "array", "items": {"type": "string"}}
+  }
+}

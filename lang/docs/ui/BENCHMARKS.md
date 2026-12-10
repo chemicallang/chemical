@@ -404,9 +404,13 @@ Honesty about these is part of the README.
 
 ## 8. Comparison policy
 
-The comparison suite (`bench/ui-compare/`, not a dependency of the library)
-runs the same scenarios in egui, iced, Qt Widgets/QML, GTK4, and Flutter when
-the tools are installed. It records:
+The comparison suite lives at `bench/ui-compare/` and is run by
+`scripts/ui-compare.sh`. It is not a dependency of the library. It runs the
+same scenarios in egui, iced, Qt, GTK3, and Flutter only when the toolchains
+and development packages are installed; it records each missing toolkit as
+`unavailable`, and when no toolkit can run it emits a `blocked` report with the
+failed probes and install commands (see `lang/docs/ui/evidence/P6.7/`). It
+records:
 
 - startup to first frame, RSS, binary size;
 - frame p50/p99 for the same node counts and animations;

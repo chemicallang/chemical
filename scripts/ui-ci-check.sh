@@ -38,6 +38,7 @@ except Exception as exc:  # pragma: no cover - environment gate
 
 UI_WORKFLOW = root / ".github/workflows/ui.yml"
 NIGHTLY_WORKFLOW = root / ".github/workflows/ui-bench-nightly.yml"
+COMPARE_WORKFLOW = root / ".github/workflows/ui-compare.yml"
 CI_DOC = root / "lang/docs/ui/CI.md"
 
 # Jobs that must exist and must be hard gates (no continue-on-error).
@@ -111,6 +112,8 @@ MATRIX = [
      "bench-counters: deterministic counters, TCC + LLVM"),
     ("flake-policy", "implemented",
      "lang/docs/ui/CI.md + checker: no continue-on-error/retry without FLAKE-ID"),
+    ("ui-comparison-matrix", "implemented",
+     "ui-compare.yml: egui/iced/Qt/GTK/Flutter + Chemical reference; blocked with no pair"),
     ("windows-native", "blocked",
      "no native Windows CI host/host implementation verified in this packet"),
     ("macos-native", "blocked",
@@ -332,6 +335,27 @@ def validate_all(check_commands=True):
         errors.append(err)
     else:
         errors.extend(check_workflow(ui, "ui.yml", check_commands=check_commands))
+    if not COMPARE_WORKFLOW.is_file():
+        errors.append(f"missing {COMPARE_WORKFLOW}")
+    else:
+        compare, err = load_yaml(COMPARE_WORKFLOW)
+        if err:
+            errors.append(err)
+        else:
+            errors.extend(check_workflow(
+                compare, "ui-compare.yml",
+                check_commands=False, check_jobs=False,
+            ))
+            jobs = compare.get("jobs") or {}
+            for required in ("compare", "chemical", "report"):
+                if required not in jobs:
+                    errors.append(f"ui-compare.yml: missing job '{required}'")
+            matrix = (((jobs.get("compare") or {}).get("strategy") or {}).get("matrix") or {}).get("toolkit")
+            expected = ["egui", "iced", "qt", "gtk", "flutter"]
+            if matrix != expected:
+                errors.append(
+                    f"ui-compare.yml: compare matrix must be {expected}, got {matrix!r}"
+                )
     nightly, err = load_yaml(NIGHTLY_WORKFLOW)
     if err:
         errors.append(err)

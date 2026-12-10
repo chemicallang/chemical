@@ -1,0 +1,7 @@
+build/
+adapters/egui/target/
+adapters/iced/target/
+adapters/flutter/.dart_tool/
+adapters/flutter/build/
+adapters/flutter/pubspec.lock
+__pycache__/

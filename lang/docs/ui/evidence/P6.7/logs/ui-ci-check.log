@@ -1,0 +1,19 @@
+UI CI target matrix:
+TARGET                      STATUS          NOTE
+linux-contracts             implemented     contracts: self-test, API index, P0.3a, bench self-test, CI policy
+linux-headless              implemented     linux-headless: headless, uitest, semantics, audit (TCC)
+linux-xvfb-gtk              implemented     linux-xvfb-gtk: Xvfb + GTK3 + llvmpipe; gtk, headless, a11y fixture
+linux-wayland-headless      implemented     linux-wayland-headless: weston headless + GTK; unverified on this host
+linux-goldens               implemented     linux-goldens: ui-goldens.sh --check (TCC)
+linux-llvm-headless         implemented     contract-snippets: LLVM contract + headless + uitest
+linux-bench-counters        implemented     bench-counters: deterministic counters, TCC + LLVM
+flake-policy                implemented     lang/docs/ui/CI.md + checker: no continue-on-error/retry without FLAKE-ID
+ui-comparison-matrix        implemented     ui-compare.yml: egui/iced/Qt/GTK/Flutter + Chemical reference; blocked with no pair
+windows-native              blocked         no native Windows CI host/host implementation verified in this packet
+macos-native                blocked         no native macOS CI host/host implementation verified in this packet
+gpu-functional-lavapipe     not-applicable  P3.11 GPU renderer not implemented; no functional render/readback
+gpu-functional-swiftshader  not-applicable  no WebGPU/WebGL renderer or JS/WASM backend
+gpu-functional-warp         not-applicable  no D3D12 renderer or native Windows host
+wasm-playwright             not-applicable  no WASM backend/bundle in this packet (P3.7/P3.13)
+
+ui-ci-check: PASS (workflows, script paths/flags, action pins, retention, no continue-on-error, flake policy)

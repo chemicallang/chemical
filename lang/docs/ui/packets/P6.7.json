@@ -1,0 +1,155 @@
+{
+  "packet": "P6.7",
+  "name": "Same-scenario UI comparison harness and honest report",
+  "state": "review",
+  "notes": "The same-scenario contract, five real adapters/probes, detection, raw/detection schemas, report generator, claims policy and CI matrix are implemented. The GTK3 runtime + PyGObject fallback produced real same-host records for static-1k, list-100k and chat-10k against the P6.4 release_fast-llvm Chemical results; chart-10k is not-expressible for that retained-widget probe. egui/iced lack X11/xkbcommon/GL dev packages, Qt lacks qmake/dev, and Flutter/Dart are absent. This is review, not done: only one competitor ran, GTK is a Python runtime snapshot rather than the compiled C adapter, chart is missing, and Chemical was read from existing P6.4 JSON rather than re-timed.",
+  "commands": [
+    {
+      "id": "detect",
+      "run": "scripts/ui-compare.sh --detect",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/detect.log",
+        "lang/docs/ui/evidence/P6.7/logs/detection.json"
+      ]
+    },
+    {
+      "id": "check",
+      "run": "scripts/ui-compare.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/check.log",
+        "lang/docs/ui/evidence/P6.7/logs/report.md",
+        "lang/docs/ui/evidence/P6.7/logs/report.html",
+        "lang/docs/ui/evidence/P6.7/logs/report.json"
+      ]
+    },
+    {
+      "id": "raw-gtk",
+      "run": "scripts/ui-compare.sh --run --toolkit gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/raw/gtk/static-1k.json",
+        "lang/docs/ui/evidence/P6.7/logs/raw/gtk/list-100k.json",
+        "lang/docs/ui/evidence/P6.7/logs/raw/gtk/chart-10k.json",
+        "lang/docs/ui/evidence/P6.7/logs/raw/gtk/chat-10k.json"
+      ]
+    },
+    {
+      "id": "self-test",
+      "run": "scripts/ui-compare.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/self-test.log"
+      ]
+    },
+    {
+      "id": "validate",
+      "run": "scripts/ui-compare.sh --validate",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/validate.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-catalog.log"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-docs-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P6.7",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-verify.log"
+      ]
+    },
+    {
+      "id": "verify-self-test",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-verify-self-test.log"
+      ]
+    },
+    {
+      "id": "ci-check",
+      "run": "scripts/ui-ci-check.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.7/logs/ui-ci-check.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "bench/ui-compare/",
+    "bench/ui-compare/README.md",
+    "scripts/ui-compare.sh",
+    ".github/workflows/ui-compare.yml",
+    "lang/docs/ui/evidence/P6.7/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.7",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/detect.log",
+      "logs/detection.json",
+      "logs/toolchain-probe.log",
+      "logs/check.log",
+      "logs/self-test.log",
+      "logs/validate.log",
+      "logs/run-summary.json",
+      "logs/report.md",
+      "logs/report.html",
+      "logs/report.json",
+      "logs/raw/gtk/static-1k.json",
+      "logs/raw/gtk/list-100k.json",
+      "logs/raw/gtk/chart-10k.json",
+      "logs/raw/gtk/chat-10k.json",
+      "logs/ui-lint.log",
+      "logs/ui-api-index.log",
+      "logs/ui-catalog.log",
+      "logs/ui-docs-check.log",
+      "logs/ui-verify.log",
+      "logs/ui-verify-self-test.log",
+      "logs/ui-ci-check.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "frame_us.p50",
+      "frame_us.p95",
+      "frame_us.p99",
+      "startup_ms",
+      "rss_kb",
+      "build_ms"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "egui: install pkg-config x11/xkbcommon and an OpenGL/EGL development surface",
+    "iced: the egui GUI development packages (the Vulkan runtime loader is present)",
+    "Qt: install qmake6/Qt6 GUI development packages and CMake",
+    "GTK: install libgtk-3-dev to use the compiled C adapter and cover chart-10k",
+    "Flutter: install the Flutter stable SDK and dart",
+    "chart-10k is not-expressible for the GTK retained-widget runtime fallback",
+    "only GTK produced data; no cross-toolkit ranking is claimed",
+    "Chemical side was read from existing P6.4 JSON; a fresh same-run reference is required before a release claim"
+  ]
+}

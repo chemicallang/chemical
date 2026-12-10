@@ -92,11 +92,12 @@ public #universal Slider(props : SliderProps) {
     var min = props.min || 0
     var max = props.max || 100
     var step = props.step || 1
-    var current = props.value != null ? props.value : value
+    var currentRaw = props.value != null ? props.value : value
     // Out-of-range seeds (defaultValue=150 with max=100, a controlled value
     // past the bound) present clamped: aria-valuenow must stay in [min, max].
-    if(current < min) { current = min }
-    if(current > max) { current = max }
+    // One expression (no mutation) keeps `current` a reactive computed, so
+    // aria-valuenow follows keyboard/track adjustments.
+    var current = currentRaw < min ? min : (currentRaw > max ? max : currentRaw)
     var range = max - min
     var disabled = props.disabled || false
     const trackRef = useRef(null)

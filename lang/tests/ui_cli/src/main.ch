@@ -424,6 +424,72 @@ func cmd_snapshot(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome,
     return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
 }
 
+func cmd_state(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    var action = string("snapshot")
+    var out_path = string()
+    var in_path = string()
+    var i : size_t = 0u
+    var saw_action = false
+    while(i < rest.size()) {
+        var tok = arg_view(rest, i)
+        if(tok.equals(&string_view("--out")) && i + 1u < rest.size()) {
+            out_path = string(arg_view(rest, i + 1u)); i = i + 2u; continue
+        }
+        if(tok.starts_with(&string_view("--out="))) { out_path = string(tok.subview(6u, tok.size())); i = i + 1u; continue }
+        if(!saw_action) {
+            if(tok.equals(&string_view("snapshot")) || tok.equals(&string_view("save"))) { action = string("snapshot"); saw_action = true; i = i + 1u; continue }
+            if(tok.equals(&string_view("restore")) || tok.equals(&string_view("load"))) { action = string("restore"); saw_action = true; i = i + 1u; continue }
+        }
+        if(action.to_view().equals(&string_view("restore")) && in_path.size() == 0u) {
+            in_path = string(tok); i = i + 1u; continue
+        }
+        return usage_error("state: expected snapshot [--out FILE] | restore FILE")
+    }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    if(action.to_view().equals(&string_view("snapshot"))) {
+        var got = client.call0("state.snapshot")
+        if(got is Result.Err) { var Err(e) = got else return usage_error("state.snapshot failed"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(result) = got else return usage_error("state.snapshot failed")
+        if(out_path.size() > 0u) {
+            var text = json::stringify(&result)
+            var pb = path::PathBuf.from(out_path.to_view())
+            var wrote = fs::write(&pb.as_path(), text.as_bytes())
+            if(wrote is Result.Err) { return Result.Err<Outcome, UiCliError>(UiCliError.Io("cannot write state snapshot file")) }
+        }
+        var version = json_get_i64(&result, "version")
+        var frame = json_get_i64(&result, "frame")
+        var hash = json_get_i64(&result, "hash")
+        var state = json_field(&result, "state")
+        var app = false
+        if(state != null) { app = json_get_bool(unsafe(&*state), "app_implemented") }
+        var human = string("state v=")
+        human.append_integer(version as bigint)
+        human.append_view(" frame=")
+        human.append_integer(frame as bigint)
+        human.append_view(" hash=")
+        human.append_integer(hash as bigint)
+        if(out_path.size() > 0u) { human.append_view(" out="); human.append_view(out_path.to_view()) }
+        if(!app) { human.append_view(" app=none") }
+        return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+    }
+    if(in_path.size() == 0u) { return usage_error("state restore needs a snapshot file") }
+    var pb = path::PathBuf.from(in_path.to_view())
+    var read = fs::read_to_string(&pb.as_path())
+    if(read is Result.Err) { return Result.Err<Outcome, UiCliError>(UiCliError.Io("cannot read state snapshot file")) }
+    var Ok(text) = read else return Result.Err<Outcome, UiCliError>(UiCliError.Io("cannot read state snapshot file"))
+    if(text.size() == 0u || text.size() > 1048576u) { return usage_error("state snapshot file is empty or too large") }
+    var parsed = json::parse_with_limit(text.to_view(), 1048576u)
+    if(parsed is Result.Err) { return usage_error("state snapshot file is not valid JSON") }
+    var got = client.call("state.restore", text.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("state.restore failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("state.restore failed")
+    var human = string("state restored from ")
+    human.append_view(in_path.to_view())
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
 func cmd_find(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var role = string()
     var name = string()
@@ -1675,7 +1741,7 @@ func cmd_capabilities(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outc
     raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"node.highlight\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"inspector.set\",\"inspector.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
     raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"highlight\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"inspector\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
     raw.append_view("\"exit_codes\":{\"success\":0,\"usage\":2,\"not_found\":3,\"app_or_protocol\":4,\"timeout\":5,\"gate_failure\":6},")
-    raw.append_view("\"remaining\":[\"relay\",\"state.snapshot\",\"state.restore\",\"window selection\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
+    raw.append_view("\"remaining\":[\"relay\",\"window selection\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, string("ui_cli ui.debug.v1 client")))
 }
 
@@ -1694,6 +1760,7 @@ func print_usage() {
     out_line("  screenshot|shot --out FILE [--scale 1..4] [--overlay]")
     out_line("  audit | perf [--window N] | log [--limit N] | events [--count N] [--wait-ms N]")
     out_line("  capture start|stop|replay ... | record --out DIR [--seconds N]")
+    out_line("  state snapshot [--out FILE] | state restore FILE")
     out_line("  diff A.png B.png [--max-diff-pixels N]")
     out_line("  mcp (scripts/ui-cli.sh mcp runs the MCP stdio adapter)")
     out_line("  shutdown | capabilities|contract")
@@ -1747,7 +1814,7 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
         return cmd_unsupported(string_view("MCP stdio is served by scripts/ui-mcp.py; run it through scripts/ui-cli.sh mcp"))
     }
     if(cmd.equals(&string_view("state"))) {
-        return cmd_unsupported(string_view("the native debug server implements no state.snapshot/state.restore RPC (PROTOCOL.md §2 lists it as required, §2.1 is the implemented subset)"))
+        return cmd_state(&rest, g)
     }
     if(cmd.equals(&string_view("window"))) {
         return cmd_unsupported(string_view("the native debug server exposes only app.info.window and has no window.list/window.open/window.close RPC; use --pid/--discovery to choose the app"))

@@ -155,6 +155,7 @@ protected func make_frame_event(now_ms : double, frame : u64) : UiEvent {
 public struct UiHarness<'a, A : Application> {
     internal var app_value : &'a mut A
     internal var options : Options
+    internal var state_hook : AppStateHook
     internal var state : HeadlessState
     internal var ctx : UiCtx
     internal var tree : ui_internal::SemanticsTree
@@ -183,6 +184,12 @@ public struct UiHarness<'a, A : Application> {
     @retained
     public func stats(&self) : FrameStats { return self.state.stats }
     @retained
+    public func theme_mode(&self) : ThemeMode { return self.ctx.theme_mode() }
+    @retained
+    public func text_scale_value(&self) : float { return self.ctx.text_scale() }
+    @retained
+    public func reduced_motion(&self) : bool { return self.options.reduced_motion }
+    @retained
     public func snapshot(&self) : &Snapshot { return &self.snapshot_value }
     @retained
     public func semantics_tree(&self) : &ui_internal::SemanticsTree { return &self.tree }
@@ -200,6 +207,15 @@ public struct UiHarness<'a, A : Application> {
         self.options.reduced_motion = on
         self.state.options.reduced_motion = on
         self.state.frame.reduced_motion = on
+        self.state.dirty = true
+    }
+    @retained
+    public func set_text_scale(&mut self, scale : float) {
+        if(scale <= 0.0f || !(scale == scale) || !is_finite_float(scale)) { return }
+        self.ctx.set_text_scale(scale)
+        self.options.font_size_scale = scale
+        self.state.options.font_size_scale = scale
+        self.state.frame.text_scale = scale
         self.state.dirty = true
     }
     @retained
@@ -231,6 +247,54 @@ public struct UiHarness<'a, A : Application> {
         self.state.buffer = ui_internal::ColorBuffer.new(self.physical_w, self.physical_h)
         self.state.buffer_ready = false
         self.state.dirty = true
+    }
+
+    // P5.7: real durable-state helpers. Focus routes through the production
+    // focus transition; scroll is applied to the real layout state.
+    @retained
+    public func focus_key(&mut self, k : Key) : Result<Unit, UiError> {
+        var r = headless_set_focus(self.app_value, &mut self.state, &mut self.ctx, Option.Some<Key>(k))
+        if(r is Result.Ok) { self.state.dirty = true }
+        return r
+    }
+    @retained
+    public func clear_focus(&mut self) : Result<Unit, UiError> {
+        var r = headless_set_focus(self.app_value, &mut self.state, &mut self.ctx, Option.None<Key>())
+        if(r is Result.Ok) { self.state.dirty = true }
+        return r
+    }
+    @retained
+    public func set_scroll_key(&mut self, k : Key, p : Point) {
+        self.ctx.set_scroll(k, p)
+        ui_internal::layout_set_scroll(&mut self.state.layout, k, p)
+        self.state.dirty = true
+    }
+
+    // Capture real host-owned state plus the opt-in app hook. An app that does
+    // not register a StateHook contributes no app state.
+    @retained
+    public func capture_state(&mut self) : UiState {
+        var implemented = self.state_hook.is_available()
+        var app_json = string()
+        if(implemented) { app_json = self.state_hook.snapshot() }
+        return ui_state_capture(&self.ctx, &self.tree, self.state.frame_no, app_json.to_view(), implemented)
+    }
+
+    // Restore a validated snapshot through the same core used by the native
+    // debug host. The app hook runs first (no partial host apply on rejection).
+    @retained
+    public func restore_state(&mut self, st : &UiState) : Result<Unit, UiError> {
+        if(st.version != UI_STATE_VERSION) {
+            return Result.Err<Unit, UiError>(UiError.make(ErrorCode.InvalidArgument, "unsupported state version"))
+        }
+        if(st.app_implemented) {
+            var ar = self.state_hook.restore(st.app_json.to_view())
+            if(ar is Result.Err) { return ar }
+        }
+        var r = ui_state_apply(&raw mut self.state, &raw mut self.ctx, &raw mut self.options, st)
+        if(r is Result.Err) { return r }
+        self.state.dirty = true
+        return Result.Ok<Unit, UiError>(Unit{})
     }
 
     @retained
@@ -925,7 +989,8 @@ public func <'a, A> make_harness(app : &'a mut A, options : Options) : Result<Ui
             return Result.Err<UiHarness<'a, A>, UiError>(e)
         }
         var h = UiHarness<'a, A> {
-            app_value : app, options : opts, state : hstate, ctx : ctx,
+            app_value : app, options : opts, state_hook : opts.state_hook,
+            state : hstate, ctx : ctx,
             tree : ui_internal::SemanticsTree.new(), viewport : viewport,
             scale : scale, physical_w : physical_w, physical_h : physical_h,
             now_ms : 0.0, has_frame : false, snapshot_value : snapshot_empty()

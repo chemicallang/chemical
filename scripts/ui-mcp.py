@@ -16,8 +16,8 @@ or directly:
 
 Tools are high-level (ui_launch, ui_snapshot, ui_find, ui_inspect, ui_act,
 ui_screenshot, ui_capture, ui_audit, ui_perf, ui_wait, ui_log, ui_events,
-ui_diff, ui_shutdown, ...). Unsupported native features (state restore, window
-selection, WASM relay, GPU/font/catalog RPCs) return a typed `Unsupported`
+ui_diff, ui_shutdown, ...). Unsupported native features (window selection,
+WASM relay, GPU/font/catalog RPCs) return a typed `Unsupported`
 failure with a precise reason instead of a fake result.
 
 Dependencies: python3 (stdlib only) and a built ui_cli executable. `ui-diff.py`
@@ -238,8 +238,9 @@ TOOLS = [
           },
           ["a", "b"]),
     _tool("ui_state",
-          "state.snapshot/state.restore. The native debug server has no such RPC, so this returns a typed Unsupported failure.",
-          {"action": {"type": "string", "enum": ["snapshot", "restore"]}},
+          "Capture or restore real host-owned UI state (focus, theme, density, text scale, reduced motion, windows, scroll, active non-secure edit buffer) plus opt-in app state.",
+          {"action": {"type": "string", "enum": ["snapshot", "restore"]},
+           "file": {"type": "string", "description": "Snapshot path for action=snapshot (--out) or required input for action=restore."}},
           ["action"]),
     _tool("ui_window",
           "Window selection/list. The native server exposes only app.info.window, so this returns a typed Unsupported failure.",
@@ -691,7 +692,18 @@ class McpServer:
         return result
 
     def tool_ui_state(self, args):
-        return self._result("ui_state", *self._run_cli("state", args, []))
+        action = _as_str(args.get("action"), "action")
+        f = args.get("file")
+        if action == "snapshot":
+            cmd = ["snapshot"]
+            if f is not None:
+                cmd += ["--out", _as_str(f, "file")]
+            return self._result("ui_state", *self._run_cli("state", args, cmd))
+        if action == "restore":
+            if f is None:
+                raise InvalidParams("ui_state restore needs file")
+            return self._result("ui_state", *self._run_cli("state", args, ["restore", _as_str(f, "file")]))
+        raise InvalidParams(f"unknown ui_state action {action!r}")
 
     def tool_ui_window(self, args):
         return self._result("ui_window", *self._run_cli("window", args, []))

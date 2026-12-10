@@ -81,6 +81,9 @@ public struct SemanticsNode {
     var clip : Rect
     var has_clip : bool
     var in_scroll : bool
+    // P5.7: this node is a scroll container (ViewKind.Scroll or Overflow.Scroll),
+    // so state capture records its offset even when it is zero.
+    var scrollable : bool
 }
 
 @direct_init
@@ -308,7 +311,8 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
             foreground : fg, background : bg, text_size : rs.text.size,
             text_bold : rs.text.weight == FontWeight.Bold || rs.text.weight == FontWeight.Semibold,
             component : sem_copy(tree, component_name), component_root : component_root,
-            clip : clip, has_clip : has_clip, in_scroll : parent_in_scroll
+            clip : clip, has_clip : has_clip, in_scroll : parent_in_scroll,
+            scrollable : n.kind == ViewKind.Scroll || n.spec.overflow == Overflow.Scroll
         }
         tree.nodes.push(node)
         parent = (tree.nodes.size() - 1u) as i32

@@ -516,7 +516,7 @@ remain blocked as recorded in `STATUS.md`.
   thread acquires a reference-counted snapshot it can serialize without holding
   the UI thread. The server is one per host/run and owns its listener, thread,
   and `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` discovery file. `shutdown`
-  requests a clean GTK quit through a 50 ms timer. P5.1's later addendum wires
+  requests a clean GTK quit through a 10 ms debug timer. P5.1's later addendum wires
   `node.highlight` as a real live overlay: the server queues a durable key, the
   UI thread resolves it against the fresh semantics tree and draws the exact
   node bounds into the real RGBA buffer before present; expiry clears it on the
@@ -535,7 +535,7 @@ remain blocked as recorded in `STATUS.md`.
   baselines, surface size and damage rects, then services capture/grab. The UI
   thread copies `hp.state.buffer` only when a screenshot grab or capture is
   outstanding; the server thread encodes PNG/Base64 and writes capture files off
-  the GTK loop. A 50 ms debug timer also services a pending grab from the last
+  the GTK loop. A 10 ms debug timer also services a pending grab from the last
   published buffer, so an idle app can be screenshotted without re-rendering.
   The overlay is drawn by the server on the screenshot copy; it adds no GTK
   widget and intercepts no input. Capture paths are confined to
@@ -569,6 +569,24 @@ remain blocked as recorded in `STATUS.md`.
   commit/cancel drive the real `UiCtx` edit model, and focus/blur drive the GTK
   IM bridge; unavailable sources return typed `Unsupported` instead of a fake
   composition.
+- P5.7 adds real durable state capture/restore. `UiCtx` now owns theme mode,
+  density, text scale, reduced motion, focus, window registry, scroll offsets
+  and the one active (non-secure) edit model; `ui::ui_state_capture` copies
+  them into `UiState` and `ui::ui_state_apply` applies a validated snapshot on
+  the UI thread. The app opts into extra state with the typed `StateHook`
+  interface and `options.state_hook = app_state_hook(&mut app)`; the host never
+  invents app state. The socket thread builds a bounded restore command only
+  after validating version/types/bounds and every key/window against the
+  immutable published snapshot, then waits for a UI-thread completion. The
+  host snapshots on demand into versioned JSON (`version/frame/hash/state`) and
+  applies on the same thread, so no live tree/surface is touched off-thread.
+  The debug tick is 10 ms while the server is enabled, bounding restore
+  latency; the P5.7 probe measures ~1.92 ms UI-thread restore and ~49.6 ms for
+  the full `ui_cli state restore` process round-trip. The opt-in client-side
+  `scripts/ui-watch.sh` rebuilds a TCC app on watched source changes, restarts
+  it, restores the snapshot, and verifies the restored state; it is bounded and
+  kills its child on exit (no daemon). Measured on this host: rebuild
+  ~2.10–2.16 s, restart ~0.41–0.50 s, restore ~49.6–53.6 ms (CLI round-trip).
 - If a render thread is added, it consumes an immutable `Send` display-list
   snapshot + resources; it never touches app/tree. v1 is single-threaded.
 - Shutdown: stop input → cancel timers/animations/workers → drain protocol →

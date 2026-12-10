@@ -458,9 +458,18 @@ def main():
         check(isinstance((rp.get("result") or {}).get("exact"), int),
               f"capture.replay result is not real: {rp.get('result')}")
 
-        # 9. Typed Unsupported / typed-not-found failures, never fake success.
+        # 9. Real state snapshot/restore through the MCP adapter.
+        state_path = os.path.join(tempfile.mkdtemp(prefix="ui-mcp-state-"), "state.json")
+        _, state_snap, _ = client.call_tool("ui_state", {"action": "snapshot", "file": state_path})
+        ss = payload_ok(state_snap, "ui_state snapshot")
+        sres = ss.get("result") or {}
+        check(sres.get("version") == 1, f"ui_state snapshot version={sres.get('version')!r}")
+        check(isinstance(sres.get("state"), dict), "ui_state snapshot has no state object")
+        check(os.path.isfile(state_path), f"ui_state snapshot file missing: {state_path}")
+        _, state_rest, _ = client.call_tool("ui_state", {"action": "restore", "file": state_path})
+        payload_ok(state_rest, "ui_state restore")
+        # 10. Typed Unsupported / typed-not-found failures, never fake success.
         for tool, tool_args, code in (
-            ("ui_state", {"action": "snapshot"}, "Unsupported"),
             ("ui_window", {"action": "list"}, "Unsupported"),
             ("ui_relay", {}, "Unsupported"),
             ("ui_gpu", {}, "Unsupported"),

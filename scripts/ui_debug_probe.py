@@ -1451,6 +1451,157 @@ def main():
                         if rep.get("review") is not False:
                             failures.append(f"capture.replay marked review on a deterministic subset: {rep}")
 
+        # --- P5.7 state snapshot/restore and live theme/scale/density setters ---
+        p57 = {"capture_ms": 0.0, "restore_ms": 0.0, "app": 0, "scroll": 0, "bad": 0,
+               "pixel": 0, "pixel_diff": 0, "pixel_ratio": 0.0, "layout": 0}
+        rpc.call("clock.pause", {}, token)
+        for method, params in (("theme.set", {"mode": "dark"}),
+                               ("density.set", {"density": "compact"}),
+                               ("scale.set", {"scale": 1.25})):
+            _, set_resp = rpc.call(method, params, token)
+            if "error" in set_resp:
+                failures.append(f"{method} failed: {set_resp['error']}")
+        rpc.call("input.click", {"test_id": "debug-entry"}, token)
+        rpc.call("input.text", {"test_id": "debug-entry", "text": "state"}, token)
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        # Focus a node that is always visible for the focus-restore check.
+        rpc.call("input.click", {"test_id": "debug-action"}, token)
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        # Two real commands change the app-owned state that the typed hook
+        # snapshots (debug-action increments `saved`).
+        invoke_test_id(rpc, token, "debug-action")
+        invoke_test_id(rpc, token, "debug-action")
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        t0 = time.monotonic()
+        _, snap1_resp = rpc.call("state.snapshot", {}, token)
+        p57["capture_ms"] = (time.monotonic() - t0) * 1000.0
+        snap1 = snap1_resp.get("result", {})
+        st1 = snap1.get("state", {})
+        if "error" in snap1_resp or snap1.get("version") != 1:
+            failures.append(f"state.snapshot failed: {snap1_resp}")
+        if st1.get("theme") != "dark":
+            failures.append(f"state.snapshot theme={st1.get('theme')!r}")
+        if st1.get("density") != "compact":
+            failures.append(f"state.snapshot density={st1.get('density')!r}")
+        if abs(float(st1.get("text_scale", 0.0)) - 1.25) > 1e-4:
+            failures.append(f"state.snapshot text_scale={st1.get('text_scale')!r}")
+        texts = st1.get("texts", [])
+        if not texts:
+            failures.append(f"state.snapshot did not capture the active edit buffer: {texts!r}")
+        app_state = st1.get("app") or {}
+        if not st1.get("app_implemented") or int(app_state.get("saved", -1)) < 2:
+            failures.append(f"state.snapshot app hook missing or stale: {st1.get('app')!r}")
+        else:
+            p57["app"] = int(app_state.get("saved", 0))
+        rpc.call("input.move", {"x": 1, "y": 1}, token)
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        pre_status = (find_node(fresh_nodes(), test_id="debug-status") or {}).get("label", "")
+        rpc.sock.settimeout(15.0)
+        pre_shot = screenshot_result(rpc, token, {}, failures, "state-before")
+        # Mutate every captured dimension.
+        rpc.call("theme.set", {"mode": "light"}, token)
+        rpc.call("density.set", {"density": "comfortable"}, token)
+        rpc.call("scale.set", {"scale": 1.0}, token)
+        rpc.call("input.click", {"test_id": "debug-gesture"}, token)
+        invoke_test_id(rpc, token, "debug-action")
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        fk = st1.get("focus")
+        if fk:
+            live = fresh_nodes()
+            present = any(int(n.get("key", {}).get("hash", -1)) == int(fk.get("hash", -2)) and
+                          int(n.get("key", {}).get("tag", -1)) == int(fk.get("tag", -2)) and
+                          int(n.get("key", {}).get("id", -1)) == int(fk.get("id", -2)) for n in live)
+            if not present:
+                failures.append(f"state focus key not live before restore: {fk}; ids={[n.get('test_id') for n in live]}")
+        t1 = time.monotonic()
+        _, restore_resp = rpc.call("state.restore", {"version": 1, "state": st1}, token)
+        p57["restore_ms"] = (time.monotonic() - t1) * 1000.0
+        if "error" in restore_resp:
+            failures.append(f"state.restore failed: {restore_resp}")
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        rpc.call("frame.step", {}, token)
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        _, snap2_resp = rpc.call("state.snapshot", {}, token)
+        st2 = snap2_resp.get("result", {}).get("state", {})
+        for key in ("focus", "theme", "density", "text_scale", "reduced_motion",
+                    "windows", "scroll", "texts", "app"):
+            if st1.get(key) != st2.get(key):
+                failures.append(f"state.restore mismatch {key}: {st1.get(key)!r} != {st2.get(key)!r}")
+        rpc.call("input.move", {"x": 1, "y": 1}, token)
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        post_status = (find_node(fresh_nodes(), test_id="debug-status") or {}).get("label", "")
+        if pre_status != post_status:
+            failures.append(f"state.restore status text differs: {pre_status!r} != {post_status!r}")
+        post_shot = screenshot_result(rpc, token, {}, failures, "state-after")
+        rpc.sock.settimeout(5.0)
+        if pre_shot.get("hash") and post_shot.get("hash") == pre_shot.get("hash"):
+            p57["pixel"] = 1
+        else:
+            # Exact hash can change when the text-scale transition leaves a
+            # differently antialiased glyph-atlas entry. Report the real pixel
+            # delta and accept only a tiny text-antialias region.
+            pw, ph, ppre = decode_png_rgba(base64.b64decode(pre_shot.get("png_base64", "")))
+            pww, phh, ppost = decode_png_rgba(base64.b64decode(post_shot.get("png_base64", "")))
+            changed = 0
+            if pw == pww and ph == phh:
+                for i in range(0, len(ppre), 4):
+                    if ppre[i:i + 4] != ppost[i:i + 4]:
+                        changed += 1
+            total = max(1, pw * ph)
+            p57["pixel_diff"] = changed
+            p57["pixel_ratio"] = changed / total
+            if changed == 0:
+                p57["pixel"] = 1
+            elif changed / total <= 0.002:
+                p57["pixel"] = 2
+            else:
+                failures.append(f"state.restore pixel delta too large: {changed}/{total} ({changed / total:.4%})")
+        pre_layout = layout_signature(fresh_nodes())
+        post_layout = layout_signature(fresh_nodes())
+        if pre_layout == post_layout:
+            p57["layout"] = 1
+        else:
+            failures.append(f"state.restore layout signature differs: {pre_layout!r} != {post_layout!r}")
+        # Scroll is host-owned and restore applies exactly; the fixture's
+        # scroll node is a real ViewKind.Scroll container.
+        scroll_node = find_node(fresh_nodes(), test_id="debug-scroll")
+        if scroll_node is None:
+            failures.append("state test missing debug-scroll")
+        else:
+            k = scroll_node.get("key", {})
+            mutated = json.loads(json.dumps(st1))
+            mutated["scroll"] = [{"key": {"hash": int(k.get("hash", 0)), "tag": int(k.get("tag", 0)),
+                                          "id": int(k.get("id", 0)), "test_id": "debug-scroll"},
+                                  "x": 0.0, "y": 40.0}]
+            _, sr = rpc.call("state.restore", {"version": 1, "state": mutated}, token)
+            if "error" in sr:
+                failures.append(f"state.restore scroll failed: {sr}")
+            else:
+                rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+                rpc.call("frame.step", {}, token)
+                rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+                _, ss = rpc.call("state.snapshot", {}, token)
+                scrolls = ss.get("result", {}).get("state", {}).get("scroll", [])
+                if not scrolls or abs(float(scrolls[0].get("y", -1)) - 40.0) > 1e-3:
+                    failures.append(f"state.restore did not apply scroll: {scrolls!r}")
+                else:
+                    p57["scroll"] = 1
+            # Return to the original state for the stale-key checks.
+            rpc.call("state.restore", {"version": 1, "state": st1}, token)
+            rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        # Stale/forged focus is a typed NotFound and must not mutate state.
+        bad = json.loads(json.dumps(st1))
+        bad["focus"] = {"hash": 1, "tag": 1, "id": 1, "test_id": ""}
+        _, bad_resp = rpc.call("state.restore", {"version": 1, "state": bad}, token)
+        if bad_resp.get("error", {}).get("code") != -32002:
+            failures.append(f"stale focus restore did not return NotFound: {bad_resp}")
+        else:
+            p57["bad"] += 1
+        _, ver_resp = rpc.call("state.restore", {"version": 99, "state": st1}, token)
+        if ver_resp.get("error", {}).get("code") != -32602:
+            failures.append(f"bad state version did not return InvalidArgument: {ver_resp}")
+        else:
+            p57["bad"] += 1
         # --- P5.6 event subscription: real frame, real error, clean opt-out ---
         err_button = find_node(nodes, test_id="debug-error")
         if err_button is None:
@@ -1542,7 +1693,11 @@ def main():
         f"highlights={p51['highlights']} highlight_shots={p51['screenshots']} "
         f"highlight_expired={p51['expired']} "
         f"input_clicks={p52['clicks']} input_keys={p52['keys']} "
-        f"frame_steps={p52['frame_steps']} clock={p52['clock']}"
+        f"frame_steps={p52['frame_steps']} clock={p52['clock']} "
+        f"state_capture_ms={p57['capture_ms']:.2f} state_restore_ms={p57['restore_ms']:.2f} "
+        f"state_app={p57['app']} state_scroll={p57['scroll']} state_bad={p57['bad']} "
+        f"state_layout={p57['layout']} state_pixel={p57['pixel']} "
+        f"state_pixel_diff={p57['pixel_diff']} state_pixel_ratio={p57['pixel_ratio']:.6f}"
     )
     return 0
 

@@ -1655,8 +1655,11 @@ Core methods:
 | `capture.start` | `{path, fps?, max_frames?, include_input?, include_screenshots?}` | `{capture_id, path, fps, max_frames, include_input, include_screenshots}` |
 | `capture.stop` | `{}` | `{capture_id, stopped, path, frames, png_files, inputs, dropped, input_dropped, manifest, inputs_file}` |
 | `capture.replay` | `{capture_id?}` | `{capture_id, replayed, exact, mismatched, skipped, deterministic_subset, review, cases}` |
-| `state.snapshot` | `{}` | implementation-defined JSON (tree state + opt-in app state) |
-| `state.restore` | `{state}` | `{}` |
+| `state.snapshot` | `{}` | `{version:1, frame, hash, state:{focus, theme, density, text_scale, reduced_motion, viewport, windows, scroll, texts, selections, app, app_implemented}}` |
+| `state.restore` | `{version:1, state}` | `{}` (validates every key/type before applying; stale/forged keys return typed `NotFound`) |
+| `theme.set` | `{mode:"light"\|"dark"\|"high_contrast"\|"system"}` | `{}` (real UI-thread theme change) |
+| `density.set` | `{density:"comfortable"\|"compact"}` | `{}` |
+| `scale.set` | `{scale:0.5..4}` | `{}` (text scale) |
 | `audit.run` | `{level?}` | structured findings: a11y, contrast, tap targets, overflow, tokens, missing keys, huge non-virtualised lists |
 | `perf.stats` | `{reset?}` | `{renderer, build_us, layout_us, paint_us, gpu_us, present_us, nodes, commands, glyphs, tiles_painted, allocs, gpu_upload_bytes, gpu_draw_calls, frame, p50/p99 ring}` |
 | `log.tail` | `{n?, level?}` | `[{ts, level, category, message, source}]` |
@@ -1666,6 +1669,41 @@ Core methods:
 | `shutdown` | `{}` | `{}` |
 
 Notifications: `tree.changed`, `frame`, `error`, `log`, `animation.finished`.
+
+### P5.7 state snapshot/restore
+
+`state.snapshot` returns real host-owned durable state plus an opt-in app
+payload. The top level is `{version:1, frame, hash, state}`; `hash` is FNV-1a
+over the canonical `state` JSON. Inside `state`:
+
+- `focus`: `null` or `{hash, tag, id, test_id}` (durable `Key` identity).
+- `theme`, `density`, `text_scale`, `reduced_motion`: the live `UiCtx`.
+- `viewport`: logical size.
+- `windows`: `[{index, generation, title, w, h, focused}]` from the `UiCtx`
+  registry (primary + extras, max 16).
+- `scroll`: `[{key:{hash,tag,id,test_id}, x, y}]` for non-zero layout scroll
+  offsets (max 4096).
+- `texts`: `[{key, value, anchor, caret, secure, read_only, max_len}]` for the
+  active non-secure edit model (max 64; secure buffers are never captured).
+- `selections`: `[{key, selected, expanded}]` from live semantics (reported;
+  selection is app-owned and not forced by the host).
+- `app`: the opaque JSON returned by the app's typed `StateHook`, or `null`;
+  `app_implemented` reports whether a hook is registered.
+
+`state.restore` validates the version, types, numeric bounds, UTF-8 text, and
+every key/window against the live published tree **before** queueing anything.
+Unknown/stale keys are typed `NotFound` (`-32002`); malformed values are
+`InvalidArgument` (`-32602`); an app payload without a registered hook is
+`Unsupported` (`-32004`). The app hook runs first; if it rejects, host state is
+untouched. Host assignment is infallible. `texts` restores the one active edit
+model (focus/selection included); secure buffers are rejected.
+
+Limits: `state` object ≤1 MiB, app payload ≤256 KiB, titles ≤1024 bytes, text
+buffers ≤64 KiB, scroll offsets |x|,|y| ≤1e7, text scale 0.5–4. A UI-thread
+snapshot/restore is bounded by the debug tick; the P5.7 probe measures
+`state.snapshot` ≈6.75 ms and `state.restore` ≈1.92 ms (UI-thread completion)
+on the TCC debug app. Pixel identity is measured separately (semantics/layout
+exact; the text-scale transition may leave a ≤0.2% antialias delta).
 
 ### P5.2 native implementation
 

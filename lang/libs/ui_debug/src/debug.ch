@@ -85,6 +85,22 @@ const HL_NOT_FOUND : u32 = 3u32
 const HL_CLEARED : u32 = 4u32
 const COMPONENT_STACK_MAX : u32 = 32u32
 
+// P5.7 state snapshot/restore. The request payload is bounded and the UI
+// thread owns all live-state reads/writes.
+const STATE_WAIT_MS : u64 = 3000u64
+const STATE_MAX_BYTES : size_t = 1048576u
+const STATE_ST_PENDING : u32 = 0u32
+const STATE_ST_OK : u32 = 1u32
+const STATE_ST_NOT_FOUND : u32 = 2u32
+const STATE_ST_INVALID : u32 = 3u32
+const STATE_ST_UNSUPPORTED : u32 = 4u32
+const STATE_ST_INTERNAL : u32 = 5u32
+const STATE_MAX_SCROLL : double = 10000000.0
+const STATE_MAX_WINDOWS : u32 = 16u32
+const STATE_MAX_TEXTS : u32 = 64u32
+const STATE_MAX_TITLE : size_t = 1024u
+const STATE_MAX_APP : size_t = 262144u
+
 // P5.3 input record kinds.
 const IN_PRESS : u32 = 1u32
 const IN_RELEASE : u32 = 2u32
@@ -105,8 +121,7 @@ const SCREENSHOT_MAX_SCALE : u32 = 4u32
 const SCREENSHOT_MAX_B64 : size_t = 16777216u
 const GRAB_WAIT_MS : u64 = 2500u64
 
-const ACT_PRESS : u32 = 1u32
-const ACT_FOCUS : u32 = 2u32
+const ACT_PRESS : u32 = 1u32const ACT_FOCUS : u32 = 2u32
 const ACT_SET_VALUE : u32 = 4u32
 const ACT_SCROLL_INTO_VIEW : u32 = 8u32
 const ACT_EXPAND : u32 = 16u32
@@ -162,6 +177,12 @@ const CLK_PAUSE : u32 = 1u32
 const CLK_RESUME : u32 = 2u32
 const CLK_STEP : u32 = 3u32
 const CLK_SET : u32 = 4u32
+
+// P5.7 host-owned UI setters.
+const UC_THEME : u32 = 1u32
+const UC_DENSITY : u32 = 2u32
+const UC_SCALE : u32 = 3u32
+const UI_CMD_CAP : u32 = 16u32
 
 // P5.6 bounded host rings. Capacities are part of the protocol contract.
 const PERF_RING_CAP : u32 = 120u32
@@ -370,6 +391,17 @@ public struct DebugClockCmd {
     var rate : double
 }
 
+// P5.7 live theme/density/text-scale commands. These are host-owned state
+// setters used by the state tests; the restoration path applies the same
+// fields through `ui_state_apply`.
+@direct_init
+public struct DebugUiCmd {
+    var seq : u64
+    var kind : u32
+    var text : string
+    var value : double
+}
+
 // P5.1: one real highlight request. The server resolves the published node to
 // a durable Key (plus the snapshot index as a fast path); the UI thread redraws
 // the exact live node bounds into the next real frame.
@@ -388,6 +420,15 @@ public struct DebugHighlightCmd {
 }
 
 @direct_init
+public struct DebugWindow {
+    var index : u32
+    var generation : u32
+    var title : string
+    var size : Size
+    var focused : bool
+}
+
+@direct_init
 public struct DebugSnapshot {
     var nodes : vector<DebugNode>
     var viewport : Size
@@ -403,6 +444,17 @@ public struct DebugSnapshot {
     var surface_h : u32
     var damage : vector<Rect>
     var layout : vector<DebugLayoutRect>
+    // P5.7 host-owned durable state copied from UiCtx for snapshot validation.
+    var theme : ThemeMode
+    var density : Density
+    var text_scale : float
+    var reduced_motion : bool
+    var windows : vector<DebugWindow>
+    var app_implemented : bool
+    var edit_active : bool
+    var edit_key_hash : u64
+    var edit_key_tag : u64
+    var edit_key_id : u64
 }
 
 // P5.5: the host copies this once per inspector revision (not per frame) so it
@@ -498,7 +550,17 @@ public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Si
         surface_w : 0u32,
         surface_h : 0u32,
         damage : vector<Rect>(),
-        layout : vector<DebugLayoutRect>()
+        layout : vector<DebugLayoutRect>(),
+        theme : ThemeMode.Light,
+        density : Density.Comfortable,
+        text_scale : 1.0f,
+        reduced_motion : false,
+        windows : vector<DebugWindow>(),
+        app_implemented : false,
+        edit_active : false,
+        edit_key_hash : 0u64,
+        edit_key_tag : 0u64,
+        edit_key_id : 0u64
     }
     var count = tree.nodes.size()
     var reserved = out.nodes.try_reserve(count)
@@ -614,7 +676,8 @@ func snapshot_semantics_tree(snap : &DebugSnapshot) : ui_internal::SemanticsTree
                 text_size : np.text_size, text_bold : np.text_bold,
                 component : audit_copy(&mut tree, np.component.to_view()),
                 component_root : node_id_make(np.component_root_index, np.component_root_generation),
-                clip : np.clip, has_clip : np.has_clip, in_scroll : np.in_scroll
+                clip : np.clip, has_clip : np.has_clip, in_scroll : np.in_scroll,
+                scrollable : false
             })
         }
         i = i + 1u
@@ -983,6 +1046,581 @@ func snapshot_find_index(snap : &DebugSnapshot, index : u32, generation : u32) :
     }
     return -1i32
 }
+
+// ---------------------------------------------------------------------------
+// P5.7 state.snapshot JSON (versioned) + restore parsing.
+// ---------------------------------------------------------------------------
+
+func state_fnv1a(v : string_view) : u64 {
+    var h : u64 = 1469598103934665603u64
+    var i : size_t = 0u
+    while(i < v.size()) {
+        h = h ^ (unsafe(v.data()[i]) as u64)
+        h = h * 1099511628211u64
+        i = i + 1u
+    }
+    return h
+}
+
+func state_theme_name(m : ThemeMode) : string_view {
+    if(m == ThemeMode.Dark) { return string_view("dark") }
+    if(m == ThemeMode.HighContrast) { return string_view("high_contrast") }
+    if(m == ThemeMode.System) { return string_view("system") }
+    return string_view("light")
+}
+
+func state_density_name(d : Density) : string_view {
+    if(d == Density.Compact) { return string_view("compact") }
+    return string_view("comfortable")
+}
+
+func state_key_json(out : &mut string, k : Key, test_id : string_view) {
+    out.append_view(&string_view("{\"hash\":"))
+    out.append_uinteger(k.hash() as ubigint)
+    out.append_view(&string_view(",\"tag\":"))
+    out.append_uinteger(k.tag() as ubigint)
+    out.append_view(&string_view(",\"id\":"))
+    out.append_uinteger(k.id() as ubigint)
+    out.append_view(&string_view(",\"test_id\":"))
+    json_escape(out, test_id)
+    out.append('}')
+}
+
+func state_bool(out : &mut string, v : bool) {
+    if(v) { out.append_view(&string_view("true")) } else { out.append_view(&string_view("false")) }
+}
+
+func state_float(out : &mut string, v : float) {
+    out.append_float(v, 3)
+}
+
+public func make_state_json(st : &UiState) : string {
+    var body = string()
+    body.append_view(&string_view("{\"focus\":"))
+    switch(st.focus) {
+        Some(k) => { state_key_json(&mut body, k, st.focus_test_id.to_view()) }
+        None() => { body.append_view(&string_view("null")) }
+    }
+    body.append_view(&string_view(",\"theme\":"))
+    json_escape(&mut body, state_theme_name(st.theme))
+    body.append_view(&string_view(",\"density\":"))
+    json_escape(&mut body, state_density_name(st.density))
+    body.append_view(&string_view(",\"text_scale\":"))
+    state_float(&mut body, st.text_scale)
+    body.append_view(&string_view(",\"reduced_motion\":"))
+    state_bool(&mut body, st.reduced_motion)
+    body.append_view(&string_view(",\"viewport\":{\"w\":"))
+    state_float(&mut body, st.viewport.width)
+    body.append_view(&string_view(",\"h\":"))
+    state_float(&mut body, st.viewport.height)
+    body.append('}')
+    body.append_view(&string_view(",\"app_implemented\":"))
+    state_bool(&mut body, st.app_implemented)
+
+    body.append_view(&string_view(",\"windows\":["))
+    var i : size_t = 0u
+    while(i < st.windows.size()) {
+        unsafe {
+            var w = st.windows.get_ptr(i)
+            if(i > 0u) { body.append(',') }
+            body.append_view(&string_view("{\"index\":"))
+            body.append_uinteger(w.id.index() as ubigint)
+            body.append_view(&string_view(",\"generation\":"))
+            body.append_uinteger(w.id.generation() as ubigint)
+            body.append_view(&string_view(",\"title\":"))
+            json_escape(&mut body, w.title.to_view())
+            body.append_view(&string_view(",\"w\":"))
+            state_float(&mut body, w.size.width)
+            body.append_view(&string_view(",\"h\":"))
+            state_float(&mut body, w.size.height)
+            body.append_view(&string_view(",\"focused\":"))
+            state_bool(&mut body, w.focused)
+            body.append('}')
+        }
+        i = i + 1u
+    }
+    body.append(']')
+
+    body.append_view(&string_view(",\"scroll\":["))
+    i = 0u
+    while(i < st.scrolls.size()) {
+        unsafe {
+            var s = st.scrolls.get_ptr(i)
+            if(i > 0u) { body.append(',') }
+            body.append_view(&string_view("{\"key\":"))
+            state_key_json(&mut body, s.key, s.test_id.to_view())
+            body.append_view(&string_view(",\"x\":"))
+            state_float(&mut body, s.x)
+            body.append_view(&string_view(",\"y\":"))
+            state_float(&mut body, s.y)
+            body.append('}')
+        }
+        i = i + 1u
+    }
+    body.append(']')
+
+    body.append_view(&string_view(",\"texts\":["))
+    i = 0u
+    while(i < st.texts.size()) {
+        unsafe {
+            var t = st.texts.get_ptr(i)
+            if(i > 0u) { body.append(',') }
+            body.append_view(&string_view("{\"key\":"))
+            state_key_json(&mut body, t.key, t.test_id.to_view())
+            body.append_view(&string_view(",\"value\":"))
+            json_escape(&mut body, t.text.to_view())
+            body.append_view(&string_view(",\"anchor\":"))
+            body.append_uinteger(t.anchor as ubigint)
+            body.append_view(&string_view(",\"caret\":"))
+            body.append_uinteger(t.caret as ubigint)
+            body.append_view(&string_view(",\"secure\":"))
+            state_bool(&mut body, t.secure)
+            body.append_view(&string_view(",\"read_only\":"))
+            state_bool(&mut body, t.read_only)
+            body.append_view(&string_view(",\"max_len\":"))
+            body.append_uinteger(t.max_len as ubigint)
+            body.append('}')
+        }
+        i = i + 1u
+    }
+    body.append(']')
+
+    body.append_view(&string_view(",\"selections\":["))
+    i = 0u
+    while(i < st.selections.size()) {
+        unsafe {
+            var s = st.selections.get_ptr(i)
+            if(i > 0u) { body.append(',') }
+            body.append_view(&string_view("{\"key\":"))
+            state_key_json(&mut body, s.key, s.test_id.to_view())
+            body.append_view(&string_view(",\"selected\":"))
+            state_bool(&mut body, s.selected)
+            body.append_view(&string_view(",\"expanded\":"))
+            state_bool(&mut body, s.expanded)
+            body.append('}')
+        }
+        i = i + 1u
+    }
+    body.append(']')
+
+    body.append_view(&string_view(",\"app\":"))
+    if(st.app_implemented && st.app_json.size() > 0u) {
+        body.append_string(&st.app_json)
+    } else {
+        body.append_view(&string_view("null"))
+    }
+    body.append('}')
+
+    var out = string()
+    out.append_view(&string_view("{\"version\":"))
+    out.append_uinteger(st.version as ubigint)
+    out.append_view(&string_view(",\"frame\":"))
+    out.append_uinteger(st.frame as ubigint)
+    out.append_view(&string_view(",\"hash\":"))
+    out.append_uinteger(state_fnv1a(body.to_view()) as ubigint)
+    out.append_view(&string_view(",\"state\":"))
+    out.append_string(&body)
+    out.append('}')
+    return out
+}
+
+// Parse a restore `state` object. The socket thread validates every field and
+// every key against the published snapshot before queueing anything; this
+// parser only materialises already-validated values for the UI thread.
+func state_parse_key(fields : &vector<JsonField>, out : &mut Key, test_id : &mut string) : bool {
+    var h : u64 = 0u64
+    var t : u64 = 0u64
+    var i : u64 = 0u64
+    if(!jd_u64(fields, jd_find(fields, string_view("hash")), &mut h)) { return false }
+    if(!jd_u64(fields, jd_find(fields, string_view("tag")), &mut t)) { return false }
+    if(!jd_u64(fields, jd_find(fields, string_view("id")), &mut i)) { return false }
+    *out = ui_internal::key_with_hash(h, t, i)
+    var tid_at = jd_find(fields, string_view("test_id"))
+    if(tid_at >= 0) { var _tid = jd_string(fields, tid_at, test_id) }
+    return true
+}
+
+func state_parse_nested_key(fields : &vector<JsonField>, out : &mut Key, test_id : &mut string) : bool {
+    var at = jd_find(fields, string_view("key"))
+    if(at < 0) { return false }
+    var raw = string()
+    var _raw = jd_raw(fields, at, &mut raw)
+    var kf = vector<JsonField>()
+    if(!jd_parse_fields(raw.to_view(), &mut kf)) { return false }
+    return state_parse_key(&kf, out, test_id)
+}
+
+func state_parse_array_objects(s : string_view, out : &mut vector<string>) : bool {
+    var pos : size_t = 0u
+    jd_skip_ws(s, &mut pos)
+    if(pos >= s.size() || (unsafe(s.data()[pos]) as u8) != 91u8) { return false }
+    pos = pos + 1u
+    while(true) {
+        jd_skip_ws(s, &mut pos)
+        if(pos >= s.size()) { return false }
+        if((unsafe(s.data()[pos]) as u8) == 93u8) { pos = pos + 1u; break }
+        var start = pos
+        if(!jd_skip_value(s, &mut pos, 0u32)) { return false }
+        out.push(jd_slice(s, start, pos))
+        jd_skip_ws(s, &mut pos)
+        if(pos >= s.size()) { return false }
+        var d = unsafe(s.data()[pos]) as u8
+        pos = pos + 1u
+        if(d == 93u8) { break }
+        if(d != 44u8) { return false }
+    }
+    jd_skip_ws(s, &mut pos)
+    return pos == s.size()
+}
+
+struct StateParseErr {
+    var code : string
+    var message : string
+}
+
+func state_parse_error(out : &mut StateParseErr, code : string_view, message : string_view) : bool {
+    out.code.clear(); out.code.append_view(&code)
+    out.message.clear(); out.message.append_view(&message)
+    return false
+}
+
+// Returns true and fills `out` when the state object is structurally valid.
+// Key existence and app-hook support are checked by the caller against the live
+// DebugSnapshot.
+func parse_state_object(raw : string_view, out : &mut UiState, err : &mut StateParseErr) : bool {
+    var fields = vector<JsonField>()
+    if(!jd_parse_fields(raw, &mut fields)) {
+        return state_parse_error(err, string_view("InvalidArgument"), string_view("state is not an object"))
+    }
+    out.version = UI_STATE_VERSION
+    out.frame = 0u64
+    out.focus = Option.None<Key>()
+    out.focus_test_id = string()
+    out.theme = ThemeMode.Light
+    out.density = Density.Comfortable
+    out.text_scale = 1.0f
+    out.reduced_motion = false
+    out.viewport = Size.zero()
+    out.windows = vector<UiStateWindow>()
+    out.scrolls = vector<UiStateScroll>()
+    out.texts = vector<UiStateText>()
+    out.selections = vector<UiStateSelection>()
+    out.app_json = string()
+    out.app_implemented = false
+
+    // A restore never silently defaults a missing durable field; partial
+    // changes use theme.set/density.set/scale.set instead.
+    if(jd_find(&fields, string_view("focus")) < 0) {
+        return state_parse_error(err, string_view("InvalidArgument"), string_view("missing focus"))
+    }
+    if(jd_find(&fields, string_view("theme")) < 0 ||
+       jd_find(&fields, string_view("density")) < 0 ||
+       jd_find(&fields, string_view("text_scale")) < 0 ||
+       jd_find(&fields, string_view("reduced_motion")) < 0) {
+        return state_parse_error(err, string_view("InvalidArgument"), string_view("missing theme/density/scale/reduced_motion"))
+    }
+    if(jd_find(&fields, string_view("windows")) < 0 ||
+       jd_find(&fields, string_view("scroll")) < 0 ||
+       jd_find(&fields, string_view("texts")) < 0 ||
+       jd_find(&fields, string_view("selections")) < 0 ||
+       jd_find(&fields, string_view("app")) < 0 ||
+       jd_find(&fields, string_view("app_implemented")) < 0) {
+        return state_parse_error(err, string_view("InvalidArgument"), string_view("missing windows/scroll/texts/selections/app"))
+    }
+
+    var theme_at = jd_find(&fields, string_view("theme"))
+    if(theme_at >= 0) {
+        var name = string()
+        if(!jd_string(&fields, theme_at, &mut name)) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("theme must be a string"))
+        }
+        var tv = name.to_view()
+        if(tv.equals(&string_view("light"))) { out.theme = ThemeMode.Light }
+        else if(tv.equals(&string_view("dark"))) { out.theme = ThemeMode.Dark }
+        else if(tv.equals(&string_view("high_contrast"))) { out.theme = ThemeMode.HighContrast }
+        else if(tv.equals(&string_view("system"))) { out.theme = ThemeMode.System }
+        else { return state_parse_error(err, string_view("InvalidArgument"), string_view("unknown theme mode")) }
+    }
+    var density_at = jd_find(&fields, string_view("density"))
+    if(density_at >= 0) {
+        var name = string()
+        if(!jd_string(&fields, density_at, &mut name)) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("density must be a string"))
+        }
+        var dv = name.to_view()
+        if(dv.equals(&string_view("comfortable"))) { out.density = Density.Comfortable }
+        else if(dv.equals(&string_view("compact"))) { out.density = Density.Compact }
+        else { return state_parse_error(err, string_view("InvalidArgument"), string_view("unknown density")) }
+    }
+    var scale_at = jd_find(&fields, string_view("text_scale"))
+    if(scale_at >= 0) {
+        var v : double = 0.0
+        if(!jd_number(&fields, scale_at, &mut v) || v != v || v < 0.5 || v > 4.0) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("text_scale must be 0.5..4"))
+        }
+        out.text_scale = v as float
+    }
+    var rm_at = jd_find(&fields, string_view("reduced_motion"))
+    if(rm_at >= 0) {
+        var rm : bool = false
+        if(!jd_bool(&fields, rm_at, &mut rm)) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("reduced_motion must be a boolean"))
+        }
+        out.reduced_motion = rm
+    }
+    var app_at = jd_find(&fields, string_view("app"))
+    if(app_at >= 0) {
+        var app_raw = string()
+        var _ = jd_raw(&fields, app_at, &mut app_raw)
+        if(!app_raw.to_view().equals(&string_view("null"))) {
+            if(app_raw.size() == 0u || app_raw.size() > STATE_MAX_APP) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("app state is too large"))
+            }
+            out.app_json.append_string(&app_raw)
+            out.app_implemented = true
+        }
+    }
+
+    var focus_at = jd_find(&fields, string_view("focus"))
+    if(focus_at >= 0) {
+        var fraw = string()
+        var _ = jd_raw(&fields, focus_at, &mut fraw)
+        if(!fraw.to_view().equals(&string_view("null"))) {
+            var ff = vector<JsonField>()
+            if(!jd_parse_fields(fraw.to_view(), &mut ff)) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("focus must be an object or null"))
+            }
+            var k = zeroed<Key>()
+            var tid = string()
+            if(!state_parse_key(&ff, &mut k, &mut tid)) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("focus key must contain hash/tag/id"))
+            }
+            out.focus = Option.Some<Key>(k)
+            out.focus_test_id = tid
+        }
+    }
+
+    var scroll_at = jd_find(&fields, string_view("scroll"))
+    if(scroll_at >= 0) {
+        var scroll_raw = string()
+        var scroll_unused = jd_raw(&fields, scroll_at, &mut scroll_raw)
+        var items = vector<string>()
+        if(!state_parse_array_objects(scroll_raw.to_view(), &mut items)) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("scroll must be an array"))
+        }
+        if(items.size() > UI_STATE_MAX_SCROLLS as size_t) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("too many scroll entries"))
+        }
+        var i : size_t = 0u
+        while(i < items.size()) {
+            var ff = vector<JsonField>()
+            var item_ok = false
+            unsafe { var item_ptr = items.get_ptr(i); item_ok = jd_parse_fields(item_ptr.to_view(), &mut ff) }
+            if(!item_ok) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("scroll entry must be an object"))
+            }
+            var k = zeroed<Key>()
+            var tid = string()
+            if(!state_parse_nested_key(&ff, &mut k, &mut tid)) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("scroll key must contain hash/tag/id"))
+            }
+            var x : double = 0.0
+            var y : double = 0.0
+            if(!jd_number(&ff, jd_find(&ff, string_view("x")), &mut x) ||
+               !jd_number(&ff, jd_find(&ff, string_view("y")), &mut y) ||
+               x != x || y != y || x < -STATE_MAX_SCROLL || x > STATE_MAX_SCROLL ||
+               y < -STATE_MAX_SCROLL || y > STATE_MAX_SCROLL) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("scroll offset is invalid"))
+            }
+            out.scrolls.push(UiStateScroll { key : k, test_id : tid, x : x as float, y : y as float })
+            i = i + 1u
+        }
+    }
+
+    var texts_at = jd_find(&fields, string_view("texts"))
+    if(texts_at >= 0) {
+        var texts_raw = string()
+        var texts_unused = jd_raw(&fields, texts_at, &mut texts_raw)
+        var items = vector<string>()
+        if(!state_parse_array_objects(texts_raw.to_view(), &mut items)) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("texts must be an array"))
+        }
+        if(items.size() > STATE_MAX_TEXTS as size_t) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("too many text entries"))
+        }
+        var i : size_t = 0u
+        while(i < items.size()) {
+            var ff = vector<JsonField>()
+            var item_ok = false
+            unsafe { var item_ptr = items.get_ptr(i); item_ok = jd_parse_fields(item_ptr.to_view(), &mut ff) }
+            if(!item_ok) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("text entry must be an object"))
+            }
+            var k = zeroed<Key>()
+            var tid = string()
+            if(!state_parse_nested_key(&ff, &mut k, &mut tid)) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("text key must contain hash/tag/id"))
+            }
+            var value = string()
+            var value_at = jd_find(&ff, string_view("value"))
+            if(value_at >= 0) {
+                if(!jd_string(&ff, value_at, &mut value)) {
+                    return state_parse_error(err, string_view("InvalidArgument"), string_view("text value must be a string"))
+                }
+            }
+            if(value.size() > UI_STATE_MAX_TEXT_BYTES) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("text value is too large"))
+            }
+            var anchor : u64 = 0u64
+            var caret : u64 = 0u64
+            var max_len : u64 = 0u64
+            var anchor_unused = jd_u64(&ff, jd_find(&ff, string_view("anchor")), &mut anchor)
+            var caret_unused = jd_u64(&ff, jd_find(&ff, string_view("caret")), &mut caret)
+            var max_unused = jd_u64(&ff, jd_find(&ff, string_view("max_len")), &mut max_len)
+            if(anchor > value.size() || caret > value.size()) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("text selection is out of range"))
+            }
+            var secure = false
+            var read_only = false
+            var secure_unused = jd_bool(&ff, jd_find(&ff, string_view("secure")), &mut secure)
+            var ro_unused = jd_bool(&ff, jd_find(&ff, string_view("read_only")), &mut read_only)
+            out.texts.push(UiStateText {
+                key : k, test_id : tid, text : value.copy(), anchor : anchor as u32,
+                caret : caret as u32, secure : secure, read_only : read_only,
+                max_len : max_len as u32
+            })
+            i = i + 1u
+        }
+    }
+
+    var windows_at = jd_find(&fields, string_view("windows"))
+    if(windows_at >= 0) {
+        var windows_raw = string()
+        var windows_unused = jd_raw(&fields, windows_at, &mut windows_raw)
+        var items = vector<string>()
+        if(!state_parse_array_objects(windows_raw.to_view(), &mut items)) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("windows must be an array"))
+        }
+        if(items.size() > STATE_MAX_WINDOWS as size_t) {
+            return state_parse_error(err, string_view("InvalidArgument"), string_view("too many window entries"))
+        }
+        var i : size_t = 0u
+        while(i < items.size()) {
+            var ff = vector<JsonField>()
+            var item_ok = false
+            unsafe { var item_ptr = items.get_ptr(i); item_ok = jd_parse_fields(item_ptr.to_view(), &mut ff) }
+            if(!item_ok) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("window entry must be an object"))
+            }
+            var idx : u64 = 0u64
+            var gen : u64 = 0u64
+            if(!jd_u64(&ff, jd_find(&ff, string_view("index")), &mut idx) ||
+               !jd_u64(&ff, jd_find(&ff, string_view("generation")), &mut gen)) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("window id is invalid"))
+            }
+            var title = string()
+            var title_at = jd_find(&ff, string_view("title"))
+            if(title_at >= 0 && !jd_string(&ff, title_at, &mut title)) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("window title must be a string"))
+            }
+            if(title.size() > STATE_MAX_TITLE) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("window title is too large"))
+            }
+            var w : double = 0.0
+            var h : double = 0.0
+            if(!jd_number(&ff, jd_find(&ff, string_view("w")), &mut w) ||
+               !jd_number(&ff, jd_find(&ff, string_view("h")), &mut h) ||
+               w != w || h != h || w <= 0.0 || h <= 0.0 || w > 100000.0 || h > 100000.0) {
+                return state_parse_error(err, string_view("InvalidArgument"), string_view("window size is invalid"))
+            }
+            var focused = false
+            var focused_unused = jd_bool(&ff, jd_find(&ff, string_view("focused")), &mut focused)
+            out.windows.push(UiStateWindow {
+                id : WindowId.make(idx as u32, gen as u32),
+                title : title.copy(), size : Size.new(w as float, h as float), focused : focused
+            })
+            i = i + 1u
+        }
+    }
+    return true
+}
+
+public func state_apply_raw(raw : string_view, state : *mut HeadlessState, ctx : *mut UiCtx,
+                            options : *mut Options, code : *mut string, message : *mut string) : u32 {
+    unsafe {
+        var st = UiState {
+            version : UI_STATE_VERSION, frame : 0u64, focus : Option.None<Key>(),
+            focus_test_id : string(), theme : ThemeMode.Light, density : Density.Comfortable,
+            text_scale : 1.0f, reduced_motion : false, viewport : Size.zero(),
+            windows : vector<UiStateWindow>(), scrolls : vector<UiStateScroll>(),
+            texts : vector<UiStateText>(), selections : vector<UiStateSelection>(),
+            app_json : string(), app_implemented : false
+        }
+        var e = StateParseErr { code : string(), message : string() }
+        if(!parse_state_object(raw, &mut st, &mut e)) {
+            code.clear(); code.append_string(&e.code)
+            message.clear(); message.append_string(&e.message)
+            return STATE_ST_INVALID
+        }
+        // The app hook runs first so a rejecting app leaves host state alone.
+        if(st.app_implemented) {
+            if(!options.state_hook.is_available()) {
+                code.clear(); code.append_view(string_view("Unsupported"))
+                message.clear(); message.append_view(string_view("app state hook unavailable"))
+                return STATE_ST_UNSUPPORTED
+            }
+            var hr = options.state_hook.restore(st.app_json.to_view())
+            if(hr is Result.Err) {
+                var Err(he) = hr else return STATE_ST_INTERNAL
+                code.clear(); code.append_view(string_view("InvalidArgument"))
+                message.clear(); message.append_view(he.detail().message.to_view())
+                return STATE_ST_INVALID
+            }
+        }
+        var ar = ui_state_apply(state, ctx, options, &st)
+        if(ar is Result.Err) {
+            var Err(ae) = ar else return STATE_ST_INTERNAL
+            code.clear(); code.append_view(string_view("InvalidArgument"))
+            message.clear(); message.append_view(ae.detail().message.to_view())
+            return STATE_ST_INVALID
+        }
+        code.clear(); message.clear()
+        return STATE_ST_OK
+    }
+}
+
+func snapshot_has_key(snap : &DebugSnapshot, k : Key) : bool {
+    var i : size_t = 0u
+    while(i < snap.nodes.size()) {
+        unsafe {
+            var n = snap.nodes.get_ptr(i)
+            if(n.key_hash == k.hash() && n.key_tag == k.tag() && n.key_id == k.id()) { return true }
+        }
+        i = i + 1u
+    }
+    return false
+}
+
+func snapshot_has_text_key(snap : &DebugSnapshot, k : Key) : bool {
+    if(snap.edit_active && snap.edit_key_hash == k.hash() &&
+       snap.edit_key_tag == k.tag() && snap.edit_key_id == k.id()) { return true }
+    // A restore may legitimately target a field node before the app has begun
+    // editing it again; the key must still exist in the live tree.
+    return snapshot_has_key(snap, k)
+}
+
+func snapshot_has_window(snap : &DebugSnapshot, id : WindowId) : bool {
+    var i : size_t = 0u
+    while(i < snap.windows.size()) {
+        unsafe {
+            var w = snap.windows.get_ptr(i)
+            if(w.index == id.index() && w.generation == id.generation()) { return true }
+        }
+        i = i + 1u
+    }
+    return false
+}
+
 
 // ---------------------------------------------------------------------------
 // Minimal JSON request parser. It is deliberately a closed parser: no eval, no
@@ -2769,6 +3407,9 @@ public struct DebugShared {
     var clock_cmds : vector<DebugClockCmd>
     var clock_seq : u64
     var clock_done : u64
+    var ui_cmds : vector<DebugUiCmd>
+    var ui_seq : u64
+    var ui_done : u64
     var frame_seq : u64
     var frame_done : u64
     var frame_active : bool
@@ -2845,6 +3486,18 @@ public struct DebugShared {
     var highlight_frame : u64
     var highlight_bounds : Rect
     var highlight_device_bounds : Rect
+
+    // P5.7 state snapshot/restore request slots. All state is under the same
+    // mutex; the UI thread is the only writer of live state.
+    var state_snapshot_seq : u64
+    var state_snapshot_ready : u64
+    var state_snapshot_json : string
+    var state_restore_seq : u64
+    var state_restore_ready : u64
+    var state_restore_json : string
+    var state_restore_status : u32
+    var state_restore_code : string
+    var state_restore_message : string
 
     var capture_active : bool
     var capture_id : string
@@ -3595,6 +4248,28 @@ public struct DebugServer {
         g.get().cv.notify_all()
     }
 
+    public func take_ui_cmd(&self) : Option<DebugUiCmd> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().ui_cmds.size() == 0u) { return Option.None<DebugUiCmd>() }
+        var out = DebugUiCmd { seq : 0u64, kind : 0u32, text : string(), value : 0.0 }
+        unsafe {
+            var fp = g.get_ref().ui_cmds.get_ptr(0u)
+            out.seq = fp.seq
+            out.kind = fp.kind
+            out.value = fp.value
+            out.text.append_string(&fp.text)
+        }
+        g.get().ui_cmds.erase(0u)
+        return Option.Some<DebugUiCmd>(out)
+    }
+
+    public func ui_cmd_done(&self, seq : u64) {
+        var g = self.shared.get().lock()
+        if(seq > g.get_ref().ui_done) { g.get().ui_done = seq }
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
+    }
+
     public func take_frame_step(&self) : Option<u64> {
         var g = self.shared.get().lock()
         if(g.get_ref().frame_active) { return Option.None<u64>() }
@@ -3603,6 +4278,51 @@ public struct DebugServer {
         g.get().host_dirty = true
         g.get().host_serial = g.get_ref().host_serial + 1u64
         return Option.Some<u64>(g.get_ref().frame_seq)
+    }
+
+    // P5.7: the UI thread takes a queued snapshot request, builds the real
+    // versioned JSON, and reports completion. Nothing is built on the socket
+    // thread.
+    public func take_state_snapshot(&self) : Option<u64> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().state_snapshot_ready >= g.get_ref().state_snapshot_seq) { return Option.None<u64>() }
+        return Option.Some<u64>(g.get_ref().state_snapshot_seq)
+    }
+
+    public func state_snapshot_finish(&self, seq : u64, json : string_view) {
+        var g = self.shared.get().lock()
+        if(seq != g.get_ref().state_snapshot_seq) { return }
+        g.get().state_snapshot_json.clear()
+        g.get().state_snapshot_json.append_view(&json)
+        g.get().state_snapshot_ready = seq
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
+    }
+
+    public func take_state_restore(&self) : Option<u64> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().state_restore_ready >= g.get_ref().state_restore_seq) { return Option.None<u64>() }
+        return Option.Some<u64>(g.get_ref().state_restore_seq)
+    }
+
+    public func state_restore_take_json(&self, out : &mut string) {
+        var g = self.shared.get().lock()
+        out.clear()
+        out.append_string(&g.get_ref().state_restore_json)
+    }
+
+    public func state_restore_finish(&self, seq : u64, status : u32,
+                                     code : string_view, message : string_view) {
+        var g = self.shared.get().lock()
+        if(seq != g.get_ref().state_restore_seq) { return }
+        g.get().state_restore_status = status
+        g.get().state_restore_code.clear()
+        g.get().state_restore_code.append_view(&code)
+        g.get().state_restore_message.clear()
+        g.get().state_restore_message.append_view(&message)
+        g.get().state_restore_ready = seq
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
     }
 
     public func latch_host(&self, frame : u64, frames : u32, clock_ms : double,
@@ -3863,8 +4583,38 @@ func server_request_highlight(ctx : &ServerContext, cmd : DebugHighlightCmd) : u
     return g.get_ref().highlight_seq
 }
 
-func server_request_clock(ctx : &ServerContext, kind : u32, value : double, rate : double) : u64 {
+func server_request_ui_cmd(ctx : &ServerContext, kind : u32, text : string_view, value : double) : u64 {
     var g = ctx.shared.get().lock()
+    if(g.get_ref().ui_cmds.size() >= UI_CMD_CAP as size_t) { return 0u64 }
+    g.get().ui_seq = g.get_ref().ui_seq + 1u64
+    g.get().ui_cmds.push(DebugUiCmd {
+        seq : g.get_ref().ui_seq, kind : kind, text : dbg_copy(text), value : value
+    })
+    g.get().cv.notify_all()
+    return g.get_ref().ui_seq
+}
+
+func server_request_state_snapshot(ctx : &ServerContext) : u64 {    var g = ctx.shared.get().lock()
+    g.get().state_snapshot_seq = g.get_ref().state_snapshot_seq + 1u64
+    g.get().host_dirty = true
+    g.get().host_serial = g.get_ref().host_serial + 1u64
+    g.get().cv.notify_all()
+    return g.get_ref().state_snapshot_seq
+}
+
+func server_request_state_restore(ctx : &ServerContext, state_json : string_view) : u64 {
+    var g = ctx.shared.get().lock()
+    g.get().state_restore_seq = g.get_ref().state_restore_seq + 1u64
+    g.get().state_restore_json.clear()
+    g.get().state_restore_json.append_view(&state_json)
+    g.get().state_restore_status = STATE_ST_PENDING
+    g.get().host_dirty = true
+    g.get().host_serial = g.get_ref().host_serial + 1u64
+    g.get().cv.notify_all()
+    return g.get_ref().state_restore_seq
+}
+
+func server_request_clock(ctx : &ServerContext, kind : u32, value : double, rate : double) : u64 {    var g = ctx.shared.get().lock()
     if(g.get_ref().clock_cmds.size() >= CLOCK_QUEUE_CAP as size_t) {
         return 0u64
     }
@@ -3910,6 +4660,12 @@ func shared_wait(ctx : &ServerContext, kind : u32, seq : u64, timeout_ms : u64,
                 done = s.clock_done >= seq
             } else if(kind == 4u32) {
                 done = s.highlight_done_seq >= seq
+            } else if(kind == 5u32) {
+                done = s.state_snapshot_ready >= seq
+            } else if(kind == 6u32) {
+                done = s.state_restore_ready >= seq
+            } else if(kind == 7u32) {
+                done = s.ui_done >= seq
             } else {
                 var anim_wait = s.host_anim_active && !s.host_clock_paused
                 var action_pending = s.pending_action_serial > s.last_action_serial
@@ -6392,6 +7148,177 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         release_snapshot(ctx, snap_box)
         return false
     }
+    if(method.to_view().equals(&string_view("state.snapshot"))) {
+        release_snapshot(ctx, snap_box)
+        var seq = server_request_state_snapshot(ctx)
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var done = shared_wait(ctx, 5u32, seq, STATE_WAIT_MS, &mut frame, &mut pending)
+        if(!done) {
+            write_error(fd, id_raw.to_view(), ERR_NOT_READY, string_view("state snapshot timeout"),
+                        string_view("Timeout"), string_view("host did not produce a state snapshot"))
+            return false
+        }
+        var result = string()
+        {
+            var g = ctx.shared.get().lock()
+            result.append_string(&g.get_ref().state_snapshot_json)
+        }
+        if(result.size() == 0u || result.size() > STATE_MAX_BYTES) {
+            write_error(fd, id_raw.to_view(), ERR_INTERNAL, string_view("state snapshot invalid"),
+                        string_view("Internal"), string_view("host produced an empty or oversized snapshot"))
+            return false
+        }
+        write_result(fd, id_raw.to_view(), result.to_view())
+        return false
+    }
+    if(method.to_view().equals(&string_view("state.restore"))) {
+        var ver_at = jd_find(&params, string_view("version"))
+        var version : u64 = 0u64
+        if(ver_at < 0 || !jd_u64(&params, ver_at, &mut version) || version != UI_STATE_VERSION as u64) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("state.restore needs version 1"))
+            return false
+        }
+        var state_at = jd_find(&params, string_view("state"))
+        if(state_at < 0) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("state.restore needs a state object"))
+            return false
+        }
+        var state_raw = string()
+        var _ = jd_raw(&params, state_at, &mut state_raw)
+        if(state_raw.size() == 0u || state_raw.size() > STATE_MAX_BYTES) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("state object is empty or too large"))
+            return false
+        }
+        var st = UiState {
+            version : UI_STATE_VERSION, frame : 0u64, focus : Option.None<Key>(),
+            focus_test_id : string(), theme : ThemeMode.Light, density : Density.Comfortable,
+            text_scale : 1.0f, reduced_motion : false, viewport : Size.zero(),
+            windows : vector<UiStateWindow>(), scrolls : vector<UiStateScroll>(),
+            texts : vector<UiStateText>(), selections : vector<UiStateSelection>(),
+            app_json : string(), app_implemented : false
+        }
+        var perr = StateParseErr { code : string(), message : string() }
+        if(!parse_state_object(state_raw.to_view(), &mut st, &mut perr)) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        perr.code.to_view(), perr.message.to_view())
+            return false
+        }
+        // Validate every key/window against the live published state before
+        // queueing anything. A stale/forged key is a typed NotFound.
+        switch(st.focus) {
+            Some(k) => {
+                if(!snapshot_has_key(snap, k)) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("focus key not found"),
+                                string_view("NotFound"), string_view("focus key is not in the live tree"))
+                    return false
+                }
+            }
+            None() => { }
+        }
+        var vi : size_t = 0u
+        while(vi < st.scrolls.size()) {
+            unsafe {
+                var s = st.scrolls.get_ptr(vi)
+                if(!snapshot_has_key(snap, s.key)) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("scroll key not found"),
+                                string_view("NotFound"), string_view("scroll key is not in the live tree"))
+                    return false
+                }
+            }
+            vi = vi + 1u
+        }
+        if(st.texts.size() > 1u) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("only one active edit buffer can be restored"))
+            return false
+        }
+        vi = 0u
+        while(vi < st.texts.size()) {
+            unsafe {
+                var t = st.texts.get_ptr(vi)
+                if(t.secure) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                                string_view("InvalidArgument"), string_view("secure text buffers are never snapshotted or restored"))
+                    return false
+                }
+                if(!snapshot_has_text_key(snap, t.key)) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("text key not found"),
+                                string_view("NotFound"), string_view("text key is not in the live tree"))
+                    return false
+                }
+                if(!ui_state_text_valid(t.text.to_view())) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                                string_view("InvalidArgument"), string_view("text buffer is not valid UTF-8"))
+                    return false
+                }
+            }
+            vi = vi + 1u
+        }
+        vi = 0u
+        while(vi < st.windows.size()) {
+            unsafe {
+                var w = st.windows.get_ptr(vi)
+                if(!snapshot_has_window(snap, w.id)) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                                string_view("NotFound"), string_view("window id is not in the live registry"))
+                    return false
+                }
+            }
+            vi = vi + 1u
+        }
+        if(st.app_implemented && !snap.app_implemented) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("app state hook unavailable"),
+                        string_view("Unsupported"), string_view("this app does not implement the state hook"))
+            return false
+        }
+        release_snapshot(ctx, snap_box)
+        var seq = server_request_state_restore(ctx, state_raw.to_view())
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var done = shared_wait(ctx, 6u32, seq, STATE_WAIT_MS, &mut frame, &mut pending)
+        if(!done) {
+            write_error(fd, id_raw.to_view(), ERR_NOT_READY, string_view("state restore timeout"),
+                        string_view("Timeout"), string_view("host did not apply the state snapshot"))
+            return false
+        }
+        var status : u32 = STATE_ST_INTERNAL
+        var code = string()
+        var message = string()
+        {
+            var g = ctx.shared.get().lock()
+            status = g.get_ref().state_restore_status
+            code.append_view(g.get_ref().state_restore_code.to_view())
+            message.append_view(g.get_ref().state_restore_message.to_view())
+        }
+        if(status == STATE_ST_OK) {
+            write_result(fd, id_raw.to_view(), string_view("{}"))
+            return false
+        }
+        if(code.size() == 0u) { code.append_view(string_view("Internal")) }
+        if(message.size() == 0u) { message.append_view(string_view("state restore failed")) }
+        var err_code = ERR_INTERNAL
+        if(status == STATE_ST_NOT_FOUND) { err_code = ERR_NOT_FOUND }
+        else if(status == STATE_ST_INVALID) { err_code = ERR_INVALID_PARAMS }
+        else if(status == STATE_ST_UNSUPPORTED) { err_code = ERR_UNSUPPORTED }
+        write_error(fd, id_raw.to_view(), err_code, message.to_view(), code.to_view(), message.to_view())
+        return false
+    }
     if(method.to_view().equals(&string_view("tree.snapshot"))) {
         var result = snapshot_json(snap)
         write_result(fd, id_raw.to_view(), result.to_view())
@@ -6859,6 +7786,66 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         return false
     }
 
+    if(method.to_view().equals(&string_view("theme.set")) ||
+       method.to_view().equals(&string_view("density.set")) ||
+       method.to_view().equals(&string_view("scale.set"))) {
+        var kind : u32 = UC_THEME
+        var text = string()
+        var value : double = 0.0
+        if(method.to_view().equals(&string_view("theme.set"))) {
+            kind = UC_THEME
+            if(!jd_string(&params, jd_find(&params, string_view("mode")), &mut text)) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("theme.set needs mode"))
+                return false
+            }
+            var tv = text.to_view()
+            if(!(tv.equals(&string_view("light")) || tv.equals(&string_view("dark")) ||
+                 tv.equals(&string_view("high_contrast")) || tv.equals(&string_view("system")))) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("mode must be light|dark|high_contrast|system"))
+                return false
+            }
+        } else if(method.to_view().equals(&string_view("density.set"))) {
+            kind = UC_DENSITY
+            if(!jd_string(&params, jd_find(&params, string_view("density")), &mut text)) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("density.set needs density"))
+                return false
+            }
+            var dv = text.to_view()
+            if(!(dv.equals(&string_view("comfortable")) || dv.equals(&string_view("compact")))) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("density must be comfortable|compact"))
+                return false
+            }
+        } else {
+            kind = UC_SCALE
+            if(!jd_number(&params, jd_find(&params, string_view("scale")), &mut value) ||
+               value != value || value < 0.5 || value > 4.0) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("scale must be 0.5..4"))
+                return false
+            }
+        }
+        release_snapshot(ctx, snap_box)
+        var seq = server_request_ui_cmd(ctx, kind, text.to_view(), value)
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var done = shared_wait(ctx, 7u32, seq, STATE_WAIT_MS, &mut frame, &mut pending)
+        if(!done) {
+            write_error(fd, id_raw.to_view(), ERR_NOT_READY, string_view("host state timeout"),
+                        string_view("Timeout"), string_view("host did not apply the state change"))
+            return false
+        }
+        write_result(fd, id_raw.to_view(), string_view("{}"))
+        return false
+    }
     if(method.to_view().equals(&string_view("clock.get")) ||
        method.to_view().equals(&string_view("clock.state"))) {
         var time : double = 0.0
@@ -7172,6 +8159,9 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         clock_cmds : vector<DebugClockCmd>(),
         clock_seq : 0u64,
         clock_done : 0u64,
+        ui_cmds : vector<DebugUiCmd>(),
+        ui_seq : 0u64,
+        ui_done : 0u64,
         frame_seq : 0u64,
         frame_done : 0u64,
         frame_active : false,
@@ -7237,6 +8227,15 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         highlight_frame : 0u64,
         highlight_bounds : Rect.zero(),
         highlight_device_bounds : Rect.zero(),
+        state_snapshot_seq : 0u64,
+        state_snapshot_ready : 0u64,
+        state_snapshot_json : string(),
+        state_restore_seq : 0u64,
+        state_restore_ready : 0u64,
+        state_restore_json : string(),
+        state_restore_status : STATE_ST_PENDING,
+        state_restore_code : string(),
+        state_restore_message : string(),
         capture_active : false,
         capture_id : string(),
         capture_dir : string(),

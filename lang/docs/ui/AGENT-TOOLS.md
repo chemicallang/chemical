@@ -73,11 +73,14 @@ Implemented native methods: `hello`, `app.info`, `tree.snapshot`, `tree.find`,
 `node.inspect`, `action.invoke` (press), `input.click/double_click/move/press/
 release/drag/scroll/key/text/ime`, `input.status`, `frame.step`, `wait.idle`,
 `clock.*`, `animation.*`, `screenshot`, `inspector.set/get`,
-`capture.start/stop/replay`, `audit.run`, `perf.stats`, `log.tail`,
+`capture.start/stop/replay`, `state.snapshot/restore`, `theme.set`,
+`density.set`, `scale.set`, `audit.run`, `perf.stats`, `log.tail`,
 `events.subscribe/unsubscribe`, `shutdown`. Client-side P5.4b: `diff` (real PNG pixel diff) and `mcp` (real MCP
-stdio adapter). Not implemented by the native server (typed `Unsupported`,
-exit 4): WebSocket/WASM relay, `state.snapshot/restore`, window selection,
-GPU/font/catalog RPCs, non-press `action.invoke`.
+stdio adapter). P5.7 adds `scripts/ui-cli.sh state snapshot [--out FILE]` and
+`state restore FILE` and `scripts/ui-watch.sh` for bounded rebuild/restart with
+state restore. Not implemented by the native server (typed `Unsupported`,
+exit 4): WebSocket/WASM relay, window selection, GPU/font/catalog RPCs,
+non-press `action.invoke`.
 
 ### Screenshot
 
@@ -239,12 +242,14 @@ PNG `image` content block. Tool errors set `isError:true`; a failed audit (exit
 | `ui_perf` / `ui_log` / `ui_events` | perf ring, log ring, event subscription |
 | `ui_diff` | `{a,b,max_diff_pixels?}` → real pixel diff |
 | `ui_shutdown` | shutdown + discovery removal |
-| `ui_state`, `ui_window`, `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` (native server has no such RPC/transport) |
+| `ui_state` | `{action:"snapshot"|"restore", file?}` → real `state.snapshot/restore` (host-owned focus/theme/density/text-scale/reduced-motion/windows/scroll/active edit buffer + opt-in app hook) |
+| `ui_window`, `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` (native server has no such RPC/transport) |
 
-`ui_state` cannot restore focus/scroll/text/theme/windows because the server
-implements none of those RPCs. `ui_window` cannot select a window because only
-`app.info.window` exists. `ui_relay` needs a WASM debug host; the native GTK
-server has no relay.
+`ui_state` performs exact state capture/restore; stale/forged keys are typed
+`NotFound`, malformed values `InvalidArgument`, and app payloads without a
+registered typed `StateHook` are `Unsupported`. `ui_window` cannot select a
+window because only `app.info.window` exists. `ui_relay` needs a WASM debug
+host; the native GTK server has no relay.
 
 Probe: `scripts/ui-mcp-probe.sh` launches the adapter as a subprocess and does
 a real MCP initialize/tools/list/tools/call flow (launch, snapshot, click/type/

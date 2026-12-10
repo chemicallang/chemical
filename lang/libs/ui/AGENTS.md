@@ -41,6 +41,13 @@ Internal rules for changing `lang/libs/ui`. User-facing guidance lives in
 - Cross-frame references are generational `NodeId`s, not pointers.
 - `view` is pure: no model mutation, no command dispatch, no I/O.
 - App state is mutated in `update`; typed commands carry the intent.
+- Durable state snapshot/restore lives in `src/state.ch`: host-owned focus,
+  theme, density, text scale, reduced motion, windows, scroll, and the active
+  non-secure edit model. Apps opt into their own state with the typed
+  `StateHook` and `options.state_hook = app_state_hook(&mut app)`; never invent
+  app state. `state.restore` validates every key/type/bound before the UI
+  thread applies; stale keys are `NotFound`. Watch/restart is client-side
+  (`scripts/ui-watch.sh`) and must verify the restored state.
 
 ## Semantics and accessibility
 

@@ -331,7 +331,6 @@ func <A> app_close_wrapper(app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx
         return ar.on_close(unsafe(&*frame), unsafe(&mut *ctx))
     }
 }
-
 // ---------------------------------------------------------------------------
 // P3.8 native accessibility mirror.
 //
@@ -690,7 +689,9 @@ public func gtk_debug_start(host : *mut GtkHost, port : u16) {
         var started = ui_debug::start(port, gtk_host_info(hp), &mut hp.debug)
         switch(started) {
             Ok(value) => {
-                var _ = window::raw::g_timeout_add(50u32, gtk_debug_tick as *mut void, hp as *mut void)
+                // P5.7: a 10 ms debug poll bounds state snapshot/restore latency
+                // well under the 50 ms restore budget while debug is enabled.
+                var _ = window::raw::g_timeout_add(10u32, gtk_debug_tick as *mut void, hp as *mut void)
             }
             Err(e) => {
                 var _ = printf("ui_debug error: failed to start local debug server\n")
@@ -712,6 +713,39 @@ public func gtk_debug_publish(host : *mut GtkHost) {
         snap.surface_w = hp.width
         snap.surface_h = hp.height
         snap.fps = 0.0
+        snap.theme = hp.ctx.theme_mode()
+        snap.density = hp.ctx.density()
+        snap.text_scale = hp.ctx.text_scale()
+        snap.reduced_motion = hp.options.reduced_motion
+        snap.app_implemented = hp.options.state_hook.is_available()
+        snap.edit_active = hp.ctx.edit_active()
+        if(snap.edit_active) {
+            var ek = hp.ctx.edit_key()
+            switch(ek) {
+                Some(k) => {
+                    snap.edit_key_hash = k.hash()
+                    snap.edit_key_tag = k.tag()
+                    snap.edit_key_id = k.id()
+                }
+                None() => { }
+            }
+        }
+        var wcount = hp.ctx.window_entry_count()
+        var wi : u32 = 0u32
+        while(wi < wcount) {
+            if(!hp.ctx.window_entry_closed(wi)) {
+                var wid = hp.ctx.window_entry_id(wi)
+                var title = string()
+                title.append_view(&hp.ctx.window_entry_title(wi))
+                snap.windows.push(ui_debug::DebugWindow {
+                    index : wid.index(), generation : wid.generation(),
+                    title : title,
+                    size : hp.ctx.window_entry_size(wi),
+                    focused : hp.ctx.window_entry_focused(wi)
+                })
+            }
+            wi = wi + 1u32
+        }
         var frame_us = hp.state.stats.build_us + hp.state.stats.layout_us + hp.state.stats.paint_us + hp.state.stats.present_us
         if(frame_us > 0.0) { snap.fps = 1000000.0 / frame_us }
         var di : size_t = 0u
@@ -1202,11 +1236,92 @@ func gtk_debug_apply_clock(hp : *mut GtkHost, cmd : &ui_debug::DebugClockCmd) {
 }
 
 @retained
+func gtk_debug_apply_ui_cmd(hp : *mut GtkHost, cmd : &ui_debug::DebugUiCmd) {
+    unsafe {
+        if(cmd.kind == ui_debug::UC_THEME) {
+            var mode = ThemeMode.Light
+            var tv = cmd.text.to_view()
+            if(tv.equals(&string_view("dark"))) { mode = ThemeMode.Dark }
+            else if(tv.equals(&string_view("high_contrast"))) { mode = ThemeMode.HighContrast }
+            else if(tv.equals(&string_view("system"))) { mode = ThemeMode.System }
+            hp.ctx.set_theme_mode(mode)
+            hp.options.theme = mode
+            hp.state.options.theme = mode
+            hp.state.frame.theme = mode
+            hp.state.theme = ui_ctx_theme(&mut hp.ctx)
+            hp.force_full_present = true
+        } else if(cmd.kind == ui_debug::UC_DENSITY) {
+            var d = Density.Comfortable
+            if(cmd.text.to_view().equals(&string_view("compact"))) { d = Density.Compact }
+            hp.ctx.set_density(d)
+            hp.state.theme = ui_ctx_theme(&mut hp.ctx)
+            hp.force_full_present = true
+        } else if(cmd.kind == ui_debug::UC_SCALE) {
+            var s = cmd.value as float
+            hp.ctx.set_text_scale(s)
+            hp.options.font_size_scale = s
+            hp.state.options.font_size_scale = s
+            hp.state.frame.text_scale = s
+            hp.state.theme = ui_ctx_theme(&mut hp.ctx)
+            hp.force_full_present = true
+        }
+        hp.state.dirty = true
+        hp.debug.ui_cmd_done(cmd.seq)
+        host_queue_draw(hp)
+    }
+}
+
+@retained
+// P5.7: serve state snapshot/restore requests on the UI thread. The socket
+// thread never reads or writes live state; it only validates against the
+// immutable published snapshot and waits for this completion.
+func gtk_debug_service_state(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        var ss = hp.debug.take_state_snapshot()
+        switch(ss) {
+            Some(seq) => {
+                var app_impl = hp.options.state_hook.is_available()
+                var app_json = string()
+                if(app_impl) { app_json = hp.options.state_hook.snapshot() }
+                var st = ui_state_capture(&hp.ctx, &hp.a11y.tree, hp.state.frame.frame,
+                                          app_json.to_view(), app_impl)
+                var json = ui_debug::make_state_json(&st)
+                hp.debug.state_snapshot_finish(seq, json.to_view())
+            }
+            None() => { }
+        }
+        var rs = hp.debug.take_state_restore()
+        switch(rs) {
+            Some(seq) => {
+                var raw = string()
+                hp.debug.state_restore_take_json(&mut raw)
+                var code = string()
+                var message = string()
+                var status = ui_debug::state_apply_raw(raw.to_view(), &raw mut hp.state,
+                    &raw mut hp.ctx, &raw mut hp.options, &raw mut code, &raw mut message)
+                if(status != ui_debug::STATE_ST_OK) {
+                    hp.debug.state_restore_finish(seq, status, code.to_view(), message.to_view())
+                    return
+                }
+                hp.state.dirty = true
+                hp.windows_dirty = true
+                hp.force_full_present = true
+                host_queue_draw(hp)
+                hp.debug.state_restore_finish(seq, ui_debug::STATE_ST_OK,
+                    string_view(""), string_view(""))
+            }
+            None() => { }
+        }
+    }
+}
+
 func gtk_debug_tick(data : *mut void) : int {
     unsafe {
         var hp = data as *mut GtkHost
         if(hp == null) { return 0 }
         if(hp.debug == null) { return 0 }
+        gtk_debug_service_state(hp)
         if(gtk_inspector_refresh(hp)) { host_queue_draw(hp) }
         if(hp.debug.highlight_needs_render()) {
             hp.state.dirty = true
@@ -1263,6 +1378,18 @@ func gtk_debug_tick(data : *mut void) : int {
             }
             if(!clock_handled) { break }
             cbudget = cbudget - 1u32
+        }
+        // P5.7: drain host-owned theme/density/scale commands (bounded).
+        var ubudget : u32 = 8u32
+        while(ubudget > 0u32) {
+            var uc = hp.debug.take_ui_cmd()
+            var ui_handled = false
+            switch(uc) {
+                Some(c) => { gtk_debug_apply_ui_cmd(hp, &c); ui_handled = true }
+                None() => { }
+            }
+            if(!ui_handled) { break }
+            ubudget = ubudget - 1u32
         }
         // P5.2: one requested render+present.
         var fs = hp.debug.take_frame_step()

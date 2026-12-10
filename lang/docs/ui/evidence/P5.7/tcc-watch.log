@@ -1,0 +1,2 @@
+watch PASS pid=1617940 saved=2 rebuild_ms=2089.25 restart_ms=396.46 snapshot_ms=35.02 restore_ms=47.32 verified=1
+ui-test: PASS (tcc, filter=watch)

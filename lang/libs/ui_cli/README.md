@@ -48,7 +48,15 @@ Every command prints one JSON object per line by default:
 `run`, `hello`, `info`, `snapshot`/`tree`, `find`, `inspect`, `highlight`,
 `action`/`click`, `type`, `key`, `screenshot`/`shot`, `inspector get|set|on|off`,
 `audit`, `perf`/`bench`, `wait idle`, `capture start|stop|replay`, `record`,
-`replay`, `log`, `events`, `shutdown`, `capabilities`/`contract`.
+`replay`, `log`, `events`, `state snapshot [--out FILE]`, `state restore FILE`,
+`shutdown`, `capabilities`/`contract`.
+
+`state snapshot` prints/returns the real versioned `{version,frame,hash,state}`
+from the host (focus, theme, density, text scale, reduced motion, windows,
+scroll, active non-secure edit buffer, opt-in app payload). `state restore`
+validates and applies it; stale/forged keys are typed not found and malformed
+values are typed invalid arguments. `scripts/ui-watch.sh` uses these to rebuild,
+restart, restore, and verify a TCC app on source changes.
 
 `highlight` drives the real live `node.highlight` overlay: exact node bounds in
 the next published frame, bounded duration (`--duration-ms`, default 1500),
@@ -88,7 +96,8 @@ missing-discovery failures.
 
 ## Remaining limits
 
-The native GTK debug server still has no WASM WebSocket relay, no
-`state.snapshot`/`state.restore`, no window-scoped RPCs, and no GPU/font/catalog
-RPCs. Those commands/tools return a typed `Unsupported` result (exit 4) with a
-precise reason. `diff`/`mcp` are real client-side P5.4b features.
+The native GTK debug server still has no WASM WebSocket relay, no window-scoped
+RPCs, and no GPU/font/catalog RPCs. Those commands/tools return a typed
+`Unsupported` result (exit 4) with a precise reason. `state.snapshot/restore`
+and `diff`/`mcp` are real. The watch rebuild is measured in seconds on this
+host; see `lang/docs/ui/evidence/P5.7/REPORT.md`.

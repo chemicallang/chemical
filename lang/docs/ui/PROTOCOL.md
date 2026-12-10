@@ -100,7 +100,8 @@ All methods from `API.md` §10, plus these mandatory additions:
 | `inspector.get` | `{}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
 | `node.highlight` | `{node_id,duration_ms?,color?,layer?}` / `{clear:true}` | `{status,node_id,bounds,device_bounds,frame,duration_ms,expires_in_ms,active,layer,color}` |
 | `capture.start` | `{path, fps?, max_frames?, include_input?, include_screenshots?}` | `{capture_id}` |
-| `state.snapshot` / `state.restore` | `{}` / `{version,state}` | `{version,state}` / `{}` |
+| `state.snapshot` / `state.restore` | `{}` / `{version:1,state}` | `{version:1,frame,hash,state}` / `{}` |
+| `theme.set` / `density.set` / `scale.set` | `{mode}` / `{density}` / `{scale}` | `{}` |
 
 `tree.snapshot` node fields: `node_id`, `key`, `test_id`, `role`, `name`,
 `description`, `value` (redacted), `states`, `actions`, `bounds`, `source
@@ -111,10 +112,20 @@ animations, image/font states.
 `tree.find` supports `role`, `name` (substring/regex), `key`, `test_id`, `text`,
 `component`, `state`, `within` (node_id), `all` (bool), `limit`.
 
-`state.snapshot` required fields: `version`, `focus`, `scroll` (key→x,y), `texts`
-(key→value, secure redacted), `theme`, `density`, `windows`, and optional
-`app` (opaque by app hook). `state.restore` validates version, bounds, keys;
-unknown keys are ignored; invalid values return `InvalidArgument`.
+`state.snapshot` returns `{version:1, frame, hash, state}`. `state` contains
+`focus` (null or `{hash,tag,id,test_id}`), `theme`, `density`, `text_scale`,
+`reduced_motion`, `viewport`, `windows` (`{index,generation,title,w,h,focused}`),
+`scroll` (`key` + `x,y`), `texts` (active non-secure edit model only),
+`selections` (reported for verification; app-owned), `app` (opaque opt-in hook
+JSON or null), and `app_implemented`. `state.restore` accepts the same shape,
+validates version/types/bounds, checks every focus/scroll/text/window key
+against the live published tree, and only then applies on the UI thread. Stale
+or forged keys are typed `NotFound`; malformed values return
+`InvalidArgument`; an app payload without a registered hook returns
+`Unsupported`. The app hook runs first so a rejecting app leaves host state
+untouched. Limits: state ≤1 MiB, app ≤256 KiB, text ≤64 KiB, scroll ≤4096
+entries, windows ≤16. `theme.set`, `density.set`, and `scale.set` are real
+UI-thread host-state setters used by the state tests.
 
 ---
 

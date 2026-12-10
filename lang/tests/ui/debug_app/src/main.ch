@@ -57,7 +57,7 @@ impl Application for DebugApp {
         var root = ui_internal::view_root(b)
         b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
         var col = b.column(key("debug_col"),
-            Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.LG).gap(Space.MD))
+            Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.SM).gap(Space.XS))
         b.child(root, col)
 
         var heading = b.text(key("debug_heading"), "Debug Heading",
@@ -103,7 +103,7 @@ impl Application for DebugApp {
         b.child(entry, el)
 
         var list = b.column(key("debug_list"),
-            Style.new().width(Dim.Px(260.0f)).height(Dim.Px(88.0f)).gap(Space.XS))
+            Style.new().width(Dim.Px(260.0f)).height(Dim.Px(40.0f)).gap(Space.XS))
         var ls = debug_sem(Role.List, "Debug List")
         b.semantics(list, ls)
         b.test_id(list, "debug-list")
@@ -119,11 +119,28 @@ impl Application for DebugApp {
         b.semantics(second, sis)
         b.child(list, second)
 
+        // P5.7: a real scroll container so state.snapshot/restore can capture
+        // and re-apply a non-zero scroll offset.
+        var scroll = b.scroll(key("debug_scroll"),
+            Style.new().width(Dim.Px(260.0f)).height(Dim.Px(32.0f)), Axis.Vertical)
+        b.test_id(scroll, "debug-scroll")
+        b.child(col, scroll)
+        var scroll_inner = b.column(key("debug_scroll_inner"),
+            Style.new().width(Dim.Fill()).height(Dim.Px(600.0f)).gap(Space.XS))
+        b.child(scroll, scroll_inner)
+        var si : u32 = 0u32
+        while(si < 12u32) {
+            var row = b.text(key_of("debug_scroll_row", si as u64), "Scroll Row",
+                Style.new().height(Dim.Px(40.0f)).text(TextRole.Body))
+            b.child(scroll_inner, row)
+            si = si + 1u32
+        }
+
         // P5.2 gesture pad: real pointer/keyboard gestures target this node so
         // the observable counters change only for deliberate input tests (the
         // P5.3 capture/replay action on debug-action stays pixel-stable).
         var pad = b.row(key("debug_gesture"),
-            Style.new().width(Dim.Px(220.0f)).height(Dim.Px(64.0f)).background(ColorToken.SurfaceRaised).radius(Radius.SM))
+            Style.new().width(Dim.Px(220.0f)).height(Dim.Px(48.0f)).background(ColorToken.SurfaceRaised).radius(Radius.SM))
         b.focusable(pad, 0i32)
         var ps = debug_sem(Role.Button, "Gesture Pad")
         ps.actions.focus = true
@@ -248,7 +265,14 @@ impl Application for DebugApp {
             var st = ctx.text_state(ek)
             if(st is Option.Some) {
                 var Some(v) = st else return Result.Ok<Unit,UiError>(Unit{})
-                if(!v.secure) { self.text = string(v.text) }
+                if(!v.secure) {
+                    var next = string()
+                    next.append_view(&v.text)
+                    if(!next.to_view().equals(&self.text.to_view())) {
+                        self.text = next
+                        ctx.request_view()
+                    }
+                }
             }
         }
         if(ev.kind == EventKind.Command) {
@@ -274,6 +298,65 @@ impl Application for DebugApp {
     }
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction {
         return CloseAction.Allow
+    }
+}
+
+func debug_state_get_u32(value : &JsonValue, key : string_view, out : &mut u32) {
+    if(!(value is JsonValue.Object)) { return }
+    var Object(map) = value else return
+    var k = string(key)
+    var p = map.get_ptr(&k)
+    if(p == null) { return }
+    var val = unsafe(&*p)
+    if(!(val is JsonValue.Number)) { return }
+    var Number(s) = val else return
+    var parsed = s.to_i64()
+    if(parsed is Result.Err) { return }
+    var Ok(n) = parsed else return
+    if(n >= 0i64 && n <= 4294967295i64) { *out = n as u32 }
+}
+
+func debug_state_apply(value : &JsonValue, app : &mut DebugApp) {
+    debug_state_get_u32(value, string_view("saved"), &mut app.saved)
+    debug_state_get_u32(value, string_view("clicks"), &mut app.clicks)
+    debug_state_get_u32(value, string_view("doubles"), &mut app.doubles)
+    debug_state_get_u32(value, string_view("moves"), &mut app.moves)
+    debug_state_get_u32(value, string_view("keys"), &mut app.keys)
+    debug_state_get_u32(value, string_view("scrolls"), &mut app.scrolls)
+    debug_state_get_u32(value, string_view("presses"), &mut app.presses)
+    debug_state_get_u32(value, string_view("releases"), &mut app.releases)
+}
+
+impl StateHook for DebugApp {
+    public func state_snapshot(&self) : string {
+        var s = string()
+        s.append_view("{\"saved\":")
+        s.append_uinteger(self.saved as ubigint)
+        s.append_view(",\"clicks\":")
+        s.append_uinteger(self.clicks as ubigint)
+        s.append_view(",\"doubles\":")
+        s.append_uinteger(self.doubles as ubigint)
+        s.append_view(",\"moves\":")
+        s.append_uinteger(self.moves as ubigint)
+        s.append_view(",\"keys\":")
+        s.append_uinteger(self.keys as ubigint)
+        s.append_view(",\"scrolls\":")
+        s.append_uinteger(self.scrolls as ubigint)
+        s.append_view(",\"presses\":")
+        s.append_uinteger(self.presses as ubigint)
+        s.append_view(",\"releases\":")
+        s.append_uinteger(self.releases as ubigint)
+        s.append('}')
+        return s
+    }
+    public func state_restore(&mut self, state : string_view) : Result<Unit,UiError> {
+        var parsed = json::parse_with_limit(state, 4096u)
+        if(parsed is Result.Err) {
+            return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "app state is not JSON"))
+        }
+        var Ok(value) = parsed else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "app state parse corrupt"))
+        debug_state_apply(&value, self)
+        return Result.Ok<Unit,UiError>(Unit{})
     }
 }
 
@@ -356,6 +439,7 @@ public func main(argc : int, argv : **char) : int {
     options.height = 900
     options.debug_port = port
     options.max_frames = 0u32
+    options.state_hook = app_state_hook(&mut app)
     var r = run_with(&mut app, options)
     if(r is Result.Ok) { return 0 }
     return 1

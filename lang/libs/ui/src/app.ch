@@ -329,6 +329,8 @@ public struct Options {
     var font_cache : string_view = ""
     var font_size_scale : float = 1.0f
     var shaper : ShaperKind = ShaperKind.Builtin
+    // P5.7: optional typed app state hook. Zeroed/`available:false` by default.
+    var state_hook : AppStateHook
     @make func make() : Options {
         return Options {
             title : "Chemical", width : 960, height : 640,
@@ -341,7 +343,8 @@ public struct Options {
             gpu_backend : GpuBackend.Auto, gpu_prefer : GpuPreference.Auto,
             allow_software_gpu : false, gpu_frames_in_flight : 2u8,
             font_stack : FontStack.system(), font_file : "", font_cache : "",
-            font_size_scale : 1.0f, shaper : ShaperKind.Builtin
+            font_size_scale : 1.0f, shaper : ShaperKind.Builtin,
+            state_hook : zeroed<AppStateHook>()
         }
     }
 }
@@ -352,6 +355,65 @@ public interface Application {
     func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit, UiError>
     func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit, UiError>
     func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction
+}
+
+// P5.7 typed opt-in app state hook. An app that wants its own durable state in
+// `state.snapshot/restore` implements this interface and registers it once:
+//
+//   options.state_hook = app_state_hook(&mut app)
+//
+// The default (unregistered) hook reports `available:false`; snapshots then
+// contain host-owned UI state only and publish `app_implemented:false`. The
+// JSON returned by `state_snapshot` is opaque and only passed back to the same
+// app's `state_restore`; the host never invents or interprets it.
+public interface StateHook {
+    func state_snapshot(&self) : string
+    func state_restore(&mut self, state : string_view) : Result<Unit, UiError>
+}
+
+public type AppStateSnapshotFn = (user : *mut void) => string
+public type AppStateRestoreFn = (user : *mut void, state : string_view) => Result<Unit, UiError>
+
+@direct_init
+public struct AppStateHook {
+    var available : bool
+    var user : *mut void
+    var snapshot_fn : AppStateSnapshotFn
+    var restore_fn : AppStateRestoreFn
+
+    public func is_available(&self) : bool { return self.available && self.user != null }
+    public func snapshot(&self) : string {
+        if(!self.is_available()) { return string() }
+        return self.snapshot_fn(self.user)
+    }
+    public func restore(&mut self, state : string_view) : Result<Unit, UiError> {
+        if(!self.is_available()) { return Result.Ok<Unit,UiError>(Unit{}) }
+        return self.restore_fn(self.user, state)
+    }
+}
+// The all-zero value is the explicit "not registered" hook: `available` is
+// false, so the null function pointers are never called.
+unsafe impl Zeroable for AppStateHook { }
+
+func <A> app_state_snapshot_hook(user : *mut void) : string where A : StateHook {
+    unsafe {
+        var ar : &A = unsafe(&*(user as *mut A))
+        return ar.state_snapshot()
+    }
+}
+func <A> app_state_restore_hook(user : *mut void, state : string_view) : Result<Unit,UiError> where A : StateHook {
+    unsafe {
+        var ar : &mut A = unsafe(&mut *(user as *mut A))
+        return ar.state_restore(state)
+    }
+}
+public func <A> app_state_hook(app : &mut A) : AppStateHook where A : StateHook {
+    return AppStateHook {
+        available : true,
+        user : app as *mut void,
+        snapshot_fn : app_state_snapshot_hook<A>,
+        restore_fn : app_state_restore_hook<A>
+    }
 }
 
 public struct HeadlessState {
@@ -657,6 +719,50 @@ public struct UiCtx {
             self.theme_value.set_text_scale(scale)
             self.dirty_value = true
         }
+    }
+    public func density(&self) : Density { return self.theme_value.density() }
+    public func set_density(&mut self, d : Density) {
+        self.theme_value.set_density(d)
+        self.dirty_value = true
+    }
+    public func focused_window(&self) : WindowId { return self.focused_window_value }
+    public func window_entries(&self) : &[WindowEntry] { return self.windows_value.as_span() }
+    public func window_entry_count(&self) : u32 { return self.windows_value.size() as u32 }
+    public func window_entry_id(&self, i : u32) : WindowId {
+        if(i as size_t >= self.windows_value.size()) { return zeroed<WindowId>() }
+        unsafe { var p = self.windows_value.get_ptr(i as size_t); return p.id }
+    }
+    public func window_entry_title(&self, i : u32) : string_view {
+        if(i as size_t >= self.windows_value.size()) { return string_view("") }
+        unsafe { var p = self.windows_value.get_ptr(i as size_t); return p.title.to_view() }
+    }
+    public func window_entry_size(&self, i : u32) : Size {
+        if(i as size_t >= self.windows_value.size()) { return Size.zero() }
+        unsafe { var p = self.windows_value.get_ptr(i as size_t); return p.size }
+    }
+    public func window_entry_focused(&self, i : u32) : bool {
+        if(i as size_t >= self.windows_value.size()) { return false }
+        unsafe { var p = self.windows_value.get_ptr(i as size_t); return p.focused }
+    }
+    public func window_entry_closed(&self, i : u32) : bool {
+        if(i as size_t >= self.windows_value.size()) { return true }
+        unsafe { var p = self.windows_value.get_ptr(i as size_t); return p.closed }
+    }
+    // P5.7: the active edit model is the only real text buffer the host owns.
+    // Secure buffers expose their metadata but never their bytes.
+    public func edit_active(&self) : bool { return self.edit_active_value }
+    public func edit_key(&self) : Option<Key> {
+        if(self.edit_active_value) { return Option.Some<Key>(self.edit_key_value) }
+        return Option.None<Key>()
+    }
+    public func edit_secure(&self) : bool { return self.edit_value.secure }
+    public func edit_read_only(&self) : bool { return self.edit_value.read_only }
+    public func edit_max_len(&self) : u32 { return self.edit_value.max_len }
+    public func edit_anchor(&self) : u32 { return self.edit_value.anchor }
+    public func edit_caret(&self) : u32 { return self.edit_value.caret }
+    public func edit_text(&self) : string_view {
+        if(self.edit_active_value) { return edit_raw_text(&self.edit_value) }
+        return string_view("")
     }
 }
 

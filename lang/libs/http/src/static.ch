@@ -58,6 +58,24 @@ func trim_ascii_space(value : string_view) : string_view {
     return value.subview(first, last)
 }
 
+/// True when a whole path segment is `..`. A name that merely contains two
+/// dots (`my..file.txt`) is an ordinary file, not a traversal.
+func has_traversal_segment(rel : string_view) : bool {
+    var start : usize = 0u
+    var i : usize = 0u
+    while(i <= rel.size()) {
+        var at_end = i == rel.size()
+        var c : char = '/'
+        if(!at_end) { c = rel.at(i) }
+        if(at_end || c == '/' || c == '\\') {
+            if(i - start == 2u && rel.at(start) == '.' && rel.at(start + 1u) == '.') { return true }
+            start = i + 1u
+        }
+        i = i + 1u
+    }
+    return false
+}
+
 /// True when `name`'s value in `req` lists `etag` (see `etag_list_matches`).
 func request_matches_etag(req : &http.Request, name : &str, etag : string_view) : bool {
     var got = req.headers.get(name)
@@ -85,8 +103,7 @@ public struct FileServer {
     /// anything unreadable is a 404, traversal is a 403.
     public func serve_http(&self, req : &http.Request) : http::Response {
         var rel = req.path.to_view()
-        var dots = string_view("..")
-        if(rel.find_or_npos(&dots) != std::NPOS) {
+        if(has_traversal_segment(rel)) {
             return http::response_text(403u, "Forbidden\n")
         }
 
@@ -163,6 +180,27 @@ public struct FileServer {
                 cached.set_header_view("Last-Modified", &last_modified_view)
             }
             return cached
+        }
+        // RFC 9110 §13.1.3: without If-None-Match, honour If-Modified-Since.
+        var has_inm = req.headers.get("If-None-Match") is Option.Some
+        if(!has_inm) {
+            var ims = req.headers.get("If-Modified-Since")
+            if(ims is Option.Some) {
+                var Some(ims_view) = ims else unsafe { unreachable }
+                var since = http::parse_http_date(ims_view)
+                if(since is Option.Some) {
+                    var Some(since_epoch) = since else unsafe { unreachable }
+                    if(meta.modified <= since_epoch) {
+                        var cached = http::Response()
+                        cached.status = 304u
+                        cached.set_header_view("ETag", &etag_view)
+                        if(!last_modified_view.empty()) {
+                            cached.set_header_view("Last-Modified", &last_modified_view)
+                        }
+                        return cached
+                    }
+                }
+            }
         }
 
         var path_text = std::str.make_view(full_path.to_view())

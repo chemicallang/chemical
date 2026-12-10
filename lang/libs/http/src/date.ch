@@ -157,7 +157,73 @@ public func is_imf_fixdate(text : std::string_view) : bool {
         if(c < '0' || c > '9') { time_ok = false }
         i = i + 1u
     }
-    return time_ok
+    if(!time_ok) { return false }
+    // Names must be real weekday/month names, and every field must be in range:
+    // `Xyz, 99 Zzz 9999 99:99:99 GMT` has the right punctuation but is not a date.
+    var weekday = text.subview(0u, 3u)
+    var weekday_ok = text_equals(weekday, std::string_view("Sun")) || text_equals(weekday, std::string_view("Mon")) ||
+        text_equals(weekday, std::string_view("Tue")) || text_equals(weekday, std::string_view("Wed")) ||
+        text_equals(weekday, std::string_view("Thu")) || text_equals(weekday, std::string_view("Fri")) ||
+        text_equals(weekday, std::string_view("Sat"))
+    if(!weekday_ok) { return false }
+    var month_name = text.subview(8u, 11u)
+    var month : i64 = 0
+    if(text_equals(month_name, std::string_view("Jan"))) { month = 1 }
+    else if(text_equals(month_name, std::string_view("Feb"))) { month = 2 }
+    else if(text_equals(month_name, std::string_view("Mar"))) { month = 3 }
+    else if(text_equals(month_name, std::string_view("Apr"))) { month = 4 }
+    else if(text_equals(month_name, std::string_view("May"))) { month = 5 }
+    else if(text_equals(month_name, std::string_view("Jun"))) { month = 6 }
+    else if(text_equals(month_name, std::string_view("Jul"))) { month = 7 }
+    else if(text_equals(month_name, std::string_view("Aug"))) { month = 8 }
+    else if(text_equals(month_name, std::string_view("Sep"))) { month = 9 }
+    else if(text_equals(month_name, std::string_view("Oct"))) { month = 10 }
+    else if(text_equals(month_name, std::string_view("Nov"))) { month = 11 }
+    else if(text_equals(month_name, std::string_view("Dec"))) { month = 12 }
+    if(month == 0) { return false }
+    var day = ((text.at(5u) as i64) - 48) * 10 + ((text.at(6u) as i64) - 48)
+    var year = ((text.at(12u) as i64) - 48) * 1000 + ((text.at(13u) as i64) - 48) * 100 +
+        ((text.at(14u) as i64) - 48) * 10 + ((text.at(15u) as i64) - 48)
+    var leap = (year % 4 == 0) && ((year % 100 != 0) || (year % 400 == 0))
+    var max_day : i64 = 31
+    if(month == 4 || month == 6 || month == 9 || month == 11) { max_day = 30 }
+    else if(month == 2) {
+        if(leap) { max_day = 29 } else { max_day = 28 }
+    }
+    if(day < 1 || day > max_day) { return false }
+    var hour = ((text.at(17u) as i64) - 48) * 10 + ((text.at(18u) as i64) - 48)
+    var minute = ((text.at(20u) as i64) - 48) * 10 + ((text.at(21u) as i64) - 48)
+    var second = ((text.at(23u) as i64) - 48) * 10 + ((text.at(24u) as i64) - 48)
+    if(hour > 23 || minute > 59 || second > 60) { return false }
+    return true
+}
+
+/// `text` as Unix epoch seconds, or an empty `Option` when it is not a valid
+/// IMF-fixdate (see `is_imf_fixdate`). Used for `If-Modified-Since` comparisons.
+public func parse_http_date(text : std::string_view) : std::Option<i64> {
+    if(!is_imf_fixdate(text)) { return std::Option.None<i64>() }
+    var month_name = text.subview(8u, 11u)
+    var month : i64 = 1
+    if(text_equals(month_name, std::string_view("Feb"))) { month = 2 }
+    else if(text_equals(month_name, std::string_view("Mar"))) { month = 3 }
+    else if(text_equals(month_name, std::string_view("Apr"))) { month = 4 }
+    else if(text_equals(month_name, std::string_view("May"))) { month = 5 }
+    else if(text_equals(month_name, std::string_view("Jun"))) { month = 6 }
+    else if(text_equals(month_name, std::string_view("Jul"))) { month = 7 }
+    else if(text_equals(month_name, std::string_view("Aug"))) { month = 8 }
+    else if(text_equals(month_name, std::string_view("Sep"))) { month = 9 }
+    else if(text_equals(month_name, std::string_view("Oct"))) { month = 10 }
+    else if(text_equals(month_name, std::string_view("Nov"))) { month = 11 }
+    else if(text_equals(month_name, std::string_view("Dec"))) { month = 12 }
+    var day = ((text.at(5u) as i64) - 48) * 10 + ((text.at(6u) as i64) - 48)
+    var year = ((text.at(12u) as i64) - 48) * 1000 + ((text.at(13u) as i64) - 48) * 100 +
+        ((text.at(14u) as i64) - 48) * 10 + ((text.at(15u) as i64) - 48)
+    var hour = ((text.at(17u) as i64) - 48) * 10 + ((text.at(18u) as i64) - 48)
+    var minute = ((text.at(20u) as i64) - 48) * 10 + ((text.at(21u) as i64) - 48)
+    var second = ((text.at(23u) as i64) - 48) * 10 + ((text.at(24u) as i64) - 48)
+    if(second > 59) { second = 59 }
+    var days = http_date_days_from_civil(year, month, day)
+    return std::Option.Some<i64>(days * 86400 + hour * 3600 + minute * 60 + second)
 }
 
 } // namespace http

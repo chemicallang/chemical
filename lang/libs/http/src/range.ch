@@ -60,12 +60,56 @@ func range_digits(view : string_view, from : usize, to : usize, out : *mut usize
 /// Handles `first-last`, `first-` and `-suffix`, ignores any other unit, and
 /// reports `Unsatisfiable` for a range that starts past the end (RFC 9110 §14.1.2:
 /// that is a `416`, not a `200`). A `last` past the end is clamped.
+func range_trim(value : string_view) : string_view {
+    var first : usize = 0u
+    var last = value.size()
+    while(first < last) {
+        var c = value.at(first)
+        if(c != ' ' && c != '\t') { break }
+        first = first + 1u
+    }
+    while(last > first) {
+        var c = value.at(last - 1u)
+        if(c != ' ' && c != '\t') { break }
+        last = last - 1u
+    }
+    return value.subview(first, last)
+}
+
+func range_unit_is_bytes(unit : string_view) : bool {
+    // Range units are tokens and therefore case-insensitive (`BYTES=0-9`).
+    var want = string_view("bytes")
+    if(unit.size() != want.size()) { return false }
+    var i : usize = 0u
+    while(i < unit.size()) {
+        var c = unit.at(i)
+        if(c >= 'A' && c <= 'Z') { c = (c as int + 32) as char }
+        if(c != want.at(i)) { return false }
+        i = i + 1u
+    }
+    return true
+}
+
 public func parse_byte_range(value : string_view, length : usize) : RangeDecision {
-    var prefix = string_view("bytes=")
-    if(value.size() <= prefix.size() || !text_equals(value.subview(0u, prefix.size()), prefix)) {
+    var eq : usize = 0u
+    var found_eq = false
+    var scan_eq : usize = 0u
+    while(scan_eq < value.size()) {
+        if(value.at(scan_eq) == '=') {
+            eq = scan_eq
+            found_eq = true
+            break
+        }
+        scan_eq = scan_eq + 1u
+    }
+    if(!found_eq) { return RangeDecision.None() }
+    var unit = range_trim(value.subview(0u, eq))
+    if(!range_unit_is_bytes(unit)) {
         return RangeDecision.None()
     }
-    var spec = value.subview(prefix.size(), value.size())
+    // Optional whitespace after `=` (and around the `-`) is not significant.
+    var spec = range_trim(value.subview(eq + 1u, value.size()))
+    if(spec.empty()) { return RangeDecision.None() }
     // A comma means multiple ranges; serve the whole representation instead.
     var comma = spec.find(std::string_view(","))
     if(comma is Option.Some) { return RangeDecision.None() }
@@ -84,11 +128,15 @@ public func parse_byte_range(value : string_view, length : usize) : RangeDecisio
 
     var first : usize = 0
     var last : usize = 0
-    var has_first = range_digits(spec, 0u, dash_at, &raw mut first)
+    var first_part = range_trim(spec.subview(0u, dash_at))
+    var has_first = range_digits(first_part, 0u, first_part.size(), &raw mut first)
     var has_last = false
-    if(dash_at + 1u < spec.size()) {
-        has_last = range_digits(spec, dash_at + 1u, spec.size(), &raw mut last)
-        if(!has_last) { return RangeDecision.None() }
+    if(dash_at + 1u <= spec.size()) {
+        var last_part = range_trim(spec.subview(dash_at + 1u, spec.size()))
+        if(!last_part.empty()) {
+            has_last = range_digits(last_part, 0u, last_part.size(), &raw mut last)
+        }
+        if(!has_last && !last_part.empty()) { return RangeDecision.None() }
     }
     if(!has_first && !has_last) { return RangeDecision.None() }
 

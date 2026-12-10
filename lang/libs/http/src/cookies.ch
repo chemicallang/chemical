@@ -232,7 +232,7 @@ func cookie_value_ok(s : string_view) : bool {
     var i : ubigint = 0
     while(i < s.size()) {
         var c = s.at(i)
-        if(c < ' ' || c == ';' || c == ',' || c == '"' || c == '\\') { return false }
+        if(c <= ' ' || c == ';' || c == ',' || c == '"' || c == '\\') { return false }
         i = i + 1
     }
     return true

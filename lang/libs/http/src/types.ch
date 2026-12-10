@@ -381,8 +381,19 @@ public struct Request {
         line.append_view(&name)
         line.append('=')
         line.append_view(&value)
+        // Accumulate: replacing the header would silently drop cookies set by
+        // an earlier chained call.
+        var joined = string()
+        var existing = self.headers.get("Cookie")
+        if(existing is Option.Some) {
+            var Some(prev) = existing else unsafe { unreachable }
+            joined.append_view(&prev)
+            joined.append_view("; ")
+        }
+        var line_view = line.to_view()
+        joined.append_view(&line_view)
         var cookie = std::string_view("Cookie")
-        var text = line.to_view()
+        var text = joined.to_view()
         self.headers.insert_view(&cookie, &text)
         return self
     }

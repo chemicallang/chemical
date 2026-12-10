@@ -60,7 +60,12 @@ public struct Router {
     }
 }
 
+func match_pattern_rollback(base : size_t, params : &mut vector<std::pair<string, string>>) {
+    while(params.size() > base) { params.pop_back() }
+}
+
 public func match_pattern(pattern: &string, path: &string, params : &mut vector<std::pair<string, string>>) : bool {
+    var base_params = params.size();
     var pseg = split_segments(pattern);
     var tseg = split_segments(path);
 
@@ -84,19 +89,21 @@ public func match_pattern(pattern: &string, path: &string, params : &mut vector<
                 return true;
             }
 
-            if (i >= tseg.size()) { return false }
+            if (i >= tseg.size()) { match_pattern_rollback(base_params, params); return false }
             var ts = tseg.at_ref(i);
             var key = ps.substring(1u, ps.size());
             params.push_back(std::pair<string,string>{ first : key, second : ts.copy() });
         } else {
-            if (i >= tseg.size()) { return false }
+            if (i >= tseg.size()) { match_pattern_rollback(base_params, params); return false }
             var ts = tseg.at_ref(i);
-            if(!ps.equals_with_len(ts.data(), ts.size())) { return false }
+            if(!ps.equals_with_len(ts.data(), ts.size())) { match_pattern_rollback(base_params, params); return false }
         }
         i = i + 1u;
     }
 
-    return i == tseg.size();
+    var matched_all = i == tseg.size();
+    if(!matched_all) { match_pattern_rollback(base_params, params) }
+    return matched_all;
 }
 
 public func split_segments(s: &string) : vector<string> {

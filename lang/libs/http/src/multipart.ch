@@ -478,7 +478,26 @@ func mp_lower(c : char) : char {
 // user data and a client is free to quote it either way. Parameters after the first
 // match win, which is what a browser's ordering gives for `filename` (it comes last).
 func mp_param(value : string_view, key : string_view) : Option<string> {
-    var segments = unsafe(value.split_views(';'))
+    // Split on `;` outside quoted strings: a filename such as `"a;b.png"` is
+    // one parameter, not two.
+    var segments = std::vector<std::string_view>()
+    var seg_start : usize = 0u
+    var in_quotes = false
+    var scan : usize = 0u
+    while(scan <= value.size()) {
+        var at_end = scan == value.size()
+        var c : char = ';'
+        if(!at_end) { c = value.at(scan) }
+        if(at_end || (!in_quotes && c == ';')) {
+            segments.push(value.subview(seg_start, scan))
+            seg_start = scan + 1u
+        } else if(in_quotes && c == '\\' && scan + 1u < value.size()) {
+            scan = scan + 1u
+        } else if(c == '"') {
+            in_quotes = !in_quotes
+        }
+        scan = scan + 1u
+    }
     var i : usize = 0
     // The first segment is the disposition type / media type, not a parameter.
     while(i < segments.size()) {

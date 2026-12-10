@@ -7,44 +7,61 @@ public namespace http {
 
 using std::string_view;
 
-// True when `header[start..end]` is exactly `lit`.
+// True when `header[start..end]` is exactly `lit`, ASCII case-insensitively
+// (encoding tokens are case-insensitive: `GZIP` is `gzip`).
 func accept_token_is(header : string_view, start : size_t, end : size_t, lit : string_view) : bool {
     if(end < start) { return false }
     if(end - start != lit.size()) { return false }
     var i : size_t = 0
     while(i < lit.size()) {
-        if(header.at(start + i) != lit.at(i)) { return false }
+        var c = header.at(start + i)
+        if(c >= 'A' && c <= 'Z') { c = (c as int + 32) as char }
+        if(c != lit.at(i)) { return false }
         i = i + 1
     }
     return true
 }
 
-// The `q=` value in `header[start..end]` is zero (`q=0`, `q=0.0`, `q=0.00`).
-// A missing `q` is not zero: it means 1.
+// True when the `q` parameter among the `;`-separated parameters in
+// `header[start..end]` is zero (`q=0`, `q=0.0`). The `q` may sit anywhere
+// (`gzip; foo=bar; q=0`); other parameters' `=` signs are not it. A missing
+// `q` is not zero: it means 1.
 func accept_q_is_zero(header : string_view, start : size_t, end : size_t) : bool {
-    var i = start
-    var eq : size_t = end
-    while(i < end) {
-        if(header.at(i) == '=') { eq = i + 1; break }
-        i = i + 1
-    }
-    if(eq >= end) { return false }
-    var saw_digit = false
-    var non_zero = false
-    var k = eq
-    while(k < end) {
-        var c = header.at(k)
-        if(c == '.') {
-            k = k + 1
-            continue
+    var seg = start
+    while(seg < end) {
+        var seg_end = seg
+        while(seg_end < end && header.at(seg_end) != ';') { seg_end = seg_end + 1 }
+        var s = seg
+        while(s < seg_end && header.at(s) == ' ') { s = s + 1 }
+        var e = seg_end
+        while(e > s && header.at(e - 1) == ' ') { e = e - 1 }
+        if(e > s && (header.at(s) == 'q' || header.at(s) == 'Q')) {
+            var k = s + 1
+            while(k < e && header.at(k) == ' ') { k = k + 1 }
+            if(k < e && header.at(k) == '=') {
+                k = k + 1
+                while(k < e && header.at(k) == ' ') { k = k + 1 }
+                var saw_digit = false
+                var non_zero = false
+                var valid = true
+                while(k < e) {
+                    var c = header.at(k)
+                    if(c == '.') {
+                        k = k + 1
+                        continue
+                    }
+                    if(c < '0' || c > '9') { valid = false; break }
+                    saw_digit = true
+                    if(c != '0') { non_zero = true }
+                    k = k + 1
+                }
+                if(valid && saw_digit) { return !non_zero }
+                return false
+            }
         }
-        if(c < '0' || c > '9') { return false }
-        saw_digit = true
-        if(c != '0') { non_zero = true }
-        k = k + 1
+        seg = seg_end + 1
     }
-    if(!saw_digit) { return false }
-    return !non_zero
+    return false
 }
 
 /// Whether an `Accept-Encoding` header accepts gzip: it names `gzip` with a

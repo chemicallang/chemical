@@ -53,28 +53,43 @@ public struct URL {
             }
         }
 
+        // The authority ends at the first `/`, `?` or `#`: a query-only or
+        // fragment-only URL (`https://example.com?x=1`) has no path, and the
+        // query/fragment must not fold into the host.
+        var auth_end = u.size();
         var slash = u.find_or_npos("/");
-        var host_port = string_view();
-        if(slash == std::NPOS) {
-            host_port = u;
-            res.path = http_lit("/");
-        } else {
-            host_port = u.subview(0u, slash);
-            var full_path = u.subview(slash, u.size());
-            var hash_pos = full_path.find_or_npos("#");
-            var path_end = hash_pos;
-            if(hash_pos == std::NPOS) { path_end = full_path.size() }
-            var qmark = full_path.find_or_npos("?");
-            if(qmark == std::NPOS || qmark > path_end) {
-                res.path = string::view_make(full_path.subview(0u, path_end));
-            } else {
-                res.path = string::view_make(full_path.subview(0u, qmark));
-                var query_end = path_end;
-                if(query_end > qmark + 1u) {
-                    res.query = string::view_make(full_path.subview(qmark + 1u, query_end));
+        if(slash != std::NPOS && slash < auth_end) { auth_end = slash }
+        var aq = u.find_or_npos("?");
+        if(aq != std::NPOS && aq < auth_end) { auth_end = aq }
+        var ah = u.find_or_npos("#");
+        if(ah != std::NPOS && ah < auth_end) { auth_end = ah }
+        var host_port = u.subview(0u, auth_end);
+        res.path = http_lit("/");
+        if(auth_end < u.size()) {
+            var rest = u.subview(auth_end, u.size());
+            var hash_pos = rest.find_or_npos("#");
+            var rest_end = hash_pos;
+            if(hash_pos == std::NPOS) { rest_end = rest.size() }
+            if(rest.at(0u) == '?') {
+                if(rest_end > 1u) {
+                    res.query = string::view_make(rest.subview(1u, rest_end));
+                }
+            } else if(rest.at(0u) == '/') {
+                var qmark = rest.find_or_npos("?");
+                if(qmark == std::NPOS || qmark > rest_end) {
+                    res.path = string::view_make(rest.subview(0u, rest_end));
+                } else {
+                    res.path = string::view_make(rest.subview(0u, qmark));
+                    if(rest_end > qmark + 1u) {
+                        res.query = string::view_make(rest.subview(qmark + 1u, rest_end));
+                    }
                 }
             }
         }
+        // Userinfo (`user:pass@`) is not part of the host: strip everything up
+        // to the last `@` in the authority.
+        var at = host_port.find_last_or_npos("@");
+        if(at != std::NPOS) { host_port = host_port.subview(at + 1u, host_port.size()) }
 
         // Split host/port. An IPv6 literal is bracketed: [::1]:8080.
         if(host_port.size() > 0u && host_port.at(0u) == '[') {

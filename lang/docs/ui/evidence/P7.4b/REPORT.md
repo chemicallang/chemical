@@ -5,7 +5,7 @@
 
 ## State note
 
-Selection, pointer drag-resize and runtime 200% for Dashboard/Settings/Media are real and tested. This is `review`, not `done`: variable-height 100k remains O(n), Chat runtime 200% is untested, and LLVM `dashboard_tour` still has a hash mismatch despite pixel-identical output. Tag `ui-P7.4b` records the core.
+Selection, pointer drag-resize and runtime 200% for Dashboard/Settings/Media are real and tested. This is `review`, not `done`: variable-height 100k remains O(n), Chat runtime 200% is untested, and LLVM `dashboard_tour` still has a hash mismatch despite pixel-identical output. Commit `ab8dc33fe` · tag `ui-P7.4b` records the core.
 
 ## Scope
 

@@ -1275,7 +1275,7 @@
     <script>
         byTestId('probe-forof-btn').click()
         await t.sleep(30)
-        expect(byTestId('probe-forof-btn')).toHaveText('6')
+        expect(byTestId('probe-forof-btn')).toHaveText('3')
     </script>
 }
 

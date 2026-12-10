@@ -2,7 +2,7 @@
 
 Status: **review** (real snapshot/restore and watch restore are implemented and
 measured; the TCC watch rebuild target ≤300 ms is **not** met — measured
-~2.13 s). Committed as `ui-P5.7` (review). The unrelated uncommitted
+~2.13 s). Committed as `5195d9310` (review), tag `ui-P5.7`. The unrelated uncommitted
 `lang/libs/page/src/minify.ch` was not touched.
 
 ## What is real

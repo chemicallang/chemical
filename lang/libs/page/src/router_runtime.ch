@@ -489,7 +489,12 @@ window.$__uni_match_url = ((name, path) => {
     const t = r && r.table;
     if(!t) return null;
     let p = window.$__uni_norm_path(path);
-    if(t.base && p.indexOf(t.base) === 0) p = p.slice(t.base.length) || "/";
+    if(t.base) {
+        const b = t.base;
+        if(p === b) p = "/";
+        else if(p.indexOf(b + "/") === 0) p = p.slice(b.length) || "/";
+        else if(b.charCodeAt(b.length - 1) === 47 && p.indexOf(b) === 0) p = p.slice(b.length) || "/";
+    }
     const segs = p.split("/");
     let n = 0;
     for(let i = 0; i < segs.length; i++) if(segs[i]) segs[n++] = segs[i];
@@ -498,10 +503,12 @@ window.$__uni_match_url = ((name, path) => {
         const e = t.routes[i];
         if(e.fallback) {
             // The fallback/404 body reads the requested path as `props.__path`
-            // (§12.7). A fresh object per match keeps it per-URL.
-            const p = Object.create(null);
-            p.__path = path;
-            return { id: e.id, fallback: true, params: p, chain: null };
+            // (§12.7). A fresh object per match keeps it per-URL. The value is
+            // the normalized, base-stripped path (no query/fragment), matching
+            // what the server hands the fallback from the request path.
+            const fp = Object.create(null);
+            fp.__path = p;
+            return { id: e.id, fallback: true, params: fp, chain: null };
         }
         if(e.prefix) { if(segs.length < e.pattern.length) continue; }
         else if(e.pattern.length !== segs.length) continue;

@@ -488,3 +488,73 @@ func test_minify_js_block_comment_is_not_a_newline(env : &mut TestEnv) {
         mn_fail(env, string_view("a block comment containing a newline must stay a newline after return"), &multi)
     }
 }
+
+// A space before a pseudo-class is a descendant combinator, not layout:
+// `div :hover` selects hovered descendants of a div, `div:hover` selects a
+// hovered div. Dropping the space changes what the rule matches.
+@test
+func test_minify_css_keeps_descendant_before_pseudo_class(env : &mut TestEnv) {
+    var source = string("div :hover { color: red; }\n")
+    var out = mn_css(source.to_view())
+    if(out.find_or_npos("div :hover") == NPOS) {
+        mn_fail(env, string_view("a descendant pseudo-class must keep its space"), &out)
+    }
+}
+
+// Removing a comment must not invent a combinator: `.a/**/.b` is one element
+// with both classes, `.a .b` is a descendant. A comment is not whitespace the
+// minifier may materialise as a space.
+@test
+func test_minify_css_comment_is_not_a_descendant_combinator(env : &mut TestEnv) {
+    var source = string(".a/*c*/.b { color: red; }\n")
+    var out = mn_css(source.to_view())
+    var descendant = std::string_view(".a .b")
+    if(out.find_or_npos(&descendant) != NPOS) {
+        mn_fail(env, string_view("a comment between classes must not become a descendant combinator"), &out)
+    }
+    var compound = std::string_view(".a.b")
+    if(out.find_or_npos(&compound) == NPOS) {
+        mn_fail(env, string_view("a compound selector must stay compound"), &out)
+    }
+}
+
+// A method/getter name is a property definition, not a use of a same-named
+// local: renaming `{size(){}}` to `{a(){}}` while `o.size` stays put breaks
+// the access. The binding must keep its name around such a definition (the
+// same defence the shorthand-property rule already applies).
+@test
+func test_mangle_keeps_method_and_getter_names(env : &mut TestEnv) {
+    var method_src = string("function f(){var size=1;var o={size(){return size}};return o.size+size}")
+    var method_out = mn_mangled(method_src.to_view())
+    if(method_out.find_or_npos("{size()") == NPOS) {
+        mn_fail(env, string_view("an object method name must never be renamed"), &method_out)
+    }
+    var getter_src = string("function f(){var size=1;var o={get size(){return size}};return o.size+size}")
+    var getter_out = mn_mangled(getter_src.to_view())
+    if(getter_out.find_or_npos("get size()") == NPOS) {
+        mn_fail(env, string_view("a getter name must never be renamed"), &getter_out)
+    }
+}
+
+// A spread operand follows `...`, whose last dot looks exactly like a property
+// dot to a previous-character scan. The declaration gets renamed and the spread
+// does not, leaving a reference to a name that no longer exists.
+@test
+func test_mangle_renames_spread_operand_with_its_binding(env : &mut TestEnv) {
+    var src = string("function f(){var size=[1];foo(size);return [...size]}")
+    var out = mn_mangled(src.to_view())
+    var consistent = false
+    if(out.find_or_npos("var size=[1]") != NPOS && out.find_or_npos("[...size]") != NPOS) { consistent = true }
+    if(out.find_or_npos("[...") != NPOS && out.find_or_npos("[...size]") == NPOS) { consistent = true }
+    if(!consistent) {
+        mn_fail(env, string_view("a spread operand must be renamed together with its binding"), &out)
+    }
+    var osrc = string("function f(){var opts={a:1};foo(opts);return {...opts,b:2}}")
+    var oout = mn_mangled(osrc.to_view())
+    var oconsistent = false
+    if(oout.find_or_npos("var opts={a:1}") != NPOS && oout.find_or_npos("{...opts") != NPOS) { oconsistent = true }
+    if(oout.find_or_npos("{...") != NPOS && oout.find_or_npos("{...opts") == NPOS) { oconsistent = true }
+    if(!oconsistent) {
+        mn_fail(env, string_view("an object spread operand must be renamed together with its binding"), &oout)
+    }
+}

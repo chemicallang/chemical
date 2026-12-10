@@ -109,13 +109,52 @@ func test_minify_js_leaves_template_literals_alone(env : &mut TestEnv) {
     }
 }
 
-// A regular-expression literal is where a whitespace minifier without a full
-// parser starts rewriting code, so the whole call returns the original bytes.
+// A regular-expression literal is an atom: its body is copied byte for byte (the
+// spaces in it are not layout) while the statement around it still shrinks.
+// Falling back on every regex is how one served bundle grew from ~379 KB to
+// ~764 KB, so a regex must not disable the minifier.
 @test
-func test_minify_js_falls_back_on_regex_literals(env : &mut TestEnv) {
-    var source = string("var re = /a  b/\n")
+func test_minify_js_minifies_regex_literals(env : &mut TestEnv) {
+    var source = string("var re   =   /a  b/g\n")
+    if(!js_is_minifiable(source.to_view())) {
+        mn_fail(env, string_view("a regex literal must not make the minifier fall back"), &mn_js(source.to_view()))
+        return
+    }
+    var out = mn_js(source.to_view())
+    if(out.find_or_npos("/a  b/g") == NPOS) {
+        mn_fail(env, string_view("a regex literal must be copied byte for byte"), &out)
+    }
+    if(out.find_or_npos("var re=/a  b/g") == NPOS) {
+        mn_fail(env, string_view("the code around a regex literal must still be minified"), &out)
+    }
+}
+
+// A `/` inside a regex body is not the start of a comment, and `[...]` can hold
+// one; scanning the body as code would truncate the literal or eat the rest of
+// the chunk.
+@test
+func test_minify_js_keeps_regex_punctuation(env : &mut TestEnv) {
+    var source = string("var re   =   /a\\/\\/b[/*]c\\}/g\n")
+    var out = mn_js(source.to_view())
+    if(out.find_or_npos("/a\\/\\/b[/*]c\\}/g") == NPOS) {
+        mn_fail(env, string_view("a regex body must be copied byte for byte"), &out)
+    }
+    // The literal survives *and* the code around it was minified: a whole-chunk
+    // fallback would also leave the literal intact, so this is the part that says
+    // the minifier actually ran.
+    if(out.find_or_npos("var re=/a\\/\\/b[/*]c\\}/g") == NPOS) {
+        mn_fail(env, string_view("the code around a regex literal must still be minified"), &out)
+    }
+}
+
+// The one position that cannot be classified from the previous token - a `/`
+// directly after `}` - still keeps the original bytes rather than guessing
+// between a regex and a division.
+@test
+func test_minify_js_falls_back_after_a_closing_brace(env : &mut TestEnv) {
+    var source = string("while(ready){}\n/a  b/.test(total)\n")
     if(js_is_minifiable(source.to_view())) {
-        mn_fail(env, string_view("a regex literal must make the minifier fall back"), &mn_js(source.to_view()))
+        mn_fail(env, string_view("a `/` after `}` must make the minifier fall back"), &mn_js(source.to_view()))
         return
     }
     var out = mn_js(source.to_view())
@@ -307,5 +346,91 @@ func test_mangle_leaves_single_use_bindings(env : &mut TestEnv) {
     var out = mn_mangled(source.to_view())
     if(out.find_or_npos("onClick") == NPOS) {
         mn_fail(env, string_view("a one-use binding must keep its name"), &out)
+    }
+}
+
+// The rename is a whole-word rewrite, which is not sound inside a regex: a unit
+// that contains one keeps its names instead of rewriting the literal's contents.
+@test
+func test_mangle_locals_skips_a_unit_with_a_regex(env : &mut TestEnv) {
+    var source = string("function f(value){var re=/value/;return re.test(value)?value:value}")
+    var out = mn_mangled(source.to_view())
+    if(!mn_equals(&out, source.to_view())) {
+        mn_fail(env, string_view("a unit with a regex must keep its names"), &out)
+    }
+}
+
+// A top-level regex body can contain the bytes of a comment (`\/\/`), a `}` and
+// even the word `function`. Scanning it as code stops the definition scan there,
+// so every definition after it in the chunk keeps its names.
+@test
+func test_mangle_does_not_stop_at_comment_bytes_in_a_regex(env : &mut TestEnv) {
+    var source = string("var re=/function()\\{\\}\\/\\//;\nfunction second(item){return item+item}")
+    var out = mangle_js(source.to_view())
+    if(out.find_or_npos("/function()\\{\\}\\/\\//") == NPOS) {
+        mn_fail(env, string_view("a regex body must be copied byte for byte"), &out)
+    }
+    if(out.find_or_npos("item+item") != NPOS) {
+        mn_fail(env, string_view("a definition after a regex must still be mangled"), &out)
+    }
+}
+
+// A `}` inside a regex does not end the function block: the definition's body has
+// to be located whole before it can be rewritten.
+@test
+func test_mangle_keeps_scanning_past_a_brace_in_a_regex(env : &mut TestEnv) {
+    // `alpha` is used three times before the regex, so a block that ends at the
+    // regex's `}` would still be mangled - and the literal would be rewritten.
+    var source = string("function first(alpha){if(alpha){return alpha}var re=/a}b/;return alpha}\nfunction second(item){return item+item}")
+    var out = mangle_js(source.to_view())
+    if(out.find_or_npos("function first(alpha)") == NPOS) {
+        mn_fail(env, string_view("the first definition must be copied whole"), &out)
+    }
+    if(out.find_or_npos("/a}b/") == NPOS) {
+        mn_fail(env, string_view("a regex body must be copied byte for byte"), &out)
+    }
+    if(out.find_or_npos("item+item") != NPOS) {
+        mn_fail(env, string_view("the definition after the regex must still be mangled"), &out)
+    }
+}
+
+// A replacement name is never checked by a parser, so the generator must not hand
+// out a reserved word: with enough bindings the sequence reaches `do` (and, for
+// smaller use counts, `if`/`in`/`of`). A local named `do` is a syntax error that
+// only shows up in the served bundle.
+@test
+func test_mangle_never_hands_out_a_keyword(env : &mut TestEnv) {
+    // `var` declarations, not parameters: mid-list parameters look like a shorthand
+    // property (`,` on both sides), so most of them are refused and the name
+    // sequence would never reach `do`.
+    var count : int = 240
+    var source = string("function f(){")
+    var j : int = 0
+    while(j < count) {
+        source.append_view("var q")
+        source.append_integer(j)
+        source.append_view("=1;")
+        j = j + 1
+    }
+    source.append_view("return ")
+    j = 0
+    while(j < count) {
+        if(j > 0) { source.append('+') }
+        source.append('q')
+        source.append_integer(j)
+        source.append('+')
+        source.append('q')
+        source.append_integer(j)
+        j = j + 1
+    }
+    source.append_view("}")
+    var out = mn_mangled(source.to_view())
+    // The source holds no word containing `do`, so any occurrence is a generated
+    // name that collided with the keyword.
+    if(out.find_or_npos("do") != NPOS) {
+        mn_fail(env, string_view("a generated name must never be a keyword"), &out)
+    }
+    if(out.size() >= source.size()) {
+        mn_fail(env, string_view("the bindings must still be renamed"), &out)
     }
 }

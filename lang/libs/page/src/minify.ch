@@ -15,11 +15,13 @@
 //     statements: `a = []` + newline + `b = 0` would become `a = []b = 0`;
 //   * a space is kept wherever dropping it could change a token (`return x`,
 //     `a + +b`, `1 .toString()`);
-//   * the first `/` in a position where a regular-expression literal could start
-//     makes the whole call fall back to the original bytes. Telling a regex from a
-//     division needs more context than is worth guessing at here, and a wrong
-//     guess silently rewrites code; `js_is_minifiable` reports the fallback, so a
-//     build can print it instead of wondering why one chunk is larger.
+//   * a regular-expression literal is an atom, copied byte for byte, the way a
+//     string is. Telling a regex from a division is done from the previous token
+//     (`min_kind_after_char`), and the one genuinely ambiguous position - `/`
+//     directly after `}` - still makes the whole call fall back to the original
+//     bytes, because a wrong guess there silently deletes code.
+//     `js_is_minifiable` reports that fallback, so a build can print it instead of
+//     wondering why one chunk is larger.
 //
 // Everything here is deterministic — the same input always produces the same
 // bytes — so a content hash still names the output it describes.
@@ -160,6 +162,39 @@ func min_skip_block_comment(src : std::string_view, start : size_t) : MinSpan {
     return MinSpan { end : n, ok : false }
 }
 
+// A regular-expression literal, from its opening `/` to the byte after its
+// flags. A regex cannot span a line, so a newline before the closing `/` means the
+// `/` was a division and this is not a literal. `[...]` is honoured because a `/`
+// inside a character class does not close the regex (`/[a/]/`), and a backslash
+// escapes the next byte.
+func min_skip_regex(src : std::string_view, start : size_t) : MinSpan {
+    var i = start + 1
+    var n = src.size()
+    var in_class = false
+    while(i < n) {
+        var c = src.at(i)
+        if(c == '\\') { i = i + 2; continue }
+        if(c == '\n' || c == '\r') { return MinSpan { end : n, ok : false } }
+        if(in_class) {
+            if(c == ']') { in_class = false }
+        } else if(c == '[') {
+            in_class = true
+        } else if(c == '/') {
+            i = i + 1
+            // Flags: `g`, `i`, `m`, `s`, `u`, `y`, `d`, `v`.
+            while(i < n) {
+                var f = src.at(i)
+                if(f >= 'a' && f <= 'z') { i = i + 1; continue }
+                if(f >= 'A' && f <= 'Z') { i = i + 1; continue }
+                break
+            }
+            return MinSpan { end : i, ok : true }
+        }
+        i = i + 1
+    }
+    return MinSpan { end : n, ok : false }
+}
+
 // ── Whitespace policy ───────────────────────────────────────────────────────
 
 /// True when removing the whitespace between `a` and `b` would merge them into a
@@ -226,8 +261,9 @@ func min_kind_after_char(kind : int, c : char) : int {
 // ── JavaScript: can this be minified? ───────────────────────────────────────
 
 /// True when `minify_js` will rewrite `source`. False means the source uses a
-/// construct this minifier refuses to guess about (a regular-expression literal,
-/// or an unterminated literal/comment), and the original bytes are kept.
+/// construct this minifier refuses to guess about (a regex literal in the one
+/// position it cannot classify, or an unterminated literal/comment), and the
+/// original bytes are kept.
 public func js_is_minifiable(source : std::string_view) : bool {
     var i : size_t = 0
     var n = source.size()
@@ -245,8 +281,19 @@ public func js_is_minifiable(source : std::string_view) : bool {
                 continue
             }
             // A `/` here could only be a regex literal when the previous token
-            // cannot take a division.
-            if(kind == 0 || kind == 2 || kind == 3) { return false }
+            // cannot take a division, and then its bytes are an atom: the body is
+            // copied verbatim by the emitter like a string. `}` stays ambiguous (a
+            // block end or an object literal can both be followed by a division),
+            // and a wrong guess would swallow code, so that case still keeps the
+            // original bytes.
+            if(kind == 0 || kind == 3) {
+                var r = min_skip_regex(source, i)
+                if(!r.ok) { return false }
+                i = r.end
+                kind = 1
+                continue
+            }
+            if(kind == 2) { return false }
             i = i + 1
             kind = 3
             continue
@@ -292,6 +339,10 @@ public struct MinState {
     var last : char = ' '
     var pending : bool = false
     var pending_nl : bool = false
+    // Token class of the last byte, for the regex-vs-division question:
+    // 0 start, 1 value, 2 `}`, 3 prefix. Carried across calls for the same reason
+    // `last` is: a piece can begin with `/`.
+    var kind : int = 0
 }
 
 func js_emit_minified(source : std::string_view, out : &mut std::string, state : &mut MinState) {
@@ -301,6 +352,7 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
     var pending_nl = state.pending_nl
     var last = state.last
     var has_last = state.has_last
+    var kind = state.kind
 
     while(i < n) {
         var c = source.at(i)
@@ -331,16 +383,34 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
         // Everything from `start` to `end` is copied byte for byte.
         var start = i
         var end = i + 1
+        var atom_kind = 0
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(source, i, c)
             end = s.end
+            atom_kind = 1
         } else if(c == '`') {
             var t = min_skip_template(source, i)
             end = t.end
+            atom_kind = 1
         } else if(min_word_char(c)) {
             var j = i
             while(j < n && min_word_char(source.at(j))) { j = j + 1 }
             end = j
+            var head = unsafe(source.data() + i)
+            var span = j - i
+            var word = unsafe(std::string_view(head, span))
+            atom_kind = 1
+            if(min_prefix_keyword(word)) { atom_kind = 3 }
+        } else if(c == '/' && (kind == 0 || kind == 3)) {
+            // Not a comment (handled above), so this begins a regex literal when a
+            // value cannot precede it. Copy the whole literal, body and flags.
+            var r = min_skip_regex(source, i)
+            if(r.ok) {
+                end = r.end
+                atom_kind = 1
+            } else {
+                atom_kind = 3
+            }
         }
 
         if(pending && has_last) {
@@ -361,6 +431,13 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
         unsafe { out.append_with_len(source.data() + start, end - start) }
         last = source.at(end - 1)
         has_last = true
+        if(atom_kind != 0) {
+            kind = atom_kind
+        } else if(c == '{') {
+            kind = 3
+        } else {
+            kind = min_kind_after_char(kind, c)
+        }
         i = end
     }
 
@@ -368,6 +445,7 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
     state.pending_nl = pending_nl
     state.last = last
     state.has_last = has_last
+    state.kind = kind
 }
 
 /// Mangle every `function` definition in `source`, leaving everything else byte
@@ -383,25 +461,49 @@ public func mangle_js(source : std::string_view) : std::string {
     var n = source.size()
     var copied : ubigint = 0
     var i : ubigint = 0
+    var kind : int = 0
     while(i < n) {
         var c = source.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(source, i, c)
             if(!s.ok) { break }
             i = s.end
+            kind = 1
             continue
         }
         if(c == '`') {
             var t = min_skip_template(source, i)
             if(!t.ok) { break }
             i = t.end
+            kind = 1
             continue
         }
-        if(c == '/' && i + 1 < n && (source.at(i + 1) == '/' || source.at(i + 1) == '*')) { break }
+        if(c == '/') {
+            // A `/` after a value divides (or opens a comment). A `/` after an
+            // operator, `(`, `,` and friends can only open a regex literal - and
+            // that body must be jumped whole, because it can contain the word
+            // `function`, a `}` and an escaped `\/` that would otherwise read as a
+            // comment start and stop mangling for the rest of the bundle.
+            if(kind != 1 && i + 1 < n) {
+                var r = min_skip_regex(source, i)
+                if(r.ok) { i = r.end; kind = 1; continue }
+            }
+            if(i + 1 < n) {
+                var d = source.at(i + 1)
+                // A comment only fits after a value; emitted text has none, so this
+                // is a safety stop rather than a case the pipeline relies on.
+                if(kind == 1 && (d == '/' || d == '*')) { break }
+            }
+            i = i + 1
+            kind = 3
+            continue
+        }
         if(min_word_char(c)) {
             var start = i
             while(i < n && min_word_char(source.at(i))) { i = i + 1 }
             var word = min_slice(source, start, i - start)
+            kind = 1
+            if(min_prefix_keyword(word)) { kind = 3 }
             if(min_view_eq(word, "function")) {
                 var end = min_function_block_end(source, start)
                 if(end > start) {
@@ -414,11 +516,15 @@ public func mangle_js(source : std::string_view) : std::string {
                     out.append_view(&mangled_view)
                     copied = end
                     i = end
+                    // A definition ends with `}`.
+                    kind = 2
                     continue
                 }
             }
             continue
         }
+        if(c == '{') { kind = 3 }
+        else { kind = min_kind_after_char(kind, c) }
         i = i + 1
     }
     if(copied < n) {
@@ -440,48 +546,106 @@ func min_function_block_end(source : std::string_view, start : ubigint) : ubigin
     while(i < n && source.at(i) == ' ') { i = i + 1 }
     if(i >= n || source.at(i) != '(') { return start }
     var depth : ubigint = 0
+    var kind : int = 3
     while(i < n) {
         var c = source.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(source, i, c)
             if(!s.ok) { return start }
             i = s.end
+            kind = 1
             continue
         }
         if(c == '`') {
             var t = min_skip_template(source, i)
             if(!t.ok) { return start }
             i = t.end
+            kind = 1
             continue
         }
-        if(c == '(') { depth = depth + 1 }
+        if(c == '/' && i + 1 < n) {
+            var d = source.at(i + 1)
+            if(d == '/' || d == '*') { break }
+            if(kind != 1) {
+                var r = min_skip_regex(source, i)
+                if(r.ok) { i = r.end; kind = 1; continue }
+            }
+            i = i + 1
+            kind = 3
+            continue
+        }
+        if(min_word_char(c)) {
+            var ws = i
+            while(i < n && min_word_char(source.at(i))) { i = i + 1 }
+            var head = unsafe(source.data() + ws)
+            var span = i - ws
+            var word = unsafe(std::string_view(head, span))
+            kind = 1
+            if(min_prefix_keyword(word)) { kind = 3 }
+            continue
+        }
+        if(c == '(') { depth = depth + 1; kind = 3 }
         else if(c == ')') {
             depth = depth - 1
+            kind = 1
             if(depth == 0) { i = i + 1; break }
+        } else if(c == '{') {
+            kind = 3
+        } else {
+            kind = min_kind_after_char(kind, c)
         }
         i = i + 1
     }
     while(i < n && source.at(i) == ' ') { i = i + 1 }
     if(i >= n || source.at(i) != '{') { return start }
     depth = 0
+    kind = 3
     while(i < n) {
         var c = source.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(source, i, c)
             if(!s.ok) { return start }
             i = s.end
+            kind = 1
             continue
         }
         if(c == '`') {
             var t = min_skip_template(source, i)
             if(!t.ok) { return start }
             i = t.end
+            kind = 1
             continue
         }
-        if(c == '{') { depth = depth + 1 }
+        if(c == '/' && i + 1 < n) {
+            var d = source.at(i + 1)
+            if(d == '/' || d == '*') { break }
+            // A `/` after a value divides; after an operator or `(` it can only
+            // begin a regex, whose body must not be brace-counted.
+            if(kind != 1) {
+                var r = min_skip_regex(source, i)
+                if(r.ok) { i = r.end; kind = 1; continue }
+            }
+            i = i + 1
+            kind = 3
+            continue
+        }
+        if(min_word_char(c)) {
+            var ws = i
+            while(i < n && min_word_char(source.at(i))) { i = i + 1 }
+            var head = unsafe(source.data() + ws)
+            var span = i - ws
+            var word = unsafe(std::string_view(head, span))
+            kind = 1
+            if(min_prefix_keyword(word)) { kind = 3 }
+            continue
+        }
+        if(c == '{') { depth = depth + 1; kind = 3 }
         else if(c == '}') {
             depth = depth - 1
+            kind = 2
             if(depth == 0) { return i + 1 }
+        } else {
+            kind = min_kind_after_char(kind, c)
         }
         i = i + 1
     }
@@ -599,8 +763,78 @@ func min_is_keyword(name : std::string_view) : bool {
     return false
 }
 
+/// True when the name `slot` stands for is a reserved word or a contextual keyword
+/// (`do`, `if`, `in`, `of`). A replacement name is never checked by a parser, so
+/// `min_short_char` must not hand one out: a function with enough bindings got a
+/// local named `do` and the served bundle stopped parsing.
+func min_slot_is_keyword(slot : ubigint) : bool {
+    var name = std::string()
+    name.append(min_short_char(slot, 0))
+    if(min_short_len(slot) > 1) { name.append(min_short_char(slot, 1)) }
+    var v = name.to_view()
+    return min_is_keyword(v)
+}
+
 func min_digit(c : char) : bool {
     return c >= '0' && c <= '9'
+}
+
+/// True when `src` contains a regular-expression literal. The mangler does a
+/// whole-word rewrite, which is only sound outside literals; rather than teach it
+/// every literal boundary, a unit that contains a regex keeps its names.
+func min_contains_regex(src : std::string_view) : bool {
+    var n = src.size()
+    var i : size_t = 0
+    var kind : int = 0
+    while(i < n) {
+        var c = src.at(i)
+        if(min_space_char(c)) { i = i + 1; continue }
+        if(c == '"' || c == '\'') {
+            var s = min_skip_quoted(src, i, c)
+            if(!s.ok) { return false }
+            i = s.end
+            kind = 1
+            continue
+        }
+        if(c == '`') {
+            var t = min_skip_template(src, i)
+            if(!t.ok) { return false }
+            i = t.end
+            kind = 1
+            continue
+        }
+        if(c == '/' && i + 1 < n) {
+            var d = src.at(i + 1)
+            if(d == '/') { i = min_skip_line_comment(src, i); continue }
+            if(d == '*') {
+                var b = min_skip_block_comment(src, i)
+                if(!b.ok) { return false }
+                i = b.end
+                continue
+            }
+            if(kind != 1) {
+                var r = min_skip_regex(src, i)
+                if(r.ok) { return true }
+            }
+            i = i + 1
+            kind = 3
+            continue
+        }
+        if(min_word_char(c)) {
+            var start = i
+            while(i < n && min_word_char(src.at(i))) { i = i + 1 }
+            var head = unsafe(src.data() + start)
+            var span = i - start
+            var word = unsafe(std::string_view(head, span))
+            kind = 1
+            if(min_prefix_keyword(word)) { kind = 3 }
+            continue
+        }
+        if(c == '{') { kind = 3; i = i + 1; continue }
+        kind = min_kind_after_char(kind, c)
+        i = i + 1
+    }
+    return false
 }
 
 /// Byte compare of `[start, start+length)` in `src` with `name`.
@@ -716,6 +950,11 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
     }
     // A template literal can hold code; this pass does not descend into it.
     if(piece.contains(&std::string_view("`"))) {
+        out.append_view(&unchanged)
+        return out
+    }
+    // A whole-word rewrite is not sound inside a regex literal.
+    if(min_contains_regex(piece)) {
         out.append_view(&unchanged)
         return out
     }
@@ -878,6 +1117,7 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
                 var candidate_slot = slot
                 slot = slot + 1
                 var len = min_short_len(candidate_slot)
+                if(min_slot_is_keyword(candidate_slot)) { continue }
                 if(!min_src_has_short(piece, min_short_char(candidate_slot, 0), min_short_char(candidate_slot, 1), len)) {
                     bd.slot = candidate_slot
                     bd.renamed = true

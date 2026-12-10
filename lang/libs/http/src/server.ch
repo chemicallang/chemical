@@ -562,11 +562,17 @@ public struct Server {
             new (ctx) net::iocp::AsyncContext(buf, buf_sz);
             ctx.callback = |s, selfp|(ctx, bytes, ok) => {
                 unsafe {
+                    // The captures above live in this callback's own environment,
+                    // which `delete ctx` destroys. Release the connection slot
+                    // BEFORE that, never after: reading `selfp` from a freed
+                    // environment is a use-after-free that surfaces as an
+                    // intermittent "invalid memory access" inside
+                    // `release_connection`'s Arc getter.
                     if(!ok || bytes == 0) {
                         net::raw::close_socket(s);
                         free(ctx.buffer.buf);
-                        delete ctx;
                         selfp.release_connection();
+                        delete ctx;
                         return;
                     }
                     ctx.accumulated.append(std::span<u8>(ctx.buffer.buf as *u8, bytes as size_t))
@@ -577,8 +583,8 @@ public struct Server {
                     if(opened is Option.None) {
                         net::raw::close_socket(s);
                         free(ctx.buffer.buf);
-                        delete ctx;
                         selfp.release_connection();
+                        delete ctx;
                         return;
                     }
                     var Some(stream) = opened else unsafe { unreachable }
@@ -593,8 +599,8 @@ public struct Server {
                     } else {
                         net::raw::close_socket(s);
                         free(ctx.buffer.buf);
-                        delete ctx;
                         selfp.release_connection();
+                        delete ctx;
                     }
                 }
             };

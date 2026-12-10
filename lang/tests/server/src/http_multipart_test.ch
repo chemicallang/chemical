@@ -318,3 +318,36 @@ public func MP_fields_read_as_a_plain_form(env : &mut TestEnv) {
         env.error("a file part must not appear as a text field")
     }
 }
+
+// A quoted parameter value may contain `;` (a filename is user data): the
+// parameter splitter must not cut inside the quotes. Cutting there makes the
+// filename unterminated, drops it, and silently downgrades the upload to a
+// text field — the handler then files binary bytes as a form value.
+@test
+public func MP_quoted_semicolon_in_filename_keeps_file_part(env : &mut TestEnv) {
+    var boundary = mp_boundary_default()
+    var body = string()
+    mp_open(&mut body, boundary,
+        string_view("Content-Disposition: form-data; name=\"f\"; filename=\"a;b.png\""))
+    body.append_view("PNGDATA")
+    mp_close(&mut body, boundary)
+
+    var body_view = body.to_view()
+    var parsed = mp_parse(boundary, body_view)
+    if(mp_is_err(&parsed)) {
+        env.error("a filename containing a semicolon should parse")
+        return
+    }
+    var Ok(form) = parsed else unsafe { unreachable }
+    var upload = form.file("f")
+    if(upload == null) {
+        env.error("a file named a;b.png must stay a file part, not become a text field")
+        return
+    }
+    unsafe {
+        var filename = upload.filename_or_empty()
+        if(!filename.equals(&string_view("a;b.png"))) {
+            env.error("the quoted filename must be read whole")
+        }
+    }
+}

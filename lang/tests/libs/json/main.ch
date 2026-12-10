@@ -905,3 +905,111 @@ func test_the_default_ceiling_still_refuses_a_long_string(env : &mut TestEnv) {
     var r = unsafe(json::raw::parse(&mut parser, doc.data(), doc.size(), &mut ph))
     if (r.ok) { env.error("a 5000 char string must not pass the default 4096 ceiling"); return }
 }
+
+// A JSON bool is not an integer: decoding `true` into an i64 field must be a
+// type error, not the number 1. (decode_u64/decode_double already refuse it.)
+@test
+func test_decoder_rejects_bool_for_i64(env : &mut TestEnv) {
+    var stored = JsonValue.Bool(true)
+    var dec = JsonDecoder { value : &stored }
+    var r = dec.decode_i64()
+    if(r is std::Result.Ok) {
+        env.error("a bool must not decode as i64 1")
+    }
+}
+
+// Integer decoding must be exact or an error, never a silent reinterpretation
+// of the raw digit prefix: "1e3" is 1000 (not 1), "3.99" does not truncate to
+// 3, "-5" is not u64 0, and an out-of-range integer does not wrap.
+@test
+func test_decoder_integer_numbers_are_exact(env : &mut TestEnv) {
+    var plain = JsonValue.Number(std::string("42"))
+    var d_plain = JsonDecoder { value : &plain }
+    var r_plain = d_plain.decode_i64()
+    if(r_plain is std::Result.Ok) {
+        var Ok(v) = r_plain else unsafe { unreachable }
+        if(v != 42i64) { env.error("42 must decode as 42") }
+    } else {
+        env.error("42 must decode as i64")
+    }
+
+    var sci = JsonValue.Number(std::string("1e3"))
+    var d_sci = JsonDecoder { value : &sci }
+    var r_sci = d_sci.decode_i64()
+    if(r_sci is std::Result.Ok) {
+        var Ok(v) = r_sci else unsafe { unreachable }
+        if(v != 1000i64) { env.error("1e3 must decode as 1000 (or be refused), never as 1") }
+    }
+
+    var frac = JsonValue.Number(std::string("3.99"))
+    var d_frac = JsonDecoder { value : &frac }
+    var r_frac = d_frac.decode_i64()
+    if(r_frac is std::Result.Ok) {
+        env.error("3.99 must not silently truncate to an integer")
+    }
+
+    var neg = JsonValue.Number(std::string("-5"))
+    var d_neg = JsonDecoder { value : &neg }
+    var r_neg = d_neg.decode_u64()
+    if(r_neg is std::Result.Ok) {
+        env.error("-5 must not decode as u64 0")
+    }
+
+    var big = JsonValue.Number(std::string("99999999999999999999"))
+    var d_big = JsonDecoder { value : &big }
+    var r_big = d_big.decode_i64()
+    if(r_big is std::Result.Ok) {
+        env.error("an i64-overflowing integer must be refused, not wrapped")
+    }
+    var d_big_u = JsonDecoder { value : &big }
+    var r_big_u = d_big_u.decode_u64()
+    if(r_big_u is std::Result.Ok) {
+        env.error("a u64-overflowing integer must be refused, not wrapped")
+    }
+}
+
+// Subnormal doubles are values, not zero: the smallest positive double must
+// survive a round trip through the parser instead of flushing to 0.0 (the
+// naive multiply-by-10^324 overflows to infinity and divides it away).
+@test
+func test_parse_double_keeps_subnormals(env : &mut TestEnv) {
+    var tiny = JsonValue.Number(std::string("5e-324"))
+    var dec = JsonDecoder { value : &tiny }
+    var r = dec.decode_double()
+    if(r is std::Result.Ok) {
+        var Ok(v) = r else unsafe { unreachable }
+        if(!(v > 0.0)) { env.error("5e-324 must not flush to zero") }
+    }
+    var also_tiny = JsonValue.Number(std::string("1e-320"))
+    var dec2 = JsonDecoder { value : &also_tiny }
+    var r2 = dec2.decode_double()
+    if(r2 is std::Result.Ok) {
+        var Ok(v2) = r2 else unsafe { unreachable }
+        if(!(v2 > 0.0)) { env.error("1e-320 must not flush to zero") }
+    }
+    var normal = JsonValue.Number(std::string("1.5"))
+    var dec3 = JsonDecoder { value : &normal }
+    var r3 = dec3.decode_double()
+    if(r3 is std::Result.Ok) {
+        var Ok(v3) = r3 else unsafe { unreachable }
+        if(v3 != 1.5) { env.error("1.5 must decode as 1.5") }
+    } else {
+        env.error("1.5 must decode as double")
+    }
+}
+
+// A lone LOW surrogate is as unpaired as a lone high one (which is already a
+// parse error): accepting it emits invalid UTF-8 (ED B0 80) into strings the
+// rest of the system treats as UTF-8 text.
+@test
+func test_parse_lone_low_surrogate_is_an_error(env : &mut TestEnv) {
+    var parsed = json::parse(std::string_view("\"\\udc00\""))
+    if(parsed is std::Result.Ok) {
+        env.error("a lone low surrogate must be a parse error like a lone high one")
+        return
+    }
+    var paired = json::parse(std::string_view("\"\\ud83d\\ude00\""))
+    if(paired is std::Result.Err) {
+        env.error("a well-formed surrogate pair must still parse")
+    }
+}

@@ -56,3 +56,44 @@ public func APP_param_segment_must_exist(env : &mut TestEnv) {
         env.error("/{id} must not match / with an empty capture")
     }
 }
+
+public func APP_mount_home(ctx : &mut web::RequestContext, page : &mut HtmlPage) {
+}
+
+public func APP_mount_pricing(ctx : &mut web::RequestContext, page : &mut HtmlPage) {
+}
+
+public func APP_mount_missing(ctx : &mut web::RequestContext, page : &mut HtmlPage) {
+}
+
+func app_status(app : &mut web::App, path : string_view) : u16 {
+    var req = http::Request()
+    req.method.append_view("GET")
+    req.path.append_view(&path)
+    var res = app.handle(&raw mut req)
+    return res.status
+}
+
+// An app mounted at `/app` owns `/app` and everything below it. `/apppricing`
+// only shares the mount's characters: stripping `/app` there yields the
+// relative `pricing`, which then matches the `/pricing` route and serves a
+// page from outside the mount. The strip must stop at a segment boundary.
+@test
+public func APP_base_path_needs_segment_boundary(env : &mut TestEnv) {
+    var app = web::App.make("lang/tests/build/webapp-base-out", "app", "assets")
+    app.set_base_path("/app")
+    app.page("/", APP_mount_home)
+    app.page("/pricing", APP_mount_pricing)
+    app.not_found(APP_mount_missing)
+    if(!app.build()) {
+        env.error("the mounted fixture app should build")
+        return
+    }
+    if(app_status(&mut app, string_view("/app/pricing")) != 200u) {
+        env.error("/app/pricing inside the mount should be served")
+        return
+    }
+    if(app_status(&mut app, string_view("/apppricing")) == 200u) {
+        env.error("/apppricing is outside the /app mount and must not be served")
+    }
+}

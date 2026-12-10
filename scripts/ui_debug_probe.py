@@ -13,6 +13,7 @@ import argparse
 import base64
 import json
 import os
+import random
 import re
 import select
 import socket
@@ -22,6 +23,9 @@ import sys
 import tempfile
 import time
 import zlib
+
+# P7.6 bounded protocol/state fuzz. Fixed seeds make failures reproducible.
+FUZZ = {"protocol_cases": 0, "state_cases": 0, "protocol_seed": 0x5EED, "state_seed": 0xF00D}
 
 BLOCKED = 3
 NODE_ID = re.compile(r"^n[0-9]+:[0-9]+$")
@@ -305,6 +309,109 @@ def run_snapshot_bench(exe, timeout):
     if snapshot_us > 100000.0:
         return None, f"snapshot build {snapshot_us:.0f}us exceeds 100ms: {line!r}"
     return (nodes, snapshot_us, json_us, json_bytes), None
+
+
+def protocol_fuzz(rpc, token, failures, cases=96):
+    """Bounded malformed-request fuzz over the real NDJSON socket.
+
+    Every case must receive a JSON response (result or error); a closed socket,
+    timeout, or non-JSON reply is a failure. No crash or hang is inferred.
+    """
+    rnd = random.Random(FUZZ["protocol_seed"])
+    fixed = [
+        'null', '[]', '{}', '{', '{"jsonrpc":"2.0"}',
+        '{"jsonrpc":"2.0","id":1}',
+        '{"jsonrpc":"2.0","id":2,"method":1}',
+        '{"jsonrpc":"2.0","id":3,"method":"hello","params":[]}',
+        '{"jsonrpc":"2.0","id":4,"method":"hello","token":7}',
+        '{"jsonrpc":"2.0","id":5,"method":"state.restore","state":{}}',
+        '[' * 80 + ']' * 80,
+    ]
+    sent = 0
+    try:
+        for raw in fixed:
+            _, resp = rpc.call(None, raw=raw)
+            sent += 1
+            if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+                failures.append(f"protocol fuzz: no JSON-RPC response for {raw[:40]!r}: {resp!r}")
+                return
+        base = json.dumps({
+            "jsonrpc": "2.0", "id": 900, "method": "hello", "params": {}, "token": token,
+        })
+        alphabet = b'{}[]",:0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_ '
+        for i in range(cases):
+            b = bytearray(base.encode("ascii"))
+            for _ in range(1 + rnd.randrange(4)):
+                pos = rnd.randrange(len(b))
+                b[pos] = alphabet[rnd.randrange(len(alphabet))]
+            _, resp = rpc.call(None, raw=b.decode("ascii"))
+            sent += 1
+            if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+                failures.append(f"protocol fuzz case {i}: no JSON-RPC response: {resp!r}")
+                return
+        # One oversized line must be rejected with ResourceExhausted and the
+        # connection must stay usable.
+        big = ('{"jsonrpc":"2.0","id":901,"method":"hello","params":{"x":"'
+               + "a" * (1024 * 1024 + 64) + '"}}')
+        _, resp = rpc.call(None, raw=big)
+        sent += 1
+        if resp.get("error", {}).get("code") != -32005:
+            failures.append(f"oversized request did not return ResourceExhausted: {resp!r}")
+        _, again = rpc.call("hello", {}, token)
+        if "result" not in again:
+            failures.append(f"server unusable after oversized request: {again!r}")
+        FUZZ["protocol_cases"] = sent
+    except Exception as exc:
+        failures.append(f"protocol fuzz raised: {exc}")
+
+
+def state_fuzz(rpc, token, st1, failures, cases=40):
+    """Bounded malformed state.restore fuzz against the real server."""
+    sent = 0
+    bad_states = [
+        "not-an-object",
+        [],
+        {},
+        {"focus": None},
+        {"version": 1},
+    ]
+    for bad in bad_states:
+        _, resp = rpc.call("state.restore", {"version": 1, "state": bad}, token)
+        sent += 1
+        if "error" not in resp:
+            failures.append(f"state fuzz accepted invalid state {str(bad)[:40]!r}: {resp!r}")
+    muts = [
+        ("focus", "x"), ("theme", 7), ("theme", "neon"), ("density", "dense"),
+        ("text_scale", 9.0), ("text_scale", "big"), ("reduced_motion", "yes"),
+        ("scroll", {}), ("scroll", [1]), ("texts", [{"bad": 1}]),
+        ("windows", "x"), ("windows", [{"bad": 1}]), ("app", "x" * (262144 + 8)),
+    ]
+    for key, value in muts:
+        st = json.loads(json.dumps(st1))
+        st[key] = value
+        _, resp = rpc.call("state.restore", {"version": 1, "state": st}, token)
+        sent += 1
+        if "error" not in resp:
+            failures.append(f"state fuzz accepted invalid {key}={str(value)[:32]!r}: {resp!r}")
+    # Structural JSON breakage inside `params.state` (raw line, not json.dumps).
+    broken = [
+        '{"jsonrpc":"2.0","id":910,"method":"state.restore","params":{"version":1,"state":{}},"token":"' + token + '"}',
+        '{"jsonrpc":"2.0","id":911,"method":"state.restore","params":{"version":1,"state":',
+        '{"jsonrpc":"2.0","id":912,"method":"state.restore","params":{"version":1},"token":"' + token + '"}',
+    ]
+    for raw in broken:
+        _, resp = rpc.call(None, raw=raw)
+        sent += 1
+        if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+            failures.append(f"state fuzz: no response for broken restore: {resp!r}")
+    _, again = rpc.call("hello", {}, token)
+    if "result" not in again:
+        failures.append(f"server unusable after malformed state.restore: {again!r}")
+    # A successful early restore may have changed state; put the captured state
+    # back so later assertions see the original snapshot.
+    rpc.call("state.restore", {"version": 1, "state": st1}, token)
+    rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+    FUZZ["state_cases"] = sent
 
 
 def main():
@@ -878,6 +985,9 @@ def main():
         _, malformed = rpc.call(None, raw='{"jsonrpc":"2.0","id":99,')
         if malformed.get("error", {}).get("code") != -32700:
             failures.append(f"malformed JSON did not return -32700: {malformed}")
+
+        # P7.6 bounded protocol fuzz (fixed seed; real socket, no mock).
+        protocol_fuzz(rpc, token, failures)
 
         # --- P5.1 real node.highlight (live frame pixels, expiry, clear) ---
         # Settle one real frame first so focus/pending input transitions are not
@@ -1602,6 +1712,8 @@ def main():
             failures.append(f"bad state version did not return InvalidArgument: {ver_resp}")
         else:
             p57["bad"] += 1
+        # P7.6 bounded malformed-state fuzz (fixed seed; restores st1 after).
+        state_fuzz(rpc, token, st1, failures)
         # --- P5.6 event subscription: real frame, real error, clean opt-out ---
         err_button = find_node(nodes, test_id="debug-error")
         if err_button is None:
@@ -1697,7 +1809,9 @@ def main():
         f"state_capture_ms={p57['capture_ms']:.2f} state_restore_ms={p57['restore_ms']:.2f} "
         f"state_app={p57['app']} state_scroll={p57['scroll']} state_bad={p57['bad']} "
         f"state_layout={p57['layout']} state_pixel={p57['pixel']} "
-        f"state_pixel_diff={p57['pixel_diff']} state_pixel_ratio={p57['pixel_ratio']:.6f}"
+        f"state_pixel_diff={p57['pixel_diff']} state_pixel_ratio={p57['pixel_ratio']:.6f} "
+        f"fuzz_protocol={FUZZ['protocol_cases']} fuzz_state={FUZZ['state_cases']} "
+        f"fuzz_seed={FUZZ['protocol_seed']:x}/{FUZZ['state_seed']:x}"
     )
     return 0
 

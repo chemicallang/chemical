@@ -1,0 +1,3 @@
+ui-lint fixtures: clean=pass bad_key=fail bad_unchecked=fail bad_panic=fail bad_raw=fail bad_list=fail bad_a11y=fail bad_a11y2=fail bad_panic2=fail bad_alloc=fail bad_theme=fail bad_io=fail bad_dup_key=fail bad_icon=fail bad_token=fail bad_panic3=fail bad_safe=fail
+ui-lint fixtures: multi caught=5 rules=UI-DUP-KEY-001,UI-ICON-001,UI-SAFE-001,UI-THEME-001,UI-TOKEN-001
+ui-lint: PASS

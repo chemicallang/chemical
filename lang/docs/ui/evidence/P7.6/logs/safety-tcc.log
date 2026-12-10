@@ -1,0 +1,4 @@
+ui safety PASS
+safety long_run warmup=200 frames=1000 updates=1000 rss_before_kb=47940 rss_after_kb=47940
+safety PASS seed_layout=0x1e3779b97f4a7c15 iters layout=256 theme=512 hit=512 events=32 font=64 image=64 long_run=1000
+ui-test: PASS (tcc, filter=safety)

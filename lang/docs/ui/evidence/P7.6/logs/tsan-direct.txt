@@ -1,0 +1,4 @@
+direct run: /tmp/chemical-thread-tsan
+exit_code=0
+threadsanitizer_reports=0
+note=TSAN prints nothing on a clean run; this file records the direct rerun of the campaign binary.

@@ -1,0 +1,162 @@
+{
+  "packet": "P7.6",
+  "name": "Bounded safety hardening: panic whitelist, sanitizers, fuzzing, fault injection",
+  "state": "review",
+  "notes": "Bounded, reproducible campaign (NOT the 24h P6.3/P7.6 campaign). Reviewed all 39 P5.9 panic-whitelist entries line by line; removed 8 avoidable traps by replacing `if(check is Err) { var Err(e)=check else unsafe { unreachable } ... }` with exhaustive `switch(check)` in font glyph/glyph_metrics/glyph_outline and image encode_*_bytes/pixel/crop; 31 guards remain, re-verified, and proof line numbers corrected. Added `font_api_rejects_unloaded_font` regression for metrics/outline. Added deterministic safety fuzz (`--filter safety`, lang/tests/ui/src/safety.ch): layout 256, theme 512, hit 512, events 32, font 64, image 64, plus 200-frame warmup + 1000-frame long run with RSS-growth check. Ran TCC+LLVM safety fuzz; LLVM ASAN+UBSAN on core/kit/host/settings/dashboard/chat/media/state/errors/raster/layout/safety with detect_leaks=0 (GTK/Pango/fontconfig leak detection remains blocked; RSS used instead); real GTK debug-server protocol fuzz (108 fixed-seed cases incl. 1 MiB oversize) and malformed state.restore fuzz (21 cases) under ASAN; TSAN M6 smoke. Full script wall time 1013 s. No crash, ASAN/UBSAN report, data race, or invariant failure found. 24h coverage is not claimed; P6.3 remains todo. TCC functional core/kit/host/apps/state/errors/raster/layout/safety and TCC libs 978/978 pass; no commit.",
+  "commands": [
+    {
+      "id": "ui-safety",
+      "run": "scripts/ui-safety.sh",
+      "artifacts": ["scripts/ui-safety.sh", "lang/docs/ui/evidence/P7.6/logs/summary.txt"]
+    },
+    {
+      "id": "safety-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter safety",
+      "artifacts": ["lang/tests/ui/src/safety.ch", "lang/tests/ui/src/main.ch"]
+    },
+    {
+      "id": "safety-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter safety",
+      "artifacts": ["lang/tests/ui/src/safety.ch"]
+    },
+    {
+      "id": "asan-core",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address,undefined --filter core",
+      "artifacts": ["lang/docs/ui/evidence/P7.6/logs/asan-core.log"]
+    },
+    {
+      "id": "asan-kit-host-apps",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter kit|host|settings|dashboard|chat|media",
+      "artifacts": ["lang/docs/ui/evidence/P7.6/logs/asan-kit.log", "lang/docs/ui/evidence/P7.6/logs/asan-host.log", "lang/docs/ui/evidence/P7.6/logs/asan-settings.log", "lang/docs/ui/evidence/P7.6/logs/asan-dashboard.log", "lang/docs/ui/evidence/P7.6/logs/asan-chat.log", "lang/docs/ui/evidence/P7.6/logs/asan-media.log"]
+    },
+    {
+      "id": "asan-state-errors-raster-layout-safety",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter state|errors|raster|layout|safety",
+      "artifacts": ["lang/docs/ui/evidence/P7.6/logs/asan-state.log", "lang/docs/ui/evidence/P7.6/logs/asan-errors.log", "lang/docs/ui/evidence/P7.6/logs/asan-raster.log", "lang/docs/ui/evidence/P7.6/logs/asan-layout.log", "lang/docs/ui/evidence/P7.6/logs/asan-safety.log"]
+    },
+    {
+      "id": "debug-probe-asan",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address,undefined --filter debug",
+      "artifacts": ["scripts/ui_debug_probe.py", "lang/docs/ui/evidence/P7.6/logs/debug-probe-asan.log"]
+    },
+    {
+      "id": "thread-tsan",
+      "run": "scripts/test.sh --llvm --thread-tsan --no-build",
+      "artifacts": ["lang/docs/ui/evidence/P7.6/logs/thread-tsan.log"]
+    },
+    {
+      "id": "tcc-ui",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter core|kit|host|settings|dashboard|chat|media|state|errors|raster|layout|safety",
+      "artifacts": ["lang/docs/ui/evidence/P7.6/logs/tcc/"]
+    },
+    {
+      "id": "libs-tcc",
+      "run": "scripts/test.sh --tcc --libs --no-build",
+      "artifacts": ["lang/tests/libs/font/safe_api_test.ch"]
+    },
+    {
+      "id": "libs-llvm",
+      "run": "scripts/test.sh --llvm --libs --no-build",
+      "artifacts": ["lang/tests/libs/font/safe_api_test.ch"]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh && scripts/ui-lint.sh --fixtures && scripts/ui-lint.sh --json",
+      "artifacts": ["lang/docs/ui/PANIC_WHITELIST.md", "scripts/ui-lint.sh"]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": ["lang/docs/ui/catalog.json"]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": ["lang/docs/ui/packets/P7.6.json", "lang/docs/ui/evidence/P7.6/REPORT.md"]
+    }
+  ],
+  "artifacts": [
+    "lang/docs/ui/PANIC_WHITELIST.md",
+    "lang/libs/font/src/ttf.ch",
+    "lang/libs/image/src/safe.ch",
+    "lang/libs/image/src/types.ch",
+    "lang/tests/libs/font/safe_api_test.ch",
+    "lang/tests/ui/src/safety.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "scripts/ui-safety.sh",
+    "scripts/ui_debug_probe.py",
+    "lang/docs/ui/evidence/P7.6/",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.6",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/seeds.txt",
+      "logs/summary.txt",
+      "logs/lint.log",
+      "logs/lint-fixtures.log",
+      "logs/lint-json.log",
+      "logs/api-index.log",
+      "logs/catalog.log",
+      "logs/verify.log",
+      "logs/docs-check.log",
+      "logs/safety-tcc.log",
+      "logs/safety-llvm.log",
+      "logs/asan-core.log",
+      "logs/asan-kit.log",
+      "logs/asan-host.log",
+      "logs/asan-settings.log",
+      "logs/asan-dashboard.log",
+      "logs/asan-chat.log",
+      "logs/asan-media.log",
+      "logs/asan-state.log",
+      "logs/asan-errors.log",
+      "logs/asan-raster.log",
+      "logs/asan-layout.log",
+      "logs/asan-safety.log",
+      "logs/debug-probe-asan.log",
+      "logs/thread-tsan.log",
+      "logs/tsan-direct.log",
+      "logs/tsan-direct.txt",
+      "logs/libs-tcc.log",
+      "logs/libs-llvm.log",
+      "logs/tcc/core.log",
+      "logs/tcc/kit.log",
+      "logs/tcc/host.log",
+      "logs/tcc/settings.log",
+      "logs/tcc/dashboard.log",
+      "logs/tcc/chat.log",
+      "logs/tcc/media.log",
+      "logs/tcc/state.log",
+      "logs/tcc/errors.log",
+      "logs/tcc/raster.log",
+      "logs/tcc/layout.log",
+      "logs/tcc/safety.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "No 24h fuzz campaign was run. The bounded campaign is 1013 s wall clock including builds; fuzz time is minutes. P6.3 remains todo.",
+    "Fuzzing is fixed-seed structured mutation, not coverage-guided; there is no libFuzzer/AFL corpus or automatic crash triage.",
+    "Protocol/state fuzz is bounded to 108 + 21 cases against a single native-TCP debug client; no transport, concurrent-client, or WASM relay fuzz.",
+    "Window/GTK host, compositor capture, and native menus/dialogs have no headless fuzz harness; they are exercised only by the live debug probe.",
+    "GTK/Pango/fontconfig leak detection remains blocked; ASAN used detect_leaks=0 and leak growth is checked only by the long-run RSS bound.",
+    "TSAN covers the M6 thread smoke module, not the full compiler/thread suite.",
+    "UI-PANIC is still a source heuristic, not a compiler-enforced no-panic effect.",
+    "TCC has no sanitizer instrumentation; its coverage is functional only.",
+    "31 typed-destructure panic guards remain whitelisted (down from 39); the pattern is reduced, not eliminated.",
+    "No Windows/macOS/JVM/WASM host fuzzing or GPU fault injection."
+  ]
+}

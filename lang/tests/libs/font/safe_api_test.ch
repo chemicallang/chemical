@@ -233,4 +233,11 @@ public func font_api_rejects_unloaded_font(env : &mut TestEnv) {
     if(font.validate() is Result.Ok) { env.error("unloaded Font must not validate") }
     var glyph = font.glyph(65)
     if(glyph is Result.Ok) { env.error("unloaded Font must not resolve glyphs") }
+    // P7.6: the validate() failure path for the remaining glyph accessors is
+    // an exhaustive switch; an unloaded face must return a typed Err rather
+    // than reaching an unreachable guard.
+    var metrics = font.glyph_metrics(0)
+    if(metrics is Result.Ok) { env.error("unloaded Font must not return glyph metrics") }
+    var outline = font.glyph_outline(0)
+    if(outline is Result.Ok) { env.error("unloaded Font must not return a glyph outline") }
 }

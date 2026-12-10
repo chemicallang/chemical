@@ -180,19 +180,28 @@ public struct Font {
 
     func glyph(&self, codepoint : u32) : std::Result<u16, FontError> {
         var check = self.validate()
-        if(check is std::Result.Err) { var Err(e) = check else unsafe { unreachable }; return std::Result.Err<u16, FontError>(e) }
+        switch(check) {
+            Err(e) => { return std::Result.Err<u16, FontError>(e) }
+            Ok(_) => { }
+        }
         return impl_font_get_glyph(unsafe(self as *mut Font), codepoint)
     }
 
     func glyph_metrics(&self, glyph_id : u16) : std::Result<GlyphMetrics, FontError> {
         var check = self.validate()
-        if(check is std::Result.Err) { var Err(e) = check else unsafe { unreachable }; return std::Result.Err<GlyphMetrics, FontError>(e) }
+        switch(check) {
+            Err(e) => { return std::Result.Err<GlyphMetrics, FontError>(e) }
+            Ok(_) => { }
+        }
         return impl_font_get_glyph_metrics(unsafe(self as *mut Font), glyph_id)
     }
 
     func glyph_outline(&self, glyph_id : u16) : std::Result<GlyphOutline, FontError> {
         var check = self.validate()
-        if(check is std::Result.Err) { var Err(e) = check else unsafe { unreachable }; return std::Result.Err<GlyphOutline, FontError>(e) }
+        switch(check) {
+            Err(e) => { return std::Result.Err<GlyphOutline, FontError>(e) }
+            Ok(_) => { }
+        }
         return impl_font_get_glyph_outline(unsafe(self as *mut Font), glyph_id)
     }
 }

@@ -220,7 +220,10 @@ public struct Image {
     /// 1ch -> (v,v,v,255), 2ch -> (v,v,v,a), 3ch -> (r,g,b,255).
     func pixel(&self, x : int, y : int) : std::Result<RGBA8, ImageError> {
         var check = self.validate()
-        if(check is std::Result.Err) { var Err(e) = check else unsafe { unreachable }; return std::Result.Err<RGBA8, ImageError>(e) }
+        switch(check) {
+            Err(e) => { return std::Result.Err<RGBA8, ImageError>(e) }
+            Ok(_) => { }
+        }
         return unsafe(raw::image_get_rgba(unsafe(self as *mut Image), x, y))
     }
 
@@ -239,7 +242,10 @@ public struct Image {
 
     func crop(&self, x : int, y : int, w : int, h : int) : std::Result<Image, ImageError> {
         var check = self.validate()
-        if(check is std::Result.Err) { var Err(e) = check else unsafe { unreachable }; return std::Result.Err<Image, ImageError>(e) }
+        switch(check) {
+            Err(e) => { return std::Result.Err<Image, ImageError>(e) }
+            Ok(_) => { }
+        }
         return unsafe(raw::image_crop(unsafe(self as *mut Image), x, y, w, h))
     }
 

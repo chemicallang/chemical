@@ -1,0 +1,27 @@
+P7.6 ui-safety bounded campaign
+root=/home/wakaztahir/work/Chemical/chemical out=/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs backend_tcc=1 backend_llvm=1 debug=1 tsan=1 static=1 no_build=0
+date=2026-12-10T18:56:35Z head=2bfbf0e51
+PASS  lint  1796929004555..1796928995535  9020ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/lint.log)
+PASS  lint-fixtures  1796929004638..1796929004567  71ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/lint-fixtures.log)
+PASS  lint-json  1796929013813..1796929004650  9163ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/lint-json.log)
+PASS  api-index  1796929013909..1796929013824  85ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/api-index.log)
+PASS  catalog  1796929014311..1796929013922  389ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/catalog.log)
+PASS  verify  1796929020900..1796929014419  6481ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/verify.log)
+PASS  safety-tcc  1796929077920..1796929020913  57007ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/safety-tcc.log)
+PASS  safety-llvm  1796929412710..1796929077931  334779ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/safety-llvm.log)
+PASS  asan-core  1796929730991..1796929412722  318269ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-core.log)
+PASS  asan-kit  1796929868212..1796929731583  136629ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-kit.log)
+PASS  asan-host  1796929868294..1796929868225  69ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-host.log)
+PASS  asan-settings  1796929872208..1796929868305  3903ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-settings.log)
+PASS  asan-dashboard  1796929878219..1796929872219  6000ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-dashboard.log)
+PASS  asan-chat  1796929880166..1796929878231  1935ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-chat.log)
+PASS  asan-media  1796929883738..1796929880280  3458ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-media.log)
+PASS  asan-state  1796929883937..1796929883748  189ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-state.log)
+PASS  asan-errors  1796929886459..1796929883950  2509ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-errors.log)
+PASS  asan-raster  1796929888726..1796929886547  2179ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-raster.log)
+PASS  asan-layout  1796929889759..1796929888736  1023ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-layout.log)
+PASS  asan-safety  1796929912776..1796929889769  23007ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/asan-safety.log)
+PASS  debug-probe-asan  1796930004644..1796929912896  91748ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/debug-probe-asan.log)
+PASS  thread-tsan  1796930008707..1796930004656  4051ms  (/home/wakaztahir/work/Chemical/chemical/lang/docs/ui/evidence/P7.6/logs/thread-tsan.log)
+elapsed_s=1013 failures=0 blocked=0
+RESULT PASS (bounded run only; not a 24h campaign)

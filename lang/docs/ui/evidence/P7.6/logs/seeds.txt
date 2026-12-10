@@ -1,0 +1,11 @@
+P7.6 fixed seeds (all deterministic; no random entropy at runtime)
+safety.layout  = 0x1e3779b97f4a7c15  iterations=256
+safety.theme   = 0x51b54a32d192ed03  iterations=512
+safety.hit     = 0x14d049bb133111eb  iterations=512
+safety.events  = 0x2545f4914f6cdd1d  iterations=32
+safety.font    = 0x0a5cd789635d2dff  iterations=64
+safety.image   = 0x42b2ae3d27d4eb4f  iterations=64
+safety.longrun = warmup_frames=200   frames=1000   rss_headroom_kb=32768
+debug.protocol = 0x5eed              cases=108 (incl. 1 MiB+64 oversize)
+debug.state    = 0xf00d              cases=21
+TSAN file-order seed printed by the compiler run: in logs/thread-tsan.log

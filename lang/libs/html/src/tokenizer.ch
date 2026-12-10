@@ -138,7 +138,9 @@ public func tokenize_html_impl(view : std::string_view) : std::vector<Token> {
             pending_script : false,
             pending_script_is_data : false,
             attr_name_is_type : false,
-            in_script : false
+            in_script : false,
+            pending_style : false,
+            in_style : false
         }
 
         while(true) {

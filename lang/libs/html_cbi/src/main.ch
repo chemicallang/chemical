@@ -216,7 +216,9 @@ public unsafe func html_initializeLexer(lexer : *mut Lexer) {
             pending_script : false,
             pending_script_is_data : false,
             attr_name_is_type : false,
-            in_script : false
+            in_script : false,
+            pending_style : false,
+            in_style : false
         }
         lexer.setUserLexer(ptr, getNextToken as UserLexerSubroutineType)
 
@@ -265,7 +267,9 @@ func make_ut_html_lexer() : HtmlLexer {
         pending_script : false,
         pending_script_is_data : false,
         attr_name_is_type : false,
-        in_script : false
+        in_script : false,
+        pending_style : false,
+        in_style : false
     }
 }
 

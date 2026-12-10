@@ -121,6 +121,20 @@ public struct HtmlLexer {
      */
     var in_script : bool
 
+    /**
+     * the current opening tag was a <style>; set when the tag name is lexed,
+     * and consumed when the matching '>' is lexed. A style body is raw text
+     * like a script body: its `{` rules and `>` combinators are CSS, not
+     * Chemical value starts.
+     */
+    var pending_style : bool
+
+    /**
+     * we are inside a <style> element whose content is lexed as a single raw
+     * text token up to the matching </style>
+     */
+    var in_style : bool
+
 }
 
 func (lexer : &mut HtmlLexer) reset() {
@@ -143,4 +157,6 @@ func (lexer : &mut HtmlLexer) reset() {
     lexer.pending_script_is_data = false;
     lexer.attr_name_is_type = false;
     lexer.in_script = false;
+    lexer.pending_style = false;
+    lexer.in_style = false;
 }

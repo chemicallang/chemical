@@ -26,6 +26,33 @@ func ut_at_script_close(provider : &SourceProvider) : bool { unsafe {
     return after == '>' || after == '/' || after == ' ' || after == '\t' || after == '\n' || after == '\r'
  }}
 
+// Returns true when the provider is positioned at a case-insensitive
+// "</style" followed by a tag terminator. Used to end the raw style text.
+func ut_at_style_close(provider : &SourceProvider) : bool { unsafe {
+    if(provider.data_ptr + 8 > provider.data_end) {
+        return false;
+    }
+    const p = provider.data_ptr
+    if(*(p + 0) != '<') { return false; }
+    if(*(p + 1) != '/') { return false; }
+    if(ut_char_lower_ascii(*(p + 2)) != 's') { return false; }
+    if(ut_char_lower_ascii(*(p + 3)) != 't') { return false; }
+    if(ut_char_lower_ascii(*(p + 4)) != 'y') { return false; }
+    if(ut_char_lower_ascii(*(p + 5)) != 'l') { return false; }
+    if(ut_char_lower_ascii(*(p + 6)) != 'e') { return false; }
+    const after = *(p + 7)
+    return after == '>' || after == '/' || after == ' ' || after == '\t' || after == '\n' || after == '\r'
+ }}
+
+func is_style_tag_name(tag_value : std::string_view) : bool {
+    return tag_value.size() == 5 &&
+        ut_char_lower_ascii(tag_value.at(0)) == 's' &&
+        ut_char_lower_ascii(tag_value.at(1)) == 't' &&
+        ut_char_lower_ascii(tag_value.at(2)) == 'y' &&
+        ut_char_lower_ascii(tag_value.at(3)) == 'l' &&
+        ut_char_lower_ascii(tag_value.at(4)) == 'e'
+}
+
 func is_script_tag_name(tag_value : std::string_view) : bool {
     return tag_value.size() == 6 &&
         ut_char_lower_ascii(tag_value.at(0)) == 's' &&
@@ -68,16 +95,23 @@ public func getNextToken2(html : &mut HtmlLexer, lexer : &mut Lexer) : Token {
         // syntax there like it is everywhere else in the macro. Keying the mode on
         // the element name alone meant such a value was emitted as its literal
         // source text -- no diagnostic, no error -- which is the bug this guards.
-        if(html.in_script) {
+        if(html.in_script || html.in_style) {
             const position = provider.getPosition();
             const start = provider.current_data();
             while(!provider.eof()) {
-                if(ut_at_script_close(provider)) {
+                var at_close = false;
+                if(html.in_style) {
+                    at_close = ut_at_style_close(provider);
+                } else {
+                    at_close = ut_at_script_close(provider);
+                }
+                if(at_close) {
                     break;
                 }
                 provider.readCharacter();
             }
             html.in_script = false;
+            html.in_style = false;
             const written = provider.current_data() - start;
             if(written > 0) {
                 return Token {
@@ -141,6 +175,7 @@ public func getNextToken2(html : &mut HtmlLexer, lexer : &mut Lexer) : Token {
                     html.has_lt = true;
                     html.in_end_tag = true;
                     html.pending_script = false;
+                    html.pending_style = false;
                     provider.readCharacter();
                     return Token {
                         type : TokenType.TagEnd as int,
@@ -418,6 +453,7 @@ public func getNextToken2(html : &mut HtmlLexer, lexer : &mut Lexer) : Token {
                     }
                     // <script/> is self-closing, not a raw-text element
                     html.pending_script = false;
+                    html.pending_style = false;
                     return Token {
                         type : TokenType.FwdSlash as int,
                         value : view("/"),
@@ -449,6 +485,12 @@ public func getNextToken2(html : &mut HtmlLexer, lexer : &mut Lexer) : Token {
                         html.in_script = !html.pending_script_is_data;
                         html.pending_script = false;
                         html.pending_script_is_data = false;
+                    }
+                    if(html.pending_style) {
+                        // We just opened a <style>: its body is raw text up to
+                        // </style>, like a script body.
+                        html.in_style = true;
+                        html.pending_style = false;
                     }
                     return Token {
                         type : TokenType.GreaterThan as int,
@@ -498,6 +540,7 @@ public func getNextToken2(html : &mut HtmlLexer, lexer : &mut Lexer) : Token {
                                 // otherwise.
                                 html.pending_script = is_script_tag_name(tag_value);
                                 html.pending_script_is_data = false;
+                                html.pending_style = is_style_tag_name(tag_value);
                             } else {
                                 // closing tag; match against the currently open <pre>
                                 const is_pre_close = html.pre_depth > 0 && tag_value.size() == 3 &&
@@ -513,6 +556,7 @@ public func getNextToken2(html : &mut HtmlLexer, lexer : &mut Lexer) : Token {
                                     html.pre_brace_depth = 0;
                                 }
                                 html.pending_script = false;
+                                html.pending_style = false;
                                 html.in_end_tag = false;
                             }
                             return Token {

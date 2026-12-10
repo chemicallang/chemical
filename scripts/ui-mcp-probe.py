@@ -27,7 +27,7 @@ BLOCKED = 3
 
 EXPECTED_TOOLS = {
     "ui_launch", "ui_attach", "ui_capabilities", "ui_snapshot", "ui_find",
-    "ui_inspect", "ui_inspector", "ui_act", "ui_wait", "ui_clock", "ui_screenshot",
+    "ui_inspect", "ui_highlight", "ui_inspector", "ui_act", "ui_wait", "ui_clock", "ui_screenshot",
     "ui_capture", "ui_audit", "ui_perf", "ui_log", "ui_events", "ui_diff",
     "ui_state", "ui_window", "ui_relay", "ui_gpu", "ui_fonts", "ui_catalog",
     "ui_shutdown",
@@ -259,6 +259,21 @@ def main():
         ip = payload_ok(inspected, "ui_inspect")
         check((ip.get("result") or {}).get("test_id") == "debug-action",
               "ui_inspect returned the wrong node")
+        check("source" in (ip.get("result") or {}) and (ip.get("result") or {}).get("source") is None,
+              "ui_inspect source is not explicit null")
+
+        # 3a. Real highlighted frame through the MCP tool.
+        _, hlon, _ = client.call_tool(
+            "ui_highlight",
+            {"test_id": "debug-action", "duration_ms": 120, "color": "#ff0000", "layer": "both"},
+        )
+        hlr = payload_ok(hlon, "ui_highlight set").get("result") or {}
+        check(hlr.get("status") == "applied" and hlr.get("active") is True,
+              f"ui_highlight did not apply: {hlr}")
+        check(hlr.get("color") == [255, 0, 0, 255], f"ui_highlight color: {hlr.get('color')}")
+        _, hloff, _ = client.call_tool("ui_highlight", {"clear": True})
+        hofr = payload_ok(hloff, "ui_highlight clear").get("result") or {}
+        check(hofr.get("status") == "cleared", f"ui_highlight clear: {hofr}")
 
         # 3b. Live inspector through the MCP tool (real inspector.set/get).
         _, iget, _ = client.call_tool("ui_inspector", {"action": "get"})

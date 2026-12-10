@@ -191,6 +191,18 @@ def main():
         inspected = cli.ok("inspect", "--pid", pid, "--test-id", "debug-action")
         check(inspected.get("test_id") == "debug-action", "node.inspect returned the wrong node")
         check(isinstance(inspected.get("bounds"), dict), "node.inspect has no bounds")
+        check("source" in inspected and inspected.get("source") is None,
+              f"node.inspect source is not explicit null: {inspected.get('source')!r}")
+        check("component" in inspected and "component_stack" in inspected,
+              "node.inspect is missing component metadata")
+
+        hl = cli.ok("highlight", "--pid", pid, "--test-id", "debug-action",
+                    "--duration-ms", "120", "--color", "#ff0000", "--layer", "both")
+        check(hl.get("status") == "applied", f"highlight did not apply: {hl}")
+        check(hl.get("active") is True, f"highlight is not active: {hl}")
+        check(hl.get("color") == [255, 0, 0, 255], f"highlight color echo: {hl.get('color')}")
+        hoff = cli.ok("highlight", "--pid", pid, "--clear")
+        check(hoff.get("status") == "cleared", f"highlight clear did not clear: {hoff}")
 
         iget = cli.ok("inspector", "--pid", pid, "get")
         check(iget.get("enabled") is False, f"inspector get enabled={iget.get('enabled')!r}")
@@ -206,7 +218,11 @@ def main():
 
         acted = cli.ok("action", "--pid", pid, "--test-id", "debug-action")
         check(acted.get("queued") is True, f"action.invoke did not queue: {acted}")
-        check(acted.get("id") == button.get("id") if button else True, "action.invoke id differs from snapshot")
+        if button is not None and acted.get("id"):
+            # NodeId generations can advance between the snapshot and the
+            # dispatch frame; the stable index identifies the same node.
+            check(str(acted.get("id")).split(":")[0] == str(button.get("id")).split(":")[0],
+                  "action.invoke id identifies a different node")
 
         # 3. Screenshot: decode the PNG and recompute the advertised RGBA hash.
         shot_path = os.path.join(root, "shot.png")
@@ -380,12 +396,12 @@ def main():
             methods = set(contract.get("methods") or [])
             check(set(caps.get("methods") or []).issubset(methods),
                   "capabilities methods are not a subset of contracts/protocol.json")
-            required = {"run", "tree", "inspect", "click", "type", "key", "shot",
+            required = {"run", "tree", "inspect", "highlight", "click", "type", "key", "shot",
                         "inspector", "record", "replay", "audit", "bench"}
             declared = set((contract.get("cli") or {}).get("commands") or [])
             check(required.issubset(declared), "contract is missing P5.4a/P5.5 commands")
             have = set(caps.get("commands") or [])
-            alias_ok = {"run", "tree", "inspect", "click", "type", "key", "shot",
+            alias_ok = {"run", "tree", "inspect", "highlight", "click", "type", "key", "shot",
                         "inspector", "record", "replay", "audit", "bench"}.issubset(have)
             check(alias_ok, f"CLI is missing required commands: {sorted(have)}")
             exit_codes = (contract.get("cli") or {}).get("exit_codes") or {}

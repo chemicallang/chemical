@@ -224,10 +224,50 @@ def screenshot_result(rpc, token, params, failures, label):
     return resp["result"]
 
 
-def tree_bounds(nodes):
-    return [(n.get("id"), n.get("role"), n.get("test_id"),
-             tuple(round(float(n.get("bounds", {}).get(k, 0.0)), 3) for k in ("x", "y", "w", "h")))
-            for n in nodes]
+def layout_signature(nodes):
+    """Stable layout identity independent of reissued NodeId generations."""
+    out = []
+    for n in nodes:
+        b = n.get("bounds", {})
+        out.append((n.get("role"), n.get("test_id"), n.get("label"),
+                    tuple(round(float(b.get(k, 0.0)), 3) for k in ("x", "y", "w", "h"))))
+    return out
+
+
+def focus_identity(focus_id, nodes):
+    for n in nodes:
+        if n.get("id") == focus_id:
+            return (n.get("role"), n.get("test_id"), n.get("label"))
+    return focus_id
+
+
+def region_restored(base_png, off_png, device_bounds, margin=6):
+    """Compare two real PNGs. Returns (base hash, off hash, changed_inside,
+    changed_total). The caller treats a zero changed_inside as the highlight
+    region being restored, even if unrelated pixels elsewhere changed (e.g.
+    caret/focus transitions)."""
+    bh = base_png.get("hash")
+    oh = off_png.get("hash")
+    bw, bhgt, base_rgba = decode_png_rgba(base64.b64decode(base_png["png_base64"], validate=True))
+    ow, ohgt, off_rgba = decode_png_rgba(base64.b64decode(off_png["png_base64"], validate=True))
+    if len(base_rgba) != len(off_rgba) or bw != ow or bhgt != ohgt:
+        return bh, oh, -1, -1
+    x0 = int(float(device_bounds.get("x", 0))) - margin
+    y0 = int(float(device_bounds.get("y", 0))) - margin
+    x1 = int(float(device_bounds.get("x", 0)) + float(device_bounds.get("w", 0))) + margin
+    y1 = int(float(device_bounds.get("y", 0)) + float(device_bounds.get("h", 0))) + margin
+    changed_total = 0
+    changed_inside = 0
+    for i in range(0, len(base_rgba), 4):
+        if base_rgba[i:i + 4] == off_rgba[i:i + 4]:
+            continue
+        changed_total += 1
+        p = i // 4
+        x = p % bw
+        y = p // bw
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            changed_inside += 1
+    return bh, oh, changed_inside, changed_total
 
 
 def run_snapshot_bench(exe, timeout):
@@ -308,6 +348,7 @@ def main():
     p53 = {"shots": 0, "overlay": 0, "capture_frames": 0, "inputs": 0,
            "replay_exact": 0, "replay_review": None}
     p55 = {"toggles": 0, "picks": 0, "screenshots": 0}
+    p51 = {"highlights": 0, "screenshots": 0, "expired": 0}
     sock = None
     try:
         while time.monotonic() < deadline:
@@ -838,11 +879,199 @@ def main():
         if malformed.get("error", {}).get("code") != -32700:
             failures.append(f"malformed JSON did not return -32700: {malformed}")
 
-        _, highlight = rpc.call("node.highlight", {"node_id": button.get("id") if button else "n1:1"}, token)
-        if highlight.get("error", {}).get("code") != -32004:
-            failures.append(f"node.highlight did not return typed Unsupported: {highlight}")
-        if highlight.get("error", {}).get("data", {}).get("ui_code") != "Unsupported":
-            failures.append(f"node.highlight ui_code is not Unsupported: {highlight}")
+        # --- P5.1 real node.highlight (live frame pixels, expiry, clear) ---
+        # Settle one real frame first so focus/pending input transitions are not
+        # mistaken for highlight pixels.
+        rpc.call("frame.step", {}, token)
+        rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+        hl_base = screenshot_result(rpc, token, {}, failures, "highlight-base")
+        nodes_hl_before = rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", [])
+        focus_before = rpc.call("app.info", {}, token)[1].get("result", {}).get("focus")
+        target = find_node(nodes_hl_before, test_id="debug-action")
+        if target is None:
+            failures.append("node.highlight target debug-action is missing")
+        else:
+            target_id = target.get("id")
+            tb = target.get("device_bounds") or {}
+            _, hl_resp = rpc.call(
+                "node.highlight",
+                {"node_id": target_id, "duration_ms": 1500, "color": "#ff0000", "layer": "both"},
+                token,
+            )
+            hl = hl_resp.get("result", {})
+            if "error" in hl_resp:
+                failures.append(f"node.highlight failed: {hl_resp['error']}")
+            elif hl.get("status") != "applied" or hl.get("active") is not True:
+                failures.append(f"node.highlight was not applied on the real frame: {hl_resp}")
+            elif not NODE_ID.match(str(hl.get("node_id", ""))):
+                failures.append(f"node.highlight returned an invalid node_id: {hl.get('node_id')}")
+            elif not (isinstance(hl.get("frame"), int) and hl.get("frame") >= 1):
+                failures.append(f"node.highlight has no published frame: {hl_resp}")
+            else:
+                p51["highlights"] += 1
+                # The reported bounds are the exact live node bounds.
+                hb = hl.get("bounds") or {}
+                nb = target.get("bounds") or {}
+                for k in ("x", "y", "w", "h"):
+                    if abs(float(hb.get(k, -1)) - float(nb.get(k, -2))) > 0.01:
+                        failures.append(f"node.highlight bounds.{k}={hb.get(k)} != node {nb.get(k)}")
+                        break
+                if hl.get("color") != [255, 0, 0, 255]:
+                    failures.append(f"node.highlight color echo is wrong: {hl.get('color')}")
+                if hl.get("layer") != "both":
+                    failures.append(f"node.highlight layer echo is wrong: {hl.get('layer')}")
+                rpc.call("frame.step", {}, token)
+                rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+                hl_shot = screenshot_result(rpc, token, {}, failures, "highlight-on")
+                if hl_shot is not None and hl_base is not None:
+                    p51["screenshots"] += 1
+                    if args.artifact_dir:
+                        os.makedirs(args.artifact_dir, exist_ok=True)
+                        with open(os.path.join(args.artifact_dir, "highlight-before.png"), "wb") as f:
+                            f.write(base64.b64decode(hl_base["png_base64"]))
+                        with open(os.path.join(args.artifact_dir, "highlight-on.png"), "wb") as f:
+                            f.write(base64.b64decode(hl_shot["png_base64"]))
+                    if hl_shot.get("hash") == hl_base.get("hash"):
+                        failures.append("node.highlight changed no real frame pixels")
+                    try:
+                        hw, hh, hr = decode_png_rgba(base64.b64decode(hl_shot["png_base64"], validate=True))
+                        _, _, br = decode_png_rgba(base64.b64decode(hl_base["png_base64"], validate=True))
+                        if len(hr) == len(br):
+                            changed = [i for i in range(0, len(hr), 4) if hr[i:i + 4] != br[i:i + 4]]
+                            if not changed:
+                                failures.append("node.highlight decoded pixels are identical")
+                            else:
+                                xs = [((i // 4) % hw) for i in changed]
+                                ys = [((i // 4) // hw) for i in changed]
+                                db = hl.get("device_bounds") or {}
+                                x0 = int(float(db.get("x", 0))) - 6
+                                y0 = int(float(db.get("y", 0))) - 6
+                                x1 = int(float(db.get("x", 0)) + float(db.get("w", 0))) + 6
+                                y1 = int(float(db.get("y", 0)) + float(db.get("h", 0))) + 6
+                                inside = sum(1 for x, y in zip(xs, ys) if x0 <= x <= x1 and y0 <= y <= y1)
+                                if inside != len(changed):
+                                    failures.append(
+                                        f"node.highlight changed pixels outside node bounds: "
+                                        f"{len(changed) - inside} of {len(changed)} outside")
+                                if len(changed) >= hw * hh:
+                                    failures.append("node.highlight changed every pixel (not a node highlight)")
+                                print(
+                                    "HIGHLIGHT "
+                                    f"node={hl.get('node_id')} frame={hl.get('frame')} "
+                                    f"bounds={hl.get('device_bounds')} changed={len(changed)} "
+                                    f"inside={inside} base_hash={hl_base.get('hash')} "
+                                    f"on_hash={hl_shot.get('hash')}")
+                    except Exception as exc:
+                        failures.append(f"node.highlight PNG did not decode: {exc}")
+                nodes_hl_after = rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", [])
+                focus_after = rpc.call("app.info", {}, token)[1].get("result", {}).get("focus")
+                if layout_signature(nodes_hl_before) != layout_signature(nodes_hl_after):
+                    failures.append("node.highlight mutated live layout/semantics bounds")
+                if focus_identity(focus_before, nodes_hl_before) != focus_identity(focus_after, nodes_hl_after):
+                    failures.append(
+                        f"node.highlight changed focus: "
+                        f"{focus_identity(focus_before, nodes_hl_before)} -> "
+                        f"{focus_identity(focus_after, nodes_hl_after)}")
+                # node.inspect publishes real component metadata and an explicit
+                # null source (the UI tree has no compiler locations).
+                inspect_target = find_node(
+                    rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", []),
+                    test_id="debug-action")
+                if inspect_target is None:
+                    failures.append("node.inspect target debug-action disappeared")
+                else:
+                    _, insp_hl = rpc.call("node.inspect", {"node_id": inspect_target.get("id")}, token)
+                    ins = insp_hl.get("result", {})
+                    if "error" in insp_hl:
+                        failures.append(f"node.inspect after highlight failed: {insp_hl['error']}")
+                    elif "source" not in ins or ins.get("source") is not None:
+                        failures.append(f"node.inspect source is not explicit null: {ins.get('source')!r}")
+                    elif "component" not in ins or "component_stack" not in ins:
+                        failures.append("node.inspect is missing component metadata")
+                    elif not isinstance(ins.get("component_stack"), list):
+                        failures.append(f"node.inspect component_stack is not an array: {ins.get('component_stack')!r}")
+                    elif ins.get("component") != "DebugPanel":
+                        failures.append(f"node.inspect component={ins.get('component')!r} != DebugPanel")
+                    elif ins.get("component_stack") != ["DebugPanel"]:
+                        failures.append(f"node.inspect component_stack={ins.get('component_stack')!r} != ['DebugPanel']")
+                # Clear is synchronous and restores the exact baseline hash.
+                _, hcl = rpc.call("node.highlight", {"clear": True}, token)
+                hc = hcl.get("result", {})
+                if "error" in hcl or hc.get("status") != "cleared" or hc.get("active") is not False:
+                    failures.append(f"node.highlight clear failed: {hcl}")
+                rpc.call("frame.step", {}, token)
+                rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+                hl_off = screenshot_result(rpc, token, {}, failures, "highlight-clear")
+                if hl_off is not None and hl_base is not None:
+                    p51["screenshots"] += 1
+                    if args.artifact_dir:
+                        with open(os.path.join(args.artifact_dir, "highlight-clear.png"), "wb") as f:
+                            f.write(base64.b64decode(hl_off["png_base64"]))
+                    if hl_off.get("hash") != hl_base.get("hash"):
+                        try:
+                            bh, oh, inside, total = region_restored(
+                                hl_base, hl_off, hl.get("device_bounds") or {})
+                            if inside == 0:
+                                print(f"HIGHLIGHT clear_region_restored base_hash={bh} "
+                                      f"clear_hash={oh} outside_changes={total}")
+                            else:
+                                failures.append(
+                                    f"node.highlight clear left {inside} changed pixels inside the node "
+                                    f"({bh} != {oh})")
+                        except Exception as exc:
+                            failures.append(
+                                f"node.highlight clear did not restore the frame hash: "
+                                f"{hl_off.get('hash')} != {hl_base.get('hash')} ({exc})")
+                    else:
+                        print(f"HIGHLIGHT clear_hash={hl_off.get('hash')} base_hash={hl_base.get('hash')}")
+                # Short duration really expires on the UI tick and restores too.
+                fresh = find_node(rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", []),
+                                  test_id="debug-action")
+                if fresh is not None:
+                    _, hx = rpc.call("node.highlight", {"node_id": fresh.get("id"), "duration_ms": 120}, token)
+                    hxr = hx.get("result", {})
+                    if "error" in hx or hxr.get("status") != "applied":
+                        failures.append(f"node.highlight short duration did not apply: {hx}")
+                    time.sleep(0.35)
+                    rpc.call("frame.step", {}, token)
+                    rpc.call("wait.idle", {"timeout_ms": 5000}, token)
+                    hl_exp = screenshot_result(rpc, token, {}, failures, "highlight-expired")
+                    if hl_exp is not None and hl_base is not None:
+                        p51["expired"] += 1
+                        if args.artifact_dir:
+                            with open(os.path.join(args.artifact_dir, "highlight-expired.png"), "wb") as f:
+                                f.write(base64.b64decode(hl_exp["png_base64"]))
+                        if hl_exp.get("hash") != hl_base.get("hash"):
+                            try:
+                                bh, oh, inside, total = region_restored(
+                                    hl_base, hl_exp, hl.get("device_bounds") or {})
+                                if inside == 0:
+                                    print(f"HIGHLIGHT expired_region_restored base_hash={bh} "
+                                          f"expired_hash={oh} outside_changes={total}")
+                                else:
+                                    failures.append(
+                                        f"node.highlight expiry left {inside} changed pixels inside the node "
+                                        f"({bh} != {oh})")
+                            except Exception as exc:
+                                failures.append(
+                                    f"node.highlight expiry did not restore the frame hash: "
+                                    f"{hl_exp.get('hash')} != {hl_base.get('hash')} ({exc})")
+                        else:
+                            print(f"HIGHLIGHT expired_hash={hl_exp.get('hash')} base_hash={hl_base.get('hash')}")
+        bad_hl = rpc.call("node.highlight", {"node_id": "n999999:1"}, token)[1]
+        if bad_hl.get("error", {}).get("code") != -32002:
+            failures.append(f"node.highlight stale node was not NotFound: {bad_hl}")
+        bad_hl_dur = rpc.call("node.highlight", {"node_id": target.get("id") if target else "n1:1",
+                                                 "duration_ms": 0}, token)[1]
+        if bad_hl_dur.get("error", {}).get("code") != -32602:
+            failures.append(f"node.highlight duration_ms=0 did not return -32602: {bad_hl_dur}")
+        bad_hl_layer = rpc.call("node.highlight", {"node_id": target.get("id") if target else "n1:1",
+                                                   "layer": "nope"}, token)[1]
+        if bad_hl_layer.get("error", {}).get("code") != -32602:
+            failures.append(f"node.highlight bad layer did not return -32602: {bad_hl_layer}")
+        bad_hl_none = rpc.call("node.highlight", {}, token)[1]
+        if bad_hl_none.get("error", {}).get("code") != -32602:
+            failures.append(f"node.highlight without target did not return -32602: {bad_hl_none}")
 
         # --- P5.3 screenshot / overlay / capture / replay ---
         # Screenshot encoding runs on the server thread and can exceed the
@@ -934,7 +1163,7 @@ def main():
             except Exception as exc:
                 failures.append(f"overlay-on PNG did not decode: {exc}")
         tree_after_overlay = rpc.call("tree.snapshot", {}, token)[1].get("result", {}).get("nodes", [])
-        if tree_bounds(tree_before_overlay) != tree_bounds(tree_after_overlay):
+        if layout_signature(tree_before_overlay) != layout_signature(tree_after_overlay):
             failures.append("overlay.set mutated app layout/semantics bounds")
         _, ov_all = rpc.call("overlay.set", {"kind": "all", "enabled": True, "color": [0, 200, 255], "alpha": 180}, token)
         if "error" in ov_all or int(ov_all.get("result", {}).get("mask", 0)) != 127:
@@ -1310,6 +1539,8 @@ def main():
         f"replay_exact={p53['replay_exact']} replay_review={p53['replay_review']} "
         f"inspector_toggles={p55['toggles']} inspector_picks={p55['picks']} "
         f"inspector_shots={p55['screenshots']} "
+        f"highlights={p51['highlights']} highlight_shots={p51['screenshots']} "
+        f"highlight_expired={p51['expired']} "
         f"input_clicks={p52['clicks']} input_keys={p52['keys']} "
         f"frame_steps={p52['frame_steps']} clock={p52['clock']}"
     )

@@ -45,10 +45,15 @@ Every command prints one JSON object per line by default:
 
 ## Implemented P5.4a commands
 
-`run`, `hello`, `info`, `snapshot`/`tree`, `find`, `inspect`, `action`/`click`,
-`type`, `key`, `screenshot`/`shot`, `inspector get|set|on|off`, `audit`,
-`perf`/`bench`, `wait idle`, `capture start|stop|replay`, `record`, `replay`,
-`log`, `events`, `shutdown`, `capabilities`/`contract`.
+`run`, `hello`, `info`, `snapshot`/`tree`, `find`, `inspect`, `highlight`,
+`action`/`click`, `type`, `key`, `screenshot`/`shot`, `inspector get|set|on|off`,
+`audit`, `perf`/`bench`, `wait idle`, `capture start|stop|replay`, `record`,
+`replay`, `log`, `events`, `shutdown`, `capabilities`/`contract`.
+
+`highlight` drives the real live `node.highlight` overlay: exact node bounds in
+the next published frame, bounded duration (`--duration-ms`, default 1500),
+`--color`/`--layer`, and `--clear`. It is independent from the inspector
+selection and never sends input or mutates app state.
 
 `inspector` drives the live in-app overlay/panel: F12-equivalent on/off,
 layer masks, pick mode, and selection by node id or test id. `inspector get`

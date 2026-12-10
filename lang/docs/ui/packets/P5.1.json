@@ -86,6 +86,83 @@
       "artifacts": [
         "lang/docs/ui/evidence/P5.1/verify.log"
       ]
+    },
+    {
+      "id": "highlight-tcc",
+      "run": "python3 scripts/ui_debug_probe.py --exe lang/tests/ui/build/debug/ui_debug_app_tcc --timeout 25",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/p51-highlight-tcc.log"
+      ]
+    },
+    {
+      "id": "highlight-llvm",
+      "run": "python3 scripts/ui_debug_probe.py --exe lang/tests/ui/build/debug/ui_debug_app_llvm --timeout 25",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/p51-highlight-llvm.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/semantics-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/semantics-llvm.log"
+      ]
+    },
+    {
+      "id": "cli-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/cli-tcc.log"
+      ]
+    },
+    {
+      "id": "mcp-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter mcp",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/mcp-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/uitest-llvm.log"
+      ]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/docs-check-p51.log"
+      ]
+    },
+    {
+      "id": "contract-tcc",
+      "run": "scripts/ui-test.sh --tcc --contract-check-only --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/contract-tcc.log"
+      ]
+    },
+    {
+      "id": "contract-llvm",
+      "run": "scripts/ui-test.sh --llvm --contract-check-only --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.1/contract-llvm.log"
+      ]
     }
   ],
   "artifacts": [
@@ -99,7 +176,15 @@
     "lang/tests/ui/debug_app/src/main.ch",
     "lang/docs/ui/API.md",
     "lang/docs/ui/HOST.md",
-    "lang/docs/ui/PROTOCOL.md"
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/libs/ui/src/semantics.ch",
+    "lang/tests/ui_cli/src/main.ch",
+    "scripts/ui_cli_probe.py",
+    "scripts/ui-mcp.py",
+    "scripts/ui-mcp-probe.py",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/book/05-debugging.md"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P5.1",
@@ -119,7 +204,28 @@
       "api-index.log",
       "catalog-check.log",
       "verify.log",
-      "blocked.log"
+      "blocked.log",
+      "REPORT-ADDENDUM.md",
+      "p51-debug-tcc.log",
+      "p51-debug-llvm.log",
+      "p51-highlight-tcc.log",
+      "p51-highlight-llvm.log",
+      "semantics-tcc.log",
+      "semantics-llvm.log",
+      "cli-tcc.log",
+      "mcp-tcc.log",
+      "gtk-tcc-p51.log",
+      "gtk-llvm-p51.log",
+      "a11y-tcc-p51.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "lint-p51.log",
+      "api-index-p51.log",
+      "catalog-check-p51.log",
+      "verify-p51.log",
+      "docs-check-p51.log",
+      "contract-tcc.log",
+      "contract-llvm.log"
     ]
   },
   "benchmarks": {
@@ -128,11 +234,12 @@
   },
   "stubs": [
     "one client at a time; no request pipelining",
-    "native TCP only; no WebSocket or WASM DOM relay",
-    "node.highlight returns a typed Unsupported error because no highlight overlay is wired",
+    "native TCP only; no WebSocket or WASM DOM relay / transport abstraction",
+    "node.highlight is a real live one-node overlay (1..60000 ms); it is not a multi-node marker API",
+    "tree.snapshot/node.inspect publish real ViewBuilder component metadata but source is explicit null: the UI tree carries no compiler file/line/column",
     "debug server is wired to the GTK host only; the headless loop does not start it",
     "discovery path/mode is POSIX-only (XDG_RUNTIME_DIR or /tmp)",
-    "snapshot build for a synthetic 10k-node SemanticsTree is measured; tree.snapshot JSON for that tree is ~4.25 MB and is not capped/truncated in P5.1"
+    "snapshot build for a synthetic 10k-node SemanticsTree is measured; tree.snapshot JSON for that tree is ~6.92 MB and is not capped/truncated in P5.1"
   ],
-  "notes": "Native TCP/NDJSON server, token auth, discovery, live tree snapshot/find/inspect, perf.stats and shutdown are real and probe-tested on TCC+LLVM. P5.1 is not complete: node.highlight returns typed Unsupported, transport is native TCP only (no WebSocket/WASM relay abstraction), and headless does not start the server. Tag ui-P5.1a records this core."
+  "notes": "Native TCP/NDJSON server, token auth, discovery, live tree snapshot/find/inspect, real live node.highlight (apply/clear/expiry), real component metadata with source:null, perf.stats and shutdown are real and probe-tested on TCC+LLVM. P5.1 is not complete: transport is native TCP only (no WebSocket/WASM relay abstraction), headless does not start the server, and full P5.1 source/component-stack parity still lacks compiler source locations. Tag ui-P5.1a records the earlier core."
 }

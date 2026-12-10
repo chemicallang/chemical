@@ -44,8 +44,9 @@ scripts/ui-cli.sh --pid <pid> audit --json
 - `UI-A11Y-006` (preferred 44px target) warnings are common in compact app
   surfaces. The enforced minimum is 24px; justify compact targets rather than
   silencing the audit.
-- `node.highlight` and non-press `action.invoke` are typed `Unsupported`; a
-  failure there is a protocol limitation, not a missing node.
+- `node.highlight` is a real live node overlay (apply/clear/expiry); non-press
+  `action.invoke` remains typed `Unsupported`. A failure there is a protocol
+  limitation, not a missing node.
 
 In `ui_test`, assert names/roles and overflow directly:
 

@@ -68,6 +68,23 @@ const INSPECTOR_FPS_SAMPLES : u32 = 60u32
 const INSPECTOR_NODE_CAP : u32 = 2048u32
 const INSPECTOR_ID_CAP : u32 = 512u32
 
+// P5.1 node.highlight. A request is resolved against the published snapshot,
+// queued to the UI thread, and drawn into the real ColorBuffer before present.
+// The duration is bounded so an agent cannot pin a live overlay indefinitely.
+const HIGHLIGHT_DEFAULT_MS : u32 = 1500u32
+const HIGHLIGHT_MIN_MS : u32 = 1u32
+const HIGHLIGHT_MAX_MS : u32 = 60000u32
+const HIGHLIGHT_WAIT_MS : u64 = 1500u64
+const HIGHLIGHT_LAYER_OUTLINE : u32 = 1u32
+const HIGHLIGHT_LAYER_FILL : u32 = 2u32
+const HIGHLIGHT_LAYER_BOTH : u32 = 3u32
+const HL_QUEUED : u32 = 0u32
+const HL_APPLIED : u32 = 1u32
+const HL_EXPIRED : u32 = 2u32
+const HL_NOT_FOUND : u32 = 3u32
+const HL_CLEARED : u32 = 4u32
+const COMPONENT_STACK_MAX : u32 = 32u32
+
 // P5.3 input record kinds.
 const IN_PRESS : u32 = 1u32
 const IN_RELEASE : u32 = 2u32
@@ -231,6 +248,12 @@ public struct DebugNode {
     var value : string
     var alt : string
     var test_id : string
+    // Nearest enclosing component name and its real root NodeId. Both come
+    // from ViewBuilder's component/slot metadata; source locations are not
+    // tracked by the UI core and are therefore published as null.
+    var component : string
+    var component_root_index : u32
+    var component_root_generation : u32
     var level : u8
     var bounds : Rect
     var device_bounds : Rect
@@ -345,6 +368,23 @@ public struct DebugClockCmd {
     var kind : u32
     var value : double
     var rate : double
+}
+
+// P5.1: one real highlight request. The server resolves the published node to
+// a durable Key (plus the snapshot index as a fast path); the UI thread redraws
+// the exact live node bounds into the next real frame.
+@direct_init
+public struct DebugHighlightCmd {
+    var seq : u64
+    var clear : bool
+    var node_index : u32
+    var node_generation : u32
+    var key_hash : u64
+    var key_tag : u64
+    var key_id : u64
+    var duration_ms : u32
+    var color : Color
+    var layer : u32
 }
 
 @direct_init
@@ -490,6 +530,9 @@ public func snapshot_from_tree(tree : &ui_internal::SemanticsTree, viewport : Si
             value : dbg_copy(n.semantics.value),
             alt : dbg_copy(n.semantics.alt),
             test_id : dbg_copy(n.test_id),
+            component : dbg_copy(n.component),
+            component_root_index : n.component_root.index(),
+            component_root_generation : n.component_root.generation(),
             level : n.semantics.level,
             bounds : n.bounds,
             device_bounds : n.device_bounds,
@@ -569,6 +612,8 @@ func snapshot_semantics_tree(snap : &DebugSnapshot) : ui_internal::SemanticsTree
                 scroll_offset : Point { x : np.scroll_x, y : np.scroll_y },
                 foreground : np.foreground, background : np.background,
                 text_size : np.text_size, text_bold : np.text_bold,
+                component : audit_copy(&mut tree, np.component.to_view()),
+                component_root : node_id_make(np.component_root_index, np.component_root_generation),
                 clip : np.clip, has_clip : np.has_clip, in_scroll : np.in_scroll
             })
         }
@@ -786,6 +831,18 @@ func json_node_full(out : &mut string, n : &DebugNode) {
     json_escape(out, alt_v)
     out.append_view(&string_view(",\"test_id\":"))
     json_escape(out, n.test_id.to_view())
+    // Real component metadata from ViewBuilder. `source` remains typed null:
+    // the UI core does not carry compiler file/line/column into the node tree.
+    out.append_view(&string_view(",\"component\":"))
+    if(n.component.size() == 0u) { out.append_view(&string_view("null")) }
+    else { json_escape(out, n.component.to_view()) }
+    out.append_view(&string_view(",\"component_root\":"))
+    if(n.component_root_index == 0u32 || n.component_root_generation == 0u32) {
+        out.append_view(&string_view("null"))
+    } else {
+        json_node_id(out, n.component_root_index, n.component_root_generation)
+    }
+    out.append_view(&string_view(",\"source\":null"))
     out.append_view(&string_view(",\"level\":"))
     out.append_uinteger(n.level as ubigint)
     out.append_view(&string_view(",\"bounds\":"))
@@ -1954,6 +2011,36 @@ func inspector_find_node(tree : &ui_internal::SemanticsTree, st : &InspectorHost
     return -1i32
 }
 
+// P5.1: resolve a queued highlight against the live tree. Durable Key identity
+// is preferred so a rebuild between request and draw does not miss; the
+// snapshot index/generation is the fallback for nodes with no usable key.
+func highlight_find_index(tree : &ui_internal::SemanticsTree, index : u32, generation : u32,
+                          key_hash : u64, key_tag : u64, key_id : u64) : i32 {
+    var count = ui_internal::semantics_count(tree)
+    var have_key = !(key_hash == 0u64 && key_tag == 0u64 && key_id == 0u64)
+    var i : size_t = 0u
+    while(i < count as size_t) {
+        var n = ui_internal::semantics_node_at(tree, i as u32)
+        if(have_key) {
+            if(n.key.hash() == key_hash && n.key.tag() == key_tag && n.key.id() == key_id) {
+                return i as i32
+            }
+        } else if(n.id.index() == index && n.id.generation() == generation) {
+            return i as i32
+        }
+        i = i + 1u
+    }
+    if(have_key) {
+        i = 0u
+        while(i < count as size_t) {
+            var n = ui_internal::semantics_node_at(tree, i as u32)
+            if(n.id.index() == index && n.id.generation() == generation) { return i as i32 }
+            i = i + 1u
+        }
+    }
+    return -1i32
+}
+
 func inspector_draw_swatch(pix : &mut vector<u8>, w : u32, h : u32, x : i32, y : i32,
                            c : Color, alpha : u8, size : i32) {
     ov_fill(pix, w, h, Rect.new(x as float, y as float, size as float, size as float), c, alpha)
@@ -2738,6 +2825,27 @@ public struct DebugShared {
     var inspector_sel_key_id : u64
     var inspector_sel_test_id : string
 
+    // P5.1 node.highlight: server-queued, UI-thread-resolved, and drawn into the
+    // real frame buffer. `highlight_done_seq` is the completion signal the
+    // socket thread waits on; statuses are always real UI-thread outcomes.
+    var highlight_cmd : DebugHighlightCmd
+    var highlight_seq : u64
+    var highlight_processed_seq : u64
+    var highlight_done_seq : u64
+    var highlight_status : u32
+    var highlight_active : bool
+    var highlight_index : u32
+    var highlight_generation : u32
+    var highlight_key_hash : u64
+    var highlight_key_tag : u64
+    var highlight_key_id : u64
+    var highlight_color : Color
+    var highlight_layer : u32
+    var highlight_expires_ms : i64
+    var highlight_frame : u64
+    var highlight_bounds : Rect
+    var highlight_device_bounds : Rect
+
     var capture_active : bool
     var capture_id : string
     var capture_dir : string
@@ -3207,6 +3315,129 @@ public struct DebugServer {
         return x >= px0 && x <= (surface_w as float) && y >= 0.0f && y <= (surface_h as float)
     }
 
+    // P5.1: the UI tick asks whether a queued highlight or an expiry needs a
+    // real render. No server-thread code renders; this only reads shared state.
+    public func highlight_needs_render(&self) : bool {
+        var g = self.shared.get().lock()
+        if(g.get_ref().highlight_seq > g.get_ref().highlight_processed_seq) { return true }
+        if(g.get_ref().highlight_active && now_ms() >= g.get_ref().highlight_expires_ms) { return true }
+        return false
+    }
+
+    // Consume a queued highlight request and apply expiry. Called on the UI
+    // thread with the freshly built semantics tree, before rasterisation, so
+    // resolution uses this frame's exact live bounds. Returns true when the
+    // frame needs a full present (drawing or clearing the highlight).
+    public func highlight_prepare(&self, tree : &ui_internal::SemanticsTree, frame : u64) : bool {
+        var g = self.shared.get().lock()
+        var need = false
+        if(g.get_ref().highlight_seq > g.get_ref().highlight_processed_seq) {
+            var cmd = g.get_ref().highlight_cmd
+            g.get().highlight_processed_seq = g.get_ref().highlight_seq
+            if(cmd.clear) {
+                g.get().highlight_active = false
+                g.get().highlight_status = HL_CLEARED
+                g.get().highlight_done_seq = cmd.seq
+                g.get().highlight_frame = frame
+                g.get().highlight_bounds = Rect.zero()
+                g.get().highlight_device_bounds = Rect.zero()
+                g.get().highlight_index = 0u32
+                g.get().highlight_generation = 0u32
+                need = true
+                g.get().cv.notify_all()
+            } else {
+                var idx = highlight_find_index(tree, cmd.node_index, cmd.node_generation,
+                    cmd.key_hash, cmd.key_tag, cmd.key_id)
+                if(idx < 0) {
+                    g.get().highlight_active = false
+                    g.get().highlight_status = HL_NOT_FOUND
+                    g.get().highlight_done_seq = cmd.seq
+                    g.get().highlight_frame = frame
+                    g.get().highlight_bounds = Rect.zero()
+                    g.get().highlight_device_bounds = Rect.zero()
+                    g.get().highlight_index = cmd.node_index
+                    g.get().highlight_generation = cmd.node_generation
+                    need = true
+                    g.get().cv.notify_all()
+                } else {
+                    var n = ui_internal::semantics_node_at(tree, idx as u32)
+                    g.get().highlight_active = true
+                    g.get().highlight_index = cmd.node_index
+                    g.get().highlight_generation = cmd.node_generation
+                    g.get().highlight_key_hash = cmd.key_hash
+                    g.get().highlight_key_tag = cmd.key_tag
+                    g.get().highlight_key_id = cmd.key_id
+                    g.get().highlight_color = cmd.color
+                    g.get().highlight_layer = cmd.layer
+                    g.get().highlight_expires_ms = now_ms() + (cmd.duration_ms as i64)
+                    g.get().highlight_frame = frame
+                    g.get().highlight_bounds = n.bounds
+                    g.get().highlight_device_bounds = n.device_bounds
+                    g.get().highlight_status = HL_QUEUED
+                    need = true
+                    g.get().cv.notify_all()
+                }
+            }
+        }
+        if(g.get_ref().highlight_active && now_ms() >= g.get_ref().highlight_expires_ms) {
+            g.get().highlight_active = false
+            g.get().highlight_status = HL_EXPIRED
+            g.get().highlight_done_seq = g.get_ref().highlight_seq
+            g.get().highlight_frame = frame
+            g.get().highlight_bounds = Rect.zero()
+            g.get().highlight_device_bounds = Rect.zero()
+            need = true
+            g.get().cv.notify_all()
+        }
+        return need
+    }
+
+    // Draw the active highlight into the real RGBA buffer. The node is resolved
+    // again against this same tree so the published bounds are exact. Returns
+    // true when pixels were drawn (or an active highlight vanished), which means
+    // the host must full-present the frame.
+    public func highlight_draw(&self, buffer : &mut ui_internal::ColorBuffer,
+                               tree : &ui_internal::SemanticsTree, scale : float,
+                               frame : u64) : bool {
+        if(!buffer.valid()) { return false }
+        var g = self.shared.get().lock()
+        if(!g.get_ref().highlight_active) { return false }
+        var idx = highlight_find_index(tree, g.get_ref().highlight_index,
+            g.get_ref().highlight_generation, g.get_ref().highlight_key_hash,
+            g.get_ref().highlight_key_tag, g.get_ref().highlight_key_id)
+        if(idx < 0) {
+            g.get().highlight_active = false
+            g.get().highlight_status = HL_NOT_FOUND
+            g.get().highlight_done_seq = g.get_ref().highlight_seq
+            g.get().highlight_frame = frame
+            g.get().cv.notify_all()
+            return true
+        }
+        var n = ui_internal::semantics_node_at(tree, idx as u32)
+        var s = scale
+        if(s <= 0.0f) { s = 1.0f }
+        var dr = n.device_bounds
+        if(dr.w <= 0.0f || dr.h <= 0.0f) {
+            dr = Rect.new(n.bounds.x * s, n.bounds.y * s, n.bounds.w * s, n.bounds.h * s)
+        }
+        var c = g.get_ref().highlight_color
+        var layer = g.get_ref().highlight_layer
+        var pix = &mut buffer.pixels
+        if((layer & HIGHLIGHT_LAYER_FILL) != 0u32) {
+            ov_fill(pix, buffer.width, buffer.height, dr, c, 70u8)
+        }
+        if((layer & HIGHLIGHT_LAYER_OUTLINE) != 0u32) {
+            ov_outline(pix, buffer.width, buffer.height, dr, c, 255u8, 3)
+        }
+        g.get().highlight_bounds = n.bounds
+        g.get().highlight_device_bounds = dr
+        g.get().highlight_frame = frame
+        g.get().highlight_status = HL_APPLIED
+        g.get().highlight_done_seq = g.get_ref().highlight_seq
+        g.get().cv.notify_all()
+        return true
+    }
+
     // Draw the live overlay directly into the real frame buffer. Called by the
     // UI thread after rasterisation and before present. Returns true when any
     // inspector pixels were drawn so the host can force a full present.
@@ -3617,6 +3848,21 @@ func server_request_frame_step(ctx : &ServerContext) : u64 {
     return g.get_ref().frame_seq
 }
 
+// P5.1: enqueue one highlight/clear request. The request is copied under the
+// mutex; the UI thread resolves it against the live semantics tree and draws
+// into the real frame. Nothing here touches GTK state.
+func server_request_highlight(ctx : &ServerContext, cmd : DebugHighlightCmd) : u64 {
+    var g = ctx.shared.get().lock()
+    g.get().highlight_seq = g.get_ref().highlight_seq + 1u64
+    var queued = cmd
+    queued.seq = g.get_ref().highlight_seq
+    g.get().highlight_cmd = queued
+    g.get().host_dirty = true
+    g.get().host_serial = g.get_ref().host_serial + 1u64
+    g.get().cv.notify_all()
+    return g.get_ref().highlight_seq
+}
+
 func server_request_clock(ctx : &ServerContext, kind : u32, value : double, rate : double) : u64 {
     var g = ctx.shared.get().lock()
     if(g.get_ref().clock_cmds.size() >= CLOCK_QUEUE_CAP as size_t) {
@@ -3662,6 +3908,8 @@ func shared_wait(ctx : &ServerContext, kind : u32, seq : u64, timeout_ms : u64,
                 done = s.frame_done >= seq
             } else if(kind == 3u32) {
                 done = s.clock_done >= seq
+            } else if(kind == 4u32) {
+                done = s.highlight_done_seq >= seq
             } else {
                 var anim_wait = s.host_anim_active && !s.host_clock_paused
                 var action_pending = s.pending_action_serial > s.last_action_serial
@@ -4077,6 +4325,37 @@ func make_inspect(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mut 
                 json_node_id(&mut out, c.index, c.generation)
             }
             i = i + 1u
+        }
+        out.append_view(&string_view("]"))
+        // Real component stack: walk the published parent chain and emit the
+        // distinct nearest-component names outermost-first. The UI core does
+        // not carry compiler source locations, so `source` stays explicit null.
+        out.append_view(&string_view(",\"component_stack\":["))
+        var stack = vector<string_view>()
+        var cur = idx
+        var steps : u32 = 0u32
+        while(cur >= 0 && steps < COMPONENT_STACK_MAX) {
+            var cn = snap.nodes.get_ptr(cur as size_t)
+            var cv = cn.component.to_view()
+            if(cv.size() > 0u) {
+                var dup = false
+                if(stack.size() > 0u) {
+                    var last = unsafe(stack.get_ptr(stack.size() - 1u)[0])
+                    if(last.equals(&cv)) { dup = true }
+                }
+                if(!dup) { stack.push(cv) }
+            }
+            cur = cn.parent
+            steps = steps + 1u32
+        }
+        var first_comp = true
+        var si = stack.size()
+        while(si > 0u) {
+            si = si - 1u
+            if(!first_comp) { out.append(',') }
+            first_comp = false
+            var name = unsafe(stack.get_ptr(si)[0])
+            json_escape(&mut out, name)
         }
         out.append_view(&string_view("]}"))
         return out
@@ -4568,6 +4847,88 @@ func make_overlay_get(ctx : &ServerContext) : string {
     out.append_uinteger(color.g as ubigint); out.append(',')
     out.append_uinteger(color.b as ubigint); out.append(',')
     out.append_uinteger(alpha as ubigint)
+    out.append_view(&string_view("]}"))
+    return out
+}
+
+// ---- P5.1 node.highlight protocol ----------------------------------------
+
+func highlight_status_name(status : u32) : string_view {
+    if(status == HL_APPLIED) { return "applied" }
+    if(status == HL_EXPIRED) { return "expired" }
+    if(status == HL_NOT_FOUND) { return "not_found" }
+    if(status == HL_CLEARED) { return "cleared" }
+    return "queued"
+}
+
+func highlight_layer_name(layer : u32) : string_view {
+    if(layer == HIGHLIGHT_LAYER_OUTLINE) { return "outline" }
+    if(layer == HIGHLIGHT_LAYER_FILL) { return "fill" }
+    return "both"
+}
+
+func highlight_layer_for(name : string_view) : u32 {
+    if(name.equals(&string_view("outline"))) { return HIGHLIGHT_LAYER_OUTLINE }
+    if(name.equals(&string_view("fill"))) { return HIGHLIGHT_LAYER_FILL }
+    if(name.equals(&string_view("both"))) { return HIGHLIGHT_LAYER_BOTH }
+    return 0u32
+}
+
+func make_highlight_result(ctx : &ServerContext, seq : u64, force_queued : bool) : string {
+    var status = HL_QUEUED
+    var index : u32 = 0u32
+    var generation : u32 = 0u32
+    var frame : u64 = 0u64
+    var duration : u32 = HIGHLIGHT_DEFAULT_MS
+    var layer : u32 = HIGHLIGHT_LAYER_BOTH
+    var color = Color { r : 255u8, g : 64u8, b : 64u8, a : 255u8 }
+    var active = false
+    var bounds = Rect.zero()
+    var device = Rect.zero()
+    var expires_in : i64 = 0i64
+    {
+        var g = ctx.shared.get().lock()
+        status = g.get_ref().highlight_status
+        index = g.get_ref().highlight_index
+        generation = g.get_ref().highlight_generation
+        if(g.get_ref().highlight_active) { index = g.get_ref().highlight_index; generation = g.get_ref().highlight_generation }
+        frame = g.get_ref().highlight_frame
+        duration = g.get_ref().highlight_cmd.duration_ms
+        layer = g.get_ref().highlight_layer
+        color = g.get_ref().highlight_color
+        active = g.get_ref().highlight_active
+        bounds = g.get_ref().highlight_bounds
+        device = g.get_ref().highlight_device_bounds
+        var remain = g.get_ref().highlight_expires_ms - now_ms()
+        if(remain > 0i64) { expires_in = remain }
+        if(force_queued && !g.get_ref().highlight_cmd.clear) {
+            index = g.get_ref().highlight_cmd.node_index
+            generation = g.get_ref().highlight_cmd.node_generation
+            bounds = Rect.zero()
+            device = Rect.zero()
+            expires_in = 0i64
+        }
+    }
+    if(force_queued) { status = HL_QUEUED }
+    var out = string()
+    out.append_view(&string_view("{\"status\":"))
+    json_escape(&mut out, highlight_status_name(status))
+    out.append_view(&string_view(",\"seq\":")); out.append_uinteger(seq as ubigint)
+    out.append_view(&string_view(",\"node_id\":"))
+    if(index == 0u32 || generation == 0u32) { out.append_view(&string_view("null")) }
+    else { json_node_id(&mut out, index, generation) }
+    out.append_view(&string_view(",\"frame\":")); out.append_uinteger(frame as ubigint)
+    out.append_view(&string_view(",\"bounds\":")); json_rect(&mut out, bounds)
+    out.append_view(&string_view(",\"device_bounds\":")); json_rect(&mut out, device)
+    out.append_view(&string_view(",\"duration_ms\":")); out.append_uinteger(duration as ubigint)
+    out.append_view(&string_view(",\"expires_in_ms\":")); out.append_integer(expires_in as bigint)
+    out.append_view(&string_view(",\"active\":")); json_bool(&mut out, active)
+    out.append_view(&string_view(",\"layer\":")); json_escape(&mut out, highlight_layer_name(layer))
+    out.append_view(&string_view(",\"color\":["))
+    out.append_uinteger(color.r as ubigint); out.append(',')
+    out.append_uinteger(color.g as ubigint); out.append(',')
+    out.append_uinteger(color.b as ubigint); out.append(',')
+    out.append_uinteger(color.a as ubigint)
     out.append_view(&string_view("]}"))
     return out
 }
@@ -6585,9 +6946,94 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         return false
     }
     if(method.to_view().equals(&string_view("node.highlight"))) {
+        var clear = false
+        var clear_at = jd_find(&params, string_view("clear"))
+        if(clear_at >= 0 && !jd_bool(&params, clear_at, &mut clear)) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("clear must be a boolean"))
+            return false
+        }
+        var id_text = string()
+        var has_id = jd_string(&params, jd_find(&params, string_view("node_id")), &mut id_text)
+        if(has_id) {
+            var iv = id_text.to_view()
+            if(iv.equals(&string_view("none")) || iv.equals(&string_view("null")) || iv.equals(&string_view("clear"))) { clear = true }
+        }
+        if(!clear && !has_id) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("node.highlight needs node_id or clear=true"))
+            return false
+        }
+        var cmd = DebugHighlightCmd {
+            seq : 0u64, clear : clear, node_index : 0u32, node_generation : 0u32,
+            key_hash : 0u64, key_tag : 0u64, key_id : 0u64,
+            duration_ms : HIGHLIGHT_DEFAULT_MS,
+            color : Color { r : 255u8, g : 64u8, b : 64u8, a : 255u8 },
+            layer : HIGHLIGHT_LAYER_BOTH
+        }
+        if(!clear) {
+            var dur_at = jd_find(&params, string_view("duration_ms"))
+            if(dur_at >= 0) {
+                var dur : double = 0.0
+                if(!jd_number(&params, dur_at, &mut dur) || dur != dur ||
+                   dur < HIGHLIGHT_MIN_MS as double || dur > HIGHLIGHT_MAX_MS as double) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                                string_view("InvalidArgument"), string_view("duration_ms must be 1..60000"))
+                    return false
+                }
+                cmd.duration_ms = (dur + 0.5) as u32
+            }
+            var layer_text = string()
+            if(jd_string(&params, jd_find(&params, string_view("layer")), &mut layer_text)) {
+                var lv = highlight_layer_for(layer_text.to_view())
+                if(lv == 0u32) {
+                    release_snapshot(ctx, snap_box)
+                    write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                                string_view("InvalidArgument"), string_view("layer must be outline|fill|both"))
+                    return false
+                }
+                cmd.layer = lv
+            }
+            var have_color = false
+            if(!jd_color(&params, jd_find(&params, string_view("color")), &mut cmd.color, &mut have_color)) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("color must be [r,g,b(,a)] or #rrggbb"))
+                return false
+            }
+            var nref = parse_node_id(id_text.to_view())
+            var idx = -1i32
+            if(nref.valid) { idx = snapshot_find_index(snap, nref.index, nref.generation) }
+            if(idx < 0) {
+                release_snapshot(ctx, snap_box)
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("node not found"),
+                            string_view("NotFound"), string_view("node.highlight needs a live node_id"))
+                return false
+            }
+            var n = unsafe(snap.nodes.get_ptr(idx as size_t))
+            unsafe {
+                cmd.node_index = n.index
+                cmd.node_generation = n.generation
+                cmd.key_hash = n.key_hash
+                cmd.key_tag = n.key_tag
+                cmd.key_id = n.key_id
+            }
+        }
         release_snapshot(ctx, snap_box)
-        write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
-                    string_view("Unsupported"), string_view("node.highlight is not wired on this host"))
+        var seq = server_request_highlight(ctx, cmd)
+        var fseq = server_request_frame_step(ctx)
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var done = shared_wait(ctx, 4u32, seq, HIGHLIGHT_WAIT_MS, &mut frame, &mut pending)
+        if(!done) {
+            var _f = shared_wait(ctx, 1u32, fseq, HIGHLIGHT_WAIT_MS, &mut frame, &mut pending)
+            done = shared_wait(ctx, 4u32, seq, 200u64, &mut frame, &mut pending)
+        }
+        var result = make_highlight_result(ctx, seq, !done)
+        write_result(fd, id_raw.to_view(), result.to_view())
         return false
     }
     if(method.to_view().equals(&string_view("shutdown"))) {
@@ -6768,6 +7214,29 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         inspector_sel_key_tag : 0u64,
         inspector_sel_key_id : 0u64,
         inspector_sel_test_id : string(),
+        highlight_cmd : DebugHighlightCmd {
+            seq : 0u64, clear : false, node_index : 0u32, node_generation : 0u32,
+            key_hash : 0u64, key_tag : 0u64, key_id : 0u64,
+            duration_ms : HIGHLIGHT_DEFAULT_MS,
+            color : Color { r : 255u8, g : 64u8, b : 64u8, a : 255u8 },
+            layer : HIGHLIGHT_LAYER_BOTH
+        },
+        highlight_seq : 0u64,
+        highlight_processed_seq : 0u64,
+        highlight_done_seq : 0u64,
+        highlight_status : HL_QUEUED,
+        highlight_active : false,
+        highlight_index : 0u32,
+        highlight_generation : 0u32,
+        highlight_key_hash : 0u64,
+        highlight_key_tag : 0u64,
+        highlight_key_id : 0u64,
+        highlight_color : Color { r : 255u8, g : 64u8, b : 64u8, a : 255u8 },
+        highlight_layer : HIGHLIGHT_LAYER_BOTH,
+        highlight_expires_ms : 0i64,
+        highlight_frame : 0u64,
+        highlight_bounds : Rect.zero(),
+        highlight_device_bounds : Rect.zero(),
         capture_active : false,
         capture_id : string(),
         capture_dir : string(),

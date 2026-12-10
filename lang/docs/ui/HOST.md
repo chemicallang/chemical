@@ -516,8 +516,11 @@ remain blocked as recorded in `STATUS.md`.
   thread acquires a reference-counted snapshot it can serialize without holding
   the UI thread. The server is one per host/run and owns its listener, thread,
   and `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` discovery file. `shutdown`
-  requests a clean GTK quit through a 50 ms timer; `node.highlight` returns a
-  typed `Unsupported` error because no highlight overlay is wired.
+  requests a clean GTK quit through a 50 ms timer. P5.1's later addendum wires
+  `node.highlight` as a real live overlay: the server queues a durable key, the
+  UI thread resolves it against the fresh semantics tree and draws the exact
+  node bounds into the real RGBA buffer before present; expiry clears it on the
+  next tick. No tree/surface access happens off-thread.
 - P5.6 adds host-owned bounded rings beside the snapshot: the last 120 real
   frame samples (timings, command/layout counts, damaged pixels, full/partial
   present), 256 structured log records, and 256 event records. The UI thread

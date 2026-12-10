@@ -1208,6 +1208,11 @@ func gtk_debug_tick(data : *mut void) : int {
         if(hp == null) { return 0 }
         if(hp.debug == null) { return 0 }
         if(gtk_inspector_refresh(hp)) { host_queue_draw(hp) }
+        if(hp.debug.highlight_needs_render()) {
+            hp.state.dirty = true
+            hp.force_full_present = true
+            host_queue_draw(hp)
+        }
         var quit = hp.debug.quit_requested()
         if(quit) {
             window::raw::window_quit()
@@ -2322,13 +2327,19 @@ func host_render(host : *mut GtkHost) : bool {
         ui_internal::semantics_build_into(&mut hp.a11y.tree, &hp.state.builder, &hp.state.layout,
             &hp.state.theme, hp.state.viewport.size, hp.state.focus_key)
         gtk_a11y_sync(hp)
+        // P5.1: consume a queued highlight against this frame's exact tree
+        // before rasterisation, so the live frame and any screenshot agree.
+        var highlight_on = false
+        if(hp.debug != null) {
+            highlight_on = hp.debug.highlight_prepare(&hp.a11y.tree, hp.state.frame.frame)
+        }
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
         // The live inspector is composited over a freshly rasterised underlay.
         // Force the full path while it is enabled so old overlay pixels cannot
         // ghost outside the damaged region; the overlay cost stays bounded by
         // the inspector layers themselves.
-        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready || inspector_on
+        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready || inspector_on || highlight_on
         var dn = ui_internal::damage_update(&hp.state.display, &mut hp.damage,
             Size.new(hp.width as float, hp.height as float), hp.state.frame.theme,
             hp.state.frame.text_scale, force_full)
@@ -2411,6 +2422,20 @@ func host_render(host : *mut GtkHost) : bool {
                 hp.last_damage_bounds = Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float)
                 hp.last_damage_count = 1u32
             }
+        }
+        // P5.1: draw the real live highlight after the underlay (and inspector,
+        // when enabled) so it is visible in the presented frame and screenshots.
+        var highlight_drawn = false
+        if(hp.debug != null) {
+            highlight_drawn = hp.debug.highlight_draw(&mut hp.state.buffer, &hp.a11y.tree,
+                hp.scale, hp.state.frame.frame)
+        }
+        if(highlight_on || highlight_drawn) {
+            hp.present_full = true
+            hp.present_damage.clear()
+            hp.present_damage.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+            hp.last_damage_bounds = Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float)
+            hp.last_damage_count = 1u32
         }
         hp.state.stats.paint_us = (clock() - paint_start) as double
         hp.state.stats.nodes = ui_internal::view_node_count(&hp.state.builder)

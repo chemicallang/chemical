@@ -98,6 +98,7 @@ All methods from `API.md` §10, plus these mandatory additions:
 | `screenshot` | `{region?,scale?,background?,at_time?,include_overlay?}` | `{png_base64,width,height,frame,hash}` |
 | `inspector.set` | `{enabled?,layers?,pick?,panel?,select?,clear_selection?}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
 | `inspector.get` | `{}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
+| `node.highlight` | `{node_id,duration_ms?,color?,layer?}` / `{clear:true}` | `{status,node_id,bounds,device_bounds,frame,duration_ms,expires_in_ms,active,layer,color}` |
 | `capture.start` | `{path, fps?, max_frames?, include_input?, include_screenshots?}` | `{capture_id}` |
 | `state.snapshot` / `state.restore` | `{}` / `{version,state}` | `{version,state}` / `{}` |
 
@@ -136,16 +137,21 @@ smaller than the full v1 surface above; the methods below are real and covered b
 | `log.tail` | `{limit?:1..256, since?:seq}` | `{count, capacity:256, dropped, latest_seq, records:[{seq, ts_ms, level, code, message, frame?, node?}]}` |
 | `events.subscribe` | `{kinds?:["frame","error","window","a11y","log"]}` | `{subscribed:true, kinds, since}` then `events.event` notifications |
 | `events.unsubscribe` / `events.close` | `{}` | `{subscribed:false, was_subscribed, delivered}` |
-| `node.highlight` | `{node_id}` | **typed unsupported** (`-32004`, `Unsupported`); no fake highlight |
+| `node.highlight` | `{node_id, duration_ms?, color?, layer?}` or `{clear:true}` | `{status:"applied"\|"queued"\|"expired"\|"not_found"\|"cleared", seq, node_id, frame, bounds, device_bounds, duration_ms, expires_in_ms, active, layer, color}`; the node is resolved on the UI thread and drawn into the next real frame |
 | `shutdown` | `{}` | `{}` then clean host exit; used by the probe to verify discovery removal |
 
 Every node record from `tree.snapshot` carries: `id`, `key:{tag,id,hash}`
 (`hash` is a decimal string), `parent`, `depth`, `role`, `label`, `description`,
-`value`, `test_id`, `bounds`, `device_bounds`, `focusable`, `focused`,
-`disabled`, `checked`, `selected`, `expanded`, `secure`, `clipped`,
-`actions:[press|focus|set_value|...]`, and `scroll:{x,y}`. `secure` values are
-published as-is only when the host already redacted them; P5.1 does not add a
-second redaction layer.
+`value`, `test_id`, `component` (nearest real `ViewBuilder.component` name or
+`null`), `component_root` (real component root node id or `null`), `source`
+(always `null`: the UI tree does not carry compiler file/line/column), `bounds`,
+`device_bounds`, `focusable`, `focused`, `disabled`, `checked`, `selected`,
+`expanded`, `secure`, `clipped`, `actions:[press|focus|set_value|...]`, and
+`scroll:{x,y}`. `secure` values are published as-is only when the host already
+redacted them; P5.1 does not add a second redaction layer. `node.inspect` adds
+`component_stack` (distinct real component names outermost-first) in addition
+to `parent_id`/`children`; `source` is explicit `null` rather than an invented
+path.
 
 Every request other than transport-level parse failures must carry the token at
 the top level. Auth is compared in constant time. P5.1 accepts one client at a
@@ -157,6 +163,33 @@ P5.1 error codes: `-32700 ParseError`, `-32600 InvalidRequest`,
 `-32601 MethodNotFound`, `-32602 InvalidArgument`, `-32603 Internal`
 (snapshot not ready), `-32001 Unauthorized`, `-32002 NotFound`,
 `-32004 Unsupported`, `-32005 ResourceExhausted` (line too large).
+
+### 2.1a `node.highlight`
+
+`node.highlight` is a real live overlay, not a screenshot copy. The socket
+thread resolves `node_id` against the published snapshot, queues the durable
+key + bounds hint, and asks for one render. The UI thread resolves the node
+again against that frame's live semantics tree, draws a 3px outline and/or a
+translucent fill on its exact `device_bounds` into the real `ColorBuffer`
+before `present`, and marks the request `applied` with the presented frame and
+both logical/device bounds. It never sends input, changes focus, or mutates app
+state/layout. It is independent of the P5.5 inspector selection and coexists
+with the inspector layers.
+
+Params: `node_id` (required unless clearing), `duration_ms` (1..60000, default
+1500), `color` (`[r,g,b(,a)]` or `"#rrggbb"`, default `#ff4040`), `layer`
+(`outline|fill|both`, default `both`). `{clear:true}` (or `node_id:"none"`)
+clears the active highlight. A stale snapshot node returns typed `NotFound`
+(`-32002`); malformed params return `InvalidArgument` (`-32602`).
+
+Result `status` is the real UI-thread outcome: `applied` (drawn and presented),
+`queued` (accepted but no frame completed before the bounded wait — no fake
+success), `expired` (duration elapsed before the frame), `not_found` (the node
+vanished before the UI-thread draw), or `cleared`. Expiry is wall-clock bounded
+and the next UI tick forces one full present to erase the overlay. The GTK probe
+takes baseline/after/clear/expiry screenshots, decodes the real PNGs, and
+requires changed pixels inside the reported node bounds and the exact baseline
+hash after clear/expiry.
 
 ### 2.2 P5.6 audit, perf ring, logs and event subscription
 

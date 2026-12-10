@@ -1628,10 +1628,10 @@ Core methods:
 | `fonts.list` | `{}` | resolved fonts, fallback chain, paths/hashes, missing glyph counts |
 | `fonts.add` | `{path}` or `{url, sha256}` | `{handle, family, sha256}` |
 | `fonts.use` | `{handle}` or `{family}` | `{}` |
-| `tree.snapshot` | `{depth?, root?, include_layout?, include_offscreen?}` | semantic tree with `node_id`, `key`, `test_id`, role/name/value/states/actions, bounds, source `{file,line,col}`, component, children |
+| `tree.snapshot` | `{depth?, root?, include_layout?, include_offscreen?}` | semantic tree with `node_id`, `key`, `test_id`, role/name/value/states/actions, bounds, real `component`/`component_root`, `source` (`null` until the UI tree carries compiler locations), children |
 | `tree.find` | `{role?, name?, key?, test_id?, text?}` | `[node_id]` |
-| `node.inspect` | `{node_id}` | props, resolved tokens, style, layout box + constraints, focus, hit path, component stack, animation state, semantics, source |
-| `node.highlight` | `{node_id, color?, ttl_ms?}` | draw overlay in next frames |
+| `node.inspect` | `{node_id}` | props, resolved tokens, style, layout box + constraints, focus, hit path, real `component_stack`, animation state, semantics, `source` (`null` until available) |
+| `node.highlight` | `{node_id, duration_ms?, color?, layer?}` or `{clear:true}` | real live frame highlight: `{status:"applied"\|"queued"\|"expired"\|"not_found"\|"cleared", node_id, bounds, device_bounds, frame, duration_ms, expires_in_ms, active, layer, color}` |
 | `input.pointer` | `{type, x, y, button?, modifiers?, pointer_id?}` | `{}` |
 | `input.key` | `{action:"down"\|"up", code, modifiers?}` | `{}` |
 | `input.text` | `{text}` | `{}` |
@@ -1869,12 +1869,13 @@ normative in [`PROTOCOL.md`](PROTOCOL.md) §2.1.
   unauthenticated.
 - **Enable:** `Options.debug_port > 0`; `0` disables the server entirely.
 - **Implemented methods:** `hello`, `app.info`, `tree.snapshot`, `tree.find`,
-  `node.inspect`, `perf.stats`, `audit.run`, `log.tail`, `events.subscribe`,
-  `events.unsubscribe`/`events.close`, `shutdown`, plus `node.highlight` as a
-  typed `Unsupported` error (no fake success). P5.6 adds the real semantics
-  audit with stable `UI-A11Y-001..013` ids, a bounded 120-frame perf ring with
-  p50/p95/p99, a bounded 256-record structured log, and bounded event streaming;
-  normative schemas are in [`PROTOCOL.md`](PROTOCOL.md) §2.2.
+  `node.inspect`, `node.highlight` (real live frame overlay with bounded
+  apply/clear/expiry), `perf.stats`, `audit.run`, `log.tail`,
+  `events.subscribe`, `events.unsubscribe`/`events.close`, `shutdown`. P5.6 adds
+  the real semantics audit with stable `UI-A11Y-001..013` ids, a bounded
+  120-frame perf ring with p50/p95/p99, a bounded 256-record structured log,
+  and bounded event streaming; normative schemas are in
+  [`PROTOCOL.md`](PROTOCOL.md) §2.2.
 - **Snapshot publication:** after each frame `ui_native` copies the semantic
   tree and frame stats into an immutable `DebugSnapshot` (ref-counted), so the
   server thread never reads the live tree/layout and does not block the GTK main

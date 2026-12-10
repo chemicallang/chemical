@@ -1,5 +1,11 @@
 # P5.1 — Debug server: discovery, tree, inspect
 
+> **Update 2026-12-09:** see [`REPORT-ADDENDUM.md`](REPORT-ADDENDUM.md). The
+> remaining `node.highlight` item is now a real live overlay, and
+> `tree.snapshot`/`node.inspect` publish real component metadata with explicit
+> `source:null`. P5.1 remains `review` because the transport abstraction /
+> WebSocket-WASM relay is still absent.
+
 **Packet:** P5.1 · **State:** review (server core) · **Date:** 2026-12-07
 **Branch:** `main` · **Commit:** `39ba36938` · tag `ui-P5.1a`
 **Scope:** native GTK3/Linux host, real TCP/NDJSON only.

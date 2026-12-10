@@ -71,6 +71,11 @@ public struct SemanticsNode {
     var background : Color
     var text_size : float
     var text_bold : bool
+    // P5.1: nearest enclosing ViewBuilder.component name and its real root.
+    // Empty/zero when the node is not inside a component. This is view metadata,
+    // not compiler source information.
+    var component : string_view
+    var component_root : NodeId
     // P5.6: inherited clip and scroll ancestry, published so the debug server
     // can run the real overflow audit from its immutable snapshot.
     var clip : Rect
@@ -217,10 +222,19 @@ func sem_meta_of(b : &ViewBuilder, id : NodeId) : NodeMeta {
 func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutState,
                theme : &Theme, index : u32, parent : i32, depth : u32,
                parent_tr : Transform2D, parent_clip : Rect, has_parent_clip : bool,
-               parent_bg : Color, focus_key : Option<Key>, parent_in_scroll : bool) {
+               parent_bg : Color, focus_key : Option<Key>, parent_in_scroll : bool,
+               parent_component : string_view, parent_component_root : NodeId) {
     if(index == 0u32 || index as size_t >= layout.result.nodes.size()) { return }
     var n = sem_node_at(layout, index)
     var meta = sem_meta_of(b, n.id)
+    // P5.1: propagate the nearest enclosing component through the real view
+    // hierarchy. Component nodes store their author-visible name in slot_name.
+    var component_name = parent_component
+    var component_root = parent_component_root
+    if(n.kind == ViewKind.Component) {
+        component_name = meta.slot_name
+        component_root = n.id
+    }
     var sem = meta.semantics
     var has_explicit = meta.has_semantics
     var focusable = meta.focusable
@@ -293,6 +307,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
             scroll_offset : Point { x : n.scroll_x, y : n.scroll_y },
             foreground : fg, background : bg, text_size : rs.text.size,
             text_bold : rs.text.weight == FontWeight.Bold || rs.text.weight == FontWeight.Semibold,
+            component : sem_copy(tree, component_name), component_root : component_root,
             clip : clip, has_clip : has_clip, in_scroll : parent_in_scroll
         }
         tree.nodes.push(node)
@@ -303,7 +318,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     var cur = n.first_child
     while(cur != 0u32) {
         var cp = sem_node_at(layout, cur)
-        if(cp.kind != ViewKind.Overlay) { sem_visit(tree, b, layout, theme, cur, parent, depth, tr, clip, has_clip, bg, focus_key, child_in_scroll) }
+        if(cp.kind != ViewKind.Overlay) { sem_visit(tree, b, layout, theme, cur, parent, depth, tr, clip, has_clip, bg, focus_key, child_in_scroll, component_name, component_root) }
         cur = cp.next_sibling
     }
     var layer = 0u32
@@ -312,7 +327,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
         while(cur != 0u32) {
             var cp = sem_node_at(layout, cur)
             if(cp.kind == ViewKind.Overlay && (cp.overlay_layer as u32) == layer) {
-                sem_visit(tree, b, layout, theme, cur, parent, depth, tr, Rect.zero(), false, bg, focus_key, child_in_scroll)
+                sem_visit(tree, b, layout, theme, cur, parent, depth, tr, Rect.zero(), false, bg, focus_key, child_in_scroll, component_name, component_root)
             }
             cur = cp.next_sibling
         }
@@ -330,7 +345,8 @@ public func semantics_build_into(tree : &mut SemanticsTree, b : &ViewBuilder, la
     tree.focused_key = focus_key
     tree.text_arena.reset()
     sem_visit(tree, b, layout, theme, layout.result.root_index, -1i32, 0u32,
-              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key, false)
+              Transform2D.identity(), sem_clip_rect(viewport), true, theme.color(ColorToken.Surface), focus_key, false,
+              string_view(""), zeroed<NodeId>())
 }
 
 public func semantics_build(b : &ViewBuilder, layout : &LayoutState, theme : &Theme,

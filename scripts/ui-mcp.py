@@ -166,6 +166,19 @@ TOOLS = [
               "include_image": {"type": "boolean",
                                 "description": "Also return the PNG as an MCP image content block."},
           })),
+    _tool("ui_highlight",
+          "Highlight one live node in the real frame (exact bounds) for a bounded duration, or clear it.",
+          _merge(_selector_props(), {
+              "selector": {"type": "string",
+                           "description": "ui_cli selector (role=..., name=..., test_id=..., node=... or n<index>:<gen>)."},
+              "test_id": {"type": "string"},
+              "node_id": {"type": "string"},
+              "duration_ms": {"type": "integer", "minimum": 1, "maximum": 60000,
+                              "description": "Live highlight duration (default 1500)."},
+              "color": {"type": "string", "description": "[r,g,b(,a)] or #rrggbb (default #ff4040)."},
+              "layer": {"type": "string", "enum": ["outline", "fill", "both"]},
+              "clear": {"type": "boolean", "description": "Clear the active highlight instead of setting one."},
+          })),
     _tool("ui_inspector",
           "Live in-app inspector: F12-equivalent toggle, layer mask, pointer pick state and selected key/test id.",
           _merge(_selector_props(), {
@@ -470,6 +483,25 @@ class McpServer:
         proc, obj, err = self._run_cli("inspect", args, [selector])
         return self._result("ui_inspect", proc, obj, err)
 
+    def tool_ui_highlight(self, args):
+        clear = _truthy_arg(args, "clear", False)
+        cmd = ["highlight"]
+        if clear:
+            cmd.append("--clear")
+        else:
+            cmd.append(self._selector_text(args))
+            if "duration_ms" in args:
+                cmd += ["--duration-ms", str(_as_int(args["duration_ms"], "duration_ms", 1, 60000))]
+            if "color" in args:
+                cmd += ["--color", _as_str(args["color"], "color")]
+            if "layer" in args:
+                layer = _as_str(args["layer"], "layer")
+                if layer not in ("outline", "fill", "both"):
+                    raise InvalidParams("layer must be outline, fill or both")
+                cmd += ["--layer", layer]
+        proc, obj, err = self._run_cli("highlight", args, cmd[1:])
+        return self._result("ui_highlight", proc, obj, err)
+
     def tool_ui_act(self, args):
         action = _as_str(args.get("action"), "action")
         selector = None
@@ -716,7 +748,7 @@ class McpServer:
                 "capabilities": {"tools": {"listChanged": False}, "logging": {}},
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
                 "instructions": ("Chemical UI debug MCP: use ui_launch/ui_attach, then ui_snapshot, "
-                                 "ui_find, ui_inspect, ui_inspector, ui_act, ui_screenshot, ui_audit, ui_perf, "
+                                 "ui_find, ui_inspect, ui_highlight, ui_inspector, ui_act, ui_screenshot, ui_audit, ui_perf, "
                                  "ui_wait, ui_capture, ui_log, ui_events, ui_diff. Results are real "
                                  "ui_cli/debug-server calls; unsupported native features are typed errors."),
             }

@@ -93,6 +93,42 @@ func increment_scene(b : &mut ViewBuilder, add : bool) {
     var a = b.row(key("a"), Style.new().width(Dim.Px(50.0f)).height(Dim.Px(44.0f)).background(ColorToken.Primary)); b.focusable(a,0i32); b.semantics(a,sem(Role.Button,"A")); b.child(col,a)
     if(add) { var c = b.row(key("c"), Style.new().width(Dim.Px(50.0f)).height(Dim.Px(44.0f)).background(ColorToken.Danger)); b.focusable(c,0i32); b.semantics(c,sem(Role.Button,"C")); b.child(col,c) }
 }
+func component_checks() : bool {
+    var b = new_view_builder(64u32, 320.0f, 200.0f)
+    var root = ui_internal::view_root(&b)
+    var col = b.column(key("ccol"), Style.new().width(Dim.Fill()).height(Dim.Fill()))
+    b.child(root, col)
+    var comp = b.component(key("panel"), "DebugPanel")
+    var comp_root = ui_internal::component_root_of(&comp)
+    var slot = b.slot(comp, "content")
+    var btn = b.row(key("panel_btn"), Style.new().width(Dim.Px(88.0f)).height(Dim.Px(44.0f)).background(ColorToken.Primary))
+    b.focusable(btn, 0i32)
+    b.semantics(btn, sem(Role.Button, "Panel Button"))
+    b.test_id(btn, "panel-btn")
+    b.child(slot, btn)
+    b.child(col, comp_root)
+    var theme = Theme.light()
+    var lc = new_layout_context(empty_text_context(), 320.0f, 200.0f)
+    var ls = new_layout_state(64u32)
+    var _ = layout_run(&mut ls, &b, &lc, &theme)
+    var tr = semantics_build(&b, &ls, &theme, Size.new(320.0f, 200.0f), Option.None<Key>())
+    var found = semantics_find_test_id(&tr, "panel-btn")
+    if(found is Option.None) { return fail("component-node") }
+    var Some(bid) = found else return false
+    var i = 0u32
+    var matched = false
+    while(i < semantics_count(&tr)) {
+        var n = semantics_node_at(&tr, i)
+        if(n.id.index() == bid.index() && n.id.generation() == bid.generation()) {
+            if(!n.component.equals_with_len("DebugPanel", 10u)) { return fail("component-name") }
+            if(n.component_root.index() != comp_root.index()) { return fail("component-root") }
+            matched = true
+        }
+        i = i + 1u32
+    }
+    if(!matched) { return fail("component-match") }
+    return true
+}
 func diff_checks() : bool {
     var b1=new_view_builder(32u32,100.0f,100.0f); increment_scene(&mut b1,false); var theme=Theme.light(); var lc=new_layout_context(empty_text_context(),100.0f,100.0f); var l1=new_layout_state(32u32); var _=layout_run(&mut l1,&b1,&lc,&theme); var t1=semantics_build(&b1,&l1,&theme,Size.new(100.0f,100.0f),Option.None<Key>())
     var b2=new_view_builder(32u32,100.0f,100.0f); increment_scene(&mut b2,true); var l2=new_layout_state(32u32); var _2=layout_run(&mut l2,&b2,&lc,&theme); var t2=semantics_build(&b2,&l2,&theme,Size.new(100.0f,100.0f),Option.None<Key>())
@@ -237,6 +273,7 @@ func build_10k() : bool {
 func run_semantics_tests() : bool {
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS"); if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
     if(!tree_checks()){return false}
+    if(!component_checks()){return false}
     if(!diff_checks()){return false}
     if(!audit_checks()){return false}
     if(!snapshot_check(update)){return false}

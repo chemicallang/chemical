@@ -68,6 +68,13 @@ impl Application for DebugApp {
         b.test_id(heading, "debug-heading")
         b.child(col, heading)
 
+        // P5.1: a real ViewBuilder component wraps the action button so the
+        // debug protocol publishes actual component/root metadata (not a
+        // synthetic label). Component/Slot are transparent stack nodes.
+        var panel = b.component(key("debug_panel"), "DebugPanel")
+        var panel_root = ui_internal::component_root_of(&panel)
+        var actions_slot = b.slot(panel, "actions")
+
         var btn = b.row(key("debug_button"), Style.new().width(Dim.Px(180.0f)).height(Dim.Px(44.0f)).padding_all(Space.SM).background(ColorToken.Primary).radius(Radius.SM))
         b.focusable(btn, 0i32)
         b.command(btn, CommandId.make(77u32))
@@ -76,7 +83,8 @@ impl Application for DebugApp {
         bs.actions.press = true
         b.semantics(btn, bs)
         b.test_id(btn, "debug-action")
-        b.child(col, btn)
+        b.child(actions_slot, btn)
+        b.child(col, panel_root)
         var bl = b.text(key("debug_button_label"), "Debug Action",
             Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnPrimary))
         b.child(btn, bl)

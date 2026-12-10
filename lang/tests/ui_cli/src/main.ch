@@ -506,6 +506,75 @@ func cmd_inspect(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, 
     return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
 }
 
+func cmd_highlight(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    var selector = string()
+    var clear = false
+    var duration = 1500
+    var color = string()
+    var layer = string()
+    var i : size_t = 0u
+    while(i < rest.size()) {
+        var tok = arg_view(rest, i)
+        if(tok.equals(&string_view("--clear")) || tok.equals(&string_view("--off"))) { clear = true; i = i + 1u; continue }
+        if(tok.equals(&string_view("--node")) && i + 1u < rest.size()) { selector = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
+        if(tok.starts_with(&string_view("--node="))) { selector = string(tok.subview(7u, tok.size())); i = i + 1u; continue }
+        if(tok.equals(&string_view("--test-id")) && i + 1u < rest.size()) { selector = string("test_id="); append_arg(&mut selector, rest, i + 1u); i = i + 2u; continue }
+        if(tok.equals(&string_view("--duration-ms")) && i + 1u < rest.size()) {
+            var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--duration-ms"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --duration-ms"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --duration-ms")
+            duration = v
+            i = i + 2u
+            continue
+        }
+        if(tok.starts_with(&string_view("--duration-ms="))) {
+            var parsed = parse_int_flag(tok.subview(14u, tok.size()), string_view("--duration-ms"))
+            if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --duration-ms"); return Result.Err<Outcome, UiCliError>(e) }
+            var Ok(v) = parsed else return usage_error("bad --duration-ms")
+            duration = v
+            i = i + 1u
+            continue
+        }
+        if(tok.equals(&string_view("--color")) && i + 1u < rest.size()) { color = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
+        if(tok.starts_with(&string_view("--color="))) { color = string(tok.subview(8u, tok.size())); i = i + 1u; continue }
+        if(tok.equals(&string_view("--layer")) && i + 1u < rest.size()) { layer = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
+        if(tok.starts_with(&string_view("--layer="))) { layer = string(tok.subview(8u, tok.size())); i = i + 1u; continue }
+        if(selector.size() == 0u) { selector = string(tok); i = i + 1u; continue }
+        return usage_error("highlight takes one selector")
+    }
+    if(clear && selector.size() > 0u) { return usage_error("highlight --clear takes no selector") }
+    if(!clear && selector.size() == 0u) { return usage_error("highlight needs a node id/selector or --clear") }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    var params = string()
+    params.append('{')
+    var first = true
+    if(clear) {
+        json_add_bool(&mut params, &mut first, string_view("clear"), true)
+    } else {
+        var id_r = resolve_node_id(&mut client, selector.to_view(), 0)
+        if(id_r is Result.Err) { var Err(e) = id_r else return usage_error("highlight failed"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(id) = id_r else return usage_error("highlight failed")
+        json_add_string(&mut params, &mut first, string_view("node_id"), id.to_view())
+        json_add_i64(&mut params, &mut first, string_view("duration_ms"), duration as i64)
+        if(color.size() > 0u) { json_add_string(&mut params, &mut first, string_view("color"), color.to_view()) }
+        if(layer.size() > 0u) { json_add_string(&mut params, &mut first, string_view("layer"), layer.to_view()) }
+    }
+    params.append('}')
+    var got = client.call("node.highlight", params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("node.highlight failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("node.highlight failed")
+    var status = json_get_string(&result, "status")
+    var node_id = json_get_string(&result, "node_id")
+    var frame = json_get_i64(&result, "frame")
+    var human = string("highlight status=")
+    human.append_string(&status)
+    if(node_id.size() > 0u) { human.append_view(" node="); human.append_string(&node_id) }
+    human.append_view(" frame="); human.append_integer(frame as bigint)
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
 func cmd_action(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var selector = string()
     var index = 0
@@ -1603,8 +1672,8 @@ func cmd_capabilities(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outc
     if(rest.size() > 0u) { return usage_error("capabilities takes no arguments") }
     var raw = string()
     raw.append_view("{\"api\":\"ui.debug.v1\",\"cli\":\"ui_cli\",\"transport\":\"tcp-jsonrpc\",")
-    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"inspector.set\",\"inspector.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
-    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"inspector\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
+    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"node.highlight\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"inspector.set\",\"inspector.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
+    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"highlight\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"inspector\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
     raw.append_view("\"exit_codes\":{\"success\":0,\"usage\":2,\"not_found\":3,\"app_or_protocol\":4,\"timeout\":5,\"gate_failure\":6},")
     raw.append_view("\"remaining\":[\"relay\",\"state.snapshot\",\"state.restore\",\"window selection\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, string("ui_cli ui.debug.v1 client")))
@@ -1615,6 +1684,7 @@ func print_usage() {
     out_line("  run <app> [app args] [--debug-port N] [--no-auto-port] [--inherit]")
     out_line("  hello | info | snapshot|tree | find --role|--name|--label|--test-id")
     out_line("  inspect <selector> | action <selector> | click <selector> [--index N] [--button N]")
+    out_line("  highlight <selector> [--duration-ms N] [--color HEX] [--layer outline|fill|both] | highlight --clear")
     out_line("  type <selector> <text> | key <chord> | hover <selector>")
     out_line("  drag <selector> --to X,Y [--button N] | scroll <selector> [--dx N] [--dy N]")
     out_line("  wait idle [--timeout-ms N] | frame step")
@@ -1641,6 +1711,7 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(cmd.equals(&string_view("snapshot")) || cmd.equals(&string_view("tree"))) { return cmd_snapshot(&rest, g) }
     if(cmd.equals(&string_view("find"))) { return cmd_find(&rest, g) }
     if(cmd.equals(&string_view("inspect"))) { return cmd_inspect(&rest, g) }
+    if(cmd.equals(&string_view("highlight"))) { return cmd_highlight(&rest, g) }
     if(cmd.equals(&string_view("action"))) { return cmd_action(&rest, g) }
     if(cmd.equals(&string_view("click"))) { return cmd_gesture(&rest, g, string_view("input.click"), 0u32) }
     if(cmd.equals(&string_view("type"))) { return cmd_type(&rest, g) }

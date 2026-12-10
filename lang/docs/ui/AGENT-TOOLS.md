@@ -206,6 +206,12 @@ Results: `lang/tests/ui_eval/results/results.json`, `run.log`, `*.png`.
 Discovery is asynchronous: wait until `hello` succeeds (the CLI `run` does this)
 before sending other methods.
 
+`node.highlight` draws an exact live node outline/fill into the next real frame
+(not a screenshot copy), bounded to 1..60000 ms (default 1500). `{clear:true}`
+removes it. `node.inspect`/`tree.snapshot` publish real `component` /
+`component_root` / `component_stack` metadata from `ViewBuilder`; `source` is
+explicit `null` because the UI tree carries no compiler file/line/column.
+
 ---
 
 ## 3.1 MCP stdio tools
@@ -222,6 +228,7 @@ PNG `image` content block. Tool errors set `isError:true`; a failed audit (exit
 | `ui_attach` | `{pid?|discovery?|port+token?}` → real `hello`; stores target |
 | `ui_capabilities` | CLI contract advertisement |
 | `ui_snapshot` / `ui_find` / `ui_inspect` | snapshot, query, inspect |
+| `ui_highlight` | `{selector/test_id/node_id, duration_ms?, color?, layer?}` or `{clear:true}` → real live `node.highlight` |
 | `ui_act` | `{action:click|hover|drag|scroll|type|key|action|press, selector/test_id/node_id, …}` |
 | `ui_wait` | `{timeout_ms}` → real `wait.idle` |
 | `ui_clock` | `{action:get|pause|resume|step|set|animation_*}` |

@@ -969,11 +969,20 @@ export const dom = {
     if (result && typeof result.catch === "function") result.catch(() => {});
   },
 
-  url_origin: (url) => cstr_of(new URL(text_at(url)).origin),
-  url_pathname: (url) => cstr_of(new URL(text_at(url)).pathname),
+  // `new URL` throws on relative/malformed input; a host call must not let
+  // that escape and kill the client entry point. Unparseable input reads as
+  // "no origin/path" (""), and a missing search param as None (0).
+  url_origin: (url) => {
+    try { return cstr_of(new URL(text_at(url)).origin); } catch { return cstr_of(""); }
+  },
+  url_pathname: (url) => {
+    try { return cstr_of(new URL(text_at(url)).pathname); } catch { return cstr_of(""); }
+  },
   url_search_param: (url, name) => {
-    const value = new URL(text_at(url)).searchParams.get(text_at(name));
-    return value === null ? 0 : cstr_of(value);
+    try {
+      const value = new URL(text_at(url)).searchParams.get(text_at(name));
+      return value === null ? 0 : cstr_of(value);
+    } catch { return 0; }
   },
 };
 

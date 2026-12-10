@@ -1004,7 +1004,13 @@ public func headless_slider_clamp(cm : ControlMeta, v : float) : float {
 }
 @retained
 public func <A> headless_emit_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, payload : CommandPayload) : Result<Unit,UiError> where A : Application {
-    var e=headless_event_base(EventKind.Command,0.0f,0.0f,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+    return headless_emit_command_mods(app,state,ctx,k,payload,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+}
+// Commands retain the modifiers of the input that produced them, so
+// Shift/Ctrl/Meta click and keyboard selection can be handled by the app.
+@retained
+public func <A> headless_emit_command_mods(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, payload : CommandPayload, mods : Modifiers) : Result<Unit,UiError> where A : Application {
+    var e=headless_event_base(EventKind.Command,0.0f,0.0f,mods)
     e.key=k;e.payload=Payload.Command(payload)
     return headless_call_update(app,state,ctx,&e)
 }
@@ -1013,14 +1019,14 @@ public func <A> headless_dispatch_command_at(app : &mut A, state : &mut Headless
     var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
     var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
     if(cm.kind==ControlKind.Slider){has=true;if(rect.w>0.0f){var f=(x-rect.x)/rect.w;if(f<0.0f){f=0.0f};if(f>1.0f){f=1.0f};val=headless_slider_clamp(cm,cm.min_value+f*(cm.max_value-cm.min_value))}}
-    return headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has})
+    return headless_emit_command_mods(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has},mods)
 }
 @retained
 public func <A> headless_dispatch_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, mods : Modifiers) : Result<Unit,UiError> where A : Application {
     var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
     var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
     if(cm.kind==ControlKind.Slider){has=true}
-    return headless_emit_command(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has})
+    return headless_emit_command_mods(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has},mods)
 }
 @retained
 public func <A> headless_emit_slider_key(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, cm : ControlMeta, code : KeyCode) : Result<bool,UiError> where A : Application {

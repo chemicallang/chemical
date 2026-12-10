@@ -15,13 +15,13 @@ func dopts(w:i32,h:i32) : Options { var o=Options.make();o.width=w;o.height=h;o.
 func run_app(app:&mut ui_dashboard::DashboardApp,w:i32,h:i32) : bool { return run_headless(app,dopts(w,h)) is Result.Ok }
 func app_make() : ui_dashboard::DashboardApp { return ui_dashboard::DashboardApp.make() }
 func audit_ok(app:&mut ui_dashboard::DashboardApp,w:i32,h:i32) : bool {
-    var o=dopts(w,h);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return dfail("audit-font")}
+    var o=dopts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return dfail("audit-font")}
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var r=app.view(&fr,&mut b);if(r is Result.Err){return dfail("audit-view")}
     var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
-    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());fs.close()
-    unsafe{printf("dashboard audit %dx%d findings=%u errors=%u warnings=%u\n",w,h,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
-    if(ui_internal::audit_error_count(&audit)!=0u32){return dfail("audit-errors")};return true
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());var snap=capture(&tree,&ls);fs.close()
+    unsafe{printf("dashboard audit %dx%d scale=%f findings=%u errors=%u warnings=%u\n",w,h,sc,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
+    if(ui_internal::audit_error_count(&audit)!=0u32){return dfail("audit-errors")};if(assert_no_overflow_snapshot(&snap) is Result.Err){unsafe{printf("dashboard overflow findings=%u\n",overflow_findings_snapshot(&snap).size() as int)};return dfail("audit-overflow")};return true
 }
 func semantics_check() : bool {
     var a=app_make();if(!audit_ok(&mut a,1440,900)){return false}
@@ -54,6 +54,71 @@ func interaction_checks() : bool {
     var rz=app_make();var before=rz.table_widths[1];rz.dispatch_command(ui_dashboard::CMD_TABLE_RESIZE+1u32);if(rz.table_widths[1]<=before){return dfail("resize")}
     var vis=visible_fixed(100000u32,36.0f,0.0f,420.0f,3u32);if(vis[1]-vis[0]>30u32){return dfail("visible-window")}
     return true
+}
+func dno_mods():Modifiers{return Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false}}
+func dshift():Modifiers{return Modifiers{shift:true,ctrl:false,alt:false,meta:false,caps:false}}
+func dctrl():Modifiers{return Modifiers{shift:false,ctrl:true,alt:false,meta:false,caps:false}}
+func dmeta():Modifiers{return Modifiers{shift:false,ctrl:false,alt:false,meta:true,caps:false}}
+func dnear(a:float,b:float):bool{var d=a-b;if(d<0.0f){d=0.0f-d};return d<0.06f}
+func dash_table_key():Key{return key_of("table",key_of("dashboard_full_table",72u64).id())}
+func dash_row_key(i:u64):Key{return key_of("table_row",(dash_table_key().id()<<32u64)|i)}
+func dash_row_rect(row:u32):Rect{
+    var app=app_make();app.page=1u8
+    var o=dopts(1440,900);var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f);var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var _v=app.view(&fr,&mut b);var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var r=ui_internal::layout_rect_for_key(&ls,dash_row_key(row as u64));fs.close()
+    switch(r){Some(rr)=>{return rr}None()=>{}};return Rect.new(0.0f,0.0f,0.0f,0.0f)
+}
+func dash_resize_probe(app:&ui_dashboard::DashboardApp) : [8]float {
+    var o=dopts(1440,900);var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f);var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+    var _v=app.view(&fr,&mut b);var diag=ui_internal::view_diagnostic_count(&b);var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var warn=ui_internal::layout_warning_count(&ls)
+    var hx=-1.0f;var hy=-1.0f;var hw=-1.0f;var hh=-1.0f;var px=-1.0f;var rr=1441.0f
+    var hr=ui_internal::layout_rect_for_key(&ls,table_resize_handle_key(dash_table_key(),1u32));switch(hr){Some(r)=>{hx=r.x;hy=r.y;hw=r.w;hh=r.h}None()=>{}}
+    var pr=ui_internal::layout_rect_for_key(&ls,key_of("table_col_label",(dash_table_key().id()<<16u64)|0u64));switch(pr){Some(r)=>{px=r.x}None()=>{}}
+    var tr=ui_internal::layout_rect_for_key(&ls,dash_table_key());switch(tr){Some(r)=>{rr=r.x+r.w}None()=>{}}
+    fs.close();return [hx,hy,hw,hh,px,rr,diag as float,warn as float]
+}
+func dash_click_at(r:Rect,mods:Modifiers){var x=r.x+r.w*0.5f;var y=r.y+r.h*0.5f;headless_input_pointer(EventKind.Press,x,y,1u8,mods);headless_input_pointer(EventKind.Release,x,y,1u8,mods)}
+func dash_selection_check():bool{
+    var app=app_make();app.page=1u8
+    headless_input_reset()
+    dash_click_at(dash_row_rect(0u32),dno_mods())
+    dash_click_at(dash_row_rect(3u32),dshift())
+    dash_click_at(dash_row_rect(1u32),dctrl())
+    dash_click_at(dash_row_rect(5u32),dmeta())
+    if(!run_app(&mut app,1440,900)){return dfail("sel-run")}
+    var rows=app.table_selection.selected_rows();if(rows.size()!=4u){return dfail("sel-count")}
+    var exp:[4]u32=[0u32,2u32,3u32,5u32];var i:size_t=0u;while(i<4u){if(rows.at(i)!=exp[i]){return dfail("sel-set")};i=i+1u}
+    if(app.table_selection.anchor!=5u32||app.table_selection.primary!=5u32){return dfail("sel-anchor")}
+    if(app.table_selected!=5u32){return dfail("sel-primary")}
+    return true
+}
+func dash_resize_check():bool{
+    var app=app_make();app.page=1u8;var before=dash_resize_probe(&app);if(before[2]<=0.0f){return dfail("resize-handle")}
+    var x=before[0]+before[2]*0.5f;var y=before[1]+before[3]*0.5f
+    headless_input_reset();headless_input_pointer(EventKind.Press,x,y,1u8,dno_mods());headless_input_pointer(EventKind.PointerMove,x+40.0f,y,1u8,dno_mods());headless_input_pointer(EventKind.Release,x+40.0f,y,1u8,dno_mods())
+    if(!run_app(&mut app,1440,900)){return dfail("resize-run")}
+    if(!dnear(app.table_widths[1],230.0f)){return dfail("resize-delta")}
+    if(app.table_widths[0]!=130.0f){return dfail("resize-pinned-width")}
+    var after=dash_resize_probe(&app)
+    if(!dnear(after[4],before[4])){return dfail("resize-pinned-x")}
+    if(after[5]>1440.0f){return dfail("resize-overflow")}
+    if(after[6]!=0.0f||after[7]!=0.0f){return dfail("resize-layout")}
+    return true
+}
+func runtime_keys() { headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Equal,dctrl(),false,"");headless_input_key(EventKind.KeyUp,KeyCode.Equal,dctrl(),false,"");headless_input_key(EventKind.KeyDown,KeyCode.Equal,dctrl(),false,"");headless_input_key(EventKind.KeyUp,KeyCode.Equal,dctrl(),false,"") }
+func runtime_scale_check():bool{
+    var app=app_make();runtime_keys()
+    var o=dopts(1440,900);o.max_frames=4u32
+    if(!(run_headless(&mut app,o) is Result.Ok)){return dfail("runtime-run")}
+    if(!dnear(app.text_scale,2.0f)){return dfail("runtime-scale-state")}
+    if(!audit_ok(&mut app,1440,900)){return false}
+    var narrow=app_make();runtime_keys()
+    var n=dopts(640,1000);n.max_frames=4u32
+    if(!(run_headless(&mut narrow,n) is Result.Ok)){return dfail("runtime-narrow-run")}
+    if(!dnear(narrow.text_scale,2.0f)){return dfail("runtime-narrow-state")}
+    return audit_ok(&mut narrow,640,1000)
 }
 func chart_perf() : bool {
     var c=ui_dashboard::perf_chart(10000u32);var ds=DisplayState.new(100000u32);var th=Theme.light();var p=ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(640.0f,240.0f));var cp=CanvasPaint{node:zeroed<NodeId>(),key:key("perf"),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,640.0f,240.0f),scale:1.0f}
@@ -115,5 +180,5 @@ public func tour() : bool {
     var r=app_make();r.data_state=ui_dashboard::STATE_ERROR;if(!shot(&mut r,"error_light",1440,900,1.0f,up)){return false}
     return true
 }
-func run() : bool { if(!semantics_check()){return false};if(!interaction_checks()){return false};if(!chart_perf()){return false};return true }
+func run() : bool { if(!semantics_check()){return false};if(!interaction_checks()){return false};if(!chart_perf()){return false};if(!dash_selection_check()){return false};if(!dash_resize_check()){return false};if(!runtime_scale_check()){return false};return true }
 }

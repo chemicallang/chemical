@@ -1,0 +1,271 @@
+{
+  "packet": "P7.4b",
+  "name": "Table multi-selection, pointer resize and runtime 200% reflow",
+  "state": "review",
+  "notes": "Adds a real optional table selection model (TableSelection) and table_view_selected, makes SelectionMode.Multiple render a contiguous TableProps.selected/selection_anchor span, and propagates source-input modifiers onto command events so click/Shift/Ctrl/Meta and keyboard selection use stable row indices. Adds pointer drag-resize through the documented TableResizeState app state model plus typed handle-key/command helpers; the dashboard uses an 8px handle, 56/320px clamps and exact drag delta. Fixes the proven runtime 200% text-scale gaps: Dashboard header text is constrained (wide and 640px), Settings nav/header reflow at 640px, Media now-playing scales/caps its column, wraps transport/volume controls and scrolls its main surface at large scale. Tests assert exact selected sets/anchor/primary, Shift/Ctrl/Meta, no duplicate cell builds, exact drag delta, min/max clamp, pinned column fixed, no layout overflow, and live Ctrl+= scale changes with audit + overflow checks at wide and narrow sizes. Variable-height 100k rows remain an explicit gap. Dashboard screenshots were regenerated for the 8px resize handle and re-encoded without pixel changes. Dashboard-tour LLVM still reports a pixel-hash mismatch although the produced PNG is pixel-identical to the TCC source; this is a pre-existing backend buffer-hash difference, not claimed fixed. No commit was made. Marked review, not done: variable-height 100k remains O(n), Chat runtime 200% is not covered, and LLVM dashboard_tour has a hash mismatch despite pixel-identical output.",
+  "commands": [
+    {
+      "id": "table-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter table",
+      "artifacts": [
+        "lang/libs/ui_kit/src/component.ch",
+        "lang/tests/ui/src/table.ch"
+      ]
+    },
+    {
+      "id": "table-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter table",
+      "artifacts": [
+        "lang/libs/ui_kit/src/component.ch",
+        "lang/tests/ui/src/table.ch"
+      ]
+    },
+    {
+      "id": "table-asan",
+      "run": "scripts/ui-test.sh --llvm --filter table --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui_kit/src/component.ch",
+        "lang/tests/ui/src/table.ch"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter kit",
+      "artifacts": [
+        "lang/libs/ui_kit/src/component.ch"
+      ]
+    },
+    {
+      "id": "kit-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter kit",
+      "artifacts": [
+        "lang/libs/ui_kit/src/component.ch"
+      ]
+    },
+    {
+      "id": "kit-asan",
+      "run": "scripts/ui-test.sh --llvm --filter kit --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui_kit/src/component.ch"
+      ]
+    },
+    {
+      "id": "dashboard-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter dashboard",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/dashboard.ch",
+        "lang/tests/ui/src/dashboard.ch",
+        "lang/libs/ui/src/app.ch"
+      ]
+    },
+    {
+      "id": "dashboard-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter dashboard",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/dashboard.ch",
+        "lang/tests/ui/src/dashboard.ch",
+        "lang/libs/ui/src/app.ch"
+      ]
+    },
+    {
+      "id": "dashboard-asan",
+      "run": "scripts/ui-test.sh --llvm --filter dashboard --sanitize=address,undefined",
+      "artifacts": [
+        "lang/examples/ui_dashboard/src/dashboard.ch",
+        "lang/tests/ui/src/dashboard.ch"
+      ]
+    },
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch",
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch",
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "media-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter media",
+      "artifacts": [
+        "lang/examples/ui_media/src/media.ch",
+        "lang/examples/ui_media/src/ui.ch",
+        "lang/tests/ui/src/media.ch"
+      ]
+    },
+    {
+      "id": "media-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter media",
+      "artifacts": [
+        "lang/examples/ui_media/src/media.ch",
+        "lang/examples/ui_media/src/ui.ch",
+        "lang/tests/ui/src/media.ch"
+      ]
+    },
+    {
+      "id": "dashboard-tour-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter dashboard_tour",
+      "artifacts": [
+        "lang/examples/ui_dashboard/screenshots/",
+        "lang/tests/ui/src/golden_hashes.ch"
+      ]
+    },
+    {
+      "id": "settings-tour-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter settings_tour",
+      "artifacts": [
+        "lang/examples/ui_settings/screenshots/"
+      ]
+    },
+    {
+      "id": "media-tour-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter media_tour",
+      "artifacts": [
+        "lang/examples/ui_media/screenshots/"
+      ]
+    },
+    {
+      "id": "settings-tour-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter settings_tour",
+      "artifacts": [
+        "lang/examples/ui_settings/screenshots/"
+      ]
+    },
+    {
+      "id": "media-tour-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter media_tour",
+      "artifacts": [
+        "lang/examples/ui_media/screenshots/"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "scripts/ui-lint.sh"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "theme-check",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    },
+    {
+      "id": "design-check",
+      "run": "scripts/ui-gen-design.sh --check",
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/packets/P7.4b.json",
+        "lang/docs/ui/evidence/P7.4b/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/tests/ui/src/table.ch",
+    "lang/examples/ui_dashboard/src/dashboard.ch",
+    "lang/tests/ui/src/dashboard.ch",
+    "lang/examples/ui_settings/src/settings.ch",
+    "lang/tests/ui/src/settings.ch",
+    "lang/examples/ui_media/src/media.ch",
+    "lang/examples/ui_media/src/ui.ch",
+    "lang/tests/ui/src/media.ch",
+    "lang/tests/ui/src/golden_hashes.ch",
+    "lang/examples/ui_dashboard/screenshots/",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P7.4b/",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.4b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "screenshot-hashes.txt",
+      "table-tcc.log",
+      "table-llvm.log",
+      "table-asan.log",
+      "kit-tcc.log",
+      "kit-llvm.log",
+      "kit-asan.log",
+      "dashboard-tcc.log",
+      "dashboard-llvm.log",
+      "dashboard-asan.log",
+      "settings-tcc.log",
+      "settings-llvm.log",
+      "media-tcc.log",
+      "media-llvm.log",
+      "dashboard_tour-tcc.log",
+      "settings_tour-tcc.log",
+      "media_tour-tcc.log",
+      "settings_tour-llvm.log",
+      "media_tour-llvm.log",
+      "dashboard_tour-llvm.log",
+      "catalog-check.log",
+      "lint.log",
+      "api-index.log",
+      "theme-check.log",
+      "design-check.log",
+      "docs-check.log",
+      "ui-verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "table_100k_scroll_us",
+      "drag_delta_px",
+      "selected_rows"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Table rows are stable zero-based view indices; selection state does not persist data ids across sort/filter (the app must remap or reset it).",
+    "Table drag-resize is an app-owned state model (TableResizeState) plus typed handle keys/commands; the table does not own a scrollbar or global pointer capture.",
+    "Only Dashboard dogfoods TableSelection and pointer resize; other table callers keep single selection and the default 4px handle.",
+    "Variable-height 100k rows remain O(n) prefix scanning and are not claimed; no clean O(log n) virtualized index was implemented.",
+    "Runtime 200% reflow is tested for Dashboard (1440x900 and 640x1000), Settings (1100x760 and 640x1000) and Media (1440x900 and 640x1000); Chat is not covered by this packet.",
+    "Dashboard-tour LLVM hashes still differ even though the produced PNG is pixel-identical to the TCC screenshot; the TCC tour is the screenshot source and the backend hash difference is not fixed.",
+    "Full TCC `--filter '*'` was SIGKILLed by the environment; all packet-relevant filters pass individually.",
+    "The 1x Settings danger-dialog ScrollView body still reports a bounds-vs-inner-clip overflow (padding on the scroll node); it is outside the 2x runtime reflow gate and not fixed here."
+  ]
+}

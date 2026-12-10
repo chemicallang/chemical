@@ -661,6 +661,39 @@ public interface TableSource {
     func sort(&mut self, spec : SortSpec)
     func filter(&mut self, query : string_view)
 }
+
+// P7.4b additive table selection/resize API. Rows are stable zero-based view
+// indices; TableProps.selected/selection_anchor render a contiguous range and
+// TableSelection carries the non-contiguous Ctrl/Meta set.
+public const TABLE_NO_ROW : u32 = 4294967295u32
+public struct TableSelection {
+    var mode : SelectionMode; var primary : u32; var anchor : u32
+    var has_primary : bool; var has_anchor : bool
+    @make func make(mode : SelectionMode = SelectionMode.Single, selected : u32 = 0u32) : TableSelection
+    public func clear(&mut self)
+    public func select_only(&mut self, row : u32)
+    public func toggle(&mut self, row : u32)
+    public func extend_to(&mut self, row : u32)
+    public func apply(&mut self, row : u32, mods : Modifiers)
+    public func is_selected(&self, row : u32) : bool
+    public func count(&self) : u32
+    public func selected_rows(&self) : vector<u32>
+}
+public struct TableResizeState {
+    var active : bool; var column : u32; var start_x : float; var start_width : float
+    @make func make() : TableResizeState
+    public func begin(&mut self, column : u32, start_x : float, start_width : float)
+    public func width_at(&self, x : float, minimum : float, maximum : float) : float
+    public func end(&mut self)
+}
+public func table_resize_clamp(width : float, minimum : float = 32.0f, maximum : float = 480.0f) : float
+public func table_row_command(command_base : CommandId, row : u32) : CommandId
+public func table_row_index(command_base : CommandId, command : CommandId) : Option<u32>
+public func table_resize_command(command_base : CommandId, column : u32) : CommandId
+public func table_resize_column_for_command(command_base : CommandId, command : CommandId) : Option<u32>
+public func table_resize_handle_key(table_key : Key, column : u32) : Key
+public func table_resize_column_for_key(table_key : Key, event_key : Key, column_count : u32) : Option<u32>
+public func <S : TableSource> table_view_selected(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : &TableSelection) : NodeId
 public struct ComponentSpec { /* generated from ComponentMeta; see CATALOG.md */ }
 public struct ComponentMeta { /* catalog-owned; see CATALOG.md */ }
 public struct PageSpec { /* generated page composition spec */ }

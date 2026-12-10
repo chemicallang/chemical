@@ -1,0 +1,14 @@
+ui dashboard PASS
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 640x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard audit 640x1000 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard_chart_10k_us p50=2578 p95=2657 p99=2843
+dashboard audit 1440x900 scale=2.000000 findings=8 errors=0 warnings=8
+dashboard audit 640x1000 scale=2.000000 findings=8 errors=0 warnings=8
+ui-test: PASS (llvm, filter=dashboard)

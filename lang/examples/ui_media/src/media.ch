@@ -115,6 +115,11 @@ public struct MediaApp {
     public func scale_index(&self) : u32 { if(self.text_scale>=1.75f){return 2u32};if(self.text_scale>=1.1f){return 1u32};return 0u32 }
     public func make_theme(&self) : Theme { var t=Theme.light();if(self.theme_mode==ThemeMode.Dark){t=Theme.dark()}else if(self.theme_mode==ThemeMode.HighContrast){t=Theme.high_contrast();t.set_color(ColorToken.Selection,Color.rgba(31u8,41u8,55u8,255u8))};t.set_density(self.density);t.set_text_scale(self.text_scale);return t }
     public func apply_theme(&self,ctx:&mut UiCtx) { var t=self.make_theme();ctx.set_theme_mode(self.theme_mode);ctx.set_theme(t);ctx.set_text_scale(self.text_scale) }
+    public func step_text_scale(&mut self,direction:i32,ctx:&mut UiCtx) {
+        if(direction>0i32){if(self.text_scale<1.1f){self.text_scale=1.25f}else{self.text_scale=2.0f}}
+        else{if(self.text_scale>1.75f){self.text_scale=1.25f}else{self.text_scale=1.0f}}
+        self.apply_theme(ctx)
+    }
     public func viewport_height(&self,frame_h:float,frame_w:float) : float { var avail=frame_h-300.0f;if(frame_w<700.0f){avail=avail-120.0f};var n:u32=(avail/TRACK_ROW_H) as u32;if(n<3u32){n=3u32};if(n>8u32){n=8u32};return (n as float)*TRACK_ROW_H-1.0f }
     public func scroll_by(&mut self,dy:float,vp:float) { var max=(self.order.size() as float)*TRACK_ROW_H-vp;if(max<0.0f){max=0.0f};self.playlist_offset=self.playlist_offset-dy;if(self.playlist_offset<0.0f){self.playlist_offset=0.0f};if(self.playlist_offset>max){self.playlist_offset=max} }
     public func rebuild_order(&mut self) { self.order.clear();self.order.reserve(TRACK_TOTAL);var q=self.search_query.to_view();var i:u32=0u32;while(i<TRACK_TOTAL){if(track_matches(i,q,self.album_filter)){self.order.push(i)};i=i+1u32};if(self.order.size()==0u){self.selected_pos=0u32;self.playlist_offset=0.0f}else{if(self.selected_pos>=self.order.size() as u32){self.selected_pos=(self.order.size() as u32)-1u32};self.playlist_offset=table_ensure_visible(self.selected_pos,self.playlist_offset,TRACK_ROW_H,self.viewport_height(900.0f,1440.0f))} }

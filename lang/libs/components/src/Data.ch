@@ -126,8 +126,10 @@ public #universal Progress(props : ProgressProps) {
     }
     var variant = props.variant || "default"
     var size = props.size || "md"
-    var value = props.value || 0
     var max = props.max || 100
+    var value = props.value || 0
+    if(value < 0) { value = 0 }
+    if(value > max) { value = max }
     return <div style="display:grid;gap:0.25rem;width:100%;">
         {props.label ? <span class={progress_label}>{props.label}</span> : null}
         <div style="display:flex;align-items:center;gap:0.5rem;">

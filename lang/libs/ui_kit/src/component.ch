@@ -1183,12 +1183,152 @@ public struct DataColumn {
     var id:string_view;var title:string_view;var width:Dim;var align:TextAlign;var sortable:bool;var pinned:bool
     @make func make(id:string_view,title:string_view,width:Dim=Dim.Fill(),align:TextAlign=TextAlign.Start,sortable:bool=false,pinned:bool=false) : DataColumn { return DataColumn{id:id,title:title,width:width,align:align,sortable:sortable,pinned:pinned} }
 }
+// P7.4b selection model. Rows are stable, zero-based view indices (the same
+// index the table row command carries), not data ids. `anchor` is the row a
+// Shift range grows from; `primary` is the last row the user acted on.
+public const TABLE_NO_ROW : u32 = 4294967295u32
+func sel_pack(first:u32,last:u32) : u64 { return ((first as u64)<<32u64)|(last as u64) }
+func sel_first(v:u64) : u32 { return (v>>32u64) as u32 }
+func sel_last(v:u64) : u32 { return (v&4294967295u64) as u32 }
+public struct TableSelection {
+    var mode:SelectionMode;var primary:u32;var anchor:u32;var has_primary:bool;var has_anchor:bool;var ranges:vector<u64>
+    @make func make(mode:SelectionMode=SelectionMode.Single,selected:u32=0u32) : TableSelection {
+        var ranges=vector<u64>()
+        if(mode!=SelectionMode.None){ranges.push(sel_pack(selected,selected))}
+        return TableSelection{mode:mode,primary:selected,anchor:selected,has_primary:mode!=SelectionMode.None,has_anchor:mode!=SelectionMode.None,ranges:ranges}
+    }
+    public func clear(&mut self) { self.ranges.clear();self.primary=TABLE_NO_ROW;self.anchor=TABLE_NO_ROW;self.has_primary=false;self.has_anchor=false }
+    public func select_only(&mut self,row:u32) {
+        if(self.mode==SelectionMode.None){self.clear();return}
+        self.ranges.clear();self.ranges.push(sel_pack(row,row));self.primary=row;self.anchor=row;self.has_primary=true;self.has_anchor=true
+    }
+    public func normalize(&mut self) {
+        var n=self.ranges.size();var i:size_t=0u
+        while(i<n){
+            var j=i+1u
+            while(j<n){
+                if(self.ranges.at(j)<self.ranges.at(i)){var t=self.ranges.at(i);self.ranges.set(i,self.ranges.at(j));self.ranges.set(j,t)}
+                j=j+1u
+            }
+            i=i+1u
+        }
+        var out=vector<u64>();i=0u
+        while(i<n){
+            var cur=self.ranges.at(i);var cur_s=sel_first(cur);var cur_e=sel_last(cur)
+            while(i+1u<n){
+                var nxt=self.ranges.at(i+1u);var nxt_s=sel_first(nxt);var nxt_e=sel_last(nxt)
+                if(cur_e==4294967295u32 || nxt_s>cur_e+1u){break}
+                if(nxt_e>cur_e){cur_e=nxt_e}
+                i=i+1u
+            }
+            out.push(sel_pack(cur_s,cur_e));i=i+1u
+        }
+        self.ranges.clear();i=0u
+        while(i<out.size()){self.ranges.push(out.at(i));i=i+1u}
+    }
+    public func add_range(&mut self,first:u32,last:u32) {
+        var lo=first;var hi=last;if(lo>hi){var t=lo;lo=hi;hi=t}
+        self.ranges.push(sel_pack(lo,hi));self.normalize()
+    }
+    public func remove_row(&mut self,row:u32) {
+        var i:size_t=0u
+        while(i<self.ranges.size()){
+            var lo=sel_first(self.ranges.at(i));var hi=sel_last(self.ranges.at(i))
+            if(row<lo || row>hi){i=i+1u;continue}
+            if(lo==hi){self.ranges.remove(i);continue}
+            if(row==lo){self.ranges.set(i,sel_pack(lo+1u,hi));i=i+1u}
+            else if(row==hi){self.ranges.set(i,sel_pack(lo,hi-1u));i=i+1u}
+            else {self.ranges.set(i,sel_pack(lo,row-1u));self.ranges.push(sel_pack(row+1u,hi));i=i+1u}
+        }
+        self.normalize()
+    }
+    public func is_selected(&self,row:u32) : bool {
+        var i:size_t=0u
+        while(i<self.ranges.size()){var v=self.ranges.at(i);if(row>=sel_first(v) && row<=sel_last(v)){return true};i=i+1u}
+        return false
+    }
+    public func count(&self) : u32 {
+        var n:u32=0u32;var i:size_t=0u
+        while(i<self.ranges.size()){var lo=sel_first(self.ranges.at(i));var hi=sel_last(self.ranges.at(i));if(hi>=lo){n=n+(hi-lo)+1u32};i=i+1u}
+        return n
+    }
+    public func selected_rows(&self) : vector<u32> {
+        var out=vector<u32>();var i:size_t=0u
+        while(i<self.ranges.size()){
+            var row=sel_first(self.ranges.at(i));var hi=sel_last(self.ranges.at(i))
+            while(row<=hi){out.push(row);if(row==4294967295u32){break};row=row+1u32}
+            i=i+1u
+        }
+        return out
+    }
+    public func toggle(&mut self,row:u32) {
+        if(self.mode!=SelectionMode.Multiple){self.select_only(row);return}
+        if(self.is_selected(row)){self.remove_row(row)}else{self.add_range(row,row)}
+        self.primary=row;self.has_primary=true;self.anchor=row;self.has_anchor=true
+    }
+    public func extend_to(&mut self,row:u32) {
+        if(self.mode!=SelectionMode.Multiple){self.select_only(row);return}
+        if(!self.has_anchor){self.select_only(row);return}
+        self.ranges.clear();self.add_range(self.anchor,row);self.primary=row;self.has_primary=true
+    }
+    // Click/keyboard semantics: click replaces; Shift extends from the anchor;
+    // Ctrl/Meta toggles one row. Single mode ignores Shift/Ctrl and replaces.
+    public func apply(&mut self,row:u32,mods:Modifiers) {
+        if(self.mode==SelectionMode.None){self.clear();return}
+        if(self.mode==SelectionMode.Single){self.select_only(row);return}
+        if(mods.shift && self.has_anchor){self.extend_to(row);return}
+        if(mods.ctrl || mods.meta){self.toggle(row);return}
+        self.select_only(row)
+    }
+}
+public struct TableResizeState {
+    var active:bool;var column:u32;var start_x:float;var start_width:float
+    @make func make() : TableResizeState { return TableResizeState{active:false,column:TABLE_NO_ROW,start_x:0.0f,start_width:0.0f} }
+    public func begin(&mut self,column:u32,start_x:float,start_width:float) { self.active=true;self.column=column;self.start_x=start_x;self.start_width=start_width }
+    public func width_at(&self,x:float,minimum:float,maximum:float) : float {
+        var w=self.start_width+(x-self.start_x)
+        if(w<minimum){w=minimum};if(w>maximum){w=maximum};return w
+    }
+    public func end(&mut self) { self.active=false;self.column=TABLE_NO_ROW }
+}
 public struct TableProps {
-    var columns:&[DataColumn];var command_base:CommandId;var row_height:float;var header_height:float;var viewport_height:float;var offset_y:float;var offset_x:float;var selected:u32;var overscan:u32;var selection:SelectionMode;var sort_column:string_view;var sort_desc:bool;var filter:string_view;var show_filter:bool;var loading:bool;var error:string_view;var test_id:string_view
-    @make func make(columns:&[DataColumn],command_base:CommandId,row_height:float=32.0f,header_height:float=32.0f,viewport_height:float=320.0f,offset_y:float=0.0f,offset_x:float=0.0f,selected:u32=0u32,overscan:u32=2u32,selection:SelectionMode=SelectionMode.Single,sort_column:string_view="",sort_desc:bool=false,filter:string_view="",show_filter:bool=false,loading:bool=false,error:string_view="",test_id:string_view="") : TableProps { return TableProps{columns:columns,command_base:command_base,row_height:row_height,header_height:header_height,viewport_height:viewport_height,offset_y:offset_y,offset_x:offset_x,selected:selected,overscan:overscan,selection:selection,sort_column:sort_column,sort_desc:sort_desc,filter:filter,show_filter:show_filter,loading:loading,error:error,test_id:test_id} }
+    var columns:&[DataColumn];var command_base:CommandId;var row_height:float;var header_height:float;var viewport_height:float;var offset_y:float;var offset_x:float;var selected:u32;var overscan:u32;var selection:SelectionMode;var sort_column:string_view;var sort_desc:bool;var filter:string_view;var show_filter:bool;var loading:bool;var error:string_view;var test_id:string_view;var selection_anchor:u32;var resize_handle_width:float;var resize_column:u32
+    @make func make(columns:&[DataColumn],command_base:CommandId,row_height:float=32.0f,header_height:float=32.0f,viewport_height:float=320.0f,offset_y:float=0.0f,offset_x:float=0.0f,selected:u32=0u32,overscan:u32=2u32,selection:SelectionMode=SelectionMode.Single,sort_column:string_view="",sort_desc:bool=false,filter:string_view="",show_filter:bool=false,loading:bool=false,error:string_view="",test_id:string_view="",selection_anchor:u32=TABLE_NO_ROW,resize_handle_width:float=4.0f,resize_column:u32=TABLE_NO_ROW) : TableProps { return TableProps{columns:columns,command_base:command_base,row_height:row_height,header_height:header_height,viewport_height:viewport_height,offset_y:offset_y,offset_x:offset_x,selected:selected,overscan:overscan,selection:selection,sort_column:sort_column,sort_desc:sort_desc,filter:filter,show_filter:show_filter,loading:loading,error:error,test_id:test_id,selection_anchor:selection_anchor,resize_handle_width:resize_handle_width,resize_column:resize_column} }
 }
 public func table_resize(width:float,delta:float,minimum:float=32.0f) : float { var w=width+delta;if(w<minimum){w=minimum};return w }
+public func table_resize_clamp(width:float,minimum:float=32.0f,maximum:float=480.0f) : float { var w=width;if(w<minimum){w=minimum};if(w>maximum){w=maximum};return w }
 public func table_ensure_visible(row:u32,offset:float,row_height:float,viewport:float) : float { if(row_height<=0.0f){return offset};var top=(row as float)*row_height;var bottom=top+row_height;if(top<offset){return top};if(bottom>offset+viewport){return bottom-viewport};return offset }
+@retained
+public func table_row_command(command_base:CommandId,row:u32) : CommandId { return CommandId.make(command_base.raw()+1000u32+row) }
+public func table_row_index(command_base:CommandId,command:CommandId) : Option<u32> {
+    var raw=command.raw();var base=command_base.raw()+1000u32
+    if(raw<base){return Option.None<u32>()}
+    return Option.Some<u32>(raw-base)
+}
+@retained
+public func table_resize_command(command_base:CommandId,column:u32) : CommandId { return CommandId.make(command_base.raw()+200u32+column) }
+public func table_resize_column_for_command(command_base:CommandId,command:CommandId) : Option<u32> {
+    var raw=command.raw();var base=command_base.raw()+200u32
+    if(raw<base){return Option.None<u32>()}
+    return Option.Some<u32>(raw-base)
+}
+@retained
+public func table_resize_handle_key(table_key:Key,column:u32) : Key { return key_of("table_resize",(table_key.id()<<16u64)|(column as u64)) }
+public func table_resize_column_for_key(table_key:Key,event_key:Key,column_count:u32) : Option<u32> {
+    var i:u32=0u32
+    while(i<column_count){if(table_resize_handle_key(table_key,i).equals_key(event_key)){return Option.Some<u32>(i)};i=i+1u}
+    return Option.None<u32>()
+}
+@retained
+public func table_row_selected(props:&TableProps,selection:Option<&TableSelection>,row:u32) : bool {
+    switch(selection){Some(sel)=>{return sel.is_selected(row)}None()=>{}}
+    if(props.selection==SelectionMode.None){return false}
+    if(props.selection==SelectionMode.Multiple && props.selection_anchor!=TABLE_NO_ROW){
+        var lo=props.selected;var hi=props.selection_anchor;if(lo>hi){var t=lo;lo=hi;hi=t}
+        return row>=lo && row<=hi
+    }
+    return row==props.selected
+}
 // Concise Px probe for the generic table builder; -1 means non-Px.
 @retained
 public func table_column_px(c : DataColumn) : float {
@@ -1199,6 +1339,15 @@ public func table_column_px(c : DataColumn) : float {
 // must follow an unpinned one; trailing pinned columns keep the visual pin
 // background but scroll with the rest of the row.
 public func <S : TableSource> table_view(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps) : NodeId {
+    return table_view_impl(b,key,source,props,Option.None<&TableSelection>())
+}
+// P7.4b explicit selection model. Rows are stable table indices, so callers
+// can keep a `TableSelection` with the same index their row command receives.
+public func <S : TableSource> table_view_selected(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : &TableSelection) : NodeId {
+    return table_view_impl(b,key,source,props,Option.Some<&TableSelection>(selection))
+}
+@retained
+public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : Option<&TableSelection>) : NodeId {
     var total=source.count() as u32;var extra_h=0.0f;if(props.show_filter){extra_h=36.0f};var root=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height+props.header_height+extra_h)).background(ColorToken.Surface))
     if(props.show_filter){var fk=key_of("table_filter",key.id());var fp=TextInputProps.make("",props.filter,CommandId.make(0u32),CommandId.make(0u32),CommandId.make(props.command_base.raw()+900u32),"Filter rows","","","","",0u32,false,true,false,false,false,false,false,"");var fi=text_input(b,fk,fp);b.child(root,fi)}
     var pin_count:size_t=0u;var pin_w=0.0f
@@ -1220,17 +1369,17 @@ public func <S : TableSource> table_view(b : &mut ViewBuilder, key : Key, source
         var label=c.title;var sortc=props.sort_column
         if(c.id.equals(&sortc)){if(props.sort_desc){label="▼ "}else{label="▲ "};var lab=string();lab.append_view(&label);lab.append_view(&c.title);var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),lab.to_view(),Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(h,t)}else{var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),c.title,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(h,t)}
         if(c.sortable){b.focusable(h,0i32);b.command(h,CommandId.make(props.command_base.raw()+i as u32));b.semantics(h,control_sem(Role.ColumnHeader,c.title,false,false,c.id.equals(&sortc)))}else{b.semantics(h,kit_sem(Role.ColumnHeader,c.title))}
-        var rz=b.row(key_of("table_resize",(key.id()<<16u64)|(i as u64)),Style.new().width(Dim.Px(4.0f)).height(Dim.Fill()).background(ColorToken.Border));b.command(rz,CommandId.make(props.command_base.raw()+200u32+i as u32));b.semantics(rz,kit_sem(Role.Separator,"Resize column"));b.child(h,rz)
+        var hw=props.resize_handle_width;if(hw<2.0f){hw=2.0f};var rz_bg=ColorToken.Border;if(props.resize_column==i as u32){rz_bg=ColorToken.Primary};var rz=b.row(table_resize_handle_key(key,i as u32),Style.new().width(Dim.Px(hw)).height(Dim.Fill()).background(rz_bg));b.focusable(rz,0i32);b.command(rz,table_resize_command(props.command_base,i as u32));b.semantics(rz,kit_sem(Role.Separator,"Resize column"));b.child(h,rz)
         if(pin_count>0u){if(i<pin_count){b.child(hp,h)}else{b.child(hcontent,h)}}else{b.child(header,h)}
         i=i+1u
     }
     if(pin_count>0u){b.child(hscroll,hcontent);b.child(header,hp);b.child(header,hscroll);if(shift>0.0f){b.transform(hcontent,Transform2D.translate(0.0f-shift,0.0f))}};b.child(root,header)
-    var body=b.column(key_of("table_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)));var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);var r=v[0];while(r<=v[1] && r<total){var row_bg=ColorToken.Surface;if(r==props.selected){row_bg=ColorToken.Selection};var rid=(key.id()<<32u64)|(r as u64);var row=b.row(key_of("table_row",rid),Style.new().width(Dim.Fill()).height(Dim.Px(props.row_height)).background(row_bg))
+    var body=b.column(key_of("table_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)));var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);var r=v[0];while(r<=v[1] && r<total){var row_sel=table_row_selected(&props,selection,r);var row_bg=ColorToken.Surface;if(row_sel){row_bg=ColorToken.Selection};var rid=(key.id()<<32u64)|(r as u64);var row=b.row(key_of("table_row",rid),Style.new().width(Dim.Fill()).height(Dim.Px(props.row_height)).background(row_bg))
         var rp=zeroed<NodeId>();var rscroll=zeroed<NodeId>();var rcontent=zeroed<NodeId>()
         if(pin_count>0u){rp=b.row(key_of("table_row_pinned",rid),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));rscroll=b.row(key_of("table_row_scroll",rid),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));rcontent=b.row(key_of("table_row_content",rid),Style.new().width(scroll_dim).height(Dim.Px(props.row_height)))}
         var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cell=source.cell(b,r as size_t,c.id);var c_bg=ColorToken.Transparent;if(c.pinned){c_bg=ColorToken.SurfaceSunken};var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),Style.new().width(c.width).height(Dim.Px(props.row_height)).padding_all(Space.XS).align_items(Align.Center).background(c_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
         if(pin_count>0u){b.child(rscroll,rcontent);b.child(row,rp);b.child(row,rscroll);if(shift>0.0f){b.transform(rcontent,Transform2D.translate(0.0f-shift,0.0f))}}
-        b.focusable(row,0i32);b.command(row,CommandId.make(props.command_base.raw()+1000u32+r));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var rs=control_sem(Role.Row,"Row",false,false,r==props.selected);rs.states.selected=r==props.selected;b.semantics(row,rs);b.child(body,row);r=r+1u}
+        b.focusable(row,0i32);b.command(row,table_row_command(props.command_base,r));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var rs=control_sem(Role.Row,"Row",false,false,row_sel);rs.states.selected=row_sel;b.semantics(row,rs);b.child(body,row);r=r+1u}
     if(props.error.size()>0u){var er=b.text(key_of("table_error",key.id()),props.error,Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.Danger));b.child(body,er)}else if(props.loading){var ld=b.text(key_of("table_loading",key.id()),"Loading…",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,ld)}else if(total==0u32){var empty=b.text(key_of("table_empty",key.id()),"No rows",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,empty)}
     b.child(root,body);if(pin_count==0u && shift>0.0f){b.transform(body,Transform2D.translate(0.0f-shift,0.0f))};b.semantics(root,kit_sem(Role.Table,"Table"));if(props.test_id.size()>0u){b.test_id(root,props.test_id)};return root
 }

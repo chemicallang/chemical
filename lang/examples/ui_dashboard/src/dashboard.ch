@@ -150,6 +150,9 @@ public struct DashboardApp {
     var search_query : string
     var table_offset : float
     var table_selected : u32
+    var table_selection : TableSelection
+    var table_resize : TableResizeState
+    var table_resize_dragged : bool
     var table_sort_col : u8
     var table_sort_desc : bool
     var table_widths : [4]float
@@ -179,7 +182,7 @@ public struct DashboardApp {
         var order=vector<u32>();order.reserve(100000u);var i:u32=0u32;while(i<100000u32){order.push(i);i=i+1u32}
         var app=DashboardApp {
             page:0u8,range:0u8,custom_active:false,custom_open:false,custom_month:UiDate.make(2026i32,11u8,1u8),custom_start:UiDate.make(2026i32,11u8,1u8),custom_end:UiDate.make(2026i32,11u8,30u8),custom_hover:UiDate.make(0i32,0u8,0u8),data_state:STATE_READY,theme_mode:ThemeMode.Light,density:Density.Comfortable,text_scale:1.0f,reduced:false,
-            search_query:string(),table_offset:0.0f,table_selected:0u32,table_sort_col:0u8,table_sort_desc:false,
+            search_query:string(),table_offset:0.0f,table_selected:0u32,table_selection:TableSelection.make(SelectionMode.Multiple,0u32),table_resize:TableResizeState.make(),table_resize_dragged:false,table_sort_col:0u8,table_sort_desc:false,
             table_widths:[130.0f,190.0f,95.0f,95.0f],order:order,pinned_release:0u32,has_pinned:false,
             command_count:0u32,last_command:0u32,status_message:string(),export_note:string(),
             palette_open:false,palette_query:string(),sidebar_collapsed:false,start_focus:0u8,
@@ -234,7 +237,7 @@ public struct DashboardApp {
         self.order.clear();self.order.reserve(100000u);var q=self.search_query.to_view();var i:u32=0u32
         while(i<100000u32){if(row_matches(i,q)){self.order.push(i)};i=i+1u32}
         self.sort_order();self.recompute_metrics()
-        if(self.order.size()==0u){self.table_selected=0u32;self.table_offset=0.0f}else{if(self.table_selected>=self.order.size() as u32){self.table_selected=(self.order.size() as u32)-1u32};self.table_offset=table_ensure_visible(self.table_selected,self.table_offset,36.0f,self.table_viewport())}
+        if(self.order.size()==0u){self.table_selected=0u32;self.table_selection.clear();self.table_offset=0.0f}else{var clamped=self.table_selected;if(clamped>=self.order.size() as u32){clamped=(self.order.size() as u32)-1u32};if(!self.table_selection.is_selected(clamped)){self.table_selection.select_only(clamped)};self.table_selected=self.table_selection.primary;if(self.table_selected>=self.order.size() as u32){self.table_selected=clamped};self.table_offset=table_ensure_visible(self.table_selected,self.table_offset,36.0f,self.table_viewport())}
     }
     public func current_row(&self) : u32 {
         if(self.order.size()==0u){return 0u32};var p=self.table_selected;if(p>=self.order.size() as u32){p=(self.order.size() as u32)-1u32};return self.order.at(p as size_t)
@@ -243,6 +246,9 @@ public struct DashboardApp {
         if(self.order.size()==0u){return string("No release selected")};var id=self.current_row();var s=release_text(id);if(self.has_pinned && self.pinned_release==id){var p=string();p.append_view("* ");var sv=s.to_view();p.append_view(&sv);return p};return s
     }
     public func dispatch_command(&mut self,id:u32) {
+        self.dispatch_command_mods(id,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+    }
+    public func dispatch_command_mods(&mut self,id:u32,mods:Modifiers) {
         self.command_count=self.command_count+1u32;self.last_command=id
         if(id==CMD_NAV_OVERVIEW){self.page=0u8}
         else if(id==CMD_NAV_RELEASES){self.page=1u8}
@@ -265,13 +271,13 @@ public struct DashboardApp {
         else if(id>=CMD_DENSITY && id<CMD_DENSITY+2u32){if(id==CMD_DENSITY){self.density=Density.Comfortable}else{self.density=Density.Compact}}
         else if(id>=CMD_SCALE && id<CMD_SCALE+3u32){var w=id-CMD_SCALE;if(w==0u32){self.text_scale=1.0f}else if(w==1u32){self.text_scale=1.25f}else{self.text_scale=2.0f}}
         else if(id>=CMD_TABLE_BASE && id<CMD_TABLE_BASE+4u32){var col=(id-CMD_TABLE_BASE) as u8;if(self.table_sort_col==col){self.table_sort_desc=!self.table_sort_desc}else{self.table_sort_col=col;self.table_sort_desc=false};self.sort_order();self.status_message=string("Table sorted.")}
-        else if(id>=CMD_TABLE_RESIZE && id<CMD_TABLE_RESIZE+4u32){var col=(id-CMD_TABLE_RESIZE) as u32;var w=self.table_widths[col as size_t]+20.0f;if(w>320.0f){w=320.0f};self.table_widths[col as size_t]=w;self.status_message=string("Column resized.")}
-        else if(id>=CMD_TABLE_ROW && id<CMD_TABLE_ROW+100000u32){var pos=id-CMD_TABLE_ROW;if(pos<self.order.size() as u32){self.table_selected=pos;self.table_offset=table_ensure_visible(pos,self.table_offset,36.0f,self.table_viewport())}}
+        else if(id>=CMD_TABLE_RESIZE && id<CMD_TABLE_RESIZE+4u32){var col=(id-CMD_TABLE_RESIZE) as u32;if(self.table_resize_dragged){self.table_resize_dragged=false}else{self.table_widths[col as size_t]=table_resize_clamp(self.table_widths[col as size_t]+20.0f,56.0f,320.0f);self.status_message=string("Column resized.")}}
+        else if(id>=CMD_TABLE_ROW && id<CMD_TABLE_ROW+100000u32){var pos=id-CMD_TABLE_ROW;if(pos<self.order.size() as u32){self.table_selection.apply(pos,mods);self.table_selected=self.table_selection.primary;self.table_offset=table_ensure_visible(pos,self.table_offset,36.0f,self.table_viewport())}}
         else if(id==CMD_PALETTE){self.palette_open=true;self.palette_query=string()}
     }
-    public func handle_command(&mut self,id:u32,ctx:&mut UiCtx) {
+    public func handle_command(&mut self,id:u32,mods:Modifiers,ctx:&mut UiCtx) {
         var theme_before=self.theme_mode;var density_before=self.density;var scale_before=self.text_scale
-        self.dispatch_command(id)
+        self.dispatch_command_mods(id,mods)
         if(id==CMD_SEARCH || id==CMD_PALETTE){self.palette_open=true;ctx.focus(sk_palette_search());var _=ctx.begin_edit(text_input_edit_key(sk_palette_search()),self.palette_query.to_view(),false,false,0u32)}
         if(id==CMD_SEARCH_CLEAR){var _=ctx.set_text(text_input_edit_key(sk_search()),"")}
         if(id>=CMD_THEME && id<CMD_THEME+3u32){self.apply_theme(ctx)}
@@ -286,6 +292,15 @@ public struct DashboardApp {
         self.palette_open=true;self.palette_query=string();ctx.focus(sk_palette_search());var _=ctx.begin_edit(text_input_edit_key(sk_palette_search()),self.palette_query.to_view(),false,false,0u32)
     }
     public func range_command(&self) : string_view { return range_name(self.range) }
+    public func table_root_key(&self) : Key {
+        if(self.page==1u8){return key_of("table",key_of("dashboard_full_table",72u64).id())}
+        return key_of("table",key_of("dashboard_overview_table",71u64).id())
+    }
+    public func step_text_scale(&mut self,direction:i32,ctx:&mut UiCtx) {
+        if(direction>0i32){if(self.text_scale<1.1f){self.text_scale=1.25f}else{self.text_scale=2.0f}}
+        else{if(self.text_scale>1.75f){self.text_scale=1.25f}else{self.text_scale=1.0f}}
+        self.apply_theme(ctx)
+    }
 }
 
 // Read-only table source over the app's filtered/sorted row order. The table
@@ -330,8 +345,8 @@ func table_card(b:&mut ViewBuilder,parent:NodeId,key:Key,app:&DashboardApp,viewp
     var cols=vector<DataColumn>();var w0=app.table_widths[0];var w1=app.table_widths[1];var w2=app.table_widths[2];var w3=app.table_widths[3]
     if(compact_cols){if(b.frame_data.viewport.size.width<700.0f){w0=78.0f;w1=68.0f;w2=68.0f;w3=68.0f}else{w0=94.0f;w1=82.0f;w2=65.0f;w3=65.0f}}
     cols.push(DataColumn.make("release","Release",Dim.Px(w0),TextAlign.Start,true,true));cols.push(DataColumn.make("service","Service",Dim.Px(w1),TextAlign.Start,true,false));cols.push(DataColumn.make("status","Status",Dim.Px(w2),TextAlign.Start,true,false));cols.push(DataColumn.make("duration","Latency",Dim.Px(w3),TextAlign.End,true,false))
-    var ov=3u32;if(b.frame_data.scale>1.0f){ov=0u32};var tp=TableProps.make(cols.as_span(),CommandId.make(CMD_TABLE_BASE),36.0f,32.0f,viewport,app.table_offset,0.0f,app.table_selected,ov,SelectionMode.Single,app.sort_column_id(),app.table_sort_desc,"",false,false,"","dashboard_table")
-    var tv=table_view(b,key_of("table",key.id()),&src,tp);if(b.frame_data.scale<=1.0f){b.style(tv,Style.new().clip(true).overflow(Overflow.Clip))};b.child(c,tv)
+    var ov=3u32;if(b.frame_data.scale>1.0f){ov=0u32};var rc=TABLE_NO_ROW;if(app.table_resize.active){rc=app.table_resize.column};var tp=TableProps.make(cols.as_span(),CommandId.make(CMD_TABLE_BASE),36.0f,32.0f,viewport,app.table_offset,0.0f,app.table_selected,ov,SelectionMode.Multiple,app.sort_column_id(),app.table_sort_desc,"",false,false,"","dashboard_table",app.table_selection.anchor,8.0f,rc)
+    var tv=table_view_selected(b,key_of("table",key.id()),&src,tp,&app.table_selection);if(b.frame_data.scale<=1.0f){b.style(tv,Style.new().clip(true).overflow(Overflow.Clip))};b.child(c,tv)
     if(show_detail){var sk=key.id()+1000u64;var selected_text=app.selected_release();var sel=panel(b,key_of("selected",sk),"Selected release",selected_text.to_view());var det=b.row(key_of("selected_row",sk),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Center));var id=app.current_row();var svc=service_name(id);var st=status_name(id);var line=string();line.append_view("Service ");line.append_view(&svc);line.append_view(" · ");line.append_view(&st);line.append_view(" · ");line.append_uinteger(row_requests(id) as ubigint);line.append_view(" requests");var dt=b.text(key_of("selected_text",sk),line.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface));b.child(det,dt);var pin=string_view("Pin release");if(app.has_pinned && app.pinned_release==id){pin=string_view("Unpin release")};var pb=button(b,key_of("selected_pin",sk),ButtonProps.make(pin,CommandId.make(CMD_PIN),ButtonVariant.Secondary,ControlSize.Sm));b.child(det,pb);b.child(sel,det);b.child(c,sel)}
     b.child(parent,c)
 }
@@ -345,9 +360,10 @@ func (app:&DashboardApp) header_view(b:&mut ViewBuilder,parent:NodeId,bp:Breakpo
     var sm=bp==Breakpoint.Sm || bp==Breakpoint.Md
     var head=b.column(key("dashboard_head"),Style.new().width(Dim.Fill()).gap(Space.SM))
     var title_row=b.row(key("dashboard_title_row"),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Start).gap(Space.MD))
-    var title_col=b.column(key("dashboard_title_col"),Style.new().gap(Space.XXS))
+    var hw0=content_width(bp,b.frame_data.viewport.size.width)
+    var title_col=b.column(key("dashboard_title_col"),Style.new().width(Dim.Fill()).max_width(hw0).gap(Space.XXS))
     var title=b.text(key("dashboard_title"),"Analytics",Style.new().height(Dim.Px(48.0f*app.text_scale)).text(TextRole.H1).foreground(ColorToken.OnSurface));b.child(title_col,title)
-    var sub=b.text(key("dashboard_sub"),"Release health and request telemetry from deterministic local demo data.",Style.new().height(Dim.Px(22.0f*app.text_scale)).width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(title_col,sub)
+    var sub=b.text(key("dashboard_sub"),"Release health and request telemetry from deterministic local demo data.",Style.new().height(Dim.Px(22.0f*app.text_scale)).width(Dim.Fill()).max_width(hw0).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(title_col,sub)
     var badge_node=badge(b,key("dashboard_badge"),BadgeProps.make("Demo data",BadgeTone.Neutral))
     if(sm){b.child(title_col,badge_node);b.child(title_row,title_col)}else{b.child(title_row,title_col);b.child(title_row,badge_node)};b.child(head,title_row)
     var controls_row=b.row(key("dashboard_controls"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
@@ -424,6 +440,7 @@ impl Application for DashboardApp {
         return Result.Ok<Unit,UiError>(Unit{})
     }
     public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx) : Result<Unit,UiError> {
+        if(ev.kind==EventKind.KeyDown && !self.table_resize.active){self.table_resize_dragged=false}
         if(ev.kind==EventKind.Focus){if(ev.key.equals_key(sk_search())){var _=ctx.begin_edit(text_input_edit_key(sk_search()),self.search_query.to_view(),false,false,0u32)}else if(ev.key.equals_key(sk_palette_search())){var _=ctx.begin_edit(text_input_edit_key(sk_palette_search()),self.palette_query.to_view(),false,false,0u32)}}
         if(ev.kind==EventKind.TextInput || ev.kind==EventKind.KeyDown){self.sync_fields(ctx)}
         if(ev.kind==EventKind.KeyDown){
@@ -431,6 +448,8 @@ impl Application for DashboardApp {
             else if(ev.modifiers.ctrl && ev.key_code==KeyCode.R){self.dispatch_command(CMD_REFRESH)}
             else if(ev.modifiers.ctrl && ev.key_code==KeyCode.E){self.dispatch_command(CMD_EXPORT)}
             else if(ev.modifiers.ctrl && ev.key_code==KeyCode.F){ctx.focus(sk_search());var _=ctx.begin_edit(text_input_edit_key(sk_search()),self.search_query.to_view(),false,false,0u32)}
+            else if(ev.modifiers.ctrl && ev.key_code==KeyCode.Equal){self.step_text_scale(1i32,ctx)}
+            else if(ev.modifiers.ctrl && ev.key_code==KeyCode.Minus){self.step_text_scale(-1i32,ctx)}
             else if(ev.key_code==KeyCode.Escape){self.palette_open=false}
             else if(ev.modifiers.alt && ev.key_code==KeyCode.Digit1){self.page=0u8}
             else if(ev.modifiers.alt && ev.key_code==KeyCode.Digit2){self.page=1u8}
@@ -438,20 +457,37 @@ impl Application for DashboardApp {
             else if(ev.modifiers.ctrl && ev.modifiers.shift && ev.key_code==KeyCode.D){if(self.theme_mode==ThemeMode.Dark){self.theme_mode=ThemeMode.Light}else{self.theme_mode=ThemeMode.Dark};self.apply_theme(ctx)}
             else if(ev.modifiers.ctrl && ev.modifiers.shift && ev.key_code==KeyCode.C){if(self.density==Density.Compact){self.density=Density.Comfortable}else{self.density=Density.Compact};self.apply_theme(ctx)}
             else if(!ctx.is_focused(sk_search())){
-                if(ev.key_code==KeyCode.Down){self.move_selection(1i32)}
-                else if(ev.key_code==KeyCode.Up){self.move_selection(-1i32)}
-                else if(ev.key_code==KeyCode.PageDown){self.move_selection(10i32)}
-                else if(ev.key_code==KeyCode.PageUp){self.move_selection(-10i32)}
-                else if(ev.key_code==KeyCode.Home){self.table_selected=0u32;self.table_offset=0.0f}
-                else if(ev.key_code==KeyCode.End && self.order.size()>0u){self.table_selected=(self.order.size() as u32)-1u32;self.table_offset=table_ensure_visible(self.table_selected,self.table_offset,36.0f,self.table_viewport())}
+                if(ev.key_code==KeyCode.Down){self.move_selection_mods(1i32,ev.modifiers)}
+                else if(ev.key_code==KeyCode.Up){self.move_selection_mods(-1i32,ev.modifiers)}
+                else if(ev.key_code==KeyCode.PageDown){self.move_selection_mods(10i32,ev.modifiers)}
+                else if(ev.key_code==KeyCode.PageUp){self.move_selection_mods(-10i32,ev.modifiers)}
+                else if(ev.key_code==KeyCode.Home){self.table_selection.apply(0u32,ev.modifiers);self.table_selected=self.table_selection.primary;self.table_offset=0.0f}
+                else if(ev.key_code==KeyCode.End && self.order.size()>0u){var last=(self.order.size() as u32)-1u32;self.table_selection.apply(last,ev.modifiers);self.table_selected=self.table_selection.primary;self.table_offset=table_ensure_visible(self.table_selected,self.table_offset,36.0f,self.table_viewport())}
             }
         }
-        if(ev.kind==EventKind.Command){switch(ev.payload){Command(p)=>{self.handle_command(p.id.raw(),ctx)}default=>{}}}
+        if(ev.kind==EventKind.Press && ev.pointer_button==1u8){
+            var rc=table_resize_column_for_key(self.table_root_key(),ev.key,4u32)
+            switch(rc){Some(col)=>{self.table_resize.begin(col,ev.local_x,self.table_widths[col as size_t]);self.table_resize_dragged=false}None()=>{}}
+        }
+        if(ev.kind==EventKind.PointerMove && self.table_resize.active){
+            var col=self.table_resize.column
+            if(col<4u32){var w=self.table_resize.width_at(ev.local_x,56.0f,320.0f);if(w!=self.table_widths[col as size_t]){self.table_widths[col as size_t]=w;self.table_resize_dragged=true};ctx.request_view()}
+        }
+        if(ev.kind==EventKind.Release && self.table_resize.active){
+            var col=self.table_resize.column
+            if(col<4u32){var w=self.table_resize.width_at(ev.local_x,56.0f,320.0f);if(w!=self.table_widths[col as size_t]){self.table_widths[col as size_t]=w;self.table_resize_dragged=true}}
+            self.table_resize.end()
+            if(self.table_resize_dragged){self.status_message=string("Column resized.")}
+        }
+        if(ev.kind==EventKind.Command){switch(ev.payload){Command(p)=>{self.handle_command(p.id.raw(),ev.modifiers,ctx)}default=>{}}}
         if(ev.kind==EventKind.Scroll){self.scroll_by(ev.scroll_dy)}
         return Result.Ok<Unit,UiError>(Unit{})
     }
     public func move_selection(&mut self,delta:i32) {
-        if(self.order.size()==0u){return};var p=self.table_selected as i64+delta as i64;if(p<0i64){p=0i64};var n=(self.order.size() as i64)-1i64;if(p>n){p=n};self.table_selected=p as u32;self.table_offset=table_ensure_visible(self.table_selected,self.table_offset,36.0f,self.table_viewport())
+        self.move_selection_mods(delta,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false})
+    }
+    public func move_selection_mods(&mut self,delta:i32,mods:Modifiers) {
+        if(self.order.size()==0u){return};var p=self.table_selected as i64+delta as i64;if(p<0i64){p=0i64};var n=(self.order.size() as i64)-1i64;if(p>n){p=n};self.table_selection.apply(p as u32,mods);self.table_selected=self.table_selection.primary;self.table_offset=table_ensure_visible(self.table_selected,self.table_offset,36.0f,self.table_viewport())
     }
     public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder) : Result<NodeId,UiError> {
         var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var bp=frame.viewport.breakpoint

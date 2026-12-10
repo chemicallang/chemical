@@ -93,6 +93,10 @@ public #universal Slider(props : SliderProps) {
     var max = props.max || 100
     var step = props.step || 1
     var current = props.value != null ? props.value : value
+    // Out-of-range seeds (defaultValue=150 with max=100, a controlled value
+    // past the bound) present clamped: aria-valuenow must stay in [min, max].
+    if(current < min) { current = min }
+    if(current > max) { current = max }
     var range = max - min
     var disabled = props.disabled || false
     const trackRef = useRef(null)
@@ -132,6 +136,10 @@ public #universal Slider(props : SliderProps) {
         if(disabled) {
             return
         }
+        // Grabbing the thumb focuses it (the preventDefault below would
+        // otherwise cancel the mousedown's native focus), so keyboard
+        // adjustment works right after a drag starts.
+        if(e.currentTarget && e.currentTarget.focus) { e.currentTarget.focus() }
         e.preventDefault()
         dragging = true
         var onMove = (me) => {
@@ -182,6 +190,12 @@ public #universal Slider(props : SliderProps) {
         } else if(e.key == "End") {
             e.preventDefault()
             setValue(max)
+        } else if(e.key == "PageUp") {
+            e.preventDefault()
+            setValue(current + range / 10)
+        } else if(e.key == "PageDown") {
+            e.preventDefault()
+            setValue(current - range / 10)
         }
     }
     var classes = props.class || ""
@@ -192,7 +206,7 @@ public #universal Slider(props : SliderProps) {
     return <div class={classes + " " + slider} data-disabled={disabled ? "true" : "false"} style={props.style}>
         <div class="chx-slider-track" ref={trackRef} onClick={handleTrackClick}>
             <div class="chx-slider-range" style={"width:" + "calc((" + current + " - " + min + ") / (" + max + " - " + min + ") * 100%);"}></div>
-            <div class="chx-slider-thumb" role="slider" tabindex="0" aria-valuemin={min} aria-valuemax={max} aria-valuenow={current} aria-label={props.ariaLabel || "Slider"} onKeyDown={handleKeyDown} onMouseDown={handleThumbMouseDown} onTouchStart={handleThumbTouchStart} style={posStyle}></div>
+            <div class="chx-slider-thumb" role="slider" tabindex={disabled ? "-1" : "0"} aria-disabled={disabled ? "true" : "false"} aria-valuemin={min} aria-valuemax={max} aria-valuenow={current} aria-label={props.ariaLabel || "Slider"} onKeyDown={handleKeyDown} onMouseDown={handleThumbMouseDown} onTouchStart={handleThumbTouchStart} style={posStyle}></div>
         </div>
     </div>
 }

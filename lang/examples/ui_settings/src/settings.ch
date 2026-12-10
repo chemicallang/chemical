@@ -132,6 +132,11 @@ public struct SettingsApp {
         var t=self.make_theme()
         ctx.set_theme_mode(self.theme_mode);ctx.set_theme(t);ctx.set_text_scale(self.text_scale)
     }
+    public func step_text_scale(&mut self,direction:i32,ctx:&mut UiCtx) {
+        if(direction>0i32){if(self.text_scale<1.1f){self.text_scale=1.25f}else{self.text_scale=2.0f}}
+        else{if(self.text_scale>1.75f){self.text_scale=1.25f}else{self.text_scale=1.0f}}
+        self.apply_theme(ctx)
+    }
     public func save(&mut self,ctx:&mut UiCtx) {
         var ok=true
         if(self.name.size()==0u){self.name_error=string("Name is required");ok=false}else{self.name_error=string()}
@@ -218,6 +223,8 @@ impl Application for SettingsApp {
         if(ev.kind==EventKind.KeyDown){
             if(ev.modifiers.ctrl && ev.key_code==KeyCode.K){self.open_palette(ctx)}
             else if(ev.modifiers.ctrl && ev.key_code==KeyCode.S){self.save(ctx)}
+            else if(ev.modifiers.ctrl && ev.key_code==KeyCode.Equal){self.step_text_scale(1i32,ctx)}
+            else if(ev.modifiers.ctrl && ev.key_code==KeyCode.Minus){self.step_text_scale(-1i32,ctx)}
             else if(ev.key_code==KeyCode.Escape){self.danger_open=false;self.palette_open=false}
             else if(ev.modifiers.alt && ev.key_code==KeyCode.Digit1){self.page=0u8}
             else if(ev.modifiers.alt && ev.key_code==KeyCode.Digit2){self.page=1u8}
@@ -240,11 +247,12 @@ impl Application for SettingsApp {
         nav_items.push(SidebarItem.make("Notifications",CommandId.make(CMD_NAV_NOTIFICATIONS),self.page==2u8,false,0u32,"","settings_nav_notifications"))
         nav_items.push(SidebarItem.make("Security",CommandId.make(CMD_NAV_SECURITY),self.page==3u8,false,0u32,"","settings_nav_security"))
         var secs=vector<SidebarSection>();secs.push(SidebarSection.make("",nav_items.as_span()))
-        var ts0=self.text_scale;if(ts0<=0.0f){ts0=1.0f};var nav_w=220.0f*ts0;if(nav_w>440.0f){nav_w=440.0f};var sb=sidebar(b,key_of("settings_sidebar",8u64),SidebarProps.make(self.sidebar_collapsed,secs.as_span(),CommandId.make(0u32),nav_w,"settings_sidebar","Settings"));b.child(body,sb.root)
+        var ts0=self.text_scale;if(ts0<=0.0f){ts0=1.0f};var vw0=b.frame_data.viewport.size.width;var nav_w=220.0f*ts0;if(vw0<700.0f){nav_w=168.0f}else{var nav_cap=vw0*0.36f;if(nav_w>nav_cap){nav_w=nav_cap}};var sb=sidebar(b,key_of("settings_sidebar",8u64),SidebarProps.make(self.sidebar_collapsed,secs.as_span(),CommandId.make(0u32),nav_w,"settings_sidebar","Settings"));b.child(body,sb.root)
         var main=b.column(key("settings_main"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.LG).gap(Space.MD));b.child(body,main)
         var ts=self.text_scale;if(ts<=0.0f){ts=1.0f};var large=ts>1.25f
+        var content_w0=b.frame_data.viewport.size.width-nav_w-32.0f;if(content_w0<200.0f){content_w0=200.0f}
         var head=b.column(key("settings_head"),Style.new().width(Dim.Fill()).gap(Space.SM))
-        var title_col=b.column(key("settings_title_col"),Style.new().gap(Space.XXS));var h=b.text(key("settings_title"),"Settings",Style.new().height(Dim.Px(48.0f*ts)).text(TextRole.H1).foreground(ColorToken.OnSurface));b.child(title_col,h);var sub=b.text(key("settings_sub"),"Manage your profile, appearance, notifications and security.",Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(title_col,sub);b.child(head,title_col)
+        var title_col=b.column(key("settings_title_col"),Style.new().width(Dim.Fill()).max_width(content_w0).gap(Space.XXS));var h=b.text(key("settings_title"),"Settings",Style.new().height(Dim.Px(48.0f*ts)).text(TextRole.H1).foreground(ColorToken.OnSurface));b.child(title_col,h);var sub=b.text(key("settings_sub"),"Manage your profile, appearance, notifications and security.",Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).max_width(content_w0).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(title_col,sub);b.child(head,title_col)
         var actions=b.row(key("settings_actions"),Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
         if(large){actions=b.column(key("settings_actions"),Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Start))}
         var sf=search_field(b,key_of("settings_search_field",9u64),input_props("Search","","Search settings", "",false,CommandId.make(CMD_SEARCH),CommandId.make(CMD_SEARCH_CHANGE),CommandId.make(CMD_SEARCH_CLEAR),"settings_search"))

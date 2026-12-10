@@ -12,14 +12,14 @@ func smods():Modifiers{return Modifiers{shift:false,ctrl:false,alt:false,meta:fa
 func sopts(w:i32,h:i32) : Options { var o=Options.make();o.width=w;o.height=h;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";return o }
 func run_app(app:&mut ui_settings::SettingsApp, w:i32, h:i32) : bool { return run_headless(app,sopts(w,h)) is Result.Ok }
 func app_make() : ui_settings::SettingsApp { var a=ui_settings::SettingsApp.make();a.start_focus=0u8;return a }
-func audit_ok(app:&mut ui_settings::SettingsApp) : bool {
-    var o=sopts(1100,760);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return sfail("audit-font")}
-    var b=ui_internal::new_view_builder(8192u32,1100.0f,760.0f);var vp=Viewport{size:Size.new(1100.0f,760.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1100.0f)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
+func audit_ok(app:&mut ui_settings::SettingsApp, w:i32 = 1100, h:i32 = 760, check_overflow:bool = false) : bool {
+    var o=sopts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return sfail("audit-font")}
+    var b=ui_internal::new_view_builder(8192u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var r=app.view(&fr,&mut b);if(r is Result.Err){return sfail("audit-view")}
-    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1100.0f,760.0f);var ls=ui_internal::new_layout_state(8192u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
-    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1100.0f,760.0f),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());fs.close()
-    unsafe{printf("settings audit findings=%u errors=%u warnings=%u\n",ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
-    if(ui_internal::audit_error_count(&audit)!=0u32){return sfail("audit-errors")}
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(8192u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());var snap=capture(&tree,&ls);fs.close()
+    unsafe{printf("settings audit scale=%f findings=%u errors=%u warnings=%u\n",sc,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
+    if(ui_internal::audit_error_count(&audit)!=0u32){return sfail("audit-errors")};if(check_overflow && assert_no_overflow_snapshot(&snap) is Result.Err){unsafe{printf("settings overflow findings=%u\n",overflow_findings_snapshot(&snap).size() as int)};return sfail("audit-overflow")}
     return true
 }
 func semantics_check() : bool {
@@ -37,6 +37,24 @@ func interaction_checks() : bool {
     var nt=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.N,Modifiers{shift:true,ctrl:true,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut nt,1100,760)){return sfail("notify-run")};if(nt.notif_product){return sfail("notify-toggle")}
     var dg=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.X,Modifiers{shift:true,ctrl:true,alt:false,meta:false,caps:false},false,"");headless_input_key(EventKind.KeyDown,KeyCode.Delete,Modifiers{shift:true,ctrl:true,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut dg,1100,760)){return sfail("danger-run")};if(!dg.danger_done || dg.danger_open){return sfail("danger-confirm")}
     return true
+}
+func ctrl_mods():Modifiers{return Modifiers{shift:false,ctrl:true,alt:false,meta:false,caps:false}}
+func runtime_scale_check():bool{
+    var app=app_make()
+    headless_input_reset()
+    headless_input_key(EventKind.KeyDown,KeyCode.Equal,ctrl_mods(),false,"")
+    headless_input_key(EventKind.KeyUp,KeyCode.Equal,ctrl_mods(),false,"")
+    headless_input_key(EventKind.KeyDown,KeyCode.Equal,ctrl_mods(),false,"")
+    headless_input_key(EventKind.KeyUp,KeyCode.Equal,ctrl_mods(),false,"")
+    var o=sopts(1100,760);o.max_frames=4u32
+    if(!(run_headless(&mut app,o) is Result.Ok)){return sfail("runtime-run")}
+    if(app.text_scale<1.99f){return sfail("runtime-scale-state")}
+    if(!audit_ok(&mut app,1100,760,true)){return false}
+    var narrow=app_make();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Equal,ctrl_mods(),false,"");headless_input_key(EventKind.KeyUp,KeyCode.Equal,ctrl_mods(),false,"");headless_input_key(EventKind.KeyDown,KeyCode.Equal,ctrl_mods(),false,"");headless_input_key(EventKind.KeyUp,KeyCode.Equal,ctrl_mods(),false,"")
+    var n=sopts(640,1000);n.max_frames=4u32
+    if(!(run_headless(&mut narrow,n) is Result.Ok)){return sfail("runtime-narrow-run")}
+    if(narrow.text_scale<1.99f){return sfail("runtime-narrow-state")}
+    return audit_ok(&mut narrow,640,1000,true)
 }
 func shot(app:&mut ui_settings::SettingsApp,name:string_view,w:i32,h:i32,scale:float,update:bool) : bool {
     var o=sopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_settings/screenshots/");var _outer=fs::create_dir_all(&p.as_path())
@@ -95,5 +113,5 @@ func danger_contrast() : bool {
     var th=Theme.light();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),320.0f,200.0f);var ls=ui_internal::new_layout_state(64u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th);var tr=ui_internal::semantics_build(&b,&ls,&th,Size.new(320.0f,200.0f),Option.None<Key>());var r=ui_internal::semantics_audit(&tr,AuditOptions.make());fs.close()
     var i:u32=0u32;while(i<ui_internal::audit_finding_count(&r)){var f=ui_internal::audit_finding(&r,i);var code=string_view("UI-A11Y-007");if(f.code.equals(&code)){return sfail("danger-contrast")};i=i+1u32};return true
 }
-func run() : bool { if(!semantics_check()){return false};if(!danger_contrast()){return false};if(!interaction_checks()){return false};return true }
+func run() : bool { if(!semantics_check()){return false};if(!danger_contrast()){return false};if(!interaction_checks()){return false};if(!runtime_scale_check()){return false};return true }
 }

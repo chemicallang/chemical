@@ -225,3 +225,42 @@ public func test_router_match_prefix_fallback(env : &mut TestEnv) {
     if(mp.params.size() != 1) { env.error("prefix entry should capture the prefix params") }
     if(mp.chain.size() != 1) { env.error("the prefix entry should carry its chain") }
 }
+
+// The base is a path prefix, not a string prefix: an app mounted at /app must
+// not claim /apple (stripping the base there yields the nonsense path
+// "le/..."). The strip applies only at a segment boundary (the path is the
+// base itself, or continues with '/').
+@test
+public func test_router_match_base_needs_segment_boundary(env : &mut TestEnv) {
+    var patterns = std::vector<RoutePattern>()
+    patterns.push(make_pattern("/apple", "apple"))
+    patterns.push(make_pattern("/projects", "projects"))
+    const outside = match_route(&mut patterns, "/apple", "/app")
+    if(!outside.matched) { env.error("a path merely sharing the base's characters is outside the mount and must match literally"); return }
+    if(!outside.id.equals(std::string_view("apple"))) { env.error("wrong id for /apple under base /app") }
+    const inside = match_route(&mut patterns, "/app/projects", "/app")
+    if(!inside.matched) { env.error("a path under the base should still strip it and match"); return }
+    if(!inside.id.equals(std::string_view("projects"))) { env.error("wrong id after base strip") }
+    var n = normalize_path("/apple/pie", "/app")
+    var expected = std::string_view("/apple/pie")
+    if(!n.to_view().equals(&expected)) { env.error("normalize must not strip a base that is not a whole segment") }
+}
+
+// The client matcher's normalization strips the fragment before matching
+// ($__uni_norm_path), and the server matcher is documented to mirror it so
+// the two cannot diverge. A fragment must not leak into the last segment (or
+// into a captured param) on the server either.
+@test
+public func test_router_match_ignores_fragment(env : &mut TestEnv) { unsafe {
+    var patterns = std::vector<RoutePattern>()
+    patterns.push(make_pattern("/projects/{id}", "projects"))
+    const m = match_route(&mut patterns, "/projects/42#top", "")
+    if(!m.matched) { env.error("a fragment should be ignored while matching"); return }
+    if(m.params.size() != 1) { env.error("expected one param"); return }
+    const p = m.params.get_ptr(0)
+    var Param(name, value) = *p else unsafe { unreachable }
+    if(!value.equals(std::string_view("42"))) { env.error("the fragment must not leak into a captured param") }
+    var n = normalize_path("/projects/42#top", "")
+    var expected = std::string_view("/projects/42")
+    if(!n.to_view().equals(&expected)) { env.error("normalize should strip the fragment") }
+ }}

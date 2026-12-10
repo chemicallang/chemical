@@ -558,3 +558,51 @@ func test_mangle_renames_spread_operand_with_its_binding(env : &mut TestEnv) {
         mn_fail(env, string_view("an object spread operand must be renamed together with its binding"), &oout)
     }
 }
+
+// A regex literal at end-of-line: the newline is the only thing stopping the
+// next statement's leading identifier from being read as regex flags
+// (`/a/result` is a SyntaxError — `result` is not valid flag letters).
+@test
+func test_minify_js_keeps_newline_after_regex_before_identifier(env : &mut TestEnv) {
+    var source = string("var r=/a/\nresult=r.source")
+    var out = mn_js(source.to_view())
+    if(out.find_or_npos("/a/result") != NPOS) {
+        mn_fail(env, string_view("a newline after a regex literal must survive before an identifier"), &out)
+    }
+    if(out.find_or_npos("/a/") == NPOS || out.find_or_npos("/a/\n") == NPOS && out.find_or_npos("/a/;") == NPOS) {
+        mn_fail(env, string_view("the regex literal must be terminated by a newline or semicolon"), &out)
+    }
+}
+
+// Property-definition positions the object method/getter pin above does not
+// cover: object setters and every class member kind (field, method, getter,
+// static method). Renaming the definition while call sites keep the original
+// name silently breaks the access.
+@test
+func test_mangle_keeps_setter_and_class_member_names(env : &mut TestEnv) {
+    var setter_src = string("function f(count){var o={set count(v){count=v}};o.count=9;return count}")
+    var setter_out = mn_mangled(setter_src.to_view())
+    if(setter_out.find_or_npos("set count(") == NPOS) {
+        mn_fail(env, string_view("an object setter name must never be renamed"), &setter_out)
+    }
+    var field_src = string("function f(count){class A{count=5;get c(){return this.count}}return new A().c+count}")
+    var field_out = mn_mangled(field_src.to_view())
+    if(field_out.find_or_npos("count=5") == NPOS && field_out.find_or_npos("count = 5") == NPOS) {
+        mn_fail(env, string_view("a class field name must never be renamed"), &field_out)
+    }
+    var method_src = string("function f(count){class A{count(){return count}}return new A().count()}")
+    var method_out = mn_mangled(method_src.to_view())
+    if(method_out.find_or_npos("count(){") == NPOS) {
+        mn_fail(env, string_view("a class method name must never be renamed"), &method_out)
+    }
+    var getter_src = string("function f(count){class A{get count(){return count}}return new A().count}")
+    var getter_out = mn_mangled(getter_src.to_view())
+    if(getter_out.find_or_npos("get count()") == NPOS) {
+        mn_fail(env, string_view("a class getter name must never be renamed"), &getter_out)
+    }
+    var static_src = string("function f(count){class A{static count(){return count}}return A.count()}")
+    var static_out = mn_mangled(static_src.to_view())
+    if(static_out.find_or_npos("static count()") == NPOS) {
+        mn_fail(env, string_view("a static method name must never be renamed"), &static_out)
+    }
+}

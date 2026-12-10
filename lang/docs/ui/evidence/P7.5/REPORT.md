@@ -2,7 +2,7 @@
 
 **State:** `review` (measured, real optimizations, all targeted tests green; the
 frozen v1 CPU/PSS gates are still missed, so this is not `done`)
-**Commit:** recorded as `ui-P7.5` · **Date:** 2026-12-10
+**Commit:** `c85f1f1b4` · tag `ui-P7.5` · **Date:** 2026-12-10
 **Branch / HEAD:** `main` / `bf0c5e699` + this working tree (uncommitted P7.5
 changes). The before/after binaries were built by temporarily restoring only
 the five P7.5 UI files to their committed state, so both sides share the same

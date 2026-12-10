@@ -447,3 +447,77 @@ public func universal_ssr_state_object_property_reads(env : &mut TestEnv) {
     html.append_expr(`<span id="u${page.getComponentId(0)}" data-chx-i><div class="user"><span class="n">Ada</span><span class="r" data-role="eng" data-active="true"></span></div></span>`)
     view_equals(env, page.getHtml(), html.to_view())
 }
+
+// ---------------------------------------------------------------------------
+// Round 6: operators the SSR evaluator claims to fold but renders nothing
+// for. The client renders the right value, so these show up as empty SSR
+// followed by a hydration mismatch patch. Each assert names the value the
+// server should have emitted.
+// ---------------------------------------------------------------------------
+
+#universal SsrArithProbe(props) {
+    return <div>
+        <p>{10 % 3}</p>
+        <p>{2 ** 8}</p>
+        <p>{-5}</p>
+        <p>{5 / 2}</p>
+    </div>
+}
+
+@test
+public func universal_ssr_arith_operators_render(env : &mut TestEnv) {
+    var page = HtmlPage()
+    #html { <SsrArithProbe /> }
+    var html = page.getHtml()
+    if(!html.contains(">1<")) { env.error("modulo child {10 % 3} must SSR-render 1") }
+    if(!html.contains(">256<")) { env.error("exponent child {2 ** 8} must SSR-render 256") }
+    if(!html.contains(">-5<")) { env.error("negative child {-5} must SSR-render -5") }
+    if(!html.contains("2.5")) { env.error("division child {5 / 2} must SSR-render 2.5") }
+}
+
+#universal SsrCompareProbe(props) {
+    state n = 7
+    return <div title={n > 5 ? "big" : "small"}>
+        <p>{1 < 2 ? "lt" : "gt"}</p>
+        <p title={10 % 3}>x</p>
+    </div>
+}
+
+@test
+public func universal_ssr_comparison_ternary_and_attr_arith(env : &mut TestEnv) {
+    var page = HtmlPage()
+    #html { <SsrCompareProbe /> }
+    var html = page.getHtml()
+    if(!html.contains("title=\"big\"")) { env.error("comparison ternary attribute must SSR-render title=big") }
+    if(!html.contains(">lt<")) { env.error("comparison ternary child must SSR-render lt") }
+    if(!html.contains("title=\"1\"")) { env.error("modulo attribute must SSR-render title=1") }
+}
+
+#universal SsrLengthNullishProbe(props) {
+    state word = "hi"
+    return <div>
+        <p>{word.length}</p>
+        <p>{props.missing ?? "fb"}</p>
+    </div>
+}
+
+@test
+public func universal_ssr_length_and_nullish_children(env : &mut TestEnv) {
+    var page = HtmlPage()
+    #html { <SsrLengthNullishProbe /> }
+    var html = page.getHtml()
+    if(!html.contains(">2<")) { env.error("string length child {word.length} must SSR-render 2") }
+    if(!html.contains(">fb<")) { env.error("nullish child must SSR-render the fallback") }
+}
+
+#universal SsrVendorStyleProbe(props) {
+    return <div style={{ WebkitTransform: "none" }}>x</div>
+}
+
+@test
+public func universal_ssr_style_vendor_prefix(env : &mut TestEnv) {
+    var page = HtmlPage()
+    #html { <SsrVendorStyleProbe /> }
+    var html = page.getHtml()
+    if(!html.contains("-webkit-transform")) { env.error("WebkitTransform must SSR-render as -webkit-transform") }
+}

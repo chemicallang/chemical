@@ -32,7 +32,7 @@
   summary, and actions (Save/Discard), while keeping the existing shell,
   commands, and profile test IDs.
 - Catalog metadata added for all five components and regenerated
-  (`catalog.json`, `catalog.md`, `llms.txt`, `ui` skill, generated catalog code).
+  (`catalog.json`, `catalog.generated.md`, `llms.txt`, `ui` skill, generated catalog code).
   Component count is now 68 (was 63).
 
 ## Public API

@@ -27,7 +27,7 @@ Internal rules for changing `lang/libs/ui`. User-facing guidance lives in
    `@make` constructors and current annotations. Keep props catalog-consistent.
 3. Update the catalog metadata source in `scripts/ui_catalog.py` **and** the
    `ComponentMeta` entries; run `scripts/ui-catalog.sh` (it generates
-   `catalog.json`, `llms.txt`, `catalog.md`, and `components/*.md`).
+   `catalog.json`, `llms.txt`, `catalog.generated.md`, and `components/*.md`).
 4. Add a real test in `lang/tests/ui/src/` (metadata + semantics + golden where
    visual) and wire the filter in `lang/tests/ui/src/main.ch` and
    `scripts/ui-test.sh`.

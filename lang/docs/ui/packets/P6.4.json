@@ -40,7 +40,7 @@
       "id": "report",
       "run": "scripts/ui-bench.sh --report",
       "artifacts": [
-        "lang/docs/ui/evidence/P6.4/report.md",
+        "lang/docs/ui/evidence/P6.4/report.generated.md",
         "lang/docs/ui/evidence/P6.4/report.html",
         "lang/docs/ui/evidence/P6.4/report.json"
       ]
@@ -103,7 +103,7 @@
     "required": true,
     "files": [
       "REPORT.md",
-      "report.md",
+      "report.generated.md",
       "report.html",
       "report.json"
     ]

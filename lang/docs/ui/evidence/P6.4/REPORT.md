@@ -128,7 +128,7 @@ so it is `null`; p99 from these sample counts is labelled with the sample count.
 | LLVM | 105,290 | 23,120 | 5,700 | 153,170 | 3,362,128 B |
 
 The full 28-row table, p95/p99/max and counter deltas are in
-`report.md` / `report.json` / `results/<profile>/<scene>.json`.
+`report.generated.md` / `report.json` / `results/<profile>/<scene>.json`.
 
 **Honesty notes:**
 
@@ -212,7 +212,7 @@ New/changed:
 - `.github/workflows/ui.yml`, `.github/workflows/ui-bench-nightly.yml`
 - `lang/docs/ui/BENCHMARKS.md`, `lang/docs/ui/STATUS.md`, `STATUS.json`
 - `lang/docs/ui/packets/P6.4.json`
-- evidence: `report.md`, `report.html`, `report.json`, `results/**` (28 JSON),
+- evidence: `report.generated.md`, `report.html`, `report.json`, `results/**` (28 JSON),
   `logs/**`
 
 ---

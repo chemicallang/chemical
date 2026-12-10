@@ -1233,4 +1233,117 @@ public func PROD_file_name_with_double_dot_is_served(env : &mut TestEnv) {
     if(escape.status != 403u) {
         env.error("a real .. traversal must still be refused")
     }
+
+// ── A closed connection must not dereference its freed callback ────────────
+//
+// On Windows the IOCP driver stores a callback's captures in an environment it
+// frees with `delete ctx`. The close paths used to free that environment and
+// THEN read `selfp` from it to call `release_connection()`, a use-after-free that
+// surfaced as an intermittent
+//   std_stdArc__...get: RUNTIME ERROR: invalid memory access
+// once the heap reused the block. The fix releases the slot before the delete.
+//
+// The shape that reaches those paths is simply "the peer goes away": a socket
+// that connects and closes, one that sends half a head, one that promises a
+// body it never sends, and an ordinary `Connection: close` request. Each is
+// followed by a probe request. The server runs with ONE connection slot, so a
+// leaked (or double-released) slot is not invisible: the next probe is refused
+// with 503, and the probe only passes once the slot is back. That is the
+// accounting assertion the bug needs, without exposing the counter.
+func prod_iocp_shape(port : uint, shape : int) {
+    unsafe {
+        var s = net::raw::dial("127.0.0.1", port)
+        if(s == 0u || (s as longlong) < 0) { return }
+        if(shape == 1) {
+            // Half a request head, then the peer disappears.
+            var partial = string("GET /partial HTTP/1.1\r\nHost: 127.0.0.1\r\n")
+            var sent_partial = net::raw::send_all(s, partial.data(), partial.size() as int)
+        } else if(shape == 2) {
+            // A complete head that promises a body which never arrives.
+            var head = string("POST /body HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 32\r\n\r\n")
+            var sent_head = net::raw::send_all(s, head.data(), head.size() as int)
+        } else if(shape == 3) {
+            // An ordinary request, answered and then closed by the server.
+            var request = string("GET /normal HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+            var sent_request = net::raw::send_all(s, request.data(), request.size() as int)
+            var chunk : [1024]u8
+            var got_reply = net::raw::recv_all(s, &raw mut chunk[0], 1024u)
+        }
+        // Shape 0 is just the close: it reaches the `bytes == 0` completion path.
+        net::raw::close_socket(s)
+    }
+}
+
+// Wait for the single connection slot to come back. A 200 proves the slot was
+// released; a permanent 503 means an earlier close leaked it.
+func prod_iocp_probe(port : uint) : bool {
+    var tries = 0
+    while(tries < 1000) {
+        var reply = prod_get(port, std::string_view("/probe"))
+        if(reply.to_view().contains(std::string_view("200 OK"))) { return true }
+        std.concurrent.sleep_ms(1u)
+        tries = tries + 1
+    }
+    return false
+}
+
+@test
+public func PROD_iocp_connection_close_does_not_dereference_a_freed_callback(env : &mut TestEnv) {
+    const PORT : uint = 19973u
+    var cfg = server::ServerConfig()
+    cfg.worker_count = 2u
+    // One slot: a leaked or double-released slot is visible to the very next probe.
+    cfg.max_inflight = 1u
+    // Bound any close path that would otherwise wait out the default timeouts.
+    cfg.header_timeout_secs = 1
+    cfg.body_timeout_secs = 1
+    var started = prod_start(PORT, cfg)
+    if(started is Option.None) {
+        env.error("could not bind 127.0.0.1:19973")
+        return
+    }
+    var Some(srv) = started else unsafe { unreachable }
+    var stop = srv.handle()
+    var thread = srv.serve_async()
+    std.concurrent.sleep_ms(200u)
+
+    // Hundreds of forced closes, each shape reaching a different close path.
+    var iterations = 400
+    var lost = 0
+    var i = 0
+    while(i < iterations) {
+        prod_iocp_shape(PORT, i % 4)
+        if(!prod_iocp_probe(PORT)) {
+            lost = lost + 1
+            // With one slot a leak blocks every later probe, so stop instead of
+            // paying the full retry budget on each remaining iteration.
+            break
+        }
+        i = i + 1
+    }
+    if(lost > 0) {
+        unsafe {
+            var m = string("the connection slot did not come back after a forced close: ")
+            m.append_integer(lost as bigint)
+            m.append_view(" probe(s) refused with 503")
+            test_env::ffi::log_cstr(env, LogType.Error, m.data(), 0, 0)
+        }
+        env.error("a closed connection leaked its connection slot")
+    }
+
+    // And the server is still fully functional after the storm.
+    var after = prod_get(PORT, std::string_view("/after_storm"))
+    if(!after.to_view().contains(std::string_view("200 OK"))) {
+        unsafe {
+            var view = after.to_view()
+            var m = string("the server did not answer after the close storm: [")
+            m.append_view(&view)
+            m.append_view("]")
+            test_env::ffi::log_cstr(env, LogType.Error, m.data(), 0, 0)
+        }
+        env.error("the server stopped answering after the close storm")
+    }
+
+    stop.shutdown()
+    thread.join()
 }

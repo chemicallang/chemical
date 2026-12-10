@@ -51,7 +51,7 @@ click/drag/arrow/End/disabled, command payloads, and a11y roles/states/actions.
 components:
 
 - `lang/docs/ui/catalog.json`
-- `lang/docs/ui/catalog.md`
+- `lang/docs/ui/catalog.generated.md`
 - `lang/docs/ui/llms.txt`
 - `.agents/skills/ui/SKILL.md`
 - `lang/libs/ui_kit/src/generated_catalog.ch`

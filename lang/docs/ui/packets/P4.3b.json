@@ -11,7 +11,7 @@
     {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
     {"id":"full-asan","run":"scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
     {"id":"design","run":"scripts/ui-test.sh --tcc --filter design","artifacts":["lang/tests/ui/src/design_scenes.ch"]},
-    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json","lang/docs/ui/catalog.md","lang/docs/ui/llms.txt",".agents/skills/ui/SKILL.md","lang/libs/ui_kit/src/generated_catalog.ch"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json","lang/docs/ui/catalog.generated.md","lang/docs/ui/llms.txt",".agents/skills/ui/SKILL.md","lang/libs/ui_kit/src/generated_catalog.ch"]},
     {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
     {"id":"lint-fixtures","run":"scripts/ui-lint.sh --fixtures","artifacts":["lang/tests/ui/fixtures/lint/"]},
     {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},

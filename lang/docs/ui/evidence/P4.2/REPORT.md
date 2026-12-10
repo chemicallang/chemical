@@ -33,7 +33,7 @@ global state. Component builders take `ViewBuilder`, a stable `Key`, and props.
 components:
 
 - `lang/docs/ui/catalog.json`
-- `lang/docs/ui/catalog.md`
+- `lang/docs/ui/catalog.generated.md`
 - `lang/docs/ui/llms.txt`
 - `.agents/skills/ui/SKILL.md`
 - `lang/libs/ui_kit/src/generated_catalog.ch`

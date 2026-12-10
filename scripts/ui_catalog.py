@@ -7,7 +7,7 @@ OUT_CODE = ROOT / "lang/libs/ui_kit/src/generated_catalog.ch"
 CATALOG = ROOT / "lang/docs/ui/catalog.json"
 LLMS = ROOT / "lang/docs/ui/llms.txt"
 SKILL = ROOT / ".agents/skills/ui/SKILL.md"
-PAGE = ROOT / "lang/docs/ui/catalog.md"
+PAGE = ROOT / "lang/docs/ui/catalog.generated.md"
 
 COMPONENTS = [
     {
@@ -260,7 +260,7 @@ def json_catalog():
 # P5.8 agent documentation generation.
 #
 # `catalog.json` is the machine source of truth (props/examples/a11y). The
-# generated llms.txt, catalog.md and components/<slug>.md files are derived
+# generated llms.txt, catalog.generated.md and components/<slug>.md files are derived
 # from it; no prop, example, or score is invented here. `.agents/skills/ui/SKILL.md`
 # is hand-written (it is a guide, not a component dump) and is intentionally not
 # in `outputs()`.

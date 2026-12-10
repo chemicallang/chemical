@@ -20,9 +20,9 @@ rewriting.
 |---|---|
 | `.agents/skills/ui/SKILL.md` | Rewritten as a comprehensive agent guide: task routing, component/API rules, layout/style/tokens, semantics/a11y, hosts, debug CLI/protocol, `ui_test`, eval harness, failure modes, do/don't, canonical links. No longer generated (a guide, not a component dump). |
 | `lang/libs/ui/AGENTS.md` | New concise internal rules: no backend AST, safe API, keys/state, semantics/a11y, tests/budgets, debug protocol, definition of done. |
-| `scripts/ui_catalog.py` | Generates per-component pages `lang/docs/ui/components/*.md`; richer `llms.txt` (props, defaults, a11y, keyboard, examples, do/don't, docs/test refs); `catalog.md` with a11y/do-don't; `--check` detects stale/missing/extra generated pages. The hand-written skill is excluded from generation. |
+| `scripts/ui_catalog.py` | Generates per-component pages `lang/docs/ui/components/*.md`; richer `llms.txt` (props, defaults, a11y, keyboard, examples, do/don't, docs/test refs); `catalog.generated.md` with a11y/do-don't; `--check` detects stale/missing/extra generated pages. The hand-written skill is excluded from generation. |
 | `lang/docs/ui/components/README.md` + 73 pages | Generated per-component docs: props/types/values, minimal usage, semantics/a11y, keyboard, do/don't, test filter + real golden fixture. |
-| `lang/docs/ui/llms.txt`, `catalog.md` | Regenerated from `catalog.json`; 73 components. |
+| `lang/docs/ui/llms.txt`, `catalog.generated.md` | Regenerated from `catalog.json`; 73 components. |
 | `lang/docs/ui/AGENT-TOOLS.md` | Exact `ui_cli`, `ui_test`, protocol, screenshot, capture, audit commands and exit codes; "results stay real" rules. |
 | `lang/docs/ui/CHARTS-PATTERNS.md` | `ui_charts` (`Chart`/`chart_view`) and `ui_patterns` v1 API, do/don't, real fixtures. |
 | `lang/docs/ui/CATALOG.md` | Discoverability text updated: hand-written skill/AGENTS vs generated llms/pages; drift gate. |

@@ -28,7 +28,7 @@ No charts, forms/pickers, or native menus were added.
 Catalog grew from 54 to **63 components** (`Alert`, `Callout`, `ProgressBar`,
 `Spinner`, `EmptyState`, `ErrorState`, `Stat`, `Kbd`, `StatusDot`; `Skeleton`
 updated for static/animated). `ui-catalog --check` is green, including
-generated `generated_catalog.ch`, `catalog.json`, `catalog.md`, `llms.txt`, and
+generated `generated_catalog.ch`, `catalog.json`, `catalog.generated.md`, `llms.txt`, and
 the UI skill. `catalog_snippets.ch` compiles the new examples.
 
 ## Gallery

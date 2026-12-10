@@ -179,6 +179,9 @@ public #universal Select(props : SelectProps) {
         if(uid == "") { uid = window.$__uni_uid("chx-select") }
     }, [])
     state selected = props.defaultValue || ""
+    // Children-mode label for the clicked/entered item (its value differs
+    // from its text); empty in options mode, where value == label.
+    state selectedLabel = ""
     state highlight = 0
     state typed = ""
     const triggerRef = useRef(null)
@@ -224,13 +227,21 @@ public #universal Select(props : SelectProps) {
     // ArrowDown/ArrowUp move the highlight, Home/End jump to the ends,
     // Enter selects the highlighted option, printable keys typeahead-search.
     // When closed, ArrowDown/ArrowUp/Enter/Space open the listbox.
+    // Option count in both modes: the options array, or the rendered
+    // [data-select-value] items in children mode.
+    var itemCount = () => {
+        if(props.options) { return props.options.length }
+        if(menuRef.current) { return menuRef.current.querySelectorAll("[data-select-value]").length }
+        return 0
+    }
     var moveHighlight = (delta) => {
-        if(!props.options || props.options.length == 0) {
+        var count = itemCount()
+        if(count == 0) {
             return
         }
         var next = highlight + delta
-        if(next < 0) { next = props.options.length - 1 }
-        if(next >= props.options.length) { next = 0 }
+        if(next < 0) { next = count - 1 }
+        if(next >= count) { next = 0 }
         highlight = next
     }
     var handleTriggerKeyDown = (e) => {
@@ -255,11 +266,18 @@ public #universal Select(props : SelectProps) {
             highlight = 0
         } else if(e.key == "End") {
             e.preventDefault()
-            if(props.options) { highlight = props.options.length - 1 }
+            var endCount = itemCount()
+            if(endCount > 0) { highlight = endCount - 1 }
         } else if(e.key == "Enter") {
             e.preventDefault()
             if(props.options && props.options[highlight] != null) {
                 select(props.options[highlight])
+            } else if(!props.options && menuRef.current) {
+                var navItems = menuRef.current.querySelectorAll("[data-select-value]")
+                if(navItems[highlight]) {
+                    selectedLabel = navItems[highlight].textContent.trim()
+                    select(navItems[highlight].getAttribute("data-select-value"))
+                }
             }
         } else if(e.key == "Escape") {
             close()
@@ -276,6 +294,15 @@ public #universal Select(props : SelectProps) {
                 for(var j = 0; j < props.options.length; j++) {
                     if(props.options[j].toLowerCase().startsWith(lower)) {
                         highlight = j
+                        break
+                    }
+                }
+            } else if(menuRef.current) {
+                var typeItems = menuRef.current.querySelectorAll("[data-select-value]")
+                var lower2 = newTyped.toLowerCase()
+                for(var j2 = 0; j2 < typeItems.length; j2++) {
+                    if(typeItems[j2].textContent.trim().toLowerCase().startsWith(lower2)) {
+                        highlight = j2
                         break
                     }
                 }
@@ -314,6 +341,7 @@ public #universal Select(props : SelectProps) {
     var handleMenuClick = (e) => {
         var item = e.target.closest("[data-select-value]")
         if(item) {
+            selectedLabel = item.textContent.trim()
             select(item.getAttribute("data-select-value"))
         }
     }
@@ -326,7 +354,7 @@ public #universal Select(props : SelectProps) {
     return <div {...props} class={classes} style="position:relative;display:inline-block;width:100%;">
         <div onClick={close} style={open ? "position:fixed;inset:0;z-index:10;" : "display:none;"}></div>
         <button ref={triggerRef} type="button" disabled={disabled} onClick={toggle} onKeyDown={handleTriggerKeyDown} data-open={open ? "true" : "false"} data-size={size} class={select_trigger} aria-haspopup="listbox" aria-expanded={open ? "true" : "false"} aria-controls={baseId != "" ? baseId + "-listbox" : null} aria-activedescendant={baseId != "" && open && props.options && props.options[highlight] != null ? baseId + "-opt-" + highlight : null} aria-label={props.ariaLabel || placeholder}>
-            <span class={current != "" ? "chx-select-value" : "chx-select-value chx-select-placeholder"}>{current ? current : placeholder}</span>
+            <span class={current != "" ? "chx-select-value" : "chx-select-value chx-select-placeholder"}>{current ? (selectedLabel || current) : placeholder}</span>
             <span class="chx-select-chevron">▾</span>
         </button>
         {createPortal(

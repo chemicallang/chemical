@@ -23,6 +23,9 @@ public struct InputProps {
     var name : std::string_view = ""
     var id : std::string_view = ""
     var ariaLabel : std::string_view = ""
+    // internal: threaded from Field for aria-describedby/aria-invalid wiring
+    @optional var __fieldDescribedBy : std::string_view
+    @optional var __fieldInvalid : bool
 }
 
 public #universal Input(props : InputProps) {
@@ -103,6 +106,8 @@ public #universal Input(props : InputProps) {
         id={props.id ? props.id : null}
         name={props.name ? props.name : null}
         aria-label={props.ariaLabel ? props.ariaLabel : null}
+        aria-describedby={props.__fieldDescribedBy ? props.__fieldDescribedBy : null}
+        aria-invalid={props.__fieldInvalid ? "true" : null}
     />
 }
 
@@ -256,16 +261,16 @@ public #universal NativeSelect(props : NativeSelectProps) {
     }
     return <select
         {...props}
-        value={props.value}
+        value={props.value ? props.value : null}
         disabled={props.disabled}
         data-variant={props.variant || "default"}
         data-size={props.size || "default"}
         class={input}
         class={props.className || props.class}
         onChange={props.onChange}
-        id={props.id}
-        name={props.name}
-        aria-label={props.ariaLabel}
+        id={props.id ? props.id : null}
+        name={props.name ? props.name : null}
+        aria-label={props.ariaLabel ? props.ariaLabel : null}
     >
         {props.placeholder ? <option value="" disabled>{props.placeholder}</option> : null}
         {props.children}
@@ -328,17 +333,63 @@ public #universal Field(props : FieldProps) {
         gap: 0.5rem;
         text-align: left;
     }
-    return <label class={field} class={props.className || props.class}>
+    // Hint/error ids (Tabs uid pattern: assigned after mount, omitted until
+    // then so SSR and hydration agree) wired to the control below.
+    state uid = ""
+    useEffect(() => {
+        if(uid == "") { uid = window.$__uni_uid("field") }
+    }, [])
+    var hintId = props.hint && uid != "" ? uid + "-hint" : null
+    var errorId = props.error && uid != "" ? uid + "-error" : null
+    // Threaded as a signal: the ids only exist after the uid effect runs,
+    // by which time the control has mounted with the empty initial value —
+    // a plain string injection would never be re-read.
+    state describedByState = ""
+    useEffect(() => {
+        var describedBy = ""
+        if(props.hint && uid != "") { describedBy = uid + "-hint" }
+        if(props.error && uid != "") { describedBy = describedBy != "" ? describedBy + " " + uid + "-error" : uid + "-error" }
+        describedByState = describedBy
+    }, [uid, props.hint, props.error])
+    if(props.children && props.children.map) {
+        props.children = props.children.map((c) => {
+            if(c && c.p && c.p.props) {
+                c.p.props.__fieldDescribedBy = describedByState
+                if(props.error) { c.p.props.__fieldInvalid = true }
+            }
+            return c
+        })
+    }
+    const fieldRef = useRef(null)
+    useEffect(() => {
+        // The control mounts before the uid exists, so the injected
+        // describedby signal alone does not reliably reach it; set the
+        // wiring on the rendered control once the ids are known.
+        if(uid == "" || !fieldRef.current) { return }
+        var control = fieldRef.current.querySelector("input, select, textarea")
+        if(!control) { return }
+        var db = ""
+        if(props.hint) { db = uid + "-hint" }
+        if(props.error) { db = db != "" ? db + " " + uid + "-error" : uid + "-error" }
+        if(db != "") { control.setAttribute("aria-describedby", db) }
+        if(props.error) { control.setAttribute("aria-invalid", "true") }
+    }, [uid, props.error, props.hint])
+    return <label ref={fieldRef} class={field} class={props.className || props.class}>
         {props.label ? <FieldLabel>{props.label}</FieldLabel> : null}
         {props.children}
-        {props.hint ? <FieldHint>{props.hint}</FieldHint> : null}
-        {props.error ? <FieldError>{props.error}</FieldError> : null}
+        {props.hint ? <FieldHint id={hintId}>{props.hint}</FieldHint> : null}
+        {props.error ? <FieldError id={errorId}>{props.error}</FieldError> : null}
     </label>
 }
 
 // Only `class`/`className`/`children` — an empty struct still rejects unknown
 // semantic props at the call site.
 public struct SlotProps {
+    // internal: threaded by Tabs into TabPanel children (context key + index)
+    @optional var __tabsName : std::string_view
+    @optional var __tabIndex : int
+    // internal: threaded by DropdownMenu into Trigger/Content children
+    @optional var __ddName : std::string_view
 }
 
 public #universal FieldLabel(props : SlotProps) {
@@ -356,7 +407,7 @@ public #universal FieldHint(props : SlotProps) {
         font-size: 0.8125rem;
         color: hsl(var(--muted-foreground));
     }
-    return <span class={field_hint} class={props.className || props.class}>{props.children}</span>
+    return <span id={props.id ? props.id : null} class={field_hint} class={props.className || props.class}>{props.children}</span>
 }
 
 public #universal FieldError(props : SlotProps) {
@@ -365,7 +416,7 @@ public #universal FieldError(props : SlotProps) {
         font-weight: 500;
         color: hsl(var(--destructive));
     }
-    return <span role="alert" class={field_error} class={props.className || props.class}>{props.children}</span>
+    return <span id={props.id ? props.id : null} role="alert" class={field_error} class={props.className || props.class}>{props.children}</span>
 }
 
 // Shadcn InputGroup: wraps an Input with leading/trailing icons or addons

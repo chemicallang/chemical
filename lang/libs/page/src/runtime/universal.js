@@ -37,7 +37,11 @@ window.$_um = ((...parts) => {
             const v = window.$__uni_is_state(raw) ? raw : window.$__uni_value(raw);
             if(key === "class" && out[key] != null) {
                 out[key] = window.$__uni_class_merge(out[key], v);
-            } else {
+            } else if(v !== undefined) {
+                // An explicit `undefined` (an unset optional prop forwarded as
+                // `onChange={props.onChange}` after a `{...props}` spread)
+                // must not overwrite the spread's handler/value with nothing.
+                // `null` remains the explicit clear spelling.
                 out[key] = v;
             }
         }
@@ -1199,6 +1203,26 @@ window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
         for(let i = 0; i < oldVnodes.length; i++) {
             const k = window.$__uni_vnode_key(oldVnodes[i]);
             if(k != null) oldByKey.set(k, oldVnodes[i]);
+        }
+        // Seed any missing ranges from the live DOM: computed-slot lists
+        // hydrated through the fresh-render path never got their ranges
+        // recorded, and without them every update appends duplicates
+        // instead of reconciling (old nodes are never matched or removed).
+        // Positional seeding is only sound when each old vnode owns exactly
+        // one live element, so require the counts to line up exactly.
+        if(oldVnodes.length > 0) {
+            const doms = [];
+            let n = start.nextSibling;
+            while(n && n !== end) {
+                if(n.nodeType === 1) doms.push(n);
+                n = n.nextSibling;
+            }
+            if(doms.length === oldVnodes.length) {
+                for(let i = 0; i < oldVnodes.length; i++) {
+                    const k = window.$__uni_vnode_key(oldVnodes[i]);
+                    if(k != null && !ranges.has(k)) ranges.set(k, { first: doms[i], last: doms[i] });
+                }
+            }
         }
     }
     let anchor = start;

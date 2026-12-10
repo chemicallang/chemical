@@ -127,6 +127,11 @@ public namespace datetime {
                     i = i + 1
                     var spec = fmt.at(i)
                     if(spec == 'Y') {
+                        // Zero-padded to four digits, like parse's fixed-width
+                        // read, so years below 1000 round-trip.
+                        if(self.year >= 0 && self.year < 10) { result.append_view("000") }
+                        else if(self.year >= 0 && self.year < 100) { result.append_view("00") }
+                        else if(self.year >= 0 && self.year < 1000) { result.append_view("0") }
                         result.append_integer(self.year as bigint)
                     } else if(spec == 'm') {
                         if(self.month < 10) result.append('0')
@@ -245,13 +250,22 @@ public namespace datetime {
                 if(fc == '%' && fi + 1 < fLen) {
                     fi = fi + 1
                     var spec = fmt.at(fi)
-                    if(spec == 'Y') {
+                    if(spec == '%') {
+                        // `%%` reads the literal `%` format emits.
+                        if(si >= sLen) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.InputTooShort(si)) }
+                        if(input.at(si) != '%') {
+                            return std.Result.Err<DateTime, DateTimeError>(DateTimeError.LiteralMismatch(si))
+                        }
+                        si = si + 1
+                    } else if(spec == 'Y') {
                         // parse 4-digit year
                         if(si + 4 > sLen) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.InputTooShort(si)) }
+                        if(!parse_all_digits(input, si, 4)) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.LiteralMismatch(si)) }
                         year = parse_digits_4(input, si)
                         si = si + 4
                     } else if(spec == 'm' || spec == 'd' || spec == 'H' || spec == 'M' || spec == 'S') {
                         if(si + 2 > sLen) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.InputTooShort(si)) }
+                        if(!parse_all_digits(input, si, 2)) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.LiteralMismatch(si)) }
                         var val = parse_digits_2(input, si)
                         si = si + 2
                         if(spec == 'm') { month = val }
@@ -274,6 +288,14 @@ public namespace datetime {
             // Both the format and the input must be consumed completely.
             if(fi < fLen) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.InputTooShort(si)) }
             if(si < sLen) { return std.Result.Err<DateTime, DateTimeError>(DateTimeError.TrailingInput(si)) }
+            // Same validation as try_from_components: month 13, Feb 29 in a
+            // non-leap year and hour 24 are errors, not dates.
+            if(!datetime::is_valid_date(year, month, day)) {
+                return std.Result.Err<DateTime, DateTimeError>(DateTimeError.InvalidDate(year, month, day))
+            }
+            if(!datetime::is_valid_time(hour, minute, second, 0)) {
+                return std.Result.Err<DateTime, DateTimeError>(DateTimeError.InvalidTime(hour, minute, second, 0))
+            }
             return std.Result.Ok<DateTime, DateTimeError>(DateTime{
                 year: year, month: month, day: day,
                 hour: hour, minute: minute, second: second, nanos: 0,
@@ -379,6 +401,16 @@ public namespace datetime {
     }
 
     // ---- Helper functions for parsing --------------------------------------
+
+    func parse_all_digits(s : std::string_view, pos : size_t, count : size_t) : bool {
+        var k : size_t = 0
+        while(k < count) {
+            var c = s.at(pos + k)
+            if(c < '0' || c > '9') { return false }
+            k = k + 1
+        }
+        return true
+    }
 
     func parse_digits_2(s : std::string_view, pos : size_t) : i64 {
         var a = s.at(pos) as i64

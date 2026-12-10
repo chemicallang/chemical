@@ -554,19 +554,41 @@ func accumulateAttrs(list : &SsrAttributeList, special : &mut SpecialAttrs) {
                     accumulateAttrs(&value, special)
                 }
                 default => {
-                    if(d.value is SsrAttributeValue.None) {
-                        d++
-                        continue
-                    }
                     // "key" is a reconciliation hint — never rendered to DOM or HTML
                     if(d.name.equals("key")) {
                         d++
                         continue
                     }
-                    if(d.name.equals("class")) {
+                    // `className` (React spelling, arriving through a props
+                    // spread) merges into `class` like an explicit class
+                    // attribute — it must never reach the DOM as its own
+                    // attribute.
+                    if(d.name.equals("class") || d.name.equals("className")) {
+                        if(d.value is SsrAttributeValue.None) {
+                            d++
+                            continue
+                        }
                         special.classes.push(&raw d.value)
                     } else if(d.name.equals("style")) {
+                        if(d.value is SsrAttributeValue.None) {
+                            d++
+                            continue
+                        }
                         special.styles.push(&raw d.value)
+                    } else if(d.value is SsrAttributeValue.None) {
+                        // An explicit absent value (`value={cond ? v : null}`
+                        // after a `{...props}` spread carrying the "" default)
+                        // removes the attribute entirely instead of leaving
+                        // the spread's value in place.
+                        for(var j : size_t = 0; j < special.others_names.size(); j++) {
+                            if(special.others_names.at(j).equals_text(&d.name)) {
+                                special.others_names.erase(j)
+                                special.others_values.erase(j)
+                                break
+                            }
+                        }
+                        d++
+                        continue
                     } else {
                         if(d.value is SsrAttributeValue.Boolean) {
                             var Boolean(value) = d.value else unsafe { unreachable }

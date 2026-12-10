@@ -849,7 +849,11 @@ window.$__uni_set_prop = ((el, key, value) => {
     if(v == null || v === false) {
         if(key in el && typeof el[key] !== "function") {
             if(propType === "boolean") el[key] = false;
-            else el[key] = "";
+            // `value` is exempt: assigning "" to a <select> clears its
+            // selection to nothing (no matching option), and to an
+            // uncontrolled <input> wipes typed text on re-render. Absent
+            // value means "do not touch the current value".
+            else if(key !== "value") el[key] = "";
         }
         el.removeAttribute(key);
         return;

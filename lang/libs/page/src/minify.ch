@@ -162,6 +162,19 @@ func min_skip_block_comment(src : std::string_view, start : size_t) : MinSpan {
     return MinSpan { end : n, ok : false }
 }
 
+// True when `[start, end)` contains a line terminator. A block comment is only a
+// line terminator (for ASI / restricted productions) when it contains one; a
+// single-line block comment between `return` and its operand must stay a space.
+func min_span_has_newline(src : std::string_view, start : size_t, end : size_t) : bool {
+    var i = start
+    while(i < end) {
+        var c = src.at(i)
+        if(c == '\n' || c == '\r') { return true }
+        i = i + 1
+    }
+    return false
+}
+
 // A regular-expression literal, from its opening `/` to the byte after its
 // flags. A regex cannot span a line, so a newline before the closing `/` means the
 // `/` was a division and this is not a literal. `[...]` is honoured because a `/`
@@ -343,6 +356,11 @@ public struct MinState {
     // 0 start, 1 value, 2 `}`, 3 prefix. Carried across calls for the same reason
     // `last` is: a piece can begin with `/`.
     var kind : int = 0
+    // The second-to-last emitted source char and whether the last emitted atom
+    // was a regex literal: both decide whether a following newline must survive
+    // (`i++` is a value end, `/a/` followed by an identifier reads as flags).
+    var prev2 : char = ' '
+    var last_was_regex : bool = false
 }
 
 func js_emit_minified(source : std::string_view, out : &mut std::string, state : &mut MinState) {
@@ -353,6 +371,14 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
     var last = state.last
     var has_last = state.has_last
     var kind = state.kind
+    var hist1 : char = ' '
+    var hist_has : bool = false
+    if(has_last) {
+        hist1 = last
+        hist_has = true
+    }
+    var hist2 : char = state.prev2
+    var last_was_regex = state.last_was_regex
 
     while(i < n) {
         var c = source.at(i)
@@ -373,9 +399,11 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
             }
             if(d == '*') {
                 var b = min_skip_block_comment(source, i)
+                // Only a block comment containing a line terminator counts as one
+                // for ASI: `return /*c*/ x` must not become `return\nx`.
+                if(min_span_has_newline(source, i, b.end)) { pending_nl = true }
                 i = b.end
                 pending = true
-                pending_nl = true
                 continue
             }
         }
@@ -384,6 +412,7 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
         var start = i
         var end = i + 1
         var atom_kind = 0
+        var was_regex = false
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(source, i, c)
             end = s.end
@@ -408,6 +437,7 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
             if(r.ok) {
                 end = r.end
                 atom_kind = 1
+                was_regex = true
             } else {
                 atom_kind = 3
             }
@@ -415,8 +445,17 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
 
         if(pending && has_last) {
             var first = source.at(start)
+            var keep_nl = min_keeps_newline(last, first)
             if(pending_nl) {
-                if(min_needs_space(last, first) || min_keeps_newline(last, first)) {
+                // A postfix `++`/`--` ends a value, so the following newline is a
+                // statement boundary (`i++\nfoo` must not glue to `i++foo`), and a
+                // prefix `++`/`--` after a value cannot attach either (`a\n++b`).
+                if((hist1 == '+' && hist2 == '+') || (hist1 == '-' && hist2 == '-')) { keep_nl = true }
+                var val_end = min_word_char(last) || last == ')' || last == ']' || last == '"' || last == '\'' || last == '`' || last == '}'
+                if(val_end && (first == '+' || first == '-') && start + 1 < n && source.at(start + 1) == first) { keep_nl = true }
+                // After a regex literal an identifier would be read as flags.
+                if(last_was_regex && ((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z'))) { keep_nl = true }
+                if(min_needs_space(last, first) || keep_nl) {
                     out.append('\n')
                     last = '\n'
                 }
@@ -429,6 +468,14 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
         pending_nl = false
 
         unsafe { out.append_with_len(source.data() + start, end - start) }
+        if(end - start >= 2) {
+            hist2 = source.at(end - 2)
+        } else if(hist_has) {
+            hist2 = hist1
+        }
+        hist1 = source.at(end - 1)
+        hist_has = true
+        last_was_regex = was_regex
         last = source.at(end - 1)
         has_last = true
         if(atom_kind != 0) {
@@ -446,6 +493,8 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
     state.last = last
     state.has_last = has_last
     state.kind = kind
+    state.prev2 = hist2
+    state.last_was_regex = last_was_regex
 }
 
 /// Mangle every `function` definition in `source`, leaving everything else byte
@@ -1060,7 +1109,9 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
         b = b + 1
     }
     var prev : char = ' '
+    var prev2 : char = ' '
     var has_prev : bool = false
+    var prev_word : std::string_view = std::string_view()
     i = 0
     while(i < n) {
         var c = piece.at(i)
@@ -1068,8 +1119,10 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             var s = min_skip_quoted(piece, i, c)
             if(!s.ok) { out.append_view(&unchanged); return out }
             i = s.end
+            prev2 = prev
             has_prev = true
             prev = piece.at(i - 1)
+            prev_word = std::string_view()
             continue
         }
         if(min_word_char(c)) {
@@ -1077,13 +1130,30 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             while(i < n && min_word_char(piece.at(i))) { i = i + 1 }
             var length = i - start
             var word = min_slice(piece, start, length)
-            if(min_is_keyword(word)) { has_prev = true; prev = piece.at(i - 1); continue }
+            if(min_is_keyword(word)) {
+                prev2 = prev
+                has_prev = true
+                prev = piece.at(i - 1)
+                prev_word = word
+                continue
+            }
             var next : char = ' '
             var nx = i
             while(nx < n && piece.at(nx) == ' ') { nx = nx + 1 }
             if(nx < n) { next = piece.at(nx) }
-            var after_dot = has_prev && prev == '.'
+            // A spread `...x` ends in a dot, but its operand is a variable use,
+            // not a property access.
+            var after_dot = has_prev && prev == '.' && prev2 != '.'
             var shorthand = has_prev && (prev == '{' || prev == ',') && (next == '}' || next == ',' || next == ':')
+            // A member definition (`{size(){}}`, `{get size(){}}`, a class field
+            // or method/statics) names a property, not the same-named binding:
+            // renaming the definition would break every access to it.
+            var member_prev_word = min_view_eq(prev_word, "get") || min_view_eq(prev_word, "set") ||
+                min_view_eq(prev_word, "static") || min_view_eq(prev_word, "async")
+            var member_prev = has_prev && (prev == '{' || prev == ',' || prev == ';' || prev == '}')
+            var definition = (member_prev && (next == '(' || next == '=')) ||
+                (member_prev_word && next == '(')
+            if(definition) { shorthand = true }
             var k : ubigint = 0
             while(k < bindings.size()) {
                 var bd = unsafe(&*bindings.get_ptr(k))
@@ -1097,11 +1167,13 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
                 }
                 k = k + 1
             }
+            if(length >= 2) { prev2 = piece.at(i - 2) } else { prev2 = prev }
             has_prev = true
             prev = piece.at(i - 1)
+            prev_word = word
             continue
         }
-        if(!min_space_char(c)) { has_prev = true; prev = c }
+        if(!min_space_char(c)) { prev2 = prev; has_prev = true; prev = c; prev_word = std::string_view() }
         i = i + 1
     }
 
@@ -1136,6 +1208,7 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
     // ── Pass 3: rewrite the unit, replacing whole word tokens only.
     i = 0
     var emit_prev : char = ' '
+    var emit_prev2 : char = ' '
     var emit_has_prev : bool = false
     while(i < n) {
         var c = piece.at(i)
@@ -1143,6 +1216,7 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             var s = min_skip_quoted(piece, i, c)
             unsafe { out.append_with_len(piece.data() + i, s.end - i) }
             i = s.end
+            emit_prev2 = emit_prev
             emit_has_prev = true
             emit_prev = piece.at(i - 1)
             continue
@@ -1153,8 +1227,9 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             var length = i - start
             var replaced = false
             // A word after `.` is a property name: it is copied even when it matches
-            // a renamed binding.
-            if(!(emit_has_prev && emit_prev == '.')) {
+            // a renamed binding. A spread operand (`...x`) is a variable use, so
+            // the dot of an ellipsis does not count.
+            if(!(emit_has_prev && emit_prev == '.' && emit_prev2 != '.')) {
                 var k : ubigint = 0
                 while(k < bindings.size()) {
                     var bd = unsafe(&*bindings.get_ptr(k))
@@ -1171,11 +1246,12 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             if(!replaced) {
                 unsafe { out.append_with_len(piece.data() + start, length) }
             }
+            if(length >= 2) { emit_prev2 = piece.at(i - 2) } else { emit_prev2 = emit_prev }
             emit_has_prev = true
             emit_prev = piece.at(i - 1)
             continue
         }
-        if(!min_space_char(c)) { emit_has_prev = true; emit_prev = c }
+        if(!min_space_char(c)) { emit_prev2 = emit_prev; emit_has_prev = true; emit_prev = c }
         out.append(c)
         i = i + 1
     }
@@ -1233,6 +1309,10 @@ public func minify_css(source : std::string_view) : std::string {
     var has_last : bool = false
     var last : char = ' '
     var pending : bool = false
+    // A comment alone is not whitespace: `.a/*c*/.b` is compound, while
+    // `.a .b` (real whitespace) is a descendant combinator.
+    var pending_comment : bool = false
+    var brace_depth : int = 0
     // A `;` right before `}` is dropped, so it is held back until the next
     // non-space character is known.
     var held_semicolon : bool = false
@@ -1243,7 +1323,7 @@ public func minify_css(source : std::string_view) : std::string {
         if(c == '/' && i + 1 < n && source.at(i + 1) == '*') {
             var b = min_skip_block_comment(source, i)
             i = b.end
-            pending = true
+            pending_comment = true
             continue
         }
 
@@ -1267,12 +1347,25 @@ public func minify_css(source : std::string_view) : std::string {
 
         if(pending && has_last) {
             var first = source.at(start)
-            if(!css_drops_space_after(last) && !css_drops_space_before(first)) {
+            var drop_before = css_drops_space_before(first)
+            // Outside a declaration block a space before `:` is a descendant
+            // combinator (`div :hover`), not layout.
+            if(first == ':' && brace_depth == 0) { drop_before = false }
+            if(!css_drops_space_after(last) && !drop_before) {
+                out.append(' ')
+                last = ' '
+            }
+        } else if(pending_comment && has_last) {
+            var first = source.at(start)
+            // Materialise a comment as a space only where the two sides would
+            // otherwise merge into one token.
+            if(min_word_char(last) && (min_word_char(first) || first == '-')) {
                 out.append(' ')
                 last = ' '
             }
         }
         pending = false
+        pending_comment = false
 
         if(c == ';') {
             held_semicolon = true
@@ -1280,6 +1373,8 @@ public func minify_css(source : std::string_view) : std::string {
             continue
         }
         unsafe { out.append_with_len(source.data() + start, end - start) }
+        if(c == '{') { brace_depth = brace_depth + 1 }
+        else if(c == '}' && brace_depth > 0) { brace_depth = brace_depth - 1 }
         last = source.at(end - 1)
         has_last = true
         i = end

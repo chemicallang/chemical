@@ -1233,6 +1233,7 @@ public func PROD_file_name_with_double_dot_is_served(env : &mut TestEnv) {
     if(escape.status != 403u) {
         env.error("a real .. traversal must still be refused")
     }
+}
 
 // ── A closed connection must not dereference its freed callback ────────────
 //

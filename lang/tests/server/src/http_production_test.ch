@@ -1098,3 +1098,20 @@ public func PROD_route_params_do_not_leak_from_failed_routes(env : &mut TestEnv)
         i = i + 1u
     }
 }
+
+// `q=0` is the weight parameter wherever it sits among the token's
+// parameters: `gzip; foo=bar; q=0` and `gzip;q=0; foo=bar` both refuse gzip
+// explicitly. Reading the first `=` (or stopping at the first `;` after the
+// value) accepts a compressed body the client has refused.
+@test
+public func PROD_accept_encoding_q_zero_with_other_params(env : &mut TestEnv) {
+    if(http::accepts_gzip(std::string_view("gzip; foo=bar; q=0"))) {
+        env.error("gzip;q=0 after another parameter was accepted")
+    }
+    if(http::accepts_gzip(std::string_view("gzip;q=0; foo=bar"))) {
+        env.error("gzip;q=0 before another parameter was accepted")
+    }
+    if(!http::accepts_gzip(std::string_view("GZIP"))) {
+        env.error("encoding tokens are case-insensitive: GZIP should be accepted")
+    }
+}

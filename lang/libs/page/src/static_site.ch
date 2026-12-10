@@ -1731,37 +1731,81 @@ func append_string_chunks(out : &mut std::string, value : std::string_view) {
 /// Public because every served build — `StaticSite.respond` and a
 /// `web::Bundle` loaded from disk or generated source — must agree on this
 /// mapping; two spellings of it would be two different sites.
+func srp_hex_value(c : char) : int {
+    if(c >= '0' && c <= '9') { return (c as int) - 48 }
+    if(c >= 'a' && c <= 'f') { return (c as int) - 87 }
+    if(c >= 'A' && c <= 'F') { return (c as int) - 55 }
+    return -1
+}
+
 public func normalize_request_path(path : std::string_view) : std::string {
     var out = std::string()
-    var i : ubigint = 0
-    while(i < path.size() && path.at(i) == '/') { i = i + 1 }
-    while(i < path.size()) {
-        const c = path.at(i)
-        if(c == '?' || c == '#') { break }
-        // A backslash is a path separator on some hosts and never a legal URL
-        // character; refuse rather than guess.
-        if(c == '\\') { return std::string() }
-        out.append(c)
-        i = i + 1
+    // The path proper ends at the query/fragment.
+    var end : ubigint = 0
+    while(end < path.size()) {
+        var ec = path.at(end)
+        if(ec == '?' || ec == '#') { break }
+        end = end + 1
     }
+    var ends_slash = end > 0 && path.at(end - 1) == '/'
 
-    // Reject `..` as a whole segment. The site is served from memory, so nothing
-    // can escape, but a caller wiring this to a disk-backed variant must not have
-    // to re-check.
-    var j : ubigint = 0
-    while(j + 1 < out.size()) {
-        if(out.at(j) == '.' && out.at(j + 1) == '.') {
-            const at_start = j == 0 || out.at(j - 1) == '/'
-            const at_end = j + 2 == out.size() || out.at(j + 2) == '/'
-            if(at_start && at_end) { return std::string() }
+    var i : ubigint = 0
+    while(i < end) {
+        // Empty segments (repeated `/`) are not names.
+        while(i < end && path.at(i) == '/') { i = i + 1 }
+        if(i >= end) { break }
+        var seg = std::string()
+        while(i < end) {
+            const c = path.at(i)
+            if(c == '/') { break }
+            // A backslash is a path separator on some hosts and never a legal URL
+            // character; refuse rather than guess.
+            if(c == '\\') { return std::string() }
+            // Percent-decode the segment before classifying it: `/%2e%2e/x` is
+            // a `..` traversal however it was spelled.
+            if(c == '%' && i + 2 < end) {
+                var hi = srp_hex_value(path.at(i + 1))
+                var lo = srp_hex_value(path.at(i + 2))
+                if(hi >= 0 && lo >= 0) {
+                    seg.append((hi * 16 + lo) as char)
+                    i = i + 3
+                    continue
+                }
+            }
+            seg.append(c)
+            i = i + 1
         }
-        j = j + 1
+        // Dot segments are removed (`/./about` is `/about`); a `..` segment is
+        // a traversal attempt and must not be served. The site is served from
+        // memory, so nothing can escape, but a caller wiring this to a
+        // disk-backed variant must not have to re-check.
+        if(seg.equals_view(".")) { continue }
+        if(seg.equals_view("..")) { return std::string() }
+        // An encoded separator (`%2f`) can hide a `..` piece inside the decoded
+        // segment (`..%2fsecret` decodes to `../secret`).
+        var seg_has_traversal = false
+        var piece_start : ubigint = 0
+        var scan_i : ubigint = 0
+        while(scan_i <= seg.size()) {
+            if(scan_i == seg.size() || seg.at(scan_i) == '/') {
+                if(scan_i - piece_start == 2 && seg.at(piece_start) == '.' && seg.at(piece_start + 1) == '.') {
+                    seg_has_traversal = true
+                }
+                piece_start = scan_i + 1
+            }
+            scan_i = scan_i + 1
+        }
+        if(seg_has_traversal) { return std::string() }
+        if(!out.empty()) { out.append('/') }
+        var seg_view = seg.to_view()
+        out.append_view(&seg_view)
     }
 
     if(out.empty()) {
         out.append_view("index.html")
         return out
     }
+    if(ends_slash) { out.append('/') }
     if(out.at(out.size() - 1) == '/') {
         out.append_view("index.html")
     }

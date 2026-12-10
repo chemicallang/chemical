@@ -177,15 +177,19 @@ public #universal RadioGroupItem(props : RadioGroupItemProps) {
     // the process-wide default. The group registers its scoped entry
     // process-wide on mount; re-resolve from there (bounded retries) when
     // the chain lookup came up empty.
-    state resolvedCtx = null
+    // Ref (not state) for the resolved entry: a state-derived `ctx` would
+    // become a computed signal and `ctx.value` would read the entry itself.
+    const resolvedCtxRef = useRef(null)
+    state resolvedTick = 0
     const triesRef = useRef(0)
     useEffect(() => {
-        if(resolvedCtx || baseCtx.write) { return }
+        if(resolvedCtxRef.current || baseCtx.write) { return }
         var attempt = () => {
-            if(resolvedCtx) { return }
+            if(resolvedCtxRef.current) { return }
             var reg = window.$__uni_ctx["rg-" + (props.__rgName || groupName || props.name || "default")]
             if(reg && reg.write && reg !== baseCtx) {
-                resolvedCtx = reg
+                resolvedCtxRef.current = reg
+                resolvedTick = resolvedTick + 1
                 return
             }
             triesRef.current = triesRef.current + 1
@@ -193,8 +197,8 @@ public #universal RadioGroupItem(props : RadioGroupItemProps) {
         }
         setTimeout(attempt, 0)
     }, [groupName])
-    var ctx = resolvedCtx || baseCtx
-    var disabled = props.disabled || ctx.disabled || false
+    var ctx = resolvedCtxRef.current || baseCtx
+    var disabled = resolvedTick >= 0 && (props.disabled || (resolvedCtxRef.current || baseCtx).disabled || false)
     var classes = props.class || ""
     if(props.className) { classes = props.className }
     var onSelect = () => {

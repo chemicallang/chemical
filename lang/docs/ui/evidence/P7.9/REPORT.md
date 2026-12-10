@@ -23,7 +23,7 @@
 
 **Status:** the private repository was refreshed from the current Chemical tree
 and pushed. Visibility is still **private**; public promotion remains gated by
-P8.1. No tag and no main-repo commit were made by the refresh task.
+P8.1. The main-repo docs/evidence record is committed at `f543b5b3a` (tag `ui-P7.9a`); the examples repo commit is `317630a`.
 
 - Repository: https://github.com/chemicallang/ui-examples
 - Previous HEAD: `54f38e6` (2026-12-03); new HEAD:

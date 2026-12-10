@@ -2,7 +2,7 @@
 
 **State:** `review` (not done)  
 **Date:** 2026-12-11  
-**Branch:** `main` · **Commit:** recorded as `ui-P6.7`  
+**Branch:** `main` · **Commit:** `39cdea63c` · tag `ui-P6.7`  
 **Host:** AMD Ryzen 5 7430U with Radeon Graphics · Linux 7.0.0-44-generic x86_64 ·
 fingerprint `1fc9ed4bdd651955`  
 **Display:** `DISPLAY=:0`, `WAYLAND_DISPLAY=wayland-0` (GNOME/Wayland); `xvfb-run`

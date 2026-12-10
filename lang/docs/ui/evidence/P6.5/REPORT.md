@@ -1,6 +1,6 @@
 # P6.5 — Cross-platform CI matrix expansion: report
 
-**Branch:** `main` · **Commit:** recorded as `ui-P6.5`  
+**Branch:** `main` · **Commit:** `a8cc413a7` · tag `ui-P6.5`  
 **State:** `review`  
 **Date:** 2026-12-11  
 **Scope:** GitHub Actions workflows, local CI policy checker, flake policy  

@@ -260,11 +260,13 @@ echo "profile: $(echo "$total_txt")"
 mpa_line=$(grep '^mpa ' "$resp" | head -1)
 mpa_dir="lang/compiled/static_site_mpa_out"
 check "web::Static exports both pages and their shared bundle" \
-      "$(echo "$mpa_line" | grep -q 'pages=2' && echo 1 || echo 0)"
+      "$(echo "$mpa_line" | grep -q 'pages=3' && echo 1 || echo 0)"
 check "a page with no components ships zero <script> tags" \
       "$(echo "$mpa_line" | grep -q 'plain_scripts=0' && echo 1 || echo 0)"
 check "a page with no components carries no hydration runtime" \
       "$(echo "$mpa_line" | grep -q 'plain_runtime=0' && echo 1 || echo 0)"
+check "setup-but-plain page carries no script tag" \
+      "$(echo "$mpa_line" | grep -q 'setup_scripts=0' && echo 1 || echo 0)"
 check "the component page still loads the shared scripts (2 tags)" \
       "$(echo "$mpa_line" | grep -q 'rich_scripts=2' && echo 1 || echo 0)"
 check "the component page references the export's own bundle" \

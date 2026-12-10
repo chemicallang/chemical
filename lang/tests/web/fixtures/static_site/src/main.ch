@@ -403,24 +403,32 @@ public func main() : int {
     mpa.set_gzip(true)
     var plain_page = HtmlPage()
     var rich_page = HtmlPage()
+    var setup_page = HtmlPage()
     mpa.add(&mut plain_page, "index.html")
     mpa.add(&mut rich_page, "rich/index.html")
+    mpa.add(&mut setup_page, "setup/index.html")
     render_plain(&mut plain_page)
     rich_page.defaultUniversalSetup()
     render_index(&mut rich_page)
+    // Same plain content, but the author called defaultUniversalSetup() (the
+    // pattern every probe app copies onto every page). Setup alone must not
+    // opt a component-free page into the runtime script tags.
+    setup_page.defaultUniversalSetup()
+    render_plain(&mut setup_page)
     if(!mpa.finish()) {
         unsafe { printf("mpa error: %s\n", mpa.error_message().data()) }
         return 1
     }
     var mpa_plain = mpa.respond("/")
     var mpa_rich = mpa.respond("/rich/")
+    var mpa_setup = mpa.respond("/setup/")
     const script_tag = std::string_view("<script")
     const runtime_marker = std::string_view("$__uni")
     unsafe {
-        printf("mpa pages=%llu artifacts=%llu plain_scripts=%llu plain_runtime=%d rich_scripts=%llu bundle=%d\n",
+        printf("mpa pages=%llu artifacts=%llu plain_scripts=%llu plain_runtime=%d rich_scripts=%llu setup_scripts=%llu bundle=%d\n",
             mpa.page_count(), mpa.artifact_count(),
             count_of(mpa_plain.body, script_tag), count_of(mpa_plain.body, runtime_marker) as int,
-            count_of(mpa_rich.body, script_tag),
+            count_of(mpa_rich.body, script_tag), count_of(mpa_setup.body, script_tag),
             (mpa_rich.body.contains(&mpa.bundle_js_url()) as int))
     }
     return 0

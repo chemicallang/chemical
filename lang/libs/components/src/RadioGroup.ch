@@ -76,10 +76,13 @@ public #universal RadioGroup(props : RadioGroupProps) {
             return c
         })
     }
-    // Publish the selection to consumers. Assigning the state signal wires the
-    // context to follow it; writes also update it directly so controlled mode
-    // keeps items in sync.
-    ctx.value = value
+    // Publish the selection to consumers: the controlled prop when present,
+    // otherwise internal state — the same computed ToggleGroup publishes, so
+    // external controlled changes reach the items. Writes also update the
+    // context directly so clicks stay in sync before the parent re-renders.
+    var current = props.value != null ? props.value : value
+    ctx.value = current
+    ctx.disabled = props.disabled || false
     ctx.write = (v) => {
         if(disabled) { return }
         ctx.value = v
@@ -90,7 +93,14 @@ public #universal RadioGroup(props : RadioGroupProps) {
             if(props.onValueChange) { props.onValueChange(v) }
         }
     }
-    return <div role="radiogroup" {...props} class={radio_group} data-direction={direction} data-disabled={disabled ? "true" : "false"}>{props.children}</div>
+    // Items dispatched from the page root may not link to this instance
+    // through the mount stack; registering the scoped entry process-wide
+    // (last group with this name wins) lets their fallback lookup find it.
+    // Instance-chain lookup still takes precedence where it links.
+    useEffect(() => {
+        window.$__uni_ctx["rg-" + (props.name || "default")] = ctx
+    }, [])
+    return <div role="radiogroup" {...props} class={radio_group} data-rg-group={props.name || "default"} data-direction={direction} data-disabled={disabled ? "true" : "false"}>{props.children}</div>
 }
 
 public #universal RadioGroupItem(props : RadioGroupItemProps) {
@@ -151,15 +161,47 @@ public #universal RadioGroupItem(props : RadioGroupItemProps) {
             cursor: not-allowed;
         }
     }
-    const ctx = useContext("rg-" + (props.__rgName || props.name || "default"))
-    var disabled = props.disabled || false
+    const labelRef = useRef(null)
+    state groupName = ""
+    useEffect(() => {
+        // Blob-path children (dispatched from the page root) never received
+        // the __rgName injection; recover the group key from the DOM instead.
+        if(groupName == "" && labelRef.current && labelRef.current.closest) {
+            var g = labelRef.current.closest("[data-rg-group]")
+            if(g) { groupName = g.getAttribute("data-rg-group") }
+        }
+    }, [])
+    const baseCtx = useContext("rg-" + (props.__rgName || groupName || props.name || "default"))
+    // Root-dispatched items can mount before their group instance links
+    // (parent resolution is DOM-order dependent), leaving useContext with
+    // the process-wide default. The group registers its scoped entry
+    // process-wide on mount; re-resolve from there (bounded retries) when
+    // the chain lookup came up empty.
+    state resolvedCtx = null
+    const triesRef = useRef(0)
+    useEffect(() => {
+        if(resolvedCtx || baseCtx.write) { return }
+        var attempt = () => {
+            if(resolvedCtx) { return }
+            var reg = window.$__uni_ctx["rg-" + (props.__rgName || groupName || props.name || "default")]
+            if(reg && reg.write && reg !== baseCtx) {
+                resolvedCtx = reg
+                return
+            }
+            triesRef.current = triesRef.current + 1
+            if(triesRef.current < 10) { setTimeout(attempt, 10) }
+        }
+        setTimeout(attempt, 0)
+    }, [groupName])
+    var ctx = resolvedCtx || baseCtx
+    var disabled = props.disabled || ctx.disabled || false
     var classes = props.class || ""
     if(props.className) { classes = props.className }
     var onSelect = () => {
         if(disabled) { return }
         if(ctx.write) { ctx.write(props.value) }
     }
-    return <label {...props} class={classes + " " + radio_item} data-disabled={disabled ? "true" : "false"}>
+    return <label ref={labelRef} {...props} class={classes + " " + radio_item} data-disabled={disabled ? "true" : "false"}>
         <input type="radio" class="chx-radio-input" checked={ctx.value == props.value} disabled={disabled} name={props.name} value={props.value} onChange={onSelect} id={props.id} aria-label={props.ariaLabel} />
         <span class="chx-radio-box">
             <span class="chx-radio-dot"></span>

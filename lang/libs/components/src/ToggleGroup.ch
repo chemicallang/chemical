@@ -59,7 +59,7 @@ public #universal ToggleGroup(props) {
         }
     }
     var multiple = props.type == "multiple"
-    state selected = props.defaultValue || ""
+    state selected = props.defaultValue || (props.type == "multiple" ? [] : "")
     const ctx = createContext("tg-" + (props.name || "default"), "")
     var disabled = props.disabled || false
     var variant = props.variant || "default"
@@ -85,7 +85,8 @@ public #universal ToggleGroup(props) {
                 next = current.concat(v)
             }
         } else {
-            next = v
+            // Radix single mode: clicking the pressed item clears it.
+            next = current == v ? "" : v
         }
         // Publish directly so both modes keep items in sync immediately.
         ctx.value = next
@@ -97,7 +98,7 @@ public #universal ToggleGroup(props) {
         }
     }
     ctx.value = current
-    ctx.mode = multiple ? "multiple" : "single"
+    ctx.mode = props.type == "multiple" ? "multiple" : "single"
     ctx.write = (v) => { toggle(v) }
     var classes = props.class || ""
     if(props.className) { classes = props.className }

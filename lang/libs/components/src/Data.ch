@@ -26,6 +26,8 @@ public struct ProgressProps {
 public struct AccordionProps {
     // allow several sections open at once
     var multiple : bool = false
+    // context key disambiguator (items resolve the nearest provider either way)
+    @optional var name : std::string_view
 }
 
 public struct TabListProps {
@@ -33,6 +35,8 @@ public struct TabListProps {
     var variant : std::string_view = "line"
     // "horizontal" | "vertical"
     var orientation : std::string_view = "horizontal"
+    // internal: threaded from Tabs so Tab children find their context/index
+    var __tabsName : std::string_view = ""
 }
 
 public struct TabProps {
@@ -41,6 +45,9 @@ public struct TabProps {
     var selected : bool = false
     var variant : std::string_view = "line"
     var orientation : std::string_view = "horizontal"
+    // internal: threaded from Tabs/TabList for context lookup and ordering
+    var __tabsName : std::string_view = ""
+    var __tabIndex : int = -1
 }
 
 public struct TabActiveProps {
@@ -171,6 +178,32 @@ public #universal Accordion(props : AccordionProps) {
         width: 100%;
     }
     var multiple = props.multiple || false
+
+    // Group context (ToggleGroup pattern): in single mode the group owns
+    // which item is open (`ctx.value` is the open item's key), so opening one
+    // item closes its siblings; in multiple mode items own their state.
+    const ctx = createContext("acc-" + (props.name || "default"), "")
+    state openKey = ""
+    ctx.mode = props.multiple ? "multiple" : "single"
+    ctx.value = openKey
+    ctx.write = (key) => { openKey = key }
+    // Per-instance base id for trigger/panel aria wiring (Tabs pattern).
+    state uid = ""
+    useEffect(() => {
+        if(uid == "") { uid = window.$__uni_uid("accordion") }
+    }, [])
+    var baseId = props.id ? props.id : uid
+    ctx.baseId = baseId
+    // Thread the group key and each item's index into its children.
+    if(props.children && props.children.map) {
+        props.children = props.children.map((c, i) => {
+            if(c && c.p && c.p.props) {
+                c.p.props.__accName = props.name || "default"
+                c.p.props.__accIndex = i
+            }
+            return c
+        })
+    }
     var handleAccordionKeyDown = (e) => {
         var all = e.currentTarget.querySelectorAll("[data-accordion-trigger]")
         if(!all || all.length == 0) { return }
@@ -225,6 +258,9 @@ public struct AccordionItemProps {
     @optional var defaultOpen : bool
     // disables toggling
     @optional var disabled : bool
+    // internal: set by Accordion so the item can find its group context and key
+    var __accName : std::string_view = ""
+    var __accIndex : int = -1
 }
 
 public #universal AccordionItem(props : AccordionItemProps) {
@@ -285,19 +321,37 @@ public #universal AccordionItem(props : AccordionItemProps) {
     state open = props.defaultOpen ? true : false
     var disabled = props.disabled || false
     var itemValue = props.value || ""
+    const ctx = useContext("acc-" + (props.__accName || "default"))
+    var myKey = "" + props.__accIndex
+    // Effective openness: single mode follows the group's key (an unset key
+    // keeps this item's own defaultOpen), multiple mode owns its state.
+    var isOpen = ctx.mode == "single" ? (ctx.value != "" && ctx.value != null ? ctx.value == myKey : open) : open
+    var baseId = ctx.baseId || ""
+    var triggerId = baseId != "" ? baseId + "-trigger-" + props.__accIndex : null
+    var contentId = baseId != "" ? baseId + "-panel-" + props.__accIndex : null
     var toggle = () => {
         if(disabled) { return }
-        open = !open
+        if(ctx.mode == "single" && ctx.write) {
+            if(isOpen) {
+                ctx.write("")
+                open = false
+            } else {
+                ctx.write(myKey)
+                open = true
+            }
+        } else {
+            open = !open
+        }
     }
     var chevronSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
-    return <div {...props} class={accordion_item} data-state={open ? "open" : "closed"} data-value={itemValue} data-disabled={disabled ? "true" : "false"}>
-        <button type="button" class={"chx-accordion-trigger " + accordion_trigger} onClick={toggle} disabled={disabled} aria-expanded={open ? "true" : "false"} data-accordion-trigger="true">
+    return <div {...props} class={accordion_item} data-state={isOpen ? "open" : "closed"} data-value={itemValue} data-disabled={disabled ? "true" : "false"}>
+        <button type="button" id={triggerId} aria-controls={contentId} class={"chx-accordion-trigger " + accordion_trigger} onClick={toggle} disabled={disabled} aria-expanded={isOpen ? "true" : "false"} data-accordion-trigger="true">
             <span>{props.trigger || ""}</span>
-            <span class={"chx-accordion-icon " + accordion_icon} style={open ? "transform:rotate(180deg)" : ""}>
+            <span class={"chx-accordion-icon " + accordion_icon} style={isOpen ? "transform:rotate(180deg)" : ""}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </span>
         </button>
-        <div class={accordion_content} style={open ? "" : "display:none;"} data-accordion-content="true" role="region">
+        <div id={contentId} aria-labelledby={triggerId} class={accordion_content} style={isOpen ? "" : "display:none;"} data-accordion-content="true" role="region">
             <div class={accordion_content_inner}>{props.children}</div>
         </div>
     </div>
@@ -393,6 +447,8 @@ public struct TabsProps {
     // "horizontal" | "vertical"
     @optional var orientation : std::string_view
     @optional var disabled : bool
+    // context key disambiguator for declarative Tab/TabPanel children
+    @optional var name : std::string_view
 }
 
 public #universal Tabs(props : TabsProps) {
@@ -502,7 +558,13 @@ public #universal Tabs(props : TabsProps) {
             outline-offset: 2px;
         }
     }
-    state active = props.defaultIndex != null ? props.defaultIndex : (props.defaultValue != null ? props.defaultValue : 0)
+    state active = props.defaultIndex != null ? props.defaultIndex : 0
+    // `defaultValue` names a tab: resolve it to its array position instead of
+    // storing the string where an index is compared.
+    if(props.defaultIndex == null && props.defaultValue != null && props.tabs) {
+        var namedIndex = props.tabs.indexOf(props.defaultValue)
+        if(namedIndex >= 0) { active = namedIndex }
+    }
     var variant = props.variant || "line"
     var orientation = props.orientation || "horizontal"
     var disabled = props.disabled || false
@@ -519,13 +581,40 @@ public #universal Tabs(props : TabsProps) {
     const tabListRef = useRef(null)
 
     var select = (val) => {
+        if(disabled) { return }
         active = val
         if(props.onValueChange) { props.onValueChange(val) }
         if(props.onChange) { props.onChange(val) }
     }
 
+    // Declarative children mode context: Tab/TabPanel resolve the selection
+    // from here (instance-scoped, so unnamed Tabs instances never collide).
+    const tabCtx = createContext("tabs-" + (props.name || "default"), 0)
+    tabCtx.value = active
+    tabCtx.write = (i) => { select(i) }
+    // Root-dispatched Tab/TabPanel children may not link to this instance
+    // through the mount stack; register the scoped entry process-wide so
+    // their fallback lookup can find it (instance-chain wins where it links).
+    useEffect(() => {
+        window.$__uni_ctx["tabs-" + (props.name || "default")] = tabCtx
+    }, [])
+    if(!props.tabs && props.children && props.children.map) {
+        var panelIndex = 0
+        props.children = props.children.map((c) => {
+            if(c && c.p && c.p.props) {
+                c.p.props.__tabsName = props.name || "default"
+                if(c.p.comp == TabPanel) {
+                    c.p.props.__tabIndex = panelIndex
+                    panelIndex = panelIndex + 1
+                }
+            }
+            return c
+        })
+    }
+
     // Keyboard navigation (WAI-ARIA tabs pattern)
     var handleTabKeyDown = (e) => {
+        if(disabled) { return }
         if(!tabListRef.current) { return }
         const tabs = tabListRef.current.querySelectorAll("[role=tab]")
         if(tabs.length == 0) { return }
@@ -572,7 +661,7 @@ public #universal Tabs(props : TabsProps) {
                 // shadows it — the emitted `class={tab}` then used the *label*, so
                 // every tab rendered as `class="Alpha"` and lost its styling.
                 {props.tabs.map((label, i) => (
-                    <button type="button" onClick={() => select(i)} data-tab-value={i} tabIndex={active == i ? 0 : -1} id={baseId != "" ? baseId + "-tab-" + i : null} aria-controls={baseId != "" ? baseId + "-panel-" + i : null} data-variant={variant} data-orientation={orientation} data-disabled={disabled ? "true" : "false"} data-active={active == i ? "true" : "false"} class={tab} role="tab" aria-selected={active == i ? "true" : "false"}>{label}</button>
+                    <button type="button" onClick={() => select(i)} disabled={disabled} data-tab-value={i} tabIndex={active == i ? 0 : -1} id={baseId != "" ? baseId + "-tab-" + i : null} aria-controls={baseId != "" ? baseId + "-panel-" + i : null} data-variant={variant} data-orientation={orientation} data-disabled={disabled ? "true" : "false"} data-active={active == i ? "true" : "false"} class={tab} role="tab" aria-selected={active == i ? "true" : "false"}>{label}</button>
                 ))}
             </div>
             <div>
@@ -584,7 +673,7 @@ public #universal Tabs(props : TabsProps) {
     }
 
     // Fallback: plain wrapper
-    return <div {...props} class={tabs} data-orientation={orientation}>{props.children}</div>
+    return <div {...props} class={tabs} data-tabs-group={props.name || "default"} data-orientation={orientation}>{props.children}</div>
 }
 
 public #universal TabList(props : TabListProps) {
@@ -617,6 +706,16 @@ public #universal TabList(props : TabListProps) {
     }
     var variant = props.variant || "line"
     var orientation = props.orientation || "horizontal"
+    // Thread the Tabs context key and each Tab's index into the tab children.
+    if(props.children && props.children.map) {
+        props.children = props.children.map((c, i) => {
+            if(c && c.p && c.p.props) {
+                c.p.props.__tabsName = props.__tabsName || "default"
+                c.p.props.__tabIndex = i
+            }
+            return c
+        })
+    }
     return <div {...props} data-variant={variant} data-orientation={orientation} class={tab_list} role="tablist" aria-orientation={orientation}>{props.children}</div>
 }
 
@@ -683,7 +782,65 @@ public #universal Tab(props : TabProps) {
         }
     }
     var disabled = props.disabled || false
-    return <button {...props} type="button" data-disabled={disabled ? "true" : "false"} data-active={props.selected ? "true" : "false"} data-variant={props.variant} data-orientation={props.orientation} class={tab} role="tab" aria-selected={props.selected ? "true" : "false"} tabIndex={props.selected ? 0 : -1} disabled={disabled}>{props.children}</button>
+    const tabRef = useRef(null)
+    state groupName = ""
+    state resolvedIndex = -1
+    useEffect(() => {
+        // Root-dispatched children never received the Tabs threading (they
+        // arrive as an HTML blob): recover group key and index from the DOM.
+        if(tabRef.current && tabRef.current.closest) {
+            var g = tabRef.current.closest("[data-tabs-group]")
+            if(g) {
+                groupName = g.getAttribute("data-tabs-group")
+                var tabs = g.querySelectorAll('[role="tab"]')
+                for(var ti = 0; ti < tabs.length; ti++) {
+                    if(tabs[ti] == tabRef.current) { resolvedIndex = ti }
+                }
+            }
+        }
+    }, [])
+    const baseCtx = useContext("tabs-" + (props.__tabsName || groupName || "default"))
+    // NOTE: the resolved entry lives in a ref, not state: `var ctx =
+    // resolvedSignal || baseCtx` would become a computed signal and
+    // `ctx.value` would then read the entry object itself. The tick state
+    // only forces the re-render that picks the ref up.
+    const resolvedCtxRef = useRef(null)
+    state resolvedTick = 0
+    const triesRef = useRef(0)
+    useEffect(() => {
+        if(resolvedCtxRef.current || baseCtx.write) { return }
+        var attempt = () => {
+            if(resolvedCtxRef.current) { return }
+            var reg = window.$__uni_ctx["tabs-" + (props.__tabsName || groupName || "default")]
+            if(reg && reg.write && reg !== baseCtx) {
+                resolvedCtxRef.current = reg
+                resolvedTick = resolvedTick + 1
+                return
+            }
+            triesRef.current = triesRef.current + 1
+            if(triesRef.current < 10) { setTimeout(attempt, 10) }
+        }
+        setTimeout(attempt, 0)
+    }, [groupName])
+    var ctx = resolvedCtxRef.current || baseCtx
+    var myIndex = props.__tabIndex >= 0 ? props.__tabIndex : resolvedIndex
+    var selectedNow = resolvedTick >= 0 && ctx.write ? ctx.value == myIndex : props.selected
+    var handleClick = () => {
+        if(disabled) { return }
+        var activeCtx = ctx.write ? ctx : window.$__uni_ctx["tabs-" + (props.__tabsName || groupName || "default")]
+        var idx = myIndex
+        if(idx < 0 && tabRef.current && tabRef.current.closest) {
+            var g = tabRef.current.closest("[data-tabs-group]")
+            if(g) {
+                var tabs = g.querySelectorAll('[role="tab"]')
+                for(var ti = 0; ti < tabs.length; ti++) {
+                    if(tabs[ti] == tabRef.current) { idx = ti }
+                }
+            }
+        }
+        if(activeCtx && activeCtx.write && idx >= 0) { activeCtx.write(idx) }
+    }
+    return <button ref={tabRef} {...props} type="button" onClick={handleClick} data-disabled={disabled ? "true" : "false"} data-active={selectedNow ? "true" : "false"} data-variant={props.variant} data-orientation={props.orientation} class={tab} role="tab" aria-selected={selectedNow ? "true" : "false"} tabIndex={selectedNow ? 0 : -1} disabled={disabled}>{props.children}</button>
 }
 
 public #universal TabActive(props : TabActiveProps) {
@@ -762,7 +919,46 @@ public #universal TabPanel(props : SlotProps) {
             outline-offset: 2px;
         }
     }
-    return <div {...props} class={tab_panel} role="tabpanel" tabindex={0}>{props.children}</div>
+    const panelRef = useRef(null)
+    state groupName = ""
+    state resolvedIndex = -1
+    useEffect(() => {
+        if(panelRef.current && panelRef.current.closest) {
+            var g = panelRef.current.closest("[data-tabs-group]")
+            if(g) {
+                groupName = g.getAttribute("data-tabs-group")
+                var panels = g.querySelectorAll('[role="tabpanel"]')
+                for(var pi = 0; pi < panels.length; pi++) {
+                    if(panels[pi] == panelRef.current) { resolvedIndex = pi }
+                }
+            }
+        }
+    }, [])
+    const baseCtx = useContext("tabs-" + (props.__tabsName || groupName || "default"))
+    // Ref (not state) for the resolved entry: a state-derived `ctx` would
+    // become a computed signal and `ctx.value` would read the entry itself.
+    const resolvedCtxRef = useRef(null)
+    state resolvedTick = 0
+    const triesRef = useRef(0)
+    useEffect(() => {
+        if(resolvedCtxRef.current || baseCtx.write) { return }
+        var attempt = () => {
+            if(resolvedCtxRef.current) { return }
+            var reg = window.$__uni_ctx["tabs-" + (props.__tabsName || groupName || "default")]
+            if(reg && reg.write && reg !== baseCtx) {
+                resolvedCtxRef.current = reg
+                resolvedTick = resolvedTick + 1
+                return
+            }
+            triesRef.current = triesRef.current + 1
+            if(triesRef.current < 10) { setTimeout(attempt, 10) }
+        }
+        setTimeout(attempt, 0)
+    }, [groupName])
+    var ctx = resolvedCtxRef.current || baseCtx
+    var myPanelIndex = props.__tabIndex != null ? props.__tabIndex : resolvedIndex
+    var panelVisible = resolvedTick >= 0 && ctx.write ? ctx.value == myPanelIndex : true
+    return <div ref={panelRef} {...props} class={tab_panel} role="tabpanel" tabindex={0} style={panelVisible ? "" : "display:none;"}>{props.children}</div>
 }
 
 // Pagination in two modes:
@@ -807,15 +1003,19 @@ public #universal Pagination(props : PaginationProps) {
     if(props.pages) {
         var prevLabel = props.prevLabel || "‹"
         var nextLabel = props.nextLabel || "›"
+        // Navigation is by position in `pages`, not arithmetic on the page
+        // number: sparse lists ([10, 20, 30]) move 10 -> 20 -> 30.
+        var idxRaw = props.pages.indexOf(current)
+        var idx = idxRaw < 0 ? 0 : idxRaw
         var goPrev = () => {
-            if(current > 1) {
-                current = current - 1
+            if(idx > 0) {
+                current = props.pages[idx - 1]
                 if(props.onChange) { props.onChange(current) }
             }
         }
         var goNext = () => {
-            if(current < props.pages.length) {
-                current = current + 1
+            if(idx >= 0 && idx < props.pages.length - 1) {
+                current = props.pages[idx + 1]
                 if(props.onChange) { props.onChange(current) }
             }
         }
@@ -824,11 +1024,11 @@ public #universal Pagination(props : PaginationProps) {
             if(props.onChange) { props.onChange(p) }
         }
         return <nav {...props} class={pagination}>
-            <button type="button" onClick={goPrev} disabled={current <= 1} class={pagination_item} aria-label="Previous page">{prevLabel}</button>
+            <button type="button" onClick={goPrev} disabled={idx <= 0} class={pagination_item} aria-label="Previous page">{prevLabel}</button>
             {props.pages.map(p => (
                 <button type="button" onClick={() => goTo(p)} class={pagination_item} style={current == p ? "background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-color:transparent;" : ""} aria-current={current == p ? "page" : null}>{p}</button>
             ))}
-            <button type="button" onClick={goNext} disabled={current >= props.pages.length} class={pagination_item} aria-label="Next page">{nextLabel}</button>
+            <button type="button" onClick={goNext} disabled={idx >= props.pages.length - 1} class={pagination_item} aria-label="Next page">{nextLabel}</button>
         </nav>
     }
     return <nav {...props} class={pagination}>{props.children}</nav>

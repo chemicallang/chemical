@@ -77,6 +77,15 @@ public #universal Collapsible(props : CollapsibleProps) {
     }
     state open = props.defaultOpen ? true : false
     var isOpen = props.open != null ? props.open : open
+    // Per-instance ids for trigger↔content wiring (Tabs pattern): assigned
+    // after mount so SSR and the hydrating render agree, omitted until then.
+    state uid = ""
+    useEffect(() => {
+        if(uid == "") { uid = window.$__uni_uid("collapsible") }
+    }, [])
+    var baseId = props.id ? props.id : uid
+    var triggerId = baseId != "" ? baseId + "-trigger" : null
+    var contentId = baseId != "" ? baseId + "-content" : null
     var disabled = props.disabled || false
     var toggle = () => {
         if(disabled) {
@@ -97,11 +106,11 @@ public #universal Collapsible(props : CollapsibleProps) {
     if(props.className) { classes = props.className }
     var triggerClasses = props.triggerClassName || ""
     return <div class={classes + " " + collapsible}>
-        <button type="button" data-open={isOpen ? "true" : "false"} disabled={disabled} onClick={toggle} aria-expanded={isOpen ? "true" : "false"} class={triggerClasses + " " + collapsible_trigger}>
+        <button type="button" id={triggerId} aria-controls={contentId} data-open={isOpen ? "true" : "false"} disabled={disabled} onClick={toggle} aria-expanded={isOpen ? "true" : "false"} class={triggerClasses + " " + collapsible_trigger}>
             <span>{props.trigger}</span>
             <span class="chx-collapsible-chevron">▾</span>
         </button>
-        <div class={collapsible_content} style={isOpen ? "" : "display:none;"}>
+        <div id={contentId} aria-labelledby={triggerId} role="region" class={collapsible_content} style={isOpen ? "" : "display:none;"}>
             {props.children}
         </div>
     </div>

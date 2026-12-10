@@ -1261,6 +1261,26 @@
     </script>
 }
 
+#universal_test("router client base does not claim paths outside the mount", isolate) {
+    <UtRouterUrl />
+    <script>
+        const r = window.$__uni_routers['ut-url']
+        r.table.base = '/app'
+        // '/appprojects/7' is not under the '/app' mount: stripping the base
+        // as a bare string prefix yields 'projects/7', which would wrongly
+        // activate the project route. It must miss (fallback) instead.
+        expect(r.activateRouteByUrl('/appprojects/7')).toBe(true)
+        await t.sleep(20)
+        expect(r.current()).toBe('*')
+        // The in-mount spelling still matches the same route.
+        expect(r.activateRouteByUrl('/app/projects/8')).toBe(true)
+        await t.sleep(20)
+        expect(r.current()).toBe('/projects/{id}')
+        expect(byTestId('ut-proj').text()).toBe('Project 8')
+        r.table.base = ''
+    </script>
+}
+
 #universal_test("router query parses last-wins and setQuery updates the signal and URL", isolate) {
     <UtRouterUrl />
     <script>
@@ -2025,6 +2045,20 @@
         expect(r.activateRouteByUrl('/known')).toBe(true)
         await t.sleep(20)
         expect(byTestId('ut-p2f-known').text()).toBe('Known')
+    </script>
+}
+
+#universal_test("router fallback __path excludes the query and fragment", isolate) {
+    <UtP2Fallback />
+    <script>
+        const r = window.$__uni_routers['ut-p2-fallback']
+        // `__path` is the requested PATH (the server hands it req.path, which
+        // never carries a query). A client activation URL may carry both;
+        // neither belongs in the path the fallback echoes.
+        expect(r.activateRouteByUrl('/missing/thing?x=1#top')).toBe(true)
+        await t.sleep(20)
+        expect(r.current()).toBe('*')
+        expect(byTestId('ut-p2f-404').text()).toBe('/missing/thing')
     </script>
 }
 

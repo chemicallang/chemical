@@ -1,0 +1,453 @@
+#!/usr/bin/env bash
+# P6.5 cross-platform CI matrix checker.
+#
+#   scripts/ui-ci-check.sh --check        validate workflows + print the matrix
+#   scripts/ui-ci-check.sh --matrix       print the implemented/blocked/not-applicable matrix
+#   scripts/ui-ci-check.sh --json         machine-readable validation + matrix
+#   scripts/ui-ci-check.sh --self-test    prove the checker rejects bad workflows
+#
+# This runs entirely locally. It never starts a display, a compiler, or a
+# network request. It validates the YAML shape, job names, action pins, script
+# paths, script flags, artifact-retention settings, and the flake policy. A
+# missing target is reported as `blocked` or `not-applicable`, never as a pass.
+#
+# Exit codes: 0 checks pass, 1 validation failure, 2 usage, 3 blocked (PyYAML
+# is required for local validation; install python3-yaml).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec python3 - "$ROOT" "$@" <<'PY'
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+args = sys.argv[2:]
+
+try:
+    import yaml
+except Exception as exc:  # pragma: no cover - environment gate
+    print(
+        "ui-ci-check: BLOCKED: PyYAML is required for workflow validation "
+        f"({exc}); install python3-yaml or pip install pyyaml",
+        file=sys.stderr,
+    )
+    sys.exit(3)
+
+UI_WORKFLOW = root / ".github/workflows/ui.yml"
+NIGHTLY_WORKFLOW = root / ".github/workflows/ui-bench-nightly.yml"
+CI_DOC = root / "lang/docs/ui/CI.md"
+
+# Jobs that must exist and must be hard gates (no continue-on-error).
+REQUIRED_JOBS = [
+    "contracts",
+    "linux-headless",
+    "linux-xvfb-gtk",
+    "linux-wayland-headless",
+    "linux-goldens",
+    "contract-snippets",
+    "bench-counters",
+]
+
+# Targets that must NOT be silently faked with a green job. Windows/macOS need a
+# real native host; GPU functional CI needs the P3.11 renderer; WASM Playwright
+# needs a WASM backend/bundle (P3.7/P3.13). They are reported blocked or
+# not-applicable in the matrix instead.
+FORBIDDEN_JOBS = [
+    "windows", "windows-native", "macos", "macos-native",
+    "wasm", "wasm-playwright", "gpu", "gpu-functional",
+    "lavapipe", "swiftshader", "warp",
+]
+
+# Each implemented target must really contain the command/flag/dependency that
+# makes it a gate. This catches a job that exists by name but was hollowed out.
+JOB_MARKERS = {
+    "contracts": [
+        "ui-ci-check.sh --check", "ui-verify.sh --self-test",
+        "ui-api-index.sh --check", "ui-bench.sh --self-test",
+    ],
+    "linux-headless": [
+        "ui-test.sh --tcc --filter headless",
+        "ui-test.sh --tcc --no-build --filter uitest",
+        "--filter semantics", "--filter audit",
+    ],
+    "linux-xvfb-gtk": [
+        "xvfb-run", "libgtk-3-dev", "LIBGL_ALWAYS_SOFTWARE",
+        "--filter gtk", "--filter a11y", "dbus-run-session",
+    ],
+    "linux-wayland-headless": [
+        "weston", "GDK_BACKEND", "--filter gtk",
+    ],
+    "linux-goldens": [
+        "ui-goldens.sh --check",
+    ],
+    "contract-snippets": [
+        "build.sh --llvm", "--filter contract",
+        "ui-test.sh --llvm --filter headless",
+        "ui-test.sh --llvm --no-build --filter uitest",
+    ],
+    "bench-counters": [
+        "build.sh --llvm", "ui-bench.sh --all --both",
+        "--compare",
+    ],
+}
+
+MATRIX = [
+    ("linux-contracts", "implemented",
+     "contracts: self-test, API index, P0.3a, bench self-test, CI policy"),
+    ("linux-headless", "implemented",
+     "linux-headless: headless, uitest, semantics, audit (TCC)"),
+    ("linux-xvfb-gtk", "implemented",
+     "linux-xvfb-gtk: Xvfb + GTK3 + llvmpipe; gtk, headless, a11y fixture"),
+    ("linux-wayland-headless", "implemented",
+     "linux-wayland-headless: weston headless + GTK; unverified on this host"),
+    ("linux-goldens", "implemented",
+     "linux-goldens: ui-goldens.sh --check (TCC)"),
+    ("linux-llvm-headless", "implemented",
+     "contract-snippets: LLVM contract + headless + uitest"),
+    ("linux-bench-counters", "implemented",
+     "bench-counters: deterministic counters, TCC + LLVM"),
+    ("flake-policy", "implemented",
+     "lang/docs/ui/CI.md + checker: no continue-on-error/retry without FLAKE-ID"),
+    ("windows-native", "blocked",
+     "no native Windows CI host/host implementation verified in this packet"),
+    ("macos-native", "blocked",
+     "no native macOS CI host/host implementation verified in this packet"),
+    ("gpu-functional-lavapipe", "not-applicable",
+     "P3.11 GPU renderer not implemented; no functional render/readback"),
+    ("gpu-functional-swiftshader", "not-applicable",
+     "no WebGPU/WebGL renderer or JS/WASM backend"),
+    ("gpu-functional-warp", "not-applicable",
+     "no D3D12 renderer or native Windows host"),
+    ("wasm-playwright", "not-applicable",
+     "no WASM backend/bundle in this packet (P3.7/P3.13)"),
+]
+
+SCRIPT_RE = re.compile(r'(?<![\w./-])((?:\./)?scripts/[A-Za-z0-9_./-]+\.sh)')
+FLAG_RE = re.compile(r'(--[A-Za-z0-9][A-Za-z0-9_-]*)')
+HELP_CACHE = {}
+FILTERS = set()
+
+
+def usage_error(msg):
+    print(f"ui-ci-check: {msg}", file=sys.stderr)
+    print("Usage: scripts/ui-ci-check.sh [--check|--matrix|--json|--self-test]", file=sys.stderr)
+    sys.exit(2)
+
+
+for arg in args:
+    if arg in ("--check", "--matrix", "--json", "--self-test", "--help", "-h"):
+        continue
+    usage_error(f"unknown argument '{arg}'")
+
+if "--help" in args or "-h" in args:
+    print(
+        "Usage: scripts/ui-ci-check.sh [--check] [--matrix] [--json] [--self-test]\n\n"
+        "  --check      validate ui.yml, ui-bench-nightly.yml and the flake policy\n"
+        "  --matrix     print implemented/blocked/not-applicable targets\n"
+        "  --json       machine-readable result\n"
+        "  --self-test  mutate a workflow and prove the checker rejects it\n"
+    )
+    sys.exit(0)
+
+MODE = "check"
+if "--matrix" in args:
+    MODE = "matrix"
+if "--self-test" in args:
+    MODE = "self-test"
+JSON_OUT = "--json" in args
+
+
+def help_text(script):
+    if script in HELP_CACHE:
+        return HELP_CACHE[script]
+    path = root / script
+    try:
+        proc = subprocess.run(
+            [str(path), "--help"], cwd=str(root), capture_output=True,
+            text=True, timeout=30,
+        )
+        text = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    except Exception as exc:  # pragma: no cover - environment gate
+        text = ""
+    HELP_CACHE[script] = text
+    return text
+
+
+def load_filters():
+    global FILTERS
+    text = help_text("scripts/ui-test.sh")
+    m = re.search(r'--filter <tag\|glob>\s+([^\n]+)', text)
+    if not m:
+        return
+    line = m.group(1).split("(default")[0]
+    FILTERS = {x.strip() for x in line.split("|") if x.strip()}
+
+
+load_filters()
+
+
+def check_run(run, where):
+    errors = []
+    for lineno, line in enumerate(run.splitlines(), 1):
+        for m in SCRIPT_RE.finditer(line):
+            script = m.group(1)
+            if script.startswith("./"):
+                script = script[2:]
+            path = root / script
+            label = f"{where}: line {lineno}: {script}"
+            if not path.is_file():
+                errors.append(f"{label}: script does not exist")
+                continue
+            if not (path.stat().st_mode & 0o111):
+                errors.append(f"{label}: script is not executable")
+                continue
+            tail = line[m.end():]
+            # Stop at shell composition so flags of a later command are not
+            # attributed to this script.
+            tail = re.split(r'(\||;|&&|\|\|)', tail, maxsplit=1)[0]
+            flags = set(FLAG_RE.findall(tail))
+            help_out = help_text(script)
+            for flag in sorted(flags):
+                bare = flag.split("=", 1)[0]
+                if bare not in help_out:
+                    errors.append(
+                        f"{label}: {flag} is not accepted by `{script} --help`"
+                    )
+            if script == "scripts/ui-test.sh":
+                fm = re.search(r'--filter(?:=|\s+)([A-Za-z0-9_*-]+)', tail)
+                if fm and FILTERS and fm.group(1) not in FILTERS:
+                    errors.append(
+                        f"{label}: unknown ui-test filter '{fm.group(1)}'"
+                    )
+    return errors
+
+
+def check_workflow(doc, label, check_commands=True, check_jobs=True):
+    errors = []
+    if not isinstance(doc, dict):
+        return [f"{label}: top level is not a mapping"]
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict) or not jobs:
+        return [f"{label}: missing or empty jobs mapping"]
+
+    perms = doc.get("permissions")
+    if not isinstance(perms, dict) or perms.get("contents") != "read":
+        errors.append(f"{label}: permissions.contents must be read")
+
+    if check_jobs:
+        for req in REQUIRED_JOBS:
+            if req not in jobs:
+                errors.append(f"{label}: missing required job '{req}'")
+        for bad in FORBIDDEN_JOBS:
+            if bad in jobs:
+                errors.append(
+                    f"{label}: job '{bad}' is not a real target in this packet; "
+                    "remove it or implement and validate it (no fake/continue-on-error)"
+                )
+        for job_name, markers in JOB_MARKERS.items():
+            if job_name not in jobs:
+                continue
+            text = yaml.safe_dump(jobs[job_name], sort_keys=False)
+            for marker in markers:
+                if marker not in text:
+                    errors.append(
+                        f"{label}:{job_name}: missing required command/marker "
+                        f"'{marker}' (hollowed-out job)"
+                    )
+
+    for job_name, job in jobs.items():
+        where = f"{label}:{job_name}"
+        if not isinstance(job, dict):
+            errors.append(f"{where}: job is not a mapping")
+            continue
+        if "runs-on" not in job:
+            errors.append(f"{where}: missing runs-on")
+        if not isinstance(job.get("steps"), list) or not job["steps"]:
+            errors.append(f"{where}: missing steps")
+            continue
+        if "continue-on-error" in job:
+            errors.append(
+                f"{where}: continue-on-error is forbidden on a required UI job"
+            )
+        for idx, step in enumerate(job["steps"]):
+            sw = f"{where}:step{idx + 1}"
+            if not isinstance(step, dict):
+                errors.append(f"{sw}: step is not a mapping")
+                continue
+            if "continue-on-error" in step:
+                errors.append(
+                    f"{sw}: continue-on-error is forbidden (no silent pass)"
+                )
+            cond = step.get("if")
+            if isinstance(cond, bool) and cond is False:
+                errors.append(f"{sw}: `if: false` silently skips the step")
+            if isinstance(cond, str) and cond.strip().lower() in (
+                "false", "${{ false }}", "${{false}}",
+            ):
+                errors.append(f"{sw}: `if: {cond}` silently skips the step")
+            uses = step.get("uses")
+            if uses:
+                if not isinstance(uses, str):
+                    errors.append(f"{sw}: uses is not a string")
+                elif not uses.startswith("./") and not re.search(r"@v\d+$", uses):
+                    errors.append(
+                        f"{sw}: action '{uses}' is not pinned to a major version (@vN)"
+                    )
+                if uses.startswith("actions/upload-artifact"):
+                    with_ = step.get("with") or {}
+                    if "retention-days" not in with_:
+                        errors.append(
+                            f"{sw}: upload-artifact needs an explicit retention-days"
+                        )
+                    if "if-no-files-found" not in with_:
+                        errors.append(
+                            f"{sw}: upload-artifact needs if-no-files-found"
+                        )
+            run = step.get("run")
+            if isinstance(run, str) and check_commands:
+                errors.extend(check_run(run, sw))
+    return errors
+
+
+def load_yaml(path):
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8")), None
+    except Exception as exc:
+        return None, f"{path}: YAML parse error: {exc}"
+
+
+def validate_all(check_commands=True):
+    errors = []
+    if not UI_WORKFLOW.is_file():
+        errors.append(f"missing {UI_WORKFLOW}")
+    if not NIGHTLY_WORKFLOW.is_file():
+        errors.append(f"missing {NIGHTLY_WORKFLOW}")
+    if errors:
+        return errors
+    ui, err = load_yaml(UI_WORKFLOW)
+    if err:
+        errors.append(err)
+    else:
+        errors.extend(check_workflow(ui, "ui.yml", check_commands=check_commands))
+    nightly, err = load_yaml(NIGHTLY_WORKFLOW)
+    if err:
+        errors.append(err)
+    else:
+        errors.extend(check_workflow(
+            nightly, "ui-bench-nightly.yml",
+            check_commands=check_commands,
+            check_jobs=False,
+        ))
+        if "nightly" not in (nightly.get("jobs") or {}):
+            errors.append("ui-bench-nightly.yml: missing job 'nightly'")
+    if not CI_DOC.is_file():
+        errors.append("missing lang/docs/ui/CI.md (flake policy)")
+    else:
+        text = CI_DOC.read_text(encoding="utf-8").lower()
+        for phrase in ("no silent skip", "flake-id", "retention", "not-applicable"):
+            if phrase not in text:
+                errors.append(f"lang/docs/ui/CI.md: missing policy phrase '{phrase}'")
+    return errors
+
+
+def matrix_rows():
+    return [
+        {"target": t, "status": s, "note": n}
+        for t, s, n in MATRIX
+    ]
+
+
+def print_matrix():
+    rows = matrix_rows()
+    width = max(len(r["target"]) for r in rows) + 2
+    print(f"{'TARGET':<{width}}{'STATUS':<16}NOTE")
+    for r in rows:
+        print(f"{r['target']:<{width}}{r['status']:<16}{r['note']}")
+    return rows
+
+
+def self_test():
+    text = UI_WORKFLOW.read_text(encoding="utf-8")
+    cases = []
+
+    mutation = text.replace(
+        "  contracts:\n", "  contracts:\n    continue-on-error: true\n", 1
+    )
+    if mutation == text:
+        print("ui-ci-check: self-test FAIL: could not inject continue-on-error", file=sys.stderr)
+        return 1
+    doc, err = load_yaml_from_text(mutation)
+    cases.append(("continue-on-error", doc, err, True))
+
+    mutation = text.replace("actions/checkout@v4", "actions/checkout@main", 1)
+    if mutation == text:
+        print("ui-ci-check: self-test FAIL: could not inject bad action pin", file=sys.stderr)
+        return 1
+    doc, err = load_yaml_from_text(mutation)
+    cases.append(("unpinned action", doc, err, True))
+
+    mutation = text.replace("  linux-headless:\n", "  linux-headless-disabled:\n", 1)
+    if mutation == text:
+        print("ui-ci-check: self-test FAIL: could not remove required job", file=sys.stderr)
+        return 1
+    doc, err = load_yaml_from_text(mutation)
+    cases.append(("missing required job", doc, err, True))
+
+    ok = True
+    for name, doc, err, expect_fail in cases:
+        if err:
+            errs = [err]
+        else:
+            errs = check_workflow(doc, f"self-test:{name}", check_commands=False)
+        if expect_fail and not errs:
+            print(f"ui-ci-check: self-test FAIL: {name} was accepted", file=sys.stderr)
+            ok = False
+        elif expect_fail:
+            print(f"ui-ci-check: self-test PASS: rejected {name}", file=sys.stderr)
+    if ok:
+        print("ui-ci-check: self-test PASS (continue-on-error, action pin, missing job rejected)",
+              file=sys.stderr)
+        return 0
+    return 1
+
+
+def load_yaml_from_text(text):
+    try:
+        return yaml.safe_load(text), None
+    except Exception as exc:
+        return None, f"YAML parse error: {exc}"
+
+
+if MODE == "self-test":
+    sys.exit(self_test())
+
+if MODE == "matrix":
+    rows = print_matrix()
+    if JSON_OUT:
+        print(json.dumps({"schema": 1, "targets": rows}, indent=2))
+    sys.exit(0)
+
+errors = validate_all(check_commands=True)
+rows = matrix_rows()
+if JSON_OUT:
+    print(json.dumps({
+        "schema": 1,
+        "ok": not errors,
+        "errors": errors,
+        "targets": rows,
+    }, indent=2))
+else:
+    print("UI CI target matrix:")
+    print_matrix()
+    if errors:
+        print("\nui-ci-check: FAIL", file=sys.stderr)
+        for e in errors:
+            print(f"  {e}", file=sys.stderr)
+    else:
+        print("\nui-ci-check: PASS (workflows, script paths/flags, action pins, "
+              "retention, no continue-on-error, flake policy)")
+sys.exit(1 if errors else 0)
+PY

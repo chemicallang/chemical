@@ -29,6 +29,7 @@ validating, and committing each packet before the next one starts.
 | [`DESIGN.md`](DESIGN.md) | Exact v1 tokens: colors, spacing, type, elevation, motion, breakpoints, audit rules. |
 | [`GUIDELINES.md`](GUIDELINES.md) | Page-pattern hierarchy, spacing/density, type, colour, responsive, motion, a11y and do/don't rules with gallery screenshots + snippets. |
 | [`BENCHMARKS.md`](BENCHMARKS.md) | Hard performance budgets, scenarios, measurement method, CI gates, comparison policy. |
+| [`CI.md`](CI.md) | P6.5 Linux CI job matrix, blocked/not-applicable targets, and the flake/no-silent-skip policy. |
 | [`BUNDLES.md`](BUNDLES.md) | P8.2a Linux `.deb`/portable-tar bundles, asset manifests/resolver, installed-prefix launcher. |
 | [`EXECUTION.md`](EXECUTION.md) | The packet list, per-packet acceptance criteria, parent/subagent loop, anti-skip rules. |
 | [`RESEARCH.md`](RESEARCH.md) | Condensed web/codebase research and the decisions it forced. |

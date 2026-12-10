@@ -1,4 +1,22 @@
-name: UI scaffold
+name: UI CI (Linux matrix)
+
+# P6.5 cross-platform CI: only the Linux targets that genuinely run are gates.
+#
+# Implemented here:
+#   contracts, linux-headless, linux-xvfb-gtk (GTK3/Xvfb/llvmpipe/a11y),
+#   linux-wayland-headless (Weston headless), linux-goldens,
+#   contract-snippets (TCC + LLVM), bench-counters.
+#
+# Not implemented (see lang/docs/ui/CI.md and `scripts/ui-ci-check.sh --matrix`):
+#   * Windows / macOS native hosts — no verified native host/runner, so no job
+#     is claimed (the old continue-on-error scaffolds were removed).
+#   * GPU functional CI (lavapipe/SwiftShader/WARP) — P3.10 has a Vulkan probe
+#     only; the P3.11 renderer/readback does not exist.
+#   * WASM Playwright — no WASM backend/bundle exists (P3.7/P3.13).
+# Those targets are reported `blocked` / `not-applicable`, never as a green job.
+#
+# Flake policy: no automatic retries and no continue-on-error. See
+# lang/docs/ui/CI.md. A retry requires a recorded FLAKE-ID; none is used here.
 
 on:
   push:
@@ -22,12 +40,32 @@ on:
       - '.github/workflows/ui.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Retries are opt-in only with a recorded FLAKE-ID; default off.
+  CHEMICAL_UI_CI_FLAKE_RETRY: "0"
+
 jobs:
   contracts:
-    name: Contracts, API index, self-test
+    name: Contracts, API index, CI policy
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Install checker dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-yaml
+      - name: CI workflow matrix/policy check
+        run: ./scripts/ui-ci-check.sh --check
+      - name: CI workflow checker self-test
+        run: ./scripts/ui-ci-check.sh --self-test
       - name: Self-test harness (bad packet red, good packet green)
         run: ./scripts/ui-verify.sh --self-test
       - name: API index matches frozen baseline
@@ -37,101 +75,280 @@ jobs:
       - name: UI bench scene/schema/gate self-test
         run: ./scripts/ui-bench.sh --self-test
 
-  scaffold-linux:
-    name: Scaffold smoke (Linux)
+  linux-headless:
+    name: Linux headless UI suite (TCC)
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Setup libtcc
-        run: ./scripts/setup.sh
-      - name: Configure TCC build
-        run: ./scripts/configure.sh --no-llvm
-      - name: Build TCCCompiler
-        run: ./scripts/build.sh --tcc -j 4
-      - name: UI scaffold test (TCC)
-        run: ./scripts/ui-test.sh --tcc --filter scaffold
-      - name: UI bench scaffold (TCC)
-        run: ./scripts/ui-bench.sh --scenario empty --tcc
-      - name: UI shot returns EX_CONFIG before P1.10
+      - name: Install GTK/notify deps for the UI test binary
         run: |
-          set +e
-          ./scripts/ui-shot.sh --headless --theme light --scale 1 --out /tmp/ui-shot.png
-          rc=$?
-          set -e
-          test "$rc" -eq 78
-          test ! -e /tmp/ui-shot.png
-
-  # BLOCKED on P0.1: no macOS runner was available for the probe, and the Cocoa
-  # host has not been written yet. The job stays in the matrix and reports red
-  # until P3.4/P6.5 supply a real runner/baseline; never delete it.
-  scaffold-macos:
-    name: Scaffold smoke (macOS, BLOCKED runner)
-    runs-on: macos-15
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libnotify4
       - name: Setup libtcc
         run: ./scripts/setup.sh
       - name: Configure TCC build
-        run: ./scripts/configure.sh --no-llvm
+        run: ./scripts/configure.sh --no-llvm --generator Ninja
       - name: Build TCCCompiler
-        run: ./scripts/build.sh --tcc -j 4
-      - name: UI scaffold test (TCC)
-        run: bash ./scripts/ui-test.sh --tcc --filter scaffold
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
+      - name: Headless pipeline, harness, semantics and audit
+        run: |
+          set -euo pipefail
+          mkdir -p lang/tests/ui/build
+          ./scripts/ui-test.sh --tcc --filter headless | tee lang/tests/ui/build/ci-headless.log
+          ./scripts/ui-test.sh --tcc --no-build --filter uitest | tee lang/tests/ui/build/ci-uitest.log
+          ./scripts/ui-test.sh --tcc --no-build --filter semantics | tee lang/tests/ui/build/ci-semantics.log
+          ./scripts/ui-test.sh --tcc --no-build --filter audit | tee lang/tests/ui/build/ci-audit.log
+      - name: Reject blocked/skipped results
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'BLOCKED|SKIPPED' lang/tests/ui/build/ci-*.log; then
+            echo "a required headless test reported BLOCKED/SKIPPED" >&2
+            exit 1
+          fi
+      - name: Upload headless logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-headless-logs-${{ github.run_id }}
+          path: |
+            lang/tests/ui/build/ci-*.log
+            lang/tests/ui/build/ui-test-build.log
+          retention-days: 14
+          if-no-files-found: warn
 
-  # BLOCKED on P0.1: no Windows runner executed the Win32 probe. Keep the job
-  # visible; P3.3/P6.5 make it a hard gate.
-  scaffold-windows:
-    name: Scaffold smoke (Windows, BLOCKED runner)
-    runs-on: windows-2025
-    continue-on-error: true
-    defaults:
-      run:
-        shell: bash
+  linux-xvfb-gtk:
+    name: Linux Xvfb + GTK3 + llvmpipe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Install Xvfb, GTK/WebKit, Mesa and AT-SPI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libnotify4 \
+            libgl1-mesa-dri libgl1 libegl1 mesa-utils \
+            libatk-adaptor at-spi2-core python3-gi gir1.2-atspi-2.0 \
+            dbus dbus-x11
       - name: Setup libtcc
         run: ./scripts/setup.sh
       - name: Configure TCC build
-        run: ./scripts/configure.sh --no-llvm
+        run: ./scripts/configure.sh --no-llvm --generator Ninja
       - name: Build TCCCompiler
-        run: ./scripts/build.sh --tcc -j 4
-      - name: UI scaffold test (TCC)
-        run: ./scripts/ui-test.sh --tcc --filter scaffold
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
+      - name: GTK suite on Xvfb + llvmpipe
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          set -euo pipefail
+          mkdir -p lang/tests/ui/build
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            ./scripts/ui-test.sh --tcc --filter gtk | tee lang/tests/ui/build/ci-gtk.log
+          if grep -q 'gtk BLOCKED' lang/tests/ui/build/ci-gtk.log; then
+            echo "GTK suite fell back to BLOCKED under Xvfb" >&2
+            exit 1
+          fi
+      - name: Headless suite with a real display present
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            ./scripts/ui-test.sh --tcc --no-build --filter headless | tee lang/tests/ui/build/ci-headless-xvfb.log
+      - name: Accessibility fixture over AT-SPI
+        run: |
+          set -euo pipefail
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x1024x24" \
+            ./scripts/ui-test.sh --tcc --filter a11y | tee lang/tests/ui/build/ci-a11y.log
+      - name: Reject no-display/skipped display results
+        run: |
+          set -euo pipefail
+          # Feature-level typed BLOCKED lines stay in the log; only a
+          # display/a11y fallback or a skip invalidates the job.
+          if grep -n -E 'gtk BLOCKED|a11y BLOCKED|BLOCKED no (DISPLAY|display)|SKIPPED' \
+              lang/tests/ui/build/ci-gtk.log \
+              lang/tests/ui/build/ci-headless-xvfb.log lang/tests/ui/build/ci-a11y.log; then
+            echo "a required display test reported a no-display BLOCKED/SKIPPED" >&2
+            exit 1
+          fi
+      - name: Upload Xvfb/GTK logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-xvfb-gtk-logs-${{ github.run_id }}
+          path: |
+            lang/tests/ui/build/ci-*.log
+            lang/tests/ui/build/ui-test-build.log
+            lang/tests/ui/build/a11y/**
+          retention-days: 14
+          if-no-files-found: warn
+
+  linux-wayland-headless:
+    name: Linux Wayland headless (Weston)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Weston, GTK and Mesa dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            weston libgtk-3-dev libnotify4 libgl1-mesa-dri libgl1 libegl1 \
+            libwayland-client0 mesa-utils
+      - name: Setup libtcc
+        run: ./scripts/setup.sh
+      - name: Configure TCC build
+        run: ./scripts/configure.sh --no-llvm --generator Ninja
+      - name: Build TCCCompiler
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
+      - name: GTK suite on a headless Wayland compositor
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GDK_BACKEND: wayland
+        run: |
+          set -euo pipefail
+          mkdir -p lang/tests/ui/build
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless-backend.so --use-pixman \
+            --socket=wayland-ci --width=1280 --height=800 --idle-time=0 \
+            >lang/tests/ui/build/ci-weston.log 2>&1 &
+          weston_pid=$!
+          trap 'kill "$weston_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 100); do
+            [ -S "$XDG_RUNTIME_DIR/wayland-ci" ] && break
+            sleep 0.1
+          done
+          if [ ! -S "$XDG_RUNTIME_DIR/wayland-ci" ]; then
+            echo "Weston headless socket was not created" >&2
+            cat lang/tests/ui/build/ci-weston.log >&2 || true
+            exit 1
+          fi
+          export WAYLAND_DISPLAY=wayland-ci
+          unset DISPLAY
+          ./scripts/ui-test.sh --tcc --filter gtk | tee lang/tests/ui/build/ci-gtk-wayland.log
+          if grep -q 'gtk BLOCKED' lang/tests/ui/build/ci-gtk-wayland.log; then
+            echo "GTK suite fell back to BLOCKED under Wayland" >&2
+            exit 1
+          fi
+      - name: Upload Wayland logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-wayland-logs-${{ github.run_id }}
+          path: |
+            lang/tests/ui/build/ci-gtk-wayland.log
+            lang/tests/ui/build/ci-weston.log
+            lang/tests/ui/build/ui-test-build.log
+          retention-days: 14
+          if-no-files-found: warn
+
+  linux-goldens:
+    name: Linux golden corpus (TCC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK/notify deps for the UI test binary
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libnotify4
+      - name: Setup libtcc
+        run: ./scripts/setup.sh
+      - name: Configure TCC build
+        run: ./scripts/configure.sh --no-llvm --generator Ninja
+      - name: Build TCCCompiler
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
+      - name: Golden corpus and pixel-hash gate
+        run: |
+          set -euo pipefail
+          mkdir -p lang/tests/ui_goldens/logs
+          ./scripts/ui-goldens.sh --check | tee lang/tests/ui_goldens/logs/ci-goldens.log
+      - name: Reject blocked/skipped golden results
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'BLOCKED|SKIPPED' lang/tests/ui_goldens/logs/ci-goldens.log; then
+            echo "a required golden test reported BLOCKED/SKIPPED" >&2
+            exit 1
+          fi
+      - name: Upload golden logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-golden-logs-${{ github.run_id }}
+          path: |
+            lang/tests/ui_goldens/logs/**
+            lang/tests/ui/build/ui-test-build.log
+          retention-days: 14
+          if-no-files-found: warn
 
   contract-snippets:
-    name: Frozen contract compiles (TCC + LLVM)
+    name: Frozen contracts + LLVM headless (TCC + LLVM)
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Install GTK/notify deps for the UI test binary
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libnotify4
       - name: Setup libtcc + LLVM
         run: ./scripts/setup.sh --with-llvm
       - name: Configure
-        run: ./scripts/configure.sh
+        run: ./scripts/configure.sh --generator Ninja
       - name: Build TCCCompiler
-        run: ./scripts/build.sh --tcc -j 4
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
       - name: Build LLVM Compiler
-        run: ./scripts/build.sh --llvm -j 4
+        run: ./scripts/build.sh --llvm -j "$(nproc)"
       - name: Contract compile check (TCC)
         run: ./scripts/ui-test.sh --tcc --filter contract
       - name: Contract compile check (LLVM)
         run: ./scripts/ui-test.sh --llvm --filter contract
+      - name: Headless and harness suites (LLVM)
+        run: |
+          set -euo pipefail
+          mkdir -p lang/tests/ui/build
+          ./scripts/ui-test.sh --llvm --filter headless | tee lang/tests/ui/build/ci-llvm-headless.log
+          ./scripts/ui-test.sh --llvm --no-build --filter uitest | tee lang/tests/ui/build/ci-llvm-uitest.log
+      - name: Reject blocked/skipped LLVM results
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'BLOCKED|SKIPPED' lang/tests/ui/build/ci-llvm-*.log; then
+            echo "a required LLVM test reported BLOCKED/SKIPPED" >&2
+            exit 1
+          fi
       - name: API index diff gate
         run: ./scripts/ui-api-index.sh --check
+      - name: Upload LLVM logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-llvm-logs-${{ github.run_id }}
+          path: |
+            lang/tests/ui/build/ci-llvm-*.log
+            lang/tests/ui/build/ui-test-build.log
+          retention-days: 14
+          if-no-files-found: warn
 
   bench-counters:
     name: Linux CPU deterministic counter gate (TCC + LLVM)
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Setup libtcc + LLVM
         run: ./scripts/setup.sh --with-llvm
       - name: Configure
-        run: ./scripts/configure.sh
+        run: ./scripts/configure.sh --generator Ninja
       - name: Build TCCCompiler
-        run: ./scripts/build.sh --tcc -j 4
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
       - name: Build LLVM Compiler
-        run: ./scripts/build.sh --llvm -j 4
+        run: ./scripts/build.sh --llvm -j "$(nproc)"
       - name: Run every scene and fail on counter regression (TCC + LLVM)
         run: ./scripts/ui-bench.sh --all --both --mode debug_quick --compare --report --json
       - name: Upload benchmark JSON, report and logs
@@ -145,4 +362,5 @@ jobs:
             lang/tests/ui_bench/build/ui-bench-build-*.log
             lang/tests/ui_bench/build/raw_*.json
             lang/tests/ui_bench/build/ui-bench-run.log
+          retention-days: 14
           if-no-files-found: error

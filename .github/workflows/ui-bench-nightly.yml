@@ -1,24 +1,37 @@
 name: UI benchmark nightly (Linux CPU)
 
+# Wall-clock samples are recorded and uploaded, but shared GitHub runners are
+# not a pinned reference machine, so only deterministic counters gate here.
+# Flake policy: no automatic retries, no continue-on-error. See
+# lang/docs/ui/CI.md; scripts/ui-ci-check.sh validates this workflow too.
+
 on:
   schedule:
     - cron: '15 5 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   nightly:
     name: Linux CPU wall-clock and counter report
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Setup libtcc + LLVM
         run: ./scripts/setup.sh --with-llvm
       - name: Configure
-        run: ./scripts/configure.sh
+        run: ./scripts/configure.sh --generator Ninja
       - name: Build TCCCompiler
-        run: ./scripts/build.sh --tcc -j 4
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
       - name: Build LLVM Compiler
-        run: ./scripts/build.sh --llvm -j 4
+        run: ./scripts/build.sh --llvm -j "$(nproc)"
       - name: Record environment (read-only probe)
         run: |
           mkdir -p lang/tests/ui_bench/build
@@ -36,6 +49,7 @@ jobs:
           echo "Wall-clock samples for every scene/profile are in the uploaded report and result JSON."
           echo "Shared GitHub runners are not a pinned reference machine, so no cross-run wall-clock regression gate is applied here."
           echo "The deterministic counter gate above is hard and fails the job on a regression beyond the documented 2% tolerance."
+          echo "No retry or continue-on-error is used; a flake requires a recorded FLAKE-ID (see lang/docs/ui/CI.md)."
       - name: Upload nightly report, JSON, logs and environment
         if: always()
         uses: actions/upload-artifact@v4
@@ -48,4 +62,5 @@ jobs:
             lang/tests/ui_bench/build/raw_*.json
             lang/tests/ui_bench/build/ui-bench-run.log
             lang/tests/ui_bench/build/ui-bench-env.log
+          retention-days: 30
           if-no-files-found: error

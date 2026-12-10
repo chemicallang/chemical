@@ -1,0 +1,147 @@
+{
+  "packet": "P6.5",
+  "name": "Cross-platform CI matrix expansion",
+  "state": "review",
+  "notes": "Linux CI is real: contracts/policy, headless, Xvfb+GTK3+llvmpipe with AT-SPI a11y, Weston headless Wayland, golden corpus, LLVM headless, and deterministic bench counters, with logs/artifacts. Windows/macOS are blocked (no verified native host), GPU functional CI is not-applicable (no P3.11 renderer), and WASM Playwright is not-applicable (no WASM backend/bundle); no placeholder job, continue-on-error, or fake pass is used. The local CI checker validates YAML, script paths/flags, action pins, retention and the flake policy.",
+  "commands": [
+    {
+      "id": "ci-check",
+      "run": "scripts/ui-ci-check.sh --check",
+      "artifacts": [
+        "scripts/ui-ci-check.sh",
+        ".github/workflows/ui.yml",
+        ".github/workflows/ui-bench-nightly.yml",
+        "lang/docs/ui/CI.md",
+        "lang/docs/ui/evidence/P6.5/logs/ci-check.log"
+      ]
+    },
+    {
+      "id": "ci-self-test",
+      "run": "scripts/ui-ci-check.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ci-self-test.log"
+      ]
+    },
+    {
+      "id": "ci-matrix",
+      "run": "scripts/ui-ci-check.sh --matrix",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ci-matrix.txt"
+      ]
+    },
+    {
+      "id": "yaml-parse",
+      "run": "python3 -c \"import yaml; [yaml.safe_load(open(p)) for p in ['.github/workflows/ui.yml','.github/workflows/ui-bench-nightly.yml']]\"",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/yaml-parse.log"
+      ]
+    },
+    {
+      "id": "headless-local",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-headless.log"
+      ]
+    },
+    {
+      "id": "headless-filters-local",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter uitest|semantics|audit",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-uitest.log",
+        "lang/docs/ui/evidence/P6.5/logs/ui-semantics.log",
+        "lang/docs/ui/evidence/P6.5/logs/ui-audit.log"
+      ]
+    },
+    {
+      "id": "bench-self-test",
+      "run": "scripts/ui-bench.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-bench-self-test.log"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-docs-check.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-lint.log"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/logs/ui-catalog.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P6.5",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.5/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "scripts/ui-ci-check.sh",
+    ".github/workflows/ui.yml",
+    ".github/workflows/ui-bench-nightly.yml",
+    "lang/docs/ui/CI.md",
+    "lang/docs/ui/evidence/P6.5/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.5",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/ci-check.log",
+      "logs/ci-self-test.log",
+      "logs/ci-matrix.txt",
+      "logs/yaml-parse.log",
+      "logs/ui-headless.log",
+      "logs/ui-uitest.log",
+      "logs/ui-semantics.log",
+      "logs/ui-audit.log",
+      "logs/ui-bench-self-test.log",
+      "logs/ui-docs-check.log",
+      "logs/ui-lint.log",
+      "logs/ui-api-index.log",
+      "logs/ui-catalog.log",
+      "logs/ui-verify.log",
+      "logs/ui-verify-self-test.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "empty",
+      "static-1k",
+      "list-100k",
+      "components-1k",
+      "chart-10k",
+      "chat-10k",
+      "media-grid"
+    ],
+    "compare": true
+  },
+  "stubs": [
+    "Windows native host: no verified Windows runner/host in this packet; no job is claimed.",
+    "macOS native host: no verified macOS runner/host in this packet; no job is claimed.",
+    "GPU functional CI (lavapipe/SwiftShader/WARP): P3.10 is a Vulkan probe only; P3.11 renderer/device/swapchain/readback is not implemented.",
+    "WASM Playwright: no WASM backend or browser bundle exists (P3.7/P3.13).",
+    "Wayland headless and Xvfb jobs cannot be exercised on the development host (no compositor/Xvfb/GTK dev headers); GitHub Actions is the authoritative run and the local checker validates their commands.",
+    "Shared GitHub runners are not a pinned wall-clock reference machine; only deterministic counters gate, as in P6.4."
+  ]
+}

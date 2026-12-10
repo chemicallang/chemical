@@ -1,0 +1,4 @@
+ui-ci-check: self-test PASS: rejected continue-on-error
+ui-ci-check: self-test PASS: rejected unpinned action
+ui-ci-check: self-test PASS: rejected missing required job
+ui-ci-check: self-test PASS (continue-on-error, action pin, missing job rejected)

@@ -118,6 +118,8 @@ dom document title=dom harness root=html active=name
 dom window w=1024 h=768 x=30 y=120
 dom storage=dark removed=1
 dom url origin=https://example.com path=/a/b q=7
+dom url-relative survived=1 a=NONE
+dom url-invalid survived=1 originlen=0 pathlen=0
 dom canvas surface=1
 dom pointer x=10 y=20 button=0 id=1
 dom current=count-button

@@ -294,6 +294,26 @@ public func main() : int {
             q_view.size() as int, q_view.data())
     }
 
+    // Relative and malformed URLs must not throw through the host: the
+    // Option/empty-string shapes exist exactly for the absent case.
+    var rel_q = dom::urlSearchParam(string_view("/items?a=7"), string_view("a"))
+    var rel_a = string()
+    if(rel_q is Option.Some) {
+        var Some(rv) = rel_q else unsafe { unreachable }
+        rel_a.append_view(rv.to_view())
+    } else {
+        rel_a.append_view("NONE")
+    }
+    var bad_origin = dom::urlOrigin(string_view("://not a url"))
+    var rel_path = dom::urlPathname(string_view("/items?a=7"))
+    var badov = bad_origin.to_view()
+    var relpv = rel_path.to_view()
+    var relav = rel_a.to_view()
+    unsafe {
+        printf("dom url-relative survived=1 a=%.*s\n", relav.size() as int, relav.data())
+        printf("dom url-invalid survived=1 originlen=%d pathlen=%d\n", badov.size() as int, relpv.size() as int)
+    }
+
     // Canvas + pointer + animation frame: the drawing surface an app writes
     // instead of `#js`.
     var canvas = doc.createElement("canvas")

@@ -1050,3 +1050,51 @@ public func PROD_connections_above_the_cap_are_refused_and_slots_come_back(env :
         env.error("the connection slot was not released when the held connection ended")
     }
 }
+
+// `bytes= 5-10` (space after the `=`) has no first-byte-pos: a parser may
+// ignore the header or read it generously as 5-10, but it must not silently
+// become the suffix range `-10` (the last ten bytes) — that answers a slice
+// the client never asked for.
+@test
+public func PROD_range_space_after_equals_is_not_a_suffix(env : &mut TestEnv) {
+    var decision = http::parse_byte_range(std::string_view("bytes= 5-10"), 100u)
+    if(decision is http::RangeDecision.Slice) {
+        var Slice(first, last) = decision else unsafe { unreachable }
+        if(first == 90u && last == 99u) {
+            env.error("a space after bytes= turned 5-10 into the suffix range")
+        }
+    }
+}
+
+// A route that fails part-way through its segments must not leave its
+// captures behind: the params vector is what the server installs as
+// `req.route_params`, so a phantom `:x` from the losing route would be
+// readable by the winning handler.
+@test
+public func PROD_route_params_do_not_leak_from_failed_routes(env : &mut TestEnv) {
+    var router = web::Router()
+    router.add("GET", "/a/:x/c", ||(req) => { return http::Response() })
+    router.add("GET", "/a/:y/:z", ||(req) => { return http::Response() })
+    var params = std::vector<std::pair<std::string, std::string>>()
+    var method = std::string("GET")
+    var path = std::string("/a/1/d")
+    var matched = router.match_route(&method, &path, &mut params)
+    if(matched is Option.None) {
+        env.error("the second route should match /a/1/d")
+        return
+    }
+    if(params.size() != 2u) {
+        env.error("params from the failed route leaked into the match")
+        return
+    }
+    var i : size_t = 0
+    while(i < params.size()) {
+        var p = params.get_ptr(i)
+        var first = unsafe(p.first.to_view())
+        if(first.equals(&std::string_view("x"))) {
+            env.error("a phantom :x param from the losing route is visible")
+            return
+        }
+        i = i + 1u
+    }
+}

@@ -128,6 +128,91 @@ public func HTTPBUILD_the_helpers_set_what_a_handler_reads(env : &mut TestEnv) {
     }
 }
 
+// A URL with a query but no path (`https://example.com?x=1`) is ordinary:
+// the authority ends at the `?`. Folding the query into the host sends the
+// request to a host that does not exist and drops the query entirely.
+@test
+public func HTTPBUILD_url_query_without_path(env : &mut TestEnv) {
+    var urlv = string_view("https://example.com?x=1")
+    var parsed = http::URL::parse(&urlv)
+    if(parsed is Option.None) {
+        env.error("a query-only URL should parse")
+        return
+    }
+    var Some(u) = parsed else unsafe { unreachable }
+    var host = u.host.to_view()
+    if(!host.equals(&string_view("example.com"))) {
+        env.error("the query must not fold into the host")
+        return
+    }
+    var q = u.query.to_view()
+    if(!q.equals(&string_view("x=1"))) {
+        env.error("the query must survive when there is no path")
+    }
+}
+
+@test
+public func HTTPBUILD_url_fragment_without_path(env : &mut TestEnv) {
+    var urlv = string_view("http://example.com#frag")
+    var parsed = http::URL::parse(&urlv)
+    if(parsed is Option.None) {
+        env.error("a fragment-only URL should parse")
+        return
+    }
+    var Some(u) = parsed else unsafe { unreachable }
+    var host = u.host.to_view()
+    if(!host.equals(&string_view("example.com"))) {
+        env.error("the fragment must not fold into the host")
+    }
+}
+
+// `http://user@host/` userinfo is not part of the host: leaving it in makes
+// the client dial `user@host`, and with a password the port parse fails and
+// the whole URL is refused.
+@test
+public func HTTPBUILD_url_userinfo_is_not_the_host(env : &mut TestEnv) {
+    var urlv = string_view("http://user@example.com/path")
+    var parsed = http::URL::parse(&urlv)
+    if(parsed is Option.None) {
+        env.error("a userinfo URL should parse")
+        return
+    }
+    var Some(u) = parsed else unsafe { unreachable }
+    var host = u.host.to_view()
+    if(!host.equals(&string_view("example.com"))) {
+        env.error("userinfo must not fold into the host")
+        return
+    }
+    var urlv2 = string_view("http://user:secret@example.com/path")
+    var parsed2 = http::URL::parse(&urlv2)
+    if(parsed2 is Option.None) {
+        env.error("a userinfo URL with a password should parse")
+        return
+    }
+    var Some(u2) = parsed2 else unsafe { unreachable }
+    var host2 = u2.host.to_view()
+    if(!host2.equals(&string_view("example.com"))) {
+        env.error("user:password must not fold into the host")
+    }
+}
+
+// The documented contract of `set_cookie_value`: a value containing a space
+// is not serialisable and yields "" (no header) rather than a broken
+// `Set-Cookie` a browser parses as a truncated value plus junk.
+@test
+public func HTTPBUILD_cookie_value_with_space_is_refused(env : &mut TestEnv) {
+    var opts = http::CookieOptions.make()
+    var bad = http::set_cookie_value(string_view("theme"), string_view("dark mode"), &opts)
+    if(bad.size() != 0u) {
+        env.error("a cookie value containing a space must refuse to serialise")
+        return
+    }
+    var good = http::set_cookie_value(string_view("theme"), string_view("dark"), &opts)
+    if(good.size() == 0u) {
+        env.error("a plain cookie value should serialise")
+    }
+}
+
 @test
 public func HTTPBUILD_json_body_is_typed(env : &mut TestEnv) {
     var req = http::request(string_view("POST"), string_view("/api/todos"))

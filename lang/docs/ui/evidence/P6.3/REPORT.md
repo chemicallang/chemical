@@ -1,7 +1,7 @@
 # P6.3 — Fuzzers and sanitizer campaign (bounded)
 
 **Packet:** P6.3 · **State:** review · **Date:** 2026-12-11
-**Branch:** `main` · **Head during run:** `a67a50d55` + uncommitted harnesses
+**Branch:** `main` · **Commit:** `7b046b888` · tag `ui-P6.3` · **Head during run:** `a67a50d55` + harnesses
 **Scope:** Linux/headless UI plus the real GTK debug server. Not a 24h campaign.
 
 ## Result

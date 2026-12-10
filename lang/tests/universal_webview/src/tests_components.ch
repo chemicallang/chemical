@@ -1406,3 +1406,48 @@
         expect(window.__popClose || 0).toBe(0)
     </script>
 }
+
+// ---- Round-6 component probes ----------------------------------------------
+
+#universal_test("tabs declarative children switch panels") {
+    <div data-testid="tabs-decl-wrap">
+        <Tabs>
+            <TabList>
+                <Tab>Alpha</Tab>
+                <Tab>Beta</Tab>
+            </TabList>
+            <TabPanel><p>Panel A</p></TabPanel>
+            <TabPanel><p>Panel B</p></TabPanel>
+        </Tabs>
+    </div>
+    <script>
+        const f = byTestId('tabs-decl-wrap')
+        expect(f.getByText('Panel B')).toBeHidden()
+        f.getByText('Beta').click()
+        await t.sleep(30)
+        expect(f.getByText('Panel B')).toBeVisible()
+        expect(f.getByText('Panel A')).toBeHidden()
+    </script>
+}
+
+#universal_test("slider thumb takes focus on mouse down") {
+    <div data-testid="slider-drag-wrap">
+        <Slider defaultValue={30} ariaLabel="Draggy" />
+    </div>
+    <script>
+        const s = byTestId('slider-drag-wrap').getByRole('slider', { name: 'Draggy' })
+        s.el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+        expect(document.activeElement).toBe(s.el)
+    </script>
+}
+
+#universal_test("breadcrumb ellipsis is focusable") {
+    <div data-testid="bc-ellipsis-wrap">
+        <BreadcrumbEllipsis />
+    </div>
+    <script>
+        const el = byTestId('bc-ellipsis-wrap').find('[role="button"]')
+        el.focus()
+        expect(el).toBeFocused()
+    </script>
+}

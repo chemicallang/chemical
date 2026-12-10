@@ -8,6 +8,7 @@ import core
 import async
 import net
 import http
+import web
 import fs
 import path
 import server

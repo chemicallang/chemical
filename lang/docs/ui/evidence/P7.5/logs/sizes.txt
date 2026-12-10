@@ -1,0 +1,30 @@
+TCCCompiler: 4001592
+bench TCC before: 3849900 after: 3874556
+bench LLVM before: 2873896 after: 2894448
+example settings TCC: 5322060
+example dashboard TCC: 5431548
+example chat TCC: 5338492
+example media TCC: 5343900
+example settings LLVM: 4112448 stripped 3372656
+example dashboard LLVM: 4185784 stripped 3434120
+--- size bench TCC before ---
+   text	   data	    bss	    dec	    hex	filename
+3682560	 164848	 426768	4274176	 413800	/tmp/opencode/before_tcc.exe
+--- size bench TCC after ---
+   text	   data	    bss	    dec	    hex	filename
+3707184	 164872	 165920	4037976	 3d9d58	lang/tests/ui_bench/build/ui_bench_release_fast_tcc.exe
+--- size bench LLVM before ---
+   text	   data	    bss	    dec	    hex	filename
+2327468	   2216	 426296	2755980	 2a0d8c	/tmp/opencode/before_llvm.exe
+--- size bench LLVM after ---
+   text	   data	    bss	    dec	    hex	filename
+2347580	   2232	 165432	2515244	 26612c	lang/tests/ui_bench/build/ui_bench_release_fast_llvm.exe
+--- top LLVM symbols ---
+0000000000002b97 T ui_ui_internalsem_visit
+0000000000002dcf T main
+00000000000033c4 T ui_ui_ctx_new
+00000000000037f8 T ui_headless_theme
+000000000000380c T ui_ui_internaldisplay_build_node
+00000000000107d7 T ui_headless_run_impl__cfg_28ee710b5eed
+0000000000027000 B ui_STYLE_STORE
+0000000000059536 T ui_kit_components

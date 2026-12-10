@@ -27,20 +27,32 @@ func text_shape_key(ctx : &TextContext, text : string_view, style : TextStyle, c
     var i : size_t = 0u
     while(i < text.size()) { h = (h ^ (text.data()[i] as u64)) * 1099511628211u64; i = i + 1u }
     h = (h ^ (ctx.font_set as u64)) * 1099511628211u64
-    h = (h ^ (style.size as u64)) * 1099511628211u64
+    h = (h ^ (f32_bits(style.size) as u64)) * 1099511628211u64
     h = (h ^ ((style.weight as u64) << 1u)) * 1099511628211u64
     h = (h ^ (style.family as u64)) * 1099511628211u64
+    h = (h ^ (f32_bits(style.line_height) as u64)) * 1099511628211u64
+    h = (h ^ (f32_bits(style.letter_spacing) as u64)) * 1099511628211u64
+    h = (h ^ (style.italic as u64)) * 1099511628211u64
+    h = (h ^ (style.features.ligatures as u64)) * 1099511628211u64
+    h = (h ^ (style.features.tabular_numbers as u64)) * 1099511628211u64
+    h = (h ^ (style.features.slashed_zero as u64)) * 1099511628211u64
+    h = (h ^ (style.features.stylistic_set as u64)) * 1099511628211u64
+    var fi : size_t = 0u
+    while(fi < style.family_name.size()) { h = (h ^ (style.family_name.data()[fi] as u64)) * 1099511628211u64; fi = fi + 1u }
     h = (h ^ (c.max_width as u64)) * 1099511628211u64
     h = (h ^ (c.max_lines as u64)) * 1099511628211u64
     h = (h ^ (c.wrap as u64)) * 1099511628211u64
     h = (h ^ (c.overflow as u64)) * 1099511628211u64
     h = (h ^ (c.tab_size as u64)) * 1099511628211u64
+    h = (h ^ (c.direction as u64)) * 1099511628211u64
     return h
     }
 }
 
 func text_shape_clone_parts(glyphs : &vector<ShapedGlyph>, lines : &vector<TextRunLine>, metrics : TextLayoutMetrics, truncated : bool) : TextShapeResult {
     var out=TextShapeResult { glyphs:vector<ShapedGlyph>(), lines:vector<TextRunLine>(), metrics:metrics, truncated:truncated }
+    out.glyphs.reserve(glyphs.size())
+    out.lines.reserve(lines.size())
     var i:size_t=0u
     while(i<glyphs.size()){out.glyphs.push(unsafe(glyphs.get_ptr(i)[0]));i=i+1u}
     i=0u
@@ -50,6 +62,90 @@ func text_shape_clone_parts(glyphs : &vector<ShapedGlyph>, lines : &vector<TextR
 
 func text_shape_clone(src : &TextShapeResult) : TextShapeResult {
     return text_shape_clone_parts(&src.glyphs,&src.lines,src.metrics,src.truncated)
+}
+
+// Bounded LRU. 64 entries / 1 MiB is enough for every real frame's run set
+// (labels, roles, captions, table cells) while remaining a few tens of KB.
+const TEXT_SHAPE_CACHE_MAX_ENTRIES : size_t = 64u
+const TEXT_SHAPE_CACHE_MAX_BYTES : u64 = 1048576u64
+
+func text_shape_cache_find(set : *mut TextFontSet, key : u64) : i32 {
+    unsafe {
+        var i : size_t = 0u
+        while(i < set.cache_keys.size()) {
+            if(set.cache_keys.get_ptr(i)[0] == key) {
+                set.cache_age = set.cache_age + 1u64
+                set.cache_ages.get_ptr(i)[0] = set.cache_age
+                set.cache_hits = set.cache_hits + 1u32
+                return i as i32
+            }
+            i = i + 1u
+        }
+    }
+    return -1i32
+}
+
+func text_shape_cache_evict(set : *mut TextFontSet) {
+    unsafe {
+        if(set.cache_keys.size() == 0u) { return }
+        var victim : size_t = 0u
+        var i : size_t = 1u
+        while(i < set.cache_keys.size()) {
+            if(set.cache_ages.get_ptr(i)[0] < set.cache_ages.get_ptr(victim)[0]) { victim = i }
+            i = i + 1u
+        }
+        var e = set.cache_results.get_ptr(victim)
+        var bytes = (e.glyphs.size() as u64) * 32u64 + (e.lines.size() as u64) * 24u64
+        if(bytes <= set.cache_bytes) { set.cache_bytes = set.cache_bytes - bytes } else { set.cache_bytes = 0u64 }
+        e.close()
+        set.cache_keys.erase(victim)
+        set.cache_ages.erase(victim)
+        set.cache_results.erase(victim)
+        set.cache_evictions = set.cache_evictions + 1u32
+    }
+}
+
+func text_shape_cache_put(set : *mut TextFontSet, key : u64, glyphs : &vector<ShapedGlyph>,
+                          lines : &vector<TextRunLine>, metrics : TextLayoutMetrics, truncated : bool) {
+    unsafe {
+        var bytes = (glyphs.size() as u64) * 32u64 + (lines.size() as u64) * 24u64
+        if(bytes > TEXT_SHAPE_CACHE_MAX_BYTES) { set.cache_misses = set.cache_misses + 1u32; return }
+        while(set.cache_keys.size() >= TEXT_SHAPE_CACHE_MAX_ENTRIES ||
+              set.cache_bytes + bytes > TEXT_SHAPE_CACHE_MAX_BYTES) {
+            if(set.cache_keys.size() == 0u) { break }
+            text_shape_cache_evict(set)
+        }
+        set.cache_age = set.cache_age + 1u64
+        set.cache_keys.push(key)
+        set.cache_ages.push(set.cache_age)
+        set.cache_results.push(TextShapeResult { glyphs : vector<ShapedGlyph>(),
+            lines : vector<TextRunLine>(), metrics : metrics, truncated : truncated })
+        var e = set.cache_results.get_ptr(set.cache_results.size() - 1u)
+        e.glyphs.reserve(glyphs.size())
+        e.lines.reserve(lines.size())
+        var i : size_t = 0u
+        while(i < glyphs.size()) { e.glyphs.push(unsafe(glyphs.get_ptr(i)[0])); i = i + 1u }
+        i = 0u
+        while(i < lines.size()) { e.lines.push(unsafe(lines.get_ptr(i)[0])); i = i + 1u }
+        set.cache_bytes = set.cache_bytes + bytes
+        set.cache_misses = set.cache_misses + 1u32
+    }
+}
+
+// Metrics-only lookup used by layout. A hit returns the cached metrics without
+// cloning glyph/line storage; a miss shapes once and populates the cache.
+public func text_measure_cached(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
+    unsafe {
+        if(ctx.font_set != null && text.size() <= 8192u) {
+            var key = text_shape_key(ctx,text,style,c)
+            var hit = text_shape_cache_find(ctx.font_set,key)
+            if(hit >= 0i32) { return ctx.font_set.cache_results.get_ptr(hit as size_t).metrics }
+        }
+    }
+    var sh = text_shape_run(ctx,text,style,c)
+    var m = sh.metrics
+    sh.close()
+    return m
 }
 
 func text_combining(cp : u32) : bool {
@@ -152,10 +248,10 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     var cache_key : u64 = 0u64
     if(ctx.font_set != null && text.size() <= 8192u) {
         cache_key=text_shape_key(ctx,text,style,c)
-        var cs=ctx.font_set
-        if(cs.cache_valid && cs.cache_key==cache_key) {
-            cs.cache_hits=cs.cache_hits+1u32
-            return text_shape_clone_parts(&cs.cache_glyphs,&cs.cache_lines,cs.cache_metrics,cs.cache_truncated)
+        var hit=text_shape_cache_find(ctx.font_set,cache_key)
+        if(hit >= 0i32) {
+            var e=ctx.font_set.cache_results.get_ptr(hit as size_t)
+            return text_shape_clone_parts(&e.glyphs,&e.lines,e.metrics,e.truncated)
         }
     }
     var size=style.size; if(size<=0.0f||size!=size){size=14.0f}
@@ -292,17 +388,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     out.metrics.truncated=out.truncated
     out.glyphs=glyphs
     if(ctx.font_set != null && text.size() <= 8192u) {
-        var cs=ctx.font_set
-        if(cs.cache_valid) { cs.cache_evictions=cs.cache_evictions+1u32 }
-        cs.cache_misses=cs.cache_misses+1u32
-        cs.cache_glyphs.release(); cs.cache_lines.release()
-        var ci:size_t=0u
-        while(ci<out.glyphs.size()){cs.cache_glyphs.push(out.glyphs.get_ptr(ci)[0]);ci=ci+1u}
-        ci=0u
-        while(ci<out.lines.size()){cs.cache_lines.push(out.lines.get_ptr(ci)[0]);ci=ci+1u}
-        cs.cache_metrics=out.metrics; cs.cache_truncated=out.truncated
-        cs.cache_bytes=(out.glyphs.size() as u64)*32u64+(out.lines.size() as u64)*24u64
-        cs.cache_valid=true; cs.cache_key=cache_key
+        text_shape_cache_put(ctx.font_set,cache_key,&out.glyphs,&out.lines,out.metrics,out.truncated)
     }
     return out
     }

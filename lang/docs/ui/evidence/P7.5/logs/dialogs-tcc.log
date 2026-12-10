@@ -1,0 +1,2 @@
+ui dialogs PASS
+ui-test: PASS (tcc, filter=dialogs)

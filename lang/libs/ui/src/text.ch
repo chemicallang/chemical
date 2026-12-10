@@ -83,12 +83,14 @@ public struct TextFontSet {
     var pending : vector<string>
     var primary : u32
     var has_primary : bool
-    var cache_valid : bool
-    var cache_key : u64
-    var cache_glyphs : vector<ShapedGlyph>
-    var cache_lines : vector<TextRunLine>
-    var cache_metrics : TextLayoutMetrics
-    var cache_truncated : bool
+    // Bounded multi-entry shaping/text-layout cache. A single-entry cache
+    // thrashes whenever a frame alternates runs (label/body/caption,
+    // button/icon/label), which is the normal case. Parallel keys/ages with a
+    // `TextShapeResult` per entry avoid a new public cache type.
+    var cache_keys : vector<u64>
+    var cache_ages : vector<u64>
+    var cache_results : vector<TextShapeResult>
+    var cache_age : u64
     var cache_hits : u32
     var cache_misses : u32
     var cache_evictions : u32
@@ -97,12 +99,18 @@ public struct TextFontSet {
     public func close(&mut self) {
         self.faces.release()
         self.pending.release()
-        self.cache_glyphs.release()
-        self.cache_lines.release()
+        var i : size_t = 0u
+        unsafe {
+            while(i < self.cache_results.size()) {
+                self.cache_results.get_ptr(i).close()
+                i = i + 1u
+            }
+        }
+        self.cache_keys.release()
+        self.cache_ages.release()
+        self.cache_results.release()
         self.has_primary = false
         self.primary = 0u32
-        self.cache_valid = false
-        self.cache_key = 0u64
         self.cache_bytes = 0u64
     }
 }
@@ -190,9 +198,8 @@ public func text_font_hash(path_text : string_view, face_index : u32) : u64 {
 
 public func text_font_set_new() : TextFontSet {
     return TextFontSet { faces : vector<TextFontFace>(), pending : vector<string>(), primary : 0u32, has_primary : false,
-        cache_valid : false, cache_key : 0u64, cache_glyphs : vector<ShapedGlyph>(),
-        cache_lines : vector<TextRunLine>(), cache_metrics : TextLayoutMetrics { width:0.0f,height:0.0f,first_baseline:0.0f,last_baseline:0.0f,line_gap:0.0f,lines:0u32,truncated:false,cap_height:0.0f,x_height:0.0f },
-        cache_truncated : false, cache_hits : 0u32, cache_misses : 0u32, cache_evictions : 0u32, cache_bytes : 0u64 }
+        cache_keys : vector<u64>(), cache_ages : vector<u64>(), cache_results : vector<TextShapeResult>(), cache_age : 0u64,
+        cache_hits : 0u32, cache_misses : 0u32, cache_evictions : 0u32, cache_bytes : 0u64 }
 }
 
 public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_view) : bool {
@@ -365,6 +372,11 @@ func text_measure_impl(ctx : &TextContext, text : string_view, style : TextStyle
     // single-font P1.5b oracles keep the old codepoint metric path so the
     // historical text_metrics fixture stays a regression oracle.
     if(ctx.font_set != null) {
+        if(ctx.shaper_kind == ShaperKind.Builtin || ctx.shaper_kind == ShaperKind.Fallback) {
+            // Metrics-only path: reuse the multi-entry cache without cloning
+            // the glyph/line vectors that measurement does not consume.
+            return ui_internal::text_measure_cached(ctx, text, style, c)
+        }
         var sr=shaper_shape(ctx,text,style,c,0u32)
         if(sr is Result.Ok) {
             var sh:TextShapeResult

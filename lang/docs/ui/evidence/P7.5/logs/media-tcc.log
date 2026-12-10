@@ -1,0 +1,14 @@
+ui media PASS
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1024x768 scale=1.000000 findings=14 errors=0 warnings=14
+media audit 640x900 scale=1.000000 findings=26 errors=0 warnings=26
+media audit 1440x900 scale=1.000000 findings=3 errors=0 warnings=3
+media audit 1440x900 scale=1.000000 findings=4 errors=0 warnings=4
+media audit 1440x900 scale=1.000000 findings=4 errors=0 warnings=4
+media_image_cache entries=6 bytes=294912 hits=81 misses=6
+media_visualizer_us p50=11 p95=14 p99=16
+media audit 1440x900 scale=2.000000 findings=7 errors=0 warnings=7
+media audit 640x1000 scale=2.000000 findings=7 errors=0 warnings=7
+ui-test: PASS (tcc, filter=media)

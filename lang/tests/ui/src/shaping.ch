@@ -204,6 +204,19 @@ func check_cache() : bool {
     while(j<10u32){var s2=ui_internal::text_shape_run(&ctx,t.to_view(),style(),c);s2.close();j=j+1u32}
     var us=st.elapsed().as_micros() as double / 10.0
     if(set.cache_hits <= hits0 || set.cache_misses != miss0){return fail("cache-hit")}
+    // P7.5: alternate two runs. A single-entry cache would evict on every
+    // switch and record misses; the bounded multi-entry cache must hit both.
+    var alt_a=string("Alpha"); var alt_b=string("Beta")
+    var seed_a=ui_internal::text_shape_run(&ctx,alt_a.to_view(),style(),c); seed_a.close()
+    var seed_b=ui_internal::text_shape_run(&ctx,alt_b.to_view(),style(),c); seed_b.close()
+    var alt_hits=set.cache_hits; var alt_miss=set.cache_misses
+    var k:u32=0u32
+    while(k<10u32){
+        var ra=ui_internal::text_shape_run(&ctx,alt_a.to_view(),style(),c); ra.close()
+        var rb=ui_internal::text_shape_run(&ctx,alt_b.to_view(),style(),c); rb.close()
+        k=k+1u32
+    }
+    if(set.cache_hits <= alt_hits || set.cache_misses != alt_miss){return fail("cache-multi-entry")}
     var p=string(); i=0u32; while(i<2000u32){p.append_view("A");i=i+1u32}
     var cw=TextConstraints{max_width:400.0f,max_lines:0u16,wrap:WrapMode.Wrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr}
     var coldp=ui_internal::text_shape_run(&ctx,p.to_view(),style(),cw); var coldus=0.0

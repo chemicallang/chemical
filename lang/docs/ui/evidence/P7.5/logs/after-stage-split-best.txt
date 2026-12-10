@@ -1,0 +1,7 @@
+empty          best_p50=    444 p99=    444 build=     12 layout=      9 paint=      6 rest=    417 cmds=3 glyphs=0
+static-1k      best_p50=   5656 p99=   7240 build=   1542 layout=    577 paint=    781 rest=   2756 cmds=4006 glyphs=0
+components-1k  best_p50=  19943 p99=  22385 build=   6245 layout=   3027 paint=   9159 rest=   1512 cmds=1662 glyphs=2626
+list-100k      best_p50=   3478 p99=   5263 build=    878 layout=    222 paint=    342 rest=   2036 cmds=895 glyphs=1137
+media-grid     best_p50=   3561 p99=   5584 build=    417 layout=    215 paint=    419 rest=   2510 cmds=756 glyphs=1529
+chart-10k      best_p50=   2665 p99=   5041 build=     29 layout=     24 paint=    247 rest=   2365 cmds=75 glyphs=94
+chat-10k       best_p50=   1585 p99=   1711 build=    114 layout=     89 paint=    171 rest=   1211 cmds=178 glyphs=959

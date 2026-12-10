@@ -1314,16 +1314,14 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
             }
         }
     }
-    var cc = unsafe(n.child_count)
-    var i = 0u32
-    while(i < cc) {
-        var cho = ui_internal::layout_child_at(&state.layout, index, i)
-        if(cho.is_some()) {
-            var ci = headless_option_u32(cho, 0u32)
-            var e = headless_paint_node(app, state, ci, scale)
-            if(e.is_some()) { return e }
-        }
-        i = i + 1u32
+    // Walk the sibling chain directly. Looking each child up by ordinal via
+    // layout_child_at rescans from first_child every time, turning a wide
+    // parent (e.g. a 1000-child wrap) into O(n^2) pointer chasing per frame.
+    var cur = unsafe(n.first_child)
+    while(cur != 0u32) {
+        var e = headless_paint_node(app, state, cur, scale)
+        if(e.is_some()) { return e }
+        cur = unsafe(state.layout.result.nodes.get_ptr(cur as size_t)[0].next_sibling)
     }
     return Option.None<UiError>()
 }

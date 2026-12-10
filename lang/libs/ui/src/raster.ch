@@ -15,6 +15,8 @@ func ui_raster_blend_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 :
 @extern @no_mangle
 func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, rx : float, ry : float, rw : float, rh : float, radius : float, r : u8, g : u8, b : u8, a : u8, opacity : float)
 @extern @no_mangle
+func ui_raster_rounded_border(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, rx : float, ry : float, rw : float, rh : float, radius : float, border_width : float, r : u8, g : u8, b : u8, a : u8, opacity : float)
+@extern @no_mangle
 func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, sx : u32, sy : u32, cw : u32, ch : u32, dx : u32, dy : u32)
 @extern @no_mangle
 func ui_raster_clear_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32)
@@ -1038,8 +1040,14 @@ public struct Rasterizer {
             var iy0 = r.y as u32
             var ix1 = r.x2() as u32
             var iy1 = r.y2() as u32
-            if(c.kind == DisplayCommandKind.RoundedRect && self.use_simd) {
-                unsafe { ui_raster_rounded_rect(self.buffer.pixels.mutable_data(), self.buffer.width, self.buffer.height, self.buffer.stride, ix0, iy0, ix1, iy1, tr.x, tr.y, tr.w, tr.h, radius, c.color.r, c.color.g, c.color.b, c.color.a, c.opacity*self.opacity) }
+            if(self.use_simd) {
+                unsafe {
+                    if(c.kind == DisplayCommandKind.Border) {
+                        ui_raster_rounded_border(self.buffer.pixels.mutable_data(), self.buffer.width, self.buffer.height, self.buffer.stride, ix0, iy0, ix1, iy1, tr.x, tr.y, tr.w, tr.h, radius, c.width, c.color.r, c.color.g, c.color.b, c.color.a, c.opacity*self.opacity)
+                    } else {
+                        ui_raster_rounded_rect(self.buffer.pixels.mutable_data(), self.buffer.width, self.buffer.height, self.buffer.stride, ix0, iy0, ix1, iy1, tr.x, tr.y, tr.w, tr.h, radius, c.color.r, c.color.g, c.color.b, c.color.a, c.opacity*self.opacity)
+                    }
+                }
                 self.stats.pixels = self.stats.pixels + ((ix1 - ix0) as u64) * ((iy1 - iy0) as u64)
             } else {
                 var y = iy0

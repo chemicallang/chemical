@@ -1,0 +1,8 @@
+scene          before p50  after p50  speedup before p99  after p99  speedup
+empty                 474        465     1.02x        474        465     1.02x
+static-1k           30478       5636     5.41x      33642       6222     5.41x
+components-1k      124135      21423     5.79x     125264      22801     5.49x
+list-100k           13164       3520     3.74x      13977       3889     3.59x
+media-grid          59184       3574    16.56x      63448       3793    16.73x
+chart-10k            4119       2705     1.52x       4954       3367     1.47x
+chat-10k            16785       1605    10.46x      18512       1779    10.41x

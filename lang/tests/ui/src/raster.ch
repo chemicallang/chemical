@@ -107,6 +107,22 @@ func simd_scalar() : bool {
     if(!same_buffer(&a,&b)) { return fail("simd-scalar") }
     return true
 }
+// P7.5: the C rounded-rect/border fast paths split the ring into solid spans
+// plus a radial corner table. This pins them byte-for-byte against the scalar
+// Chemical path for fully visible, integral shapes (the tile cases only cover
+// clipped shapes, which take the general loop).
+func fast_parity() : bool {
+    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(96.0f,64.0f))
+    p.rect(Rect.new(0.0f,0.0f,96.0f,64.0f),Color.rgba(24u8,32u8,48u8,255u8))
+    p.rounded_rect(Rect.new(8.0f,6.0f,60.0f,40.0f),10.0f,Color.rgba(40u8,120u8,220u8,190u8))
+    p.border(Rect.new(24.0f,16.0f,48.0f,32.0f),6.0f,3.0f,Color.rgba(255u8,255u8,255u8,200u8))
+    p.rounded_rect(Rect.new(70.0f,4.0f,20.0f,20.0f),20.0f,Color.rgba(255u8,200u8,40u8,255u8))
+    var a=ColorBuffer.new(96u32,64u32); var sa=Rasterizer.new(&raw mut a).render(&ds.list)
+    var b=ColorBuffer.new(96u32,64u32); var sb=Rasterizer.new_scalar(&raw mut b).render(&ds.list)
+    if(sa.drawn != sb.drawn || sa.skipped != sb.skipped) { return fail("fast-stats") }
+    if(!same_buffer(&a,&b)) { return fail("fast-parity") }
+    return true
+}
 func tile_seams() : bool {
     var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f))
     p.rounded_rect(Rect.new(4.0f,2.0f,24.0f,12.0f),4.0f,Color.rgba(30u8,180u8,210u8,255u8))
@@ -219,6 +235,7 @@ func run_raster() : bool {
     if(!render_torture(2u32,update)){return false}
     if(!fuzz()){return false}
     if(!simd_scalar()){return false}
+    if(!fast_parity()){return false}
     if(!clip_seam()){return false}
     if(!tile_seams()){return false}
     if(!damage_tiles()){return false}

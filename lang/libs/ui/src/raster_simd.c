@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <math.h>
 
 
 #if defined(__SSE2__) && !defined(__TINYC__)
@@ -39,6 +40,19 @@ static inline float ui_clamp_opacity(float v) {
 static inline void ui_blend_cov(uint8_t *d, uint8_t r, uint8_t g, uint8_t b,
                                 uint8_t a, uint8_t cov, float opacity) {
     if (cov == 0u) return;
+    if (cov == 255u && a == 255u && opacity >= 1.0f) {
+        /* Fully covered opaque edge pixel: same result as the blend below,
+         * but a direct 32-bit store. Border/edge spans are overwhelmingly
+         * this case. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        uint32_t v = (uint32_t)r | ((uint32_t)g << 8u) |
+                     ((uint32_t)b << 16u) | ((uint32_t)a << 24u);
+        *(uint32_t *)(void *)d = v;
+#else
+        d[0] = r; d[1] = g; d[2] = b; d[3] = a;
+#endif
+        return;
+    }
     uint32_t sa = ((uint32_t)a * (uint32_t)cov) / 255u;
     sa = (sa * (uint32_t)(ui_clamp_opacity(opacity) * 255.0f)) / 255u;
     if (sa == 0u) return;
@@ -240,10 +254,17 @@ void ui_raster_blend_rect(uint8_t *pixels, uint32_t w, uint32_t h,
     }
 }
 
-/* R8 alpha-mask blit: source is the glyph atlas, dest is RGBA8. */
-/* The 256x256 channel table makes the inner blit loop table-driven. It is
- * rebuilt only when colour/opacity changes; the UI renderer is single-threaded. */
-static uint8_t ui_alpha_table[256][256][4];
+/* R8 alpha-mask blit: source is the glyph atlas, dest is RGBA8.
+ *
+ * Per-coverage source terms only (1280 bytes). The old implementation
+ * materialised a 256x256x4 (256 KiB) "source + dest*inverse-alpha" table and
+ * rebuilt it whenever colour/opacity changed. Real UIs alternate text and icon
+ * colours run-by-run, so that rebuild (65,536 divisions) ran thousands of times
+ * per frame and dominated text scenes. Keeping the small table and doing the
+ * four div-by-255 blends per covered pixel is the same integer arithmetic and
+ * is far cheaper for typical glyph coverage. The UI renderer is single-threaded. */
+static uint8_t ui_alpha_src[256][4];
+static uint8_t ui_alpha_ia[256];
 static uint32_t ui_alpha_table_key = 0xffffffffu;
 
 static void ui_build_alpha_table(uint8_t r, uint8_t g, uint8_t b, uint8_t a,
@@ -256,16 +277,11 @@ static void ui_build_alpha_table(uint8_t r, uint8_t g, uint8_t b, uint8_t a,
     for (uint32_t cov = 0u; cov < 256u; cov++) {
         uint32_t sa = ((uint32_t)a * cov) / 255u;
         sa = (sa * oq) / 255u;
-        uint32_t sr = ((uint32_t)r * sa) / 255u;
-        uint32_t sg = ((uint32_t)g * sa) / 255u;
-        uint32_t sb = ((uint32_t)b * sa) / 255u;
-        uint32_t ia = 255u - sa;
-        for (uint32_t d = 0u; d < 256u; d++) {
-            ui_alpha_table[cov][d][0] = ui_clamp_u8(sr + ui_div255(d * ia));
-            ui_alpha_table[cov][d][1] = ui_clamp_u8(sg + ui_div255(d * ia));
-            ui_alpha_table[cov][d][2] = ui_clamp_u8(sb + ui_div255(d * ia));
-            ui_alpha_table[cov][d][3] = ui_clamp_u8(sa + ui_div255(d * ia));
-        }
+        ui_alpha_src[cov][0] = ui_clamp_u8(((uint32_t)r * sa) / 255u);
+        ui_alpha_src[cov][1] = ui_clamp_u8(((uint32_t)g * sa) / 255u);
+        ui_alpha_src[cov][2] = ui_clamp_u8(((uint32_t)b * sa) / 255u);
+        ui_alpha_src[cov][3] = ui_clamp_u8(sa);
+        ui_alpha_ia[cov] = ui_clamp_u8(255u - sa);
     }
 }
 
@@ -295,12 +311,12 @@ void ui_raster_blend_alpha_mask(uint8_t *pixels, uint32_t dw, uint32_t dh,
             uint8_t cov = mrow[x];
             if (cov != 0u) {
                 uint8_t *d = drow + (size_t)x * 4u;
-                uint8_t d0 = d[0], d1 = d[1], d2 = d[2], d3 = d[3];
-                const uint8_t *t = &ui_alpha_table[cov][0][0];
-                d[0] = t[(size_t)d0 * 4u + 0u];
-                d[1] = t[(size_t)d1 * 4u + 1u];
-                d[2] = t[(size_t)d2 * 4u + 2u];
-                d[3] = t[(size_t)d3 * 4u + 3u];
+                const uint8_t *src = ui_alpha_src[cov];
+                uint32_t ia = (uint32_t)ui_alpha_ia[cov];
+                d[0] = ui_clamp_u8((uint32_t)src[0] + ui_div255((uint32_t)d[0] * ia));
+                d[1] = ui_clamp_u8((uint32_t)src[1] + ui_div255((uint32_t)d[1] * ia));
+                d[2] = ui_clamp_u8((uint32_t)src[2] + ui_div255((uint32_t)d[2] * ia));
+                d[3] = ui_clamp_u8((uint32_t)src[3] + ui_div255((uint32_t)d[3] * ia));
             }
         }
     }
@@ -368,6 +384,60 @@ void ui_raster_rounded_rect(uint8_t *pixels, uint32_t w, uint32_t h,
     if (rad > rh * 0.5f) rad = rh * 0.5f;
     if (rad < 0.0f) rad = 0.0f;
 
+    /* Fast path: integer device rect/radius, fully on-screen. The covered area
+     * is the union of two fully-opaque spans (a plus shape) and four identical
+     * radial corner tables; analytic coverage is unchanged. */
+    {
+        int fast = rx >= 0.0f && ry >= 0.0f && rw > 0.0f && rh > 0.0f &&
+                   rx + rw <= (float)w && ry + rh <= (float)h &&
+                   rx == floorf(rx) && ry == floorf(ry) &&
+                   rw == floorf(rw) && rh == floorf(rh) &&
+                   rad == floorf(rad) &&
+                   x0 == (uint32_t)rx && y0 == (uint32_t)ry &&
+                   x1 == (uint32_t)(rx + rw) && y1 == (uint32_t)(ry + rh) &&
+                   (rad <= 0.0f || (int)rad <= 64);
+        if (fast) {
+            uint32_t lx0 = (uint32_t)rx, ly0 = (uint32_t)ry;
+            uint32_t lx1 = lx0 + (uint32_t)rw, ly1 = ly0 + (uint32_t)rh;
+            if (rad <= 0.0f) {
+                ui_raster_blend_rect(pixels, w, h, stride, lx0, ly0, lx1, ly1, r, g, b, a, opacity);
+                return;
+            }
+            uint32_t rr = (uint32_t)rad;
+            uint8_t corner[64 * 64];
+            uint32_t dy, dx;
+            for (dy = 0u; dy < rr; dy++) {
+                float qy = rad - ((float)dy + 0.5f);
+                for (dx = 0u; dx < rr; dx++) {
+                    float qx = rad - ((float)dx + 0.5f);
+                    float d2 = qx * qx + qy * qy;
+                    float co = 0.5f - (d2 - rad * rad) / (2.0f * rad);
+                    corner[dy * rr + dx] = co <= 0.0f ? 0u : (co >= 1.0f ? 255u : (uint8_t)(co * 255.0f));
+                }
+            }
+            if (rw > 2.0f * rad) {
+                ui_raster_blend_rect(pixels, w, h, stride, lx0 + rr, ly0, lx1 - rr, ly1, r, g, b, a, opacity);
+            }
+            if (rh > 2.0f * rad) {
+                ui_raster_blend_rect(pixels, w, h, stride, lx0, ly0 + rr, lx0 + rr, ly1 - rr, r, g, b, a, opacity);
+                ui_raster_blend_rect(pixels, w, h, stride, lx1 - rr, ly0 + rr, lx1, ly1 - rr, r, g, b, a, opacity);
+            }
+            for (dy = 0u; dy < rr; dy++) {
+                for (dx = 0u; dx < rr; dx++) {
+                    uint8_t cov = corner[dy * rr + dx];
+                    if (cov == 0u) continue;
+                    uint32_t xl = lx0 + dx, xr = lx1 - 1u - dx;
+                    uint32_t yt = ly0 + dy, yb = ly1 - 1u - dy;
+                    ui_blend_cov(pixels + (size_t)yt * stride + (size_t)xl * 4u, r, g, b, a, cov, opacity);
+                    ui_blend_cov(pixels + (size_t)yt * stride + (size_t)xr * 4u, r, g, b, a, cov, opacity);
+                    ui_blend_cov(pixels + (size_t)yb * stride + (size_t)xl * 4u, r, g, b, a, cov, opacity);
+                    ui_blend_cov(pixels + (size_t)yb * stride + (size_t)xr * 4u, r, g, b, a, cov, opacity);
+                }
+            }
+            return;
+        }
+    }
+
     uint32_t sx0 = x0;
     uint32_t sx1 = x1;
     uint32_t sy0 = y0;
@@ -432,6 +502,124 @@ void ui_raster_rounded_rect(uint8_t *pixels, uint32_t w, uint32_t h,
                                                 a, cov, opacity);
                 }
             }
+        }
+    }
+}
+
+/* Rounded-rect border: outer min inner coverage, matching the scalar Chemical
+ * path byte-for-byte. Interior pixels more than one device pixel inside the
+ * inner rounded rect are provably coverage 0, so the ring test skips them
+ * before touching the float distance field. */
+void ui_raster_rounded_border(uint8_t *pixels, uint32_t w, uint32_t h,
+                              uint32_t stride, uint32_t x0, uint32_t y0,
+                              uint32_t x1, uint32_t y1, float rx, float ry,
+                              float rw, float rh, float radius,
+                              float border_width, uint8_t r, uint8_t g,
+                              uint8_t b, uint8_t a, float opacity) {
+    if (pixels == NULL || x0 >= x1 || y0 >= y1 || stride < w * 4u) return;
+    if (x1 > w) x1 = w;
+    if (y1 > h) y1 = h;
+
+    float bw = border_width;
+    if (bw < 0.0f) bw = 0.0f;
+
+    /* Fast path: integer device rect/radius/border (the common card/control
+     * case), fully on-screen. The ring splits into four fully covered straight
+     * spans plus four identical radial corner tables. Coverage is the same
+     * analytic SDF as ui_round_cov, so the result is pixel-identical; any
+     * fractional or clipped case falls through to the general loop. */
+    {
+        float rad = radius;
+        if (rad > rw * 0.5f) rad = rw * 0.5f;
+        if (rad > rh * 0.5f) rad = rh * 0.5f;
+        int fast = bw >= 1.0f && bw == floorf(bw) && rad >= 1.0f && bw < rad &&
+                   rx >= 0.0f && ry >= 0.0f && rw > 0.0f && rh > 0.0f &&
+                   rx + rw <= (float)w && ry + rh <= (float)h &&
+                   rad == floorf(rad) && rx == floorf(rx) && ry == floorf(ry) &&
+                   rw == floorf(rw) && rh == floorf(rh) &&
+                   x0 == (uint32_t)rx && y0 == (uint32_t)ry &&
+                   x1 == (uint32_t)(rx + rw) && y1 == (uint32_t)(ry + rh) &&
+                   (int)rad <= 64;
+        if (fast) {
+            uint32_t rr = (uint32_t)rad;
+            uint32_t bw_i = (uint32_t)bw;
+            uint8_t corner[64 * 64];
+            float ri = rad - (float)bw_i;
+            uint32_t dy, dx;
+            for (dy = 0u; dy < rr; dy++) {
+                float qy = rad - ((float)dy + 0.5f);
+                for (dx = 0u; dx < rr; dx++) {
+                    float qx = rad - ((float)dx + 0.5f);
+                    float d2 = qx * qx + qy * qy;
+                    float co = 0.5f - (d2 - rad * rad) / (2.0f * rad);
+                    uint8_t covo = co <= 0.0f ? 0u : (co >= 1.0f ? 255u : (uint8_t)(co * 255.0f));
+                    float ci = 0.5f - (d2 - ri * ri) / (2.0f * ri);
+                    uint8_t covi = ci <= 0.0f ? 0u : (ci >= 1.0f ? 255u : (uint8_t)(ci * 255.0f));
+                    corner[dy * rr + dx] = covo > covi ? (uint8_t)(covo - covi) : 0u;
+                }
+            }
+            uint32_t lx0 = (uint32_t)rx, ly0 = (uint32_t)ry;
+            uint32_t lx1 = lx0 + (uint32_t)rw, ly1 = ly0 + (uint32_t)rh;
+            /* Straight edge spans (fully covered, so the solid span writer is
+             * byte-identical to blending coverage 255). */
+            if (rw > 2.0f * rad) {
+                uint32_t sx0 = lx0 + rr, sx1 = lx1 - rr;
+                ui_raster_blend_rect(pixels, w, h, stride, sx0, ly0, sx1, ly0 + bw_i, r, g, b, a, opacity);
+                ui_raster_blend_rect(pixels, w, h, stride, sx0, ly1 - bw_i, sx1, ly1, r, g, b, a, opacity);
+            }
+            if (rh > 2.0f * rad) {
+                uint32_t sy0 = ly0 + rr, sy1 = ly1 - rr;
+                ui_raster_blend_rect(pixels, w, h, stride, lx0, sy0, lx0 + bw_i, sy1, r, g, b, a, opacity);
+                ui_raster_blend_rect(pixels, w, h, stride, lx1 - bw_i, sy0, lx1, sy1, r, g, b, a, opacity);
+            }
+            /* Four mirrored corners from one radial table. */
+            for (dy = 0u; dy < rr; dy++) {
+                for (dx = 0u; dx < rr; dx++) {
+                    uint8_t cov = corner[dy * rr + dx];
+                    if (cov == 0u) continue;
+                    uint32_t xl = lx0 + dx, xr = lx1 - 1u - dx;
+                    uint32_t yt = ly0 + dy, yb = ly1 - 1u - dy;
+                    ui_blend_cov(pixels + (size_t)yt * stride + (size_t)xl * 4u, r, g, b, a, cov, opacity);
+                    ui_blend_cov(pixels + (size_t)yt * stride + (size_t)xr * 4u, r, g, b, a, cov, opacity);
+                    ui_blend_cov(pixels + (size_t)yb * stride + (size_t)xl * 4u, r, g, b, a, cov, opacity);
+                    ui_blend_cov(pixels + (size_t)yb * stride + (size_t)xr * 4u, r, g, b, a, cov, opacity);
+                }
+            }
+            return;
+        }
+    }
+    float iw = rw - 2.0f * bw;
+    float ih = rh - 2.0f * bw;
+    if (iw < 0.0f) iw = 0.0f;
+    if (ih < 0.0f) ih = 0.0f;
+    float ir = radius - bw;
+    if (ir < 0.0f) ir = 0.0f;
+    float ix = rx + bw;
+    float iy = ry + bw;
+
+    uint32_t y = y0;
+    for (; y < y1; y++) {
+        uint8_t *row = pixels + (size_t)y * stride;
+        float cy = (float)y + 0.5f;
+        int inner_y = (iw > 0.0f && ih > 0.0f &&
+                       cy >= iy + 1.0f && cy < iy + ih - 1.0f);
+        float corner_m = ir + 1.0f;
+        int near_top = cy < iy + corner_m;
+        int near_bottom = cy > iy + ih - corner_m;
+        uint32_t x = x0;
+        for (; x < x1; x++) {
+            float cx = (float)x + 0.5f;
+            if (inner_y && cx >= ix + 1.0f && cx < ix + iw - 1.0f &&
+                !((near_top || near_bottom) &&
+                  ((cx < ix + corner_m) || (cx > ix + iw - corner_m)))) {
+                continue;
+            }
+            uint8_t cov = ui_round_cov(x, y, rx, ry, rw, rh, radius);
+            if (cov == 0u) continue;
+            uint8_t ic = ui_round_cov(x, y, ix, iy, iw, ih, ir);
+            if (cov <= ic) continue;
+            cov = (uint8_t)(cov - ic);
+            ui_blend_cov(row + (size_t)x * 4u, r, g, b, a, cov, opacity);
         }
     }
 }

@@ -383,7 +383,13 @@ func bench_append_i64(s : &mut string, v : i64) {
 }
 
 func bench_append_counters(s : &mut string, st : &FrameStats) {
-    s.append_view("{\"nodes\":")
+    s.append_view("{\"build_us\":")
+    s.append_double(st.build_us, 3)
+    s.append_view(",\"layout_us\":")
+    s.append_double(st.layout_us, 3)
+    s.append_view(",\"paint_us\":")
+    s.append_double(st.paint_us, 3)
+    s.append_view(",\"nodes\":")
     s.append_uinteger(st.nodes as ubigint)
     s.append_view(",\"visited\":")
     s.append_uinteger(st.visited as ubigint)

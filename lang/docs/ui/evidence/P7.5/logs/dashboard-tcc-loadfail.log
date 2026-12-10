@@ -1,0 +1,12 @@
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 640x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard audit 640x1000 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard_chart_10k_us p50=4066 p95=4130 p99=4380
+dashboard FAIL chart-budget
+ui-test: FAIL (exit 1)

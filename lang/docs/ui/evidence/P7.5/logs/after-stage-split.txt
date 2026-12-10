@@ -1,0 +1,16 @@
+== llvm release_fast (after) ==
+chart-10k      p50=   2687 p99=   2825 build=     31 layout=     16 paint=    240 rest=   2400 cmds=75 glyphs=94
+chat-10k       p50=   1552 p99=   2307 build=    120 layout=     60 paint=    153 rest=   1219 cmds=178 glyphs=959
+components-1k  p50=  20733 p99=  23199 build=   6293 layout=   2205 paint=   8951 rest=   3284 cmds=1662 glyphs=2626
+empty          p50=    213 p99=    213 build=     11 layout=      4 paint=      6 rest=    192 cmds=3 glyphs=0
+list-100k      p50=   3415 p99=   5403 build=   1005 layout=    228 paint=    398 rest=   1784 cmds=895 glyphs=1137
+media-grid     p50=   3280 p99=   3903 build=    465 layout=    147 paint=    193 rest=   2475 cmds=756 glyphs=1529
+static-1k      p50=   8424 p99=  13908 build=   1752 layout=    611 paint=    953 rest=   5108 cmds=4006 glyphs=0
+== tcc release_fast (after) ==
+chart-10k      p50=  26312 p99=  30137 build=    229 layout=     90 paint=   2581 rest=  23412 cmds=75 glyphs=94
+chat-10k       p50=  23775 p99=  26429 build=    906 layout=    330 paint=   1167 rest=  21372 cmds=178 glyphs=959
+components-1k  p50= 170728 p99= 180156 build=  46548 layout=  13027 paint=  75417 rest=  35736 cmds=1662 glyphs=2626
+empty          p50=   3734 p99=   3734 build=     21 layout=      8 paint=     18 rest=   3687 cmds=3 glyphs=0
+list-100k      p50=  46564 p99=  51352 build=   8806 layout=    961 paint=   2407 rest=  34390 cmds=895 glyphs=1137
+media-grid     p50=  48364 p99=  52394 build=   2707 layout=    778 paint=   2618 rest=  42261 cmds=756 glyphs=1529
+static-1k      p50=  49731 p99=  58586 build=  11032 layout=   3795 paint=   4384 rest=  30520 cmds=4006 glyphs=0

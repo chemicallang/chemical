@@ -1,0 +1,21 @@
+== settings ==
+build_rc=0
+settings_frame_us p50=75668 p95=103368 p99=103368
+== dashboard ==
+build_rc=0
+dashboard_overview_frame_us p50=145052 p95=162225 p99=162225
+dashboard_table_frame_us p50=89351 p95=94451 p99=94451
+dashboard_scroll_update_us p50=0 p95=0 p99=0
+dashboard_chart_10k_us p50=508 p95=939 p99=2921
+dashboard_combined_chart_scroll_us p50=557 p95=813 p99=1040
+== chat ==
+build_rc=0
+chat_frame_us p50=70948 p95=99544 p99=99544
+chat_scroll_update_us p50=0 p95=0 p99=0
+chat_keystroke_update_us p50=0 p95=0 p99=0
+== media ==
+build_rc=0
+media_frame_us p50=55004 p95=57479 p99=57479
+media_scroll_update_us p50=0 p95=0 p99=0
+media_visualizer_us p50=10 p95=15 p99=19
+media_image_cache entries=1 bytes=49152 hits=0 misses=1 dedup=0

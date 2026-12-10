@@ -1,0 +1,33 @@
+ui-bench: 7 scenes valid: chart-10k, chat-10k, components-1k, empty, list-100k, media-grid, static-1k
+ui-bench: chart-10k      release_fast-tcc-linux-x86_64            p50=26794us p95=29078us p99=30674us
+ui-bench: chat-10k       release_fast-tcc-linux-x86_64            p50=25565us p95=28364us p99=29419us
+ui-bench: components-1k  release_fast-tcc-linux-x86_64            p50=167708us p95=176479us p99=176479us
+ui-bench: empty          release_fast-tcc-linux-x86_64            p50=2471us p95=2471us p99=2471us
+ui-bench: list-100k      release_fast-tcc-linux-x86_64            p50=46719us p95=50179us p99=50853us
+ui-bench: media-grid     release_fast-tcc-linux-x86_64            p50=45837us p95=49502us p99=50503us
+ui-bench: static-1k      release_fast-tcc-linux-x86_64            p50=54233us p95=56626us p99=56669us
+ui-bench: chart-10k      release_fast-llvm-linux-x86_64           p50=2691us p95=3012us p99=3030us
+ui-bench: chat-10k       release_fast-llvm-linux-x86_64           p50=1515us p95=1714us p99=1842us
+ui-bench: components-1k  release_fast-llvm-linux-x86_64           p50=20951us p95=24122us p99=24122us
+ui-bench: empty          release_fast-llvm-linux-x86_64           p50=328us p95=328us p99=328us
+ui-bench: list-100k      release_fast-llvm-linux-x86_64           p50=3207us p95=3995us p99=4605us
+ui-bench: media-grid     release_fast-llvm-linux-x86_64           p50=3731us p95=6004us p99=7760us
+ui-bench: static-1k      release_fast-llvm-linux-x86_64           p50=6115us p95=8346us p99=8418us
+ui-bench: counter gate PASS (14 result(s), 2% tolerance)
+scenario       backend  build         frames  p50 us  p95 us  p99 us  nodes  commands  gate
+-------------  -------  ------------  ------  ------  ------  ------  -----  --------  ----
+chart-10k      tcc      release_fast  20      26794   29078   30674   24     75        PASS
+chat-10k       tcc      release_fast  20      25565   28364   29419   93     178       PASS
+components-1k  tcc      release_fast  10      167708  176479  176479  2668   1662      PASS
+empty          tcc      release_fast  1       2471    2471    2471    1      3         PASS
+list-100k      tcc      release_fast  20      46719   50179   50853   403    895       PASS
+media-grid     tcc      release_fast  20      45837   49502   50503   242    756       PASS
+static-1k      tcc      release_fast  20      54233   56626   56669   1002   4006      PASS
+chart-10k      llvm     release_fast  20      2691    3012    3030    24     75        PASS
+chat-10k       llvm     release_fast  20      1515    1714    1842    93     178       PASS
+components-1k  llvm     release_fast  10      20951   24122   24122   2668   1662      PASS
+empty          llvm     release_fast  1       328     328     328     1      3         PASS
+list-100k      llvm     release_fast  20      3207    3995    4605    403    895       PASS
+media-grid     llvm     release_fast  20      3731    6004    7760    242    756       PASS
+static-1k      llvm     release_fast  20      6115    8346    8418    1002   4006      PASS
+ui-bench: report written to /home/wakaztahir/work/Chemical/chemical/lang/tests/ui_bench/build/report/report.{md,html,json}

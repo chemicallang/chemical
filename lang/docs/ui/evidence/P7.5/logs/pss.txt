@@ -1,0 +1,4 @@
+settings PSS=82166 kB RSS=160572 kB Private_Dirty=62272 kB
+dashboard PSS=94345 kB RSS=174284 kB Private_Dirty=76244 kB
+chat PSS=94427 kB RSS=174528 kB Private_Dirty=76556 kB
+media PSS=84646 kB RSS=164680 kB Private_Dirty=66780 kB

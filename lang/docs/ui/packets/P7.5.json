@@ -1,0 +1,205 @@
+{
+  "packet": "P7.5",
+  "name": "Performance hardening: raster, text shaping cache, display/paint traversal",
+  "state": "review",
+  "notes": "Profiled the real headless pipeline with gprof (generated C, -pg; perf is blocked by perf_event_paranoid=4 and valgrind is absent) and stage timings. Fixed four measured hot paths: (1) the R8 alpha-mask blit rebuilt a 256x256x4 (256 KiB) lookup table on every colour/opacity change, dominating text/icon scenes; it now keeps a 1.25 KiB per-coverage table and blends per pixel with identical integer arithmetic; (2) rounded-rect borders ran the scalar Chemical per-pixel SDF loop; a byte-identical C helper now splits the ring into solid spans plus one radial corner table (pinned by a new fast-parity test), and the rounded-rect fill uses the same partition; (3) the single-entry text shaping cache thrashed on alternating runs; it is now a bounded 64-entry/1 MiB LRU with a metrics-only lookup that avoids cloning glyph/line vectors during layout; (4) headless canvas painting resolved every child by ordinal via layout_child_at (O(n^2) on wide parents); it now walks the sibling chain directly. Bench scenes (LLVM release_fast, interleaved 3-run medians on the same host) improved 5.1x static-1k, 5.8x components-1k, 3.7x list-100k, 15.5x media-grid, 1.5x chart-10k, 10.6x chat-10k. The BSS footprint dropped 260 KiB from removing the alpha table. Gates not met: static-1k p50 (~6 ms vs 3 ms; p99 ~6.7-8.9 ms vs 6 ms), components-1k (~18.5-21 ms vs 3/6 ms), GTK PSS ~82-94 MB vs the 12/24 MB gate. list-100k is at the 4/8 ms budget within run variance (p50 3.4-4.2 ms, p99 4.1-7.5 ms) but is not declared a hard pass. No budget, golden, or test was lowered; no commit was made.",
+  "commands": [
+    {
+      "id": "bench-ab-llvm",
+      "run": "python3 /tmp/opencode/ab.py",
+      "artifacts": ["lang/docs/ui/evidence/P7.5/logs/ab-llvm.txt"]
+    },
+    {
+      "id": "bench-ab-tcc",
+      "run": "python3 /tmp/opencode/ab_tcc.py",
+      "artifacts": ["lang/docs/ui/evidence/P7.5/logs/ab-tcc.txt"]
+    },
+    {
+      "id": "bench-release-both",
+      "run": "scripts/ui-bench.sh --all --both --mode release_fast --compare --report",
+      "artifacts": ["lang/tests/ui_bench/src/main.ch", "lang/tests/ui_bench/results.schema.json"]
+    },
+    {
+      "id": "raster-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter raster",
+      "artifacts": ["lang/libs/ui/src/raster.ch", "lang/libs/ui/src/raster_simd.c", "lang/tests/ui/src/raster.ch"]
+    },
+    {
+      "id": "raster-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter raster",
+      "artifacts": ["lang/libs/ui/src/raster.ch", "lang/libs/ui/src/raster_simd.c", "lang/tests/ui/src/raster.ch"]
+    },
+    {
+      "id": "shaping-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter shaping",
+      "artifacts": ["lang/libs/ui/src/text.ch", "lang/libs/ui/src/text_shape.ch", "lang/tests/ui/src/shaping.ch"]
+    },
+    {
+      "id": "shaping-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter shaping",
+      "artifacts": ["lang/libs/ui/src/text.ch", "lang/libs/ui/src/text_shape.ch", "lang/tests/ui/src/shaping.ch"]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter kit",
+      "artifacts": ["lang/libs/ui/src/app.ch", "lang/libs/ui/src/text_shape.ch"]
+    },
+    {
+      "id": "kit-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter kit",
+      "artifacts": ["lang/libs/ui/src/app.ch", "lang/libs/ui/src/text_shape.ch"]
+    },
+    {
+      "id": "media-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter media",
+      "artifacts": ["lang/libs/ui/src/raster_simd.c"]
+    },
+    {
+      "id": "media-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter media",
+      "artifacts": ["lang/libs/ui/src/raster_simd.c"]
+    },
+    {
+      "id": "table-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter table",
+      "artifacts": ["lang/libs/ui/src/text_shape.ch"]
+    },
+    {
+      "id": "table-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter table",
+      "artifacts": ["lang/libs/ui/src/text_shape.ch"]
+    },
+    {
+      "id": "effects-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter effects",
+      "artifacts": ["lang/libs/ui/src/raster_simd.c"]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gtk",
+      "artifacts": []
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter a11y",
+      "artifacts": []
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter uitest",
+      "artifacts": []
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter '*'",
+      "artifacts": []
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter '*'",
+      "artifacts": []
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": []
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": ["lang/docs/ui/catalog.json"]
+    },
+    {
+      "id": "theme-check",
+      "run": "scripts/ui-gen-theme.sh --check",
+      "artifacts": ["lang/libs/ui/src/theme.ch"]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": ["lang/docs/ui/"]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": ["lang/docs/ui/packets/P7.5.json", "lang/docs/ui/evidence/P7.5/REPORT.md"]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui/src/text.ch",
+    "lang/libs/ui/src/text_shape.ch",
+    "lang/tests/ui/src/raster.ch",
+    "lang/tests/ui/src/shaping.ch",
+    "lang/tests/ui_bench/src/main.ch",
+    "lang/tests/ui_bench/results.schema.json",
+    "lang/docs/ui/evidence/P7.5/",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.5",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/ab-llvm.txt",
+      "logs/ab-tcc.txt",
+      "logs/ab_llvm.py",
+      "logs/ab_tcc.py",
+      "logs/after-stage-split-best.txt",
+      "logs/bench-release-both.log",
+      "logs/bench-report.md",
+      "logs/raster-tcc.log",
+      "logs/raster-llvm.log",
+      "logs/shaping-tcc.log",
+      "logs/shaping-llvm.log",
+      "logs/kit-tcc.log",
+      "logs/kit-llvm.log",
+      "logs/media-tcc.log",
+      "logs/media-llvm.log",
+      "logs/table-tcc.log",
+      "logs/table-llvm.log",
+      "logs/effects-tcc.log",
+      "logs/gtk-tcc.log",
+      "logs/a11y-tcc.log",
+      "logs/uitest-tcc.log",
+      "logs/full-suites.log",
+      "logs/lint.log",
+      "logs/api-index.log",
+      "logs/catalog-check.log",
+      "logs/theme-check.log",
+      "logs/docs-check.log",
+      "logs/verify.log",
+      "logs/pss.txt",
+      "logs/pss-stability.txt",
+      "logs/sizes.txt",
+      "logs/golden-corpus-preexisting.txt",
+      "logs/app-bench-after.txt",
+      "logs/dashboard-tcc-earlier-pass.log",
+      "logs/dashboard-tcc-loadfail.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": ["frame_us", "build_us", "layout_us", "paint_us"],
+    "compare": false
+  },
+  "stubs": [
+    "static-1k full repaint is ~6 ms p50 / ~6.7-8.9 ms p99, still above the frozen 3/6 ms gate; closing it needs a different full-frame strategy, not a budget change.",
+    "components-1k is ~18.5-21 ms p50; view construction (styles/semantics) and display text shaping now dominate, not raster. The 3/6 ms gate is not met.",
+    "list-100k is at the 4/8 ms budget within host variance (p50 3.4-4.2 ms, p99 4.1-7.5 ms) but is not declared a hard pass.",
+    "GTK PSS remains ~82-94 MB on this host. The process holds two full-size RGBA/BGRA buffers plus GTK/Pango/fontconfig; the 12/24 MB gate is not reachable in this architecture without a buffer/present redesign.",
+    "perf record/stat is blocked (perf_event_paranoid=4, no CAP_PERFMON) and valgrind is not installed; CPU profiles use gprof on the generated C (-pg) plus the pipeline's stage timings.",
+    "The golden corpus check reports drift only for lang/examples/*/screenshots because the committed corpus.json predates the P7.4b screenshot commit; the screenshots at HEAD match their files and the golden-bearing tests pass. No golden was modified.",
+    "The TCC example binaries are 5.32-5.43 MB, above the 4 MB TCC goal; an interleaved build shows P7.5 adds ~25 KB and the rest of the growth predates this packet. TCCCompiler itself is unchanged at 4,001,592 B (5 MB hard pass).",
+    "The full TCC --filter '*' process was SIGKILLed by the environment (exit 137) after ui raster PASS, matching P8.1-cleanup; every packet-relevant filter passes individually on TCC and LLVM. The full LLVM --filter '*' run stopped at chat audit-errors (2) while the targeted chat filter passes on both backends; not claimed as a green full run.",
+    "The TCC dashboard filter passes with chart10k p99 3.27-3.63 ms when the host is settled (logs/dashboard-tcc-earlier-pass.log, logs/dashboard-tcc.log) but exceeded its 4 ms TCC chart-paint budget during a heavily loaded re-run (p99 4.18-4.38 ms, logs/dashboard-tcc-loadfail.log). chart_paint and the gradient/path raster paths are untouched by this packet; the failure tracks host load.",
+    "Header-only/no-op fast paths are not claimed: damage present, image/font/atlas cache sizes, and the GPU track are unchanged."
+  ]
+}

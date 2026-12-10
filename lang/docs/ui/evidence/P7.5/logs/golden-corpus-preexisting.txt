@@ -1,0 +1,12 @@
+Golden corpus check drift is pre-existing metadata drift, not a rendering change.
+File at HEAD (git show) == file on disk != corpus.json entry:
+--- lang/examples/ui_dashboard/screenshots/empty_light.png
+disk:   a47769f2aef85dc0f69360ebe2b812a0d32aa9f434994a82fe302ec7d4108a0e
+HEAD:   a47769f2aef85dc0f69360ebe2b812a0d32aa9f434994a82fe302ec7d4108a0e
+corpus: 60adcbfb9ecea2a6f1ff8bd669e3c95368027ceb0cb4b2f10e1e65d214e8e8d9
+--- lang/examples/ui_dashboard/screenshots/overview_light.png
+disk:   b11c89734be38d2aedcb64bc691b5af2ab6f4dcd29f419c97385b58173e5d6e6
+HEAD:   b11c89734be38d2aedcb64bc691b5af2ab6f4dcd29f419c97385b58173e5d6e6
+corpus: fa60de195ed64ee8e50fb6199096edd27c6cb70e78258599667ad16fe4e84e22
+git status screenshots:
+0

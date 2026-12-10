@@ -27,6 +27,6 @@ PASS  asan-fuzz  321742ms  (lang/docs/ui/evidence/P6.3/logs/asan-fuzz.log)
 PASS  debug-probe-asan  87247ms  (lang/docs/ui/evidence/P6.3/logs/debug-probe-asan.log)
 PASS  thread-tsan  4237ms  (lang/docs/ui/evidence/P6.3/logs/thread-tsan.log)
 PASS  oom-high-cap  122749ms  (lang/docs/ui/evidence/P6.3/logs/oom-high-cap.log)
-INFO  oom-low-cap  rc=0 (bounded child terminated; allocation failure is documented in REPORT.md) (lang/docs/ui/evidence/P6.3/logs/oom-low-cap.log)
-elapsed_s=1198 failures=0 blocked=0 findings=1
+PASS  oom-low-cap  rc=0 (completed under 96 MiB RLIMIT_AS; no host OOM) (lang/docs/ui/evidence/P6.3/logs/oom-low-cap.log)
+elapsed_s=1198 failures=0 blocked=0 findings=0
 RESULT PASS (bounded run only; NOT a 24h campaign)

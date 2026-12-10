@@ -14,7 +14,7 @@
   "duration_note": "bounded campaign including builds; not 24h",
   "duration_s": 1198,
   "failures": 0,
-  "findings": 1,
+  "findings": 0,
   "head": "a67a50d55",
   "iterations": {
     "atlas": 500,
@@ -23,6 +23,7 @@
     "text": 1500,
     "windows": 1024
   },
+  "log_correction": "oom-low-cap exited 0 under 96 MiB RLIMIT_AS; the first script revision mislabeled it INFO/finding. The raw oom-low-cap.log shows PASS and the script classifier was fixed.",
   "name": "Fuzzers and sanitizer campaign (bounded)",
   "not_24h": true,
   "packet": "P6.3",

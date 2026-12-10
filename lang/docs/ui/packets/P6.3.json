@@ -2,19 +2,66 @@
   "packet": "P6.3",
   "name": "Fuzzers and sanitizer campaign (bounded)",
   "state": "review",
-  "notes": "1198s bounded fixed-seed campaign, not 24h. Windows/timers 1024, keys 1024, text/IME 1500, atlas 500, image 500; debug protocol 143+32 corpus, state 118+33, path 79, transport 3. TCC/LLVM/ASAN/TSAN PASS. Fixed window focus eviction, UTF-8 max_len clipping, IME preedit ranges, zero-page atlas and capture-root file handling. 24h/coverage-guided and non-Linux hosts remain open.",
+  "notes": "1198s (19m58s) bounded fixed-seed campaign, not 24h. Windows/timers 1024, keys 1024, text/IME 1500, atlas 500, image 500; debug protocol 143+32 corpus, state 118+33 corpus, path 79, transport 3. TCC/LLVM/ASAN fuzz + TCC/LLVM windows/edit/ime/atlas/state/safety regressions PASS; TSAN smoke PASS; child OOM probes at 256 MiB and 96 MiB both exit 0 (no host OOM). Fixed: closed-window capacity reuse without stale-id aliasing, stale/forged focus no-op, UTF-8-cluster max_len clipping, IME preedit caret/anchor validation, zero-page atlas clamp, and capture-root start on a regular file. 24h/coverage-guided and non-Linux hosts remain open.",
   "commands": [
     {"id":"fuzz","run":"scripts/ui-fuzz.sh --out lang/docs/ui/evidence/P6.3/logs","artifacts":["lang/docs/ui/evidence/P6.3/logs/summary.txt","lang/docs/ui/evidence/P6.3/logs/summary.json"]},
+    {"id":"fuzz-tcc","run":"scripts/ui-test.sh --tcc --filter fuzz","artifacts":["lang/tests/ui/src/fuzz.ch","lang/docs/ui/evidence/P6.3/logs/fuzz-tcc.log"]},
+    {"id":"fuzz-llvm","run":"scripts/ui-test.sh --llvm --filter fuzz","artifacts":["lang/docs/ui/evidence/P6.3/logs/fuzz-llvm.log"]},
+    {"id":"asan-fuzz","run":"ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter fuzz","artifacts":["lang/docs/ui/evidence/P6.3/logs/asan-fuzz.log"]},
+    {"id":"debug-probe-asan","run":"scripts/ui-test.sh --llvm --sanitize=address,undefined --filter debug","artifacts":["scripts/ui_debug_probe.py","lang/docs/ui/evidence/P6.3/logs/debug-probe-asan.log"]},
+    {"id":"regressions","run":"scripts/ui-test.sh --tcc|--llvm --no-build --filter windows|edit|ime|atlas|state|safety","artifacts":["lang/tests/ui/src/windows.ch","lang/tests/ui/src/edit.ch","lang/tests/ui/src/ime.ch","lang/tests/ui/src/atlas.ch"]},
+    {"id":"thread-tsan","run":"scripts/test.sh --llvm --thread-tsan --no-build","artifacts":["lang/docs/ui/evidence/P6.3/logs/thread-tsan.log"]},
+    {"id":"oom-probes","run":"prlimit --as=256MiB/96MiB --core=0 lang/tests/ui/build/ui_tests_tcc.exe --filter fuzz","artifacts":["lang/docs/ui/evidence/P6.3/logs/oom-high-cap.log","lang/docs/ui/evidence/P6.3/logs/oom-low-cap.log"]},
     {"id":"verify","run":"scripts/ui-verify.sh --packet P6.3","artifacts":["lang/docs/ui/evidence/P6.3/REPORT.md"]}
   ],
   "artifacts": [
     "scripts/ui-fuzz.sh",
     "scripts/ui-safety.sh",
+    "scripts/ui-test.sh",
+    "scripts/ui_debug_probe.py",
     "lang/tests/ui/src/fuzz.ch",
     "lang/tests/ui/fuzz/corpus",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/edit.ch",
+    "lang/libs/ui/src/glyph.ch",
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/tests/ui/src/windows.ch",
+    "lang/tests/ui/src/edit.ch",
+    "lang/tests/ui/src/ime.ch",
+    "lang/tests/ui/src/atlas.ch",
     "lang/docs/ui/evidence/P6.3/"
   ],
-  "evidence": {"dir":"lang/docs/ui/evidence/P6.3","required":true,"files":["REPORT.md","logs/summary.txt","logs/summary.json"]},
-  "benchmarks": {"keys":[],"compare":false},
-  "stubs": ["24h campaign","coverage-guided fuzzing","Windows/macOS/JVM/WASM/GPU fault injection","GTK leak detection"]
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.3",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/summary.txt",
+      "logs/summary.json",
+      "logs/fuzz-tcc.log",
+      "logs/fuzz-llvm.log",
+      "logs/asan-fuzz.log",
+      "logs/debug-probe-asan.log",
+      "logs/thread-tsan.log",
+      "logs/oom-high-cap.log",
+      "logs/oom-low-cap.log",
+      "logs/lint.log",
+      "logs/api-index.log",
+      "logs/catalog.log",
+      "logs/verify.log"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "No 24h campaign was run; the exact bounded duration is 1198s including builds.",
+    "Fixed-seed structured mutation and small on-disk corpora, not coverage-guided libFuzzer/AFL; no automatic crash triage.",
+    "Debug protocol/state/path fuzz is single-client native TCP; no concurrent clients, WebSocket/WASM relay, or transport abstraction.",
+    "Window/timer fuzz covers the headless registry and deterministic animation clock, not native GTK window/timer lifecycle.",
+    "No Windows/macOS/JVM/WASM host or GPU fault injection.",
+    "GTK/Pango/fontconfig leak detection remains blocked; ASAN uses detect_leaks=0 and RSS is a proxy.",
+    "TSAN covers the M6 smoke module only, not the full compiler/thread suite.",
+    "TCC has no sanitizer instrumentation.",
+    "UI-PANIC remains a source-level heuristic, not a compiler-enforced effect.",
+    "The 96 MiB OOM probe completes cleanly but does not force an allocation-failure error path."
+  ]
 }

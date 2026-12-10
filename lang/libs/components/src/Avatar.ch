@@ -64,8 +64,9 @@ public #universal Avatar(props : AvatarProps) {
     var size = props.size || "md"
     var out = classes + " " + avatar
     var bordered = props.bordered ? "true" : "false"
+    state imgError = false
     return <span data-size={size} data-bordered={bordered} class={out}>
-        {props.src ? <img class={avatar_img} src={props.src} alt={props.alt} />
+        {props.src && !imgError ? <img class={avatar_img} src={props.src} alt={props.alt} onError={() => { imgError = true }} />
                   : (props.fallback ? <span class={avatar_fallback}>{props.fallback}</span> : props.children)}
     </span>
 }
@@ -132,7 +133,27 @@ public #universal AvatarGroup(props : AvatarGroupProps) {
     var classes = (props.className || props.class) || ""
     var max = props.max || 0
     var children = props.children
-    return <div class={classes + " " + avatar_group}>{children}</div>
+    // Cap the rendered children at `max` (0 = no cap). At SSR `children` is
+    // pre-rendered text without `.map`, so the cap applies on the client,
+    // whose vnode list hydration reconciles against.
+    if(max > 0 && children && children.map) {
+        children = children.map((c, i) => {
+            if(i >= max) { return null }
+            return c
+        })
+    }
+    const groupRef = useRef(null)
+    useEffect(() => {
+        // Root-dispatched groups receive children as an HTML blob (no vnode
+        // list to cap): trim the surplus rendered nodes to the cap.
+        if(max > 0 && groupRef.current) {
+            var kids = groupRef.current.children
+            while(kids.length > max) {
+                groupRef.current.removeChild(kids[kids.length - 1])
+            }
+        }
+    }, [])
+    return <div ref={groupRef} class={classes + " " + avatar_group}>{children}</div>
 }
 
 // Shadcn AvatarGroupCount: shows +N overflow count

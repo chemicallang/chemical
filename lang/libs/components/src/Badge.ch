@@ -15,6 +15,8 @@ public struct BadgeProps {
     var variant : std::string_view = "default"
     // "xs" | "sm" | "md" (default) | "lg"
     var size : std::string_view = "md"
+    // only rendered by the "link" variant, which is an anchor
+    @optional var href : std::string_view
 }
 
 public #universal Badge(props : BadgeProps) {
@@ -125,6 +127,9 @@ public #universal Badge(props : BadgeProps) {
     var variant = props.variant || "default"
     var size = props.size || "md"
     var out = classes + " " + badge
+    if(variant == "link") {
+        return <a href={props.href || "#"} data-variant={variant} data-size={size} class={out}>{props.children}</a>
+    }
     return <span data-variant={variant} data-size={size} class={out}>{props.children}</span>
 }
 

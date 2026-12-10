@@ -40,7 +40,15 @@ public #universal Card(props : CardProps) {
     if(props.className) { classes = props.className }
     var size = props.size || "default"
     var out = classes + " " + card
-    return <div data-interactive={props.onClick ? "true" : "false"} data-size={size != "default" ? size : null} class={out} onClick={props.onClick}>{props.children}</div>
+    // An interactive card is a button semantically: focusable, activatable
+    // with Enter/Space, announced as a button.
+    var handleKeyDown = (e) => {
+        if(e.key == "Enter" || e.key == " ") {
+            e.preventDefault()
+            if(props.onClick) { props.onClick(e) }
+        }
+    }
+    return <div data-interactive={props.onClick ? "true" : "false"} data-size={size != "default" ? size : null} role={props.onClick ? "button" : null} tabIndex={props.onClick ? 0 : null} class={out} onClick={props.onClick} onKeyDown={props.onClick ? handleKeyDown : null}>{props.children}</div>
 }
 
 // The remaining slots take only implicit props (children, class/className,

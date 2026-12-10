@@ -145,20 +145,22 @@ public #universal Toast(props : ToastProps) {
             props.onClose()
         }
     }
+    state hovered = false
     useEffect(() => {
-        if(!isVisible || duration <= 0) {
+        // Hovering pauses auto-dismiss (the timer restarts on mouse leave).
+        if(!isVisible || duration <= 0 || hovered) {
             return () => {}
         }
         const timer = setTimeout(() => {
             dismiss()
         }, duration)
         return () => clearTimeout(timer)
-    }, [isVisible, duration])
-    return <div {...props} data-variant={variant} role="status" class={toast} style={isVisible ? "" : "display:none;"}>
+    }, [isVisible, duration, hovered])
+    return <div {...props} data-variant={variant} role="status" class={toast} style={isVisible ? "" : "display:none;"} onMouseEnter={() => { hovered = true }} onMouseLeave={() => { hovered = false }}>
         <div class={toast_body}>
             {props.title ? <div class={toast_title}>{props.title}</div> : null}
             {props.description ? <div class={toast_description}>{props.description}</div> : null}
-            {props.children}
+            <span>{props.children}</span>
         </div>
         {props.action ? <div class={toast_action} onClick={props.onActionClick}>{props.action}</div> : null}
         <button type="button" aria-label="Close" class={toast_close} onClick={dismiss}>×</button>

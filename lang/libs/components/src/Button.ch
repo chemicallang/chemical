@@ -260,6 +260,8 @@ public #universal Fab(props : FabProps) {
         }
     }
     return <button
+        {...props}
+        type="button"
         class={fab}
         class={props.className}
         onClick={props.onClick}

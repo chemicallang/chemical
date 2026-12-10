@@ -31,7 +31,7 @@ public struct SuspenseProps {
 }
 
 public #universal Suspense(props : SuspenseProps) {
-    return <div data-suspense="" data-loading={props.loading ? "true" : "false"}>
+    return <div data-suspense="" style="display:contents;" data-loading={props.loading ? "true" : "false"}>
         {props.loading ? <span class="chx-suspense-fallback">{props.fallback}</span> : props.children}
     </div>
 }

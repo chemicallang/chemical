@@ -1,0 +1,32 @@
+P6.3 ui-fuzz bounded campaign (NOT 24h)
+root=/home/wakaztahir/work/Chemical/chemical out=lang/docs/ui/evidence/P6.3/logs backend_tcc=1 backend_llvm=1 debug=1 tsan=1 static=1 no_build=0
+date=2026-12-10T20:46:26Z head=a67a50d55
+seeds windows=0x8e5f1d2c4b3a6978 keys=0xc2b2ae3d27d4eb4f text=0x9e3779b97f4a7c15 atlas=0x51b54a32d192ed03 image=0x14d049bb133111eb protocol=0x5eed state=0xf00d path=0xa11ce
+corpora=lang/tests/ui/fuzz/corpus/{keys.txt,text_ime.txt,protocol.txt,state.jsonl,paths.txt}
+PASS  lint  8785ms  (lang/docs/ui/evidence/P6.3/logs/lint.log)
+PASS  lint-fixtures  68ms  (lang/docs/ui/evidence/P6.3/logs/lint-fixtures.log)
+PASS  lint-json  7942ms  (lang/docs/ui/evidence/P6.3/logs/lint-json.log)
+PASS  api-index  73ms  (lang/docs/ui/evidence/P6.3/logs/api-index.log)
+PASS  catalog  97ms  (lang/docs/ui/evidence/P6.3/logs/catalog.log)
+PASS  verify  6252ms  (lang/docs/ui/evidence/P6.3/logs/verify.log)
+PASS  fuzz-tcc  151725ms  (lang/docs/ui/evidence/P6.3/logs/fuzz-tcc.log)
+PASS  regress-tcc-windows  44ms  (lang/docs/ui/evidence/P6.3/logs/regress-tcc-windows.log)
+PASS  regress-tcc-edit  4707ms  (lang/docs/ui/evidence/P6.3/logs/regress-tcc-edit.log)
+PASS  regress-tcc-ime  787ms  (lang/docs/ui/evidence/P6.3/logs/regress-tcc-ime.log)
+PASS  regress-tcc-atlas  350ms  (lang/docs/ui/evidence/P6.3/logs/regress-tcc-atlas.log)
+PASS  regress-tcc-state  162ms  (lang/docs/ui/evidence/P6.3/logs/regress-tcc-state.log)
+PASS  regress-tcc-safety  18351ms  (lang/docs/ui/evidence/P6.3/logs/regress-tcc-safety.log)
+PASS  fuzz-llvm  321011ms  (lang/docs/ui/evidence/P6.3/logs/fuzz-llvm.log)
+PASS  regress-llvm-windows  45ms  (lang/docs/ui/evidence/P6.3/logs/regress-llvm-windows.log)
+PASS  regress-llvm-edit  2693ms  (lang/docs/ui/evidence/P6.3/logs/regress-llvm-edit.log)
+PASS  regress-llvm-ime  95ms  (lang/docs/ui/evidence/P6.3/logs/regress-llvm-ime.log)
+PASS  regress-llvm-atlas  322ms  (lang/docs/ui/evidence/P6.3/logs/regress-llvm-atlas.log)
+PASS  regress-llvm-state  147ms  (lang/docs/ui/evidence/P6.3/logs/regress-llvm-state.log)
+PASS  regress-llvm-safety  14440ms  (lang/docs/ui/evidence/P6.3/logs/regress-llvm-safety.log)
+PASS  asan-fuzz  321742ms  (lang/docs/ui/evidence/P6.3/logs/asan-fuzz.log)
+PASS  debug-probe-asan  87247ms  (lang/docs/ui/evidence/P6.3/logs/debug-probe-asan.log)
+PASS  thread-tsan  4237ms  (lang/docs/ui/evidence/P6.3/logs/thread-tsan.log)
+PASS  oom-high-cap  122749ms  (lang/docs/ui/evidence/P6.3/logs/oom-high-cap.log)
+INFO  oom-low-cap  rc=0 (bounded child terminated; allocation failure is documented in REPORT.md) (lang/docs/ui/evidence/P6.3/logs/oom-low-cap.log)
+elapsed_s=1198 failures=0 blocked=0 findings=1
+RESULT PASS (bounded run only; NOT a 24h campaign)

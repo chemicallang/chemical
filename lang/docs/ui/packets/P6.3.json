@@ -1,0 +1,20 @@
+{
+  "packet": "P6.3",
+  "name": "Fuzzers and sanitizer campaign (bounded)",
+  "state": "review",
+  "notes": "1198s bounded fixed-seed campaign, not 24h. Windows/timers 1024, keys 1024, text/IME 1500, atlas 500, image 500; debug protocol 143+32 corpus, state 118+33, path 79, transport 3. TCC/LLVM/ASAN/TSAN PASS. Fixed window focus eviction, UTF-8 max_len clipping, IME preedit ranges, zero-page atlas and capture-root file handling. 24h/coverage-guided and non-Linux hosts remain open.",
+  "commands": [
+    {"id":"fuzz","run":"scripts/ui-fuzz.sh --out lang/docs/ui/evidence/P6.3/logs","artifacts":["lang/docs/ui/evidence/P6.3/logs/summary.txt","lang/docs/ui/evidence/P6.3/logs/summary.json"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P6.3","artifacts":["lang/docs/ui/evidence/P6.3/REPORT.md"]}
+  ],
+  "artifacts": [
+    "scripts/ui-fuzz.sh",
+    "scripts/ui-safety.sh",
+    "lang/tests/ui/src/fuzz.ch",
+    "lang/tests/ui/fuzz/corpus",
+    "lang/docs/ui/evidence/P6.3/"
+  ],
+  "evidence": {"dir":"lang/docs/ui/evidence/P6.3","required":true,"files":["REPORT.md","logs/summary.txt","logs/summary.json"]},
+  "benchmarks": {"keys":[],"compare":false},
+  "stubs": ["24h campaign","coverage-guided fuzzing","Windows/macOS/JVM/WASM/GPU fault injection","GTK leak detection"]
+}

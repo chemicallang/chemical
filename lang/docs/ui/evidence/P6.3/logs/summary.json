@@ -1,0 +1,32 @@
+{
+  "blocked": 0,
+  "bounded": true,
+  "checks_recorded": 25,
+  "corpora": "lang/tests/ui/fuzz/corpus/",
+  "debug_fuzz_cases": {
+    "path": 79,
+    "protocol": 143,
+    "protocol_corpus": 32,
+    "state": 118,
+    "state_corpus": 33,
+    "transport": 3
+  },
+  "duration_note": "bounded campaign including builds; not 24h",
+  "duration_s": 1198,
+  "failures": 0,
+  "findings": 1,
+  "head": "a67a50d55",
+  "iterations": {
+    "atlas": 500,
+    "image": 500,
+    "keys": 1024,
+    "text": 1500,
+    "windows": 1024
+  },
+  "name": "Fuzzers and sanitizer campaign (bounded)",
+  "not_24h": true,
+  "packet": "P6.3",
+  "reproduce": "scripts/ui-fuzz.sh",
+  "seeds": "0x8e5f1d2c4b3a6978,0xc2b2ae3d27d4eb4f,0x9e3779b97f4a7c15,0x51b54a32d192ed03,0x14d049bb133111eb",
+  "status": "pass"
+}

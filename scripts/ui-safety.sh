@@ -15,7 +15,9 @@
 #
 # Usage: scripts/ui-safety.sh [--out DIR] [--tcc-only|--llvm-only]
 #                             [--no-debug] [--no-tsan] [--no-static]
-#                             [--no-build]
+#                             [--no-build] [--fuzz]
+#   --fuzz delegates to the P6.3 bounded fuzz/sanitizer campaign
+#          (scripts/ui-fuzz.sh), writing evidence/P6.3/logs.
 # Exit: 0 when all executed checks pass (blocked display/TSAN are reported as
 # BLOCKED, not green); 1 on a real failure.
 set -euo pipefail
@@ -28,7 +30,7 @@ RUN_DEBUG=1
 RUN_TSAN=1
 RUN_STATIC=1
 NO_BUILD=0
-
+RUN_FUZZ=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --out) shift; [ $# -gt 0 ] || { echo "ui-safety: --out needs DIR" >&2; exit 2; }; OUT="$1" ;;
@@ -39,6 +41,7 @@ while [ $# -gt 0 ]; do
         --no-tsan) RUN_TSAN=0 ;;
         --no-static) RUN_STATIC=0 ;;
         --no-build) NO_BUILD=1 ;;
+        --fuzz) RUN_FUZZ=1 ;;
         --help|-h)
             sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
             exit 0 ;;
@@ -46,6 +49,11 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+
+# P6.3 mode: delegate to the dedicated bounded fuzz/sanitizer campaign.
+if [ "$RUN_FUZZ" = "1" ]; then
+    exec "$ROOT/scripts/ui-fuzz.sh" --out "$ROOT/lang/docs/ui/evidence/P6.3/logs"
+fi
 
 mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"

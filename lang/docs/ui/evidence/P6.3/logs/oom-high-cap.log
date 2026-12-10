@@ -1,0 +1,2 @@
+ui fuzz PASS
+fuzz PASS seeds=0x8e5f1d2c4b3a6978,0xc2b2ae3d27d4eb4f,0x9e3779b97f4a7c15,0x51b54a32d192ed03,0x14d049bb133111eb iters windows=1024 keys=1024 text=1500 atlas=500 image=500

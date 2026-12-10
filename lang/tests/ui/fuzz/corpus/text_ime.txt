@@ -1,0 +1,16 @@
+# P6.3 text/IME corpus used by lang/tests/ui/src/fuzz.ch.
+# One snippet per line; comments and blank lines are ignored.
+a
+hello
+The quick brown fox jumps over the lazy dog
+é
+世界
+こんにちは
+👨‍👩‍👧
+🧪🔬
+مرحبا
+שלום
+abc 123 !@#$%^&*()
+line one
+line two
+a b c d e f

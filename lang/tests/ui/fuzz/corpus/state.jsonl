@@ -1,0 +1,35 @@
+# P6.3 state.restore corpus (one JSON value per line; becomes params.state).
+# Kept as valid JSON lines so the transport, not the parser, is not the target.
+{}
+[]
+null
+"not-an-object"
+1
+true
+{"version":1}
+{"version":1,"focus":null}
+{"version":1,"focus":"x"}
+{"version":1,"focus":{"hash":1,"tag":1,"id":1}}
+{"version":1,"theme":"neon"}
+{"version":1,"theme":7}
+{"version":1,"density":"dense"}
+{"version":1,"density":3}
+{"version":1,"text_scale":0}
+{"version":1,"text_scale":-1}
+{"version":1,"text_scale":9}
+{"version":1,"text_scale":"big"}
+{"version":1,"reduced_motion":"yes"}
+{"version":1,"reduced_motion":2}
+{"version":1,"scroll":{}}
+{"version":1,"scroll":[1]}
+{"version":1,"scroll":[{"key":{"hash":1,"tag":1,"id":1},"x":1e40,"y":0}]}
+{"version":1,"texts":[{"key":{"hash":1,"tag":1,"id":1},"text":"a","anchor":99,"caret":99}]}
+{"version":1,"texts":[{"key":{"hash":1,"tag":1,"id":1},"text":"abc","anchor":3,"caret":3,"max_len":1}]}
+{"version":1,"texts":[{"key":{"hash":1,"tag":1,"id":1},"text":"a","anchor":1,"caret":1,"secure":true}]}
+{"version":1,"windows":"x"}
+{"version":1,"windows":[1]}
+{"version":1,"windows":[{"id":"n0:0","title":"x","size":{"w":0,"h":10},"focused":true}]}
+{"version":1,"windows":[{"id":"n0:0","title":"x","size":{"w":10,"h":10},"focused":"yes"}]}
+{"version":1,"selections":[{"key":1}]}
+{"version":1,"app":"x"}
+{"version":1,"app":"{\"saved\":7}"}

@@ -3,6 +3,7 @@ using std::Option;
 using std::Result;
 using std::Unit;
 using std::string_view;
+using std::vector;
 using ui_internal::empty_text_context;
 
 public namespace windows_tests {
@@ -60,9 +61,56 @@ func monitor_dpi_checks() : bool {
     var s=WindowSpec.make();if(s.size.width!=640.0f||!s.resizable||!s.decorated){return fail("window-spec")}
     return true
 }
+func churn_checks() : bool {
+    var c=ctx_new()
+    var live=vector<WindowId>()
+    var closed=vector<WindowId>()
+    live.push(c.window())
+    var i:u32=0u32
+    while(i<15u32){
+        var r=c.open_window(spec("churn",100.0f,80.0f))
+        if(r is Result.Err){return fail("churn-open")}
+        var Ok(id)=r else return false
+        live.push(id)
+        i=i+1u32
+    }
+    if(live.size()!=16u){return fail("churn-live16")}
+    var extra=c.open_window(spec("overflow",100.0f,80.0f))
+    if(extra is Result.Ok){return fail("churn-limit")}
+    // Closing must return lifecycle capacity, and no closed id may alias a
+    // reused slot.
+    i=1u32
+    while(i<live.size()){
+        var id=unsafe(live.get_ptr(i as size_t)[0])
+        c.close_window(id)
+        closed.push(id)
+        i=i+1u32
+    }
+    if(c.windows().size()!=1u){return fail("churn-close-count")}
+    i=0u32
+    while(i<15u32){
+        var r=c.open_window(spec("reopen",100.0f,80.0f))
+        if(r is Result.Err){return fail("churn-reopen")}
+        var Ok(id)=r else return false
+        var j:size_t=0u
+        while(j<closed.size()){
+            var old=unsafe(closed.get_ptr(j)[0])
+            if(old.equals_window(id)){return fail("churn-alias")}
+            j=j+1u
+        }
+        live.push(id)
+        i=i+1u32
+    }
+    // Focusing a stale id is a no-op, not a focus clear.
+    var before=c.focused_window()
+    c.focus_window(unsafe(closed.get_ptr(0u)[0]))
+    if(!c.focused_window().equals_window(before)){return fail("churn-stale-focus")}
+    return true
+}
 public func run() : bool {
     if(!registry_checks()){return false}
     if(!limit_checks()){return false}
+    if(!churn_checks()){return false}
     if(!monitor_dpi_checks()){return false}
     return true
 }

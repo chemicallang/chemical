@@ -115,8 +115,12 @@ public struct GlyphAtlas {
 
     @make
     public func new(max_pages_ : u32 = 4u32, page_size_ : u32 = 1024u32) : GlyphAtlas {
+        // A zero-page atlas cannot satisfy `pages <= max_pages`; clamp to the
+        // smallest real configuration instead of creating an invalid cache.
+        var mp=max_pages_;if(mp==0u32){mp=1u32}
+        var ps=page_size_;if(ps==0u32){ps=1u32}
         return GlyphAtlas { pages:vector<GlyphAtlasPage>(), slots:vector<GlyphAtlasSlot>(),
-            max_pages:max_pages_, page_size:page_size_, hits:0u32, misses:0u32,
+            max_pages:mp, page_size:ps, hits:0u32, misses:0u32,
             evictions:0u32, rasterized:0u32, seq:1u64 }
     }
 

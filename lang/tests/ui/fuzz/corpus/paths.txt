@@ -1,0 +1,33 @@
+# P6.3 capture-root path corpus (one request path per line).
+# `{ROOT}` is replaced by the live canonical capture root.
+../escape
+../../etc/passwd
+a/../../escape
+a/b/../../../escape
+/../../etc/passwd
+/etc/passwd
+/dev/null
+/proc/self/mem
+{ROOT}/../escape
+{ROOT}/a/../../escape
+{ROOT}/..
+{ROOT}/../..
+./../escape
+valid/../../escape
+{ROOT}//../../escape
+{ROOT}/link/child
+{ROOT}/link
+{ROOT}/nested/link/child
+{ROOT}/regular-file
+{ROOT}/regular-file/child
+{ROOT}/valid
+{ROOT}/valid/../escape
+{ROOT}/valid/.
+{ROOT}/valid//
+{ROOT}/valid/./child
+{ROOT}/valid/child/..
+. .
+..
+...
+a\\..\\escape
+a%2f..%2fescape

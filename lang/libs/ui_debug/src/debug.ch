@@ -3250,6 +3250,14 @@ func path_is_regular_file(p : string_view) : bool {
     return md.is_file && !md.is_symlink
 }
 
+func path_is_directory(p : string_view) : bool {
+    var pb = path_of(p)
+    var m = fs::metadata(&pb.as_path())
+    if(m is Result.Err) { return false }
+    var Ok(md) = m else return false
+    return md.is_dir && !md.is_symlink
+}
+
 // An existing write destination is unsafe when it is a symlink or not a
 // regular file. Absent paths are fine (they are created by the caller).
 func existing_write_target_unsafe(p : string_view) : bool {
@@ -6071,6 +6079,12 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
         *reason = string_view("capture root is not available")
         return string()
     }
+    if(!path_is_directory(lex_root.to_view())) {
+        *err_code = ERR_INVALID_PARAMS
+        *err_ui = string_view("InvalidArgument")
+        *reason = string_view("capture root is not a directory")
+        return string()
+    }
     var canon_root = real_path(lex_root.to_view())
     if(canon_root.size() == 0u) {
         *err_code = ERR_INTERNAL
@@ -6095,6 +6109,14 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
         *err_code = ERR_INTERNAL
         *err_ui = string_view("Io")
         *reason = string_view("capture directory could not be created")
+        return string()
+    }
+    // create_dir_all treats any existing path as success (including a regular
+    // file). Capture must not start on a non-directory final component.
+    if(!path_is_directory(candidate.to_view())) {
+        *err_code = ERR_INVALID_PARAMS
+        *err_ui = string_view("InvalidArgument")
+        *reason = string_view("capture path is not a directory")
         return string()
     }
     var canon_dir = real_path(candidate.to_view())

@@ -36,6 +36,12 @@ public func run_atlas_tests() : bool {
     var pst=paged.stats(); if(pst.pages==0u32 || pst.pages>4u32 || pst.bytes>4u64*64u64*64u64){return fail("paged-bounds")}
     var e4=ui_internal::glyph_atlas_get(&raw mut paged,&f,3u64,ag,40.0f,0u8); if(e4 is Result.Err){return fail("paged-hit")}; var Ok(en4)=e4 else return false
     paged.close()
+    // A zero max_pages request is clamped to one page so `pages <= max_pages`
+    // is never violated; the cache still serves a glyph.
+    var zero=ui_internal::GlyphAtlas.new(0u32,64u32)
+    var z=ui_internal::glyph_atlas_get(&raw mut zero,&f,5u64,ag,24.0f,0u8); if(z is Result.Err){return fail("zero-page-get")}
+    var zst=zero.stats(); if(zst.pages==0u32 || zst.pages>1u32){return fail("zero-page-limit")}
+    zero.close()
     var buf=ui_internal::ColorBuffer.new(64u32,64u32)
     ui_internal::raster_fill(&raw mut buf,Color{r:255u8,g:255u8,b:255u8,a:255u8})
     ui_internal::glyph_atlas_blit(&raw mut atlas,&en,&raw mut buf,8.0f,40.0f,Color{r:0u8,g:0u8,b:0u8,a:255u8},1.0f)

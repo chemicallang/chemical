@@ -1,0 +1,22 @@
+# P6.3 key labels used by lang/tests/ui/src/fuzz.ch (one label per line).
+alpha
+beta
+gamma
+row
+column
+panel
+toolbar
+dialog
+toast
+menu
+popover
+tabs
+list.item
+table.cell
+chart.axis
+state.root
+state.a
+state.b
+state.scroll
+safety.anim
+fuzz.anim

@@ -62,6 +62,11 @@ func check_limits_secure() : bool {
     if(same(st.text,"abcd") || !same(st.text,"••••")){return fail("secure-leak")}
     m.read_only=true
     if(edit_insert(&mut m,"Q") is Result.Ok){return fail("read-only")}
+    // max_len clips on a UTF-8 cluster boundary, not a raw byte offset.
+    var clip=make(""); if(clip is Result.Err){return fail("limit-clip-new")}; var Ok(cm)=clip else return false
+    cm.max_len=4u32
+    var ci=edit_insert(&mut cm,"世界"); if(ci is Result.Err){return fail("limit-clip-insert")}
+    if(cm.text.size()>4u || !same(cm.text.to_view(),"世")){return fail("limit-clip-bytes")}
     return true
 }
 func check_crlf_invalid() : bool {

@@ -632,14 +632,36 @@ public struct UiCtx {
     public func window(&self) : WindowId { return self.window_value }
     public func open_window(&mut self, spec : WindowSpec) : Result<WindowId,UiError> {
         unsafe {
-        if(self.windows_value.size() >= 16u32){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.ResourceExhausted,"window limit reached"))}
+        // The limit is live windows, not registry rows: closing a window must
+        // return its lifecycle capacity. Closed rows are reused with a bumped
+        // generation so a stale id can never alias the replacement.
+        if(self.window_ids_value.size() >= 16u32){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.ResourceExhausted,"window limit reached"))}
         var sz=spec.size
         if(sz.width<=0.0f||sz.height<=0.0f||sz.width!=sz.width||sz.height!=sz.height){return Result.Err<WindowId,UiError>(UiError.make(ErrorCode.InvalidArgument,"invalid window size"))}
-        var idx=(self.windows_value.size() as u32)+1u32
-        var id=WindowId.make(idx,1u32)
         var title=string("Window")
         if(spec.title.size()>0u){title.clear();title.append_view(&spec.title)}
-        self.windows_value.push(WindowEntry{id:id,size:sz,title:title,focused:false,closed:false})
+        var slot=self.windows_value.size()
+        var generation:u32=1u32
+        var reused=false
+        var i:size_t=0u
+        while(i<self.windows_value.size()){
+            var e=self.windows_value.get_ptr(i)
+            if(e.closed){
+                slot=i
+                generation=e.id.generation()+1u32
+                if(generation==0u32){generation=1u32}
+                reused=true
+                break
+            }
+            i=i+1u
+        }
+        var id=WindowId.make((slot as u32)+1u32,generation)
+        if(reused){
+            var e=self.windows_value.get_ptr(slot)
+            e.id=id;e.size=sz;e.title.clear();e.title.append_view(&title.to_view());e.focused=false;e.closed=false
+        } else {
+            self.windows_value.push(WindowEntry{id:id,size:sz,title:title,focused:false,closed:false})
+        }
         self.window_ids_value.push(id)
         return Result.Ok<WindowId,UiError>(id)
     }
@@ -658,10 +680,15 @@ public struct UiCtx {
 
     public func focus_window(&mut self, window : WindowId) {
         unsafe {
+        // A stale/forged id must not clear the live focus. Find the target
+        // first, then update the registry only when it is a live window.
         var found=false
         var i:size_t=0u
-        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){e.focused=true;found=true}else{e.focused=false};i=i+1u}
-        if(found){self.focused_window_value=window}
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);if(e.id.equals_window(window)&&!e.closed){found=true;break};i=i+1u}
+        if(!found){return}
+        i=0u
+        while(i<self.windows_value.size()){var e=self.windows_value.get_ptr(i);e.focused=e.id.equals_window(window)&&!e.closed;i=i+1u}
+        self.focused_window_value=window
     }
         }
 

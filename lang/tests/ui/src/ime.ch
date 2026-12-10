@@ -53,6 +53,10 @@ func stale_checks() : bool {
     var p=edit_ime_preedit(&mut m,"y",1u32,0u32,Range{start:1u32,end:2u32});if(p is Result.Err){return fail("stale-preedit")}
     edit_ime_cancel(&mut m)
     if(edit_ime_commit(&mut m,"y") is Result.Ok){return fail("stale-after-cancel")}
+    // The caret/anchor are byte offsets into the preedit; out-of-range values
+    // must be rejected before they reach display/caret mapping.
+    if(edit_ime_preedit(&mut m,"xy",9u32,0u32,Range{start:0u32,end:0u32}) is Result.Ok){return fail("stale-oob-caret")}
+    if(edit_ime_preedit(&mut m,"xy",0u32,9u32,Range{start:0u32,end:0u32}) is Result.Ok){return fail("stale-oob-anchor")}
     return true
 }
 func no_duplicate_scripted() : bool {

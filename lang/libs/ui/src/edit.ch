@@ -204,11 +204,31 @@ public func edit_new(text : string_view) : Result<EditModel,UiError> {
     m.caret=norm.size() as u32; m.anchor=m.caret
     return Result.Ok<EditModel,UiError>(m)
 }
+// Clip to the largest cluster boundary at or below `limit`. Byte slicing alone
+// can split a UTF-8 sequence (and a grapheme cluster), which would leave the
+// edit model holding invalid text after a max_len insert.
+func edit_clip_clusters(text : string_view, limit : size_t) : string {
+    var out=string()
+    var pos:size_t=0u
+    while(pos<text.size()) {
+        var next=edit_cluster_end(text.data(),text.size(),pos)
+        if(next<=pos || next>limit) { break }
+        var k:size_t=pos
+        while(k<next) { out.append(unsafe(text.data()[k])); k=k+1u }
+        pos=next
+    }
+    return out
+}
 public func edit_set_text(m : &mut EditModel, text : string_view) : Result<Unit,UiError> {
     if(m.read_only){return Result.Err<Unit,UiError>(edit_error("read-only"))}
     if(!edit_valid_utf8(text)){return Result.Err<Unit,UiError>(edit_error("invalid UTF-8"))}
     edit_push_undo(m)
-    m.text=edit_normalize_crlf(text); m.caret=m.text.size() as u32; m.anchor=m.caret; m.comp_active=false
+    var norm=edit_normalize_crlf(text)
+    if(m.max_len>0u32 && norm.size()>m.max_len as size_t) {
+        var clipped=edit_clip_clusters(norm.to_view(),m.max_len as size_t)
+        norm=clipped
+    }
+    m.text=norm; m.caret=m.text.size() as u32; m.anchor=m.caret; m.comp_active=false
     return Result.Ok<Unit,UiError>(Unit{})
 }
 public func edit_set_selection(m : &mut EditModel, anchor : u32, caret : u32) { edit_set_range(m,anchor,caret) }
@@ -232,8 +252,7 @@ func edit_replace(m : &mut EditModel, start : u32, end : u32, insert : string_vi
     if(m.max_len>0u32 && candidate>m.max_len as i64) {
         var room=m.max_len as i64 - (m.text.size() as i64 - (b-a) as i64)
         if(room<0){room=0}
-        var clipped=string(); var i:size_t=0u
-        while(i<n.size() && i<room as size_t){clipped.append(unsafe(n.data()[i]));i=i+1u}
+        var clipped=edit_clip_clusters(n.to_view(),room as size_t)
         n=clipped
     }
     var out=string(); var i:size_t=0u
@@ -424,7 +443,9 @@ public func edit_ime_preedit(m : &mut EditModel, text : string_view, caret : u32
     if(m.read_only){return Result.Err<Unit,UiError>(edit_error("read-only"))}
     if(!edit_valid_utf8(text)){return Result.Err<Unit,UiError>(edit_error("invalid UTF-8"))}
     if(replace.start>replace.end || replace.end>m.text.size() as u32){return Result.Err<Unit,UiError>(edit_error("invalid IME range"))}
-    m.comp_active=true; m.comp_preedit=edit_normalize_crlf(text); m.comp_caret=caret; m.comp_anchor=anchor
+    var norm=edit_normalize_crlf(text)
+    if(caret>norm.size() as u32 || anchor>norm.size() as u32){return Result.Err<Unit,UiError>(edit_error("invalid IME selection"))}
+    m.comp_active=true; m.comp_preedit=norm; m.comp_caret=caret; m.comp_anchor=anchor
     m.comp_replace=replace; m.comp_candidate=Option.None<Rect>()
     return Result.Ok<Unit,UiError>(Unit{})
 }

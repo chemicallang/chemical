@@ -24,11 +24,32 @@ import tempfile
 import time
 import zlib
 
-# P7.6 bounded protocol/state fuzz. Fixed seeds make failures reproducible.
-FUZZ = {"protocol_cases": 0, "state_cases": 0, "protocol_seed": 0x5EED, "state_seed": 0xF00D}
+# P6.3 bounded protocol/state/path fuzz. Fixed seeds make failures reproducible.
+FUZZ = {"protocol_cases": 0, "protocol_corpus_cases": 0, "transport_cases": 0,
+        "state_cases": 0, "state_corpus_cases": 0, "path_cases": 0,
+        "protocol_seed": 0x5EED, "state_seed": 0xF00D, "path_seed": 0xA11CE}
 
 BLOCKED = 3
 NODE_ID = re.compile(r"^n[0-9]+:[0-9]+$")
+
+
+def corpus_path(name):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(root, "lang", "tests", "ui", "fuzz", "corpus", name)
+
+
+def load_corpus(name):
+    path = corpus_path(name)
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if line and not line.startswith("#"):
+                    out.append(line)
+    except OSError as exc:
+        print(f"debug WARN corpus {name} unavailable: {exc}", file=sys.stderr)
+    return out
 
 
 def blocked(msg):
@@ -58,6 +79,9 @@ class Rpc:
 
     def send_raw(self, line):
         self.sock.sendall(line.encode("utf-8") + b"\n")
+
+    def send_bytes(self, data):
+        self.sock.sendall(data)
 
     def recv_line(self):
         while b"\n" not in self.buf:
@@ -311,7 +335,7 @@ def run_snapshot_bench(exe, timeout):
     return (nodes, snapshot_us, json_us, json_bytes), None
 
 
-def protocol_fuzz(rpc, token, failures, cases=96):
+def protocol_fuzz(rpc, token, failures, cases=96, capture_root=""):
     """Bounded malformed-request fuzz over the real NDJSON socket.
 
     Every case must receive a JSON response (result or error); a closed socket,
@@ -328,13 +352,21 @@ def protocol_fuzz(rpc, token, failures, cases=96):
         '[' * 80 + ']' * 80,
     ]
     sent = 0
+    corpus = load_corpus("protocol.txt")
     try:
-        for raw in fixed:
+        next_id = 1000
+        for raw in fixed + corpus:
+            if "{TOKEN}" in raw or "{ID}" in raw or "{ROOT}" in raw:
+                next_id += 1
+                raw = (raw.replace("{TOKEN}", token)
+                          .replace("{ID}", str(next_id))
+                          .replace("{ROOT}", capture_root or "/tmp/chemical-ui-corpus-root"))
             _, resp = rpc.call(None, raw=raw)
             sent += 1
             if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
                 failures.append(f"protocol fuzz: no JSON-RPC response for {raw[:40]!r}: {resp!r}")
                 return
+        FUZZ["protocol_corpus_cases"] = len(corpus)
         base = json.dumps({
             "jsonrpc": "2.0", "id": 900, "method": "hello", "params": {}, "token": token,
         })
@@ -349,6 +381,21 @@ def protocol_fuzz(rpc, token, failures, cases=96):
             if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
                 failures.append(f"protocol fuzz case {i}: no JSON-RPC response: {resp!r}")
                 return
+        # Transport-level malformed bytes: invalid UTF-8 and an embedded NUL.
+        # Each must produce a JSON response and leave the connection usable.
+        transport = [
+            b'\xff\xfe{"jsonrpc":"2.0"}\n',
+            b'{"jsonrpc":"2.0","id":902,"method":"hello","params":{"x":"a\x00b"}}\n',
+            b'{"jsonrpc":"2.0","id":903,"method":"hello"}\r\n',
+        ]
+        for i, rawb in enumerate(transport):
+            rpc.send_bytes(rawb)
+            resp = rpc.recv_message()
+            sent += 1
+            if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+                failures.append(f"transport fuzz case {i}: no JSON-RPC response: {resp!r}")
+                return
+        FUZZ["transport_cases"] = len(transport)
         # One oversized line must be rejected with ResourceExhausted and the
         # connection must stay usable.
         big = ('{"jsonrpc":"2.0","id":901,"method":"hello","params":{"x":"'
@@ -365,7 +412,7 @@ def protocol_fuzz(rpc, token, failures, cases=96):
         failures.append(f"protocol fuzz raised: {exc}")
 
 
-def state_fuzz(rpc, token, st1, failures, cases=40):
+def state_fuzz(rpc, token, st1, failures, cases=64):
     """Bounded malformed state.restore fuzz against the real server."""
     sent = 0
     bad_states = [
@@ -393,6 +440,32 @@ def state_fuzz(rpc, token, st1, failures, cases=40):
         sent += 1
         if "error" not in resp:
             failures.append(f"state fuzz accepted invalid {key}={str(value)[:32]!r}: {resp!r}")
+    # On-disk malformed-state corpus.
+    corpus = load_corpus("state.jsonl")
+    for line in corpus:
+        try:
+            value = json.loads(line)
+        except Exception:
+            failures.append(f"state corpus line is not JSON: {line[:60]!r}")
+            continue
+        _, resp = rpc.call("state.restore", {"version": 1, "state": value}, token)
+        sent += 1
+        if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+            failures.append(f"state corpus: no response for {line[:60]!r}: {resp!r}")
+    FUZZ["state_corpus_cases"] = len(corpus)
+    # Fixed-seed type/range mutations over the real captured snapshot.
+    rnd = random.Random(FUZZ["state_seed"])
+    keys = sorted(st1.keys())
+    replacements = [None, [], {}, 1, -1, "x", "\x00", 1e40, [None], {"bad": True}]
+    for i in range(cases):
+        st = json.loads(json.dumps(st1))
+        key = keys[rnd.randrange(len(keys))] if keys else "state"
+        st[key] = replacements[rnd.randrange(len(replacements))]
+        _, resp = rpc.call("state.restore", {"version": 1, "state": st}, token)
+        sent += 1
+        if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+            failures.append(f"state fuzz case {i}: no JSON-RPC response: {resp!r}")
+            break
     # Structural JSON breakage inside `params.state` (raw line, not json.dumps).
     broken = [
         '{"jsonrpc":"2.0","id":910,"method":"state.restore","params":{"version":1,"state":{}},"token":"' + token + '"}',
@@ -412,6 +485,105 @@ def state_fuzz(rpc, token, st1, failures, cases=40):
     rpc.call("state.restore", {"version": 1, "state": st1}, token)
     rpc.call("wait.idle", {"timeout_ms": 5000}, token)
     FUZZ["state_cases"] = sent
+
+
+def capture_path_unsafe(req, root):
+    if "\x00" in req or len(req) > 4096:
+        return True
+    if req.startswith("/"):
+        if not (req == root or req.startswith(root + "/")):
+            return True
+        rel = req[len(root):].lstrip("/")
+    else:
+        rel = req.lstrip("/")
+    if any(part == ".." for part in rel.split("/")):
+        return True
+    # Planted symlink components and a regular-file final component must be
+    # rejected by the real capture.start handler.
+    if any(part == "link" for part in rel.split("/")):
+        return True
+    if any(part == "regular-file" for part in rel.split("/")):
+        return True
+    return False
+
+
+def capture_path_fuzz(rpc, token, capture_root, failures, cases=48):
+    """Bounded capture-root confinement/capture-path fuzz.
+
+    The corpus is sent to the real capture.start handler. Paths that contain a
+    traversal, resolve outside the root, contain a symlink, or name a non-dir
+    must be rejected; benign in-root paths must start and then stop a capture.
+    """
+    root = os.path.realpath(capture_root)
+    os.makedirs(os.path.join(root, "valid"), exist_ok=True)
+    os.makedirs(os.path.join(root, "valid", "child"), exist_ok=True)
+    os.makedirs(os.path.join(root, "nested"), exist_ok=True)
+    outside = tempfile.mkdtemp(prefix="chemical-ui-outside-")
+    for link in (os.path.join(root, "link"), os.path.join(root, "nested", "link")):
+        try:
+            if os.path.islink(link) or os.path.exists(link):
+                os.remove(link)
+            os.symlink(outside, link)
+        except OSError as exc:
+            failures.append(f"path fuzz: cannot create symlink {link}: {exc}")
+    regular = os.path.join(root, "regular-file")
+    with open(regular, "w", encoding="utf-8") as f:
+        f.write("not a directory")
+    corpus = load_corpus("paths.txt")
+    sent = 0
+    try:
+        for template in corpus:
+            req = template.replace("{ROOT}", root)
+            tainted = capture_path_unsafe(req, root)
+            _, resp = rpc.call("capture.start", {"path": req, "max_frames": 1}, token)
+            sent += 1
+            if tainted:
+                if "error" not in resp:
+                    failures.append(f"path fuzz accepted unsafe path {req[:80]!r}: {resp!r}")
+                    if resp.get("result", {}).get("capture_id"):
+                        rpc.call("capture.stop", {}, token)
+            else:
+                if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+                    failures.append(f"path fuzz: no response for {req[:80]!r}: {resp!r}")
+                elif "result" in resp and resp.get("result", {}).get("capture_id"):
+                    _, stop = rpc.call("capture.stop", {}, token)
+                    if "error" in stop:
+                        failures.append(f"path fuzz: capture.stop failed after {req[:80]!r}: {stop}")
+        # Fixed-seed mutations of the corpus must never crash or hang.
+        rnd = random.Random(FUZZ["path_seed"])
+        for i in range(cases):
+            template = corpus[rnd.randrange(len(corpus))] if corpus else "{ROOT}/valid"
+            chars = list(template.replace("{ROOT}", root))
+            for _ in range(1 + rnd.randrange(3)):
+                if not chars:
+                    break
+                pos = rnd.randrange(len(chars))
+                op = rnd.randrange(3)
+                if op == 0:
+                    chars[pos] = rnd.choice("./\\\x00x%")
+                elif op == 1:
+                    chars.insert(pos, rnd.choice("./\\x"))
+                else:
+                    del chars[pos]
+            req = "".join(chars)
+            tainted = capture_path_unsafe(req, root)
+            _, resp = rpc.call("capture.start", {"path": req, "max_frames": 1}, token)
+            sent += 1
+            if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
+                failures.append(f"path fuzz case {i}: no response: {resp!r}")
+                break
+            if tainted and "error" not in resp:
+                failures.append(f"path fuzz case {i} accepted unsafe mutation {req[:80]!r}")
+            if "result" in resp and resp.get("result", {}).get("capture_id"):
+                _, stop = rpc.call("capture.stop", {}, token)
+                if "error" in stop:
+                    failures.append(f"path fuzz case {i}: capture.stop failed: {stop}")
+        _, again = rpc.call("hello", {}, token)
+        if "result" not in again:
+            failures.append(f"server unusable after path fuzz: {again!r}")
+        FUZZ["path_cases"] = sent
+    except Exception as exc:
+        failures.append(f"path fuzz raised: {exc}")
 
 
 def main():
@@ -986,8 +1158,8 @@ def main():
         if malformed.get("error", {}).get("code") != -32700:
             failures.append(f"malformed JSON did not return -32700: {malformed}")
 
-        # P7.6 bounded protocol fuzz (fixed seed; real socket, no mock).
-        protocol_fuzz(rpc, token, failures)
+        # P7.6/P6.3 bounded protocol fuzz (fixed seed; real socket, no mock).
+        protocol_fuzz(rpc, token, failures, capture_root=capture_root)
 
         # --- P5.1 real node.highlight (live frame pixels, expiry, clear) ---
         # Settle one real frame first so focus/pending input transitions are not
@@ -1439,6 +1611,10 @@ def main():
         if missing.get("error", {}).get("code") != -32602:
             failures.append(f"capture.start without path did not return -32602: {missing}")
 
+        # P6.3 bounded capture-root path confinement/capture-path fuzz. This
+        # writes only under the probe's own temporary capture root.
+        capture_path_fuzz(rpc, token, capture_root, failures)
+
         cap_dir = f"p53-{proc.pid}"
         # P5.3 capture uses the real published frames. Settle once more before
         # starting so no focus/input transition frame is captured mid-flight.
@@ -1811,7 +1987,10 @@ def main():
         f"state_layout={p57['layout']} state_pixel={p57['pixel']} "
         f"state_pixel_diff={p57['pixel_diff']} state_pixel_ratio={p57['pixel_ratio']:.6f} "
         f"fuzz_protocol={FUZZ['protocol_cases']} fuzz_state={FUZZ['state_cases']} "
-        f"fuzz_seed={FUZZ['protocol_seed']:x}/{FUZZ['state_seed']:x}"
+        f"fuzz_protocol_corpus={FUZZ['protocol_corpus_cases']} "
+        f"fuzz_transport={FUZZ['transport_cases']} fuzz_path={FUZZ['path_cases']} "
+        f"fuzz_state_corpus={FUZZ['state_corpus_cases']} "
+        f"fuzz_seed={FUZZ['protocol_seed']:x}/{FUZZ['state_seed']:x}/{FUZZ['path_seed']:x}"
     )
     return 0
 

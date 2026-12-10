@@ -1,0 +1,3 @@
+ui state PASS
+STATE_BENCH capture_us=6 apply_us=3 settle_us=235 scroll=1 app_saved=7
+ui-test: PASS (tcc, filter=state)

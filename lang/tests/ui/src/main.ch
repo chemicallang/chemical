@@ -360,6 +360,10 @@ func safety_checks() : bool {
     return safety_tests::run()
 }
 
+func fuzz_checks() : bool {
+    return fuzz_tests::run()
+}
+
 // Repository root for committed golden/fixture paths. scripts/ui-test.sh
 // exports CHEMICAL_UI_REPO_ROOT; a manual run falls back to the current
 // directory so the suite also works from a copied checkout.
@@ -511,6 +515,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("errors", 6u)) { return error_boundary_checks() }
     if(filter.equals_with_len("fault", 5u)) { return error_boundary_checks() }
     if(filter.equals_with_len("safety", 6u)) { return safety_checks() }
+    if(filter.equals_with_len("fuzz", 4u)) { return fuzz_checks() }
     if(filter.equals_with_len("gtk", 3u)) { return gtk_checks() }
     if(filter.equals_with_len("multiwindow", 11u)) { return multiwindow_checks() }
     if(filter.equals_with_len("native", 6u)) { return native_checks() }
@@ -633,6 +638,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui errors PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("safety", 6u)) {
             unsafe { write(1, "ui safety PASS\n" as *void, 15u) }
+        } else if(filter.equals_with_len("fuzz", 4u)) {
+            unsafe { write(1, "ui fuzz PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("gtk", 3u)) {
             unsafe { write(1, "ui gtk PASS\n" as *void, 12u) }
         } else if(filter.equals_with_len("multiwindow", 11u)) {

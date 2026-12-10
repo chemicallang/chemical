@@ -54,6 +54,7 @@ public #universal Sheet(props : SheetProps) {
     var side = props.side || "right"
     const contentRef = useRef(null)
     var close = () => {
+        if(!isOpen) { return }
         open = false
         if(props.onClose) {
             props.onClose()

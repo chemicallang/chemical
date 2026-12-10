@@ -88,7 +88,7 @@ public #universal MenuItem(props : SlotProps) {
             background: hsl(var(--muted));
         }
     }
-    return <a {...props} role="menuitem" class={menu_item}>{props.children}</a>
+    return <a {...props} role="menuitem" tabindex={0} class={menu_item}>{props.children}</a>
 }
 
 // Shadcn-style Popover with trigger + content composition.
@@ -121,16 +121,30 @@ public #universal Popover(props : PopoverProps) {
         animation: chx-slide-down 0.15s var(--ease);
     }
     state open = props.defaultOpen ? true : false
-    var isOpen = props.open != null ? props.open : open
+    // Controlled when `open` is passed; internal state can still force the
+    // panel open when the parent provides no toggle callback (see toggle).
+    var isOpen = props.open != null ? (props.open || open) : open
     const triggerRef = useRef(null)
     const contentRef = useRef(null)
     var close = () => {
+        if(!isOpen) { return }
         open = false
         if(props.onClose) { props.onClose() }
     }
     var toggle = () => {
         if(props.open != null) {
-            if(props.onClose) { props.onClose() }
+            if(isOpen) {
+                // Closing: onClose is the dismissal notification.
+                open = false
+                if(props.onClose) { props.onClose() }
+            } else if(props.onToggle) {
+                props.onToggle()
+            } else if(props.onOpenChange) {
+                props.onOpenChange(true)
+            } else {
+                // No way for the parent to open it: fall back to internal state.
+                open = true
+            }
         } else {
             open = !open
         }
@@ -160,7 +174,7 @@ public #universal Popover(props : PopoverProps) {
     // Trigger mode
     if(props.trigger) {
         return <div style="position:relative;display:inline-block;">
-            <span ref={triggerRef} onClick={toggle} aria-haspopup="dialog" aria-expanded={isOpen ? "true" : "false"}>{props.trigger}</span>
+            <button type="button" ref={triggerRef} onClick={toggle} onKeyDown={(e) => { if(e.key == "Enter") { e.preventDefault(); toggle() } }} style="font:inherit;background:none;border:none;padding:0;cursor:pointer;color:inherit;" aria-haspopup="dialog" aria-expanded={isOpen ? "true" : "false"}>{props.trigger}</button>
             {createPortal(
                 <div ref={contentRef} class={popover} class={classes} style={isOpen ? "" : "display:none;"} role="dialog" aria-label={props.ariaLabel}>
                     {props.children}
@@ -252,20 +266,39 @@ public #universal Dialog(props : DialogProps) {
     var isOpen = props.open != null ? props.open : open
     const contentRef = useRef(null)
     var close = () => {
+        if(!isOpen) { return }
         open = false
         if(props.onClose) {
             props.onClose()
         }
     }
+    // Escape dismisses only the topmost open dialog: each open dialog pushes
+    // itself onto a document stack and only the stack top reacts.
+    const dialogEntryRef = useRef(null)
     useEffect(() => {
+        if(!isOpen) {
+            return () => {}
+        }
+        if(!window.$__uni_dialog_stack) { window.$__uni_dialog_stack = [] }
+        const entry = { close: close }
+        dialogEntryRef.current = entry
+        window.$__uni_dialog_stack.push(entry)
         const handler = (e) => {
             if(e.key === "Escape") {
-                close()
+                const stack = window.$__uni_dialog_stack
+                if(stack.length > 0 && stack[stack.length - 1] === dialogEntryRef.current) {
+                    close()
+                }
             }
         }
         document.addEventListener("keydown", handler)
-        return () => document.removeEventListener("keydown", handler)
-    }, [])
+        return () => {
+            document.removeEventListener("keydown", handler)
+            const stack = window.$__uni_dialog_stack
+            const at = stack.indexOf(entry)
+            if(at >= 0) { stack.splice(at, 1) }
+        }
+    }, [isOpen])
     // Focus management (WAI-ARIA dialog pattern): on open, remember the
     // trigger, move focus to the first focusable element inside the dialog and
     // trap Tab/Shift+Tab within it. On close, restore focus to the trigger.
@@ -588,7 +621,7 @@ public #universal Tooltip(props : TooltipProps) {
         } else {
             tipBase = tipBase + "bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);"
         }
-        return <span style="position:relative;display:inline-flex;" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+        return <span style="position:relative;display:inline-flex;" onMouseEnter={show} onMouseLeave={hide} onFocusIn={show} onFocusOut={hide}>
             {props.children}
             <span role="tooltip" class={tooltip + " " + classes} style={tipBase + (visible ? "opacity:1;" : "opacity:0;")}>{tipContent}</span>
         </span>
@@ -701,6 +734,7 @@ public #universal Dropdown(props : DropdownProps) {
     const triggerRef = useRef(null)
     const menuRef = useRef(null)
     var close = () => {
+        if(!isOpen) { return }
         open = false
         if(props.onClose) {
             props.onClose()
@@ -713,6 +747,20 @@ public #universal Dropdown(props : DropdownProps) {
             }
         } else {
             open = !open
+        }
+    }
+    // Menu keyboard pattern: ArrowDown on the trigger opens the menu and
+    // moves focus to the first item.
+    var handleTriggerKeyDown = (e) => {
+        if(e.key == "ArrowDown") {
+            e.preventDefault()
+            if(!isOpen) { toggle() }
+            setTimeout(() => {
+                if(menuRef.current) {
+                    var first = menuRef.current.querySelector("[role=menuitem],[role=menuitemcheckbox],button,a[tabindex]")
+                    if(first) { first.focus() }
+                }
+            }, 0)
         }
     }
     useEffect(() => {
@@ -738,7 +786,7 @@ public #universal Dropdown(props : DropdownProps) {
     }
     return <div style="position:relative;display:inline-block;">
         <div onClick={close} style={isOpen ? "position:fixed;inset:0;z-index:5;" : "display:none;"}></div>
-        <Button ref={triggerRef} onClick={toggle} aria-haspopup="menu" aria-expanded={isOpen ? "true" : "false"}>{props.trigger}</Button>
+        <Button ref={triggerRef} onClick={toggle} onKeyDown={handleTriggerKeyDown} aria-haspopup="menu" aria-expanded={isOpen ? "true" : "false"}>{props.trigger}</Button>
         {createPortal(
             <Menu ref={menuRef} data-open={isOpen ? "true" : "false"} style={menuStyle}>
                 {props.children}
@@ -762,11 +810,30 @@ public #universal DropdownItem(props : SlotProps) {
 //       </DropdownMenuContent>
 //   </DropdownMenu>
 public #universal DropdownMenu(props : SlotProps) {
+    // Composition state: the menu owns open state and Trigger/Content
+    // resolve it from context (instance-scoped, like ToggleGroup).
+    state open = false
+    const ctx = createContext("ddmenu-" + (props.name || "default"), false)
+    ctx.value = open
+    ctx.write = (v) => { open = v }
+    if(props.children && props.children.map) {
+        props.children = props.children.map((c) => {
+            if(c && c.p && c.p.props) {
+                c.p.props.__ddName = props.name || "default"
+            }
+            return c
+        })
+    }
     return <span {...props}>{props.children}</span>
 }
 
 public #universal DropdownMenuTrigger(props : SlotProps) {
-    return <span {...props} onClick={props.onClick}>{props.children}</span>
+    const ctx = useContext("ddmenu-" + (props.__ddName || "default"))
+    var handleClick = (e) => {
+        if(props.onClick) { props.onClick(e) }
+        if(ctx.write) { ctx.write(!ctx.value) }
+    }
+    return <span {...props} onClick={handleClick}>{props.children}</span>
 }
 
 public #universal DropdownMenuContent(props : SlotProps) {
@@ -789,7 +856,9 @@ public #universal DropdownMenuContent(props : SlotProps) {
             display: grid;
         }
     }
-    return <div {...props} class={dropdown_content} role="menu">{props.children}</div>
+    const ctx = useContext("ddmenu-" + (props.__ddName || "default"))
+    var menuOpen = ctx.write ? ctx.value : true
+    return <div {...props} class={dropdown_content} role="menu" data-open={menuOpen ? "true" : "false"}>{props.children}</div>
 }
 
 public struct DropdownMenuItemProps {

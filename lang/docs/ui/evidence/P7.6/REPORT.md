@@ -2,7 +2,7 @@
 
 **State:** `review` (bounded campaign green; the 24h P6.3/P7.6 campaign was **not**
 run, so this is not `done`)
-**Commit:** recorded as `ui-P7.6` · **Branch:** `main` · **HEAD during run:** `2bfbf0e51` + this
+**Commit:** `151d0b8cb` · tag `ui-P7.6` · **Branch:** `main` · **HEAD during run:** `2bfbf0e51` + this
 uncommitted working tree
 **Date:** 2026-12-10/11 · **Host:** Linux x86_64, `DISPLAY=:0`,
 `WAYLAND_DISPLAY=wayland-0`, 12 hardware threads

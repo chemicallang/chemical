@@ -157,6 +157,21 @@ public struct SessionStore {
         }
         if(is_durable()) {
             self.refresh(id_view)
+        } else {
+            // The in-memory store expires on load too: a record idle past the
+            // TTL is dropped and the cookie stops authenticating.
+            var existing = record_ptr(&records, id_view)
+            if(existing != null) {
+                if(record_is_expired(ttl, unsafe(existing.last_seen))) {
+                    var key = string()
+                    key.append_view(&id_view)
+                    records.erase(&key)
+                    return Option.None<Session>()
+                }
+                if(now_secs() - unsafe(existing.last_seen) >= 60) {
+                    unsafe { existing.last_seen = now_secs() }
+                }
+            }
         }
         var rec = record_ptr(&records, id_view)
         if(rec == null) {

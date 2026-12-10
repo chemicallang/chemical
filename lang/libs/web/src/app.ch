@@ -1475,6 +1475,7 @@ func next_seg_end(s : &string_view, from : ubigint) : ubigint {
 /// path.
 public func match_route_pattern(pattern : &string_view, path : &string_view,
                                 params : &mut vector<pair<string, string>>) : bool {
+    var base_params = params.size()
     var pi : ubigint = 0
     var qi : ubigint = 0
     while(pi < pattern.size() && pattern.at(pi) == '/') { pi = pi + 1 }
@@ -1496,9 +1497,18 @@ public func match_route_pattern(pattern : &string_view, path : &string_view,
                 push_param(bare, rest, params)
                 return true
             }
+            // `{name}` captures one segment: no segment left is no match, not
+            // an empty capture.
+            if(qseg.empty()) {
+                while(params.size() > base_params) { params.pop_back() }
+                return false
+            }
             push_param(name, qseg, params)
         } else {
-            if(!pseg.equals(&qseg)) { return false }
+            if(!pseg.equals(&qseg)) {
+                while(params.size() > base_params) { params.pop_back() }
+                return false
+            }
         }
 
         pi = pe
@@ -1506,7 +1516,11 @@ public func match_route_pattern(pattern : &string_view, path : &string_view,
         while(pi < pattern.size() && pattern.at(pi) == '/') { pi = pi + 1 }
         while(qi < path.size() && path.at(qi) == '/') { qi = qi + 1 }
     }
-    return qi >= path.size()
+    var matched = qi >= path.size()
+    if(!matched) {
+        while(params.size() > base_params) { params.pop_back() }
+    }
+    return matched
 }
 
 func push_param(name : string_view, value : string_view, params : &mut vector<pair<string, string>>) {
@@ -1540,6 +1554,11 @@ func request_path_without_base(base : &string, raw : string_view) : string {
             return out
         }
         var rest = unsafe(string_view(path.data() + base_view.size(), path.size() - base_view.size()))
+        // The base must end at a segment boundary: `/app` mounted app does not
+        // own `/apppricing`.
+        if(rest.size() > 0 && rest.at(0) != '/' && base_view.at(base_view.size() - 1) != '/') {
+            return out
+        }
         path = rest
     }
     if(path.empty()) {

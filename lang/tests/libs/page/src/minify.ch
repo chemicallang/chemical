@@ -434,3 +434,57 @@ func test_mangle_never_hands_out_a_keyword(env : &mut TestEnv) {
         mn_fail(env, string_view("the bindings must still be renamed"), &out)
     }
 }
+
+// A statement that ends in `++`/`--` is still a statement boundary: the newline
+// after it is what automatic semicolon insertion needs, and dropping it glues
+// the next statement onto the postfix operator (`x++y=1` is a syntax error, and
+// `a++b` means something entirely different from `a` `++b`). The emitter writes
+// no semicolons, so this shape is the common one, not an exotic one.
+@test
+func test_minify_js_keeps_newline_after_postfix_inc_dec(env : &mut TestEnv) {
+    var cases = std::vector<std::string>()
+    cases.push(std::string("var i = 0\ni++\nfoo(i)\n"))
+    cases.push(std::string("x--\ny = 1\n"))
+    cases.push(std::string("a\n++b\n"))
+    cases.push(std::string("a\n--b\n"))
+    var i : size_t = 0
+    while(i < cases.size()) {
+        var src = cases.get_ptr(i)
+        var out = mn_js(unsafe(src.to_view()))
+        var glued = std::string_view("")
+        if(i == 0) { glued = std::string_view("i++foo") }
+        else if(i == 1) { glued = std::string_view("x--y") }
+        else if(i == 2) { glued = std::string_view("a++b") }
+        else { glued = std::string_view("a--b") }
+        if(out.find_or_npos(&glued) != NPOS) {
+            mn_fail(env, string_view("a newline after ++/-- must survive (or become a semicolon)"), &out)
+        }
+        i = i + 1
+    }
+}
+
+// A block comment with no newline in it is not a line terminator. Treating it as
+// one inserts a newline after `return`/`throw`/`break`/`yield`, which is
+// exactly the restricted production those keywords forbid: `return /*c*/ x`
+// returns x, but `return\nx` returns undefined, and `throw\nx` does not parse
+// at all. A block comment that DOES contain a newline is a line terminator for
+// ASI and must keep behaving like one.
+@test
+func test_minify_js_block_comment_is_not_a_newline(env : &mut TestEnv) {
+    var ret = mn_js(string_view("function f() { return /*c*/ x }\n"))
+    if(ret.find_or_npos("return\n") != NPOS) {
+        mn_fail(env, string_view("a block comment after return must not become a newline"), &ret)
+    }
+    var thr = mn_js(string_view("function f() { throw /*c*/ e }\n"))
+    if(thr.find_or_npos("throw\n") != NPOS) {
+        mn_fail(env, string_view("a block comment after throw must not become a newline"), &thr)
+    }
+    var brk = mn_js(string_view("lbl: for(;;) { break /*c*/ lbl }\n"))
+    if(brk.find_or_npos("break\n") != NPOS) {
+        mn_fail(env, string_view("a block comment after break must not become a newline"), &brk)
+    }
+    var multi = mn_js(string_view("function f() { return /* multi\nline */ x }\n"))
+    if(multi.find_or_npos("return\n") == NPOS) {
+        mn_fail(env, string_view("a block comment containing a newline must stay a newline after return"), &multi)
+    }
+}

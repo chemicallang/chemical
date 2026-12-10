@@ -189,7 +189,11 @@ func (converter : &mut JsConverter) convertJsNode(node : *mut JsNode) {
                 } else {
                     converter.convertJsNode(call.callee);
                 }
-                converter.str.append_view("(");
+                if(call.optional) {
+                    converter.str.append_view("?.(");
+                } else {
+                    converter.str.append_view("(");
+                }
                 for(var i : uint = 0; i < call.args.size(); i++) {
                     if(i > 0) converter.str.append_view(", ");
                     converter.push_context();
@@ -212,21 +216,21 @@ func (converter : &mut JsConverter) convertJsNode(node : *mut JsNode) {
                         converter.append_component_prop_value(node);
                     } else {
                         converter.convertJsNode(mem.object);
-                        converter.str.append_view(".");
+                        if(mem.optional) { converter.str.append_view("?."); } else { converter.str.append_view("."); }
                         converter.str.append_view(&mem.property);
                     }
                 } else if(mem.property.equals(view("value")) && converter.is_component_props_read(mem.object)) {
                     converter.convertJsNode(mem.object);
                 } else {
                     converter.convertJsNode(mem.object);
-                    converter.str.append_view(".");
+                    if(mem.optional) { converter.str.append_view("?."); } else { converter.str.append_view("."); }
                     converter.str.append_view(&mem.property);
                 }
             }
             JsNodeKind.IndexAccess => {
                 var idx = node as *mut JsIndexAccess
                 converter.convertJsNode(idx.object);
-                converter.str.append_view("[");
+                if(idx.optional) { converter.str.append_view("?["); } else { converter.str.append_view("["); }
                 converter.convertJsNode(idx.index);
                 converter.str.append_view("]");
             }
@@ -380,11 +384,13 @@ func (converter : &mut JsConverter) convertJsNode(node : *mut JsNode) {
                          } else {
                              converter.str.append_view(&decl.name);
                          }
-                         if(decl.value != null) {
-                             converter.str.append_view(" = ");
-                             converter.convertJsNode(decl.value);
-                         }
-                         converter.str.append_view(";");
+                          if(decl.value != null) {
+                              converter.str.append_view(" = ");
+                              converter.convertJsNode(decl.value);
+                          }
+                          if(!converter.in_for_head) {
+                              converter.str.append_view(";");
+                          }
                           if(is_existing_ucs && converter.function_depth == 0) {
                               converter.computed_vars.push(decl.name);
                           }
@@ -424,21 +430,27 @@ func (converter : &mut JsConverter) convertJsNode(node : *mut JsNode) {
             JsNodeKind.ForIn => {
                  var f = node as *mut JsForIn
                  converter.str.append_view("for(");
+                 var saved_for_head_in = converter.in_for_head;
+                 converter.in_for_head = true;
                  converter.convertJsNode(f.left);
+                 converter.in_for_head = saved_for_head_in;
                  converter.str.append_view(" in ");
                  converter.convertJsNode(f.right);
                  converter.str.append_view(") ");
                  converter.convertJsNode(f.body);
-            }
+             }
             JsNodeKind.ForOf => {
                  var f = node as *mut JsForOf
                  converter.str.append_view("for(");
+                 var saved_for_head_of = converter.in_for_head;
+                 converter.in_for_head = true;
                  converter.convertJsNode(f.left);
+                 converter.in_for_head = saved_for_head_of;
                  converter.str.append_view(" of ");
                  converter.convertJsNode(f.right);
                  converter.str.append_view(") ");
                  converter.convertJsNode(f.body);
-            }
+             }
             JsNodeKind.While => {
                  var w = node as *mut JsWhile
                  converter.str.append_view("while(");

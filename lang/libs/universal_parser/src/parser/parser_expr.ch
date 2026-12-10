@@ -762,8 +762,9 @@ func (jsParser : &mut JsParser) parseExpressionContinuation(parser : *mut Parser
                 // re-check for assignment / ternary continuations.
                 node = jsParser.parseBinaryPrecedence(parser, builder, 1, node);
             } else if(token.type == JsTokenType.QuestionDot as int) {
-                // Optional chaining: a?.b — treat as member access for now;
-                // the converter handles null safety.
+                // Optional chaining: a?.b / a?.[i] / a?.() — recorded on the
+                // node so the emitters preserve the `?` (dropping it turns a
+                // short-circuit into a TypeError on nullish values).
                 parser.increment();
                 var prop = parser.getToken();
                 if(prop.type == JsTokenType.Identifier as int) {
@@ -773,7 +774,8 @@ func (jsParser : &mut JsParser) parseExpressionContinuation(parser : *mut Parser
                     new (mem) JsMemberAccess {
                         base : JsNode { kind : JsNodeKind.MemberAccess },
                         object : node,
-                        property : propView
+                        property : propView,
+                        optional : true
                     }
                     node = mem as *mut JsNode;
                 } else if(prop.type == JsTokenType.LBracket as int) {
@@ -784,7 +786,8 @@ func (jsParser : &mut JsParser) parseExpressionContinuation(parser : *mut Parser
                     new (idx) JsIndexAccess {
                         base : JsNode { kind : JsNodeKind.IndexAccess },
                         object : node,
-                        index : index
+                        index : index,
+                        optional : true
                     }
                     node = idx as *mut JsNode;
                 } else if(prop.type == JsTokenType.LParen as int) {
@@ -803,7 +806,8 @@ func (jsParser : &mut JsParser) parseExpressionContinuation(parser : *mut Parser
                     new (call) JsFunctionCall {
                         base : JsNode { kind : JsNodeKind.FunctionCall },
                         callee : node,
-                        args : args
+                        args : args,
+                        optional : true
                     }
                     node = call as *mut JsNode;
                 }

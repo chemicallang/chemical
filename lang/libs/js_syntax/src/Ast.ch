@@ -117,6 +117,7 @@ public struct JsFunctionCall {
     var base : JsNode
     var callee : *mut JsNode
     var args : std::vector<*mut JsNode>
+    var optional : bool = false
 }
 
 public struct JsFunctionDecl {
@@ -156,6 +157,7 @@ public struct JsIndexAccess {
     var base : JsNode
     var object : *mut JsNode
     var index : *mut JsNode
+    var optional : bool = false
 }
 
 public struct JsLiteral {
@@ -167,6 +169,7 @@ public struct JsMemberAccess {
     var base : JsNode
     var object : *mut JsNode
     var property : std::string_view
+    var optional : bool = false
 }
 
 public struct JsNode {

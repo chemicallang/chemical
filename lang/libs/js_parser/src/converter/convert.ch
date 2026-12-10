@@ -143,7 +143,7 @@ public unsafe func convert_js_node(node : *mut JsNode, emitter : &mut JsNodeEmit
             JsNodeKind.FunctionCall => {
                 var call = node as *mut JsFunctionCall
                 convert_js_node(call.callee, emitter, universal_mode)
-                emitter.emit_text("(")
+                if(call.optional) { emitter.emit_text("?.(") } else { emitter.emit_text("(") }
                 var i = 0u
                 while(i < call.args.size()) {
                     if(i > 0) emitter.emit_text(", ")
@@ -234,7 +234,7 @@ public unsafe func convert_js_node(node : *mut JsNode, emitter : &mut JsNodeEmit
             JsNodeKind.MemberAccess => {
                 var access = node as *mut JsMemberAccess
                 convert_js_node(access.object, emitter, universal_mode)
-                emitter.emit_text(".")
+                if(access.optional) { emitter.emit_text("?.") } else { emitter.emit_text(".") }
                 emitter.emit_text(&access.property)
             }
             JsNodeKind.ExpressionStatement => {
@@ -300,7 +300,7 @@ public unsafe func convert_js_node(node : *mut JsNode, emitter : &mut JsNodeEmit
             JsNodeKind.IndexAccess => {
                 var access = node as *mut JsIndexAccess
                 convert_js_node(access.object, emitter, universal_mode)
-                emitter.emit_text("[")
+                if(access.optional) { emitter.emit_text("?[") } else { emitter.emit_text("[") }
                 convert_js_node(access.index, emitter, universal_mode)
                 emitter.emit_text("]")
             }

@@ -19,9 +19,13 @@
  * turns that into a lexer error instead of the old behaviour of silently emitting
  * `0` and then treating `x` as an identifier.
  */
-func readNumberDigitsInBase(provider : &mut SourceProvider, base : u32) : bool {
+func readNumberDigitsInBase(provider : &mut SourceProvider, base : u32, after_digit : bool = false) : bool {
     var seen = false
-    var last_was_digit = false
+    // `after_digit` is true when the caller already consumed a digit of this
+    // literal (the decimal path): its first `_` separates digits just like any
+    // later one, so `1_000` is one literal. Radix paths pass false: `0x_1`
+    // has no digit before the separator and is malformed.
+    var last_was_digit = after_digit
     while(true) {
         const n = provider.peek()
         if(n == '_') {
@@ -634,7 +638,7 @@ func nextJsToken_inner(js : &mut JsLexer, lexer : &mut Lexer, jsx_enabled : bool
                 // literal is already known to have one and the return value does not
                 // matter. Only the radix paths can be empty, because there the prefix
                 // is not a digit.
-                readNumberDigitsInBase(provider, 10u)
+                readNumberDigitsInBase(provider, 10u, true)
                 return Token { type : JsTokenType.Number as int, value : std::string_view(data_ptr, provider.current_data() - data_ptr), position : position }
             }
             return Token { type : 0, value : std::string_view("unexpected"), position : position }

@@ -1130,6 +1130,8 @@ func parse_ssr_bigint(text : std::string_view, outValue : &mut bigint) : bool {
         var value : bigint = 0;
         while(idx < text.size()) {
             const c = text.at(idx);
+            // Numeric separators (`1_000`) are part of the literal.
+            if(c == '_') { idx++; continue; }
             if(c < '0' || c > '9') return false;
             value = value * 10 + ((c - '0') as bigint);
             idx++

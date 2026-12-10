@@ -101,6 +101,9 @@ struct JsConverter {
     var declared_prop_names : std::vector<std::string_view>
     var in_jsx_attribute : bool = false
     var skip_reactive_deref : bool = false
+    // While emitting a `for-in`/`for-of` head: the bound declaration there
+    // takes no terminating `;` (`for(var v of xs)`, not `for(var v; of xs)`).
+    var in_for_head : bool = false
     // Save/restore stack for the conversion context flags (see ConversionContext).
     var ctx_stack : std::vector<ConversionContext>
     var function_depth : int = 0

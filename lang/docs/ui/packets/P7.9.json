@@ -1,12 +1,43 @@
 {
-  "packet":"P7.9",
-  "name":"Publish chemicallang/ui-examples (private)",
-  "state":"done",
-  "commands":[
-    {"id":"repo-view","run":"gh repo view chemicallang/ui-examples --json nameWithOwner,isPrivate,url,defaultBranchRef","artifacts":["lang/docs/ui/evidence/P7.9/repo.json"]}
+  "packet": "P7.9",
+  "name": "Publish chemicallang/ui-examples (private)",
+  "state": "review",
+  "notes": "Private repo refreshed from the current Chemical lang/examples tree and pushed as 317630a75faba9d6330bd131f4c46e7d5e4e758d (2026-12-10). gh repo view still reports PRIVATE/main. Contents: four apps, per-app asset manifests (six hashed Media covers), 48 deterministic screenshots, bench.json, README/THIRD_PARTY/LICENSE and reproducible build/run/bench/tour/verify scripts. Verified from an unrelated CWD: 8/8 TCC+LLVM builds/headless runs, Media asset resolution on both backends, 4/4 tours regenerating byte-identical PNGs, 8/8 bench runners. No public visibility change, no tag, no main-repo commit by the refresh task. Public promotion still waits on P8.1 (TCC/PSS/full-frame budgets, comparison/P8.2b).",
+  "commands": [
+    {"id": "repo-view", "run": "gh repo view chemicallang/ui-examples --json nameWithOwner,isPrivate,visibility,url,defaultBranchRef,pushedAt", "artifacts": ["lang/docs/ui/evidence/P7.9/repo.json"]},
+    {"id": "clone-refresh", "run": "gh repo clone chemicallang/ui-examples /tmp/ui-examples-refresh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/file-tree.txt"]},
+    {"id": "refresh-verify", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh/scripts/verify.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/verify-tcc-llvm.log"]},
+    {"id": "refresh-assets", "run": "CHEMICAL_UI_ASSETS=<examples>/lang/examples/ui_media/assets CHEMICAL_UI_ASSETS_TRACE=1 <bin>/ui_media --ui-headless", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/assets-trace-tcc.log", "lang/docs/ui/evidence/P7.9/logs/assets-trace-llvm.log"]},
+    {"id": "refresh-tours", "run": "CHEMICAL_ROOT=<checkout-shaped> <examples>/scripts/tour.sh --backend tcc --app all", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/tour-settings.log", "lang/docs/ui/evidence/P7.9/logs/tour-dashboard.log", "lang/docs/ui/evidence/P7.9/logs/tour-chat.log", "lang/docs/ui/evidence/P7.9/logs/tour-media.log"]},
+    {"id": "refresh-bench", "run": "CHEMICAL_ROOT=$CHEMICAL_ROOT <examples>/scripts/bench.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all.log"]}
   ],
-  "artifacts":["lang/examples/README.md","lang/docs/ui/evidence/P7.9/REPORT.md"],
-  "evidence":{"dir":"lang/docs/ui/evidence/P7.9","required":true,"files":["REPORT.md","repo.json"]},
-  "benchmarks":{"keys":[],"compare":false},
-  "stubs":["public visibility at P8.1","Windows/macOS host parity"]
+  "artifacts": [
+    "lang/docs/ui/evidence/P7.9/REPORT.md",
+    "lang/docs/ui/evidence/P7.9/repo.json",
+    "lang/docs/ui/evidence/P7.9/logs/refresh-summary.txt",
+    "lang/docs/ui/evidence/P7.9/logs/file-tree.txt",
+    "lang/docs/ui/evidence/P7.9/logs/commit.txt"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P7.9",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "repo.json",
+      "logs/refresh-summary.txt",
+      "logs/commit.txt",
+      "logs/file-tree.txt",
+      "logs/repo-view.json",
+      "logs/verify-tcc-llvm.log",
+      "logs/bench-all.log",
+      "logs/assets-trace-tcc.log",
+      "logs/assets-trace-llvm.log",
+      "logs/tour-settings.log",
+      "logs/tour-dashboard.log",
+      "logs/tour-chat.log",
+      "logs/tour-media.log"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": ["public visibility at P8.1", "Windows/macOS host parity"]
 }

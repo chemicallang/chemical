@@ -1,0 +1,6 @@
+ui-examples: tour tcc/chat
+ui chat PASS
+ui-test: PASS (tcc, filter=chat_tour)
+
+Screenshots refreshed under:
+  /tmp/ui-examples-refresh/lang/examples/ui_chat/screenshots/

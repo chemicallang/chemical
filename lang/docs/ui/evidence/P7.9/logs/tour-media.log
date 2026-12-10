@@ -1,0 +1,6 @@
+ui-examples: tour tcc/media
+ui media PASS
+ui-test: PASS (tcc, filter=media_tour)
+
+Screenshots refreshed under:
+  /tmp/ui-examples-refresh/lang/examples/ui_media/screenshots/

@@ -1,0 +1,15 @@
+P7.9 ui-examples private refresh
+date_utc: 2026-12-10T10:54:29Z
+source_checkout: /home/wakaztahir/work/Chemical/chemical (main at e6489e987)
+examples_clone: /tmp/ui-examples-refresh (unrelated CWD /tmp for builds/runs)
+examples_commit: 317630a75faba9d6330bd131f4c46e7d5e4e758d
+examples_remote: https://github.com/chemicallang/ui-examples.git
+visibility: PRIVATE
+tracked_files: 110
+screenshots: 48
+apps: lang/examples/ui_chat/ lang/examples/ui_dashboard/ lang/examples/ui_media/ lang/examples/ui_settings/ 
+logs: verify-tcc-llvm.log, bench-all.log, tour-*.log, assets-trace-*.log, file-tree.txt, repo-view.json
+tours: checkout-shaped /tmp/chem-verify; /tmp/chem-verify/lang/examples -> clone; runner = real checkout scripts/ui-test.sh --tcc
+tour_result: 4/4 PASS; regenerated 48 PNGs byte-identical to lang/examples
+bench_note: wall-clock higher than committed baselines on the loaded host; bench.json unchanged
+visibility_check: gh repo view -> PRIVATE; remote main = 317630a75faba9d6330bd131f4c46e7d5e4e758d

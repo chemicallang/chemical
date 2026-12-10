@@ -1,0 +1,82 @@
+ui-examples: building tcc/settings/bench -> /tmp/ui-examples-refresh/build/bin/tcc/ui_settings_bench
+ui-examples: benchmarking tcc/settings -> /tmp/ui-examples-refresh/build/bench/tcc-settings.log
+# backend=tcc app=settings mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/tcc/ui_settings_bench
+# date=2026-12-10T10:36:19Z
+settings_frame_us p50=694812 p95=706796 p99=706796
+
+ui-examples: building tcc/dashboard/bench -> /tmp/ui-examples-refresh/build/bin/tcc/ui_dashboard_bench
+ui-examples: benchmarking tcc/dashboard -> /tmp/ui-examples-refresh/build/bench/tcc-dashboard.log
+# backend=tcc app=dashboard mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/tcc/ui_dashboard_bench
+# date=2026-12-10T10:36:36Z
+dashboard_overview_frame_us p50=944775 p95=953536 p99=953536
+dashboard_table_frame_us p50=776078 p95=781752 p99=781752
+dashboard_scroll_update_us p50=0 p95=0 p99=0
+dashboard_chart_10k_us p50=3204 p95=3879 p99=3940
+dashboard_combined_chart_scroll_us p50=2832 p95=3800 p99=3814
+
+ui-examples: building tcc/chat/bench -> /tmp/ui-examples-refresh/build/bin/tcc/ui_chat_bench
+ui-examples: benchmarking tcc/chat -> /tmp/ui-examples-refresh/build/bench/tcc-chat.log
+# backend=tcc app=chat mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/tcc/ui_chat_bench
+# date=2026-12-10T10:36:59Z
+chat_frame_us p50=666255 p95=688841 p99=688841
+chat_scroll_update_us p50=0 p95=0 p99=0
+chat_keystroke_update_us p50=0 p95=0 p99=0
+
+ui-examples: building tcc/media/bench -> /tmp/ui-examples-refresh/build/bin/tcc/ui_media_bench
+ui-examples: benchmarking tcc/media -> /tmp/ui-examples-refresh/build/bench/tcc-media.log
+# backend=tcc app=media mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/tcc/ui_media_bench
+# date=2026-12-10T10:37:15Z
+media_frame_us p50=806576 p95=818940 p99=818940
+media_scroll_update_us p50=0 p95=0 p99=0
+media_visualizer_us p50=14 p95=25 p99=27
+media_image_cache entries=6 bytes=294912 hits=50 misses=6 dedup=50
+
+ui-examples: building llvm/settings/bench -> /tmp/ui-examples-refresh/build/bin/llvm/ui_settings_bench
+ui-examples: benchmarking llvm/settings -> /tmp/ui-examples-refresh/build/bench/llvm-settings.log
+# backend=llvm app=settings mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/llvm/ui_settings_bench
+# date=2026-12-10T10:39:59Z
+settings_frame_us p50=109524 p95=113592 p99=113592
+
+ui-examples: building llvm/dashboard/bench -> /tmp/ui-examples-refresh/build/bin/llvm/ui_dashboard_bench
+ui-examples: benchmarking llvm/dashboard -> /tmp/ui-examples-refresh/build/bench/llvm-dashboard.log
+# backend=llvm app=dashboard mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/llvm/ui_dashboard_bench
+# date=2026-12-10T10:42:42Z
+dashboard_overview_frame_us p50=133770 p95=147376 p99=147376
+dashboard_table_frame_us p50=99064 p95=102102 p99=102102
+dashboard_scroll_update_us p50=0 p95=0 p99=0
+dashboard_chart_10k_us p50=430 p95=680 p99=749
+dashboard_combined_chart_scroll_us p50=397 p95=570 p99=793
+
+ui-examples: building llvm/chat/bench -> /tmp/ui-examples-refresh/build/bin/llvm/ui_chat_bench
+ui-examples: benchmarking llvm/chat -> /tmp/ui-examples-refresh/build/bench/llvm-chat.log
+# backend=llvm app=chat mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/llvm/ui_chat_bench
+# date=2026-12-10T10:45:22Z
+chat_frame_us p50=93697 p95=112209 p99=112209
+chat_scroll_update_us p50=0 p95=0 p99=0
+chat_keystroke_update_us p50=0 p95=0 p99=0
+
+ui-examples: building llvm/media/bench -> /tmp/ui-examples-refresh/build/bin/llvm/ui_media_bench
+ui-examples: benchmarking llvm/media -> /tmp/ui-examples-refresh/build/bench/llvm-media.log
+# backend=llvm app=media mode=release_fast
+# cwd=/home/wakaztahir/work/Chemical/chemical
+# exe=/tmp/ui-examples-refresh/build/bin/llvm/ui_media_bench
+# date=2026-12-10T10:48:02Z
+media_frame_us p50=117323 p95=123590 p99=123590
+media_scroll_update_us p50=0 p95=0 p99=0
+media_visualizer_us p50=11 p95=17 p99=17
+media_image_cache entries=6 bytes=294912 hits=50 misses=6 dedup=50
+

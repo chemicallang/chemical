@@ -1,0 +1,6 @@
+ui-examples: tour tcc/dashboard
+ui dashboard PASS
+ui-test: PASS (tcc, filter=dashboard_tour)
+
+Screenshots refreshed under:
+  /tmp/ui-examples-refresh/lang/examples/ui_dashboard/screenshots/

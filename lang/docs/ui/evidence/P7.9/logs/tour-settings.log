@@ -1,0 +1,6 @@
+ui-examples: tour tcc/settings
+ui settings PASS
+ui-test: PASS (tcc, filter=settings_tour)
+
+Screenshots refreshed under:
+  /tmp/ui-examples-refresh/lang/examples/ui_settings/screenshots/

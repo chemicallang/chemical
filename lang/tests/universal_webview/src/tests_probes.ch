@@ -1258,3 +1258,68 @@
         expect(window.$__uni_render_stack.length).toBe(0)
     </script>
 }
+
+// ===========================================================================
+// Round 6: JS emission corruption. Each component uses a construct the
+// converter accepts; the emitted client JS must preserve its meaning.
+// ===========================================================================
+
+#universal ProbeForOfHandler(props) {
+    state n = 0
+    var go = () => { var s = 0; for (var v of [1, 2, 3, 4]) { if (v == 3) { break } s += v } n = s }
+    return <button data-testid="probe-forof-btn" onClick={go}>{n}</button>
+}
+
+#universal_test("probe: for-of loop in handler iterates", isolate) {
+    <ProbeForOfHandler />
+    <script>
+        byTestId('probe-forof-btn').click()
+        await t.sleep(30)
+        expect(byTestId('probe-forof-btn')).toHaveText('6')
+    </script>
+}
+
+#universal ProbeForInHandler(props) {
+    state n = 0
+    var go = () => { var s = 0; for (var k in { a: 1, b: 2 }) { s += 10 } n = s }
+    return <button data-testid="probe-forin-btn" onClick={go}>{n}</button>
+}
+
+#universal_test("probe: for-in loop in handler iterates", isolate) {
+    <ProbeForInHandler />
+    <script>
+        byTestId('probe-forin-btn').click()
+        await t.sleep(30)
+        expect(byTestId('probe-forin-btn')).toHaveText('20')
+    </script>
+}
+
+#universal ProbeOptChainHandler(props) {
+    state label = "init"
+    var go = () => { var o = null; label = o?.deep?.value ?? "fallback" }
+    return <button data-testid="probe-optchain-btn" onClick={go}>{label}</button>
+}
+
+#universal_test("probe: optional chaining short-circuits null") {
+    <ProbeOptChainHandler />
+    <script>
+        byTestId('probe-optchain-btn').click()
+        await t.sleep(30)
+        expect(byTestId('probe-optchain-btn')).toHaveText('fallback')
+    </script>
+}
+
+#universal ProbeNumericSepHandler(props) {
+    state n = 0
+    var go = () => { n = 1_000 + 2 }
+    return <button data-testid="probe-numsep-btn" onClick={go}>{n}</button>
+}
+
+#universal_test("probe: numeric separator literal keeps its value") {
+    <ProbeNumericSepHandler />
+    <script>
+        byTestId('probe-numsep-btn').click()
+        await t.sleep(30)
+        expect(byTestId('probe-numsep-btn')).toHaveText('1002')
+    </script>
+}

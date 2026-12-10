@@ -213,6 +213,36 @@ public func HTTPBUILD_cookie_value_with_space_is_refused(env : &mut TestEnv) {
     }
 }
 
+// The builder is fluent: chaining `with_cookie_pair` twice must send BOTH
+// cookies. Replacing the Cookie header on the second call silently loses the
+// session cookie the first call set — the request then arrives anonymous.
+@test
+public func HTTPBUILD_cookie_pairs_accumulate(env : &mut TestEnv) {
+    var req = http::request(string_view("GET"), string_view("/"))
+    req.with_cookie_pair(string_view("sid"), string_view("abc"))
+    req.with_cookie_pair(string_view("theme"), string_view("dark"))
+    var jar = http::CookieJar.of(&req)
+    var sid = jar.get(string_view("sid"))
+    if(sid is Option.None) {
+        env.error("the first with_cookie_pair cookie was lost")
+        return
+    }
+    var Some(sidv) = sid else unsafe { unreachable }
+    if(!sidv.equals(&string_view("abc"))) {
+        env.error("the sid cookie value is wrong")
+        return
+    }
+    var theme = jar.get(string_view("theme"))
+    if(theme is Option.None) {
+        env.error("the second with_cookie_pair cookie is missing")
+        return
+    }
+    var Some(themev) = theme else unsafe { unreachable }
+    if(!themev.equals(&string_view("dark"))) {
+        env.error("the theme cookie value is wrong")
+    }
+}
+
 @test
 public func HTTPBUILD_json_body_is_typed(env : &mut TestEnv) {
     var req = http::request(string_view("POST"), string_view("/api/todos"))

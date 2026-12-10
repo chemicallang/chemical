@@ -917,6 +917,377 @@
     </script>
 }
 
+// ---- Round-5 component probes (assert correct behaviour; pinned bugs) ------
+
+#universal_test("accordion single mode closes siblings") {
+    <AccordionFixture />
+    <script>
+        const f = byTestId('accordion-fixture')
+        const c0 = f.getByTestId('acc-item-0').find('[data-accordion-content]')
+        const c1 = f.getByTestId('acc-item-1').find('[data-accordion-content]')
+        f.findAll('button').nth(0).click()
+        expect(c0).toBeVisible()
+        f.findAll('button').nth(1).click()
+        expect(c1).toBeVisible()
+        expect(c0).toBeHidden()
+    </script>
+}
+
+#universal_test("toggle group multiple without defaultValue") {
+    <ToggleGroupMultiNoDefaultFixture />
+    <script>
+        const f = byTestId('tg-multi-nodefault-fixture')
+        const bold = f.findAll('button').nth(0)
+        const italic = f.findAll('button').nth(1)
+        expect(bold).toHaveAttribute('aria-pressed', 'false')
+        bold.click()
+        await t.sleep(20)
+        expect(bold).toHaveAttribute('aria-pressed', 'true')
+        italic.click()
+        await t.sleep(20)
+        expect(bold).toHaveAttribute('aria-pressed', 'true')
+        expect(italic).toHaveAttribute('aria-pressed', 'true')
+        bold.click()
+        await t.sleep(20)
+        expect(bold).toHaveAttribute('aria-pressed', 'false')
+        expect(italic).toHaveAttribute('aria-pressed', 'true')
+    </script>
+}
+
+#universal_test("pagination sparse pages navigate by position") {
+    <div data-testid="pag-sparse">
+        <Pagination pages={[10, 20, 30]} />
+    </div>
+    <script>
+        const f = byTestId('pag-sparse')
+        const next = f.find('[aria-label="Next page"]')
+        expect(next).toBeEnabled()
+        next.click()
+        await t.sleep(20)
+        expect(f.find('[aria-current="page"]')).toHaveText('20')
+        next.click()
+        await t.sleep(20)
+        expect(f.find('[aria-current="page"]')).toHaveText('30')
+        expect(f.find('[aria-label="Next page"]')).toBeDisabled()
+    </script>
+}
+
+#universal_test("avatar group max caps visible avatars") {
+    <div data-testid="avg-wrap">
+        <AvatarGroup max={2}>
+            <Avatar fallback="A" />
+            <Avatar fallback="B" />
+            <Avatar fallback="C" />
+            <Avatar fallback="D" />
+        </AvatarGroup>
+    </div>
+    <script>
+        const f = byTestId('avg-wrap')
+        expect(f.findAll('span[data-size]')).toHaveCount(2)
+    </script>
+}
+
+#universal_test("avatar broken image shows fallback") {
+    <div data-testid="avbroken-wrap">
+        <Avatar src="/missing-avatar-xyz.png" fallback="FB" />
+    </div>
+    <script>
+        const f = byTestId('avbroken-wrap')
+        await t.sleep(100)
+        const img = f.find('img')
+        expect(img.exists()).toBeFalsy()
+        expect(f.getByText('FB')).toBeVisible()
+    </script>
+}
+
+#universal_test("fab renders type button") {
+    <div data-testid="fab-wrap">
+        <Fab ariaLabel="add">+</Fab>
+    </div>
+    <script>
+        const btn = byTestId('fab-wrap').find('button')
+        expect(btn).toHaveAttribute('type', 'button')
+    </script>
+}
+
+#universal_test("slider initial value clamped to max") {
+    <div data-testid="slider-clamp-wrap">
+        <Slider defaultValue={150} max={100} ariaLabel="Clamped" />
+    </div>
+    <script>
+        const s = byTestId('slider-clamp-wrap').getByRole('slider', { name: 'Clamped' })
+        expect(s).toHaveAttribute('aria-valuenow', '100')
+    </script>
+}
+
+#universal_test("slider disabled thumb not focusable") {
+    <div data-testid="slider-dis-wrap">
+        <Slider disabled={true} defaultValue={30} ariaLabel="Disabled slider" />
+    </div>
+    <script>
+        const t = byTestId('slider-dis-wrap').getByRole('slider', { name: 'Disabled slider' })
+        expect(t.el.getAttribute('tabindex')).toBe('-1')
+    </script>
+}
+
+#universal_test("progress value clamped to max") {
+    <div data-testid="progress-clamp-wrap">
+        <Progress value={150} max={100} showValue={true} />
+    </div>
+    <script>
+        const p = byTestId('progress-clamp-wrap').find('progress')
+        expect(p).toHaveAttribute('value', '100')
+        expect(byTestId('progress-clamp-wrap')).not.toContainText('150/100')
+    </script>
+}
+
+#universal_test("tabs disabled cannot change selection by keyboard") {
+    <div data-testid="tabs-dis-wrap">
+        <Tabs tabs={["Alpha", "Beta"]} panels={["Panel A", "Panel B"]} disabled={true} />
+    </div>
+    <script>
+        const f = byTestId('tabs-dis-wrap')
+        const first = f.findAll('[role="tab"]').nth(0)
+        expect(first).toBeDisabled()
+        first.focus()
+        t.press('ArrowRight')
+        await t.sleep(20)
+        expect(f.getByText('Panel A')).toBeVisible()
+    </script>
+}
+
+#universal_test("tabs defaultValue selects the named tab") {
+    <div data-testid="tabs-dv-wrap">
+        <Tabs tabs={["Alpha", "Beta"]} panels={["Panel A", "Panel B"]} defaultValue="Beta" />
+    </div>
+    <script>
+        const f = byTestId('tabs-dv-wrap')
+        expect(f.getByText('Panel B')).toBeVisible()
+        expect(f.findAll('[role="tab"]').nth(1)).toHaveAttribute('aria-selected', 'true')
+    </script>
+}
+
+#universal_test("radio group controlled follows external value changes") {
+    <RadioGroupExternalFixture />
+    <script>
+        const f = byTestId('rg-ext-fixture')
+        const radios = f.findAll('input[type="radio"]')
+        expect(radios.nth(0)).toBeChecked()
+        byTestId('rg-ext-set').click()
+        await t.sleep(30)
+        expect(radios.nth(1)).toBeChecked()
+        expect(radios.nth(0)).not.toBeChecked()
+    </script>
+}
+
+#universal_test("popover controlled opens from its trigger", isolate) {
+    <PopoverControlledFixture />
+    <script>
+        const f = byTestId('popover-ctrl-fixture')
+        expect(byTestId('pop-content')).toBeHidden()
+        f.getByText('Open pop').click()
+        await t.sleep(30)
+        expect(byTestId('pop-content')).toBeVisible()
+    </script>
+}
+
+#universal_test("popover trigger opens with keyboard", isolate) {
+    <PopoverControlledFixture />
+    <script>
+        const f = byTestId('popover-ctrl-fixture')
+        const trigger = f.getByText('Open pop')
+        trigger.focus()
+        trigger.press('Enter')
+        await t.sleep(30)
+        expect(byTestId('pop-content')).toBeVisible()
+    </script>
+}
+
+#universal_test("dialog escape while closed does not fire onClose", isolate) {
+    <EscapeDialogFixture />
+    <script>
+        t.press('Escape')
+        await t.sleep(30)
+        expect(window.__escDialogClose || 0).toBe(0)
+        byTestId('esc-dialog-open').click()
+        await t.sleep(30)
+        expect(byTestId('esc-dialog-content')).toBeVisible()
+        t.press('Escape')
+        await t.sleep(30)
+        expect(window.__escDialogClose || 0).toBe(1)
+        expect(byTestId('esc-dialog-content')).toBeHidden()
+    </script>
+}
+
+#universal_test("card interactive activates by keyboard") {
+    <CardInteractiveFixture />
+    <script>
+        const f = byTestId('card-int-fixture')
+        const card = f.find('[data-interactive="true"]')
+        expect(card.exists()).toBeTruthy()
+        card.focus()
+        card.press('Enter')
+        await t.sleep(20)
+        expect(byTestId('card-int-count')).toHaveText('Count: 1')
+    </script>
+}
 
 
 
+
+
+// ---- Round-5 probes batch 2 ------------------------------------------------
+
+#universal_test("classname attribute does not leak onto button") {
+    <div data-testid="cn-wrap">
+        <Button className="mine">Click</Button>
+    </div>
+    <script>
+        const btn = byTestId('cn-wrap').find('button')
+        expect(btn).toHaveClass('mine')
+        expect(btn.el.getAttribute('className')).toBe(null)
+    </script>
+}
+
+#universal_test("native select uncontrolled shows first option") {
+    <div data-testid="nativeselect-wrap">
+        <NativeSelect><option value="a">A</option><option value="b">B</option></NativeSelect>
+    </div>
+    <script>
+        const sel = byTestId('nativeselect-wrap').find('select')
+        expect(sel.el.value).toBe('a')
+        expect(sel.el.getAttribute('value')).toBe(null)
+    </script>
+}
+
+#universal_test("select children mode keyboard picks item", isolate) {
+    <div data-testid="sel-kb-wrap">
+        <Select>
+            <SelectItem value="a">Alpha</SelectItem>
+            <SelectItem value="b">Beta</SelectItem>
+        </Select>
+    </div>
+    <script>
+        const f = byTestId('sel-kb-wrap')
+        const trigger = f.find('button')
+        trigger.focus()
+        trigger.press('ArrowDown')
+        await t.sleep(30)
+        trigger.press('ArrowDown')
+        trigger.press('Enter')
+        await t.sleep(30)
+        expect(f.find('button')).toContainText('Beta')
+    </script>
+}
+
+#universal_test("select children mode trigger shows label not value", isolate) {
+    <div data-testid="sel-label-wrap">
+        <Select>
+            <SelectItem value="a">Alpha</SelectItem>
+            <SelectItem value="b">Beta</SelectItem>
+        </Select>
+    </div>
+    <script>
+        const f = byTestId('sel-label-wrap')
+        f.find('button').click()
+        await t.sleep(30)
+        document.querySelector('[data-select-value="b"]').click()
+        await t.sleep(30)
+        expect(f.find('button')).toContainText('Beta')
+    </script>
+}
+
+#universal_test("tooltip shows on keyboard focus") {
+    <div data-testid="tip-focus-wrap">
+        <Tooltip content="Tip text"><button>Hover me</button></Tooltip>
+    </div>
+    <script>
+        const f = byTestId('tip-focus-wrap')
+        f.find('button').focus()
+        await t.sleep(350)
+        const tip = f.find('[role="tooltip"]')
+        expect(tip.el.style.opacity).toBe('1')
+    </script>
+}
+
+#universal_test("collapsible trigger controls content region") {
+    <div data-testid="coll-aria-wrap">
+        <Collapsible trigger="More"><p>Hidden body</p></Collapsible>
+    </div>
+    <script>
+        const f = byTestId('coll-aria-wrap')
+        const trigger = f.find('button')
+        const controls = trigger.el.getAttribute('aria-controls')
+        expect(controls).toBeTruthy()
+        const region = document.getElementById(controls)
+        expect(region).toBeTruthy()
+        expect(region.textContent).toContain('Hidden body')
+    </script>
+}
+
+#universal_test("accordion trigger controls content region") {
+    <AccordionFixture />
+    <script>
+        const f = byTestId('accordion-fixture')
+        const trigger = f.findAll('button').nth(0)
+        const controls = trigger.el.getAttribute('aria-controls')
+        expect(controls).toBeTruthy()
+        const region = document.getElementById(controls)
+        expect(region).toBeTruthy()
+        expect(region.textContent).toContain('programming language')
+    </script>
+}
+
+#universal_test("radio group disabled disables its items") {
+    <div data-testid="rg-dis-wrap">
+        <RadioGroup name="rg-dis-x" disabled={true} defaultValue="a">
+            <RadioGroupItem value="a">A</RadioGroupItem>
+            <RadioGroupItem value="b">B</RadioGroupItem>
+        </RadioGroup>
+    </div>
+    <script>
+        const radios = byTestId('rg-dis-wrap').findAll('input[type="radio"]')
+        expect(radios.nth(0)).toBeDisabled()
+        expect(radios.nth(1)).toBeDisabled()
+    </script>
+}
+
+#universal_test("sheet escape while closed does not fire onClose", isolate) {
+    <EscapeSheetFixture />
+    <script>
+        t.press('Escape')
+        await t.sleep(30)
+        expect(window.__escSheetClose || 0).toBe(0)
+    </script>
+}
+
+#universal_test("dropdown escape while closed does not fire onClose", isolate) {
+    <EscapeDropdownFixture />
+    <script>
+        t.press('Escape')
+        await t.sleep(30)
+        expect(window.__escDropdownClose || 0).toBe(0)
+    </script>
+}
+
+#universal_test("toggle group single mode deselects active item") {
+    <ToggleGroupFixture />
+    <script>
+        const f = byTestId('togglegroup-fixture')
+        const bold = f.getByRole('button', { name: 'Bold' })
+        expect(bold).toHaveAttribute('aria-pressed', 'true')
+        bold.click()
+        await t.sleep(20)
+        expect(bold).toHaveAttribute('aria-pressed', 'false')
+    </script>
+}
+
+#universal_test("badge link renders an anchor") {
+    <div data-testid="badgelink-wrap">
+        <BadgeLink>Docs</BadgeLink>
+    </div>
+    <script>
+        const el = byTestId('badgelink-wrap').getByText('Docs')
+        expect(el.el.tagName).toBe('A')
+    </script>
+}

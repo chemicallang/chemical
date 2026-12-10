@@ -1318,3 +1318,72 @@
     }, [])
     return <div data-testid="document-fixture" data-active={active}>{title}</div>
 }
+
+// ---------------------------------------------------------------------------
+// Round-5 probes: component bugs pinned before fixing.
+// ---------------------------------------------------------------------------
+#universal ToggleGroupMultiNoDefaultFixture(props) {
+    return <div data-testid="tg-multi-nodefault-fixture">
+        <ToggleGroup name="tg-multi-nd" type="multiple">
+            <ToggleGroupItem value="Bold">Bold</ToggleGroupItem>
+            <ToggleGroupItem value="Italic">Italic</ToggleGroupItem>
+        </ToggleGroup>
+    </div>
+}
+
+#universal RadioGroupExternalFixture(props) {
+    state value = "small"
+    return <div data-testid="rg-ext-fixture">
+        <RadioGroup name="rg-ext" value={value} onValueChange={(v) => { value = v }}>
+            <RadioGroupItem value="small">Small</RadioGroupItem>
+            <RadioGroupItem value="large">Large</RadioGroupItem>
+        </RadioGroup>
+        <Button data-testid="rg-ext-set" onClick={() => value = "large"}>Set large</Button>
+    </div>
+}
+
+#universal PopoverControlledFixture(props) {
+    state open = false
+    return <div data-testid="popover-ctrl-fixture">
+        <Popover trigger="Open pop" open={open} onClose={() => { window.__popClose = (window.__popClose || 0) + 1; open = false }}>
+            <p data-testid="pop-content">Pop content</p>
+        </Popover>
+    </div>
+}
+
+#universal EscapeDialogFixture(props) {
+    state open = false
+    return <div data-testid="escape-dialog-fixture">
+        <Button data-testid="esc-dialog-open" onClick={() => open = true}>Open</Button>
+        <Dialog open={open} onClose={() => { open = false; window.__escDialogClose = (window.__escDialogClose || 0) + 1 }}>
+            <DialogContent data-testid="esc-dialog-content"><p>Dialog body</p></DialogContent>
+        </Dialog>
+    </div>
+}
+
+#universal CardInteractiveFixture(props) {
+    state n = 0
+    return <div data-testid="card-int-fixture">
+        <Card onClick={() => n += 1}><p>Card body</p></Card>
+        <p data-testid="card-int-count">Count: {n}</p>
+    </div>
+}
+
+#universal EscapeSheetFixture(props) {
+    state open = false
+    return <div data-testid="escape-sheet-fixture">
+        <Button data-testid="esc-sheet-open" onClick={() => open = true}>Open</Button>
+        <Sheet open={open} onClose={() => { open = false; window.__escSheetClose = (window.__escSheetClose || 0) + 1 }}>
+            <p>Sheet body</p>
+        </Sheet>
+    </div>
+}
+
+#universal EscapeDropdownFixture(props) {
+    state open = false
+    return <div data-testid="escape-dropdown-fixture">
+        <Dropdown trigger="Menu" open={open} onToggle={() => open = !open} onClose={() => { open = false; window.__escDropdownClose = (window.__escDropdownClose || 0) + 1 }}>
+            <DropdownItem>Item</DropdownItem>
+        </Dropdown>
+    </div>
+}

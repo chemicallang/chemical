@@ -358,8 +358,8 @@ window.expect = function(actual) {
             if(neg ? cond : !cond) throw new Error((neg ? 'not: ' : '') + msg);
         }
         var api = {
-            toBe: function(e) { check(actual === e, 'expected ' + JSON.stringify(e) + ' got ' + JSON.stringify(actual)); },
-            toEqual: function(e) { check(actual === e, 'expected ' + JSON.stringify(e) + ' got ' + JSON.stringify(actual)); },
+            toBe: function(e) { var a = (actual instanceof U) ? actual.el : actual; var b = (e instanceof U) ? e.el : e; check(a === b, 'expected ' + JSON.stringify(e) + ' got ' + JSON.stringify(actual)); },
+            toEqual: function(e) { var a = (actual instanceof U) ? actual.el : actual; var b = (e instanceof U) ? e.el : e; check(a === b, 'expected ' + JSON.stringify(e) + ' got ' + JSON.stringify(actual)); },
             toContain: function(e) { check(('' + actual).indexOf(e) >= 0, 'expected ' + JSON.stringify(actual) + ' to contain ' + JSON.stringify(e)); },
             toBeTruthy: function() { check(!!actual, 'expected truthy, got ' + JSON.stringify(actual)); },
             toBeFalsy: function() { check(!actual, 'expected falsy, got ' + JSON.stringify(actual)); },

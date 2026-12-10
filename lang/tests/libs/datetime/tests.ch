@@ -477,3 +477,51 @@ public func datetime_try_from_components_validates(env : &mut TestEnv) {
         }
     }
 }
+
+// `parse` builds its result directly, skipping the validation
+// `try_from_components` performs: month 13 and a non-leap Feb 29 parse
+// "successfully", and non-digit characters are folded into garbage numbers
+// instead of an error.
+@test
+public func datetime_parse_rejects_invalid_dates(env : &mut TestEnv) {
+    if(datetime::DateTime::parse(std::string_view("%Y-%m-%d"), std::string_view("2024-13-45")) is std::Result.Ok) {
+        env.error("parse accepted month 13, day 45")
+    }
+    if(datetime::DateTime::parse(std::string_view("%Y-%m-%d"), std::string_view("2023-02-29")) is std::Result.Ok) {
+        env.error("parse accepted Feb 29 in a non-leap year")
+    }
+    if(datetime::DateTime::parse(std::string_view("%Y-%m-%d"), std::string_view("20a4-0b-01")) is std::Result.Ok) {
+        env.error("parse accepted non-digit characters as numbers")
+    }
+    if(datetime::DateTime::parse(std::string_view("%Y-%m-%d %H:%M:%S"), std::string_view("2024-01-01 24:00:00")) is std::Result.Ok) {
+        env.error("parse accepted hour 24")
+    }
+    // The valid neighbour still parses.
+    if(datetime::DateTime::parse(std::string_view("%Y-%m-%d"), std::string_view("2024-02-29")) is std::Result.Err) {
+        env.error("parse rejected a valid leap day")
+    }
+}
+
+// format and parse must agree on the specifiers they share: `%%` formats to
+// a literal `%`, so parse must read it back instead of reporting
+// UnsupportedSpecifier; and %Y formats a zero-padded 4-digit year, so a year
+// below 1000 round-trips through parse's fixed-width read.
+@test
+public func datetime_format_parse_round_trip(env : &mut TestEnv) {
+    var epoch = datetime::DateTime()
+    var pct_text = epoch.format(std::string_view("%Y%%"))
+    if(datetime::DateTime::parse(std::string_view("%Y%%"), pct_text.to_view()) is std::Result.Err) {
+        env.error("parse could not read back format's %% output")
+    }
+    var old = datetime::DateTime::from_components(99, 1, 2, 3, 4, 5, 6, datetime::TimeZone::utc())
+    var old_text = old.format(std::string_view("%Y-%m-%d %H:%M:%S"))
+    var back = datetime::DateTime::parse(std::string_view("%Y-%m-%d %H:%M:%S"), old_text.to_view())
+    if(back is std::Result.Err) {
+        env.error("a year below 1000 did not round-trip through format/parse")
+    } else {
+        var Ok(dt) = back else unsafe { unreachable }
+        if(dt.year_val() != 99) {
+            env.error("the round-tripped year changed")
+        }
+    }
+}

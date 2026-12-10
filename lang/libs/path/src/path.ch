@@ -252,7 +252,10 @@ public unsafe func normalize(p : *char, out : *mut char, out_len : size_t) : Res
                 // Backtrack: go back past the previous separator
                 if(pos > 0) { pos -= 1; } // past last char of component
                 while(pos > 0 && out[pos-1] != '/') { pos -= 1; } // walk to separator
-                if(pos > 0) { pos -= 1; } // step back to the '/' separator position
+                // Step back to the '/' separator position — except at the root
+                // of an absolute path, where that separator IS the path and
+                // dropping it would turn "/c" into the relative "c".
+                if(pos > 0 && !(is_absolute && pos == 1)) { pos -= 1; }
                 continue;
             }
 

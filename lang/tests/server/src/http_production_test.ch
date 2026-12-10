@@ -1163,3 +1163,74 @@ public func PROD_range_unit_is_case_insensitive(env : &mut TestEnv) {
         env.error("Bytes=5- must be recognised as a byte range")
     }
 }
+
+// FileServer sends Last-Modified and honours If-None-Match, but never reads
+// If-Modified-Since: a client that cached by date alone (the common browser
+// shape when the ETag is not stored) re-downloads the whole file forever.
+// RFC 9110 §13.1.3: a recipient MUST ignore If-Modified-Since when
+// If-None-Match is present, and MUST answer 304 when the selected
+// representation has not been modified since that date.
+@test
+public func PROD_file_honours_if_modified_since(env : &mut TestEnv) {
+    var root = string("lang/tests/build/prod_file_root")
+    var root_view = root.to_view()
+    var root_path = prod_path_of(root_view)
+    var _ = fs::create_dir_all(&root_path)
+    if(!prod_write_file(root_view, std::string_view("digits.txt"), std::string_view("0123456789abcdefghij"))) {
+        env.error("could not write the fixture file")
+        return
+    }
+    unsafe { PROD_FILE_ROOT = root.copy() }
+
+    var plain_req = http::request(std::string_view("GET"), std::string_view("/digits.txt"))
+    var plain = prod_file_handler(plain_req)
+    if(plain.status != 200u) {
+        env.error("the fixture file should serve 200")
+        return
+    }
+    var last_modified = plain.headers.get("Last-Modified")
+    if(last_modified is Option.None) {
+        env.error("the fixture response carried no Last-Modified")
+        return
+    }
+    var Some(lm) = last_modified else unsafe { unreachable }
+
+    var cond_req = http::request(std::string_view("GET"), std::string_view("/digits.txt"))
+    cond_req.with_header(std::string_view("If-Modified-Since"), lm)
+    var cond = prod_file_handler(cond_req)
+    if(cond.status != 304u) {
+        env.error("If-Modified-Since at the mtime must answer 304")
+    }
+
+    var old_req = http::request(std::string_view("GET"), std::string_view("/digits.txt"))
+    old_req.with_header(std::string_view("If-Modified-Since"), std::string_view("Thu, 01 Jan 1970 00:00:00 GMT"))
+    var old = prod_file_handler(old_req)
+    if(old.status != 200u) {
+        env.error("If-Modified-Since before the mtime must answer 200")
+    }
+}
+
+// The traversal guard rejects any path containing the substring "..", which
+// also refuses ordinary files whose names merely contain two dots in a row.
+@test
+public func PROD_file_name_with_double_dot_is_served(env : &mut TestEnv) {
+    var root = string("lang/tests/build/prod_file_root")
+    var root_view = root.to_view()
+    var root_path = prod_path_of(root_view)
+    var _ = fs::create_dir_all(&root_path)
+    if(!prod_write_file(root_view, std::string_view("my..file.txt"), std::string_view("data"))) {
+        env.error("could not write the fixture file")
+        return
+    }
+    unsafe { PROD_FILE_ROOT = root.copy() }
+    var req = http::request(std::string_view("GET"), std::string_view("/my..file.txt"))
+    var res = prod_file_handler(req)
+    if(res.status != 200u) {
+        env.error("a file named my..file.txt must be served, not refused as traversal")
+    }
+    var escape_req = http::request(std::string_view("GET"), std::string_view("/../digits.txt"))
+    var escape = prod_file_handler(escape_req)
+    if(escape.status != 403u) {
+        env.error("a real .. traversal must still be refused")
+    }
+}

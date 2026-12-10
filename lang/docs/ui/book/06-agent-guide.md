@@ -78,7 +78,7 @@ scripts/ui-docs-check.sh --full
 The catalog is the discovery source; do not grep for props when it can answer:
 
 ```bash
-# Regenerate catalog.json, llms.txt, catalog.md, components/*.md
+# Regenerate catalog.json, llms.txt, catalog.generated.md, components/*.md
 scripts/ui-catalog.sh
 
 # Drift-check committed generated files
@@ -115,7 +115,7 @@ this harness), and renders a real PNG whose hash is recorded. Do not hand-edit
    real tool and record the real output.
 2. **A skipped suite is not a pass.** Log the exact command; if you did not run
    it, say so.
-3. **Do not edit generated docs.** `catalog.json`, `llms.txt`, `catalog.md`, and
+3. **Do not edit generated docs.** `catalog.json`, `llms.txt`, `catalog.generated.md`, and
    `components/*.md` come from `scripts/ui_catalog.py`.
 4. **Do not lower a gate** or change a budget to make a result pass. Document a
    measured miss and link the evidence.

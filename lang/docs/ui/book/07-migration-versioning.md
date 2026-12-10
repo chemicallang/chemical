@@ -66,7 +66,7 @@ Rules:
    doc) with old → new, why, and the exact replacement command/code.
 4. **Tests/goldens.** Add or update semantic/geometry/golden tests; regenerate
    only the affected goldens and record the review.
-5. **Docs.** Regenerate `catalog.json`, `llms.txt`, `catalog.md`,
+5. **Docs.** Regenerate `catalog.json`, `llms.txt`, `catalog.generated.md`,
    `components/*.md`; update the skill/AGENTS if rules changed; run
    `scripts/ui-docs-check.sh --full`.
 6. **Status/evidence.** Record the packet evidence and update `STATUS.md`/

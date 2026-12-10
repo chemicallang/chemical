@@ -30,7 +30,7 @@ Added `lang/libs/ui_kit/src/component.ch`:
   a11y, states, examples, tags.
 - `lang/docs/ui/llms.txt`
 - `.agents/skills/ui/SKILL.md`
-- `lang/docs/ui/catalog.md`
+- `lang/docs/ui/catalog.generated.md`
 - `lang/libs/ui_kit/src/generated_catalog.ch`
 
 `--check` passes with no drift. Three components × two examples are in the

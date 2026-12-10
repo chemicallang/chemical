@@ -60,7 +60,7 @@ amendment. This is the API-freeze gate.
 - `ui_icons::find(name) : Option<IconId>` and `ui_icons::list()`; no magic ids.
 - `chemical ui tokens [--json]`; every token has a swatch/preview.
 - `.agents/skills/ui/SKILL.md` is the hand-written agent guide; `lang/libs/ui/AGENTS.md`
-  is the hand-written internal rule sheet. `llms.txt`, `catalog.md`, and
+  is the hand-written internal rule sheet. `llms.txt`, `catalog.generated.md`, and
   `lang/docs/ui/components/*.md` are generated from `catalog.json` by
   `scripts/ui_catalog.py` and drift-checked with `scripts/ui-catalog.sh --check`
   (P5.8). Do not hand-edit generated pages.

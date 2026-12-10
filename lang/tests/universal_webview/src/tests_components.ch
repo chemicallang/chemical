@@ -1291,3 +1291,90 @@
         expect(el.el.tagName).toBe('A')
     </script>
 }
+
+// ---- Round-5 probes batch 3 ------------------------------------------------
+
+#universal_test("suspense wrapper does not add a layout box") {
+    <div data-testid="susp-wrap">
+        <Suspense loading={false} fallback="Loading"><p>Content</p></Suspense>
+    </div>
+    <script>
+        const wrap = byTestId('susp-wrap').find('[data-suspense]')
+        expect(wrap.exists()).toBeTruthy()
+        expect(getComputedStyle(wrap.el).display).toBe('contents')
+    </script>
+}
+
+#universal_test("dropdown menu composition content hidden until opened", isolate) {
+    <div data-testid="ddmenu-wrap">
+        <DropdownMenu>
+            <DropdownMenuTrigger><button type="button">Open menu</button></DropdownMenuTrigger>
+            <DropdownMenuContent>
+                <DropdownMenuItem>Profile</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    </div>
+    <script>
+        const f = byTestId('ddmenu-wrap')
+        const content = f.find('[role="menu"]')
+        expect(content).toBeHidden()
+        f.getByText('Open menu').click()
+        await t.sleep(30)
+        expect(content).toBeVisible()
+    </script>
+}
+
+#universal_test("dropdown arrow keys move focus into menu", isolate) {
+    <DropdownFixture />
+    <script>
+        const f = byTestId('dropdown-fixture')
+        const trigger = f.getByText('Actions')
+        trigger.focus()
+        trigger.press('ArrowDown')
+        await t.sleep(30)
+        expect(document.activeElement.textContent).toContain('Rename')
+    </script>
+}
+
+#universal_test("slider PageUp and PageDown adjust value") {
+    <div data-testid="slider-page-wrap">
+        <Slider defaultValue={50} min={0} max={100} step={1} ariaLabel="Pager" />
+    </div>
+    <script>
+        const s = byTestId('slider-page-wrap').getByRole('slider', { name: 'Pager' })
+        s.focus()
+        s.press('PageDown')
+        await t.sleep(20)
+        const afterDown = parseInt(s.el.getAttribute('aria-valuenow'))
+        expect(afterDown).toBeLessThan(50)
+        s.press('PageUp')
+        await t.sleep(20)
+        const afterUp = parseInt(s.el.getAttribute('aria-valuenow'))
+        expect(afterUp).toBeGreaterThan(afterDown)
+    </script>
+}
+
+#universal_test("toast pauses auto-dismiss on hover") {
+    <div data-testid="toast-hover-wrap">
+        <Toast duration={300}>Hover me</Toast>
+    </div>
+    <script>
+        const f = byTestId('toast-hover-wrap')
+        const toast = f.getByText('Hover me')
+        toast.hover()
+        await t.sleep(500)
+        expect(toast).toBeVisible()
+    </script>
+}
+
+#universal_test("field error wires describedby and invalid on control") {
+    <InputFixture />
+    <script>
+        const f = byTestId('input-fixture')
+        const input = f.find('input[placeholder="***"]')
+        const err = f.getByText('Too short.')
+        expect(err.el.id).toBeTruthy()
+        expect(input).toHaveAttribute('aria-invalid', 'true')
+        expect(input.el.getAttribute('aria-describedby')).toBe(err.el.id)
+    </script>
+}

@@ -1244,11 +1244,16 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         }
         var visible = n.rect.is_finite() && n.rect.w > 0.0f && n.rect.h > 0.0f
         if(has_clip && !overlay_root) {
+            // P6.6b: compare in one space. On a HiDPI host the root transform
+            // carries the device scale while `clip` is layout-space; mixing the
+            // two made every below-the-fold control "invisible" and removed it
+            // from the hit/focus ring even after scrolling.
+            var vis_clip = display_clip_xf(tr, clip)
             var trr = display_transform_rect(tr, n.rect)
-            if(!trr.contains(Point { x : clip.x, y : clip.y }) &&
-               !trr.contains(Point { x : clip.x2(), y : clip.y2() }) &&
-               !clip.contains(Point { x : trr.x, y : trr.y }) &&
-               !clip.contains(Point { x : trr.x2(), y : trr.y2() })) { visible = false }
+            // A corner-only test hides large nodes that straddle a small clip
+            // (charts, table bodies): neither rect's corners fall inside the
+            // other even though the rects overlap. Use real intersection.
+            if(!trr.intersects(vis_clip)) { visible = false }
         }
         if(!visible) {
             // Overlay nodes still get a chance to escape a clipped ancestor.

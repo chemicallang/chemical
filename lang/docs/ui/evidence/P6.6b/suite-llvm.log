@@ -1,0 +1,54 @@
+ui semantics PASS
+ui-test: PASS (llvm, filter=semantics)
+ui semantics PASS
+ui-test: PASS (llvm, filter=audit)
+ui settings PASS
+settings audit scale=1.000000 findings=8 errors=0 warnings=8
+settings audit scale=1.250000 findings=5 errors=0 warnings=5
+settings audit scale=1.000000 findings=10 errors=0 warnings=10
+settings audit scale=2.000000 findings=5 errors=0 warnings=5
+settings audit scale=2.000000 findings=4 errors=0 warnings=4
+ui-test: PASS (llvm, filter=settings)
+ui dashboard PASS
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 640x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard audit 640x1000 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard_chart_10k_us p50=959 p95=1040 p99=1145
+dashboard audit 1440x900 scale=2.000000 findings=8 errors=0 warnings=8
+dashboard audit 640x1000 scale=2.000000 findings=8 errors=0 warnings=8
+ui-test: PASS (llvm, filter=dashboard)
+ui chat PASS
+chat audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1024x768 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 640x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1440x900 scale=1.000000 findings=5 errors=0 warnings=5
+chat audit 1440x900 scale=1.000000 findings=6 errors=0 warnings=6
+chat audit 1440x900 scale=1.000000 findings=6 errors=0 warnings=6
+chat audit 1440x900 scale=2.000000 findings=2 errors=0 warnings=2
+chat audit 1440x900 scale=2.000000 findings=3 errors=0 warnings=3
+chat audit 640x1000 scale=2.000000 findings=2 errors=0 warnings=2
+chat audit 640x1000 scale=2.000000 findings=3 errors=0 warnings=3
+ui-test: PASS (llvm, filter=chat)
+ui media PASS
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1024x768 scale=1.000000 findings=14 errors=0 warnings=14
+media audit 640x900 scale=1.000000 findings=26 errors=0 warnings=26
+media audit 1440x900 scale=1.000000 findings=3 errors=0 warnings=3
+media audit 1440x900 scale=1.000000 findings=4 errors=0 warnings=4
+media audit 1440x900 scale=1.000000 findings=4 errors=0 warnings=4
+media_image_cache entries=6 bytes=294912 hits=81 misses=6
+media_visualizer_us p50=7 p95=7 p99=8
+media audit 1440x900 scale=2.000000 findings=0 errors=0 warnings=0
+media audit 640x1000 scale=2.000000 findings=7 errors=0 warnings=7
+ui-test: PASS (llvm, filter=media)
+ui uitest PASS
+ui-test: PASS (llvm, filter=uitest)

@@ -5,6 +5,26 @@ using std::Unit;
 using std::string;
 using std::string_view;
 
+// Non-generic argv helper: the generic `run` entry cannot switch on a Result
+// value in this compiler version, so parse integer option tails here.
+@retained
+public func int_arg_tail(arg : string_view, prefix_len : size_t) : int {
+    var tail = arg.subview(prefix_len, arg.size())
+    var parsed = tail.to_int()
+    switch(parsed) {
+        Ok(v) => { return v }
+        Err(e) => { }
+    }
+    return 0
+}
+
+@retained
+public func debug_port_from_arg(arg : string_view) : u16 {
+    var v = int_arg_tail(arg, 16u)
+    if(v > 0 && v <= 65535) { return v as u16 }
+    return 0u16
+}
+
 @retained
 public func warn_selection(sel : &ui_gpu::GpuSelection) {
     if(!sel.warning) { return }
@@ -25,15 +45,38 @@ public func <A> run_with(app : &mut A, options : Options) : Result<Unit, UiError
 }
 
 // Minimal argv entry. `--ui-headless` keeps the deterministic P1.10 loop for
-// tests/CI; otherwise the native host is selected on Linux.
+// tests/CI; otherwise the native host is selected on Linux. `--ui-debug-port=N`
+// opts into the real debug server (the same one the debug app registers), so
+// automation and accessibility probes can drive a normal application.
 public func <A> run(app : &mut A, argc : int, argv : **char) : int where A : Application {
+    return run_titled(app, argc, argv, string_view("Chemical"))
+}
+
+// Same argv entry with a meaningful accessible window title. Example apps use
+// this so AT-SPI/Orca announce "Settings"/"Chat" instead of a generic title.
+public func <A> run_titled(app : &mut A, argc : int, argv : **char,
+                           window_title : string_view) : int where A : Application {
     var options = Options.make()
+    options.title = window_title
     options.headless = false
     options.max_frames = 0u32
     var i = 1
     while(i < argc) {
         var arg = unsafe(std::string_view.make_no_len(unsafe(argv[i])))
         if(arg.equals_with_len("--ui-headless", 13u)) { options.headless = true; options.max_frames = 1u32 }
+        if(arg.starts_with(&string_view("--ui-debug-port="))) {
+            options.debug_port = debug_port_from_arg(arg)
+        }
+        // P6.6b: let the live accessibility/reflow probes choose a wide or
+        // narrow viewport without a second binary or compositor resize.
+        if(arg.starts_with(&string_view("--ui-width="))) {
+            var w = int_arg_tail(arg, 11u)
+            if(w >= 320 && w <= 4096) { options.width = w }
+        }
+        if(arg.starts_with(&string_view("--ui-height="))) {
+            var h = int_arg_tail(arg, 12u)
+            if(h >= 240 && h <= 4096) { options.height = h }
+        }
         i = i + 1
     }
     var r = run_with(app, options)

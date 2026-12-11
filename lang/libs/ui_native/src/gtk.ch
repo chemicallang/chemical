@@ -346,6 +346,11 @@ public struct GtkA11yWidget {
     var widget : *mut GtkWidget
     var bounds : Rect
     var role : Role
+    // P6.6b: stable cross-frame key and whether this mirror participates in the
+    // ATK focus chain. Only interactive roles are focusable.
+    var key : Key
+    var focusable : bool
+    var focused : bool
 }
 
 @direct_init
@@ -356,6 +361,10 @@ public struct GtkA11y {
     var signature : string
     var widgets : vector<GtkA11yWidget>
     var active : bool
+    // P6.6b: whether/when real GTK focus reflects the app's focused node.
+    var focus_active : bool
+    var focus_has : bool
+    var focus_key : Key
     var truncated : bool
     var mirrored : u32
     var skipped_clipped : u32
@@ -501,7 +510,10 @@ func a11y_signature(tree : &ui_internal::SemanticsTree) : string {
         out.append_view(&n.test_id); out.append(',')
         out.append(a11y_flag(n.focusable))
         out.append(a11y_flag(n.semantics.states.disabled)); out.append(a11y_flag(n.semantics.states.checked))
-        out.append(a11y_flag(n.semantics.states.selected)); out.append(a11y_flag(n.semantics.states.focused))
+        out.append(a11y_flag(n.semantics.states.selected))
+        // Focus is intentionally not part of the structural signature: moving
+        // focus must update the live ATK object in place, not destroy/recreate
+        // the mirror (which floods Orca with dead-object events).
         out.append(a11y_flag(n.clipped))
         out.append_integer(n.semantics.level as int); out.append(';')
         i = i + 1u
@@ -552,30 +564,139 @@ public func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
     }
 }
 
+// P6.6b: an ATK-focusable mirror widget gets the real GTK keyboard focus so
+// AT-SPI exposes STATE_FOCUSED for the app's focused semantic node. The
+// toplevel's key-press handler has already dispatched the key to the app by the
+// time this child handler runs, so consuming it here only stops GTK's default
+// focus traversal/activation from double-handling Tab/Space/Enter.
+@retained
+public func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    return 1
+}
+
+// P6.6b: AT-SPI Component.grab_focus (or any focus source) moves real GTK focus
+// onto a mirror widget. Unless the change came from our own app-focus sync,
+// route it back into the app's focus model through the same headless event
+// path a Tab/click uses.
+@retained
+public func gtk_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    unsafe {
+        var hp = data as *mut GtkHost
+        if(hp == null || hp.a11y_focus_sync) { return 0 }
+        if(!hp.focused) { return 0 }
+        var i : size_t = 0u
+        while(i < hp.a11y.widgets.size()) {
+            var rec = hp.a11y.widgets.get_ptr(i)[0]
+            if(rec.widget == widget && rec.focusable) {
+                var old = headless_option_key(hp.state.focus_key, zeroed<Key>())
+                var have_old = hp.state.focus_key.is_some()
+                if(have_old && old.equals_key(rec.key)) { return 0 }
+                var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+                if(have_old) {
+                    var be = headless_event_base(EventKind.Blur, 0.0f, 0.0f, mods)
+                    be.key = old
+                    be.payload = Payload.Focus(FocusPayload { focused : false })
+                    var _br = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut be)
+                }
+                hp.state.focus_key = Option.Some<Key>(rec.key)
+                hp.ctx.focus(rec.key)
+                var fe = headless_event_base(EventKind.Focus, 0.0f, 0.0f, mods)
+                fe.key = rec.key
+                fe.payload = Payload.Focus(FocusPayload { focused : true })
+                var _fr = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut fe)
+                hp.state.dirty = true
+                host_queue_draw(hp)
+                return 0
+            }
+            i = i + 1u
+        }
+    }
+    return 0
+}
+
+// P6.6b: focus is a live property, not a structure change. Update each mirror
+// record's focused flag in place so Tab/arrow focus changes only move real GTK
+// focus to the existing ATK object (no destroy/recreate churn).
+@retained
+func gtk_a11y_update_focus(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null) { return }
+        var have = hp.state.focus_key.is_some()
+        var fk = headless_option_key(hp.state.focus_key, zeroed<Key>())
+        var i : size_t = 0u
+        while(i < hp.a11y.widgets.size()) {
+            var rec = hp.a11y.widgets.get_ptr(i)
+            rec[0].focused = have && rec[0].key.equals_key(fk)
+            i = i + 1u
+        }
+    }
+}
+
+// Move real GTK focus onto the mirrored widget for the app's focused semantic
+// node. Guarded so the resulting focus-in signal is not routed back as an
+// AT-SPI focus request (it already matches the app model).
+@retained
+func gtk_a11y_apply_focus(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null) { return }
+        if(!hp.focused) { hp.a11y.focus_active = false; return }
+        var i : size_t = 0u
+        while(i < hp.a11y.widgets.size()) {
+            var rec = hp.a11y.widgets.get_ptr(i)[0]
+            if(rec.focused && rec.focusable && rec.widget != null) {
+                if(!hp.a11y.focus_active || !hp.a11y.focus_has || !hp.a11y.focus_key.equals_key(rec.key)) {
+                    hp.a11y_focus_sync = true
+                    gtk_widget_grab_focus(rec.widget)
+                    hp.a11y_focus_sync = false
+                    hp.a11y.focus_key = rec.key
+                    hp.a11y.focus_has = true
+                }
+                hp.a11y.focus_active = true
+                return
+            }
+            i = i + 1u
+        }
+        hp.a11y.focus_active = false
+    }
+}
+
 @retained
 func gtk_a11y_sync(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp == null || hp.a11y.fixed == null) { return }
         var sig = a11y_signature(&hp.a11y.tree)
-        if(hp.a11y.active && sig.equals(&hp.a11y.signature)) { return }
+        if(hp.a11y.active && sig.equals(&hp.a11y.signature)) {
+            gtk_a11y_update_focus(hp)
+            gtk_a11y_apply_focus(hp)
+            return
+        }
         hp.a11y.signature.clear()
         hp.a11y.signature.append_view(sig.to_view())
+        hp.a11y_focus_sync = true
+        hp.a11y.focus_active = false
+        hp.a11y.focus_has = false
         gtk_a11y_destroy_widgets(&mut hp.a11y)
         var i : size_t = 0u
         while(i < hp.a11y.tree.nodes.size()) {
             var n = ui_internal::semantics_node_at(&hp.a11y.tree, i as u32)
             i = i + 1u
-            if(n.clipped && !n.focusable && !n.semantics.actions.press) {
-                hp.a11y.skipped_clipped = hp.a11y.skipped_clipped + 1u32
-                continue
-            }
+            // P6.6b: clipped nodes inside a scroll view are still part of the
+            // document a screen reader must be able to read (flat review,
+            // labels, headings). Mirror them; only empty/role-less nodes are
+            // skipped below.
+            if(n.clipped) { hp.a11y.skipped_clipped = hp.a11y.skipped_clipped + 1u32 }
             var kind = a11y_kind(&n)
             if(kind == A11Y_SKIP) {
-                hp.a11y.skipped_role = hp.a11y.skipped_role + 1u32
-                continue
+                // A focusable node must remain in the ATK tree even if its role
+                // has no dedicated mirror; expose it as a focusable panel.
+                if(n.focusable) { kind = A11Y_LABEL }
+                else {
+                    hp.a11y.skipped_role = hp.a11y.skipped_role + 1u32
+                    continue
+                }
             }
-            if(kind == A11Y_LABEL && a11y_text(&n).size() == 0u && n.semantics.role != Role.ProgressBar && n.semantics.role != Role.Separator) {
+            if(kind == A11Y_LABEL && a11y_text(&n).size() == 0u && !n.focusable && n.semantics.role != Role.ProgressBar && n.semantics.role != Role.Separator) {
                 hp.a11y.skipped_role = hp.a11y.skipped_role + 1u32
                 continue
             }
@@ -602,6 +723,16 @@ func gtk_a11y_sync(host : *mut GtkHost) {
                 // The mirror exposes the current value but cannot route edits
                 // back into the UI model; make that read-only state explicit.
                 gtk_editable_set_editable(widget, 0)
+            } else if(n.focusable) {
+                // P6.6b: focusable charts, headers and rows need a widget whose
+                // ATK implementation reports STATE_FOCUSED. GTK labels/drawing
+                // areas do not, while a focusable GtkButton does even with its
+                // ATK role overridden to the semantic role.
+                widget = gtk_button_new_with_label(label.data())
+                if(n.semantics.actions.press) {
+                    var _sig = window::g_signal_connect_data(widget as *mut void, "clicked\0" as *char,
+                        gtk_a11y_clicked_cb as *mut void, host as *mut void, null, 0)
+                }
             } else {
                 widget = gtk_label_new(label.data())
                 gtk_label_set_line_wrap(widget, 0)
@@ -610,11 +741,24 @@ func gtk_a11y_sync(host : *mut GtkHost) {
             var bx = a11y_clamp(n.bounds.x, 0, hp.width as int)
             var by = a11y_clamp(n.bounds.y, 0, hp.height as int)
             gtk_widget_set_size_request(widget, a11y_clamp_size(n.bounds.w), a11y_clamp_size(n.bounds.h))
-            gtk_widget_set_can_focus(widget, 0)
+            // P6.6b: mirror every node the app marks focusable, not only
+            // button/check/entry roles. Charts, table headers and rows are
+            // focusable in the app and must expose ATK FOCUSED too.
+            var focusable = n.focusable
+            if(n.semantics.states.disabled) { focusable = false }
+            gtk_widget_set_can_focus(widget, focusable as int)
             gtk_widget_set_events(widget, 0)
             if(n.semantics.states.disabled) { gtk_widget_set_sensitive(widget, 0) }
             gtk_fixed_put(hp.a11y.fixed, widget, bx, by)
             gtk_widget_show(widget)
+            if(focusable) {
+                var _kp = window::g_signal_connect_data(widget as *mut void, "key-press-event\0" as *char,
+                    gtk_a11y_key_cb as *mut void, host as *mut void, null, 0)
+                var _kr = window::g_signal_connect_data(widget as *mut void, "key-release-event\0" as *char,
+                    gtk_a11y_key_cb as *mut void, host as *mut void, null, 0)
+                var _fi = window::g_signal_connect_data(widget as *mut void, "focus-in-event\0" as *char,
+                    gtk_a11y_focus_cb as *mut void, host as *mut void, null, 0)
+            }
             var acc = gtk_widget_get_accessible(widget)
             if(acc != null) {
                 atk_object_set_name(acc, label.data())
@@ -622,10 +766,14 @@ func gtk_a11y_sync(host : *mut GtkHost) {
                 if(desc.size() > 0u) { atk_object_set_description(acc, desc.data()) }
                 atk_object_set_role(acc, a11y_atk_role(n.semantics.role, kind))
             }
-            hp.a11y.widgets.push(GtkA11yWidget { node : n.id, widget : widget, bounds : n.bounds, role : n.semantics.role })
+            hp.a11y.widgets.push(GtkA11yWidget { node : n.id, widget : widget, bounds : n.bounds,
+                role : n.semantics.role, key : n.key, focusable : focusable,
+                focused : n.semantics.states.focused })
             hp.a11y.mirrored = hp.a11y.mirrored + 1u32
         }
         hp.a11y.active = hp.a11y.mirrored > 0u32
+        hp.a11y_focus_sync = false
+        gtk_a11y_apply_focus(hp)
         if(hp.debug != null) {
             hp.debug.note_a11y(string_view("a11y.mirror"), string_view("a11y mirror updated"),
                 hp.state.frame.frame, hp.a11y.mirrored, hp.a11y.tree.nodes.size() as u32)
@@ -1254,6 +1402,16 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
         } else {
             return ui_debug::IR_INVALID
         }
+        // P6.6b: debug input dispatches directly (not through the pending
+        // queue), so publish the UiCtx state the app just changed. Without
+        // this, a runtime Ctrl+=/theme shortcut was overwritten by the next
+        // frame's `ui_ctx_update` from the stale frame metadata.
+        hp.state.theme = ui_ctx_theme(&hp.ctx)
+        hp.state.focus_key = ui_ctx_focus(&hp.ctx)
+        hp.state.frame.text_scale = hp.ctx.text_scale()
+        var reported = ui_ctx_reported(&mut hp.ctx)
+        if(reported.is_some()) { hp.state.last_error = reported }
+        if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
         hp.state.dirty = true
         host_queue_draw(hp)
         return ui_debug::IR_APPLIED
@@ -1571,6 +1729,9 @@ public struct GtkHost {
     var repair_present : bool
     var ime_bridge : GtkImeBridge
     var a11y : GtkA11y
+    // P6.6b: set while the host itself moves GTK focus so the mirror's focus-in
+    // signal is not mistaken for an AT-SPI focus request.
+    var a11y_focus_sync : bool
     var debug : *mut ui_debug::DebugServer
     var debug_error_logged : bool
     // P5.5 live inspector: cached protocol state (copied only on revision
@@ -3346,7 +3507,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     var argc : int = 0
     var ar = unsafe(gtk_init_check(&raw mut argc, null))
     if(ar == 0) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK3 display unavailable")) }
-    var created = window::Window.new("Chemical UI P1.14", options.width, options.height)
+    var created = window::Window.new(options.title, options.width, options.height)
     if(created is Result.Err) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK3 window creation failed")) }
     var Ok(win) = created else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK3 window result corrupt"))
     var native_scale = gtk_window_scale(&win)
@@ -3416,8 +3577,10 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         ime_bridge : GtkImeBridge.empty(),
         a11y : GtkA11y { overlay : null, fixed : null, tree : ui_internal::SemanticsTree.new(),
             signature : string(), widgets : vector<GtkA11yWidget>(),
-            active : false, truncated : false, mirrored : 0u32,
+            active : false, focus_active : false, focus_has : false, focus_key : zeroed<Key>(),
+            truncated : false, mirrored : 0u32,
             skipped_clipped : 0u32, skipped_role : 0u32, overflow : 0u32 },
+        a11y_focus_sync : false,
         debug : null, debug_error_logged : false,
         inspector : ui_debug::InspectorHostState {
             enabled : false, mask : 0u32, pick : false, panel : false, revision : 0u64,

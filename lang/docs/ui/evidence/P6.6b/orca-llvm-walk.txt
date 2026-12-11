@@ -1,0 +1,4 @@
+APP settings start=0 end=6204 tabs=10 activate_after=3 key=enter pid=415914
+APP dashboard start=6204 end=13580 tabs=10 activate_after=7 key=enter pid=416149
+APP chat start=13580 end=20947 tabs=18 activate_after=2 key=enter pid=416366
+APP media start=20947 end=25922 tabs=12 activate_after=2 key=enter pid=417481

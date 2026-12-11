@@ -124,7 +124,9 @@ impl Application for ChatApp {
         var sb=sidebar(b,key_of("chat_sidebar",8u64),SidebarProps.make(self.sidebar_collapsed,secs.as_span(),CommandId.make(CMD_TOGGLE_SIDEBAR),navw,"chat_sidebar","Orbit"));b.child(body,sb.root)
         var pad=Space.LG;if(bp==Breakpoint.Sm){pad=Space.MD};var ts=self.text_scale;if(ts<=0.0f){ts=1.0f}
         var main:NodeId;var surface:NodeId
-        if(ts>1.25f){
+        // P6.6b: HiDPI/device scale also needs the scroll path so controls and
+        // the composer stay reachable by keyboard at a small logical viewport.
+        if(ts>1.25f || frame.scale>1.0f){
             main=b.scroll(key("chat_main_scroll"),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical)
             var surface_w=frame.viewport.size.width-navw;if(surface_w<220.0f){surface_w=220.0f};surface=b.column(key("chat_main"),Style.new().width(Dim.Px(surface_w)).padding_all(pad).gap(Space.SM));b.child(main,surface);b.child(body,main)
         } else {

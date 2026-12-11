@@ -495,9 +495,20 @@ impl Application for DashboardApp {
         var nav_items=vector<SidebarItem>();nav_items.push(SidebarItem.make("Overview",CommandId.make(CMD_NAV_OVERVIEW),self.page==0u8,false,0u32,"","dashboard_nav_overview"));nav_items.push(SidebarItem.make("Releases",CommandId.make(CMD_NAV_RELEASES),self.page==1u8,false,0u32,"","dashboard_nav_releases"));var secs=vector<SidebarSection>();secs.push(SidebarSection.make("",nav_items.as_span()))
         var nav_w=220.0f;if(bp==Breakpoint.Sm){nav_w=168.0f}else if(bp==Breakpoint.Md){nav_w=196.0f}else if(bp==Breakpoint.Xl){nav_w=240.0f}
         var sb=sidebar(b,key_of("dashboard_sidebar",8u64),SidebarProps.make(self.sidebar_collapsed,secs.as_span(),CommandId.make(CMD_TOGGLE_SIDEBAR),nav_w,"dashboard_sidebar","Pulse"));b.child(body,sb.root)
-        var pad=Space.LG;if(bp==Breakpoint.Sm){pad=Space.MD};var main=b.column(key("dashboard_main"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(pad).gap(Space.MD));b.child(body,main);self.header_view(b,main,bp)
+        var pad=Space.LG;if(bp==Breakpoint.Sm){pad=Space.MD}
+        // P6.6b: on HiDPI/narrow viewports the header alone fills the window;
+        // scroll the whole main column so every control (charts, table rows)
+        // stays in the hit/focus ring. Wide 1x keeps the original structure.
         var content:NodeId
-        if(frame.scale>1.0f){content=b.column(key("dashboard_content"),Style.new().width(Dim.Fill()).height(Dim.Fill()));b.child(main,content)}else{content=b.scroll(key("dashboard_content"),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(main,content)}
+        if(frame.scale>1.0f || bp==Breakpoint.Sm || bp==Breakpoint.Md) {
+            var outer=b.scroll(key("dashboard_main_scroll"),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(body,outer)
+            var main=b.column(key("dashboard_main"),Style.new().width(Dim.Fill()).padding_all(pad).gap(Space.MD));b.child(outer,main)
+            self.header_view(b,main,bp)
+            content=b.column(key("dashboard_content"),Style.new().width(Dim.Fill()).gap(Space.MD));b.child(main,content)
+        } else {
+            var main=b.column(key("dashboard_main"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(pad).gap(Space.MD));b.child(body,main);self.header_view(b,main,bp)
+            content=b.scroll(key("dashboard_content"),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(main,content)
+        }
         if(self.data_state==STATE_READY){if(self.page==0u8){self.overview_view(b,content,bp)}else{self.releases_view(b,content,bp)}}else{self.state_view(b,content,bp)}
         if(self.palette_open){var pcs=vector<PaletteCommand>();pcs.push(PaletteCommand.make("Overview",CommandId.make(CMD_NAV_OVERVIEW),"Navigate","Alt+1"));pcs.push(PaletteCommand.make("Releases",CommandId.make(CMD_NAV_RELEASES),"Navigate","Alt+2"));pcs.push(PaletteCommand.make("24 hours",CommandId.make(CMD_RANGE),"Range"));pcs.push(PaletteCommand.make("7 days",CommandId.make(CMD_RANGE+1u32),"Range"));pcs.push(PaletteCommand.make("30 days",CommandId.make(CMD_RANGE+2u32),"Range"));pcs.push(PaletteCommand.make("Refresh demo data",CommandId.make(CMD_REFRESH),"Actions","Ctrl+R"));pcs.push(PaletteCommand.make("Export demo data",CommandId.make(CMD_EXPORT),"Actions","Ctrl+E"));pcs.push(PaletteCommand.make("Show loading",CommandId.make(CMD_STATE+1u32),"Demo state"));pcs.push(PaletteCommand.make("Show empty",CommandId.make(CMD_STATE+2u32),"Demo state"));pcs.push(PaletteCommand.make("Show error",CommandId.make(CMD_STATE+3u32),"Demo state"));var pal=command_palette(b,sk_palette(),CommandPaletteProps.make(true,self.palette_query.to_view(),pcs.as_span(),root,0u32,420.0f,OverlayPlacement.Center,"dashboard_palette"));if(pal.is_valid()){b.child(root,pal)}}
         return Result.Ok<NodeId,UiError>(root)

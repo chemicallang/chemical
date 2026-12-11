@@ -1,0 +1,23 @@
+== AT-SPI example smoke (tcc) ==
+a11y-examples PASS app=settings nodes=51 buttons=4 entries=5 frame='Settings' action=Appearance
+a11y-examples PASS app=dashboard nodes=129 buttons=7 entries=1 frame='Dashboard' action=Refresh
+a11y-examples PASS app=chat nodes=57 buttons=4 entries=2 frame='Chat' action=Channel
+a11y-examples PASS app=media nodes=72 buttons=16 entries=1 frame='Media' action=Play
+KEYBOARD-MANUAL focus-state-not-exposed (the P3.8 GTK mirror is a semantic/action mirror; ATK focus round-trip is not implemented)
+KEYBOARD-AUTO PASS names-roles interactive=5 buttons=4 entries=1
+KEYBOARD-MANUAL tab-focus-not-automated (no native key injector in this suite; full app traversal is a manual Orca checklist item)
+== P3.8 AT-SPI fixture probe (tcc) ==
+a11y PASS frame='Chemical' button='Accessible Save' role='button' entry='Name' value='Ada Lovelace' activated=1
+  A11Y_MIRROR mirrored=7 total=7 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=1
+ui-test: PASS (tcc, filter=a11y)
+== semantics/audit suite (tcc) ==
+ui semantics PASS
+ui-test: PASS (tcc, filter=semantics)
+
+== Manual accessibility checklist ==
+See lang/docs/ui/A11Y-CHECKLIST.md.
+KEYBOARD-MANUAL: full keyboard-only traversal requires a native key injector
+and is not automated by this script.
+SCREEN-READER-MANUAL: Orca walkthrough is not claimed by this run.
+TEXT200-MANUAL: runtime 200% reflow of each app is not claimed by this run.
+ui-a11y: PASS (automated portions)

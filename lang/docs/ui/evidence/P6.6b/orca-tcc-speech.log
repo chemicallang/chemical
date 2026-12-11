@@ -1,0 +1,94 @@
+17:37:43.069376 - SPEECH OUTPUT: 'Screen reader on.' {'established': False}
+17:38:37.482408 - SPEECH OUTPUT: 'Settings' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:38.725483 - SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:38.726105 - SPEECH OUTPUT: 'button.' {'established': False}
+17:38:40.195315 - SPEECH OUTPUT: 'Profile.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:41.610049 - SPEECH OUTPUT: 'Appearance.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:43.154868 - SPEECH OUTPUT: 'Appearance.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:44.276384 - SPEECH OUTPUT: 'Notifications.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:45.696235 - SPEECH OUTPUT: 'Security.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:47.130035 - SPEECH OUTPUT: 'Search' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:47.130580 - SPEECH OUTPUT: 'entry.' {'established': False}
+17:38:47.131253 - SPEECH OUTPUT: 'Search settings.' {'established': False}
+17:38:48.578704 - SPEECH OUTPUT: 'Search' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:48.579380 - SPEECH OUTPUT: 'button.' {'established': False}
+17:38:50.024943 - SPEECH OUTPUT: 'Light' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:50.025650 - SPEECH OUTPUT: 'button.' {'established': False}
+17:38:51.441813 - SPEECH OUTPUT: 'Dark' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:51.442440 - SPEECH OUTPUT: 'button.' {'established': False}
+17:38:52.881150 - SPEECH OUTPUT: 'High contrast' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:38:52.881947 - SPEECH OUTPUT: 'button.' {'established': False}
+17:38:59.289183 - SPEECH OUTPUT: 'Dashboard' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:00.611029 - SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:00.611560 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:02.078616 - SPEECH OUTPUT: 'Overview.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:03.495161 - SPEECH OUTPUT: 'Releases.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:04.928003 - SPEECH OUTPUT: '24h' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:04.928566 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:06.359796 - SPEECH OUTPUT: '7 days' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:06.361121 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:07.804521 - SPEECH OUTPUT: '30 days' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:07.805290 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:09.224438 - SPEECH OUTPUT: 'Refresh' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:09.225489 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:10.814155 - SPEECH OUTPUT: 'Refresh' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:10.814946 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:11.875588 - SPEECH OUTPUT: 'Export' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:11.876271 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:13.311629 - SPEECH OUTPUT: 'Search releases' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:13.312490 - SPEECH OUTPUT: 'entry.' {'established': False}
+17:39:14.742884 - SPEECH OUTPUT: 'Custom range' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:14.743559 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:20.545774 - SPEECH OUTPUT: 'Chat' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:22.043528 - SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:22.044143 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:23.497915 - SPEECH OUTPUT: '# general.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:24.939553 - SPEECH OUTPUT: '# general.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:26.147533 - SPEECH OUTPUT: '# design.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:27.622639 - SPEECH OUTPUT: '# release.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:29.053959 - SPEECH OUTPUT: '# random.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:30.490006 - SPEECH OUTPUT: 'Maya Chen.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:31.930552 - SPEECH OUTPUT: 'Lin Park.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:33.347082 - SPEECH OUTPUT: 'Ops.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:34.812498 - SPEECH OUTPUT: 'Search messages' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:34.813064 - SPEECH OUTPUT: 'entry.' {'established': False}
+17:39:36.244475 - SPEECH OUTPUT: 'Commands' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:36.245167 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:37.680800 - SPEECH OUTPUT: 'Threads' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:37.681559 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:39.121455 - SPEECH OUTPUT: 'Channel' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:39.122152 - SPEECH OUTPUT: 'page tab.' {'established': False}
+17:39:40.541641 - SPEECH OUTPUT: 'Threads' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:40.542316 - SPEECH OUTPUT: 'page tab.' {'established': False}
+17:39:41.980681 - SPEECH OUTPUT: 'Maya Chen.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:41.981554 - SPEECH OUTPUT: 'The release checklist is ready for a final pass.' {'established': False}
+17:39:43.411501 - SPEECH OUTPUT: 'Lin Park.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:43.412240 - SPEECH OUTPUT: 'I moved the deployment window to 14:30 UTC.' {'established': False}
+17:39:44.876417 - SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:44.877269 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:46.344527 - SPEECH OUTPUT: '# general.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:47.730031 - SPEECH OUTPUT: '# design.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:53.735660 - SPEECH OUTPUT: 'Media' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:55.180171 - SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:55.180740 - SPEECH OUTPUT: 'button.' {'established': False}
+17:39:56.674724 - SPEECH OUTPUT: 'Albums.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:39:59.342735 - SPEECH OUTPUT: 'Playlist.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:00.761898 - SPEECH OUTPUT: 'Search tracks' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:00.762408 - SPEECH OUTPUT: 'entry.' {'established': False}
+17:40:02.211318 - SPEECH OUTPUT: 'Play/Pause' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:02.211987 - SPEECH OUTPUT: 'button.' {'established': False}
+17:40:03.645451 - SPEECH OUTPUT: 'Commands' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:03.646265 - SPEECH OUTPUT: 'button.' {'established': False}
+17:40:05.077913 - SPEECH OUTPUT: 'Midnight Signals' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:05.078593 - SPEECH OUTPUT: 'button.' {'established': False}
+17:40:05.079227 - SPEECH OUTPUT: 'Nova Fields.' {'established': False}
+17:40:06.494597 - SPEECH OUTPUT: 'Glass Garden' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:06.495394 - SPEECH OUTPUT: 'button.' {'established': False}
+17:40:06.495934 - SPEECH OUTPUT: 'Mira Sol.' {'established': False}
+17:40:07.946726 - SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:07.947800 - SPEECH OUTPUT: 'button.' {'established': False}
+17:40:09.412806 - SPEECH OUTPUT: 'Albums.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:10.814490 - SPEECH OUTPUT: 'Playlist.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:12.312515 - SPEECH OUTPUT: 'Search tracks' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+17:40:12.313144 - SPEECH OUTPUT: 'entry.' {'established': False}
+17:40:16.081691 - SPEECH OUTPUT: 'Screen reader off.' {'established': False}

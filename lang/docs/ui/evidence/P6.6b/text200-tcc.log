@@ -1,0 +1,72 @@
+### settings wide
+  size=wide viewport=734.5x416.0 requested=defaultxdefault dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=6 overflow(013)=0 clipped-interactive(004)=6
+  key controls present anchor='Profile' entry='Search' activation='Appearance'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=settings size=wide text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### settings narrow
+  size=narrow viewport=480.0x416.0 requested=480x416 dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=6 overflow(013)=0 clipped-interactive(004)=6
+  key controls present anchor='Profile' entry='Search' activation='Appearance'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=settings size=narrow text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### dashboard wide
+  size=wide viewport=734.5x416.0 requested=defaultxdefault dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=10 overflow(013)=0 clipped-interactive(004)=6
+  key controls present anchor='Analytics' entry='Search releases' activation='Releases'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=dashboard size=wide text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### dashboard narrow
+  size=narrow viewport=480.0x416.0 requested=480x416 dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=10 overflow(013)=0 clipped-interactive(004)=6
+  key controls present anchor='Analytics' entry='Search releases' activation='Releases'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=dashboard size=narrow text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### chat wide
+  size=wide viewport=734.5x416.0 requested=defaultxdefault dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=4 overflow(013)=0 clipped-interactive(004)=4
+  key controls present anchor='Channels' entry='Search messages' activation='Send'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=chat size=wide text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### chat narrow
+  size=narrow viewport=480.0x416.0 requested=480x416 dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=4 overflow(013)=0 clipped-interactive(004)=4
+  key controls present anchor='Channels' entry='Search messages' activation='Send'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=chat size=narrow text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### media wide
+  size=wide viewport=734.5x416.0 requested=defaultxdefault dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=13 overflow(013)=0 clipped-interactive(004)=13
+  key controls present anchor='Play' entry='Search tracks' activation='Play'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=media size=wide text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip
+### media narrow
+  size=narrow viewport=480.0x416.0 requested=480x416 dpr_scale=2.0
+  ctrl+= press 1 -> text_scale=1.25
+  ctrl+= press 2 -> text_scale=2.00
+  audit errors=0 warnings=13 overflow(013)=0 clipped-interactive(004)=13
+  key controls present anchor='Play' entry='Search tracks' activation='Play'
+  theme toggle: light -> dark
+  focus round-trip: Button 'Toggle sidebar' -> AT-SPI button 'Toggle sidebar'
+TEXT200 PASS app=media size=narrow text_scale=2.00 audit_errors=0 overflow=0 theme_toggled=1 focus=round-trip

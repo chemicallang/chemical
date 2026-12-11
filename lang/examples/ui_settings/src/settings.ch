@@ -260,15 +260,13 @@ impl Application for SettingsApp {
         var pb=button(b,key_of("settings_palette_button",7u64),ButtonProps.make("Search",CommandId.make(CMD_SEARCH),ButtonVariant.Secondary,ControlSize.Sm));b.child(actions,pb)
         b.child(head,actions);b.child(main,head)
         var content_w=b.frame_data.viewport.size.width-nav_w-32.0f;if(content_w<200.0f){content_w=200.0f}
+        // P6.6b: the content must remain scrollable on HiDPI as well; the old
+        // `frame.scale > 1` branch used a plain column and made below-the-fold
+        // fields unreachable by keyboard on a 2x display.
         var content:NodeId
         var page:NodeId
-        if(b.frame_data.scale>1.0f){
-            content=b.column(key("settings_content"),Style.new().width(Dim.Fill()).height(Dim.Fill()));b.child(main,content)
-            page=b.column(key("settings_page"),Style.new().width(Dim.Px(content_w)).gap(Space.MD));b.child(content,page)
-        } else {
-            content=b.scroll(key("settings_content"),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(main,content)
-            page=b.column(key("settings_page"),Style.new().width(Dim.Px(content_w)).gap(Space.MD));b.child(content,page)
-        }
+        content=b.scroll(key("settings_content"),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(main,content)
+        page=b.column(key("settings_page"),Style.new().width(Dim.Px(content_w)).gap(Space.MD));b.child(content,page)
         if(self.page==0u8){self.profile_view(b,page)}
         else if(self.page==1u8){self.appearance_view(b,page)}
         else if(self.page==2u8){self.notifications_view(b,page)}

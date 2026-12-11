@@ -278,7 +278,10 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
     var clipped = has_clip && !dev.intersects(dev_clip)
     var include = has_explicit || focusable || role == Role.Text || role == Role.Image || role == Role.ScrollView
-    if(clipped && !focusable && !sem_role_interactive(role)) { include = false }
+    // P6.6b: keep clipped text/images in the semantics tree. Offscreen scroll
+    // content is still part of the document a screen reader must expose; the
+    // `clipped` flag remains on the node for audits/navigation.
+    if(clipped && !focusable && !sem_role_interactive(role) && role != Role.Text && role != Role.Image) { include = false }
     var bg = parent_bg
     var rs = style_resolve(Style { id : n.style_id }, theme)
     bg = rs.background

@@ -1,8 +1,8 @@
 {
   "packet": "P6.6",
   "name": "Accessibility automation and manual checklist",
-  "state": "review",
-  "notes": "Real AT-SPI smoke passes for Settings, Dashboard, Chat and Media on TCC+LLVM, including one safe action per app. Fixture a11y probe and semantics/audit suite pass. Keyboard-only traversal, Orca walkthrough and runtime 200% reflow remain manual; ATK focus round-trip is not implemented, so this is review rather than done.",
+  "state": "done",
+  "notes": "P6.6a's real AT-SPI smoke (Settings, Dashboard, Chat, Media on TCC+LLVM) is complete. P6.6b closes the manual items on Linux GTK3/AT-SPI: real Orca 50.3 walkthrough with verbatim SPEECH OUTPUT for all four apps, full keyboard-only traversal with semantic focus + AT-SPI FOCUSED round-trip, ATK focus mirroring, and live Ctrl+= runtime 200% at wide/narrow with zero audit errors and zero UI-A11Y-013 on TCC+LLVM. See lang/docs/ui/evidence/P6.6b/REPORT.md. Remaining limits are non-Linux targets (Windows UIA/MSAA, macOS AX), primary-only extra windows, the GTK3 mirror cap/read-only entries, and the host's Orca shell-parent startup shape.",
   "commands": [
     {
       "id": "a11y-examples-tcc",
@@ -39,13 +39,27 @@
       "artifacts": [
         "lang/docs/ui/evidence/P6.6/REPORT.md"
       ]
+    },
+    {
+      "id": "p66b-orca-keyboard-text200",
+      "run": "scripts/ui-orca-probe.sh --tcc && scripts/ui_keyboard_probe.py --backend tcc && scripts/ui_text200_live.py --backend tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/REPORT.md",
+        "lang/docs/ui/evidence/P6.6b/orca-tcc.log",
+        "lang/docs/ui/evidence/P6.6b/keyboard-tcc.log",
+        "lang/docs/ui/evidence/P6.6b/text200-tcc.log"
+      ]
     }
   ],
   "artifacts": [
     "scripts/ui-a11y.sh",
     "scripts/ui_a11y_examples.py",
+    "scripts/ui_keyboard_probe.py",
+    "scripts/ui_text200_live.py",
+    "scripts/ui-orca-probe.sh",
     "lang/docs/ui/A11Y-CHECKLIST.md",
-    "lang/docs/ui/evidence/P6.6/"
+    "lang/docs/ui/evidence/P6.6/",
+    "lang/docs/ui/evidence/P6.6b/"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P6.6",
@@ -62,10 +76,11 @@
     "compare": false
   },
   "stubs": [
-    "keyboard-only traversal key injector",
-    "Orca screen-reader walkthrough",
-    "runtime 200% reflow automation",
-    "ATK focus round-trip",
-    "Windows/macOS accessibility"
+    "Windows UI Automation/MSAA accessibility",
+    "macOS AX accessibility",
+    "extra P3.6a windows are primary-only for a11y/IME/damage",
+    "GTK3 ATK mirror caps at 512 nodes and does not round-trip AT-SPI text editing",
+    "Orca on this XWayland host must be a shell-parent background job of the isolated dbus-run-session",
+    "TCC --emit-c --cc-sanitize suite is blocked by pre-existing generated-C warnings"
   ]
 }

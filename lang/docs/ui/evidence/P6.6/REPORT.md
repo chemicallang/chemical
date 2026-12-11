@@ -1,5 +1,11 @@
 # P6.6 — Accessibility automation and manual checklist
 
+> **P6.6b update (2026-12-11):** the manual items in this report are now
+> automated on Linux GTK3/AT-SPI — real Orca walkthrough, keyboard-only
+> traversal, ATK focus round-trip and live 200% reflow for all four apps on
+> TCC+LLVM. See [`../P6.6b/REPORT.md`](../P6.6b/REPORT.md). Windows/macOS
+> accessibility remains unimplemented.
+
 **Packet:** P6.6 · **State:** review · **Date:** 2026-12-07
 **Branch:** `main` · **Commit:** `22d4e1d18` · tag `ui-P6.6a` · **Scope:** Linux GTK3/AT-SPI. No Windows/macOS accessibility.
 

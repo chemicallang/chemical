@@ -1,0 +1,216 @@
+{
+  "packet": "P6.6b",
+  "name": "Orca walkthrough, keyboard-only traversal, runtime 200% and ATK focus round-trip",
+  "state": "done",
+  "notes": "Real Orca 50.3 walkthrough (verbatim SPEECH OUTPUT) covers Settings, Dashboard, Chat and Media on TCC+LLVM. Keyboard-only traversal reaches every initial focusable control in all four apps (Settings 13, Dashboard 23 initial/27 with scroll, Chat 17, Media 19) with semantic-focus + AT-SPI FOCUSED round-trip, Shift+Tab, Escape, arrows and Enter/Space activation. Runtime Ctrl+= to text_scale 2.0 is exercised at wide (734.5x416, DPR-2 logical cap) and narrow (480x416) with zero audit errors and zero UI-A11Y-013 on TCC+LLVM. Real fixes: debug input state publication, HiDPI clip visibility/hit test, inverted scroll conditions, Media album overflow, Chat sidebar overflow, Media Space double-toggle, ATK focus mirroring, clipped-label semantics/mirroring, and meaningful window titles. Remaining limits: Windows/macOS a11y, primary-only extras, GTK3 mirror cap/read-only entries, Orca shell-parent startup shape on this XWayland host, and blocked TCC cc-sanitize build. Linux GTK3/AT-SPI scope only.",
+  "commands": [
+    {
+      "id": "keyboard-tcc",
+      "run": "scripts/ui_keyboard_probe.py --backend tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/keyboard-tcc.log"
+      ]
+    },
+    {
+      "id": "keyboard-llvm",
+      "run": "scripts/ui_keyboard_probe.py --backend llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/keyboard-llvm.log"
+      ]
+    },
+    {
+      "id": "text200-tcc",
+      "run": "scripts/ui_text200_live.py --backend tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/text200-tcc.log"
+      ]
+    },
+    {
+      "id": "text200-llvm",
+      "run": "scripts/ui_text200_live.py --backend llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/text200-llvm.log"
+      ]
+    },
+    {
+      "id": "orca-tcc",
+      "run": "scripts/ui-orca-probe.sh --tcc --no-build --outdir /tmp/p66b-orca-final-tcc3",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/orca-tcc.log",
+        "lang/docs/ui/evidence/P6.6b/orca-tcc-speech.log",
+        "lang/docs/ui/evidence/P6.6b/orca-tcc-walk.txt"
+      ]
+    },
+    {
+      "id": "orca-llvm",
+      "run": "scripts/ui-orca-probe.sh --llvm --no-build --outdir /tmp/p66b-orca-final-llvm3",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/orca-llvm.log",
+        "lang/docs/ui/evidence/P6.6b/orca-llvm-speech.log",
+        "lang/docs/ui/evidence/P6.6b/orca-llvm-walk.txt"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-a11y.sh --tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "a11y-llvm",
+      "run": "scripts/ui-a11y.sh --llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/a11y-llvm.log"
+      ]
+    },
+    {
+      "id": "suite-tcc",
+      "run": "for f in a11y semantics audit settings dashboard chat media uitest; do scripts/ui-test.sh --tcc --filter $f || exit 1; done",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/suite-tcc.log"
+      ]
+    },
+    {
+      "id": "suite-llvm",
+      "run": "for f in semantics audit settings dashboard chat media uitest; do scripts/ui-test.sh --llvm --no-build --filter $f || exit 1; done",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/suite-llvm.log"
+      ]
+    },
+    {
+      "id": "asan",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address --filter semantics && scripts/ui-test.sh --llvm --sanitize=address --filter audit",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/asan-semantics.log",
+        "lang/docs/ui/evidence/P6.6b/asan-audit.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/api.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/catalog.log"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/docs-check.log"
+      ]
+    },
+    {
+      "id": "verify-self",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/verify-self.log"
+      ]
+    },
+    {
+      "id": "ci-check",
+      "run": "scripts/ui-ci-check.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/ci-check.log"
+      ]
+    },
+    {
+      "id": "build-tcc",
+      "run": "scripts/build.sh --tcc -j 16",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/build-tcc.log"
+      ]
+    },
+    {
+      "id": "build-llvm",
+      "run": "scripts/build.sh --llvm -j 16",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/build-llvm.log"
+      ]
+    },
+    {
+      "id": "golden",
+      "run": "scripts/ui-test.sh --tcc --filter golden && scripts/ui-test.sh --llvm --no-build --filter golden",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/golden-tcc.log",
+        "lang/docs/ui/evidence/P6.6b/golden-llvm.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P6.6b",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.6b/verify-p66b.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "scripts/ui_keyboard_probe.py",
+    "scripts/ui_text200_live.py",
+    "scripts/ui_a11y_live.py",
+    "scripts/ui-orca-probe.sh",
+    "scripts/ui_orca_report.py",
+    "lang/docs/ui/evidence/P6.6b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.6b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "keyboard-tcc.log",
+      "keyboard-llvm.log",
+      "text200-tcc.log",
+      "text200-llvm.log",
+      "orca-tcc.log",
+      "orca-tcc-speech.log",
+      "orca-tcc-walk.txt",
+      "orca-llvm.log",
+      "orca-llvm-speech.log",
+      "orca-llvm-walk.txt",
+      "a11y-tcc.log",
+      "a11y-llvm.log",
+      "suite-tcc.log",
+      "suite-llvm.log",
+      "asan-semantics.log",
+      "asan-audit.log",
+      "lint.log",
+      "api.log",
+      "catalog.log",
+      "docs-check.log",
+      "verify-self.log",
+      "ci-check.log",
+      "build-tcc.log",
+      "build-llvm.log",
+      "golden-tcc.log",
+      "golden-llvm.log",
+      "verify-p66b.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Windows UI Automation/MSAA accessibility",
+    "macOS AX accessibility",
+    "extra P3.6a windows are primary-only for a11y/IME/damage",
+    "GTK3 ATK mirror caps at 512 nodes and does not round-trip AT-SPI text editing",
+    "Orca on this XWayland host must be a shell-parent background job of the isolated dbus-run-session; a Python-child Orca can block before logging",
+    "TCC --emit-c --cc-sanitize suite is blocked by pre-existing generated-C warnings treated as errors; LLVM ASAN semantics/audit pass",
+    "wide viewport is capped to 734.5x416 logical by the host DPR-2 screen"
+  ]
+}

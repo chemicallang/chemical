@@ -1,0 +1,31 @@
+# tail of build.sh --llvm -j 16 (full log omitted)
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitRetStructParamValue[m[K(RetStructParamValue*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1280:75:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[KparamVal[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1280 | void RepresentationVisitor::VisitRetStructParamValue([01;35m[KRetStructParamValue *paramVal[m[K) {
+      |                                                      [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitUsingStmt[m[K(UsingStmt*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1284:55:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[KusingStmt[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1284 | void RepresentationVisitor::VisitUsingStmt([01;35m[KUsingStmt *usingStmt[m[K) {
+      |                                            [01;35m[K~~~~~~~~~~~^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitUnnamedStruct[m[K(UnnamedStruct*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1306:63:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kdef[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1306 | void RepresentationVisitor::VisitUnnamedStruct([01;35m[KUnnamedStruct *def[m[K) {
+      |                                                [01;35m[K~~~~~~~~~~~~~~~^~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitUnnamedUnion[m[K(UnnamedUnion*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1310:61:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kdef[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1310 | void RepresentationVisitor::VisitUnnamedUnion([01;35m[KUnnamedUnion *def[m[K) {
+      |                                               [01;35m[K~~~~~~~~~~~~~~^~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitUnionDecl[m[K(UnionDef*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1314:54:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kdef[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1314 | void RepresentationVisitor::VisitUnionDecl([01;35m[KUnionDef *def[m[K) {
+      |                                            [01;35m[K~~~~~~~~~~^~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitThrowStmt[m[K(ThrowStatement*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1318:60:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[KthrowStmt[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1318 | void RepresentationVisitor::VisitThrowStmt([01;35m[KThrowStatement *throwStmt[m[K) {
+      |                                            [01;35m[K~~~~~~~~~~~~~~~~^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:[m[K In member function ‘[01m[Kvoid RepresentationVisitor::[01;32m[KVisitUnionType[m[K(UnionType*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/RepresentationVisitor.cpp:1323:55:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[KunionType[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1323 | void RepresentationVisitor::VisitUnionType([01;35m[KUnionType *unionType[m[K) {
+      |                                            [01;35m[K~~~~~~~~~~~^~~~~~~~~[m[K
+[100%] Linking CXX executable Compiler
+[100%] Built target Compiler

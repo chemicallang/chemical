@@ -25,10 +25,10 @@ Automated:
   * headless semantics/audit suite
   * real AT-SPI fixture probe
 
-Manual (reported, never claimed as passed):
-  * full keyboard-only traversal with a native key injector
-  * Orca screen-reader walkthrough
-  * 200% runtime reflow of each app
+P6.6b live probes (separate, real; run from this script's directory):
+  * scripts/ui_keyboard_probe.py   keyboard-only traversal + ATK focus
+  * scripts/ui_text200_live.py     live runtime 200% reflow
+  * scripts/ui-orca-probe.sh       real Orca walkthrough (isolated D-Bus)
 EOF
 }
 
@@ -79,12 +79,13 @@ fi
 
 cat <<'EOF'
 
-== Manual accessibility checklist ==
-See lang/docs/ui/A11Y-CHECKLIST.md.
-KEYBOARD-MANUAL: full keyboard-only traversal requires a native key injector
-and is not automated by this script.
-SCREEN-READER-MANUAL: Orca walkthrough is not claimed by this run.
-TEXT200-MANUAL: runtime 200% reflow of each app is not claimed by this run.
+== P6.6b live accessibility probes (run separately) ==
+See lang/docs/ui/A11Y-CHECKLIST.md and evidence/P6.6b/REPORT.md.
+  scripts/ui_keyboard_probe.py --backend tcc|llvm
+  scripts/ui_text200_live.py  --backend tcc|llvm
+  scripts/ui-orca-probe.sh    --tcc|--llvm
+These drive the real apps through the real debug/AT-SPI path and are not part
+of this short smoke script.
 EOF
 
 if [ "$STATUS" -ne 0 ]; then

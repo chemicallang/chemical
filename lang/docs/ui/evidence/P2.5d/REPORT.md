@@ -2,7 +2,7 @@
 
 **Status:** done for the Linux/GTK3 + HarfBuzz scope.
 **Date:** 2026-12-11
-**Branch:** `main` (no commit/tag; parent review)
+**Branch:** `main` · **Commit:** `b5de980f7` · **Tag:** `ui-P2.5d`
 **P2.5b:** still **BLOCKED** — no Windows DirectWrite SDK/runner and no macOS
 CoreText SDK/runner. No fake native shaper is claimed.
 

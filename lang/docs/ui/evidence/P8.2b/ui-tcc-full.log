@@ -1,0 +1,18 @@
+arena ops=1000000 capacity=8192
+keys 10m distinct=10000000 debug_cap=64
+view flat_us=102863 deep_us=108850 flat_nodes=100001 deep_nodes=100001 frame_high=100000 style_pool=439 hits=100000 misses=0 node_bytes=96 style_bytes=4
+view style_store_overflow=527 style_store_size=512
+reconcile differential ops=10000 live=7
+reconcile reorder p50_us=12474 p95_us=15504 live=10001
+damage measured full_render_us=4036 update_idle_us=3207 update_change_us=2971 damage_raster_us=476 commands=501 present_px=336 full_px=480000 changed=2
+input event_max_us=0.881
+STATE_BENCH capture_us=8 apply_us=5 settle_us=767 scroll=1 app_saved=7
+safety long_run warmup=200 frames=1000 updates=1000 rss_before_kb=88768 rss_after_kb=88768
+safety PASS seed_layout=0x1e3779b97f4a7c15 iters layout=256 theme=512 hit=512 events=32 font=64 image=64 long_run=1000
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+atlas entries=95 pages=1 hits=1 misses=95 evictions=0 cold95=682166.0us blit5k=25624.0us release=0
+text_pipeline cjk_face=1 kind=1
+text_pipeline emoji_kind=3
+text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+text_pipeline FAIL png
+ui-test: FAIL (exit 1)

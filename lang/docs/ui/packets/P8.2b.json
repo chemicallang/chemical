@@ -1,0 +1,188 @@
+{
+  "packet": "P8.2b",
+  "name": "Signed update feed, crash reporting, and diagnostics bundles",
+  "state": "review",
+  "notes": "Adds opt-in update_feed/update_feed_http libraries (real OpenSSL Ed25519 detached signatures over a documented canonical payload, semver/channel/min-version policy, file:// and local HTTP(S) transports, size/SHA-256 checks, atomic rename) and a diagnostics library (bounded UI log/state snapshots, non-crash typed-error report, Linux SIGSEGV/SIGFPE/SIGILL bundle with metadata/backtrace/logs/state/README/screenshot). TCC and LLVM probe suites pass, including real OpenSSL signatures, tamper/wrong-key/old-version/min-version/hash/size rejection, a real file download, a local HTTP download, and a child-process SIGSEGV bundle. Not integrated into the four examples; final release validation remains blocked by P8.1 budgets/PSS/public promotion. Full UI `*` stops at a pre-existing text_pipeline PNG in this checkout; isolated text_pipeline/core and p82b filters pass TCC+LLVM.",
+  "commands": [
+    {
+      "id": "p82b-both",
+      "run": "scripts/ui-p82b-test.sh --both",
+      "artifacts": [
+        "scripts/ui-p82b-test.sh",
+        "lang/tests/update_feed/src/main.ch",
+        "lang/tests/diagnostics/src/main.ch"
+      ]
+    },
+    {
+      "id": "p82b-asan",
+      "run": "scripts/ui-p82b-test.sh --both --asan",
+      "artifacts": [
+        "lang/libs/update_feed/src/transport.ch",
+        "lang/libs/diagnostics/src/diagnostics.ch"
+      ]
+    },
+    {
+      "id": "p82b-tcc-filter",
+      "run": "scripts/ui-test.sh --tcc --filter p82b",
+      "artifacts": [
+        "scripts/ui-test.sh"
+      ]
+    },
+    {
+      "id": "p82b-llvm-filter",
+      "run": "scripts/ui-test.sh --llvm --filter p82b",
+      "artifacts": [
+        "scripts/ui-test.sh"
+      ]
+    },
+    {
+      "id": "ui-tcc-full",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.2b/ui-tcc-full.log"
+      ]
+    },
+    {
+      "id": "ui-llvm-full",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.2b/ui-llvm-full.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh && scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/libs/update_feed",
+        "lang/libs/update_feed_http",
+        "lang/libs/diagnostics"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/docs/ui/AGENT-TOOLS.md"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/packets/P8.2b.json"
+      ]
+    },
+    {
+      "id": "build-tcc",
+      "run": "scripts/build.sh --tcc",
+      "artifacts": [
+        "cmake-build-debug/TCCCompiler"
+      ]
+    },
+    {
+      "id": "build-llvm",
+      "run": "scripts/build.sh --llvm",
+      "artifacts": [
+        "cmake-build-debug/Compiler"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/update_feed/chemical.mod",
+    "lang/libs/update_feed/native/ed25519_openssl.c",
+    "lang/libs/update_feed/src/types.ch",
+    "lang/libs/update_feed/src/semver.ch",
+    "lang/libs/update_feed/src/manifest.ch",
+    "lang/libs/update_feed/src/manifest_verify.ch",
+    "lang/libs/update_feed/src/transport.ch",
+    "lang/libs/update_feed/posix/verify.ch",
+    "lang/libs/update_feed/unsupported/verify.ch",
+    "lang/libs/update_feed/README.md",
+    "lang/libs/update_feed_http/chemical.mod",
+    "lang/libs/update_feed_http/src/transport.ch",
+    "lang/libs/update_feed_http/README.md",
+    "lang/libs/diagnostics/chemical.mod",
+    "lang/libs/diagnostics/src/types.ch",
+    "lang/libs/diagnostics/src/diagnostics.ch",
+    "lang/libs/diagnostics/posix/crash_linux.ch",
+    "lang/libs/diagnostics/unsupported/crash.ch",
+    "lang/libs/diagnostics/README.md",
+    "lang/tests/update_feed/chemical.mod",
+    "lang/tests/update_feed/src/main.ch",
+    "lang/tests/diagnostics/chemical.mod",
+    "lang/tests/diagnostics/src/main.ch",
+    "scripts/ui-p82b-test.sh",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P8.2b/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P8.2b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "p82b-tcc.log",
+      "p82b-llvm.log",
+      "p82b-both.log",
+      "p82b-asan.log",
+      "p82b-filter-tcc.log",
+      "p82b-filter-llvm.log",
+      "sizes.txt",
+      "lint.log",
+      "lint-fixtures.log",
+      "api-index.log",
+      "catalog.log",
+      "docs-check.log",
+      "verify.log",
+      "build-tcc.log",
+      "build-llvm.log",
+      "ui-tcc-full.log",
+      "ui-llvm-full.log",
+      "host-info.txt",
+      "openssl-version.txt",
+      "sample-manifest.json",
+      "sample-signature.txt",
+      "sample-canonical.json",
+      "sample-public-key.txt",
+      "sample-payload.txt",
+      "bundle-contents.txt",
+      "ui-text-pipeline-tcc.log",
+      "ui-text-pipeline-llvm.log",
+      "ui-core-tcc.log",
+      "ui-core-llvm.log",
+      "feed.sig"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "binary_bytes"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Ed25519 verification is implemented on Linux through OpenSSL 3 libcrypto; other targets return typed CryptoUnsupported and are not claimed",
+    "Signal crash bundles are installed on Linux only; Windows/macOS return typed Unsupported",
+    "Crash backtraces are raw return addresses; no symbolization/minidump/network upload is included",
+    "The crash handler warms glibc backtrace at install; strict POSIX async-signal-safety of backtrace is not claimed",
+    "Diagnostics configuration is thread-local; install/configure on the crashing thread",
+    "The four example apps are not wired to updates/crash reporting, so no app binary size delta is claimed",
+    "Local HTTP transport was tested with a loopback Python server; public-network HTTPS was not exercised in this packet",
+    "P8.1 TCC size budgets, PSS/full-frame budgets, public ui-examples promotion, comparison, and final release validation remain open"
+  ]
+}

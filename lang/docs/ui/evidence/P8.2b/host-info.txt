@@ -1,0 +1,8 @@
+date: 2026-12-11T16:25:44Z
+kernel: Linux wakaztahir 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+os: "Ubuntu 26.04.1 LTS"
+cc: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+openssl: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+python: Python 3.14.4
+TCCCompiler: 100852880 bytes (md5 f2e310d629987a189e4300d78d189a88)
+Compiler: 355724904 bytes (md5 b5e4b0e72414e70f77033e83663d5005)

@@ -1,0 +1,4 @@
+tcc update_feed_probe bytes=5148944
+tcc diagnostics_probe bytes=1883360
+llvm update_feed_probe bytes=2216792
+llvm diagnostics_probe bytes=470048

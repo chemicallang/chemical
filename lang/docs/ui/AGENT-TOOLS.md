@@ -283,3 +283,39 @@ failures, shutdown). `scripts/ui-test.sh --tcc --filter mcp` runs it.
   gates and both matter.
 - After changing components, regenerate with `scripts/ui-catalog.sh` and run
   `--check`, `ui-api-index.sh --check`, `ui-lint.sh`, and the narrow test filter.
+
+---
+
+## 5. Update feed and diagnostics probes (P8.2b)
+
+There is no production `chemical update`/`chemical crash` command yet. The
+packet ships two real probe apps and one test driver:
+
+```bash
+scripts/ui-p82b-test.sh --tcc
+scripts/ui-p82b-test.sh --llvm
+scripts/ui-p82b-test.sh --both --asan
+scripts/ui-test.sh --tcc --filter p82b
+scripts/ui-test.sh --llvm --filter p82b
+```
+
+Probe CLIs (built by the driver; also usable directly):
+
+```bash
+# Signed manifest: real OpenSSL Ed25519 key + detached signature.
+lang/tests/update_feed/src/main.ch
+  update_feed_probe canonical <manifest.json>
+  update_feed_probe check <manifest.json> <pubkey-hex> <app> <channel> <current>
+  update_feed_probe download <manifest.json> <pubkey-hex> <app> <channel> <current> <dest>
+  update_feed_probe download-http <manifest.json> <pubkey-hex> <app> <channel> <current> <dest>
+
+# Real SIGSEGV/SIGFPE/SIGILL bundle and non-crash report.
+lang/tests/diagnostics/src/main.ch
+  diagnostics_probe report <root> <app> <version> <backend> <target> [screenshot]
+  diagnostics_probe crash-segv|crash-fpe|crash-ill <root> <app> <version> <backend> <target> [screenshot]
+```
+
+`update_feed_probe download-http` starts from a signed manifest whose `url` is
+`http://127.0.0.1:<port>/...`; the driver starts a local Python HTTP server and
+then verifies the downloaded bytes. Crash probes exit 139/136/132 after writing
+the bundle; that is the expected signal status, not a test error.

@@ -1,0 +1,6 @@
+openssl pkey -in feed.pem -pubout -outform DER | tail -c 32 | xxd -p -c 64
+public_key_hex=9dd2b53dad03e0bdf7eac3b1c6662a2f5ab252aaacc3e0e148c57189373deefd
+openssl pkeyutl -sign -inkey feed.pem -rawin -in sample-canonical.json -out feed.sig
+signature_hex=458d193d59ee84b2bd3583e45d15365252aed886043aa054b39d8ed81ac60063fcff0731602a3a95ddb6677220fb6407a00981c14a12a73d38704d350f83dd05
+openssl pkeyutl -verify -pubin -inkey feed.pub -rawin -in sample-canonical.json -sigfile feed.sig
+Signature Verified Successfully

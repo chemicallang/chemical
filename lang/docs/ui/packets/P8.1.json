@@ -2,7 +2,7 @@
   "packet": "P8.1",
   "name": "Release gate audit (UI v1 CPU/Linux slice)",
   "state": "blocked",
-  "notes": "Full TCC+LLVM suites, golden corpus, 4-scene bench counter gate, bundles, docs, API freeze, deprecations, panic whitelist, debug controls and debug suite are green. Blocked by: (1) Media a11y automation fails as shipped because ui-a11y.sh does not export CHEMICAL_UI_ASSETS_DEV=1 (passes with it; manual a11y not performed); (2) TCC hello 4,650,012 B and example TCC binaries 4,944,812-5,048,444 B exceed the 4 MB TCC binary gate; (3) GTK empty-window PSS ~75 MB vs 12 MB and LLVM full-frame budgets miss; (4) private ui-examples is stale at 54f38e6 (predates P8.2a; no THIRD_PARTY/setup/CI; bench.json sizes stale); (5) examples THIRD_PARTY.md and cover provenance missing; (6) five absolute checkout paths in lang/tests/ui/src/main.ch break fresh-checkout portability; (7) capture-root symlink escape is documented but real, PROTOCOL.md overclaims O_NOFOLLOW/4MiB/100rps/64-concurrent; (8) P6.7 comparison blocked (deps absent); (9) P8.2b updates/crash deferred. TCCCompiler release is 4,001,592 B (PASS <=5 MB hard; 4.002 MB decimal / 3.816 MiB, 1,592 B over a decimal 4 MB goal). No commit/tag/push; examples not published.",
+  "notes": "Full TCC+LLVM suites, golden corpus, 4-scene bench counter gate, bundles, docs, API freeze, deprecations, panic whitelist, debug controls and debug suite are green. Blocked by: (1) Media a11y automation fails as shipped because ui-a11y.sh does not export CHEMICAL_UI_ASSETS_DEV=1 (passes with it; manual a11y not performed); (2) TCC hello 4,650,012 B and example TCC binaries 4,944,812-5,048,444 B exceed the 4 MB TCC binary gate; (3) GTK empty-window PSS ~75 MB vs 12 MB and LLVM full-frame budgets miss; (4) private ui-examples is stale at 54f38e6 (predates P8.2a; no THIRD_PARTY/setup/CI; bench.json sizes stale); (5) examples THIRD_PARTY.md and cover provenance missing; (6) five absolute checkout paths in lang/tests/ui/src/main.ch break fresh-checkout portability; (7) capture-root symlink escape is documented but real, PROTOCOL.md overclaims O_NOFOLLOW/4MiB/100rps/64-concurrent; (8) P6.7 comparison blocked (deps absent). TCCCompiler release is 4,001,592 B (PASS <=5 MB hard; 4.002 MB decimal / 3.816 MiB, 1,592 B over a decimal 4 MB goal). No commit/tag/push; examples not published.",
   "commands": [
     {"id": "suite-tcc", "run": "scripts/ui-test.sh --tcc --filter '*'", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/full-tcc.log"]},
     {"id": "suite-llvm", "run": "scripts/ui-test.sh --llvm --filter '*'", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/full-llvm.log"]},
@@ -117,7 +117,7 @@
     "P6.3 24h fuzz, P6.5 cross-platform CI, P6.7 comparison remain open",
     "P7.4b selection/resize/200% runtime, P7.5 full perf hardening, P7.6 safety long-run remain open",
     "P7.9 public publish not performed; parent decides after blockers are fixed",
-    "P8.2b update feed and crash reporter are deferred; v1 updates/crash claim removed",
+    "P8.2b signed update feed and crash/diagnostics bundles are implemented and tested in review; final release validation is still blocked by this packet",
     "Manual accessibility (Orca, keyboard-only, runtime 200% reflow, system IME) not performed",
     "Capture-root confinement is lexical; symlink escape and /tmp discovery fallback hardening remain",
     "PROTOCOL.md overclaims O_NOFOLLOW/4MiB/100rps/64-concurrent; code is 1MiB single-client lexical",

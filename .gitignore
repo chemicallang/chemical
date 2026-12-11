@@ -1,3 +1,5 @@
+lang/tests/update_feed/build/
+lang/tests/diagnostics/build/
 bench/ui-compare/build/
 /cmake-build-debug/
 /cmake-build-asan/

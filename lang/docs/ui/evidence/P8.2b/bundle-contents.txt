@@ -1,0 +1,46 @@
+== non-crash report command/output ==
+diagnostics: PASS report=/tmp/p82b_bundle_evidence/root/report-644734-1797007974-1 screenshot=/tmp/p82b_bundle_evidence/root/report-644734-1797007974-1/screenshot.png
+== crash command/output ==
+diagnostics: READY crash=/tmp/p82b_bundle_evidence/root/crash-644735-1797007974
+== bundle tree (bytes) ==
+crash-644735-1797007974/backtrace.txt 299
+crash-644735-1797007974/logs.txt 38
+crash-644735-1797007974/metadata.json 194
+crash-644735-1797007974/README.txt 553
+crash-644735-1797007974/screenshot.png 22
+crash-644735-1797007974/state.json 35
+report-644734-1797007974-1/logs.txt 37
+report-644734-1797007974-1/metadata.json 346
+report-644734-1797007974-1/README.txt 553
+report-644734-1797007974-1/screenshot.png 22
+report-644734-1797007974-1/state.json 44
+== /tmp/p82b_bundle_evidence/root/report-644734-1797007974-1/metadata.json ==
+{"schema":1,"kind":"error","app_id":"ui_settings","version":"1.0.0","backend":"tcc","target":"linux-x86_64","pid":644734,"timestamp_unix":1797007974,"timestamp_iso":"2026-12-11T16:52:54Z","exe":"/tmp/diagnostics_probe_final","error_kind":"ui_error","message":"failed to save settings: disk full","screenshot":"/tmp/p82b_bundle_evidence/shot.png"}
+== /tmp/p82b_bundle_evidence/root/report-644734-1797007974-1/logs.txt ==
+ui: opened settings
+ui: clicked save
+== /tmp/p82b_bundle_evidence/root/report-644734-1797007974-1/state.json ==
+{"screen":"settings","dirty":true,"count":3}
+== /tmp/p82b_bundle_evidence/root/crash-644735-1797007974/metadata.json ==
+{"schema":1,"kind":"crash","app_id":"ui_chat","version":"2.1.0","backend":"tcc","target":"linux-x86_64","exe":"/tmp/diagnostics_probe_final","pid":644735,"timestamp_unix":1797007974,"signal":11}
+== /tmp/p82b_bundle_evidence/root/crash-644735-1797007974/backtrace.txt ==
+Chemical UI crash backtrace
+signal=11
+exe=/tmp/diagnostics_probe_final
+frames (raw return addresses):
+[0] 0x5c552b
+[1] 0x5c5b19
+[2] 0x5c5a8e
+[3] 0x7e0d64845cb0
+[4] 0x7e0d648a628c
+[5] 0x7e0d64845b7e
+[6] 0x5c82c4
+[7] 0x5c8984
+[8] 0x7e0d6482a601
+[9] 0x7e0d6482a718
+[10] 0x548fa5
+-- END OF BACKTRACE --
+== /tmp/p82b_bundle_evidence/root/crash-644735-1797007974/logs.txt ==
+ui: crash probe about to raise signal
+== /tmp/p82b_bundle_evidence/root/crash-644735-1797007974/state.json ==
+{"screen":"crash-probe","frame":42}

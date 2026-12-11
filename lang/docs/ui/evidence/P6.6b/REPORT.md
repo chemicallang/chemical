@@ -2,7 +2,7 @@
 
 **Packet:** P6.6b · **State:** done · **Date:** 2026-12-11
 **Branch:** `main` · **Scope:** Linux GTK3 / AT-SPI 2 on this host.
-**Parent action:** review. No commit, tag, merge or push was created.
+**Commit:** `25f60e2ff` · **Tag:** `ui-P6.6b`.
 
 This packet closes the P6.6 manual items for Linux: a real Orca walkthrough of
 Settings, Dashboard, Chat and Media, keyboard-only traversal with AT-SPI focus

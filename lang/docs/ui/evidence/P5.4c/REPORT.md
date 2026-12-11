@@ -4,7 +4,7 @@
 targeting are real and covered by real GTK tests). WASM relay, GPU/font/catalog
 live RPCs remain explicitly outside this packet.
 
-**Branch:** `main` (uncommitted; parent reviews)
+**Branch:** `main` · **Commit:** `ba1b3ed06` · **Tag:** `ui-P5.4c`
 
 ## What is real
 

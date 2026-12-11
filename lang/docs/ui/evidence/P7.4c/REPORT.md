@@ -1,6 +1,6 @@
 # P7.4c — Variable-height 100k, Chat runtime 200% and tour pixel contract
 
-**Date:** 2026-12-11 · **Branch:** `main` · **State:** review · **Commit:** none
+**Date:** 2026-12-11 · **Branch:** `main` · **State:** review · **Commit:** `23c8365cd` · **Tag:** `ui-P7.4c`
 **Parent action:** review. No commit, tag, merge or push was created.
 
 ## State note

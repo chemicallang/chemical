@@ -1,6 +1,6 @@
 # P8.2b — signed update feed, crash reporting, and diagnostics bundles
 
-**State:** `review` · **Date:** 2026-12-11
+**State:** `review` · **Date:** 2026-12-11 · **Commit:** `4f2c3df3e` · **Tag:** `ui-P8.2b`
 **Libraries:** `lang/libs/update_feed`, `lang/libs/update_feed_http`,
 `lang/libs/diagnostics`
 **Probes:** `lang/tests/update_feed`, `lang/tests/diagnostics`

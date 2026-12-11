@@ -328,6 +328,9 @@ public struct Options {
     var font_file : string_view = ""
     var font_cache : string_view = ""
     var font_size_scale : float = 1.0f
+    // P2.5d: Builtin stays the default so existing Latin/CJK goldens are
+    // unchanged. Set Auto to use HarfBuzz for complex runs and Builtin for
+    // plain runs.
     var shaper : ShaperKind = ShaperKind.Builtin
     // P5.7: optional typed app state hook. Zeroed/`available:false` by default.
     var state_hook : AppStateHook

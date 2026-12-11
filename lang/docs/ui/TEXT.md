@@ -136,6 +136,16 @@ public struct TextLayoutKey {
 - Platform shapers must expose the font file + face index, or return a
   platform-rendered bitmap (CFF/TTC/variable). Our atlas never guesses a glyph
   ID for a different font file.
+- **P2.5d auto selection.** `ShaperKind.Auto` is additive (appended last):
+  plain Latin runs keep the own shaper byte-for-byte, while runs containing a
+  complex script or an explicitly requested OpenType feature use the Linux
+  HarfBuzz bridge when `libharfbuzz.so.0` is present. Mixed text is split into
+  per-face/per-script runs; the built-in glyph list is replaced only for the
+  HB runs and the built-in line breaks are retained. A missing or failing
+  bridge degrades deterministically to `Builtin`. `Options.shaper` remains
+  `Builtin` by default so existing goldens do not churn; apps opt in with
+  `options.shaper = ShaperKind.Auto`. DirectWrite/CoreText remain P2.5b
+  blocked.
 - Incremental shaping: only the dirty paragraph is re-shaped; a keystroke in a
   2k-character paragraph re-shapes the containing paragraph, not the document.
 - **Unicode data is a v1 dependency.** Choose tables over ICU for determinism:

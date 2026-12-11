@@ -2,7 +2,7 @@
   "packet": "P2.5c",
   "name": "Linux runtime HarfBuzz detection and built-in fallback",
   "state": "done",
-  "notes": "ui_native probes libharfbuzz.so.0 with runtime dlopen/dlclose only (no headers or build dependency). The library is detected on this host, but no HarfBuzz shaping bridge is claimed; the built-in P2.3 shaper remains the active Linux fallback. DirectWrite/CoreText remain blocked stubs.",
+  "notes": "ui_native probes libharfbuzz.so.0 with runtime dlopen/dlclose only (no headers or build dependency). P2.5d now uses that bridge from production ShaperKind.Auto (per-run complex shaping), while the built-in P2.3 shaper remains the default and the byte-for-byte fallback. DirectWrite/CoreText remain blocked stubs.",
   "commands": [
     {"id":"shaper-tcc","run":"scripts/ui-test.sh --tcc --filter shaper","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
     {"id":"shaper-llvm","run":"scripts/ui-test.sh --llvm --filter shaper","artifacts":["lang/libs/ui_native/src/gtk.ch"]},

@@ -116,11 +116,49 @@ func bidi_pngs() : bool {
     }
     return true
 }
-public func run_complex_tests() : bool {
+@direct_init
+public struct AutoSceneApp { var nothing : u8 }
+impl Application for AutoSceneApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var col=b.column(key("col"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding(Insets.all(12.0f)).gap(Space.SM))
+        b.child(root,col)
+        var title=b.text(key("title"),"Auto shaping (HarfBuzz for complex runs)",Style.new().text(TextRole.H3).foreground(ColorToken.OnSurface)); b.child(col,title)
+        var mix=b.text(key("mix"),"Hello مرحبا / שלום / नमस्ते / 世界",Style.new().text(TextRole.H2).foreground(ColorToken.OnSurface)); b.child(col,mix)
+        var ar=b.text(key("ar"),"مرحبا بالعالم ١٢٣",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurface)); b.child(col,ar)
+        var he=b.text(key("he"),"שלום עולם 123",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurface)); b.child(col,he)
+        var dv=b.text(key("dv"),"नमस्ते दुनिया १२३",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurface)); b.child(col,dv)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func auto_pngs() : bool {
+    if(unavailable()){unsafe{printf("complex AUTO PNG BLOCKED\\n")};return true}
+    var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS");var up=false
+    if(e is Option.Some){var Some(v)=e else return false;up=v.to_view().equals_with_len("1",1u)}
+    var i:u32=0u32
+    while(i<2u32){
+        var scale=1.0f; var name:string_view="auto_1x.png"; if(i==1u32){scale=2.0f;name="auto_2x.png"}
+        var app=AutoSceneApp{nothing:0u8}
+        var o=Options.make();o.width=520;o.height=220;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.shaper=ShaperKind.Auto
+        var dir=string("lang/tests/ui/fixtures/complex/");dir.append_view(&name);var exp=path::PathBuf.from(dir.to_view())
+        var out=path::PathBuf.from("/tmp/complex_auto_scene.png"); if(up){out=exp}
+        var s=run_headless_shot(&mut app,o,out.as_view()); if(s is Result.Err){return fail("auto-png-shot")}
+        if(!up && !same_png(out.as_view(),exp.as_view())){return fail("auto-png-golden")}
+        i=i+1u32
+    }
+    return true
+}
+func run_complex_tests() : bool {
     if(!check_bidi()){return false}
     if(!hit_mapping()){return false}
     if(!pngs()){return false}
     if(!bidi_pngs()){return false}
+    if(!auto_pngs()){return false}
     return true
 }
 }

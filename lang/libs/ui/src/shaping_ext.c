@@ -16,6 +16,7 @@ typedef struct { uint32_t tag, value, start, end; } hb_feature_t;
 static void *g_hb;
 static void *g_fb;
 static int g_hb_tried, g_fb_tried;
+static int g_hb_forced_unavailable;
 static hb_blob_t *(*p_blob_create)(const char*, unsigned int, int, void*, void*);
 static hb_face_t *(*p_face_create)(hb_blob_t*, unsigned int);
 static hb_font_t *(*p_font_create)(hb_face_t*);
@@ -61,7 +62,11 @@ static int hb_load(void) {
     return 1;
 }
 
-int ui_hb_available(void) { return hb_load(); }
+int ui_hb_available(void) { return g_hb_forced_unavailable ? 0 : hb_load(); }
+
+/* Test-only switch used by the P2.5d Auto fallback test. It does not unload
+ * the library; callers must reset it to 0. */
+void ui_hb_test_force_unavailable(int on) { g_hb_forced_unavailable = on ? 1 : 0; }
 
 int ui_hb_shape(const uint8_t *font_data, unsigned int font_len, unsigned int face_index,
                 const uint32_t *cps, unsigned int count, int scale_q, int direction,

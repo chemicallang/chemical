@@ -26,6 +26,6 @@
     "Built-in shaper supports kern-0 only; GSUB/GPOS/ligatures/features are not implemented",
     "No Arabic/Indic shaping; unsupported scripts are reported (P2.6)",
     "DirectWrite/CoreText are interface-only and blocked on this host",
-    "HarfBuzz is detected but has no ABI bridge and is not used"
+    "HarfBuzz is detected but has no ABI bridge and is not used by this P2.5a checkpoint; P2.6a adds the bridge and P2.5d wires Auto"
   ]
 }

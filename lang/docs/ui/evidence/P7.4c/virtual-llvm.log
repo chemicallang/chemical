@@ -1,0 +1,7 @@
+ui table PASS
+table_100k_scroll_us p50=160231 p95=165303 p99=165303
+variable_table_100k_build_us p50=3226 p95=3246 p99=3246
+variable_table_100k_scroll_us p50=161027 p95=161915 p99=161915
+variable_index_100k_2000_lookups_us p50=752 p95=920 p99=920
+variable_legacy_100k_scan_us p50=366 p95=370 p99=370
+ui-test: PASS (llvm, filter=virtual)

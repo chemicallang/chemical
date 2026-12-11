@@ -694,6 +694,41 @@ public func table_resize_column_for_command(command_base : CommandId, command : 
 public func table_resize_handle_key(table_key : Key, column : u32) : Key
 public func table_resize_column_for_key(table_key : Key, event_key : Key, column_count : u32) : Option<u32>
 public func <S : TableSource> table_view_selected(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : &TableSelection) : NodeId
+
+// P7.4c additive variable-height index. A caller owns the cache; build it once
+// (O(n) source extents), then visible/row_at/offset_for_row are O(log n) and
+// set_height is O(log n). Fixed-height callers keep the O(1) path untouched.
+// Invalidate + rebuild on content/font/text-scale change; refresh one row when
+// only its measurement changed. VirtualListProps.extent_index and
+// TableProps.extent_index are optional (default None).
+public const VARIABLE_INDEX_NO_ROW : u32 = 4294967295u32
+public struct VariableExtentIndex {
+    var heights : vector<f32>
+    var tree : vector<f64>
+    var count_value : u32
+    var total_value : f64
+    var built : bool
+    var extent_calls : u64
+    var index_builds : u64
+    @make func make() : VariableExtentIndex
+    public func count(&self) : u32
+    public func total_height(&self) : float
+    public func is_built(&self) : bool
+    public func reset(&mut self, count : u32)
+    public func invalidate(&mut self)
+    public func record(&mut self, row : u32, height : f32)
+    public func seal(&mut self)
+    public func height_at(&self, row : u32) : float
+    public func prefix(&self, row : u32) : float
+    public func row_at(&self, offset : float) : u32
+    public func visible(&self, offset : float, viewport : float, overscan : u32) : [2]u32
+    public func set_height(&mut self, row : u32, height : f32)
+}
+public func variable_index_offset_for_row(index : &VariableExtentIndex, row : u32, offset : float, viewport : float) : float
+public func <S : ItemSource> variable_index_build_list(index : &mut VariableExtentIndex, source : &S)
+public func <S : TableSource> variable_index_build_table(index : &mut VariableExtentIndex, source : &S)
+public func <S : ItemSource> variable_index_refresh_list_row(index : &mut VariableExtentIndex, source : &S, row : u32)
+public func <S : TableSource> variable_index_refresh_table_row(index : &mut VariableExtentIndex, source : &S, row : u32)
 public struct ComponentSpec { /* generated from ComponentMeta; see CATALOG.md */ }
 public struct ComponentMeta { /* catalog-owned; see CATALOG.md */ }
 public struct PageSpec { /* generated page composition spec */ }
@@ -1834,6 +1869,9 @@ Full harness rules, `Query`, `ComponentSpec`, `GoldenOptions`, and the state
 matrix are in [`CATALOG.md`](CATALOG.md) §4. `GoldenOptions` defaults to
 bit-exact (`max_diff_pixels = 0`, `yiq = 0`); a tolerance must be explicit.
 Golden updates require `--update-goldens` plus parent review of old/new/diff.
+`png_pixels_equal` and `golden_hash_or_pixels_match` compare decoded RGBA
+pixels, not PNG file bytes; app tours use the latter so a stale generated hash
+table is not a false failure when the committed scene pixels are identical.
 
 ### P6.1 `ui_test` implementation notes
 

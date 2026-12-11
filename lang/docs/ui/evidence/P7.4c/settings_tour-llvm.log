@@ -1,0 +1,2 @@
+ui settings PASS
+ui-test: PASS (llvm, filter=settings_tour)

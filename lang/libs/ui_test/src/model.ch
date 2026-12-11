@@ -131,6 +131,16 @@ public func png_pixels_equal(a_path : string_view, b_path : string_view) : bool 
     return true
 }
 
+// Screenshot tours compare the renderer's RGBA FNV first, then fall back to
+// the committed PNG's decoded pixels. A stale generated hash table must not be
+// a false failure when the actual decoded scene is identical; a real pixel
+// difference still fails. This is the pixel-identity contract, not PNG bytes.
+@retained
+public func golden_hash_or_pixels_match(actual_hash : u64, expected_hash : u64, actual_path : string_view, expected_path : string_view) : bool {
+    if(actual_hash == expected_hash) { return true }
+    return png_pixels_equal(actual_path, expected_path)
+}
+
 // Keep a failed render next to the committed golden (as `<golden>.actual.png`)
 // so a reviewer can inspect the drift without the test silently overwriting it.
 @retained

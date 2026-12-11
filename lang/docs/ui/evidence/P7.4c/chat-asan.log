@@ -1,0 +1,13 @@
+ui chat PASS
+chat audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1024x768 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 640x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1440x900 scale=1.000000 findings=5 errors=0 warnings=5
+chat audit 1440x900 scale=1.000000 findings=6 errors=0 warnings=6
+chat audit 1440x900 scale=1.000000 findings=6 errors=0 warnings=6
+chat audit 1440x900 scale=2.000000 findings=2 errors=0 warnings=2
+chat audit 1440x900 scale=2.000000 findings=3 errors=0 warnings=3
+chat audit 640x1000 scale=2.000000 findings=2 errors=0 warnings=2
+chat audit 640x1000 scale=2.000000 findings=3 errors=0 warnings=3
+ui-test: PASS (llvm, filter=chat)

@@ -132,14 +132,20 @@ public struct ChatApp {
     }
     public func theme_index(&self) : u32 { if(self.theme_mode==ThemeMode.Dark){return 1u32};if(self.theme_mode==ThemeMode.HighContrast){return 2u32};return 0u32 }
     public func scale_index(&self) : u32 { if(self.text_scale>=1.75f){return 2u32};if(self.text_scale>=1.1f){return 1u32};return 0u32 }
+    public func step_text_scale(&mut self,direction:i32,ctx:&mut UiCtx) {
+        if(direction>0i32){if(self.text_scale<1.1f){self.text_scale=1.25f}else{self.text_scale=2.0f}}
+        else{if(self.text_scale>1.75f){self.text_scale=1.25f}else{self.text_scale=1.0f}}
+        self.apply_theme(ctx)
+    }
     public func make_theme(&self) : Theme { var t=Theme.light();if(self.theme_mode==ThemeMode.Dark){t=Theme.dark()}else if(self.theme_mode==ThemeMode.HighContrast){t=Theme.high_contrast()};t.set_density(self.density);t.set_text_scale(self.text_scale);return t }
     public func apply_theme(&self,ctx:&mut UiCtx) { var t=self.make_theme();ctx.set_theme_mode(self.theme_mode);ctx.set_theme(t);ctx.set_text_scale(self.text_scale) }
-    public func viewport_height(&self,frame_h:float) : float { var avail=frame_h-470.0f;var n:u32=(avail/76.0f) as u32;if(n<2u32){n=2u32};if(n>5u32){n=5u32};return (n as float)*76.0f-1.0f }
+    public func row_height(&self) : float { var ts=self.text_scale;if(ts<=0.0f){ts=1.0f};return MESSAGE_ROW_H*ts }
+    public func viewport_height(&self,frame_h:float) : float { var ts=self.text_scale;if(ts<=0.0f){ts=1.0f};var rh=MESSAGE_ROW_H*ts;var avail=frame_h-470.0f*ts;var n:u32=(avail/rh) as u32;if(n<2u32){n=2u32};if(n>5u32){n=5u32};return (n as float)*rh-1.0f }
     public func viewport_for(&self,frame_h:float,frame_w:float) : float { var h=frame_h;if(frame_w<700.0f){h=h-240.0f};return self.viewport_height(h) }
     public func type_char(&mut self,ch:char) { self.composer.append(ch) }
-    public func scroll_by(&mut self,dy:float,vp:float) { var max=(self.order.size() as float)*MESSAGE_ROW_H-vp;if(max<0.0f){max=0.0f};self.chat_offset=self.chat_offset-dy;if(self.chat_offset<0.0f){self.chat_offset=0.0f};if(self.chat_offset>max){self.chat_offset=max} }
-    public func rebuild_order(&mut self) { self.order.clear();self.order.reserve(MESSAGE_TOTAL);var q=self.search_query.to_view();var i:u32=0u32;while(i<MESSAGE_TOTAL){if(message_matches(i,q)){self.order.push(i)};i=i+1u32};if(self.order.size()==0u){self.selected_message=0u32;self.chat_offset=0.0f}else{if(self.selected_message>=self.order.size() as u32){self.selected_message=(self.order.size() as u32)-1u32};self.chat_offset=table_ensure_visible(self.selected_message,self.chat_offset,MESSAGE_ROW_H,self.viewport_height(900.0f))} }
-    public func move_selection(&mut self,delta:i32,frame_h:float) { if(self.order.size()==0u){return};var p=self.selected_message as i64+delta as i64;if(p<0i64){p=0i64};var n=(self.order.size() as i64)-1i64;if(p>n){p=n};self.selected_message=p as u32;self.chat_offset=table_ensure_visible(self.selected_message,self.chat_offset,MESSAGE_ROW_H,self.viewport_height(frame_h)) }
+    public func scroll_by(&mut self,dy:float,vp:float) { var max=(self.order.size() as float)*self.row_height()-vp;if(max<0.0f){max=0.0f};self.chat_offset=self.chat_offset-dy;if(self.chat_offset<0.0f){self.chat_offset=0.0f};if(self.chat_offset>max){self.chat_offset=max} }
+    public func rebuild_order(&mut self) { self.order.clear();self.order.reserve(MESSAGE_TOTAL);var q=self.search_query.to_view();var i:u32=0u32;while(i<MESSAGE_TOTAL){if(message_matches(i,q)){self.order.push(i)};i=i+1u32};if(self.order.size()==0u){self.selected_message=0u32;self.chat_offset=0.0f}else{if(self.selected_message>=self.order.size() as u32){self.selected_message=(self.order.size() as u32)-1u32};self.chat_offset=table_ensure_visible(self.selected_message,self.chat_offset,self.row_height(),self.viewport_height(900.0f))} }
+    public func move_selection(&mut self,delta:i32,frame_h:float) { if(self.order.size()==0u){return};var p=self.selected_message as i64+delta as i64;if(p<0i64){p=0i64};var n=(self.order.size() as i64)-1i64;if(p>n){p=n};self.selected_message=p as u32;self.chat_offset=table_ensure_visible(self.selected_message,self.chat_offset,self.row_height(),self.viewport_height(frame_h)) }
     public func current_message(&self) : u32 { if(self.order.size()==0u){return 0u32};var p=self.selected_message;if(p>=self.order.size() as u32){p=(self.order.size() as u32)-1u32};return self.order.at(p as size_t) }
     public func open_palette(&mut self,ctx:&mut UiCtx) { self.palette_open=true;self.palette_query=string();ctx.focus(sk_palette_search());var _=ctx.begin_edit(text_input_edit_key(sk_palette_search()),self.palette_query.to_view(),false,false,0u32) }
     public func send(&mut self,ctx:&mut UiCtx) { if(self.composer.size()==0u){self.status_message=string("Write a message first.");return};self.last_sent=self.composer.copy();self.send_count=self.send_count+1u32;self.status_message=string("Message sent locally.");self.toast_open=true;self.toast_text=string("Message sent to ");self.toast_text.append_view(channel_title(self.channel));self.composer=string();var _=ctx.set_text(text_input_edit_key(sk_composer()),"");ctx.focus(sk_composer()) }
@@ -168,7 +174,7 @@ public struct ChatApp {
         else if(id>=CMD_SCALE && id<CMD_SCALE+3u32){var w=id-CMD_SCALE;if(w==0u32){self.text_scale=1.0f}else if(w==1u32){self.text_scale=1.25f}else{self.text_scale=2.0f}}
         else if(id>=CMD_STATE && id<CMD_STATE+4u32){self.data_state=(id-CMD_STATE) as u8;if(self.data_state==STATE_EMPTY){self.status_message=string("Empty demo state.")}else if(self.data_state==STATE_ERROR){self.status_message=string("Demo source error.")}else if(self.data_state==STATE_LOADING){self.status_message=string("Loading demo workspace.")}else{self.status_message=string()}}
         else if(id==CMD_TOGGLE_SIDEBAR){self.sidebar_collapsed=!self.sidebar_collapsed}
-        else if(id>=CMD_MESSAGE_BASE && id<CMD_MESSAGE_BASE+MESSAGE_TOTAL){var p=id-CMD_MESSAGE_BASE;if(p<self.order.size() as u32){self.selected_message=p;self.chat_offset=table_ensure_visible(p,self.chat_offset,MESSAGE_ROW_H,self.viewport_height(900.0f));self.thread_message=self.order.at(p as size_t)}}
+        else if(id>=CMD_MESSAGE_BASE && id<CMD_MESSAGE_BASE+MESSAGE_TOTAL){var p=id-CMD_MESSAGE_BASE;if(p<self.order.size() as u32){self.selected_message=p;self.chat_offset=table_ensure_visible(p,self.chat_offset,self.row_height(),self.viewport_height(900.0f));self.thread_message=self.order.at(p as size_t)}}
         if(self.palette_open && id!=CMD_PALETTE && id!=CMD_SEARCH){self.palette_open=false}
     }
     public func handle_command(&mut self,id:u32,ctx:&mut UiCtx) {
@@ -190,15 +196,16 @@ public struct MessageSource { var app:&ChatApp; var width:float }
 impl ItemSource for MessageSource {
     func count(&self) : size_t { return self.app.order.size() }
     func key(&self,index:size_t) : Key { return key_of("chat_row",self.app.order.at(index) as u64) }
-    func extent(&self,index:size_t) : float { return MESSAGE_ROW_H }
+    func extent(&self,index:size_t) : float { return self.app.row_height() }
     func item(&self,b:&mut ViewBuilder,index:size_t) : NodeId {
         var id=self.app.order.at(index);var sel=id==self.app.selected_message
         var bg=ColorToken.Transparent;if(sel){bg=ColorToken.Selection}
-        var row=b.row(key_of("chat_row",id as u64),Style.new().width(Dim.Px(self.width-2.0f)).height(Dim.Px(MESSAGE_ROW_H)).padding_all(Space.XS).gap(Space.SM).background(bg).radius(Radius.SM))
-        var av=b.row(key_of("chat_avatar",id as u64),Style.new().width(Dim.Px(34.0f)).height(Dim.Px(34.0f)).radius(Radius.Full).background(ColorToken.Secondary).align_items(Align.Center).justify(Justify.Center));var init=author_initials(id);var it=b.text(key_of("chat_initials",id as u64),init,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(av,it);b.child(row,av)
+        var ts=self.app.text_scale;if(ts<=0.0f){ts=1.0f};var rh=self.app.row_height()
+        var row=b.row(key_of("chat_row",id as u64),Style.new().width(Dim.Px(self.width-2.0f)).height(Dim.Px(rh)).padding_all(Space.XS).gap(Space.SM).background(bg).radius(Radius.SM))
+        var av=b.row(key_of("chat_avatar",id as u64),Style.new().width(Dim.Px(34.0f*ts)).height(Dim.Px(34.0f*ts)).radius(Radius.Full).background(ColorToken.Secondary).align_items(Align.Center).justify(Justify.Center));var init=author_initials(id);var it=b.text(key_of("chat_initials",id as u64),init,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(av,it);b.child(row,av)
         var cb=ColorToken.SurfaceRaised;if(sel){cb=ColorToken.Selection};var col=b.column(key_of("chat_body",id as u64),Style.new().width(Dim.Fill()).padding_all(Space.XS).gap(Space.XXS).background(cb).radius(Radius.MD))
-        var head=b.row(key_of("chat_head",id as u64),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center));var auth=author_name(id);var an=b.text(key_of("chat_author",id as u64),auth,Style.new().height(Dim.Px(20.0f)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(head,an);var tm=message_time(id);var tmv=tm.to_view();var tms=string();tms.append_view(&tmv);if(self.app.has_reaction && self.app.reaction_message==id){tms.append_view(" · +1")};var tn=b.text(key_of("chat_time",id as u64),tms.to_view(),Style.new().height(Dim.Px(18.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,tn);b.child(col,head)
-        var body=message_body(id,self.app.channel);var bv=body.to_view();var bt=b.text(key_of("chat_text",id as u64),bv,Style.new().width(Dim.Fill()).height(Dim.Px(42.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(col,bt)
+        var head=b.row(key_of("chat_head",id as u64),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center));var auth=author_name(id);var an=b.text(key_of("chat_author",id as u64),auth,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(head,an);var tm=message_time(id);var tmv=tm.to_view();var tms=string();tms.append_view(&tmv);if(self.app.has_reaction && self.app.reaction_message==id){tms.append_view(" · +1")};var tn=b.text(key_of("chat_time",id as u64),tms.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,tn);b.child(col,head)
+        var body=message_body(id,self.app.channel);var bv=body.to_view();var bt=b.text(key_of("chat_text",id as u64),bv,Style.new().width(Dim.Fill()).height(Dim.Px(42.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(col,bt)
         b.child(row,col);b.focusable(row,0i32);b.command(row,CommandId.make(CMD_MESSAGE_BASE+id));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var sem=kit_sem(Role.ListItem,auth);sem.description=bv;sem.states.selected=sel;b.semantics(row,sem)
         return row
     }

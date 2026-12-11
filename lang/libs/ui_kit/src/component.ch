@@ -1159,11 +1159,153 @@ public func status_bar(b : &mut ViewBuilder, key : Key, props : StatusBarProps) 
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).height(Dim.Px(24.0f*ts)).padding_all(Space.XS).gap(Space.MD).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
 }
 
+// P7.4c measured-extent index. A caller-owned cache of row heights plus a
+// Fenwick prefix-sum tree: `visible`/`row_at`/`offset_for_row` are O(log n) after
+// one O(n) build, and `set_height` updates prefix sums in O(log n) without
+// re-scanning rows. `invalidate` + `variable_index_build_*` is the content/
+// font/scale-change path; `variable_index_refresh_*` remeasures one row.
+// Fixed-height callers never construct this; the fixed path stays O(1).
+public const VARIABLE_INDEX_NO_ROW : u32 = 4294967295u32
+public struct VariableExtentIndex {
+    var heights:vector<f32>
+    var tree:vector<f64>
+    var count_value:u32
+    var total_value:f64
+    var built:bool
+    var extent_calls:u64
+    var index_builds:u64
+    @make func make() : VariableExtentIndex { return VariableExtentIndex{heights:vector<f32>(),tree:vector<f64>(),count_value:0u32,total_value:0.0,built:false,extent_calls:0u64,index_builds:0u64} }
+    public func count(&self) : u32 { return self.count_value }
+    public func total_height(&self) : float { return self.total_value as float }
+    public func is_built(&self) : bool { return self.built }
+    public func reset(&mut self,count:u32) {
+        self.count_value=count;self.total_value=0.0;self.built=false
+        self.heights.clear();self.tree.clear()
+        self.heights.resize(count as size_t)
+        var i:u32=0u32;while(i<count){self.heights.set(i as size_t,0.0f);i=i+1u32}
+    }
+    public func invalidate(&mut self) { self.built=false;self.total_value=0.0;self.tree.clear() }
+    // Build helpers are used by the free `variable_index_build_*` functions.
+    public func record(&mut self,row:u32,height:f32) {
+        if(row>=self.count_value){return}
+        var h=height;if(h<0.0f){h=0.0f}
+        self.heights.set(row as size_t,h)
+    }
+    public func seal(&mut self) {
+        var n=self.count_value;self.tree.clear();self.tree.resize(n as size_t+1u)
+        var i:u32=0u32;var total:f64=0.0
+        while(i<n){var h=self.heights.at(i as size_t) as f64;self.tree.set((i+1u32) as size_t,h);total=total+h;i=i+1u32}
+        var k:u32=1u32
+        while(k<=n){var j=k+(k&(0u32-k));if(j<=n){self.tree.set(j as size_t,self.tree.at(j as size_t)+self.tree.at(k as size_t))};k=k+1u32}
+        self.total_value=total
+        self.built=true;self.index_builds=self.index_builds+1u64
+    }
+    public func height_at(&self,row:u32) : float {
+        if(row>=self.count_value){return 0.0f}
+        return self.heights.at(row as size_t)
+    }
+    // Sum of heights before `row` (rows [0,row)), O(log n).
+    public func prefix(&self,row:u32) : float {
+        var i=row;if(i>self.count_value){i=self.count_value}
+        var sum:f64=0.0
+        while(i>0u32){sum=sum+self.tree.at(i as size_t);i=i-(i&(0u32-i))}
+        return sum as float
+    }
+    // Row containing logical `offset`; clamps to the last row. O(log n).
+    public func row_at(&self,offset:float) : u32 {
+        var n=self.count_value;if(n==0u32){return 0u32}
+        var rem=offset as f64;if(rem<0.0){rem=0.0}
+        if(rem>=self.total_value){return n-1u32}
+        var bit:u32=1u32
+        while(bit<=n/2u32){bit=bit*2u32}
+        var idx:u32=0u32
+        while(bit!=0u32){
+            var nxt=idx+bit
+            if(nxt<=n){
+                var v=self.tree.at(nxt as size_t)
+                if(v<=rem){idx=nxt;rem=rem-v}
+            }
+            bit=bit/2u32
+        }
+        if(idx>=n){return n-1u32}
+        return idx
+    }
+    // Exact visible row range, matching `visible_fixed` boundary semantics:
+    // a row starting exactly at offset+viewport is included.
+    public func visible(&self,offset:float,viewport:float,overscan:u32) : [2]u32 {
+        var n=self.count_value;if(n==0u32){return [0u32,0u32]}
+        var off=offset;if(off<0.0f){off=0.0f};var vp=viewport;if(vp<0.0f){vp=0.0f}
+        var first=self.row_at(off);var last=self.row_at(off+vp)
+        if(last<first){last=first}
+        var f=first;if(f>overscan){f=f-overscan}else{f=0u32}
+        var l=last+overscan;if(l<last){l=VARIABLE_INDEX_NO_ROW};if(l>=n){l=n-1u32}
+        return [f,l]
+    }
+    // O(log n) height mutation after remeasuring one row.
+    public func set_height(&mut self,row:u32,height:f32) {
+        if(row>=self.count_value || !self.built){return}
+        var h=height;if(h<0.0f){h=0.0f}
+        var old=self.heights.at(row as size_t);if(old==h){return}
+        self.heights.set(row as size_t,h)
+        var delta=(h-old) as f64;self.total_value=self.total_value+delta
+        var i=row+1u32;var n=self.count_value
+        while(i<=n){self.tree.set(i as size_t,self.tree.at(i as size_t)+delta);i=i+(i&(0u32-i))}
+    }
+}
+public func variable_index_offset_for_row(index:&VariableExtentIndex, row:u32, offset:float, viewport:float) : float {
+    if(row>=index.count_value){return offset}
+    var top=index.prefix(row);var bottom=top+index.heights.at(row as size_t)
+    if(top<offset){return top}
+    if(bottom>offset+viewport){var v=bottom-viewport;if(v<0.0f){v=0.0f};return v}
+    return offset
+}
+// Concrete Option accessors: keeping the Some/None switch out of generic
+// function bodies avoids the generic-instantiation variant-name limitation.
+@retained
+public func extent_index_valid(o:Option<&VariableExtentIndex>, total:u32) : bool {
+    switch(o){Some(idx)=>{return idx.is_built() && idx.count()==total}None()=>{}}
+    return false
+}
+@retained
+public func extent_index_window(o:Option<&VariableExtentIndex>, offset:float, viewport:float, overscan:u32) : [2]u32 {
+    switch(o){Some(idx)=>{return idx.visible(offset,viewport,overscan)}None()=>{}}
+    return [0u32,0u32]
+}
+@retained
+public func extent_index_prefix(o:Option<&VariableExtentIndex>, row:u32) : float {
+    switch(o){Some(idx)=>{return idx.prefix(row)}None()=>{}}
+    return 0.0f
+}
+@retained
+public func extent_index_height(o:Option<&VariableExtentIndex>, row:u32, fallback:float) : float {
+    switch(o){Some(idx)=>{return idx.height_at(row)}None()=>{}}
+    return fallback
+}
+public func <S : ItemSource> variable_index_build_list(index:&mut VariableExtentIndex, source:&S) {
+    var n=source.count() as u32;index.reset(n)
+    var i:u32=0u32
+    while(i<n){index.record(i,source.extent(i as size_t));index.extent_calls=index.extent_calls+1u64;i=i+1u32}
+    index.seal()
+}
+public func <S : TableSource> variable_index_build_table(index:&mut VariableExtentIndex, source:&S) {
+    var n=source.count() as u32;index.reset(n)
+    var i:u32=0u32
+    while(i<n){index.record(i,source.row_extent(i as size_t));index.extent_calls=index.extent_calls+1u64;i=i+1u32}
+    index.seal()
+}
+public func <S : ItemSource> variable_index_refresh_list_row(index:&mut VariableExtentIndex, source:&S, row:u32) {
+    if(row>=index.count_value){return};index.extent_calls=index.extent_calls+1u64;index.set_height(row,source.extent(row as size_t))
+}
+public func <S : TableSource> variable_index_refresh_table_row(index:&mut VariableExtentIndex, source:&S, row:u32) {
+    if(row>=index.count_value){return};index.extent_calls=index.extent_calls+1u64;index.set_height(row,source.row_extent(row as size_t))
+}
 // P4.8 data views. Virtualization is controlled by the app's scroll offset;
-// only the visible + overscan rows are asked from the source.
+// only the visible + overscan rows are asked from the source. `extent_index`
+// is the additive P7.4c opt-in: when set (and built for the current count) a
+// variable-height source is indexed instead of prefix-scanned every frame.
 public struct VirtualListProps {
-    var row_height:float;var viewport_height:float;var offset_y:float;var overscan:u32;var selected:u32;var variable:bool;var test_id:string_view
-    @make func make(row_height:float, viewport_height:float, offset_y:float, selected:u32=0u32, overscan:u32=2u32, variable:bool=false, test_id:string_view="") : VirtualListProps { return VirtualListProps{row_height:row_height,viewport_height:viewport_height,offset_y:offset_y,overscan:overscan,selected:selected,variable:variable,test_id:test_id} }
+    var row_height:float;var viewport_height:float;var offset_y:float;var overscan:u32;var selected:u32;var variable:bool;var test_id:string_view;var extent_index:Option<&VariableExtentIndex>
+    @make func make(row_height:float, viewport_height:float, offset_y:float, selected:u32=0u32, overscan:u32=2u32, variable:bool=false, test_id:string_view="") : VirtualListProps { return VirtualListProps{row_height:row_height,viewport_height:viewport_height,offset_y:offset_y,overscan:overscan,selected:selected,variable:variable,test_id:test_id,extent_index:Option.None<&VariableExtentIndex>()} }
 }
 @retained
 public func visible_fixed(total:u32,row_height:float,offset:float,viewport:float,overscan:u32) : [2]u32 {
@@ -1174,9 +1316,25 @@ public func visible_fixed(total:u32,row_height:float,offset:float,viewport:float
 public func <S : ItemSource> virtual_list_view(b : &mut ViewBuilder, key : Key, source : &S, props : VirtualListProps) : NodeId {
     var total=source.count() as u32;var n=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)).clip(true).overflow(Overflow.Clip).gap(Space.None).background(ColorToken.Surface))
     var first:u32=0u32;var last:u32=0u32
-    if(props.variable){var acc=0.0f;var i:u32=0u32;var started=false;while(i<total){var e=source.extent(i as size_t);var y=acc;acc=acc+e;if(!started && y+e>props.offset_y){first=i;started=true};if(y>props.offset_y+props.viewport_height){last=i;break};i=i+1u32};if(last==0u32){last=total-1u32};if(first>props.overscan){first=first-props.overscan}else{first=0u32};if(last<total-1u32){last=last+props.overscan};if(last>=total){last=total-1u32}}
+    var partial:float=0.0f
+    if(props.variable){
+        var used_index=extent_index_valid(props.extent_index,total)
+        if(used_index){var v=extent_index_window(props.extent_index,props.offset_y,props.viewport_height,props.overscan);first=v[0];last=v[1];partial=props.offset_y-extent_index_prefix(props.extent_index,first)}
+        if(!used_index){
+            // Legacy path for callers that have not opted into an index: one
+            // prefix scan per frame (O(n)); documented as the fallback only.
+            var acc=0.0f;var i:u32=0u32;var started=false
+            while(i<total){var e=source.extent(i as size_t);var y=acc;acc=acc+e;if(!started && y+e>props.offset_y){first=i;started=true};if(y>props.offset_y+props.viewport_height){last=i;break};i=i+1u32}
+            if(last==0u32){last=total-1u32}
+            if(first>props.overscan){first=first-props.overscan}else{first=0u32}
+            if(last<total-1u32){last=last+props.overscan}
+            if(last>=total){last=total-1u32}
+        }
+    }
     else {var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);first=v[0];last=v[1]}
-    var i:u32=first;while(i<=last && i<total){var row=source.item(b,i as size_t);b.child(n,row);i=i+1u32}
+    var content=n
+    if(props.variable && partial>0.0f){content=b.column(key_of("virtual_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(n,content);b.transform(content,Transform2D.translate(0.0f,0.0f-partial))}
+    var i:u32=first;while(i<=last && i<total){var row=source.item(b,i as size_t);b.child(content,row);i=i+1u32}
     b.semantics(n,kit_sem(Role.List,"Virtual list"));if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n
 }
 public struct DataColumn {
@@ -1292,8 +1450,8 @@ public struct TableResizeState {
     public func end(&mut self) { self.active=false;self.column=TABLE_NO_ROW }
 }
 public struct TableProps {
-    var columns:&[DataColumn];var command_base:CommandId;var row_height:float;var header_height:float;var viewport_height:float;var offset_y:float;var offset_x:float;var selected:u32;var overscan:u32;var selection:SelectionMode;var sort_column:string_view;var sort_desc:bool;var filter:string_view;var show_filter:bool;var loading:bool;var error:string_view;var test_id:string_view;var selection_anchor:u32;var resize_handle_width:float;var resize_column:u32
-    @make func make(columns:&[DataColumn],command_base:CommandId,row_height:float=32.0f,header_height:float=32.0f,viewport_height:float=320.0f,offset_y:float=0.0f,offset_x:float=0.0f,selected:u32=0u32,overscan:u32=2u32,selection:SelectionMode=SelectionMode.Single,sort_column:string_view="",sort_desc:bool=false,filter:string_view="",show_filter:bool=false,loading:bool=false,error:string_view="",test_id:string_view="",selection_anchor:u32=TABLE_NO_ROW,resize_handle_width:float=4.0f,resize_column:u32=TABLE_NO_ROW) : TableProps { return TableProps{columns:columns,command_base:command_base,row_height:row_height,header_height:header_height,viewport_height:viewport_height,offset_y:offset_y,offset_x:offset_x,selected:selected,overscan:overscan,selection:selection,sort_column:sort_column,sort_desc:sort_desc,filter:filter,show_filter:show_filter,loading:loading,error:error,test_id:test_id,selection_anchor:selection_anchor,resize_handle_width:resize_handle_width,resize_column:resize_column} }
+    var columns:&[DataColumn];var command_base:CommandId;var row_height:float;var header_height:float;var viewport_height:float;var offset_y:float;var offset_x:float;var selected:u32;var overscan:u32;var selection:SelectionMode;var sort_column:string_view;var sort_desc:bool;var filter:string_view;var show_filter:bool;var loading:bool;var error:string_view;var test_id:string_view;var selection_anchor:u32;var resize_handle_width:float;var resize_column:u32;var extent_index:Option<&VariableExtentIndex>
+    @make func make(columns:&[DataColumn],command_base:CommandId,row_height:float=32.0f,header_height:float=32.0f,viewport_height:float=320.0f,offset_y:float=0.0f,offset_x:float=0.0f,selected:u32=0u32,overscan:u32=2u32,selection:SelectionMode=SelectionMode.Single,sort_column:string_view="",sort_desc:bool=false,filter:string_view="",show_filter:bool=false,loading:bool=false,error:string_view="",test_id:string_view="",selection_anchor:u32=TABLE_NO_ROW,resize_handle_width:float=4.0f,resize_column:u32=TABLE_NO_ROW) : TableProps { return TableProps{columns:columns,command_base:command_base,row_height:row_height,header_height:header_height,viewport_height:viewport_height,offset_y:offset_y,offset_x:offset_x,selected:selected,overscan:overscan,selection:selection,sort_column:sort_column,sort_desc:sort_desc,filter:filter,show_filter:show_filter,loading:loading,error:error,test_id:test_id,selection_anchor:selection_anchor,resize_handle_width:resize_handle_width,resize_column:resize_column,extent_index:Option.None<&VariableExtentIndex>()} }
 }
 public func table_resize(width:float,delta:float,minimum:float=32.0f) : float { var w=width+delta;if(w<minimum){w=minimum};return w }
 public func table_resize_clamp(width:float,minimum:float=32.0f,maximum:float=480.0f) : float { var w=width;if(w<minimum){w=minimum};if(w>maximum){w=maximum};return w }
@@ -1374,12 +1532,22 @@ public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, s
         i=i+1u
     }
     if(pin_count>0u){b.child(hscroll,hcontent);b.child(header,hp);b.child(header,hscroll);if(shift>0.0f){b.transform(hcontent,Transform2D.translate(0.0f-shift,0.0f))}};b.child(root,header)
-    var body=b.column(key_of("table_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)));var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);var r=v[0];while(r<=v[1] && r<total){var row_sel=table_row_selected(&props,selection,r);var row_bg=ColorToken.Surface;if(row_sel){row_bg=ColorToken.Selection};var rid=(key.id()<<32u64)|(r as u64);var row=b.row(key_of("table_row",rid),Style.new().width(Dim.Fill()).height(Dim.Px(props.row_height)).background(row_bg))
+    var use_index=extent_index_valid(props.extent_index,total)
+    var first_row:u32=0u32;var last_row:u32=0u32;var partial:float=0.0f
+    if(use_index){var vv=extent_index_window(props.extent_index,props.offset_y,props.viewport_height,props.overscan);first_row=vv[0];last_row=vv[1];partial=props.offset_y-extent_index_prefix(props.extent_index,first_row)}
+    if(!use_index){var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);first_row=v[0];last_row=v[1]}
+    var body=b.column(key_of("table_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)))
+    if(use_index){b.style(body,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)).clip(true).overflow(Overflow.Clip))}
+    var body_content=body
+    if(use_index && partial>0.0f){body_content=b.column(key_of("table_body_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(body,body_content);b.transform(body_content,Transform2D.translate(0.0f,0.0f-partial))}
+    var r=first_row;while(r<=last_row && r<total){var row_h=props.row_height
+        if(use_index){row_h=extent_index_height(props.extent_index,r,props.row_height)}
+        var row_sel=table_row_selected(&props,selection,r);var row_bg=ColorToken.Surface;if(row_sel){row_bg=ColorToken.Selection};var rid=(key.id()<<32u64)|(r as u64);var row=b.row(key_of("table_row",rid),Style.new().width(Dim.Fill()).height(Dim.Px(row_h)).background(row_bg))
         var rp=zeroed<NodeId>();var rscroll=zeroed<NodeId>();var rcontent=zeroed<NodeId>()
-        if(pin_count>0u){rp=b.row(key_of("table_row_pinned",rid),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));rscroll=b.row(key_of("table_row_scroll",rid),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));rcontent=b.row(key_of("table_row_content",rid),Style.new().width(scroll_dim).height(Dim.Px(props.row_height)))}
-        var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cell=source.cell(b,r as size_t,c.id);var c_bg=ColorToken.Transparent;if(c.pinned){c_bg=ColorToken.SurfaceSunken};var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),Style.new().width(c.width).height(Dim.Px(props.row_height)).padding_all(Space.XS).align_items(Align.Center).background(c_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
+        if(pin_count>0u){rp=b.row(key_of("table_row_pinned",rid),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));rscroll=b.row(key_of("table_row_scroll",rid),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));rcontent=b.row(key_of("table_row_content",rid),Style.new().width(scroll_dim).height(Dim.Px(row_h)))}
+        var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cell=source.cell(b,r as size_t,c.id);var c_bg=ColorToken.Transparent;if(c.pinned){c_bg=ColorToken.SurfaceSunken};var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),Style.new().width(c.width).height(Dim.Px(row_h)).padding_all(Space.XS).align_items(Align.Center).background(c_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
         if(pin_count>0u){b.child(rscroll,rcontent);b.child(row,rp);b.child(row,rscroll);if(shift>0.0f){b.transform(rcontent,Transform2D.translate(0.0f-shift,0.0f))}}
-        b.focusable(row,0i32);b.command(row,table_row_command(props.command_base,r));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var rs=control_sem(Role.Row,"Row",false,false,row_sel);rs.states.selected=row_sel;b.semantics(row,rs);b.child(body,row);r=r+1u}
+        b.focusable(row,0i32);b.command(row,table_row_command(props.command_base,r));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var rs=control_sem(Role.Row,"Row",false,false,row_sel);rs.states.selected=row_sel;b.semantics(row,rs);b.child(body_content,row);r=r+1u}
     if(props.error.size()>0u){var er=b.text(key_of("table_error",key.id()),props.error,Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.Danger));b.child(body,er)}else if(props.loading){var ld=b.text(key_of("table_loading",key.id()),"Loading…",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,ld)}else if(total==0u32){var empty=b.text(key_of("table_empty",key.id()),"No rows",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,empty)}
     b.child(root,body);if(pin_count==0u && shift>0.0f){b.transform(body,Transform2D.translate(0.0f-shift,0.0f))};b.semantics(root,kit_sem(Role.Table,"Table"));if(props.test_id.size()>0u){b.test_id(root,props.test_id)};return root
 }

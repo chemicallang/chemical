@@ -132,7 +132,7 @@ func shot(app:&mut ui_dashboard::DashboardApp,name:string_view,w:i32,h:i32,scale
     var r=run_headless_shot(app,o,out.to_view());if(r is Result.Err){return dfail("shot")}
     var Ok(s)=r else return false
     if(update){return true}
-    if(s.hash!=screenshot_expected_hash(expected.to_view())){var _saved=write_golden_actual(out.to_view(),expected.to_view());return dfail("shot-golden")}
+    if(!golden_hash_or_pixels_match(s.hash,screenshot_expected_hash(expected.to_view()),out.to_view(),expected.to_view())){var _saved=write_golden_actual(out.to_view(),expected.to_view());return dfail("shot-golden")};if(s.hash!=screenshot_expected_hash(expected.to_view())){unsafe{printf("dashboard pixel-golden: hash table stale, decoded pixels identical\n")}}
     return true
 }
 func page_check() : bool {

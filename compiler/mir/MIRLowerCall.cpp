@@ -9099,6 +9099,31 @@ MIRExprResult MIRLowerer::lower_receiver(const std::vector<Value*>& values, size
                     return lower_expr(v, error);
                 }
             }
+            // A pattern-bound variant payload is an alias into the source
+            // variant, not a local place. When the payload itself is a
+            // reference/pointer (e.g. `Some(f)` from `Option<&T>`), the value
+            // of the binding IS the receiver pointer. Taking its address would
+            // pass the payload slot (`&&T`) instead, which reads the pointer
+            // bytes as the struct (TCC: wrong result, LLVM: SIGSEGV). Load the
+            // binding value and let `append_receiver_arg` pass the pointer.
+            if (k == ValueKind::Identifier) {
+                auto* rid = v->as_identifier_unsafe();
+                if (rid->linked &&
+                    (rid->linked->kind() == ASTNodeKind::PatternMatchId ||
+                     rid->linked->kind() == ASTNodeKind::VariantCaseVariable)) {
+                    BaseType* bt = v->getType();
+                    BaseType* bc = bt ? bt->canonical() : nullptr;
+                    if (bc && (bc->kind() == BaseTypeKind::Reference ||
+                               bc->kind() == BaseTypeKind::Pointer)) {
+                        MIRExprResult bound = lower_expr(v, error);
+                        if (!bound.ok()) return bound;
+                        if (bound.kind == MIRExprKind::Value ||
+                            bound.kind == MIRExprKind::Address) {
+                            return bound;
+                        }
+                    }
+                }
+            }
             // prefer the place (needed for `&self` scalar receivers)
             std::string perr;
             const PlaceId p = resolve_place_or_lower(v, perr);

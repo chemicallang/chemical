@@ -21,6 +21,44 @@ func destructure_size_of(v : string) : size_t {
     return v.size()
 }
 
+// A pattern-bound reference payload (`Some(p)` from `Option<&T>`) must be used
+// as the reference value itself. Taking the address of the payload slot passes
+// `&&T` and makes the method read the pointer bytes as the struct (TCC returns
+// a wrong result; LLVM can SIGSEGV). Regression for the MIR receiver lowering.
+struct DestructureProbe {
+    var x : int
+    public func matches(&self, value : int) : bool { return self.x == value }
+}
+
+func destructure_probe_switch(o : Option<&DestructureProbe>, value : int) : bool {
+    switch(o) {
+        Some(p) => { return p.matches(value) }
+        None() => { }
+    }
+    return false
+}
+
+func destructure_probe_binding(o : Option<&DestructureProbe>, value : int) : bool {
+    if(o is Option.None) { return false }
+    var Some(p) = o else unsafe { unreachable }
+    return p.matches(value)
+}
+
+@test
+public func destructure_reference_receiver_uses_the_pointer(env : &mut TestEnv) {
+    var probe = DestructureProbe { x : 7 }
+    var o = Option.Some<&DestructureProbe>(&mut probe)
+    if(!destructure_probe_switch(o, 7)) {
+        env.error("switch-bound &T receiver did not match")
+    }
+    if(!destructure_probe_binding(o, 7)) {
+        env.error("var-bound &T receiver did not match")
+    }
+    if(destructure_probe_switch(o, 8) || destructure_probe_binding(o, 8)) {
+        env.error("&T receiver ignored the pointed-to value")
+    }
+}
+
 func test_destructure_move() {
     test("a destructured payload moved into a struct field stays intact", () => {
         var o = Option.Some<string>(destructure_long_text())
@@ -42,6 +80,13 @@ func test_destructure_move() {
         v.push(id)
         var first = v.get_ptr(0u)
         return v.size() == 1u && unsafe(first.size()) == 53u
+    })
+
+    test("a pattern-bound reference receiver passes the pointer itself", () => {
+        var probe = DestructureProbe { x : 7 }
+        var o = Option.Some<&DestructureProbe>(&mut probe)
+        return destructure_probe_switch(o, 7) && destructure_probe_binding(o, 7) &&
+               !destructure_probe_switch(o, 8) && !destructure_probe_binding(o, 8)
     })
 
     test("destructured payloads moved into structs survive allocator churn", () => {

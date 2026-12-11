@@ -1,0 +1,22 @@
+diff --git a/lang/libs/ui_kit/src/component.ch b/lang/libs/ui_kit/src/component.ch
+index b7c6c2f63..9c8f22359 100644
+--- a/lang/libs/ui_kit/src/component.ch
++++ b/lang/libs/ui_kit/src/component.ch
+@@ -1485,9 +1485,16 @@ public func table_resize_column_for_key(table_key:Key,event_key:Key,column_count
+     while(i<column_count){if(table_resize_handle_key(table_key,i).equals_key(event_key)){return Option.Some<u32>(i)};i=i+1u}
+     return Option.None<u32>()
+ }
++// A method call directly on a pattern-bound `&T` payload passes the address of
++// the binding instead of the borrowed value. Route through a concrete
++// `&TableSelection` parameter so the LLVM backend passes the borrow itself.
++@retained
++func table_selection_has_row(sel:&TableSelection,row:u32) : bool {
++    return sel.is_selected(row)
++}
+ @retained
+ public func table_row_selected(props:&TableProps,selection:Option<&TableSelection>,row:u32) : bool {
+-    switch(selection){Some(sel)=>{return sel.is_selected(row)}None()=>{}}
++    switch(selection){Some(sel)=>{return table_selection_has_row(sel,row)}None()=>{}}
+     if(props.selection==SelectionMode.None){return false}
+     if(props.selection==SelectionMode.Multiple && props.selection_anchor!=TABLE_NO_ROW){
+         var lo=props.selected;var hi=props.selection_anchor;if(lo>hi){var t=lo;lo=hi;hi=t}

@@ -2,21 +2,29 @@
   "packet": "P7.9",
   "name": "Publish chemicallang/ui-examples (private)",
   "state": "review",
-  "notes": "Private repo refreshed from the current Chemical lang/examples tree and pushed as 317630a75faba9d6330bd131f4c46e7d5e4e758d (2026-12-10). gh repo view still reports PRIVATE/main. Contents: four apps, per-app asset manifests (six hashed Media covers), 48 deterministic screenshots, bench.json, README/THIRD_PARTY/LICENSE and reproducible build/run/bench/tour/verify scripts. Verified from an unrelated CWD: 8/8 TCC+LLVM builds/headless runs, Media asset resolution on both backends, 4/4 tours regenerating byte-identical PNGs, 8/8 bench runners. No public visibility change, no tag, no main-repo commit by the refresh task. Public promotion still waits on P8.1 (TCC/PSS/full-frame budgets, comparison/P8.2b).",
+  "notes": "Private repo refreshed again after P7.4c/P6.6b/P2.5d/P8.2b and pushed as cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322 (2026-12-11), from 317630a. gh repo view still reports PRIVATE/main. Contents: four apps, per-app asset manifests (six hashed Media covers), 48 deterministic screenshots, bench.json, README/THIRD_PARTY/LICENSE and reproducible build/run/bench/tour/verify scripts. Verified from an unrelated CWD: 8/8 TCC+LLVM builds/headless runs, Media asset resolution on both backends, 4/4 TCC tours (repeat update byte-identical), 8/8 bench runners. 14 screenshots changed vs 317630a (dashboard selection/pinned/table + chat/settings/media 200%); bench.json unchanged because wall-clock was higher on the loaded host. Required an uncommitted ui_kit fix: a pattern-bound Option<&TableSelection> method call passed the binding address (LLVM release SIGSEGV, TCC wrong selection), now routed through a concrete &TableSelection helper. No public visibility change, no tag, no main-repo commit by the refresh task. Public promotion still waits on P8.1 (TCC/PSS/full-frame budgets, comparison/P8.2b).",
   "commands": [
     {"id": "repo-view", "run": "gh repo view chemicallang/ui-examples --json nameWithOwner,isPrivate,visibility,url,defaultBranchRef,pushedAt", "artifacts": ["lang/docs/ui/evidence/P7.9/repo.json"]},
     {"id": "clone-refresh", "run": "gh repo clone chemicallang/ui-examples /tmp/ui-examples-refresh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/file-tree.txt"]},
     {"id": "refresh-verify", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh/scripts/verify.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/verify-tcc-llvm.log"]},
     {"id": "refresh-assets", "run": "CHEMICAL_UI_ASSETS=<examples>/lang/examples/ui_media/assets CHEMICAL_UI_ASSETS_TRACE=1 <bin>/ui_media --ui-headless", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/assets-trace-tcc.log", "lang/docs/ui/evidence/P7.9/logs/assets-trace-llvm.log"]},
     {"id": "refresh-tours", "run": "CHEMICAL_ROOT=<checkout-shaped> <examples>/scripts/tour.sh --backend tcc --app all", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/tour-settings.log", "lang/docs/ui/evidence/P7.9/logs/tour-dashboard.log", "lang/docs/ui/evidence/P7.9/logs/tour-chat.log", "lang/docs/ui/evidence/P7.9/logs/tour-media.log"]},
-    {"id": "refresh-bench", "run": "CHEMICAL_ROOT=$CHEMICAL_ROOT <examples>/scripts/bench.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all.log"]}
+    {"id": "refresh-bench", "run": "CHEMICAL_ROOT=$CHEMICAL_ROOT <examples>/scripts/bench.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all.log"]},
+    {"id": "refresh2-clone", "run": "gh repo clone chemicallang/ui-examples /tmp/ui-examples-refresh2", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/file-tree-refresh2.txt"]},
+    {"id": "refresh2-verify", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh2/scripts/verify.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/verify-tcc-llvm-refresh2.log"]},
+    {"id": "refresh2-assets", "run": "CHEMICAL_UI_ASSETS=<examples>/lang/examples/ui_media/assets CHEMICAL_UI_ASSETS_TRACE=1 <bin>/ui_media --ui-headless", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/assets-trace-tcc-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/assets-trace-llvm-refresh2.log"]},
+    {"id": "refresh2-tours", "run": "CHEMICAL_ROOT=<checkout-shaped> CHEMICAL_UI_UPDATE_GOLDENS=1 <examples>/scripts/tour.sh --backend tcc --app all", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/tour-all-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-settings-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-dashboard-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-chat-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-media-refresh2.log"]},
+    {"id": "refresh2-bench", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh2/scripts/bench.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all-refresh2.log"]}
   ],
   "artifacts": [
     "lang/docs/ui/evidence/P7.9/REPORT.md",
     "lang/docs/ui/evidence/P7.9/repo.json",
     "lang/docs/ui/evidence/P7.9/logs/refresh-summary.txt",
     "lang/docs/ui/evidence/P7.9/logs/file-tree.txt",
-    "lang/docs/ui/evidence/P7.9/logs/commit.txt"
+    "lang/docs/ui/evidence/P7.9/logs/commit.txt",
+    "lang/docs/ui/evidence/P7.9/logs/refresh-summary-refresh2.txt",
+    "lang/docs/ui/evidence/P7.9/logs/file-tree-refresh2.txt",
+    "lang/docs/ui/evidence/P7.9/logs/commit-refresh2.txt"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P7.9",
@@ -35,7 +43,23 @@
       "logs/tour-settings.log",
       "logs/tour-dashboard.log",
       "logs/tour-chat.log",
-      "logs/tour-media.log"
+      "logs/tour-media.log",
+      "logs/refresh-summary-refresh2.txt",
+      "logs/commit-refresh2.txt",
+      "logs/file-tree-refresh2.txt",
+      "logs/repo-view-refresh2.json",
+      "logs/verify-tcc-llvm-refresh2.log",
+      "logs/bench-all-refresh2.log",
+      "logs/assets-trace-tcc-refresh2.log",
+      "logs/assets-trace-llvm-refresh2.log",
+      "logs/tour-all-refresh2.log",
+      "logs/tour-settings-refresh2.log",
+      "logs/tour-dashboard-refresh2.log",
+      "logs/tour-chat-refresh2.log",
+      "logs/tour-media-refresh2.log",
+      "logs/screenshot-changes-refresh2.txt",
+      "logs/binaries-refresh2.txt",
+      "logs/ui-kit-selection-fix.diff"
     ]
   },
   "benchmarks": {"keys": [], "compare": false},

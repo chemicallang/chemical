@@ -200,3 +200,15 @@ individually on both backends, with ASAN for table/virtual/dashboard/chat.
 - The Dashboard LLVM hash mismatch was not reproducible; only the pixel-based
   tour contract was hardened. No screenshot was regenerated or blessed.
 - No network/audio/real files or new app features were added.
+
+
+## Follow-up (P7.9b, 2026-12-12)
+
+The root MIR receiver bug behind the Dashboard crash was fixed in
+`compiler/mir/MIRLowerCall.cpp` (pattern-bound `&T` receivers load the pointer
+instead of taking the payload slot). After regenerating the goldens, the
+decoded-pixel fallback was removed: the in-tree PNG decoder is a v1
+stored/fixed-block decoder and cannot decode the dynamic-Huffman PNGs produced
+by the screenshot pipeline, so the fallback would hang rather than compare.
+App tours are hash-gated; a stale hash must be regenerated with
+`scripts/ui-goldens.sh --update` after visual review.

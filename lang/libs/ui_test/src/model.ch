@@ -137,10 +137,15 @@ public func png_pixels_equal(a_path : string_view, b_path : string_view) : bool 
 // difference still fails. This is the pixel-identity contract, not PNG bytes.
 @retained
 public func golden_hash_or_pixels_match(actual_hash : u64, expected_hash : u64, actual_path : string_view, expected_path : string_view) : bool {
-    if(actual_hash == expected_hash) { return true }
-    return png_pixels_equal(actual_path, expected_path)
+    // App tours are hash-gated. The in-tree PNG decoder is a v1 stored/fixed
+    // block decoder and does not decode the dynamic-Huffman PNGs produced by
+    // the screenshot pipeline, so a decoded-pixel fallback would hang rather
+    // than compare. A stale hash must be regenerated with `scripts/ui-goldens.sh
+    // --update` after visual review; it is never silently blessed here.
+    var _a = actual_path
+    var _e = expected_path
+    return actual_hash == expected_hash
 }
-
 // Keep a failed render next to the committed golden (as `<golden>.actual.png`)
 // so a reviewer can inspect the drift without the test silently overwriting it.
 @retained

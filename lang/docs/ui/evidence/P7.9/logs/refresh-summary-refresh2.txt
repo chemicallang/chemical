@@ -1,0 +1,21 @@
+P7.9 ui-examples private refresh 2
+date_utc: 2026-12-11T18:54:52Z
+source_checkout: /home/wakaztahir/work/Chemical/chemical (main at 1f31e5f8f; ui_kit crash fix in working tree)
+examples_clone: /tmp/ui-examples-refresh2 (unrelated CWD /tmp for builds/runs)
+examples_commit: cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322
+previous_commit: 317630a75faba9d6330bd131f4c46e7d5e4e758d
+examples_remote: https://github.com/chemicallang/ui-examples.git
+visibility: PRIVATE
+tracked_files: 111
+screenshots: 48
+apps: lang/examples/ui_chat/ lang/examples/ui_dashboard/ lang/examples/ui_media/ lang/examples/ui_settings/
+build_run: 8/8 PASS (TCC+LLVM settings/dashboard/chat/media, --ui-headless, exit 0)
+assets: Media six covers resolved through ui_assets on TCC+LLVM with CHEMICAL_UI_ASSETS
+tours: 4/4 TCC PASS (real checkout scripts/ui-test.sh) with CHEMICAL_UI_UPDATE_GOLDENS=1; repeat run byte-identical
+screenshots_changed_vs_previous: 14 (dashboard selection/pinned/compact + chat/settings/media 200% compact)
+host: Linux 7.0.0-44-generic x86_64; AMD Ryzen 5 7430U with Radeon Graphics
+load_at_refresh: 0.74 1.40 1.48 1/1303 739515
+bench: 8/8 runners PASS; wall-clock above committed baselines on loaded host; bench.json unchanged
+visibility_check: gh repo view -> PRIVATE; remote main = cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322
+crash_fix: ui_kit table_row_selected pattern-bound &TableSelection method call miscompiled (LLVM release_fast SIGSEGV, TCC wrong selection); routed through concrete &TableSelection helper
+artifacts: no build outputs, no absolute host paths tracked

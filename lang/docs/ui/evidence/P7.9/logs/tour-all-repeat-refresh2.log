@@ -1,0 +1,19 @@
+# excerpt from tour-all-refresh2.log
+ui-examples: tour tcc/settings
+ui settings PASS
+ui-test: PASS (tcc, filter=settings_tour)
+ui-examples: tour tcc/dashboard
+ui dashboard PASS
+ui-test: PASS (tcc, filter=dashboard_tour)
+ui-examples: tour tcc/chat
+ui chat PASS
+ui-test: PASS (tcc, filter=chat_tour)
+ui-examples: tour tcc/media
+ui media PASS
+ui-test: PASS (tcc, filter=media_tour)
+
+Screenshots refreshed under:
+  /tmp/ui-examples-refresh2/lang/examples/ui_settings/screenshots/
+  /tmp/ui-examples-refresh2/lang/examples/ui_dashboard/screenshots/
+  /tmp/ui-examples-refresh2/lang/examples/ui_chat/screenshots/
+  /tmp/ui-examples-refresh2/lang/examples/ui_media/screenshots/

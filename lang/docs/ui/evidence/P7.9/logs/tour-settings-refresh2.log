@@ -1,0 +1,4 @@
+# excerpt from tour-all-refresh2.log
+ui-examples: tour tcc/settings
+ui settings PASS
+ui-test: PASS (tcc, filter=settings_tour)

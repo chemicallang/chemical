@@ -1,0 +1,8 @@
+5432140 build/bin/tcc/ui_settings
+5544556 build/bin/tcc/ui_dashboard
+5455596 build/bin/tcc/ui_chat
+5456092 build/bin/tcc/ui_media
+4186936 build/bin/llvm/ui_settings
+4260264 build/bin/llvm/ui_dashboard
+4194280 build/bin/llvm/ui_chat
+4201216 build/bin/llvm/ui_media

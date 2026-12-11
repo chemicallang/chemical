@@ -85,3 +85,91 @@ checkout's `ui-test.sh`:
 Public promotion still waits on P8.1: TCC binary budgets, PSS/full-frame
 budgets, and the comparison report/P8.2b remain open. Windows/macOS host parity
 is unchanged. Refreshing the private repo does not lower any P8.1 gate.
+
+## Refresh 2 — 2026-12-11 (after P7.4c/P6.6b/P2.5d/P8.2b)
+
+**Status:** the private repository was refreshed from Chemical `main` at
+`1f31e5f8f` (P8.2b docs) and pushed. Visibility is still **private**; public
+promotion remains gated by P8.1.
+
+- Repository: https://github.com/chemicallang/ui-examples
+- Previous HEAD: `317630a75faba9d6330bd131f4c46e7d5e4e758d`
+- New HEAD: `cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322`
+- `gh repo view --json visibility,nameWithOwner,defaultBranchRef`:
+  `{"defaultBranchRef":{"name":"main"},"nameWithOwner":"chemicallang/ui-examples","visibility":"PRIVATE"}`
+- Layout unchanged: `lang/examples/ui_{settings,dashboard,chat,media}`.
+- Contents: app/library sources, per-app `assets/manifest.json` (six hashed
+  Media covers), `bench.json`, 48 deterministic screenshots, root `README.md`,
+  `THIRD_PARTY.md`, `LICENSE`, `BENCHMARKS.md`, `MACHINE.md`,
+  `SCREENSHOTS.md`, `docs/`, and reproducible `scripts/`. 111 tracked files.
+- No build artifacts or absolute host paths are tracked. The example tree
+  imports the UI stack from a Chemical checkout; the repo vendors no libraries.
+
+### Commands and results (logs in `logs/`)
+
+Performed from `/tmp/ui-examples-refresh2` with CWD `/tmp`:
+
+- **Build + headless run:** 8/8 binaries built and exited 0 — Settings,
+  Dashboard, Chat, Media on TCC and LLVM (`verify-tcc-llvm-refresh2.log`).
+- **Assets:** Media resolved all six covers through `ui_assets` with
+  `CHEMICAL_UI_ASSETS` on both backends
+  (`assets-trace-{tcc,llvm}-refresh2.log`).
+- **Screenshots/tours:** the real checkout `scripts/ui-test.sh --tcc` ran
+  all four tours under a checkout-shaped root whose `lang/examples` pointed at
+  this clone (`tour-all-refresh2.log`, per-app excerpts). A second update run
+  and byte-level compare were identical (deterministic).
+- **Benchmarks:** 8/8 bench runners exited 0 (`bench-all-refresh2.log`). This
+  run's wall-clock values were higher than the committed baselines on the
+  loaded host, so `bench.json` was not changed. Example frame p50/p99 (µs):
+
+  | app | TCC | LLVM |
+  |---|---:|---:|
+  | Settings | 491,862 / 517,933 | 69,841 / 96,368 |
+  | Dashboard overview | 694,812 / 700,937 | 118,454 / 127,888 |
+  | Dashboard table | 529,495 / 535,634 | 74,915 / 75,490 |
+  | Chat | 473,678 / 502,996 | 66,371 / 93,508 |
+  | Media | 537,079 / 587,617 | 101,349 / 106,204 |
+
+  Scroll/keystroke updates stayed at 0 µs (below timer resolution) on both
+  backends; Media image cache reported 6 entries / 294,912 B / 50 hits /
+  6 misses. Current TCC app binaries measured 5,432,140–5,546,092 B and LLVM
+  app binaries 4,186,936–4,260,264 B (`binaries-refresh2.txt`); these are
+  larger than the stale `bench.json` size fields and keep the P8.1 size
+  discussion open.
+
+### Crash fix required by the refresh
+
+The LLVM `release_fast` Dashboard binary initially SIGSEGV'd in
+`TableSelection.is_selected`: `table_row_selected` called a method directly on
+the payload of `Option<&TableSelection>` bound by `Some(sel)`, and the backend
+passed the address of the binding instead of the borrow. TCC produced wrong
+selection ranges instead of crashing. The root cause was fixed in the MIR
+receiver lowering (`compiler/mir/MIRLowerCall.cpp`): a pattern-bound
+reference/pointer payload now loads the pointer value instead of taking the
+address of the payload slot. A regression test
+(`destructure_reference_receiver_uses_the_pointer`) covers switch and var
+bindings on both backends; TCC/LLVM main suites are green (2496/2494 tests).
+The earlier one-function helper is not needed and was removed. The main
+checkout's Dashboard screenshots were regenerated from the corrected output;
+they match the private repo's screenshots pixel-for-pixel.
+
+### Screenshot changes
+
+Compared with the previous private commit, 14 of 48 PNGs changed; the rest are
+byte-identical. Exact old/new SHA-256, dimensions and decoded pixel-diff counts
+are in `screenshot-changes-refresh2.txt`:
+
+- Dashboard: 11 captures (selection/pinned table, 640/1024 layouts, compact
+  200%); overview captures change by 384–6,356 pixels, `releases_table` by
+  72,627 and `releases_100k` by 36,455.
+- Chat, Settings, Media: only the `compact_200.png` capture in each app,
+  reflecting the P6.6b/P7.4c 200% reflow.
+- Hash/dimension/size evidence for all 48 committed files is regenerated in
+  the repo's `SCREENSHOTS.md`.
+
+### Remaining blockers
+
+Public promotion still waits on P8.1: TCC binary budgets, PSS/full-frame
+budgets, and the comparison report/P8.2b remain open. Windows/macOS host parity
+is unchanged. Refreshing the private repo does not lower any P8.1 gate. The
+private refresh is not a public release claim.

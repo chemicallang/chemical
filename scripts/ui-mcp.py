@@ -85,6 +85,12 @@ def _merge(*maps):
     return out
 
 
+def _window_prop(description):
+    return {"type": ["string", "integer"],
+            "description": description,
+            "examples": ["w1:2", 2]}
+
+
 TOOLS = [
     _tool("ui_launch",
           "Launch a real Chemical UI app through ui_cli run and wait for its discovery file + first published frame. The returned pid is kept as this adapter's session target.",
@@ -104,7 +110,9 @@ TOOLS = [
           {}),
     _tool("ui_snapshot",
           "Fetch a real tree.snapshot from the running app.",
-          _merge(_selector_props())),
+          _merge(_selector_props(), {
+              "window": _window_prop("Optional stable WindowId (w<index>:<generation>) or live index for target_window metadata."),
+          })),
     _tool("ui_find",
           "Query real semantics nodes with tree.find (at least one filter).",
           _merge(_selector_props(), {
@@ -113,6 +121,7 @@ TOOLS = [
               "label": {"type": "string"},
               "test_id": {"type": "string"},
               "all": {"type": "boolean", "description": "Return every match instead of the first."},
+              "window": _window_prop("Optional stable WindowId or live index; validates the target and adds target_window."),
           })),
     _tool("ui_inspect",
           "Inspect one live node by selector, test_id or node_id.",
@@ -121,6 +130,7 @@ TOOLS = [
                            "description": "ui_cli selector (role=..., name=..., test_id=..., node=... or n<index>:<gen>)."},
               "test_id": {"type": "string"},
               "node_id": {"type": "string"},
+              "window": _window_prop("Optional stable WindowId or live index; validates the target and adds target_window."),
           })),
     _tool("ui_act",
           "Drive real input through the app's normal input path: click, hover, drag, scroll, type, key, or action.invoke.",
@@ -139,6 +149,7 @@ TOOLS = [
               "button": {"type": "integer", "minimum": 1, "maximum": 3},
               "index": {"type": "integer", "minimum": 0,
                         "description": "Zero-based match index when a selector matches several nodes."},
+              "window": _window_prop("Drive this input at a real extra WindowId (omitted = primary)."),
           },),
           ["action"]),
     _tool("ui_wait",
@@ -165,6 +176,7 @@ TOOLS = [
               "overlay": {"type": "boolean", "description": "Include the debug overlay in the PNG."},
               "include_image": {"type": "boolean",
                                 "description": "Also return the PNG as an MCP image content block."},
+              "window": _window_prop("Capture this real window (omitted = primary). Extra windows return their scaled toplevel pixels."),
           })),
     _tool("ui_highlight",
           "Highlight one live node in the real frame (exact bounds) for a bounded duration, or clear it.",
@@ -201,6 +213,7 @@ TOOLS = [
               "include_input": {"type": "boolean"},
               "include_screenshots": {"type": "boolean"},
               "capture_id": {"type": "string", "description": "Capture id for replay."},
+              "window": _window_prop("Record frames from this real window (omitted = primary)."),
           }),
           ["action"]),
     _tool("ui_audit",
@@ -210,6 +223,7 @@ TOOLS = [
               "preferred_target": {"type": "integer", "minimum": 1},
               "contrast": {"type": "boolean"},
               "headings": {"type": "boolean"},
+              "window": _window_prop("Audit using this window's logical viewport (omitted = primary)."),
           })),
     _tool("ui_perf",
           "Read the real published-frame perf ring (p50/p95/p99).",
@@ -240,11 +254,27 @@ TOOLS = [
     _tool("ui_state",
           "Capture or restore real host-owned UI state (focus, theme, density, text scale, reduced motion, windows, scroll, active non-secure edit buffer) plus opt-in app state.",
           {"action": {"type": "string", "enum": ["snapshot", "restore"]},
-           "file": {"type": "string", "description": "Snapshot path for action=snapshot (--out) or required input for action=restore."}},
+           "file": {"type": "string", "description": "Snapshot path for action=snapshot (--out) or required input for action=restore."},
+           "window": _window_prop("Optional target validation; state remains process-global including the window registry.")},
           ["action"]),
+    _tool("ui_window_list",
+          "List the real native window registry: stable WindowId, title, primary/mapped/focused flags, logical bounds and device size.",
+          {}),
+    _tool("ui_window_focus",
+          "Focus/raise a real live window and wait for the published focused flag to change.",
+          {"window": _window_prop("Stable WindowId (w<index>:<generation>) or live index.")},
+          ["window"]),
+    _tool("ui_window_close",
+          "Close a real extra window (primary close quits the app and is a typed Unsupported).",
+          {"window": _window_prop("Stable WindowId (w<index>:<generation>) or live index.")},
+          ["window"]),
+    _tool("ui_window_open",
+          "Typed Unsupported: only the app can supply a new WindowSpec/content, so the host cannot open a window the app does not own.",
+          {}),
     _tool("ui_window",
-          "Window selection/list. The native server exposes only app.info.window, so this returns a typed Unsupported failure.",
-          {"action": {"type": "string", "enum": ["list", "select", "focus"]}},
+          "Alias over ui_window_list/ui_window_focus/ui_window_close/ui_window_open by action.",
+          {"action": {"type": "string", "enum": ["list", "focus", "close", "open"]},
+           "window": _window_prop("Stable WindowId or live index for focus/close.")},
           ["action"]),
     _tool("ui_relay",
           "WASM DOM bridge / WebSocket relay. Requires a WASM debug host, so the native GTK server returns a typed Unsupported failure.",
@@ -514,27 +544,34 @@ class McpServer:
                 cmd += ["--index", str(_as_int(args["index"], "index", 0))]
             if "button" in args:
                 cmd += ["--button", str(_as_int(args["button"], "button", 1, 3))]
+            self._window_args(cmd, args)
             return self._result("ui_act", *self._run_cli("click", args, cmd[1:]))
         if action == "hover":
-            return self._result("ui_act", *self._run_cli("hover", args, [selector]))
+            cmd = self._window_args(["hover", selector], args)
+            return self._result("ui_act", *self._run_cli("hover", args, cmd[1:]))
         if action == "drag":
             if "x" not in args or "y" not in args:
                 raise InvalidParams("drag needs x and y")
             dest = f"{_as_int(args['x'], 'x')},{_as_int(args['y'], 'y')}"
-            return self._result("ui_act", *self._run_cli("drag", args, [selector, "--to", dest]))
+            cmd = self._window_args(["drag", selector, "--to", dest], args)
+            return self._result("ui_act", *self._run_cli("drag", args, cmd[1:]))
         if action == "scroll":
             cmd = ["scroll", selector,
                    "--dx", str(_as_int(args.get("dx", 0), "dx")),
                    "--dy", str(_as_int(args.get("dy", 120), "dy"))]
+            self._window_args(cmd, args)
             return self._result("ui_act", *self._run_cli("scroll", args, cmd[1:]))
         if action == "type":
             text = _as_str(args.get("text"), "text")
-            return self._result("ui_act", *self._run_cli("type", args, [selector, text]))
+            cmd = self._window_args(["type", selector, text], args)
+            return self._result("ui_act", *self._run_cli("type", args, cmd[1:]))
         if action == "key":
             key = _as_str(args.get("key"), "key")
-            return self._result("ui_act", *self._run_cli("key", args, [key]))
+            cmd = self._window_args(["key", key], args)
+            return self._result("ui_act", *self._run_cli("key", args, cmd[1:]))
         if action in ("action", "press"):
-            return self._result("ui_act", *self._run_cli("action", args, [selector]))
+            cmd = self._window_args(["action", selector], args)
+            return self._result("ui_act", *self._run_cli("action", args, cmd[1:]))
         raise InvalidParams(f"unknown ui_act action {action!r}")
 
     def tool_ui_wait(self, args):
@@ -580,6 +617,7 @@ class McpServer:
             cmd += ["--scale", str(_as_int(args["scale"], "scale", 1, 4))]
         if _truthy_arg(args, "overlay", False):
             cmd.append("--overlay")
+        self._window_args(cmd, args)
         proc, obj, err = self._run_cli("screenshot", args, cmd)
         result = self._result("ui_screenshot", proc, obj, err)
         if not result.is_error and _truthy_arg(args, "include_image", False):
@@ -642,6 +680,8 @@ class McpServer:
                 cmd += ["--capture-id", _as_str(args["capture_id"], "capture_id")]
         else:
             raise InvalidParams(f"unknown capture action {action!r}")
+        if action == "start":
+            self._window_args(cmd, args)
         proc, obj, err = self._run_cli("capture", args, cmd)
         return self._result("ui_capture", proc, obj, err)
 
@@ -655,6 +695,7 @@ class McpServer:
             cmd.append("--no-contrast")
         if not _truthy_arg(args, "headings", True):
             cmd.append("--no-headings")
+        self._window_args(cmd, args)
         proc, obj, err = self._run_cli("audit", args, cmd)
         return self._result("ui_audit", proc, obj, err)
 
@@ -698,15 +739,50 @@ class McpServer:
             cmd = ["snapshot"]
             if f is not None:
                 cmd += ["--out", _as_str(f, "file")]
+            self._window_args(cmd, args)
             return self._result("ui_state", *self._run_cli("state", args, cmd))
         if action == "restore":
             if f is None:
                 raise InvalidParams("ui_state restore needs file")
-            return self._result("ui_state", *self._run_cli("state", args, ["restore", _as_str(f, "file")]))
+            cmd = ["restore", _as_str(f, "file")]
+            self._window_args(cmd, args)
+            return self._result("ui_state", *self._run_cli("state", args, cmd))
         raise InvalidParams(f"unknown ui_state action {action!r}")
 
+    def _window_args(self, cmd, args, required=False):
+        if "window" in args:
+            win = args["window"]
+            if isinstance(win, bool) or not isinstance(win, (str, int)):
+                raise InvalidParams("window must be a WindowId string or live index")
+            cmd += ["--window", str(win)]
+        elif required:
+            raise InvalidParams("window is required")
+        return cmd
+
+    def tool_ui_window_list(self, args):
+        return self._result("ui_window_list", *self._run_cli("windows", args, []))
+
+    def tool_ui_window_focus(self, args):
+        cmd = self._window_args(["focus"], args, required=True)
+        return self._result("ui_window_focus", *self._run_cli("window", args, cmd))
+
+    def tool_ui_window_close(self, args):
+        cmd = self._window_args(["close"], args, required=True)
+        return self._result("ui_window_close", *self._run_cli("window", args, cmd))
+
+    def tool_ui_window_open(self, args):
+        return self._result("ui_window_open", *self._run_cli("window", args, ["open"]))
+
     def tool_ui_window(self, args):
-        return self._result("ui_window", *self._run_cli("window", args, []))
+        action = _as_str(args.get("action", "list"), "action")
+        if action == "list":
+            return self.tool_ui_window_list(args)
+        if action == "open":
+            return self.tool_ui_window_open(args)
+        if action in ("focus", "close"):
+            cmd = self._window_args([action], args, required=True)
+            return self._result("ui_window", *self._run_cli("window", args, cmd))
+        raise InvalidParams(f"unknown window action {action!r}")
 
     def tool_ui_relay(self, args):
         return self._result("ui_relay", *self._run_cli("relay", args, []))
@@ -761,7 +837,8 @@ class McpServer:
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
                 "instructions": ("Chemical UI debug MCP: use ui_launch/ui_attach, then ui_snapshot, "
                                  "ui_find, ui_inspect, ui_highlight, ui_inspector, ui_act, ui_screenshot, ui_audit, ui_perf, "
-                                 "ui_wait, ui_capture, ui_log, ui_events, ui_diff. Results are real "
+                                 "ui_wait, ui_capture, ui_log, ui_events, ui_diff, ui_window_list, ui_window_focus, "
+                                 "ui_window_close. Results are real "
                                  "ui_cli/debug-server calls; unsupported native features are typed errors."),
             }
         if method in ("notifications/initialized", "notifications/cancelled",

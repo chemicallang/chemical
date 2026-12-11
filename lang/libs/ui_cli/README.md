@@ -48,8 +48,10 @@ Every command prints one JSON object per line by default:
 `run`, `hello`, `info`, `snapshot`/`tree`, `find`, `inspect`, `highlight`,
 `action`/`click`, `type`, `key`, `screenshot`/`shot`, `inspector get|set|on|off`,
 `audit`, `perf`/`bench`, `wait idle`, `capture start|stop|replay`, `record`,
-`replay`, `log`, `events`, `state snapshot [--out FILE]`, `state restore FILE`,
-`shutdown`, `capabilities`/`contract`.
+`replay`, `log`, `events`, `state snapshot [--out FILE] [--window ID]`,
+`state restore FILE [--window ID]`, `windows`, `window list|focus ID|close ID|open`,
+`shutdown`, `capabilities`/`contract`. `--window ID` also targets
+snapshot/find/inspect/screenshot/audit/capture-start/input verbs.
 
 `state snapshot` prints/returns the real versioned `{version,frame,hash,state}`
 from the host (focus, theme, density, text scale, reduced motion, windows,
@@ -96,8 +98,11 @@ missing-discovery failures.
 
 ## Remaining limits
 
-The native GTK debug server still has no WASM WebSocket relay, no window-scoped
-RPCs, and no GPU/font/catalog RPCs. Those commands/tools return a typed
-`Unsupported` result (exit 4) with a precise reason. `state.snapshot/restore`
-and `diff`/`mcp` are real. The watch rebuild is measured in seconds on this
-host; see `lang/docs/ui/evidence/P5.7/REPORT.md`.
+The native GTK debug server still has no WASM WebSocket relay and no
+GPU/font/catalog live RPCs; those commands/tools return a typed `Unsupported`
+result (exit 4) with a precise reason. `window.open` is also typed
+`Unsupported` because only the app can supply a new window's content, and
+closing the primary window is typed `Unsupported` because it quits the app.
+`window.list/focus/close`, window-targeted input/screenshot/audit/capture/state,
+`state.snapshot/restore`, `diff` and `mcp` are real. The watch rebuild is
+measured in seconds on this host; see `lang/docs/ui/evidence/P5.7/REPORT.md`.

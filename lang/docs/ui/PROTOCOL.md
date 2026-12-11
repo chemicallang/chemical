@@ -78,8 +78,10 @@ All methods from `API.md` §10, plus these mandatory additions:
 | Method | Params | Returns |
 |--------|--------|---------|
 | `viewport.set` | `{w,h,scale?}` | `{}` (headless/real where supported) |
-| `window.list` | `{}` | `[{window_id,title,size,scale,focused}]` |
-| `window.open` / `window.close` | `{spec}` / `{window_id}` | `{window_id}` / `{}` |
+| `window.list` | `{}` | `{windows:[{id,index,generation,title,primary,mapped,focused,scale,bounds,device}],primary,focused}` |
+| `window.focus` | `{window:"w<index>:<generation>"}` | `{applied,window,focused,closed}` |
+| `window.close` | `{window}` | `{applied,window,focused,closed}` (extra windows only; primary is typed `Unsupported`) |
+| `window.open` | `{}` | typed `Unsupported`: only the app can supply a new `WindowSpec`/content |
 | `theme.set` | `{mode:"light"\|"dark"\|"high_contrast"\|"system"}` | `{}` |
 | `density.set` | `{density:"comfortable"\|"compact"}` | `{}` |
 | `scale.set` | `{scale}` | `{}` |
@@ -95,7 +97,7 @@ All methods from `API.md` §10, plus these mandatory additions:
 | `fonts.request` | `{url,sha256}` | `{request_id}` (async) |
 | `gpu.info` / `gpu.set` | `{}` / `{renderer,backend,prefer}` | `GpuInfo` / `{}` |
 | `action.invoke` | `{node_id}` (P5.2a: `press` only) | `{queued, id}`; non-press actions return typed `Unsupported` |
-| `screenshot` | `{region?,scale?,background?,at_time?,include_overlay?}` | `{png_base64,width,height,frame,hash}` |
+| `screenshot` | `{region?,scale?,background?,at_time?,include_overlay?,window?}` | `{png_base64,width,height,frame,hash,window}` |
 | `inspector.set` | `{enabled?,layers?,pick?,panel?,select?,clear_selection?}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
 | `inspector.get` | `{}` | `{enabled,mask,layers,pick,panel,revision,selected,key,test_id}` |
 | `node.highlight` | `{node_id,duration_ms?,color?,layer?}` / `{clear:true}` | `{status,node_id,bounds,device_bounds,frame,duration_ms,expires_in_ms,active,layer,color}` |
@@ -312,6 +314,43 @@ the oldest retained event. `events.unsubscribe` (alias `events.close`) returns
 `{subscribed:false, was_subscribed, delivered}`; closing the socket also ends the
 subscription. The socket thread streams/queues notifications; the GTK loop only
 appends under a short mutex and is never re-entered by delivery.
+
+### 2.2b P5.4c window selection and per-window targets
+
+`window.list` reads the real host registry: stable `WindowId` strings
+(`w<index>:<generation>`), title, `primary`, `mapped`, `focused`, logical
+`bounds`, and the native `device` allocation. `window.focus` activates/raises a
+live window and `window.close` closes an extra window (the host destroys its
+real GTK toplevel); closing the primary quits the app, so that combination is a
+typed `Unsupported` instead of an RPC that would kill the connection.
+`window.open` is typed `Unsupported` because a new window needs app-provided
+`WindowSpec`/content, not a host-invented empty toplevel. `window.focus` raises
+the real GTK window and updates the host registry focused flag; the compositor
+may still choose not to hand keyboard focus to a background app on some
+Wayland/X11 policies (the registry/event target is still deterministic).
+
+Window targeting is additive: `window` (or `window_id`) accepts a stable
+`w<index>:<generation>` string or a live index, and is supported by
+`tree.snapshot`/`tree.find`/`node.inspect` (validates and annotates
+`target_window`), `screenshot`, `audit.run`, `capture.start`, `input.*` and
+`state.snapshot`/`state.restore` (validates the target; state itself is
+process-global and already includes the registry). Omitted always means the
+primary window. The socket thread validates the id against the latest published
+registry; stale/closed ids are typed `NotFound`, malformed ids `InvalidArgument`,
+and `window.focus/close` without an id `InvalidArgument`.
+
+Extra windows share the primary app tree/content in v1, so tree/find/inspect
+return the same nodes (annotated with the target window's viewport/device).
+Screenshot and capture of an extra window resample the real primary frame to the
+extra toplevel's device allocation; audit uses the extra window's logical
+viewport over the shared tree. Input dispatches real events with
+`event.window = target`; a command derived from that input keeps the same
+window id. Per-window a11y is primary-only (the AT-SPI mirror and IME bridge are
+installed only on the primary window); extra windows have no IME, so IME input
+targeting an extra is typed `Unsupported`. Damage tracking and screenshots are
+host-side frame data, not independent per-extra compositor captures. These
+window RPCs are a native-GTK debug-host feature: a headless run has the UiCtx
+registry but starts no TCP debug server, so it exposes no window RPC.
 
 ### 2.3 P5.3 screenshot, overlay, capture and replay
 
@@ -562,7 +601,8 @@ shim (`scripts/ui-cli.sh` builds `lang/tests/ui_cli` with the same
 | `inspect <key\|test_id\|node_id>` | node details |
 | `click <selector> [--index N]` / `type <selector> "text"` / `key <chord>` | act |
 | `hover/drag/scroll <selector> …` | gestures |
-| `shot --out FILE [--frame N] [--at MS] [--scale F] [--theme …]` | screenshot |
+| `shot --out FILE [--frame N] [--at MS] [--scale F] [--theme …] [--window ID]` | screenshot |
+| `windows` / `window list\|focus\|close\|open` | real window registry/targeting |
 | `record --out DIR [--fps N] [--seconds S]` / `replay DIR` | capture |
 | `diff A.png B.png [--max-diff-pixels N] [--yiq F]` | visual diff |
 | `audit [--json]` / `bench [--json]` / `test [--filter]` | gates |
@@ -600,7 +640,9 @@ Implemented commands:
 | `frame step` | `frame.step`; real render+present |
 | `screenshot\|shot --out FILE [--scale 1..4] [--overlay]` | `screenshot`, Base64 decoded and written to a real PNG |
 | `audit` | `audit.run`; exits 6 when `passed:false` |
-| `perf` / `bench [--window N]` | `perf.stats` |
+| `perf` / `bench [--window N]` | `perf.stats` (perf `--window` remains the sample-ring size) |
+| `windows`, `window list\|focus <id>\|close <id>\|open` | `window.list/focus/close/open` |
+| `--window ID` on snapshot/find/inspect/screenshot/click/type/key/hover/drag/scroll/audit/capture/state | real window-targeted RPCs (omitted = primary) |
 | `wait idle [--timeout-ms N]` | `wait.idle` (host settle, exits 5 on timeout) |
 | `clock get\|pause\|resume\|step MS\|set MS` | `clock.*` (the host's real virtual timeline) |
 | `animation state\|pause\|resume\|seek MS\|step MS` | `animation.*` |
@@ -644,14 +686,15 @@ Tools (high-level, not one per RPC):
 | `ui_audit`, `ui_perf`, `ui_log`, `ui_events` | `audit.run` (exit 6 is a failed tool result), `perf.stats`, `log.tail`, `events.subscribe` |
 | `ui_diff` | scripts/ui-diff.py over two real PNGs |
 | `ui_shutdown` | `shutdown` + discovery removal |
-| `ui_state`, `ui_window`, `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` with a precise reason |
+| `ui_state`, `ui_window_list`, `ui_window_focus`, `ui_window_close`, `ui_window_open` | real `state.snapshot/restore` and `window.list/focus/close`; open is typed `Unsupported` (app-owned content) |
+| `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` with a precise reason |
 
-`ui_state` is unsupported because the native server implements no
-`state.snapshot`/`state.restore` RPC. `ui_window` is unsupported because the
-server exposes only `app.info.window` and has no `window.list/open/close` or
-window-scoped input/screenshot RPC. `ui_relay` is unsupported because the
-native GTK host has no WASM DOM bridge or WebSocket relay transport. GPU/font/
-catalog RPCs are not implemented by the native debug host.
+`ui_state` is real (P5.7) and accepts an optional `window` target for
+validation. `ui_window_list/focus/close` drive the real native registry;
+`ui_window_open` remains typed `Unsupported` because the app must own the new
+window's content. `ui_relay` is unsupported because the native GTK host has no
+WASM DOM bridge or WebSocket relay transport. GPU/font/catalog RPCs are not
+implemented by the native debug host.
 
 ### 3.3 `diff`
 
@@ -683,3 +726,17 @@ metadata shortcut.
 - Determinism: screenshot hash at a fixed clock/font/scale; `capture`/`replay`
   reproduces frame hashes.
 - A request during view/layout/paint must wait, not race; TSAN test.
+
+### 3.4 P5.4c window selection evidence
+
+`scripts/ui-cli-probe.sh --tcc` and `scripts/ui-mcp-probe.sh --tcc` launch the
+real debug app with `--extra-window`, then verify: `window.list` shows both
+windows with stable ids/primary/mapped/focused/device bounds; `window.focus`
+changes the published focused flag; a targeted screenshot of the extra window
+returns its real device size and pixels distinct from the primary; audit uses
+the extra viewport and reports the target id; window-targeted click reaches the
+app (`extra_commands` in the opt-in `StateHook`) and a targeted capture records
+extra-device frames plus input records carrying the extra window index; closing
+the extra makes its id stale (`NotFound`); primary close is typed `Unsupported`;
+opening is typed `Unsupported`. The existing native GTK multi-window test still
+covers primary/last-window close quitting the app.

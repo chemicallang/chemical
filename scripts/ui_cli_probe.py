@@ -148,7 +148,7 @@ def main():
     try:
         # 1. Launch through the CLI and wait for discovery + first published frame.
         proc, launched = cli.run("run", "--timeout-ms", int(args.timeout * 1000), args.app,
-                                 "--audit-fixture", timeout=args.timeout + 10)
+                                 "--audit-fixture", "--extra-window", timeout=args.timeout + 10)
         if proc.returncode != 0 or not isinstance(launched, dict) or not launched.get("ok"):
             return fail(f"run failed (exit {proc.returncode}): {proc.stdout[-800:]} {proc.stderr[-800:]}")
         info = launched["result"]
@@ -411,6 +411,108 @@ def main():
                   "contract gate exit code mismatch")
         else:
             check(False, f"contract file missing: {contract_path}")
+
+        # 10b. P5.4c real window registry + targeting. The app opened a second
+        # GuiCtx WindowId on start, so these are real GTK toplevels.
+        win_list = cli.ok("windows", "--pid", pid)
+        wlist = win_list.get("windows") or []
+        check(len(wlist) == 2, f"window.list expected 2 windows: {wlist}")
+        primary = next((w for w in wlist if w.get("primary")), None)
+        extra = next((w for w in wlist if w.get("title") == "Debug Extra"), None)
+        check(primary is not None, "window.list has no primary window")
+        check(extra is not None, "window.list has no Debug Extra window")
+        if primary is not None and extra is not None:
+            pid_win = primary.get("id")
+            xid = extra.get("id")
+            check(bool(re.match(r"^w[0-9]+:[0-9]+$", str(pid_win))), f"bad primary id {pid_win!r}")
+            check(bool(re.match(r"^w[0-9]+:[0-9]+$", str(xid))), f"bad extra id {xid!r}")
+            check(extra.get("mapped") is True, f"extra window is not mapped: {extra}")
+            check(extra.get("primary") is False, "extra window reports primary")
+            check(win_list.get("primary") == pid_win, "window.list primary mismatch")
+
+            cli.ok("window", "focus", str(pid_win), "--pid", pid)
+            focused_list = cli.ok("windows", "--pid", pid)
+            check(focused_list.get("focused") == pid_win,
+                  f"window.focus did not focus the primary: {focused_list.get('focused')!r}")
+            cli.ok("window", "focus", str(xid), "--pid", pid)
+            focused_list = cli.ok("windows", "--pid", pid)
+            check(focused_list.get("focused") == xid,
+                  f"window.focus did not focus the extra: {focused_list.get('focused')!r}")
+
+            # Extra screenshots use the extra window's real device size and are
+            # visually distinct from the primary surface.
+            pshot = os.path.join(root, "win-primary.png")
+            xshot = os.path.join(root, "win-extra.png")
+            cli.ok("screenshot", "--pid", pid, "--out", pshot)
+            xres = cli.ok("screenshot", "--pid", pid, "--out", xshot, "--window", str(xid))
+            check(os.path.isfile(xshot), "targeted screenshot did not write a file")
+            check(int(xres.get("width", 0)) == int((extra.get("device") or {}).get("w", -1)),
+                  f"extra screenshot width {xres.get('width')} != device width {extra.get('device')}")
+            with open(pshot, "rb") as f:
+                pw, ph, prgba = decode_png_rgba(f.read())
+            with open(xshot, "rb") as f:
+                xw, xh, xrgba = decode_png_rgba(f.read())
+            check(fnv1a64(xrgba) == xres.get("hash"), "targeted screenshot hash mismatch")
+            check((xw, xh) != (pw, ph) or xrgba != prgba,
+                  "extra screenshot is identical to the primary surface")
+
+            # Audit uses the extra window's logical viewport and reports the id.
+            xaudit_proc, xaudit_obj = cli.run("audit", "--pid", pid, "--window", str(xid))
+            check(xaudit_proc.returncode == 6, f"targeted audit exit {xaudit_proc.returncode}")
+            if isinstance(xaudit_obj, dict) and xaudit_obj.get("ok"):
+                xa = xaudit_obj["result"]
+                check((xa.get("window") or {}).get("id") == xid,
+                      f"targeted audit window={xa.get('window')}")
+
+            # Window-targeted input: the app sees the Command event with the
+            # extra WindowId, then capture records the same target.
+            cli.ok("click", "--pid", pid, "--test-id", "debug-action", "--window", str(xid))
+            cli.ok("frame", "step", "--pid", pid)
+            state_path = os.path.join(root, "state-window.json")
+            cli.ok("state", "snapshot", "--pid", pid, "--window", str(xid), "--out", state_path)
+            with open(state_path, encoding="utf-8") as f:
+                state_obj = json.load(f)
+            check(state_obj.get("version") == 1, "targeted state.snapshot version mismatch")
+            app_state = (state_obj.get("state") or {}).get("app") or {}
+            check(int(app_state.get("extra_commands", 0)) > 0,
+                  f"window-targeted input did not reach the app: {app_state}")
+
+            cap_name2 = "cap-window"
+            cap2 = cli.ok("capture", "start", "--pid", pid, "--path", cap_name2,
+                          "--max-frames", 6, "--include-input", "--window", str(xid))
+            check(cap2.get("window") == xid, f"capture.start window echo {cap2.get('window')!r}")
+            cli.ok("click", "--pid", pid, "--test-id", "debug-gesture", "--window", str(xid))
+            cli.ok("frame", "step", "--pid", pid)
+            cli.ok("wait", "idle", "--pid", pid, "--stable-ms", 60)
+            cap2_stop = cli.ok("capture", "stop", "--pid", pid)
+            check(int(cap2_stop.get("frames", 0)) >= 1, f"targeted capture recorded no frames: {cap2_stop}")
+            check(cap2_stop.get("window") == xid, "capture.stop did not report the target window")
+            manifest_path = os.path.join(capture_root, cap_name2, "manifest.json")
+            with open(manifest_path, encoding="utf-8") as f:
+                manifest = json.load(f)
+            check(all((fr.get("width"), fr.get("height")) ==
+                      ((extra.get("device") or {}).get("w"), (extra.get("device") or {}).get("h"))
+                      for fr in manifest.get("frames", [])),
+                  f"targeted capture frame size mismatch: {(manifest.get('frames') or [{}])[0]}")
+            expected_idx = int(extra.get("index", -1))
+            check(any(int(inp.get("window", -1)) == expected_idx
+                      for inp in manifest.get("inputs", [])),
+                  f"targeted capture inputs did not record the extra window: {manifest.get('inputs')}")
+
+            # Closing the extra is real; the stale id is a typed NotFound.
+            closed = cli.ok("window", "close", str(xid), "--pid", pid)
+            check(closed.get("closed") is True, f"window.close did not close the extra: {closed}")
+            proc2, stale = cli.run("screenshot", "--pid", pid, "--out",
+                                   os.path.join(root, "stale.png"), "--window", str(xid))
+            check(proc2.returncode == 3, f"stale window screenshot exit {proc2.returncode} (expected 3)")
+            if isinstance(stale, dict):
+                check(stale.get("error", {}).get("code") == "NotFound",
+                      f"stale window error={stale.get('error')}")
+            after_list = cli.ok("windows", "--pid", pid)
+            check(len(after_list.get("windows") or []) == 1,
+                  f"window.list after close: {after_list.get('windows')}")
+            proc3, primary_close = cli.run("window", "close", str(pid_win), "--pid", pid)
+            check(proc3.returncode == 4, f"primary close exit {proc3.returncode} (expected Unsupported 4)")
 
         # 11. Shutdown removes discovery.
         shut = cli.ok("shutdown", "--pid", pid)

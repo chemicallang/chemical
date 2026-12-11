@@ -1,0 +1,5 @@
+HIGHLIGHT node=n6:57 frame=59 bounds={'x': 16.0, 'y': 88.0, 'w': 360.0, 'h': 88.0} changed=31680 inside=31680 base_hash=9bdd8e7ff53586f3 on_hash=edcae95600e0098a
+HIGHLIGHT clear_hash=9bdd8e7ff53586f3 base_hash=9bdd8e7ff53586f3
+HIGHLIGHT expired_hash=9bdd8e7ff53586f3 base_hash=9bdd8e7ff53586f3
+debug PASS port=39963 nodes=21 button=n6:1 entry=n8:64 snapshot_10k_us=4203 json_10k_us=31926 json_10k_bytes=6923990 audit_codes=UI-A11Y-001,UI-A11Y-005,UI-A11Y-007,UI-A11Y-010,UI-A11Y-013 perf_count=68 frame_p99_us=317537.0 log_records=20 events=frame+error screenshots=5 overlay_changes=1 capture_frames=2 inputs=2 replay_exact=2 replay_review=False inspector_toggles=2 inspector_picks=1 inspector_shots=4 highlights=1 highlight_shots=2 highlight_expired=1 input_clicks=1 input_keys=1 frame_steps=1 clock=1 state_capture_ms=4.53 state_restore_ms=2.48 state_app=17 state_scroll=1 state_bad=2 state_layout=1 state_pixel=2 state_pixel_diff=1298 state_pixel_ratio=0.001062 fuzz_protocol=143 fuzz_state=118 fuzz_protocol_corpus=32 fuzz_transport=3 fuzz_path=79 fuzz_state_corpus=33 fuzz_seed=5eed/f00d/a11ce
+ui-test: PASS (llvm, filter=debug)

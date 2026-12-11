@@ -58,6 +58,28 @@ func append_arg(out : &mut string, args : &vector<string>, index : size_t) {
     out.append_view(&value)
 }
 
+// P5.4c: --window <id> / --window=<id> is shared by the window-aware verbs.
+// Returns the number of tokens consumed (0 when this is not a window flag).
+func take_window_flag(args : &vector<string>, i : size_t, window : &mut string) : size_t {
+    var tok = arg_view(args, i)
+    if(tok.equals(&string_view("--window"))) {
+        if(i + 1u >= args.size()) { return 0u }
+        window.clear()
+        window.append_view(arg_view(args, i + 1u))
+        return 2u
+    }
+    if(tok.starts_with(&string_view("--window="))) {
+        window.clear()
+        window.append_view(tok.subview(9u, tok.size()))
+        return 1u
+    }
+    return 0u
+}
+
+func add_window_param(out : &mut string, first : &mut bool, window : string_view) {
+    if(window.size() > 0u) { json_add_string(out, first, string_view("window"), window) }
+}
+
 func now_ms() : i64 {
     return std::chrono::SystemTime.now().as_unix_epoch_nanos() / 1000000i64
 }
@@ -408,11 +430,22 @@ func cmd_info(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
 }
 
 func cmd_snapshot(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
-    if(rest.size() > 0u) { return usage_error("snapshot takes no arguments") }
+    var window = string()
+    var i : size_t = 0u
+    while(i < rest.size()) {
+        var n = take_window_flag(rest, i, &mut window)
+        if(n > 0u) { i = i + n; continue }
+        return usage_error("snapshot: unknown argument")
+    }
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
     var Ok(client) = opened else return usage_error("connect failed")
-    var got = client.call0("tree.snapshot")
+    var params = string()
+    params.append('{')
+    var first = true
+    add_window_param(&mut params, &mut first, window.to_view())
+    params.append('}')
+    var got = client.call("tree.snapshot", params.to_view())
     if(got is Result.Err) { var Err(e) = got else return usage_error("tree.snapshot failed"); return Result.Err<Outcome, UiCliError>(e) }
     var Ok(result) = got else return usage_error("tree.snapshot failed")
     var frame = json_get_i64(&result, "frame")
@@ -428,10 +461,13 @@ func cmd_state(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, Ui
     var action = string("snapshot")
     var out_path = string()
     var in_path = string()
+    var window = string()
     var i : size_t = 0u
     var saw_action = false
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--out")) && i + 1u < rest.size()) {
             out_path = string(arg_view(rest, i + 1u)); i = i + 2u; continue
         }
@@ -448,8 +484,13 @@ func cmd_state(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, Ui
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
     var Ok(client) = opened else return usage_error("connect failed")
+    var wparams = string()
+    wparams.append('{')
+    var wfirst = true
+    add_window_param(&mut wparams, &mut wfirst, window.to_view())
+    wparams.append('}')
     if(action.to_view().equals(&string_view("snapshot"))) {
-        var got = client.call0("state.snapshot")
+        var got = client.call("state.snapshot", wparams.to_view())
         if(got is Result.Err) { var Err(e) = got else return usage_error("state.snapshot failed"); return Result.Err<Outcome, UiCliError>(e) }
         var Ok(result) = got else return usage_error("state.snapshot failed")
         if(out_path.size() > 0u) {
@@ -482,7 +523,28 @@ func cmd_state(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, Ui
     if(text.size() == 0u || text.size() > 1048576u) { return usage_error("state snapshot file is empty or too large") }
     var parsed = json::parse_with_limit(text.to_view(), 1048576u)
     if(parsed is Result.Err) { return usage_error("state snapshot file is not valid JSON") }
-    var got = client.call("state.restore", text.to_view())
+    var restore_params = text
+    if(window.size() > 0u) {
+        // The snapshot file is the request object; add the optional target
+        // alongside version/state without reserialising the state tree. Trim
+        // trailing whitespace so the final object brace is the one replaced.
+        var tv = text.to_view()
+        var end = tv.size()
+        while(end > 0u) {
+            var c = unsafe(tv.data()[end - 1u]) as u8
+            if(c != 32u8 && c != 9u8 && c != 10u8 && c != 13u8) { break }
+            end = end - 1u
+        }
+        if(end == 0u || (unsafe(tv.data()[end - 1u]) as u8) != 125u8) {
+            return usage_error("state snapshot file is not a JSON object")
+        }
+        restore_params = string()
+        restore_params.append_view(tv.subview(0u, end - 1u))
+        restore_params.append_view(",\"window\":")
+        append_json_string(&mut restore_params, window.to_view())
+        restore_params.append('}')
+    }
+    var got = client.call("state.restore", restore_params.to_view())
     if(got is Result.Err) { var Err(e) = got else return usage_error("state.restore failed"); return Result.Err<Outcome, UiCliError>(e) }
     var Ok(result) = got else return usage_error("state.restore failed")
     var human = string("state restored from ")
@@ -496,9 +558,12 @@ func cmd_find(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     var label = string()
     var test_id = string()
     var all = false
+    var window = string()
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--all"))) { all = true; i = i + 1u; continue }
         if(tok.equals(&string_view("--role")) && i + 1u < rest.size()) { role = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
         if(tok.equals(&string_view("--name")) && i + 1u < rest.size()) { name = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
@@ -521,6 +586,7 @@ func cmd_find(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(label.size() > 0u) { json_add_string(&mut params, &mut first, string_view("label"), label.to_view()) }
     if(test_id.size() > 0u) { json_add_string(&mut params, &mut first, string_view("test_id"), test_id.to_view()) }
     if(all) { json_add_bool(&mut params, &mut first, string_view("all"), true) }
+    add_window_param(&mut params, &mut first, window.to_view())
     params.append('}')
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
@@ -537,9 +603,12 @@ func cmd_find(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
 
 func cmd_inspect(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var selector = string()
+    var window = string()
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--node")) && i + 1u < rest.size()) { selector = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
         if(tok.equals(&string_view("--test-id")) && i + 1u < rest.size()) { selector = string("test_id="); append_arg(&mut selector, rest, i + 1u); i = i + 2u; continue }
         if(tok.starts_with(&string_view("--node="))) { selector = string(tok.subview(7u, tok.size())); i = i + 1u; continue }
@@ -557,6 +626,7 @@ func cmd_inspect(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, 
     params.append('{')
     var first = true
     json_add_string(&mut params, &mut first, string_view("node_id"), id.to_view())
+    add_window_param(&mut params, &mut first, window.to_view())
     params.append('}')
     var got = client.call("node.inspect", params.to_view())
     if(got is Result.Err) { var Err(e) = got else return usage_error("node.inspect failed"); return Result.Err<Outcome, UiCliError>(e) }
@@ -690,9 +760,12 @@ func cmd_action(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, U
 func cmd_type(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var selector = string()
     var text = string()
+    var window = string()
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--test-id")) && i + 1u < rest.size()) { selector = string("test_id="); append_arg(&mut selector, rest, i + 1u); i = i + 2u; continue }
         if(tok.equals(&string_view("--text")) && i + 1u < rest.size()) { text = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
         if(selector.size() == 0u) { selector = string(tok); i = i + 1u; continue }
@@ -714,6 +787,7 @@ func cmd_type(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     params.append('{')
     var first = true
     if(node_id.size() > 0u) { json_add_string(&mut params, &mut first, string_view("node_id"), node_id.to_view()) }
+    add_window_param(&mut params, &mut first, window.to_view())
     json_add_string(&mut params, &mut first, string_view("text"), text.to_view())
     params.append('}')
     var got = client.call("input.text", params.to_view())
@@ -725,6 +799,13 @@ func cmd_type(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
 func cmd_key(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     if(rest.size() == 0u) { return usage_error("key needs a chord") }
     var chord = string(arg_view(rest, 0u))
+    var window = string()
+    var ki : size_t = 1u
+    while(ki < rest.size()) {
+        var wn = take_window_flag(rest, ki, &mut window)
+        if(wn > 0u) { ki = ki + wn; continue }
+        return usage_error("key: unknown argument")
+    }
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
     var Ok(client) = opened else return usage_error("connect failed")
@@ -733,6 +814,7 @@ func cmd_key(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCl
     var first = true
     json_add_string(&mut params, &mut first, string_view("action"), string_view("tap"))
     json_add_string(&mut params, &mut first, string_view("code"), chord.to_view())
+    add_window_param(&mut params, &mut first, window.to_view())
     params.append('}')
     var got = client.call("input.key", params.to_view())
     if(got is Result.Err) { var Err(e) = got else return usage_error("input.key failed"); return Result.Err<Outcome, UiCliError>(e) }
@@ -821,9 +903,12 @@ func cmd_gesture(rest : &vector<string>, g : &mut GlobalOpts,
     var have_to = false
     var have_delta = false
     var node_index : int = 0
+    var window = string()
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--test-id")) && i + 1u < rest.size()) {
             selector = string("test_id="); append_arg(&mut selector, rest, i + 1u); i = i + 2u; continue
         }
@@ -892,6 +977,7 @@ func cmd_gesture(rest : &vector<string>, g : &mut GlobalOpts,
     params.append('{')
     var first = true
     json_add_string(&mut params, &mut first, string_view("node_id"), id.to_view())
+    add_window_param(&mut params, &mut first, window.to_view())
     if(kind == 1u) {
         json_add_i64(&mut params, &mut first, string_view("to_x"), tox)
         json_add_i64(&mut params, &mut first, string_view("to_y"), toy)
@@ -1096,9 +1182,12 @@ func cmd_screenshot(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcom
     var out_path = string()
     var scale = 1i64
     var overlay = false
+    var window = string()
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--out")) && i + 1u < rest.size()) { out_path = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
         if(tok.equals(&string_view("--scale")) && i + 1u < rest.size()) {
             var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--scale"))
@@ -1127,6 +1216,7 @@ func cmd_screenshot(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcom
     var first = true
     json_add_i64(&mut params, &mut first, string_view("scale"), scale)
     json_add_bool(&mut params, &mut first, string_view("include_overlay"), overlay)
+    add_window_param(&mut params, &mut first, window.to_view())
     params.append('}')
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
@@ -1186,9 +1276,12 @@ func cmd_audit(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, Ui
     var preferred_target = 0i64
     var contrast = true
     var headings = true
+    var window = string()
     var i : size_t = 0u
     while(i < rest.size()) {
         var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
         if(tok.equals(&string_view("--min-target")) && i + 1u < rest.size()) {
             var parsed = parse_int_flag(arg_view(rest, i + 1u), string_view("--min-target"))
             if(parsed is Result.Err) { var Err(e) = parsed else return usage_error("bad --min-target"); return Result.Err<Outcome, UiCliError>(e) }
@@ -1214,6 +1307,7 @@ func cmd_audit(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, Ui
     if(preferred_target > 0i64) { json_add_i64(&mut params, &mut first, string_view("preferred_target"), preferred_target) }
     json_add_bool(&mut params, &mut first, string_view("contrast"), contrast)
     json_add_bool(&mut params, &mut first, string_view("headings"), headings)
+    add_window_param(&mut params, &mut first, window.to_view())
     params.append('}')
     var opened = connect(g)
     if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
@@ -1302,9 +1396,12 @@ func cmd_capture(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, 
         var max_frames = 16i64
         var include_input = false
         var include_screenshots = true
+        var window = string()
         var i : size_t = 1u
         while(i < rest.size()) {
             var tok = arg_view(rest, i)
+            var wn = take_window_flag(rest, i, &mut window)
+            if(wn > 0u) { i = i + wn; continue }
             if(tok.equals(&string_view("--path")) && i + 1u < rest.size()) { capture_path = string(arg_view(rest, i + 1u)); i = i + 2u; continue }
             if(tok.starts_with(&string_view("--path="))) { capture_path = string(tok.subview(7u, tok.size())); i = i + 1u; continue }
             if(tok.equals(&string_view("--fps")) && i + 1u < rest.size()) {
@@ -1335,6 +1432,7 @@ func cmd_capture(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, 
         json_add_i64(&mut params, &mut first, string_view("max_frames"), max_frames)
         json_add_bool(&mut params, &mut first, string_view("include_input"), include_input)
         json_add_bool(&mut params, &mut first, string_view("include_screenshots"), include_screenshots)
+        add_window_param(&mut params, &mut first, window.to_view())
         params.append('}')
     } else if(sub.equals(&string_view("stop"))) {
         params.append_view("{}")
@@ -1734,14 +1832,82 @@ func cmd_run(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCl
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, human))
 }
 
+func cmd_window(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    var action = string("list")
+    var window = string()
+    var i : size_t = 0u
+    if(rest.size() > 0u) {
+        var first = arg_view(rest, 0u)
+        if(first.equals(&string_view("list")) || first.equals(&string_view("focus")) ||
+           first.equals(&string_view("close")) || first.equals(&string_view("open"))) {
+            action = string(first)
+            i = 1u
+        }
+    }
+    while(i < rest.size()) {
+        var tok = arg_view(rest, i)
+        var wn = take_window_flag(rest, i, &mut window)
+        if(wn > 0u) { i = i + wn; continue }
+        if(window.size() == 0u && !tok.starts_with(&string_view("-"))) {
+            window = string(tok)
+            i = i + 1u
+            continue
+        }
+        return usage_error("window: expected list|focus <id>|close <id>|open")
+    }
+    var opened = connect(g)
+    if(opened is Result.Err) { var Err(e) = opened else return usage_error("connect failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(client) = opened else return usage_error("connect failed")
+    if(action.to_view().equals(&string_view("list"))) {
+        if(window.size() > 0u) { return usage_error("window list takes no window id") }
+        var got = client.call0("window.list")
+        if(got is Result.Err) { var Err(e) = got else return usage_error("window.list failed"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(result) = got else return usage_error("window.list failed")
+        var count = json_array_len(&result, "windows")
+        var primary = json_get_string(&result, "primary")
+        var focused = json_get_string(&result, "focused")
+        var human = string("windows=")
+        human.append_uinteger(count as ubigint)
+        human.append_view(" primary=")
+        human.append_string(&primary)
+        human.append_view(" focused=")
+        human.append_string(&focused)
+        return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+    }
+    if(action.to_view().equals(&string_view("open"))) {
+        var got = client.call0("window.open")
+        if(got is Result.Err) { var Err(e) = got else return usage_error("window.open failed"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(result) = got else return usage_error("window.open failed")
+        return Result.Ok<Outcome, UiCliError>(ok_outcome(result, string("window.open accepted")))
+    }
+    if(window.size() == 0u) { return usage_error("window focus/close needs a window id") }
+    var params = string()
+    params.append('{')
+    var firstp = true
+    add_window_param(&mut params, &mut firstp, window.to_view())
+    params.append('}')
+    var method = string("window.")
+    method.append_view(action.to_view())
+    var got = client.call(method.to_view(), params.to_view())
+    if(got is Result.Err) { var Err(e) = got else return usage_error("window command failed"); return Result.Err<Outcome, UiCliError>(e) }
+    var Ok(result) = got else return usage_error("window command failed")
+    var applied = json_get_bool(&result, "applied")
+    var human = string("window ")
+    human.append_view(action.to_view())
+    human.append_view(" ")
+    human.append_view(window.to_view())
+    if(!applied) { human.append_view(" (not applied)") }
+    return Result.Ok<Outcome, UiCliError>(ok_outcome(result, human))
+}
+
 func cmd_capabilities(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     if(rest.size() > 0u) { return usage_error("capabilities takes no arguments") }
     var raw = string()
     raw.append_view("{\"api\":\"ui.debug.v1\",\"cli\":\"ui_cli\",\"transport\":\"tcp-jsonrpc\",")
-    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"node.highlight\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"inspector.set\",\"inspector.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"shutdown\"],")
-    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"highlight\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"inspector\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"shutdown\",\"capabilities\",\"contract\"],")
+    raw.append_view("\"methods\":[\"hello\",\"app.info\",\"tree.snapshot\",\"tree.find\",\"node.inspect\",\"node.highlight\",\"action.invoke\",\"input.pointer\",\"input.click\",\"input.double_click\",\"input.move\",\"input.press\",\"input.release\",\"input.drag\",\"input.scroll\",\"input.key\",\"input.text\",\"input.ime\",\"input.touch\",\"input.status\",\"frame.step\",\"wait.idle\",\"clock.get\",\"clock.pause\",\"clock.resume\",\"clock.step\",\"clock.set\",\"animation.state\",\"animation.pause\",\"animation.resume\",\"animation.seek\",\"animation.step\",\"perf.stats\",\"audit.run\",\"log.tail\",\"events.subscribe\",\"events.unsubscribe\",\"screenshot\",\"overlay.set\",\"overlay.get\",\"inspector.set\",\"inspector.get\",\"capture.start\",\"capture.stop\",\"capture.replay\",\"window.list\",\"window.focus\",\"window.close\",\"window.open\",\"shutdown\"],")
+    raw.append_view("\"commands\":[\"run\",\"hello\",\"info\",\"snapshot\",\"tree\",\"find\",\"inspect\",\"highlight\",\"action\",\"click\",\"type\",\"key\",\"hover\",\"drag\",\"scroll\",\"wait\",\"frame\",\"clock\",\"animation\",\"inspector\",\"screenshot\",\"shot\",\"audit\",\"perf\",\"bench\",\"capture\",\"record\",\"replay\",\"log\",\"events\",\"diff\",\"mcp\",\"window\",\"windows\",\"shutdown\",\"capabilities\",\"contract\"],")
     raw.append_view("\"exit_codes\":{\"success\":0,\"usage\":2,\"not_found\":3,\"app_or_protocol\":4,\"timeout\":5,\"gate_failure\":6},")
-    raw.append_view("\"remaining\":[\"relay\",\"window selection\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
+    raw.append_view("\"remaining\":[\"relay\",\"window.open (app-owned content)\",\"catalog\",\"tokens\",\"fonts\",\"test\"]}")
     return Result.Ok<Outcome, UiCliError>(ok_raw(raw, string("ui_cli ui.debug.v1 client")))
 }
 
@@ -1757,10 +1923,11 @@ func print_usage() {
     out_line("  clock get|pause|resume|step MS|set MS")
     out_line("  animation state|pause|resume|seek MS|step MS")
     out_line("  inspector get|set|on|off [--layers all|none|boxes,layout,...] [--select ID] [--clear]")
-    out_line("  screenshot|shot --out FILE [--scale 1..4] [--overlay]")
-    out_line("  audit | perf [--window N] | log [--limit N] | events [--count N] [--wait-ms N]")
+    out_line("  screenshot|shot --out FILE [--scale 1..4] [--overlay] [--window ID]")
+    out_line("  audit [--window ID] | perf [--window N] | log [--limit N] | events [--count N] [--wait-ms N]")
     out_line("  capture start|stop|replay ... | record --out DIR [--seconds N]")
-    out_line("  state snapshot [--out FILE] | state restore FILE")
+    out_line("  state snapshot [--out FILE] [--window ID] | state restore FILE [--window ID]")
+    out_line("  window list | windows | window focus ID | window close ID | window open")
     out_line("  diff A.png B.png [--max-diff-pixels N]")
     out_line("  mcp (scripts/ui-cli.sh mcp runs the MCP stdio adapter)")
     out_line("  shutdown | capabilities|contract")
@@ -1816,8 +1983,8 @@ func dispatch(args : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiC
     if(cmd.equals(&string_view("state"))) {
         return cmd_state(&rest, g)
     }
-    if(cmd.equals(&string_view("window"))) {
-        return cmd_unsupported(string_view("the native debug server exposes only app.info.window and has no window.list/window.open/window.close RPC; use --pid/--discovery to choose the app"))
+    if(cmd.equals(&string_view("window")) || cmd.equals(&string_view("windows"))) {
+        return cmd_window(&rest, g)
     }
     if(cmd.equals(&string_view("relay"))) {
         return cmd_unsupported(string_view("the native GTK debug host has no WASM DOM bridge or WebSocket relay transport; relay requires a WASM build with --ui-debug"))

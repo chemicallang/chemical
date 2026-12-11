@@ -2,7 +2,7 @@
   "packet": "P5.4b",
   "name": "MCP stdio adapter, real diff, typed client-side extras",
   "state": "review",
-  "notes": "Real MCP server over stdio (initialize/tools/list/tools/call/notifications) implemented in stdlib Python at scripts/ui-mcp.py; every tool drives the real ui_cli/debug socket (launch/attach, snapshot/find/inspect, click/type/key/drag/scroll, screenshot, audit, perf, wait, capture start/stop/replay, log/events, shutdown, capabilities). scripts/ui-diff.py decodes real PNG pixels, compares every RGBA pixel, reports changed count/bbox and UI-FNV hashes matching screenshot.hash, and gates with --max-diff-pixels. MCP and CLI probes are real subprocess/e2e tests. state.restore/window selection/WASM relay/GPU/font/catalog live RPCs remain typed Unsupported with precise reasons. Marked review, not done: state.snapshot/restore, window selection and the WASM relay/DOM bridge are still typed Unsupported; the MCP stdio adapter and real pixel diff are complete.",
+  "notes": "Real MCP server over stdio (initialize/tools/list/tools/call/notifications) implemented in stdlib Python at scripts/ui-mcp.py; every tool drives the real ui_cli/debug socket (launch/attach, snapshot/find/inspect, click/type/key/drag/scroll, screenshot, audit, perf, wait, capture start/stop/replay, log/events, shutdown, capabilities). scripts/ui-diff.py decodes real PNG pixels, compares every RGBA pixel, reports changed count/bbox and UI-FNV hashes matching screenshot.hash, and gates with --max-diff-pixels. MCP and CLI probes are real subprocess/e2e tests. state.snapshot/restore was completed by P5.7 and real window selection/list/focus/close/input/screenshot/audit/capture targeting by P5.4c; the WASM relay/DOM bridge and GPU/font/catalog live RPCs remain typed Unsupported. Marked review because the relay remains unimplemented; the MCP stdio adapter and real pixel diff are complete.",
   "commands": [
     {
       "id": "mcp-tcc",
@@ -181,12 +181,11 @@
     "compare": false
   },
   "stubs": [
-    "state.snapshot/state.restore is typed Unsupported: the native server implements no such RPC (no focus/scroll/text/theme/window capture or restore)",
-    "window selection is typed Unsupported: only app.info.window exists; there is no window.list/open/close or window-scoped input/screenshot RPC",
     "WASM DOM bridge/WebSocket relay is typed Unsupported: the native GTK host has no relay transport; relay needs a WASM build with --ui-debug",
     "gpu.info/gpu.set, fonts.*, catalog.get/tokens.get live RPCs are typed Unsupported; catalog/font generation remains offline",
     "diff supports 8-bit non-interlaced PNG (the server emits 8-bit RGBA non-interlaced); other depths/interlacing are typed Unsupported",
     "MCP adapter invokes ui_cli per tool call; the native debug server remains single-client",
-    "no IME CLI verb and no non-press action.invoke were added in this packet"
+    "no IME CLI verb and no non-press action.invoke were added in this packet",
+    "state.snapshot/restore and window selection are no longer stubs: P5.7 and P5.4c implement them"
   ]
 }

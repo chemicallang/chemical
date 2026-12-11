@@ -1037,16 +1037,23 @@ public func <A> headless_emit_command(app : &mut A, state : &mut HeadlessState, 
 // Shift/Ctrl/Meta click and keyboard selection can be handled by the app.
 @retained
 public func <A> headless_emit_command_mods(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, payload : CommandPayload, mods : Modifiers) : Result<Unit,UiError> where A : Application {
+    return headless_emit_command_window(app,state,ctx,k,payload,mods,zeroed<WindowId>())
+}
+// P5.4c: a command derived from an input keeps that input's target window so
+// extra-window input is observable by the app (command events previously
+// dropped the window id).
+@retained
+public func <A> headless_emit_command_window(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, payload : CommandPayload, mods : Modifiers, window : WindowId) : Result<Unit,UiError> where A : Application {
     var e=headless_event_base(EventKind.Command,0.0f,0.0f,mods)
-    e.key=k;e.payload=Payload.Command(payload)
+    e.window=window;e.key=k;e.payload=Payload.Command(payload)
     return headless_call_update(app,state,ctx,&e)
 }
 @retained
-public func <A> headless_dispatch_command_at(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, x : float, mods : Modifiers, rect : Rect) : Result<Unit,UiError> where A : Application {
+public func <A> headless_dispatch_command_at(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, x : float, mods : Modifiers, rect : Rect, window : WindowId) : Result<Unit,UiError> where A : Application {
     var c=headless_command_for_key(state,k);if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})};var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
     var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
     if(cm.kind==ControlKind.Slider){has=true;if(rect.w>0.0f){var f=(x-rect.x)/rect.w;if(f<0.0f){f=0.0f};if(f>1.0f){f=1.0f};val=headless_slider_clamp(cm,cm.min_value+f*(cm.max_value-cm.min_value))}}
-    return headless_emit_command_mods(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has},mods)
+    return headless_emit_command_window(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has},mods,window)
 }
 @retained
 public func <A> headless_dispatch_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, mods : Modifiers) : Result<Unit,UiError> where A : Application {
@@ -1145,7 +1152,7 @@ public func <A> headless_dispatch_event(app : &mut A, state : &mut HeadlessState
         if(state.pressed_key is Option.Some && target_some) {
             var Some(pk)=state.pressed_key else return Result.Ok<Unit,UiError>(Unit{})
             if(pk.equals_key(target_key) && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
-                var dr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+                var dr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds,ev.window)
                 if(dr is Result.Err){var Err(e)=dr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"slider drag corrupt"));return Result.Err<Unit,UiError>(e)}
             }
         }
@@ -1175,7 +1182,7 @@ public func <A> headless_dispatch_event(app : &mut A, state : &mut HeadlessState
         var r = headless_call_update(app, state, ctx, &ev)
         if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "press corrupt")); return Result.Err<Unit,UiError>(e) }
         if(ev.kind == EventKind.Press && target_some && headless_control_for_key(state,target_key).kind==ControlKind.Slider) {
-            var pr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds)
+            var pr=headless_dispatch_command_at(app,state,ctx,target_key,ev.local_x,ev.modifiers,target_hit.bounds,ev.window)
             if(pr is Result.Err){var Err(e)=pr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"slider press corrupt"));return Result.Err<Unit,UiError>(e)}
         }
     } else if(ev.kind == EventKind.Release) {
@@ -1203,7 +1210,7 @@ public func <A> headless_dispatch_event(app : &mut A, state : &mut HeadlessState
             if(cr is Result.Err) { var Err(e) = cr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "click corrupt")); return Result.Err<Unit,UiError>(e) }
             var slider_target=headless_control_for_key(state,release_key).kind==ControlKind.Slider
             var cdr=Result.Ok<Unit,UiError>(Unit{})
-            if(!slider_target){cdr=headless_dispatch_command_at(app,state,ctx,release_key,ev.local_x,ev.modifiers,target_hit.bounds)}
+            if(!slider_target){cdr=headless_dispatch_command_at(app,state,ctx,release_key,ev.local_x,ev.modifiers,target_hit.bounds,ev.window)}
             if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"command corrupt"));return Result.Err<Unit,UiError>(e)}
         }
         state.pressed_key = Option.None<Key>()

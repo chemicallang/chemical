@@ -71,7 +71,11 @@
     "events.close",
     "catalog.get",
     "tokens.get",
-    "shutdown"
+    "shutdown",
+    "window.list",
+    "window.focus",
+    "window.close",
+    "window.open"
   ],
   "notifications": [
     "tree.changed",
@@ -109,7 +113,8 @@
       "tokens",
       "fonts",
       "state",
-      "window"
+      "window",
+      "windows"
     ],
     "exit_codes": {
       "success": 0,
@@ -132,7 +137,8 @@
       "--theme",
       "--fps",
       "--seconds",
-      "--filter"
+      "--filter",
+      "--window"
     ]
   },
   "mcp_tools": [
@@ -159,7 +165,11 @@
     "ui_gpu",
     "ui_fonts",
     "ui_catalog",
-    "ui_shutdown"
+    "ui_shutdown",
+    "ui_window_list",
+    "ui_window_focus",
+    "ui_window_close",
+    "ui_window_open"
   ],
   "mcp": {
     "transport": "stdio-newline-jsonrpc",

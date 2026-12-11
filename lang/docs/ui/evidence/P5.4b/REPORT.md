@@ -8,7 +8,7 @@ selection, WASM relay, GPU/font/catalog RPCs).
 
 ## State note
 
-MCP stdio, 23 real tools and pixel diff are implemented and probe-tested. P5.4b also names state.snapshot/restore, window selection and the WASM relay/DOM bridge; those remain typed Unsupported, so this packet is `review`, not `done`. Tag `ui-P5.4b` records the core.
+MCP stdio, 23 real tools and pixel diff are implemented and probe-tested. P5.4b also named state.snapshot/restore and window selection; P5.7 implemented state snapshot/restore and P5.4c implemented real window list/focus/close plus window-targeted input/screenshot/audit/capture. The WASM relay/DOM bridge is still typed Unsupported, so this packet remains `review`, not `done`. Tag `ui-P5.4b` records the core.
 
 ## What shipped
 
@@ -140,12 +140,13 @@ scripts/ui-verify.sh --self-test                            -> 0 (100 manifests;
 
 ## Limits / typed Unsupported (not faked)
 
-- `ui_state` / `state.snapshot|restore`: the native debug server implements no
-  such RPC. It cannot capture/restore focus, scroll, text, theme, or windows, so
-  the CLI/MCP returns `Unsupported` (exit 4) with that reason.
-- `ui_window` / window targeting: only `app.info.window` exists; there is no
-  `window.list/open/close` or window-scoped input/screenshot RPC. Choose the app
-  with `--pid`/`--discovery`; targeting a separate window is `Unsupported`.
+- `ui_state` / `state.snapshot|restore`: implemented by P5.7 (versioned
+  focus/theme/density/text-scale/reduced-motion/window-registry/scroll/edit
+  state plus an opt-in app `StateHook`); no longer a typed Unsupported.
+- `ui_window` / window targeting: real `window.list/focus/close` and
+  window-scoped input/screenshot/audit/capture/state targeting are implemented
+  by P5.4c. `window.open` remains typed `Unsupported` (app-owned content) and
+  primary close is typed `Unsupported` (it quits the app).
 - `ui_relay`: the native GTK host has no WASM DOM bridge or WebSocket relay
   transport; relay requires a WASM build with `--ui-debug`.
 - `ui_gpu`, `ui_fonts`, `ui_catalog`: the native debug server has no

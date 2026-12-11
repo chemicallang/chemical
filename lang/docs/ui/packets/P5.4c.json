@@ -1,0 +1,255 @@
+{
+  "packet": "P5.4c",
+  "name": "Real window registry/targeting across RPC, CLI and MCP",
+  "state": "done",
+  "notes": "Real native window list/focus/close over the P3.6a GTK multi-window registry. window.list returns stable w<index>:<generation> ids, title, primary/mapped/focused flags, logical bounds and device allocation; window.focus activates/raises and changes the published focused flag; window.close closes an extra real GTK toplevel and makes the stale id a typed NotFound; window.open is typed Unsupported because only the app can supply the new WindowSpec/content, and closing the primary is typed Unsupported because it quits the app. Optional window/window_id targeting (stable id or live index) is implemented additively on tree.snapshot/tree.find/node.inspect (validate + target_window), screenshot, audit.run (extra logical viewport), capture.start (extra device-scaled frames + input window records), every input.* verb (event.window=target, including command events) and state.snapshot/restore (target validation; state itself is process-global including the registry). Omitted always means primary. The socket thread validates against the latest published registry; stale ids are NotFound and malformed ids InvalidArgument. ui_cli gains windows/window list|focus|close|open and --window on the supported verbs; MCP gains ui_window_list/focus/close/open and window arguments on act/screenshot/audit/capture/state/snapshot/find/inspect. Real GTK probe opens a second app-owned toplevel: list shows both, focus flips, extra screenshot returns its real 720x480 device pixels distinct from the primary, targeted audit reports the extra id, a targeted click reaches the app's StateHook (extra_commands), targeted capture records extra-device frames and input window ids, close is real and stale screenshot is NotFound. Extra windows share the app tree/content; per-window a11y/IME are primary-only (extra IME is typed Unsupported) and screenshots/captures are host-side resamples of the shared frame, documented rather than hidden.",
+  "commands": [
+    {
+      "id": "tcc-debug",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-debug.log"
+      ]
+    },
+    {
+      "id": "llvm-debug",
+      "run": "scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-debug.log"
+      ]
+    },
+    {
+      "id": "tcc-gtk",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-gtk.log"
+      ]
+    },
+    {
+      "id": "llvm-gtk",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-gtk.log"
+      ]
+    },
+    {
+      "id": "tcc-windows",
+      "run": "scripts/ui-test.sh --tcc --filter windows",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-windows.log"
+      ]
+    },
+    {
+      "id": "llvm-windows",
+      "run": "scripts/ui-test.sh --llvm --filter windows",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-windows.log"
+      ]
+    },
+    {
+      "id": "tcc-state",
+      "run": "scripts/ui-test.sh --tcc --filter state",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-state.log"
+      ]
+    },
+    {
+      "id": "llvm-state",
+      "run": "scripts/ui-test.sh --llvm --filter state",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-state.log"
+      ]
+    },
+    {
+      "id": "tcc-a11y",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-a11y.log"
+      ]
+    },
+    {
+      "id": "llvm-a11y",
+      "run": "scripts/ui-test.sh --llvm --filter a11y",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-a11y.log"
+      ]
+    },
+    {
+      "id": "tcc-headless",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-headless.log"
+      ]
+    },
+    {
+      "id": "llvm-headless",
+      "run": "scripts/ui-test.sh --llvm --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-headless.log"
+      ]
+    },
+    {
+      "id": "tcc-uitest",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-uitest.log"
+      ]
+    },
+    {
+      "id": "llvm-uitest",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-uitest.log"
+      ]
+    },
+    {
+      "id": "tcc-cli",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-cli.log"
+      ]
+    },
+    {
+      "id": "llvm-cli",
+      "run": "scripts/ui-test.sh --llvm --filter cli",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-cli.log"
+      ]
+    },
+    {
+      "id": "tcc-mcp",
+      "run": "scripts/ui-test.sh --tcc --filter mcp",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-mcp.log"
+      ]
+    },
+    {
+      "id": "llvm-mcp",
+      "run": "scripts/ui-test.sh --llvm --filter mcp",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-mcp.log"
+      ]
+    },
+    {
+      "id": "asan-llvm",
+      "run": "ASAN_OPTIONS=detect_leaks=0 cmake-build-debug/Compiler lang/tests/ui/debug_app/chemical.mod -o /tmp/ui_debug_app_asan --sanitize=address --mode debug_quick && ASAN_OPTIONS=detect_leaks=0 python3 scripts/ui_debug_probe.py --exe /tmp/ui_debug_app_asan --timeout 35",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/llvm-asan-build.log",
+        "lang/docs/ui/evidence/P5.4c/llvm-asan-probe.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/catalog.log"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/docs.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.4c",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/verify.log"
+      ]
+    },
+    {
+      "id": "tcc-contract",
+      "run": "scripts/ui-test.sh --tcc --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-contract.log"
+      ]
+    },
+    {
+      "id": "tcc-scaffold",
+      "run": "scripts/ui-test.sh --tcc --filter scaffold",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.4c/tcc-scaffold.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/tests/ui/debug_app/src/main.ch",
+    "lang/tests/ui_cli/src/main.ch",
+    "scripts/ui-mcp.py",
+    "scripts/ui-mcp-probe.py",
+    "scripts/ui_cli_probe.py",
+    "lang/docs/ui/PROTOCOL.md",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/contracts/protocol.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P5.4c/",
+    "lang/libs/ui_cli/README.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.4c",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "tcc-debug.log",
+      "llvm-debug.log",
+      "tcc-gtk.log",
+      "llvm-gtk.log",
+      "tcc-windows.log",
+      "llvm-windows.log",
+      "tcc-state.log",
+      "llvm-state.log",
+      "tcc-a11y.log",
+      "llvm-a11y.log",
+      "tcc-headless.log",
+      "llvm-headless.log",
+      "tcc-uitest.log",
+      "llvm-uitest.log",
+      "tcc-cli.log",
+      "llvm-cli.log",
+      "tcc-mcp.log",
+      "llvm-mcp.log",
+      "llvm-asan-build.log",
+      "llvm-asan-probe.log",
+      "lint.log",
+      "api-index.log",
+      "catalog.log",
+      "docs.log",
+      "verify.log",
+      "tcc-contract.log",
+      "tcc-scaffold.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "window.open is typed Unsupported: a new toplevel needs app-provided WindowSpec/content; the host cannot invent a window the app does not own",
+    "window.close on the primary is typed Unsupported because closing the primary/last window quits the app; the existing native close path still preserves that behavior",
+    "extra windows share the primary app tree/content in v1; per-window a11y and IME remain primary-only (IME targeting an extra is typed Unsupported), and screenshots/captures are host-side resamples of the shared frame, not independent compositor captures",
+    "WASM DOM bridge/WebSocket relay remains typed Unsupported: the native GTK host has no relay transport",
+    "gpu.info/gpu.set, fonts.* and catalog.get/tokens.get live RPCs remain typed Unsupported; catalog/font generation remains offline",
+    "the debug server remains single-client native TCP; MCP still invokes ui_cli per tool call",
+    "perf.stats `window` remains the sample-ring size, not a UI window target"
+  ]
+}

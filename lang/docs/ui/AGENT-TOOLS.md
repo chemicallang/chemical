@@ -33,7 +33,7 @@ Commands (JSON one-object-per-line by default; `--human` for a summary):
 ```bash
 scripts/ui-cli.sh --pid 1234 hello
 scripts/ui-cli.sh --pid 1234 info
-scripts/ui-cli.sh --pid 1234 tree --json
+scripts/ui-cli.sh --pid 1234 tree --json [--window w2:1]
 scripts/ui-cli.sh --pid 1234 find --role button --name Save
 scripts/ui-cli.sh --pid 1234 inspect test_id=save
 scripts/ui-cli.sh --pid 1234 click test_id=save
@@ -44,10 +44,14 @@ scripts/ui-cli.sh --pid 1234 type test_id=name "Ada"
 scripts/ui-cli.sh --pid 1234 key Ctrl+K
 scripts/ui-cli.sh --pid 1234 frame step
 scripts/ui-cli.sh --pid 1234 wait idle --timeout-ms 2000
-scripts/ui-cli.sh --pid 1234 shot --out /tmp/ui.png
-scripts/ui-cli.sh --pid 1234 audit --json
-scripts/ui-cli.sh --pid 1234 perf --window 120
-scripts/ui-cli.sh --pid 1234 capture start --path /tmp/ui-capture
+scripts/ui-cli.sh --pid 1234 shot --out /tmp/ui.png [--window w2:1]
+scripts/ui-cli.sh --pid 1234 audit --json [--window w2:1]
+scripts/ui-cli.sh --pid 1234 perf --window 120     # perf --window is the sample-ring size
+scripts/ui-cli.sh --pid 1234 capture start --path /tmp/ui-capture [--window w2:1]
+scripts/ui-cli.sh --pid 1234 windows
+scripts/ui-cli.sh --pid 1234 window list
+scripts/ui-cli.sh --pid 1234 window focus w2:1
+scripts/ui-cli.sh --pid 1234 window close w2:1
 scripts/ui-cli.sh --pid 1234 capture stop
 scripts/ui-cli.sh --pid 1234 record --out /tmp/ui-recording
 scripts/ui-cli.sh --pid 1234 replay /tmp/ui-recording
@@ -75,12 +79,16 @@ release/drag/scroll/key/text/ime`, `input.status`, `frame.step`, `wait.idle`,
 `clock.*`, `animation.*`, `screenshot`, `inspector.set/get`,
 `capture.start/stop/replay`, `state.snapshot/restore`, `theme.set`,
 `density.set`, `scale.set`, `audit.run`, `perf.stats`, `log.tail`,
-`events.subscribe/unsubscribe`, `shutdown`. Client-side P5.4b: `diff` (real PNG pixel diff) and `mcp` (real MCP
+`events.subscribe/unsubscribe`, `window.list/focus/close` (`window.open` is
+typed `Unsupported`), `shutdown`. Window targeting is additive via
+`--window w<index>:<generation>` (or a live index); omitted means the primary
+window. It is supported on tree/find/inspect, screenshot, audit, capture.start,
+all `input.*` verbs and state snapshot/restore. Client-side P5.4b: `diff` (real PNG pixel diff) and `mcp` (real MCP
 stdio adapter). P5.7 adds `scripts/ui-cli.sh state snapshot [--out FILE]` and
 `state restore FILE` and `scripts/ui-watch.sh` for bounded rebuild/restart with
 state restore. Not implemented by the native server (typed `Unsupported`,
-exit 4): WebSocket/WASM relay, window selection, GPU/font/catalog RPCs,
-non-press `action.invoke`.
+exit 4): WebSocket/WASM relay, `window.open` (app-owned content),
+GPU/font/catalog RPCs, non-press `action.invoke`.
 
 ### Screenshot
 
@@ -129,7 +137,8 @@ action/press subset; pointer/key/text replay is not claimed complete.
 
 ```bash
 scripts/ui-cli.sh --pid 1234 audit --json     # exit 6 if errors > 0
-scripts/ui-cli.sh --pid 1234 perf --window 120
+scripts/ui-cli.sh --pid 1234 perf --window 120   # sample ring, not a UI window
+scripts/ui-cli.sh --pid 1234 audit --window w2:1 # per-window viewport
 scripts/ui-cli.sh --pid 1234 log --limit 50
 ```
 
@@ -236,20 +245,26 @@ PNG `image` content block. Tool errors set `isError:true`; a failed audit (exit
 | `ui_wait` | `{timeout_ms}` → real `wait.idle` |
 | `ui_clock` | `{action:get|pause|resume|step|set|animation_*}` |
 | `ui_inspector` | `{action:get|set|on|off, layers?, pick?, panel?, select?, clear?}` → live inspector state/selection |
-| `ui_screenshot` | `{out?, scale?, overlay?, include_image?}` |
-| `ui_capture` | `{action:start|stop|replay, path?, fps?, max_frames?, …}` |
-| `ui_audit` | real findings; `exit_code:6` when the gate fails |
+| `ui_screenshot` | `{out?, scale?, overlay?, include_image?, window?}` |
+| `ui_capture` | `{action:start|stop|replay, path?, fps?, max_frames?, window?, …}` |
+| `ui_audit` | real findings; `exit_code:6` when the gate fails; `{window?}` |
 | `ui_perf` / `ui_log` / `ui_events` | perf ring, log ring, event subscription |
 | `ui_diff` | `{a,b,max_diff_pixels?}` → real pixel diff |
 | `ui_shutdown` | shutdown + discovery removal |
-| `ui_state` | `{action:"snapshot"|"restore", file?}` → real `state.snapshot/restore` (host-owned focus/theme/density/text-scale/reduced-motion/windows/scroll/active edit buffer + opt-in app hook) |
-| `ui_window`, `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` (native server has no such RPC/transport) |
+| `ui_state` | `{action:"snapshot"|"restore", file?, window?}` → real `state.snapshot/restore` (host-owned focus/theme/density/text-scale/reduced-motion/windows/scroll/active edit buffer + opt-in app hook) |
+| `ui_window_list` / `ui_window_focus` / `ui_window_close` | real registry, focus/raise, close extra (`{window}` required for focus/close) |
+| `ui_window_open` | typed `Unsupported` (only the app can supply a new window's content) |
+| `ui_relay`, `ui_gpu`, `ui_fonts`, `ui_catalog` | typed `Unsupported` (native server has no such RPC/transport) |
 
 `ui_state` performs exact state capture/restore; stale/forged keys are typed
 `NotFound`, malformed values `InvalidArgument`, and app payloads without a
-registered typed `StateHook` are `Unsupported`. `ui_window` cannot select a
-window because only `app.info.window` exists. `ui_relay` needs a WASM debug
-host; the native GTK server has no relay.
+registered typed `StateHook` are `Unsupported`. `ui_window_*` drive the real
+multi-window registry; focus/close wait for the published registry to change,
+stale ids are `NotFound`, and primary close is typed `Unsupported` because it
+quits the app. Focus raises the real toplevel and updates the registry flag;
+some compositors may still deny keyboard focus under their focus-stealing
+policy. `ui_relay` needs a WASM debug host; the native GTK server has no
+relay.
 
 Probe: `scripts/ui-mcp-probe.sh` launches the adapter as a subprocess and does
 a real MCP initialize/tools/list/tools/call flow (launch, snapshot, click/type/

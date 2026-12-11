@@ -29,8 +29,9 @@ EXPECTED_TOOLS = {
     "ui_launch", "ui_attach", "ui_capabilities", "ui_snapshot", "ui_find",
     "ui_inspect", "ui_highlight", "ui_inspector", "ui_act", "ui_wait", "ui_clock", "ui_screenshot",
     "ui_capture", "ui_audit", "ui_perf", "ui_log", "ui_events", "ui_diff",
-    "ui_state", "ui_window", "ui_relay", "ui_gpu", "ui_fonts", "ui_catalog",
-    "ui_shutdown",
+    "ui_state", "ui_window", "ui_window_list", "ui_window_focus",
+    "ui_window_close", "ui_window_open", "ui_relay", "ui_gpu", "ui_fonts",
+    "ui_catalog", "ui_shutdown",
 }
 
 
@@ -214,7 +215,7 @@ def main():
 
         # 2. Launch the real app through the adapter and keep its session.
         resp, launched, _ = client.call_tool(
-            "ui_launch", {"app": args.app, "app_args": ["--audit-fixture"]},
+            "ui_launch", {"app": args.app, "app_args": ["--audit-fixture", "--extra-window"]},
             timeout=args.timeout + 10)
         lp = payload_ok(launched, "ui_launch")
         lres = lp.get("result") or {}
@@ -468,9 +469,94 @@ def main():
         check(os.path.isfile(state_path), f"ui_state snapshot file missing: {state_path}")
         _, state_rest, _ = client.call_tool("ui_state", {"action": "restore", "file": state_path})
         payload_ok(state_rest, "ui_state restore")
+        # 9b. P5.4c real window registry and window-targeted tools.
+        _, wl, _ = client.call_tool("ui_window_list", {})
+        wlp = payload_ok(wl, "ui_window_list")
+        wlres = wlp.get("result") or {}
+        wins = wlres.get("windows") or []
+        check(len(wins) == 2, f"ui_window_list expected 2 windows: {wins}")
+        primary = next((w for w in wins if w.get("primary")), None)
+        extra = next((w for w in wins if w.get("title") == "Debug Extra"), None)
+        check(primary is not None and extra is not None, f"ui_window_list missing windows: {wins}")
+        if primary is not None and extra is not None:
+            pid_win = primary.get("id")
+            xid = extra.get("id")
+            _, focus, _ = client.call_tool("ui_window_focus", {"window": xid})
+            payload_ok(focus, "ui_window_focus")
+            _, wl2, _ = client.call_tool("ui_window_list", {})
+            check(((payload_ok(wl2, "ui_window_list 2").get("result") or {}).get("focused")) == xid,
+                  "ui_window_focus did not change the real focused flag")
+
+            xshot = os.path.join(artifacts, "shot-extra.png")
+            _, shotx, _ = client.call_tool("ui_screenshot", {"out": xshot, "window": xid})
+            shx = payload_ok(shotx, "ui_screenshot extra")
+            shxr = shx.get("result") or {}
+            check(int(shxr.get("width", 0)) == int((extra.get("device") or {}).get("w", -1)),
+                  f"ui_screenshot extra width {shxr.get('width')} != {extra.get('device')}")
+
+            _, xaudit, _ = client.call_tool("ui_audit", {"window": xid})
+            if isinstance(xaudit, dict):
+                check(xaudit.get("exit_code") == 6,
+                      f"ui_audit extra exit_code={xaudit.get('exit_code')!r}")
+                check(((xaudit.get("result") or {}).get("window") or {}).get("id") == xid,
+                      "ui_audit extra did not report the target window")
+
+            client.call_tool("ui_act", {"action": "click", "test_id": "debug-action",
+                                        "window": xid})
+            client.call_tool("ui_wait", {"timeout_ms": 3000})
+            sstate = os.path.join(tempfile.mkdtemp(prefix="ui-mcp-win-state-"), "state.json")
+            _, ws, _ = client.call_tool("ui_state", {"action": "snapshot", "file": sstate,
+                                                     "window": xid})
+            payload_ok(ws, "ui_state window snapshot")
+            with open(sstate, encoding="utf-8") as f:
+                st = json.load(f)
+            app_state = (st.get("state") or {}).get("app") or {}
+            check(int(app_state.get("extra_commands", 0)) > 0,
+                  f"ui_act window target did not reach the app: {app_state}")
+
+            _, capw, _ = client.call_tool("ui_capture", {
+                "action": "start", "path": "cap-window", "max_frames": 6,
+                "include_input": True, "window": xid})
+            cwp = payload_ok(capw, "ui_capture window start")
+            check((cwp.get("result") or {}).get("window") == xid,
+                  "ui_capture window start did not echo the target")
+            client.call_tool("ui_act", {"action": "click", "test_id": "debug-gesture",
+                                        "window": xid})
+            client.call_tool("ui_wait", {"timeout_ms": 3000})
+            _, capws, _ = client.call_tool("ui_capture", {"action": "stop"})
+            cwsp = payload_ok(capws, "ui_capture window stop")
+            check((cwsp.get("result") or {}).get("window") == xid,
+                  "ui_capture window stop did not report the target")
+            mpath = os.path.join(env["CHEMICAL_UI_CAPTURE_ROOT"], "cap-window", "manifest.json")
+            with open(mpath, encoding="utf-8") as f:
+                man = json.load(f)
+            check(all((fr.get("width"), fr.get("height")) ==
+                      ((extra.get("device") or {}).get("w"), (extra.get("device") or {}).get("h"))
+                      for fr in man.get("frames", [])),
+                  f"window capture frame size mismatch: {(man.get('frames') or [{}])[0]}")
+            check(any(int(i.get("window", -1)) == int(extra.get("index", -2))
+                      for i in man.get("inputs", [])),
+                  "window capture inputs did not record the extra window")
+
+            _, closed, _ = client.call_tool("ui_window_close", {"window": xid})
+            check(((payload_ok(closed, "ui_window_close").get("result") or {}).get("closed")) is True,
+                  "ui_window_close did not close the extra window")
+            _, stale, _ = client.call_tool("ui_screenshot", {"out": os.path.join(artifacts, "stale.png"),
+                                                             "window": xid})
+            check(isinstance(stale, dict) and stale.get("ok") is False and
+                  (stale.get("error") or {}).get("code") == "NotFound",
+                  f"stale window screenshot was not typed NotFound: {stale}")
+            _, primary_close, _ = client.call_tool("ui_window_close", {"window": pid_win})
+            check(isinstance(primary_close, dict) and primary_close.get("ok") is False and
+                  (primary_close.get("error") or {}).get("code") == "Unsupported",
+                  f"primary close was not typed Unsupported: {primary_close}")
+            _, opened, _ = client.call_tool("ui_window_open", {})
+            check(isinstance(opened, dict) and opened.get("ok") is False and
+                  (opened.get("error") or {}).get("code") == "Unsupported",
+                  f"ui_window_open was not typed Unsupported: {opened}")
+
         # 10. Typed Unsupported / typed-not-found failures, never fake success.
         for tool, tool_args, code in (
-            ("ui_window", {"action": "list"}, "Unsupported"),
             ("ui_relay", {}, "Unsupported"),
             ("ui_gpu", {}, "Unsupported"),
         ):

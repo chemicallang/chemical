@@ -737,11 +737,38 @@ public func gtk_debug_publish(host : *mut GtkHost) {
                 var wid = hp.ctx.window_entry_id(wi)
                 var title = string()
                 title.append_view(&hp.ctx.window_entry_title(wi))
+                var is_primary = wid.equals_window(hp.primary)
+                var wsz = hp.ctx.window_entry_size(wi)
+                if(is_primary) { wsz = hp.state.viewport.size }
+                var mapped = true
+                var dw : u32 = hp.width
+                var dh : u32 = hp.height
+                if(is_primary) {
+                    mapped = hp.area == null || gtk_widget_get_mapped(hp.area) != 0
+                } else {
+                    var ew = host_extra_for(hp, wid)
+                    if(ew != null && ew.area != null) {
+                        mapped = gtk_widget_get_mapped(ew.area) != 0
+                        var aw = gtk_widget_get_allocated_width(ew.area)
+                        var ah = gtk_widget_get_allocated_height(ew.area)
+                        if(aw > 0 && ah > 0) { dw = aw as u32; dh = ah as u32 }
+                        else { dw = (wsz.width * hp.scale) as u32; dh = (wsz.height * hp.scale) as u32 }
+                    } else {
+                        mapped = false
+                        dw = (wsz.width * hp.scale) as u32
+                        dh = (wsz.height * hp.scale) as u32
+                    }
+                }
                 snap.windows.push(ui_debug::DebugWindow {
                     index : wid.index(), generation : wid.generation(),
                     title : title,
-                    size : hp.ctx.window_entry_size(wi),
-                    focused : hp.ctx.window_entry_focused(wi)
+                    size : wsz,
+                    focused : hp.ctx.window_entry_focused(wi),
+                    primary : is_primary,
+                    mapped : mapped,
+                    scale : hp.scale,
+                    device_w : dw,
+                    device_h : dh
                 })
             }
             wi = wi + 1u32
@@ -777,8 +804,8 @@ public func gtk_debug_publish(host : *mut GtkHost) {
             li = li + 1u32
         }
         hp.debug.publish(snap)
-        hp.debug.service_capture(&hp.state.buffer, hp.state.frame.frame)
-        hp.debug.service_grab(&hp.state.buffer, hp.state.frame.frame)
+        gtk_debug_service_capture(hp)
+        gtk_debug_service_grabs(hp)
         gtk_debug_latch(hp)
     }
 }
@@ -961,10 +988,10 @@ func gtk_inspector_pick_device(hp : *mut GtkHost, dx : float, dy : float) : bool
 @retained
 func gtk_debug_send_pointer(hp : *mut GtkHost, kind : EventKind, x : float, y : float,
                             button : u8, press_count : u8, ts : double,
-                            scroll_dx : float, scroll_dy : float) : u32 {
+                            scroll_dx : float, scroll_dy : float, target : WindowId) : u32 {
     unsafe {
         var e = headless_event_base(kind, x, y, gtk_debug_no_mods())
-        e.window = hp.primary
+        e.window = target
         e.timestamp_ms = ts
         e.pointer_button = button
         e.scroll_dx = scroll_dx
@@ -985,11 +1012,12 @@ func gtk_debug_send_pointer(hp : *mut GtkHost, kind : EventKind, x : float, y : 
 }
 
 @retained
-func gtk_debug_send_text(hp : *mut GtkHost, text : string_view, mods : Modifiers) : u32 {
+func gtk_debug_send_text(hp : *mut GtkHost, text : string_view, mods : Modifiers,
+                         target : WindowId) : u32 {
     unsafe {
         if(text.size() == 0u) { return ui_debug::IR_APPLIED }
         var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
-        e.window = hp.primary
+        e.window = target
         e.text_value = text
         e.payload = Payload.Text(TextPayload { text : text })
         gtk_debug_record_ui(hp, &e)
@@ -1000,19 +1028,24 @@ func gtk_debug_send_text(hp : *mut GtkHost, text : string_view, mods : Modifiers
 }
 
 @retained
-func gtk_debug_focus_click(hp : *mut GtkHost, x : float, y : float, button : u8) : u32 {
+func gtk_debug_focus_click(hp : *mut GtkHost, x : float, y : float, button : u8,
+                           target : WindowId) : u32 {
     unsafe {
         var ts = hp.state.last_click_ms + 500.0
         if(ts < hp.state.frame.now_ms) { ts = hp.state.frame.now_ms }
-        var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, button, 1u8, ts, 0.0f, 0.0f)
+        var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, button, 1u8, ts, 0.0f, 0.0f, target)
         if(r != ui_debug::IR_APPLIED) { return r }
-        return gtk_debug_send_pointer(hp, EventKind.Release, x, y, button, 1u8, ts, 0.0f, 0.0f)
+        return gtk_debug_send_pointer(hp, EventKind.Release, x, y, button, 1u8, ts, 0.0f, 0.0f, target)
     }
 }
 
 @retained
-func gtk_debug_apply_ime(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : u32 {
+func gtk_debug_apply_ime(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd,
+                         target : WindowId) : u32 {
     unsafe {
+        // v1 extras share the primary app tree but have no GtkIMContext. IME
+        // commands targeting an extra window are a typed Unsupported result.
+        if(!target.equals_window(hp.primary)) { return ui_debug::IR_UNSUPPORTED }
         var changed = false
         if(cmd.kind == ui_debug::IC_IME_PREEDIT) {
             if(!hp.ctx.ime_is_active()) { return ui_debug::IR_UNSUPPORTED }
@@ -1053,12 +1086,25 @@ func gtk_debug_apply_ime(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : u3
 }
 
 @retained
+func window_is_live(hp : *mut GtkHost, id : WindowId) : bool {
+    unsafe {
+        if(hp == null) { return false }
+        if(id.equals_window(hp.primary)) { return true }
+        return host_extra_for(hp, id) != null
+    }
+}
+
 func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : u32 {
     unsafe {
+        var target = hp.primary
+        if(cmd.window_set) {
+            if(!window_is_live(hp, cmd.window)) { return ui_debug::IR_NOT_FOUND }
+            target = cmd.window
+        }
         if(cmd.kind == ui_debug::IC_IME_PREEDIT || cmd.kind == ui_debug::IC_IME_COMMIT ||
            cmd.kind == ui_debug::IC_IME_CANCEL || cmd.kind == ui_debug::IC_IME_FOCUS ||
            cmd.kind == ui_debug::IC_IME_BLUR) {
-            return gtk_debug_apply_ime(hp, cmd)
+            return gtk_debug_apply_ime(hp, cmd, target)
         }
         var has_target = cmd.has_coords || cmd.node_index != 0u32 || cmd.test_id.size() > 0u
         var lx : float = 0.0f
@@ -1086,34 +1132,34 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
         }
 
         if(cmd.kind == ui_debug::IC_CLICK) {
-            var r = gtk_debug_focus_click(hp, x, y, cmd.button)
+            var r = gtk_debug_focus_click(hp, x, y, cmd.button, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_DOUBLE_CLICK) {
             var ts = hp.state.last_click_ms + 500.0
             if(ts < hp.state.frame.now_ms) { ts = hp.state.frame.now_ms }
-            var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 1u8, ts, 0.0f, 0.0f)
+            var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 1u8, ts, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
-            r = gtk_debug_send_pointer(hp, EventKind.Release, x, y, cmd.button, 1u8, ts, 0.0f, 0.0f)
+            r = gtk_debug_send_pointer(hp, EventKind.Release, x, y, cmd.button, 1u8, ts, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
-            r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 2u8, ts + 120.0, 0.0f, 0.0f)
+            r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 2u8, ts + 120.0, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
-            r = gtk_debug_send_pointer(hp, EventKind.Release, x, y, cmd.button, 2u8, ts + 120.0, 0.0f, 0.0f)
+            r = gtk_debug_send_pointer(hp, EventKind.Release, x, y, cmd.button, 2u8, ts + 120.0, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_MOVE) {
             var r = gtk_debug_send_pointer(hp, EventKind.PointerMove, x, y, cmd.button, 1u8,
-                hp.state.frame.now_ms, 0.0f, 0.0f)
+                hp.state.frame.now_ms, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_PRESS) {
             var ts = hp.state.last_click_ms + 500.0
             if(ts < hp.state.frame.now_ms) { ts = hp.state.frame.now_ms }
             var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 1u8,
-                ts, 0.0f, 0.0f)
+                ts, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_RELEASE) {
             var ts = hp.state.last_click_ms + 500.0
             if(ts < hp.state.frame.now_ms) { ts = hp.state.frame.now_ms }
             var r = gtk_debug_send_pointer(hp, EventKind.Release, x, y, cmd.button, 1u8,
-                ts, 0.0f, 0.0f)
+                ts, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_DRAG) {
             var ex : float = 0.0f
@@ -1122,7 +1168,7 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
             var ts = hp.state.last_click_ms + 500.0
             if(ts < hp.state.frame.now_ms) { ts = hp.state.frame.now_ms }
             var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 1u8,
-                ts, 0.0f, 0.0f)
+                ts, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
             var i : u32 = 1u32
             while(i <= 4u32) {
@@ -1130,16 +1176,16 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
                 var mx = x + (ex - x) * t
                 var my = y + (ey - y) * t
                 r = gtk_debug_send_pointer(hp, EventKind.PointerMove, mx, my, cmd.button, 1u8,
-                    ts, 0.0f, 0.0f)
+                    ts, 0.0f, 0.0f, target)
                 if(r != ui_debug::IR_APPLIED) { return r }
                 i = i + 1u32
             }
             r = gtk_debug_send_pointer(hp, EventKind.Release, ex, ey, cmd.button, 1u8,
-                ts, 0.0f, 0.0f)
+                ts, 0.0f, 0.0f, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_SCROLL) {
             var r = gtk_debug_send_pointer(hp, EventKind.Scroll, x, y, cmd.button, 1u8,
-                hp.state.frame.now_ms, cmd.scroll_dx, cmd.scroll_dy)
+                hp.state.frame.now_ms, cmd.scroll_dx, cmd.scroll_dy, target)
             if(r != ui_debug::IR_APPLIED) { return r }
         } else if(cmd.kind == ui_debug::IC_KEY) {
             // P5.5 F12/Escape use the same real inspector state transitions as
@@ -1160,7 +1206,7 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
                 return ui_debug::IR_APPLIED
             }
             if(has_target) {
-                var r0 = gtk_debug_focus_click(hp, x, y, cmd.button)
+                var r0 = gtk_debug_focus_click(hp, x, y, cmd.button, target)
                 if(r0 != ui_debug::IR_APPLIED) { return r0 }
             }
             var mods = Modifiers {
@@ -1174,7 +1220,7 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
             if(cmd.text.size() > 0u) { text_opt = Option.Some<string_view>(cmd.text.to_view()) }
             if(cmd.action != ui_debug::IK_UP) {
                 var e = headless_event_base(EventKind.KeyDown, 0.0f, 0.0f, mods)
-                e.window = hp.primary
+                e.window = target
                 e.key_code = cmd.key_code as KeyCode
                 e.key_repeat = false
                 e.payload = Payload.Key(KeyPayload { code : cmd.key_code as KeyCode, repeat : false, text : text_opt })
@@ -1182,13 +1228,13 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
                 var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut e)
                 if(r is Result.Err) { return ui_debug::IR_INVALID }
                 if(cmd.text.size() > 0u) {
-                    var tr = gtk_debug_send_text(hp, cmd.text.to_view(), mods)
+                    var tr = gtk_debug_send_text(hp, cmd.text.to_view(), mods, target)
                     if(tr != ui_debug::IR_APPLIED) { return tr }
                 }
             }
             if(cmd.action != ui_debug::IK_DOWN) {
                 var u = headless_event_base(EventKind.KeyUp, 0.0f, 0.0f, mods)
-                u.window = hp.primary
+                u.window = target
                 u.key_code = cmd.key_code as KeyCode
                 u.key_repeat = false
                 u.payload = Payload.Key(KeyPayload { code : cmd.key_code as KeyCode, repeat : false, text : Option.None<string_view>() })
@@ -1198,11 +1244,11 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
             }
         } else if(cmd.kind == ui_debug::IC_TEXT) {
             if(has_target) {
-                var r0 = gtk_debug_focus_click(hp, x, y, cmd.button)
+                var r0 = gtk_debug_focus_click(hp, x, y, cmd.button, target)
                 if(r0 != ui_debug::IR_APPLIED) { return r0 }
             }
             if(cmd.text.size() > 0u) {
-                var r = gtk_debug_send_text(hp, cmd.text.to_view(), gtk_debug_no_mods())
+                var r = gtk_debug_send_text(hp, cmd.text.to_view(), gtk_debug_no_mods(), target)
                 if(r != ui_debug::IR_APPLIED) { return r }
             }
         } else {
@@ -1418,10 +1464,11 @@ func gtk_debug_tick(data : *mut void) : int {
             if(!input_handled) { break }
             budget = budget - 1u32
         }
+        gtk_debug_service_window_cmd(hp)
         gtk_debug_latch(hp)
         // P5.3: satisfy a pending pixel grab even when the app is idle, using
         // the last published frame buffer. This does not render or run layout.
-        hp.debug.service_grab(&hp.state.buffer, hp.state.frame.frame)
+        gtk_debug_service_grabs(hp)
         return 1
     }
 }
@@ -2234,6 +2281,140 @@ public func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : 
         var ew = host_extra_for(hp, id)
         if(ew == null) { return false }
         return host_request_extra_close(hp, ew)
+    }
+}
+
+// P5.4c: real focus/raise for a live window. The registry focus flag changes
+// through the same UiCtx path the native focus-in signal uses; extras are also
+// presented (raised) through GTK.
+public func gtk_host_focus_window(host : *mut GtkHost, id : WindowId) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null) { return false }
+        if(id.equals_window(hp.primary)) {
+            if(hp.handle != null) { window::gtk_window_present(hp.handle as *mut window::GtkWindow) }
+            hp.ctx.focus_window(hp.primary)
+            hp.focused = true
+            hp.state.dirty = true
+            hp.windows_dirty = true
+            host_queue_draw(hp)
+            return true
+        }
+        var ew = host_extra_for(hp, id)
+        if(ew == null || ew.widget == null) { return false }
+        window::gtk_window_present(ew.widget as *mut window::GtkWindow)
+        hp.ctx.focus_window(id)
+        hp.focused = true
+        hp.state.dirty = true
+        hp.windows_dirty = true
+        host_queue_draw(hp)
+        return true
+    }
+}
+
+@retained
+func host_window_device_size(hp : *mut GtkHost, id : WindowId,
+                             out_w : &mut u32, out_h : &mut u32) : bool {
+    unsafe {
+        if(hp == null) { return false }
+        if(id.equals_window(hp.primary)) {
+            *out_w = hp.width
+            *out_h = hp.height
+            return true
+        }
+        var ew = host_extra_for(hp, id)
+        if(ew == null || ew.area == null) { return false }
+        var aw = gtk_widget_get_allocated_width(ew.area)
+        var ah = gtk_widget_get_allocated_height(ew.area)
+        if(aw > 0 && ah > 0) { *out_w = aw as u32; *out_h = ah as u32; return true }
+        var wsz = hp.ctx.window_size(id)
+        if(wsz is Option.Some) {
+            var Some(sz) = wsz else return false
+            var s = hp.scale
+            if(s <= 0.0f) { s = 1.0f }
+            *out_w = (sz.width * s) as u32
+            *out_h = (sz.height * s) as u32
+            return *out_w > 0u32 && *out_h > 0u32
+        }
+        return false
+    }
+}
+
+@retained
+func gtk_debug_service_window_cmd(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        var cmd = hp.debug.take_window_cmd()
+        switch(cmd) {
+            Some(c) => {
+                var id = WindowId.make(c.index, c.generation)
+                if(c.kind == ui_debug::WIN_CMD_FOCUS) {
+                    if(gtk_host_focus_window(hp, id)) {
+                        hp.debug.window_cmd_done(c.seq, ui_debug::WIN_ST_OK, string_view(""), string_view(""))
+                    } else {
+                        hp.debug.window_cmd_done(c.seq, ui_debug::WIN_ST_NOT_FOUND,
+                            string_view("NotFound"), string_view("window is not live"))
+                    }
+                } else if(c.kind == ui_debug::WIN_CMD_CLOSE) {
+                    if(id.equals_window(hp.primary)) {
+                        hp.debug.window_cmd_done(c.seq, ui_debug::WIN_ST_UNSUPPORTED,
+                            string_view("Unsupported"), string_view("primary close quits the app"))
+                    } else {
+                        var ew = host_extra_for(hp, id)
+                        if(ew != null && host_request_extra_close(hp, ew)) {
+                            hp.debug.window_cmd_done(c.seq, ui_debug::WIN_ST_OK, string_view(""), string_view(""))
+                        } else {
+                            hp.debug.window_cmd_done(c.seq, ui_debug::WIN_ST_NOT_FOUND,
+                                string_view("NotFound"), string_view("window is not live"))
+                        }
+                    }
+                } else {
+                    hp.debug.window_cmd_done(c.seq, ui_debug::WIN_ST_INVALID,
+                        string_view("InvalidArgument"), string_view("unknown window command"))
+                }
+            }
+            None() => { }
+        }
+    }
+}
+
+@retained
+func gtk_debug_service_grabs(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        var target = zeroed<WindowId>()
+        var has = hp.debug.grab_target_window(&mut target)
+        if(!has || target.equals_window(hp.primary)) {
+            hp.debug.service_grab(&hp.state.buffer, hp.state.frame.frame)
+            return
+        }
+        var dw : u32 = 0u32
+        var dh : u32 = 0u32
+        if(!host_window_device_size(hp, target, &mut dw, &mut dh)) {
+            hp.debug.service_grab_error(ui_debug::ERR_NOT_FOUND, string_view("target window is not live"))
+            return
+        }
+        hp.debug.service_grab_window(&hp.state.buffer, hp.state.frame.frame, dw, dh)
+    }
+}
+
+@retained
+func gtk_debug_service_capture(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        var target = zeroed<WindowId>()
+        var has = hp.debug.capture_target_window(&mut target)
+        if(!has || target.equals_window(hp.primary)) {
+            hp.debug.service_capture(&hp.state.buffer, hp.state.frame.frame)
+            return
+        }
+        var dw : u32 = 0u32
+        var dh : u32 = 0u32
+        if(!host_window_device_size(hp, target, &mut dw, &mut dh)) {
+            hp.debug.capture_target_lost()
+            return
+        }
+        hp.debug.service_capture_window(&hp.state.buffer, hp.state.frame.frame, dw, dh)
     }
 }
 

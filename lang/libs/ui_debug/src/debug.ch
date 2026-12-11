@@ -101,6 +101,18 @@ const STATE_MAX_TEXTS : u32 = 64u32
 const STATE_MAX_TITLE : size_t = 1024u
 const STATE_MAX_APP : size_t = 262144u
 
+// P5.4c window-targeted RPCs. The server validates a stable WindowId against
+// the published host registry; the UI thread re-checks it before touching live
+// state. `window.open` is typed Unsupported because only the app can supply a
+// WindowSpec/content for a new toplevel.
+const WIN_CMD_FOCUS : u32 = 1u32
+const WIN_CMD_CLOSE : u32 = 2u32
+const WIN_ST_OK : u32 = 0u32
+const WIN_ST_NOT_FOUND : u32 = 1u32
+const WIN_ST_UNSUPPORTED : u32 = 2u32
+const WIN_ST_INVALID : u32 = 3u32
+const WIN_WAIT_MS : u64 = 2000u64
+
 // P5.3 input record kinds.
 const IN_PRESS : u32 = 1u32
 const IN_RELEASE : u32 = 2u32
@@ -372,6 +384,17 @@ public struct DebugInputCmd {
     var key_mods : u32
     var text : string
     var caret : u32
+    // P5.4c: target window. `window_set=false` means the primary window.
+    var window : WindowId
+    var window_set : bool
+}
+
+@direct_init
+public struct DebugWindowCmd {
+    var seq : u64
+    var kind : u32
+    var index : u32
+    var generation : u32
 }
 
 @direct_init
@@ -426,6 +449,14 @@ public struct DebugWindow {
     var title : string
     var size : Size
     var focused : bool
+    // P5.4c: real host registry facts. `device_*` are the window's actual
+    // device-pixel allocation when the native host knows it (primary surface or
+    // a mapped extra toplevel); size/scale remain the app's logical viewport.
+    var primary : bool
+    var mapped : bool
+    var scale : float
+    var device_w : u32
+    var device_h : u32
 }
 
 @direct_init
@@ -693,7 +724,8 @@ func audit_severity_name(s : AuditSeverity) : string_view {
     }
 }
 
-func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mut bool) : string {
+func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mut bool,
+                    target : WindowId, has_target : bool) : string {
     var opts = AuditOptions.make()
     var min_at = jd_find(params, string_view("min_target"))
     if(min_at >= 0) {
@@ -720,6 +752,16 @@ func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mu
         opts.audit_headings = b
     }
     var tree = snapshot_semantics_tree(snap)
+    // P5.4c: auditing an extra window uses that window's real logical viewport
+    // over the shared app tree. The tree itself is shared in v1, so only
+    // viewport-dependent findings (overflow/clipping) can differ.
+    if(has_target) {
+        var wi = snapshot_window_by_id(snap, target)
+        if(wi >= 0) {
+            var tw = unsafe(&*snap.windows.get_ptr(wi as size_t))
+            unsafe { tree.viewport = tw.size }
+        }
+    }
     var report = ui_internal::semantics_audit(&tree, opts)
     var out = string()
     out.append_view(&string_view("{\"passed\":")); json_bool(&mut out, report.passed)
@@ -734,7 +776,27 @@ func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mu
     out.append_float(opts.preferred_target, 3)
     out.append_view(&string_view(",\"contrast\":")); json_bool(&mut out, opts.audit_contrast)
     out.append_view(&string_view(",\"headings\":")); json_bool(&mut out, opts.audit_headings)
-    out.append_view(&string_view("},\"findings\":["))
+    out.append_view(&string_view("},\"window\":"))
+    if(has_target) {
+        var wi = snapshot_window_by_id(snap, target)
+        if(wi >= 0) {
+            var tw = unsafe(&*snap.windows.get_ptr(wi as size_t))
+            append_window_json(&mut out, tw, zeroed<WindowId>())
+        } else { out.append_view(&string_view("null")) }
+    } else {
+        var wi = -1i32
+        var si : size_t = 0u
+        while(si < snap.windows.size()) {
+            var sw = unsafe(&*snap.windows.get_ptr(si))
+            if(sw.primary) { wi = si as i32; break }
+            si = si + 1u
+        }
+        if(wi >= 0) {
+            var tw = unsafe(&*snap.windows.get_ptr(wi as size_t))
+            append_window_json(&mut out, tw, zeroed<WindowId>())
+        } else { out.append_view(&string_view("null")) }
+    }
+    out.append_view(&string_view(",\"findings\":["))
     var i : size_t = 0u
     while(i < report.findings.size()) {
         var f = unsafe(report.findings.get_ptr(i)[0])
@@ -2190,6 +2252,133 @@ func parse_node_id(v : string_view) : NodeRef {
 }
 
 // ---------------------------------------------------------------------------
+// P5.4c stable WindowId parsing/validation against the published registry.
+// Accepts "w1:2", "1:2" and an index-only "1"/"w1" (resolved to the live
+// generation). Pure indices are unambiguous because a WindowId slot has one
+// live entry; an explicit generation must match exactly.
+// ---------------------------------------------------------------------------
+@direct_init
+struct WindowRef {
+    var valid : bool
+    var has_generation : bool
+    var index : u32
+    var generation : u32
+}
+
+func parse_window_ref_text(v : string_view) : WindowRef {
+    var out = WindowRef { valid : false, has_generation : false, index : 0u32, generation : 0u32 }
+    var i : size_t = 0u
+    if(v.size() > 0u && ((unsafe(v.data()[0]) as u8) == 119u8)) { i = 1u }
+    var have_index = false
+    while(i < v.size()) {
+        var c = unsafe(v.data()[i]) as u8
+        if(!jd_digit(c)) { break }
+        out.index = out.index * 10u32 + (c - 48u8) as u32
+        have_index = true
+        i = i + 1u
+    }
+    if(!have_index) { return out }
+    if(i == v.size()) { out.valid = true; return out }
+    if((unsafe(v.data()[i]) as u8) != 58u8) { return out }
+    i = i + 1u
+    var have_gen = false
+    while(i < v.size()) {
+        var c = unsafe(v.data()[i]) as u8
+        if(!jd_digit(c)) { return out }
+        out.generation = out.generation * 10u32 + (c - 48u8) as u32
+        have_gen = true
+        i = i + 1u
+    }
+    out.has_generation = have_gen
+    out.valid = have_gen
+    return out
+}
+
+func snapshot_window_index(snap : &DebugSnapshot, ref : WindowRef) : i32 {
+    if(!ref.valid) { return -1i32 }
+    var i : size_t = 0u
+    while(i < snap.windows.size()) {
+        unsafe {
+            var w = snap.windows.get_ptr(i)
+            if(w.index == ref.index && (!ref.has_generation || w.generation == ref.generation)) {
+                return i as i32
+            }
+        }
+        i = i + 1u
+    }
+    return -1i32
+}
+
+func snapshot_window_by_id(snap : &DebugSnapshot, id : WindowId) : i32 {
+    var i : size_t = 0u
+    while(i < snap.windows.size()) {
+        unsafe {
+            var w = snap.windows.get_ptr(i)
+            if(w.index == id.index() && w.generation == id.generation()) { return i as i32 }
+        }
+        i = i + 1u
+    }
+    return -1i32
+}
+
+// Returns 0 = ok/omitted, 1 = invalid argument, 2 = stale/unknown window.
+func parse_window_param(snap : &DebugSnapshot, params : &vector<JsonField>,
+                        out : &mut WindowId, has : &mut bool) : u32 {
+    *has = false
+    var at = jd_find(params, string_view("window"))
+    if(at < 0) { at = jd_find(params, string_view("window_id")) }
+    if(at < 0) { return 0u32 }
+    var ref = WindowRef { valid : false, has_generation : false, index : 0u32, generation : 0u32 }
+    var text = string()
+    if(jd_string(params, at, &mut text)) {
+        ref = parse_window_ref_text(text.to_view())
+    } else {
+        var n : u64 = 0u64
+        if(!jd_u64(params, at, &mut n) || n == 0u64 || n > 4294967295u64) { return 1u32 }
+        ref = WindowRef { valid : true, has_generation : false, index : n as u32, generation : 0u32 }
+    }
+    if(!ref.valid) { return 1u32 }
+    var idx = snapshot_window_index(snap, ref)
+    if(idx < 0) { return 2u32 }
+    unsafe {
+        var w = snap.windows.get_ptr(idx as size_t)
+        *out = WindowId.make(w.index, w.generation)
+    }
+    *has = true
+    return 0u32
+}
+
+func json_window_id(out : &mut string, index : u32, generation : u32) {
+    out.append('"')
+    out.append('w')
+    out.append_uinteger(index as ubigint)
+    out.append(':')
+    out.append_uinteger(generation as ubigint)
+    out.append('"')
+}
+
+func append_window_json(out : &mut string, w : &DebugWindow, focused_id : WindowId) {
+    out.append_view(&string_view("{\"id\":"))
+    json_window_id(out, w.index, w.generation)
+    out.append_view(&string_view(",\"index\":")); out.append_uinteger(w.index as ubigint)
+    out.append_view(&string_view(",\"generation\":")); out.append_uinteger(w.generation as ubigint)
+    out.append_view(&string_view(",\"title\":")); json_escape(out, w.title.to_view())
+    out.append_view(&string_view(",\"primary\":")); json_bool(out, w.primary)
+    out.append_view(&string_view(",\"mapped\":")); json_bool(out, w.mapped)
+    out.append_view(&string_view(",\"focused\":"))
+    json_bool(out, w.focused || (w.index == focused_id.index() && w.generation == focused_id.generation() && focused_id.is_valid()))
+    out.append_view(&string_view(",\"scale\":")); out.append_float(w.scale, 3)
+    out.append_view(&string_view(",\"bounds\":{\"x\":0,\"y\":0,\"w\":"))
+    out.append_float(w.size.width, 2)
+    out.append_view(&string_view(",\"h\":")); out.append_float(w.size.height, 2)
+    out.append('}')
+    out.append_view(&string_view(",\"device\":{\"w\":")); out.append_uinteger(w.device_w as ubigint)
+    out.append_view(&string_view(",\"h\":")); out.append_uinteger(w.device_h as ubigint)
+    out.append('}')
+    out.append('}')
+}
+
+// ---------------------------------------------------------------------------
 // P5.3 overlay / PNG / base64 / capture path helpers
 // ---------------------------------------------------------------------------
 
@@ -3418,6 +3607,15 @@ public struct DebugShared {
     var ui_cmds : vector<DebugUiCmd>
     var ui_seq : u64
     var ui_done : u64
+    // P5.4c: one in-flight window.focus/close command. The UI thread applies
+    // it and reports a typed status; the socket thread waits on window_done.
+    var window_cmd : DebugWindowCmd
+    var window_seq : u64
+    var window_taken_seq : u64
+    var window_done_seq : u64
+    var window_status : u32
+    var window_code : string
+    var window_message : string
     var frame_seq : u64
     var frame_done : u64
     var frame_active : bool
@@ -3451,6 +3649,11 @@ public struct DebugShared {
     var grab_request : u64
     var grab_done : u64
     var grab_target_frame : u64
+    var grab_window_set : bool
+    var grab_window_index : u32
+    var grab_window_generation : u32
+    var grab_error_code : int
+    var grab_error_message : string
     var grab : DebugFramePixels
     var overlay_mask : u32
     var overlay_color : Color
@@ -3513,6 +3716,9 @@ public struct DebugShared {
     var capture_root : string
     var capture_start_ms : i64
     var capture_last_ms : i64
+    var capture_window_set : bool
+    var capture_window_index : u32
+    var capture_window_generation : u32
     var capture_fps : u32
     var capture_max_frames : u32
     var capture_include_input : bool
@@ -3625,6 +3831,41 @@ func copy_buffer_pixels(buffer : &ui_internal::ColorBuffer) : vector<u8> {
     return out
 }
 
+// P5.4c: extra windows present the primary app frame scaled to their real
+// toplevel allocation. Screenshots/captures of an extra window use the same
+// pixels, resampled the same way, so the returned image is the window the user
+// sees rather than the primary surface mislabelled as another window.
+func scale_pixels_nearest(src : &vector<u8>, sw : u32, sh : u32,
+                          dw : u32, dh : u32) : vector<u8> {
+    var out = vector<u8>()
+    if(sw == 0u32 || sh == 0u32 || dw == 0u32 || dh == 0u32) { return out }
+    var need = (dw as size_t) * (dh as size_t) * 4u
+    out.resize(need)
+    var y : u32 = 0u32
+    while(y < dh) {
+        var sy = (y as u64 * sh as u64) / dh as u64
+        var srow = (sy as size_t) * (sw as size_t) * 4u
+        var drow = (y as size_t) * (dw as size_t) * 4u
+        var x : u32 = 0u32
+        while(x < dw) {
+            var sx = (x as u64 * sw as u64) / dw as u64
+            var si = srow + (sx as size_t) * 4u
+            var di = drow + (x as size_t) * 4u
+            if(si + 3u < src.size() && di + 3u < out.size() && si + 3u < src.size()) {
+                unsafe {
+                    out.mutable_data()[di] = src.data()[si]
+                    out.mutable_data()[di + 1u] = src.data()[si + 1u]
+                    out.mutable_data()[di + 2u] = src.data()[si + 2u]
+                    out.mutable_data()[di + 3u] = src.data()[si + 3u]
+                }
+            }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return out
+}
+
 func shared_store_grab(g : &mut DebugShared, frame : u64, width : u32, height : u32, pix : &vector<u8>) {
     g.grab.serial = g.grab_request
     g.grab.frame = frame
@@ -3701,7 +3942,8 @@ func clone_input_cmd(c : &DebugInputCmd) : DebugInputCmd {
         button : c.button, click_count : c.click_count,
         scroll_dx : c.scroll_dx, scroll_dy : c.scroll_dy,
         key_code : c.key_code, key_mods : c.key_mods,
-        text : c.text.copy(), caret : c.caret
+        text : c.text.copy(), caret : c.caret,
+        window : c.window, window_set : c.window_set
     }
 }
 
@@ -4212,6 +4454,103 @@ public struct DebugServer {
     // for the copy/pop; dispatch itself runs on the UI thread.
     // ---------------------------------------------------------------------
 
+    // P5.4c window command consumer/completion. One command is in flight at a
+    // time; the socket thread is synchronous, so a new request cannot overwrite
+    // a command that has not been taken yet.
+    public func take_window_cmd(&self) : Option<DebugWindowCmd> {
+        var g = self.shared.get().lock()
+        if(g.get_ref().window_seq <= g.get_ref().window_taken_seq) { return Option.None<DebugWindowCmd>() }
+        g.get().window_taken_seq = g.get_ref().window_seq
+        return Option.Some<DebugWindowCmd>(g.get_ref().window_cmd)
+    }
+
+    public func window_cmd_done(&self, seq : u64, status : u32,
+                                code : string_view, message : string_view) {
+        var g = self.shared.get().lock()
+        if(seq != g.get_ref().window_seq) { return }
+        g.get().window_status = status
+        g.get().window_code.clear()
+        g.get().window_code.append_view(&code)
+        g.get().window_message.clear()
+        g.get().window_message.append_view(&message)
+        g.get().window_done_seq = seq
+        g.get().host_serial = g.get_ref().host_serial + 1u64
+        g.get().cv.notify_all()
+    }
+
+    // The UI thread asks which window a pending screenshot/capture targets. An
+    // absent target means the primary surface.
+    public func grab_target_window(&self, out : &mut WindowId) : bool {
+        var g = self.shared.get().lock()
+        if(!g.get_ref().grab_window_set) { return false }
+        *out = WindowId.make(g.get_ref().grab_window_index, g.get_ref().grab_window_generation)
+        return true
+    }
+
+    public func service_grab_window(&mut self, buffer : &ui_internal::ColorBuffer, frame : u64,
+                                    out_w : u32, out_h : u32) {
+        if(!self.running) { return }
+        if(!buffer.valid()) { return }
+        var g = self.shared.get().lock()
+        if(g.get_ref().grab_request <= g.get_ref().grab_done) { return }
+        var pix = copy_buffer_pixels(buffer)
+        if(out_w != buffer.width || out_h != buffer.height) {
+            pix = scale_pixels_nearest(&pix, buffer.width, buffer.height, out_w, out_h)
+        }
+        shared_store_grab(g.get(), frame, out_w, out_h, &pix)
+    }
+
+    public func service_grab_error(&mut self, code : int, message : string_view) {
+        if(!self.running) { return }
+        var g = self.shared.get().lock()
+        if(g.get_ref().grab_request <= g.get_ref().grab_done) { return }
+        g.get().grab_error_code = code
+        g.get().grab_error_message.clear()
+        g.get().grab_error_message.append_view(&message)
+        g.get().grab.pixels.clear()
+        g.get().grab_done = g.get_ref().grab_request
+        g.get().cv.notify_all()
+    }
+
+    public func grab_error(&self, code : &mut int, message : &mut string) : bool {
+        var g = self.shared.get().lock()
+        if(g.get_ref().grab_error_code == 0) { return false }
+        *code = g.get_ref().grab_error_code
+        message.clear()
+        message.append_string(&g.get_ref().grab_error_message)
+        return true
+    }
+
+    public func capture_target_window(&self, out : &mut WindowId) : bool {
+        var g = self.shared.get().lock()
+        if(!g.get_ref().capture_active || !g.get_ref().capture_window_set) { return false }
+        *out = WindowId.make(g.get_ref().capture_window_index, g.get_ref().capture_window_generation)
+        return true
+    }
+
+    public func service_capture_window(&mut self, buffer : &ui_internal::ColorBuffer, frame : u64,
+                                       out_w : u32, out_h : u32) {
+        if(!self.running) { return }
+        if(!buffer.valid()) { return }
+        var g = self.shared.get().lock()
+        if(!g.get_ref().capture_active) { return }
+        var pix = copy_buffer_pixels(buffer)
+        if(out_w != buffer.width || out_h != buffer.height) {
+            pix = scale_pixels_nearest(&pix, buffer.width, buffer.height, out_w, out_h)
+        }
+        capture_push(g.get(), frame, out_w, out_h, &pix)
+    }
+
+    public func capture_target_lost(&self) {
+        var g = self.shared.get().lock()
+        if(!g.get_ref().capture_active) { return }
+        if(g.get_ref().capture_window_set) {
+            g.get().capture_dropped = g.get_ref().capture_dropped + 1u64
+            g.get().capture_active = false
+            g.get().cv.notify_all()
+        }
+    }
+
     public func take_input(&self) : Option<DebugInputCmd> {
         var g = self.shared.get().lock()
         if(g.get_ref().inputs.size() == 0u) { return Option.None<DebugInputCmd>() }
@@ -4552,6 +4891,25 @@ func server_request_action(ctx : &ServerContext, index : u32) : bool {
     return true
 }
 
+// P5.4c: queue one real window focus/close for the UI thread. The published
+// snapshot is only a validation cache; the host re-checks the live registry
+// before mutating native state.
+func server_request_window(ctx : &ServerContext, kind : u32, id : WindowId) : u64 {
+    var g = ctx.shared.get().lock()
+    g.get().window_seq = g.get_ref().window_seq + 1u64
+    g.get().window_cmd = DebugWindowCmd {
+        seq : g.get_ref().window_seq, kind : kind,
+        index : id.index(), generation : id.generation()
+    }
+    g.get().window_status = WIN_ST_INVALID
+    g.get().window_code.clear()
+    g.get().window_message.clear()
+    g.get().host_dirty = true
+    g.get().host_serial = g.get_ref().host_serial + 1u64
+    g.get().cv.notify_all()
+    return g.get_ref().window_seq
+}
+
 func server_actions_dispatched(ctx : &ServerContext) : u64 {
     var g = ctx.shared.get().lock()
     return g.get_ref().actions_dispatched
@@ -4674,6 +5032,8 @@ func shared_wait(ctx : &ServerContext, kind : u32, seq : u64, timeout_ms : u64,
                 done = s.state_restore_ready >= seq
             } else if(kind == 7u32) {
                 done = s.ui_done >= seq
+            } else if(kind == 8u32) {
+                done = s.window_done_seq >= seq
             } else {
                 var anim_wait = s.host_anim_active && !s.host_clock_paused
                 var action_pending = s.pending_action_serial > s.last_action_serial
@@ -4792,9 +5152,57 @@ func make_app_info(snap : &DebugSnapshot) : string {
             json_node_id(&mut out, fn.index, fn.generation)
         }
     }
-    out.append_view(&string_view(",\"window\":{\"id\":\"w1:1\",\"title\":"))
-    json_escape(&mut out, snap.title.to_view())
-    out.append_view(&string_view(",\"focused\":true}}"))
+    var pi = primary_window_index(snap)
+    out.append_view(&string_view(",\"window\":"))
+    if(pi >= 0) {
+        var w = unsafe(&*snap.windows.get_ptr(pi as size_t))
+        append_window_json(&mut out, w, zeroed<WindowId>())
+    } else {
+        out.append_view(&string_view("{\"id\":\"w1:1\",\"title\":"))
+        json_escape(&mut out, snap.title.to_view())
+        out.append_view(&string_view(",\"primary\":true,\"focused\":true}"))
+    }
+    out.append('}')
+    return out
+}
+
+func primary_window_index(snap : &DebugSnapshot) : i32 {
+    var i : size_t = 0u
+    while(i < snap.windows.size()) {
+        var w = unsafe(&*snap.windows.get_ptr(i))
+        if(w.primary) { return i as i32 }
+        i = i + 1u
+    }
+    return -1i32
+}
+
+func make_window_list(snap : &DebugSnapshot) : string {
+    var focused = zeroed<WindowId>()
+    var i : size_t = 0u
+    while(i < snap.windows.size()) {
+        var w = unsafe(&*snap.windows.get_ptr(i))
+        if(w.focused) { focused = WindowId.make(w.index, w.generation) }
+        i = i + 1u
+    }
+    var out = string()
+    out.append_view(&string_view("{\"windows\":["))
+    i = 0u
+    while(i < snap.windows.size()) {
+        var w = unsafe(&*snap.windows.get_ptr(i))
+        if(i > 0u) { out.append(',') }
+        append_window_json(&mut out, w, focused)
+        i = i + 1u
+    }
+    out.append_view(&string_view("],\"primary\":"))
+    var pi = primary_window_index(snap)
+    if(pi >= 0) {
+        var w = unsafe(&*snap.windows.get_ptr(pi as size_t))
+        json_window_id(&mut out, w.index, w.generation)
+    } else { out.append_view(&string_view("null")) }
+    out.append_view(&string_view(",\"focused\":"))
+    if(focused.is_valid()) { json_window_id(&mut out, focused.index(), focused.generation()) }
+    else { out.append_view(&string_view("null")) }
+    out.append('}')
     return out
 }
 
@@ -5265,6 +5673,23 @@ func request_grab(ctx : &ServerContext, target_frame : u64) : u64 {
     var g = ctx.shared.get().lock()
     g.get().grab_request = g.get_ref().grab_request + 1u64
     g.get().grab_target_frame = target_frame
+    g.get().grab_window_set = false
+    g.get().grab_window_index = 0u32
+    g.get().grab_window_generation = 0u32
+    g.get().grab_error_code = 0
+    g.get().grab_error_message.clear()
+    return g.get_ref().grab_request
+}
+
+func request_grab_window(ctx : &ServerContext, target_frame : u64, id : WindowId) : u64 {
+    var g = ctx.shared.get().lock()
+    g.get().grab_request = g.get_ref().grab_request + 1u64
+    g.get().grab_target_frame = target_frame
+    g.get().grab_window_set = true
+    g.get().grab_window_index = id.index()
+    g.get().grab_window_generation = id.generation()
+    g.get().grab_error_code = 0
+    g.get().grab_error_message.clear()
     return g.get_ref().grab_request
 }
 
@@ -5279,6 +5704,15 @@ func wait_grab(ctx : &ServerContext, serial : u64, timeout_ms : u64) : bool {
         std::concurrent.sleep_ms(2u)
     }
     return false
+}
+
+func grab_error(ctx : &ServerContext, code : &mut int, message : &mut string) : bool {
+    var g = ctx.shared.get().lock()
+    if(g.get_ref().grab_error_code == 0) { return false }
+    *code = g.get_ref().grab_error_code
+    message.clear()
+    message.append_string(&g.get_ref().grab_error_message)
+    return true
 }
 
 func take_grab(ctx : &ServerContext, serial : u64, out : &mut DebugFramePixels) : bool {
@@ -5433,12 +5867,34 @@ func make_screenshot(ctx : &ServerContext, snap : &DebugSnapshot, params : &vect
         }
     }
 
+    // P5.4c: optional stable WindowId target. Omitted means the primary
+    // window (unchanged legacy behavior).
+    var target = zeroed<WindowId>()
+    var has_target = false
+    var wsel = parse_window_param(snap, params, &mut target, &mut has_target)
+    if(wsel == 1u32) { *reason = string_view("window must be w<index>:<generation> or a live index"); return string() }
+    if(wsel == 2u32) {
+        *err_code = ERR_NOT_FOUND
+        *err_ui = string_view("NotFound")
+        *reason = string_view("window id is not in the live registry")
+        return string()
+    }
     var _stable = wait_stable_surface(ctx, 900u64)
-    var serial = request_grab(ctx, snap.frame)
+    var serial : u64 = 0u64
+    if(has_target) { serial = request_grab_window(ctx, snap.frame, target) }
+    else { serial = request_grab(ctx, snap.frame) }
     if(!wait_grab(ctx, serial, GRAB_WAIT_MS)) {
         *err_code = ERR_NOT_READY
         *err_ui = string_view("NotReady")
         *reason = string_view("no published frame was available before the screenshot timeout")
+        return string()
+    }
+    var gerr : int = 0
+    var gmsg = string()
+    if(grab_error(ctx, &mut gerr, &mut gmsg)) {
+        *err_code = gerr
+        *err_ui = string_view("NotFound")
+        *reason = string_view("target window closed before the frame could be captured")
         return string()
     }
     var grabbed = DebugFramePixels { serial : 0u64, frame : 0u64, width : 0u32, height : 0u32, pixels : vector<u8>() }
@@ -5502,6 +5958,16 @@ func make_screenshot(ctx : &ServerContext, snap : &DebugSnapshot, params : &vect
     out.append_view(&string_view(",\"scale\":")); out.append_uinteger(scale as ubigint)
     out.append_view(&string_view(",\"overlay\":")); json_bool(&mut out, include_overlay)
     out.append_view(&string_view(",\"png_bytes\":")); out.append_uinteger(bytes.size() as ubigint)
+    out.append_view(&string_view(",\"window\":"))
+    if(has_target) {
+        var wi = snapshot_window_by_id(snap, target)
+        if(wi >= 0) {
+            var w = unsafe(&*snap.windows.get_ptr(wi as size_t))
+            append_window_json(&mut out, w, zeroed<WindowId>())
+        } else { out.append_view(&string_view("null")) }
+    } else {
+        out.append_view(&string_view("\"primary\""))
+    }
     out.append('}')
     *ok = true
     return out
@@ -6017,7 +6483,8 @@ func make_inspector_set(ctx : &ServerContext, snap : &DebugSnapshot, params : &v
 }
 
 func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : &mut bool,
-                        reason : &mut string_view, err_code : &mut int, err_ui : &mut string_view) : string {
+                        reason : &mut string_view, err_code : &mut int, err_ui : &mut string_view,
+                        target : WindowId, has_target : bool) : string {
     *ok = false
     *err_code = ERR_INVALID_PARAMS
     *err_ui = string_view("InvalidArgument")
@@ -6146,6 +6613,9 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
         g.get().capture_root = canon_root.copy()
         g.get().capture_start_ms = now_ms()
         g.get().capture_last_ms = 0i64
+        g.get().capture_window_set = has_target
+        g.get().capture_window_index = target.index()
+        g.get().capture_window_generation = target.generation()
         g.get().capture_fps = (fps_num + 0.5) as u32
         g.get().capture_max_frames = max_frames
         g.get().capture_include_input = include_input
@@ -6166,6 +6636,9 @@ func make_capture_start(ctx : &ServerContext, params : &vector<JsonField>, ok : 
     result.append_view(&string_view(",\"max_frames\":")); result.append_uinteger(max_frames as ubigint)
     result.append_view(&string_view(",\"include_input\":")); json_bool(&mut result, include_input)
     result.append_view(&string_view(",\"include_screenshots\":")); json_bool(&mut result, include_shots)
+    result.append_view(&string_view(",\"window\":"))
+    if(has_target) { json_window_id(&mut result, target.index(), target.generation()) }
+    else { result.append_view(&string_view("null")) }
     result.append('}')
     *ok = true
     return result
@@ -6215,6 +6688,9 @@ func make_capture_stop(ctx : &ServerContext, params : &vector<JsonField>, ok : &
     var dir = string()
     var include_input = true
     var include_shots = true
+    var cap_window_set = false
+    var cap_wi : u32 = 0u32
+    var cap_wg : u32 = 0u32
     var dropped = 0u64
     var input_dropped = 0u64
     var metas = vector<DebugCaptureMeta>()
@@ -6226,6 +6702,9 @@ func make_capture_stop(ctx : &ServerContext, params : &vector<JsonField>, ok : &
         dir = g.get_ref().capture_dir.copy()
         include_input = g.get_ref().capture_include_input
         include_shots = g.get_ref().capture_include_screenshots
+        cap_window_set = g.get_ref().capture_window_set
+        cap_wi = g.get_ref().capture_window_index
+        cap_wg = g.get_ref().capture_window_generation
         dropped = g.get_ref().capture_dropped
         input_dropped = g.get_ref().capture_input_dropped
         var mi : size_t = 0u
@@ -6380,6 +6859,9 @@ func make_capture_stop(ctx : &ServerContext, params : &vector<JsonField>, ok : &
     out.append_view(&string_view(",\"frames\":")); out.append_uinteger(metas.size() as ubigint)
     out.append_view(&string_view(",\"png_files\":")); out.append_uinteger(png_written as ubigint)
     out.append_view(&string_view(",\"inputs\":")); out.append_uinteger(input_count as ubigint)
+    out.append_view(&string_view(",\"window\":"))
+    if(cap_window_set) { json_window_id(&mut out, cap_wi, cap_wg) }
+    else { out.append_view(&string_view("null")) }
     out.append_view(&string_view(",\"dropped\":")); out.append_uinteger(dropped as ubigint)
     out.append_view(&string_view(",\"input_dropped\":")); out.append_uinteger(input_dropped as ubigint)
     out.append_view(&string_view(",\"manifest\":")); json_bool(&mut out, manifest_ok)
@@ -6806,7 +7288,8 @@ func empty_input_cmd(kind : u32) : DebugInputCmd {
         has_end : false, ex : 0.0f, ey : 0.0f,
         button : 1u8, click_count : 1u8,
         scroll_dx : 0.0f, scroll_dy : 0.0f,
-        key_code : -1i32, key_mods : 0u32, text : string(), caret : 0u32
+        key_code : -1i32, key_mods : 0u32, text : string(), caret : 0u32,
+        window : zeroed<WindowId>(), window_set : false
     }
 }
 
@@ -6902,6 +7385,13 @@ func parse_modifier_flags(fields : &vector<JsonField>, mods : &mut u32) : bool {
 // 0 = ready, 1 = invalid params, 2 = target not found, 4 = unsupported.
 func build_input_cmd(snap : &DebugSnapshot, params : &vector<JsonField>, kind : u32,
                      cmd : &mut DebugInputCmd) : u32 {
+    var target = zeroed<WindowId>()
+    var has_target = false
+    var wsel = parse_window_param(snap, params, &mut target, &mut has_target)
+    if(wsel == 1u32) { return 1u32 }
+    if(wsel == 2u32) { return 5u32 }
+    cmd.window = target
+    cmd.window_set = has_target
     var pointer_kind = kind == IC_CLICK || kind == IC_DOUBLE_CLICK || kind == IC_MOVE ||
         kind == IC_PRESS || kind == IC_RELEASE || kind == IC_DRAG || kind == IC_SCROLL
     if(pointer_kind) {
@@ -7108,6 +7598,36 @@ func clock_kind_for(method : string_view) : u32 {
     return 0u32
 }
 
+func with_target_window(raw : string, snap : &DebugSnapshot, target : WindowId,
+                        has_target : bool) : string {
+    if(!has_target || raw.size() == 0u) { return raw }
+    var out = string()
+    out.append_view(raw.to_view().subview(0u, raw.size() - 1u))
+    out.append_view(&string_view(",\"target_window\":"))
+    var idx = snapshot_window_by_id(snap, target)
+    if(idx >= 0) {
+        var w = unsafe(&*snap.windows.get_ptr(idx as size_t))
+        append_window_json(&mut out, w, zeroed<WindowId>())
+    } else { out.append_view(&string_view("null")) }
+    out.append('}')
+    return out
+}
+
+func wait_window_present(ctx : &ServerContext, id : WindowId, present : bool,
+                         timeout_ms : u64) : bool {
+    var start = now_ms()
+    while(now_ms() - start <= timeout_ms as i64) {
+        var boxp = acquire_snapshot(ctx)
+        if(boxp != null) {
+            var has = snapshot_has_window(unsafe(&boxp.data), id)
+            release_snapshot(ctx, boxp)
+            if(has == present) { return true }
+        }
+        std::concurrent.sleep_ms(2u)
+    }
+    return false
+}
+
 func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                     sub : &mut EventSubscription) : bool {
     var fields = vector<JsonField>()
@@ -7170,7 +7690,138 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         release_snapshot(ctx, snap_box)
         return false
     }
+    if(method.to_view().equals(&string_view("window.list"))) {
+        var result = make_window_list(snap)
+        write_result(fd, id_raw.to_view(), result.to_view())
+        release_snapshot(ctx, snap_box)
+        return false
+    }
+    if(method.to_view().equals(&string_view("window.open"))) {
+        release_snapshot(ctx, snap_box)
+        write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
+                    string_view("Unsupported"),
+                    string_view("window.open needs app-provided WindowSpec/content; this native host cannot create a window the app does not own"))
+        return false
+    }
+    if(method.to_view().equals(&string_view("window.focus")) ||
+       method.to_view().equals(&string_view("window.close"))) {
+        var is_close = method.to_view().equals(&string_view("window.close"))
+        var target = zeroed<WindowId>()
+        var has_target = false
+        var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
+        if(!has_target) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("window.focus/window.close needs a window id"))
+            return false
+        }
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
+        var wi = snapshot_window_by_id(snap, target)
+        var w = unsafe(&*snap.windows.get_ptr(wi as size_t))
+        if(is_close && w.primary) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
+                        string_view("Unsupported"),
+                        string_view("closing the primary window quits the app; use shutdown or the native close control"))
+            return false
+        }
+        var cmd_kind = WIN_CMD_FOCUS
+        if(is_close) { cmd_kind = WIN_CMD_CLOSE }
+        release_snapshot(ctx, snap_box)
+        var seq = server_request_window(ctx, cmd_kind, target)
+        var frame : u64 = 0u64
+        var pending : u32 = 0u32
+        var done = shared_wait(ctx, 8u32, seq, WIN_WAIT_MS, &mut frame, &mut pending)
+        if(!done) {
+            write_error(fd, id_raw.to_view(), ERR_NOT_READY, string_view("window command timeout"),
+                        string_view("Timeout"), string_view("host did not apply the window command"))
+            return false
+        }
+        var status : u32 = WIN_ST_INVALID
+        var wcode = string()
+        var wmsg = string()
+        {
+            var g = ctx.shared.get().lock()
+            status = g.get_ref().window_status
+            wcode.append_view(g.get_ref().window_code.to_view())
+            wmsg.append_view(g.get_ref().window_message.to_view())
+        }
+        if(status != WIN_ST_OK) {
+            var ecode = ERR_INTERNAL
+            if(status == WIN_ST_NOT_FOUND) { ecode = ERR_NOT_FOUND }
+            else if(status == WIN_ST_UNSUPPORTED) { ecode = ERR_UNSUPPORTED }
+            else if(status == WIN_ST_INVALID) { ecode = ERR_INVALID_PARAMS }
+            if(wcode.size() == 0u) { wcode.append_view(string_view("InvalidArgument")) }
+            if(wmsg.size() == 0u) { wmsg.append_view(string_view("window command failed")) }
+            write_error(fd, id_raw.to_view(), ecode, wmsg.to_view(), wcode.to_view(), wmsg.to_view())
+            return false
+        }
+        // Wait for the published registry to reflect the real native action so
+        // the next RPC cannot observe the pre-command snapshot.
+        if(is_close && !wait_window_present(ctx, target, false, WIN_WAIT_MS)) {
+            write_error(fd, id_raw.to_view(), ERR_NOT_READY, string_view("window close not published"),
+                        string_view("Timeout"), string_view("host closed the window but no snapshot reflected it"))
+            return false
+        }
+        if(!is_close) {
+            var okfocus = false
+            var start = now_ms()
+            while(now_ms() - start <= WIN_WAIT_MS as i64) {
+                var boxp = acquire_snapshot(ctx)
+                if(boxp != null) {
+                    var s = unsafe(&boxp.data)
+                    var idx = snapshot_window_by_id(s, target)
+                    if(idx >= 0) {
+                        var fw = unsafe(&*s.windows.get_ptr(idx as size_t))
+                        if(fw.focused) { okfocus = true }
+                    }
+                    release_snapshot(ctx, boxp)
+                    if(okfocus) { break }
+                }
+                std::concurrent.sleep_ms(2u)
+            }
+            if(!okfocus) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_READY, string_view("window focus not published"),
+                            string_view("Timeout"), string_view("host accepted focus but no snapshot shows it focused"))
+                return false
+            }
+        }
+        var result = string()
+        result.append_view(&string_view("{\"applied\":true,\"window\":"))
+        json_window_id(&mut result, target.index(), target.generation())
+        result.append_view(&string_view(",\"focused\":"))
+        json_bool(&mut result, !is_close)
+        result.append_view(&string_view(",\"closed\":"))
+        json_bool(&mut result, is_close)
+        result.append('}')
+        write_result(fd, id_raw.to_view(), result.to_view())
+        return false
+    }
     if(method.to_view().equals(&string_view("state.snapshot"))) {
+        var wtarget = zeroed<WindowId>()
+        var has_wtarget = false
+        var wsel = parse_window_param(snap, &params, &mut wtarget, &mut has_wtarget)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
         release_snapshot(ctx, snap_box)
         var seq = server_request_state_snapshot(ctx)
         var frame : u64 = 0u64
@@ -7231,6 +7882,23 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
             release_snapshot(ctx, snap_box)
             write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
                         perr.code.to_view(), perr.message.to_view())
+            return false
+        }
+        // P5.4c: optional target window. State is process-global (the registry
+        // itself is part of the snapshot), so this only validates that the
+        // caller's target is live; it does not filter the restore.
+        var wtarget = zeroed<WindowId>()
+        var has_wtarget = false
+        var wsel = parse_window_param(snap, &params, &mut wtarget, &mut has_wtarget)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
             return false
         }
         // Validate every key/window against the live published state before
@@ -7342,12 +8010,40 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         return false
     }
     if(method.to_view().equals(&string_view("tree.snapshot"))) {
-        var result = snapshot_json(snap)
+        var target = zeroed<WindowId>()
+        var has_target = false
+        var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
+        var result = with_target_window(snapshot_json(snap), snap, target, has_target)
         write_result(fd, id_raw.to_view(), result.to_view())
         release_snapshot(ctx, snap_box)
         return false
     }
     if(method.to_view().equals(&string_view("tree.find"))) {
+        var target = zeroed<WindowId>()
+        var has_target = false
+        var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
         var ok = true
         var result = make_find(snap, &params, &mut ok)
         if(!ok) {
@@ -7356,11 +8052,26 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                         string_view("InvalidArgument"), string_view("tree.find needs role, name, label or test_id"))
             return false
         }
-        write_result(fd, id_raw.to_view(), result.to_view())
+        var annotated = with_target_window(result, snap, target, has_target)
+        write_result(fd, id_raw.to_view(), annotated.to_view())
         release_snapshot(ctx, snap_box)
         return false
     }
     if(method.to_view().equals(&string_view("node.inspect"))) {
+        var target = zeroed<WindowId>()
+        var has_target = false
+        var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
         var ok = true
         var result = make_inspect(snap, &params, &mut ok)
         if(!ok) {
@@ -7369,7 +8080,8 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                         string_view("NotFound"), string_view("node.inspect needs a live node_id"))
             return false
         }
-        write_result(fd, id_raw.to_view(), result.to_view())
+        var annotated = with_target_window(result, snap, target, has_target)
+        write_result(fd, id_raw.to_view(), annotated.to_view())
         release_snapshot(ctx, snap_box)
         return false
     }
@@ -7387,8 +8099,22 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         return false
     }
     if(method.to_view().equals(&string_view("audit.run"))) {
+        var target = zeroed<WindowId>()
+        var has_target = false
+        var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
         var ok = true
-        var result = make_audit_run(snap, &params, &mut ok)
+        var result = make_audit_run(snap, &params, &mut ok, target, has_target)
         if(!ok) {
             release_snapshot(ctx, snap_box)
             write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
@@ -7468,11 +8194,25 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         return false
     }
     if(method.to_view().equals(&string_view("capture.start"))) {
+        var target = zeroed<WindowId>()
+        var has_target = false
+        var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
+        if(wsel != 0u32) {
+            release_snapshot(ctx, snap_box)
+            if(wsel == 2u32) {
+                write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                            string_view("NotFound"), string_view("window id is not in the live registry"))
+            } else {
+                write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                            string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
+            }
+            return false
+        }
         var ok = true
         var reason = string_view("")
         var ecode = ERR_INVALID_PARAMS
         var eui = string_view("InvalidArgument")
-        var result = make_capture_start(ctx, &params, &mut ok, &mut reason, &mut ecode, &mut eui)
+        var result = make_capture_start(ctx, &params, &mut ok, &mut reason, &mut ecode, &mut eui, target, has_target)
         if(!ok) {
             release_snapshot(ctx, snap_box)
             write_error(fd, id_raw.to_view(), ecode, string_view("capture.start failed"), eui, reason)
@@ -7763,6 +8503,12 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
             release_snapshot(ctx, snap_box)
             write_error(fd, id_raw.to_view(), ERR_UNSUPPORTED, string_view("unsupported"),
                         string_view("Unsupported"), string_view("input kind is not supported by this host"))
+            return false
+        }
+        if(ps == 5u32) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_NOT_FOUND, string_view("window not found"),
+                        string_view("NotFound"), string_view("window id is not in the live registry"))
             return false
         }
         if(ps != 0u32) {
@@ -8184,6 +8930,13 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         ui_cmds : vector<DebugUiCmd>(),
         ui_seq : 0u64,
         ui_done : 0u64,
+        window_cmd : DebugWindowCmd { seq : 0u64, kind : 0u32, index : 0u32, generation : 0u32 },
+        window_seq : 0u64,
+        window_taken_seq : 0u64,
+        window_done_seq : 0u64,
+        window_status : WIN_ST_OK,
+        window_code : string(),
+        window_message : string(),
         frame_seq : 0u64,
         frame_done : 0u64,
         frame_active : false,
@@ -8208,6 +8961,11 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         grab_request : 0u64,
         grab_done : 0u64,
         grab_target_frame : 0u64,
+        grab_window_set : false,
+        grab_window_index : 0u32,
+        grab_window_generation : 0u32,
+        grab_error_code : 0,
+        grab_error_message : string(),
         grab : DebugFramePixels { serial : 0u64, frame : 0u64, width : 0u32, height : 0u32, pixels : vector<u8>() },
         overlay_mask : 0u32,
         overlay_color : Color { r : 255u8, g : 32u8, b : 32u8, a : 255u8 },
@@ -8264,6 +9022,9 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
         capture_root : capture_root_env(),
         capture_start_ms : 0i64,
         capture_last_ms : 0i64,
+        capture_window_set : false,
+        capture_window_index : 0u32,
+        capture_window_generation : 0u32,
         capture_fps : 0u32,
         capture_max_frames : 16u32,
         capture_include_input : true,

@@ -17,6 +17,9 @@ public struct DebugApp {
     var scrolls : u32
     var presses : u32
     var releases : u32
+    var extra_window : bool
+    var extra : WindowId
+    var extra_commands : u32
 }
 
 func debug_edit_key() : Key { return key("debug_entry_edit") }
@@ -37,6 +40,8 @@ func debug_status_text(app : &DebugApp) : string {
     s.append_uinteger(app.presses as ubigint)
     s.append_view(" releases=")
     s.append_uinteger(app.releases as ubigint)
+    s.append_view(" extra_commands=")
+    s.append_uinteger(app.extra_commands as ubigint)
     s.append_view(" text=")
     s.append_view(app.text.to_view())
     return s
@@ -51,6 +56,19 @@ func debug_sem(role : Role, label : string_view) : Semantics {
 
 impl Application for DebugApp {
     public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        // P5.4c: a real second toplevel owned by the app. The debug server can
+        // list/focus/close it and target input/screenshot/audit/capture at it.
+        if(self.extra_window) {
+            var spec = WindowSpec.make()
+            spec.title = "Debug Extra"
+            spec.size = Size.new(360.0f, 240.0f)
+            var r = ctx.open_window(spec)
+            if(r is Result.Ok) {
+                var Ok(id) = r else return Result.Ok<Unit,UiError>(Unit{})
+                self.extra = id
+                ctx.request_view()
+            }
+        }
         return Result.Ok<Unit,UiError>(Unit{})
     }
     public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
@@ -276,6 +294,7 @@ impl Application for DebugApp {
             }
         }
         if(ev.kind == EventKind.Command) {
+            if(self.extra_window && ev.window.equals_window(self.extra)) { self.extra_commands = self.extra_commands + 1u32 }
             self.saved = self.saved + 1u32
             var is_error = false
             switch(ev.payload) {
@@ -325,6 +344,7 @@ func debug_state_apply(value : &JsonValue, app : &mut DebugApp) {
     debug_state_get_u32(value, string_view("scrolls"), &mut app.scrolls)
     debug_state_get_u32(value, string_view("presses"), &mut app.presses)
     debug_state_get_u32(value, string_view("releases"), &mut app.releases)
+    debug_state_get_u32(value, string_view("extra_commands"), &mut app.extra_commands)
 }
 
 impl StateHook for DebugApp {
@@ -346,6 +366,8 @@ impl StateHook for DebugApp {
         s.append_uinteger(self.presses as ubigint)
         s.append_view(",\"releases\":")
         s.append_uinteger(self.releases as ubigint)
+        s.append_view(",\"extra_commands\":")
+        s.append_uinteger(self.extra_commands as ubigint)
         s.append('}')
         return s
     }
@@ -409,6 +431,7 @@ public func main(argc : int, argv : **char) : int {
     var port : u16 = 0u
     var bench = false
     var audit_fixture = false
+    var extra_window = false
     var i = 1
     while(i < argc) {
         var arg = unsafe(std::string_view.make_no_len(unsafe(argv[i])))
@@ -422,6 +445,7 @@ public func main(argc : int, argv : **char) : int {
         }
         if(arg.starts_with(&string_view("--snapshot-bench"))) { bench = true }
         if(arg.starts_with(&string_view("--audit-fixture"))) { audit_fixture = true }
+        if(arg.starts_with(&string_view("--extra-window"))) { extra_window = true }
         i = i + 1
     }
     if(bench) {
@@ -431,7 +455,8 @@ public func main(argc : int, argv : **char) : int {
     var app = DebugApp {
         saved : 0u32, audit_fixture : audit_fixture, text : string("sample value"),
         clicks : 0u32, doubles : 0u32, moves : 0u32, keys : 0u32, scrolls : 0u32,
-        presses : 0u32, releases : 0u32
+        presses : 0u32, releases : 0u32,
+        extra_window : extra_window, extra : zeroed<WindowId>(), extra_commands : 0u32
     }
     var options = Options.make()
     options.title = "Chemical UI Debug"

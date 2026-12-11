@@ -89,7 +89,8 @@ is unchanged. Refreshing the private repo does not lower any P8.1 gate.
 ## Refresh 2 — 2026-12-11 (after P7.4c/P6.6b/P2.5d/P8.2b)
 
 **Status:** the private repository was refreshed from Chemical `main` at
-`1f31e5f8f` (P8.2b docs) and pushed. Visibility is still **private**; public
+`1f31e5f8f` (P8.2b docs) and pushed. The main-repo evidence/golden sync is
+committed at `10131876b` · tag `ui-P7.9b`. Visibility is still **private**; public
 promotion remains gated by P8.1.
 
 - Repository: https://github.com/chemicallang/ui-examples

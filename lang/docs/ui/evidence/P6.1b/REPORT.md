@@ -1,7 +1,7 @@
 # P6.1b — Generic static constructors, `UiHarness.new`, real clock, masks
 
 **Packet:** P6.1b · **State:** done · **Date:** 2026-12-12
-**Branch:** `main` · **Base:** `b818ba93e` · no commit/tag/push (parent review)
+**Branch:** `main` · **Base:** `b818ba93e` · **Commit:** `f02168c1a` · **Tag:** `ui-P6.1b`
 
 **Scope:** fix the P6.1 blocker at the compiler root; implement the frozen
 `UiHarness.new`; add an opt-in real monotonic clock; close the frozen

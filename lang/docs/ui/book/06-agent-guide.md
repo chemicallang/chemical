@@ -95,13 +95,17 @@ for c in d:
 PY
 ```
 
-Agent eval (12 real scenes, real PNG/hashes):
+Agent eval (12 single-screen scenes + 12 multi-screen app scenarios, real
+PNG/hashes):
 
 ```bash
-scripts/ui-eval.sh
+scripts/ui-eval.sh              # both suites
+scripts/ui-eval.sh --scenes     # single-screen scenes only
+scripts/ui-eval.sh --apps       # multi-screen app scenarios only
 scripts/ui-eval.sh --backend llvm
 scripts/ui-eval.sh --no-build
 cat lang/tests/ui_eval/results/results.json
+cat lang/tests/ui_eval_apps/results/results.json
 ```
 
 A prompt passes only if it compiles, builds the scene, lays out without

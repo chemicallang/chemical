@@ -1,10 +1,15 @@
 # P5.8 — Agent docs, component pages, catalog/llms, eval harness
 
-**Packet:** P5.8 · **State:** `review` · **Date:** 2026-12-08
+> **P5.8b update (2026-12-12):** the single-screen scope gap described below is
+> resolved by P5.8b's 12 real multi-screen scenarios over the four production
+> example apps (TCC/LLVM 12/12, identical hashes, zero audit errors). P5.8 is now
+> `done`; see `lang/docs/ui/evidence/P5.8b/REPORT.md`.
+
+**Packet:** P5.8 · **State:** `done` (P5.8b resolved the scope gap) · **Date:** 2026-12-08
 **Branch:** `main` · **Commit:** `e14badea7` · tag `ui-P5.8a` · **Scope:** docs/skill/catalog generation + a real headless eval baseline.
 No compiler/runtime source was changed for this packet.
 
-## Why `review` (not `done`)
+## Original scope gap (resolved by P5.8b)
 
 All required artifacts exist and the eval baseline is real, but the 12 eval
 prompts are implemented as **single-screen scenes** in `lang/tests/ui/src/eval.ch`

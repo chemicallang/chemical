@@ -5,16 +5,25 @@ screen with the Chemical UI library. Each prompt maps to a real scene in
 `lang/tests/ui/src/eval.ch` (the `eval` filter), rendered through the production
 `ui_kit`/layout/display/semantics pipeline.
 
+P5.8b adds a second, complementary suite of **12 multi-screen scenarios over the
+four production example apps** (`lang/tests/ui_eval_apps/`). The prompts here
+remain single-screen component scenes; the app suite exercises real navigation,
+input, and app state. Run both with the default command below, or select a suite
+with `--scenes` / `--apps`.
+
 ## Run
 
 ```bash
-scripts/ui-eval.sh              # build + run (TCC)
+scripts/ui-eval.sh              # build + run both suites (TCC)
+scripts/ui-eval.sh --scenes     # only the 12 single-screen scenes
+scripts/ui-eval.sh --apps       # only the 12 multi-screen app scenarios
 scripts/ui-eval.sh --backend llvm
-scripts/ui-eval.sh --no-build   # reuse the built ui_tests executable
+scripts/ui-eval.sh --no-build   # reuse the built ui_tests/app executables
 ```
 
-The runner is the existing suite: `scripts/ui-test.sh --tcc --filter eval`.
-There is no second harness and no mock renderer.
+The scene runner is the existing suite: `scripts/ui-test.sh --tcc --filter eval`.
+There is no second scene harness and no mock renderer. The app runner is
+documented in `lang/tests/ui_eval_apps/README.md`.
 
 ## What is checked per prompt
 

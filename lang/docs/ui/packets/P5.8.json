@@ -1,8 +1,8 @@
 {
   "packet": "P5.8",
   "name": "Agent docs, skill, catalog/llms and eval harness",
-  "state": "review",
-  "notes": "Comprehensive hand-written UI skill + internal AGENTS rules; generated 73 per-component pages and richer llms.txt with a --check drift gate; exact agent tool docs; real 12-prompt eval harness that runs the production UI pipeline through the existing ui-test suite. Real baseline: TCC 12/12, LLVM 12/12, identical screenshot hashes. Marked review because the 12 prompts are validated single-screen scenes, not 12 full multi-screen applications; harness/result format are complete.",
+  "state": "done",
+  "notes": "Comprehensive hand-written UI skill + internal AGENTS rules; generated 73 per-component pages and richer llms.txt with a --check drift gate; exact agent tool docs; real 12-prompt eval harness that runs the production UI pipeline through the existing ui-test suite. The single-screen scene suite is TCC 12/12 and LLVM 12/12 with identical screenshot hashes. P5.8b resolves the earlier scope gap with 12 real multi-screen scenarios over the four production example apps (TCC 12/12, LLVM 12/12, identical hashes, zero audit errors); the single-screen scenes remain green and unchanged.",
   "commands": [
     {
       "id": "catalog",
@@ -95,7 +95,10 @@
     "lang/tests/ui_eval/results/",
     "lang/docs/ui/evidence/P5.8/",
     "lang/docs/ui/CHARTS-PATTERNS.md",
-    "lang/docs/ui/CATALOG.md"
+    "lang/docs/ui/CATALOG.md",
+    "lang/tests/ui_eval_apps/",
+    "lang/docs/ui/packets/P5.8b.json",
+    "lang/docs/ui/evidence/P5.8b/"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P5.8",
@@ -121,7 +124,6 @@
     "compare": false
   },
   "stubs": [
-    "eval prompts are validated single-screen scenes, not 12 full multi-screen apps",
     "eval audit disables contrast; contrast is gated by design/theme suites",
     "debug server is native GTK3/Linux, one TCP client; no WebSocket/WASM/MCP/diff/state restore",
     "per-group golden reference is shared where no per-component PNG exists"

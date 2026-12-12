@@ -1896,6 +1896,7 @@ public struct UiHarness<'a, A> {
     public func pointer(&mut self, kind : EventKind, x : float, y : float) : Result<std::Unit, UiError>
     public func scroll(&mut self, id : NodeId, dx : float, dy : float) : Result<std::Unit, UiError>
     public func key(&mut self, code : KeyCode, mods : Modifiers) : Result<std::Unit, UiError>
+    public func command(&mut self, key : Key) : Result<std::Unit, UiError>
     public func type_text(&mut self, text : string_view) : Result<std::Unit, UiError>
     public func ime(&mut self, ev : ImeTestEvent) : Result<std::Unit, UiError>
 

@@ -23,7 +23,9 @@ func k_wide() : Key { return key("uitest.wide") }
 func k_scroll() : Key { return key("uitest.scroll") }
 func k_content() : Key { return key("uitest.content") }
 func k_item() : Key { return key("uitest.item") }
+func k_cmd() : Key { return key("uitest.cmd") }
 func edit_key() : Key { return key_of("value", k_field().id()) }
+const CMD_HARNESS : u32 = 777u32
 
 func sem(role : Role, label : string_view) : Semantics {
     var s = ui_internal::semantics_empty()
@@ -47,6 +49,7 @@ public struct HarnessApp {
     var scene : u8
     var text : string
     var ime_commits : u32
+    var command_hits : u32
     var pointer_down : bool
     var last_kind : EventKind
     var last_code : KeyCode
@@ -58,7 +61,7 @@ func app_make() : HarnessApp {
         clicks : 0u32, double_clicks : 0u32, hovers : 0u32, presses : 0u32,
         releases : 0u32, drag_moves : 0u32, focus_events : 0u32, ticks : 0u32,
         dirty_ticks : 0u32, never_settle : false, show_button : true, scene : 0u8,
-        text : string(), ime_commits : 0u32, pointer_down : false,
+        text : string(), ime_commits : 0u32, command_hits : 0u32, pointer_down : false,
         last_kind : EventKind.Frame, last_code : KeyCode.Unknown, last_ts : 0.0
     }
 }
@@ -127,6 +130,13 @@ impl Application for HarnessApp {
             b.semantics(item, sem(Role.ListItem, "Row"))
             b.test_id(item, "row")
             b.child(content, item)
+        } else if(self.scene == 3u8) {
+            var cmd = b.row(k_cmd(), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(32.0f)).background(ColorToken.Secondary).radius(Radius.SM))
+            b.semantics(cmd, sem(Role.Button, "Command"))
+            b.focusable(cmd, 0i32)
+            b.command(cmd, CommandId.make(CMD_HARNESS))
+            b.test_id(cmd, "cmd")
+            b.child(col, cmd)
         }
         return Result.Ok<NodeId, UiError>(root)
     }
@@ -151,6 +161,12 @@ impl Application for HarnessApp {
                 ctx.request_view()
             }
             EventKind.TextInput => { sync_text(self, ctx) }
+            EventKind.Command => {
+                switch(ev.payload) {
+                    Command(p) => { if(p.id.raw() == CMD_HARNESS) { self.command_hits = self.command_hits + 1u32 } }
+                    default => { }
+                }
+            }
             EventKind.Frame => { sync_text(self, ctx) }
             default => { }
         }
@@ -660,8 +676,29 @@ func golden_mask_checks() : bool {
     return ok
 }
 
+func command_checks() : bool {
+    var app = app_make()
+    app.scene = 3u8
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("command-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var cmd_o = h.find_test_id("cmd")
+    if(cmd_o is Option.None) { h.close(); return fail("command-find") }
+    var Some(cmd) = cmd_o else return false
+    var _ = cmd
+    var r = h.command(k_cmd())
+    ok = check("command-ok", r is Result.Ok) && ok
+    var f = h.frame()
+    ok = check("command-frame", f is Result.Ok) && ok
+    ok = check("command-hit", app.command_hits == 1u32) && ok
+    h.close()
+    return ok
+}
+
 public func run() : bool {
     var ok = true
+    ok = command_checks() && ok
     ok = constructor_checks() && ok
     ok = real_clock_checks() && ok
     ok = golden_mask_checks() && ok

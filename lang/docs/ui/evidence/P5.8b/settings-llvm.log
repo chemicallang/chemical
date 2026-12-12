@@ -1,0 +1,7 @@
+ui settings PASS
+settings audit scale=1.000000 findings=8 errors=0 warnings=8
+settings audit scale=1.250000 findings=5 errors=0 warnings=5
+settings audit scale=1.000000 findings=10 errors=0 warnings=10
+settings audit scale=2.000000 findings=5 errors=0 warnings=5
+settings audit scale=2.000000 findings=4 errors=0 warnings=4
+ui-test: PASS (llvm, filter=settings)

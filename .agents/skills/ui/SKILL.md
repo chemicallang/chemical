@@ -234,6 +234,7 @@ var Some(node) = h.find_test_id("save") else return
 var _ = h.click(node)
 var _ = h.type_text("Ada")
 var _ = h.key(KeyCode.Tab, Modifiers { shift:false, ctrl:false, alt:false, meta:false, caps:false })
+var _ = h.command(node_key)                    // emit the command bound to a real node key
 var _ = h.assert_semantics(&ComponentSpec.make().with_role(Role.Button).with_name("Save"))
 var _ = h.assert_no_overflow()
 var report = h.audit()                         // report.errors / warnings / findings
@@ -244,7 +245,7 @@ The harness drives the production view → reconcile → layout → display →
 semantics pipeline and routes input through the real `UiEvent` path. It offers
 scoped/stale queries (`find_*`, `within`, `by_key`), bounded `settle`,
 `wait_for`, input (`click`, `double_click`, `hover`, `press`, `release`, `drag`,
-`touch`, `scroll`, `key`, `tab`, `type_text`, `ime_*`), `assert_semantics`,
+`touch`, `scroll`, `key`, `tab`, `command`, `type_text`, `ime_*`), `assert_semantics`,
 `assert_no_overflow`, `screenshot`, `assert_golden`, `audit`.
 
 Run the suites:
@@ -272,15 +273,19 @@ display/sanitizer runtime).
 
 ## 8. Agent eval harness
 
-`scripts/ui-eval.sh` compiles the real `lang/tests/ui_eval` module (TCC) and
-runs 12 representative screen prompts through `ui_test`: settle, required
-semantics, audit, and screenshot. Results and logs are written under
-`lang/tests/ui_eval/results/`. See `lang/tests/ui_eval/README.md` for the
-prompts, rubric, and baseline.
+`scripts/ui-eval.sh` runs two real suites:
+
+- **scenes** — the 12 single-screen prompts in `lang/tests/ui_eval` through
+  `ui_test` (`lang/tests/ui/src/eval.ch`), with `lang/tests/ui_eval/results/`.
+- **apps** — the 12 multi-screen scenarios in `lang/tests/ui_eval_apps` over the
+  four production example apps (`settings`, `dashboard`, `chat`, `media`), with
+  real navigation/input and `lang/tests/ui_eval_apps/results/`.
 
 ```bash
-scripts/ui-eval.sh            # compile + run + write results.json
-scripts/ui-eval.sh --no-build # reuse the last binary
+scripts/ui-eval.sh              # both suites (TCC)
+scripts/ui-eval.sh --scenes     # 12 single-screen scenes only
+scripts/ui-eval.sh --apps       # 12 multi-screen app scenarios only
+scripts/ui-eval.sh --no-build   # reuse the last binaries
 ```
 
 A prompt fails if the module does not compile, the scene does not settle, a

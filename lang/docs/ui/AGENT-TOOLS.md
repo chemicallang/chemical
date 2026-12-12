@@ -187,15 +187,21 @@ scripts/ui-test.sh --tcc --filter lint
 Exit codes: `0` pass · `1` test/build failure · `2` usage · `3` blocked (no
 display/sanitizer runtime).
 
-Agent eval (12 prompts, real screenshots/hashes):
+Agent eval (two real suites: 12 single-screen scenes + 12 multi-screen app
+scenarios over the four example apps):
 
 ```bash
-scripts/ui-eval.sh
+scripts/ui-eval.sh              # both suites
+scripts/ui-eval.sh --scenes     # single-screen scenes only
+scripts/ui-eval.sh --apps       # multi-screen app scenarios only
 scripts/ui-eval.sh --backend llvm
 scripts/ui-eval.sh --no-build
 ```
 
-Results: `lang/tests/ui_eval/results/results.json`, `run.log`, `*.png`.
+Results: `lang/tests/ui_eval/results/` (scenes) and
+`lang/tests/ui_eval_apps/results/` (apps), each with `results.json`, `run.log`,
+and real `*.png` files. The app runner enables contrast in `audit()` and
+requires zero errors.
 
 ---
 

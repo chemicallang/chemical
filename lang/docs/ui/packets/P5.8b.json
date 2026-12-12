@@ -1,0 +1,181 @@
+{
+  "packet": "P5.8b",
+  "name": "Real multi-screen app eval (12 scenarios over the four example apps)",
+  "state": "done",
+  "notes": "Resolves P5.8's single-screen-scene gap with 12 real multi-screen scenarios (3 per app) over ui_settings, ui_dashboard, ui_chat and ui_media. Each scenario constructs the app with its real make(), drives the production view/reconcile/layout/display/semantics pipeline through ui_test::UiHarness, navigates with pointer/key/bound-command input, types into the real edit model, asserts semantics and visible state, runs the default audit (contrast enabled) with zero errors, and writes a real PNG plus results.json/run.log. TCC 12/12 and LLVM 12/12 with identical hashes. Also fixes a latent UiHarness text-font lifetime bug (TCC crashed in text_shape_cache_find for any harness-rendered text view) and a real Settings saved-status contrast failure found by the app eval; adds UiHarness.command(key) and documents it (API index 543). Existing 12 single-screen scenes still pass unchanged.",
+  "commands": [
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-eval.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/full-tcc.log"
+      ]
+    },
+    {
+      "id": "apps-tcc",
+      "run": "scripts/ui-eval.sh --apps --backend tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/apps-tcc.log",
+        "lang/docs/ui/evidence/P5.8b/apps-tcc-results.json",
+        "lang/docs/ui/evidence/P5.8b/apps-tcc-run.log"
+      ]
+    },
+    {
+      "id": "apps-llvm",
+      "run": "scripts/ui-eval.sh --apps --backend llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/apps-llvm.log",
+        "lang/docs/ui/evidence/P5.8b/apps-llvm-results.json",
+        "lang/docs/ui/evidence/P5.8b/apps-llvm-run.log"
+      ]
+    },
+    {
+      "id": "scenes-tcc",
+      "run": "scripts/ui-eval.sh --scenes --backend tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/scenes-tcc.log",
+        "lang/tests/ui_eval/results/results.json"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/uitest-llvm.log"
+      ]
+    },
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter settings",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/settings-tcc.log"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter settings",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/settings-llvm.log"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter kit",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/kit-tcc.log"
+      ]
+    },
+    {
+      "id": "semantics-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter semantics",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/semantics-tcc.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/lint.log"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/catalog-check.log"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/docs-check.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P5.8b",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/verify.log"
+      ]
+    },
+    {
+      "id": "contract-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter contract",
+      "artifacts": [
+        "lang/docs/ui/evidence/P5.8b/contract-tcc.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/tests/ui_eval_apps/chemical.mod",
+    "lang/tests/ui_eval_apps/src/main.ch",
+    "lang/tests/ui_eval_apps/README.md",
+    "lang/tests/ui_eval_apps/results/",
+    "scripts/ui-eval.sh",
+    "lang/libs/ui_test/src/harness.ch",
+    "lang/tests/ui/src/uitest.ch",
+    "lang/examples/ui_settings/src/settings.ch",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/ui_api_index.json",
+    ".agents/skills/ui/SKILL.md",
+    "lang/docs/ui/AGENT-TOOLS.md",
+    "lang/docs/ui/book/06-agent-guide.md",
+    "lang/tests/ui_eval/README.md",
+    "lang/docs/ui/evidence/P5.8b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P5.8b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "apps-tcc.log",
+      "apps-tcc-results.json",
+      "apps-tcc-run.log",
+      "apps-llvm.log",
+      "apps-llvm-results.json",
+      "apps-llvm-run.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "settings-tcc.log",
+      "settings-llvm.log",
+      "kit-tcc.log",
+      "semantics-tcc.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "docs-check.log",
+      "verify.log",
+      "scenes-tcc.log",
+      "contract-tcc.log",
+      "full-tcc.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "headless CPU raster only: not a browser/WebView/GTK/GPU/compositor run; no GPU or browser parity claim",
+    "chat selection after filtering is app-owned and not asserted: selected_message is an order position while MessageSource compares it to a message id",
+    "transient chat thread/toast and media toast overlays are dismissed before the final audit; their compact 24px close controls are a real small-target limitation, not a suppressed audit error",
+    "composite album cards and track rows are activated with their bound commands (same host command path as Enter on a focused node) when a center click lands on image/text children",
+    "deterministic fixed-time harness; no wall-clock performance claim",
+    "the eval asserts through semantics/commands instead of UiHarness.app(); that lifetime-only generic accessor currently collides on the C backend when instantiated for multiple app types in one module"
+  ]
+}

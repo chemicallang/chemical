@@ -302,7 +302,7 @@ func (app:&SettingsApp) profile_view(b:&mut ViewBuilder,parent:NodeId) {
     if(large){status_row=b.column(key("profile_status_row"),Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Start))}
     var dirty=app.is_dirty();var state_text=string();if(dirty){state_text=string("Unsaved changes")}else{state_text=string("All changes saved")};var sc=ColorToken.OnSurfaceMuted;if(dirty){sc=ColorToken.Warning};var st=b.text(key("profile_status"),state_text.to_view(),Style.new().text(TextRole.Caption).foreground(sc));b.child(status_row,st);b.child(f.body,status_row)
     var actions=form_actions(b,key_of("profile_actions",33u64),FormActionsProps.make("Save changes",CommandId.make(CMD_SAVE),CommandId.make(CMD_DISCARD),"Discard",false,false,ButtonVariant.Primary,Justify.End,"profile_actions"));b.child(f.body,actions)
-    if(app.save_status.size()>0u){var color=ColorToken.Success;if(app.name_error.size()>0u || app.email_error.size()>0u){color=ColorToken.Danger};var msg=b.text(key("profile_save_status"),app.save_status.to_view(),Style.new().text(TextRole.Caption).foreground(color));b.child(f.body,msg)}
+    if(app.save_status.size()>0u){var color=ColorToken.OnSurface;if(app.name_error.size()>0u || app.email_error.size()>0u){color=ColorToken.Danger};var msg=b.text(key("profile_save_status"),app.save_status.to_view(),Style.new().text(TextRole.Caption).foreground(color));b.child(f.body,msg)}
     b.child(parent,f.root)
 }
 func (app:&SettingsApp) appearance_view(b:&mut ViewBuilder,parent:NodeId) {

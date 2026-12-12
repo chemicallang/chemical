@@ -354,6 +354,12 @@ public struct UiHarness<'a, A : Application> {
         self.state.frame = frame
         self.state.builder.frame_data = frame
         self.state.builder.viewport_data = self.viewport
+        // Rebind the layout text context to this harness's own font set every
+        // frame. `HeadlessState`/`UiHarness` are returned by value, so a text
+        // context captured during construction can point at a moved-from stack
+        // copy; TCC keeps that stale pointer and crashes in text shaping.
+        self.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut self.state.font_set)
+        self.state.layout_ctx.text.set_shaper(self.options.shaper)
 
         ui_internal::reset_view_builder(&mut self.state.builder)
         var vr = self.app_value.view(&frame, &mut self.state.builder)
@@ -829,6 +835,17 @@ public struct UiHarness<'a, A : Application> {
         if(r is Result.Err) { return r }
         var up = make_key_event(EventKind.KeyUp, code, mods, self.now_ms, self.state.frame_no)
         return self.dispatch(&up)
+    }
+
+    // Emit the command bound to a real node key through the same host command
+    // path as keyboard activation. Returns Ok without emitting when the key has
+    // no enabled command (e.g. a command-less text node).
+    @retained
+    public func command(&mut self, k : Key) : Result<Unit, UiError> {
+        var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+        var r = headless_dispatch_command(self.app_value, &mut self.state, &mut self.ctx, k, mods)
+        if(r is Result.Ok) { self.state.dirty = true }
+        return r
     }
 
     @retained

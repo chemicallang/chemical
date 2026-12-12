@@ -3,7 +3,7 @@
 **State:** done (live GTK composition + real ibus `table:cangjie5` system engine;
 fcitx/Windows/macOS remain out of scope for this packet)
 **Date:** 2026-12-12 (original live-GTK report 2026-12-07)
-**Branch:** `main`
+**Branch:** `main` · **Commit:** `3102f67ca` · **Tag:** `ui-P3.5`
 **Base:** `b1a5dc7c9`
 
 This supersedes the earlier P3.5 report that marked live GTK composition

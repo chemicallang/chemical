@@ -40,6 +40,17 @@ resolved recursively with a depth cap of 8.
 
 - Resolution order: app-pinned file → named family (`name` table) → per-script
   fallback list → OS last-resort → tofu.
+- **P2.3c rich face selection.** `TextFontFace` records the face's real
+  `family`/`family_name`/`weight`/`italic` from the `name` and `OS/2` tables.
+  A rich run asks for a `FontWeight`, italic flag and `FontFamily`; selection
+  prefers the requested family, then the exact italic bit, then the nearest
+  weight, and finally falls back to any face that has the codepoint (per-script
+  fallback). A face is never split inside a cluster. `RichStyle.size == 0`,
+  `line_height == 0`, an empty `family_name`, or `has_features == false`
+  inherits the paragraph style. Per-span sizes are logical px and are scaled by
+  the device transform before shaping; advances are quantized to 1/64 px per
+  run. Line geometry is the max ascent/descent/leading across the paragraph's
+  runs, so mixed sizes share a baseline and still raise the line box.
 - Fallback is **per script run**, not one flat list: `FontStack { ui, mono,
   fallback[script] }`. Latin UI, CJK, emoji, and symbol fonts are separate.
 - Weight/style matching table (CSS Fonts 4 nearest-neighbour): exact face → same
@@ -148,6 +159,19 @@ public struct TextLayoutKey {
   blocked.
 - Incremental shaping: only the dirty paragraph is re-shaped; a keystroke in a
   2k-character paragraph re-shapes the containing paragraph, not the document.
+- **P2.3c rich cache key.** The rich cache hash includes the base style, every
+  span's text bytes and resolved weight/italic/family/family_name/size/
+  line_height/letter_spacing/features, plus constraints and the font-set
+  identity. Color/background/decoration do not invalidate shaping (display
+  applies them after the cache hit). The cache remains bounded at 64 entries /
+  1 MiB, shared with plain runs.
+- **P2.3c painting.** `RichSpan.background` emits a display-list rect per
+  span/line run before the text command; decoration bits
+  (`TEXT_DECORATION_UNDERLINE` 1, `STRIKETHROUGH` 2, `OVERLINE` 4) emit thin
+  rects after it. Both use the node's clip/layer/transform and are scaled with
+  the device transform, so 1x/2x is exact and nothing bleeds outside the line
+  box. `GlyphQuad` carries the same background/baseline/line-box/size/advance
+  metadata for hit/selection consumers.
 - **Unicode data is a v1 dependency.** Choose tables over ICU for determinism:
   - UAX #29 grapheme/word boundaries (generated tables, bounded size).
   - UAX #14 line breaking (generated tables; CJK + Latin).

@@ -748,8 +748,11 @@ Acceptance: bit-exact goldens; no seams; V reviewed.
   ligatures, grapheme clusters, UAX #14 subset, ellipsis, tabs, letter spacing.
 - Cache shaped runs by (bytes, style, max width); re-shape only dirty
   paragraphs.
-- V: typography sheet (headings/body/caption/code, wrapping, ellipsis, tabs);
-  goldens.
+- P2.3c: real per-span weight/italic/family/size face selection, mixed-run line
+  metrics, and background/underline/strikethrough/overline painting through the
+  display list (additive `RichStyle`/`RichSpan`).
+- V: typography sheet (headings/body/caption/code, wrapping, ellipsis, tabs,
+  mixed rich faces + decorations); goldens.
 
 Acceptance: reference strings match expected advances within 1/64 px; line
 breaks match the conformance corpus; P gate.

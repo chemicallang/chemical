@@ -11,6 +11,39 @@
       "source": "https://github.com/liberationfonts",
       "license_file": "fonts/LiberationSans-OFL.txt",
       "embedded_by_default": false
+    },
+    {
+      "family": "Liberation Sans",
+      "style": "Bold",
+      "path": "fonts/LiberationSans-Bold.ttf",
+      "sha256": "b72c65e551d653b54217ffad0d1454ce0657e4e8d4a28bcc79e0acd2598f4bf3",
+      "version": "2.1.5",
+      "license": "OFL-1.1",
+      "source": "https://github.com/liberationfonts",
+      "license_file": "fonts/LiberationSans-OFL.txt",
+      "embedded_by_default": false
+    },
+    {
+      "family": "Liberation Sans",
+      "style": "Italic",
+      "path": "fonts/LiberationSans-Italic.ttf",
+      "sha256": "4ccb79043bd3a6d131b5a53901abb21261b1417f6052b38a9fa9716a4e5a3d81",
+      "version": "2.1.5",
+      "license": "OFL-1.1",
+      "source": "https://github.com/liberationfonts",
+      "license_file": "fonts/LiberationSans-OFL.txt",
+      "embedded_by_default": false
+    },
+    {
+      "family": "Liberation Mono",
+      "style": "Regular",
+      "path": "fonts/LiberationMono-Regular.ttf",
+      "sha256": "d18235f1e874771f4eaec3ddd6ddb4db849d334bdc6930c5c2185d9344834e62",
+      "version": "2.1.5",
+      "license": "OFL-1.1",
+      "source": "https://github.com/liberationfonts",
+      "license_file": "fonts/LiberationSans-OFL.txt",
+      "embedded_by_default": false
     }
   ]
 }

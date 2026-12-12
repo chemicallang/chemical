@@ -210,6 +210,7 @@ public struct ViewBuilder {
     var node_base : *mut ui_internal::ViewNode
     var node_capacity : u32
     var spans : vector<TextSpan>
+    var span_runs : vector<RichTextRun>
     var metas : vector<ui_internal::NodeMeta>
     var scope_state : ui_internal::ScopeStack
     var keys_seen : KeySet
@@ -245,6 +246,7 @@ public struct ViewBuilder {
             node_base : null,
             node_capacity : capacity,
             spans : vector<TextSpan>(),
+            span_runs : vector<RichTextRun>(),
             metas : vector<ui_internal::NodeMeta>(),
             scope_state : ui_internal::ScopeStack { keys : zeroed<[64]Key>(), count : 0u32 },
             keys_seen : empty_keys,
@@ -258,6 +260,7 @@ public struct ViewBuilder {
         b.nodes.reserve(capacity as size_t)
         b.node_base = b.nodes.mutable_data()
         b.spans.reserve(64u)
+        b.span_runs.reserve(64u)
         if(debug_duplicate) { b.keys_seen = KeySet.new(capacity + 1u32) }
         var r = b.add_node(ui_internal::ViewKind.Root, key("root"), 0u32)
         b.root = r
@@ -383,6 +386,21 @@ public struct ViewBuilder {
         return out
     }
 
+    func copy_rich_style(&mut self, style : RichStyle) : RichStyle {
+        var out = style
+        if(style.family_name.size() > 0u) { out.family_name = self.copy_text(style.family_name) }
+        if(style.has_features && style.features.raw_tags.size() > 0u) {
+            var n = style.features.raw_tags.size()
+            var rp = self.frame_storage.alloc(n * 4u, 4u)
+            if(rp is Result.Ok) {
+                var Ok(ptr) = rp else return out
+                unsafe { memcpy(ptr as *mut void, style.features.raw_tags.data() as *mut void, n * 4u) }
+                out.features.raw_tags = unsafe(std::span<u32>(ptr as *mut u32, n))
+            } else { self.record(ErrorCode.OutOfMemory) }
+        }
+        return out
+    }
+
     public func frame(&self) : &FrameInfo { return &self.frame_data }
     public func viewport(&self) : Viewport { return self.viewport_data }
     public func scroll_offset(&self, k : Key) : Point { return Point.zero() }
@@ -480,6 +498,38 @@ public struct ViewBuilder {
         while(i < spans.size()) {
             var copied = self.copy_span(spans[i])
             self.spans.push(copied)
+            self.span_runs.push(RichTextRun { style : self.copy_rich_style(rich_style_from_text_span(spans[i])),
+                background : ColorToken.Transparent })
+            i = i + 1u
+        }
+        var mp = self.meta_for(id)
+        if(mp != null) { unsafe { mp.span_start = start; mp.span_count = self.spans.size() as u32 - start } }
+        return id
+    }
+
+    // P2.3c additive rich path: per-span weight/italic/family/size/leading,
+    // background, link and decoration. Existing `rich_text(TextSpan)` is
+    // unchanged and lowers to the same internal run table.
+    public func rich_text_styled(&mut self, k : Key, spans : &[RichSpan], style : Style) : NodeId {
+        var sidx = self.style_index(style)
+        var id = self.add_node(ui_internal::ViewKind.RichText, k, sidx)
+        var joined=string()
+        var ji:size_t=0u
+        while(ji<spans.size()){joined.append_view(&spans[ji].text);ji=ji+1u}
+        var pnode=self.node_ptr(id)
+        if(pnode != null) { unsafe { pnode.text = self.copy_text(joined.to_view()) } }
+        var start = self.spans.size() as u32
+        var i : size_t = 0
+        while(i < spans.size()) {
+            var rs = spans[i]
+            var ts = TextSpan {
+                text : rs.text, role : TextRole.Body, color : rs.color,
+                weight : rs.style.weight, italic : rs.style.italic,
+                family : rs.style.family, features : rs.style.features,
+                link : rs.link, decoration : rs.decoration
+            }
+            self.spans.push(self.copy_span(ts))
+            self.span_runs.push(RichTextRun { style : self.copy_rich_style(rs.style), background : rs.background })
             i = i + 1u
         }
         var mp = self.meta_for(id)
@@ -800,6 +850,7 @@ public func reset_view_builder(b : &mut ViewBuilder) {
     b.arena.clear()
     b.node_count_value = 0u32
     b.spans.clear()
+    b.span_runs.clear()
     b.metas.clear()
     b.scope_state.count = 0u32
     b.diagnostic_count = 0u32
@@ -924,6 +975,46 @@ public func view_span_text(b : &ViewBuilder, id : NodeId, index : u32) : Option<
         var m = b.metas.get_ptr(n.meta_index as size_t)
         if(index >= m.span_count) { return Option.None<string_view>() }
         return Option.Some<string_view>(b.spans.get_ptr((m.span_start + index) as size_t).text)
+    }
+}
+public func view_span_style(b : &ViewBuilder, id : NodeId, index : u32) : Option<RichStyle> {
+    if(!b.arena.contains(id)) { return Option.None<RichStyle>() }
+    var n = unsafe(b.node_base + (id.index() - 1u32))
+    unsafe {
+        if(n.meta_index == VIEW_NONE) { return Option.None<RichStyle>() }
+        var m = b.metas.get_ptr(n.meta_index as size_t)
+        if(index >= m.span_count || (m.span_start + index) as size_t >= b.span_runs.size()) { return Option.None<RichStyle>() }
+        return Option.Some<RichStyle>(b.span_runs.get_ptr((m.span_start + index) as size_t).style)
+    }
+}
+public func view_span_background(b : &ViewBuilder, id : NodeId, index : u32) : Option<ColorToken> {
+    if(!b.arena.contains(id)) { return Option.None<ColorToken>() }
+    var n = unsafe(b.node_base + (id.index() - 1u32))
+    unsafe {
+        if(n.meta_index == VIEW_NONE) { return Option.None<ColorToken>() }
+        var m = b.metas.get_ptr(n.meta_index as size_t)
+        if(index >= m.span_count || (m.span_start + index) as size_t >= b.span_runs.size()) { return Option.None<ColorToken>() }
+        return Option.Some<ColorToken>(b.span_runs.get_ptr((m.span_start + index) as size_t).background)
+    }
+}
+public func view_span_link(b : &ViewBuilder, id : NodeId, index : u32) : Option<string_view> {
+    if(!b.arena.contains(id)) { return Option.None<string_view>() }
+    var n = unsafe(b.node_base + (id.index() - 1u32))
+    unsafe {
+        if(n.meta_index == VIEW_NONE) { return Option.None<string_view>() }
+        var m = b.metas.get_ptr(n.meta_index as size_t)
+        if(index >= m.span_count) { return Option.None<string_view>() }
+        return b.spans.get_ptr((m.span_start + index) as size_t).link
+    }
+}
+public func view_span_decoration(b : &ViewBuilder, id : NodeId, index : u32) : u8 {
+    if(!b.arena.contains(id)) { return 0u8 }
+    var n = unsafe(b.node_base + (id.index() - 1u32))
+    unsafe {
+        if(n.meta_index == VIEW_NONE) { return 0u8 }
+        var m = b.metas.get_ptr(n.meta_index as size_t)
+        if(index >= m.span_count) { return 0u8 }
+        return b.spans.get_ptr((m.span_start + index) as size_t).decoration
     }
 }
 public func view_focusable(b : &ViewBuilder, id : NodeId) : bool {

@@ -1,0 +1,65 @@
+{
+  "packet": "P2.3c",
+  "name": "Rich face selection and background/decoration painting",
+  "state": "done",
+  "notes": "Additive RichStyle/RichSpan API and rich_text_styled/measure_rich_styled path. TextFontFace now records the face family/family_name/weight/italic parsed from the font tables; rich runs select a real face by family, italic, nearest weight and per-script fallback, and shape per span with the run's size/features while preserving cluster boundaries. Mixed weight/italic/family/size advances are pinned to 1/64 px (Regular/Bold/Italic/Mono A = 598/647/598/538; Bold 24 = 1109; one paragraph width 54.53125, line box 34.28571). Rich shaping cache keys every span's text+resolved style+constraints+font set; 2 entries/128 KB bounded; cached 1k/2k mixed-face runs measured. RichSpan.background and decoration bits emit real display-list background/underline/strikethrough/overline rects behind/above the text with clip/layer/transform and 1x/2x scaling; GlyphQuad carries background/baseline/line-box/size/advance/link/decoration metadata. New reviewed 1x/2x styled-rich goldens plus updated rich_1x/2x (real bold/italic faces) and no other golden churn. Cold shaping remains the P2.3a budget gap; full UAX #9/#14 and complex-script rich shaping remain P2.6, link navigation/hit-test API is not added.",
+  "commands": [
+    {"id":"shaping-tcc","run":"scripts/ui-test.sh --tcc --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/tests/ui/src/shaping.ch"]},
+    {"id":"rich-tcc","run":"scripts/ui-test.sh --tcc --filter rich_text","artifacts":["lang/libs/ui/src/display.ch","lang/tests/ui/src/shaping.ch"]},
+    {"id":"text-tcc","run":"scripts/ui-test.sh --tcc --filter text","artifacts":["lang/libs/ui/src/text.ch","lang/tests/ui/src/text.ch"]},
+    {"id":"text-pipeline-tcc","run":"scripts/ui-test.sh --tcc --filter text_pipeline","artifacts":["lang/tests/ui/src/text_pipeline.ch"]},
+    {"id":"golden-tcc","run":"scripts/ui-test.sh --tcc --filter golden","artifacts":["lang/tests/ui/src/main.ch"]},
+    {"id":"kit-tcc","run":"scripts/ui-test.sh --tcc --filter kit","artifacts":["lang/libs/ui_kit/src/component.ch"]},
+    {"id":"design-tcc","run":"scripts/ui-test.sh --tcc --filter design","artifacts":["lang/tests/ui/src/design.ch"]},
+    {"id":"shaping-llvm","run":"scripts/ui-test.sh --llvm --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch"]},
+    {"id":"shaping-release-llvm","run":"minimal release_fast module importing ui + lang/tests/ui/src/shaping.ch (full ui_tests release stalled in LLVM optimization on this host)","artifacts":["lang/libs/ui/src/text_shape.ch","lang/tests/ui/src/shaping.ch"]},
+    {"id":"shaping-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter shaping","artifacts":["lang/libs/ui/src/text_shape.ch","lang/libs/ui/src/text.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"text-asan","run":"scripts/ui-test.sh --llvm --sanitize=address --filter text","artifacts":["lang/libs/ui/src/text.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md"]},
+    {"id":"catalog","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"docs","run":"scripts/ui-docs-check.sh","artifacts":["lang/docs/ui/book"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P2.3c","artifacts":["lang/docs/ui/evidence/P2.3c/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/text.ch",
+    "lang/libs/ui/src/text_shape.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui/src/view.ch",
+    "lang/libs/ui/src/view_types.ch",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/shaper.ch",
+    "lang/tests/ui/src/shaping.ch",
+    "lang/tests/ui/assets/fonts/LiberationSans-Bold.ttf",
+    "lang/tests/ui/assets/fonts/LiberationSans-Italic.ttf",
+    "lang/tests/ui/assets/fonts/LiberationMono-Regular.ttf",
+    "lang/tests/ui/assets/fonts.json",
+    "lang/tests/ui/assets/README.md",
+    "lang/tests/ui/fixtures/shaping/rich_1x.png",
+    "lang/tests/ui/fixtures/shaping/rich_2x.png",
+    "lang/tests/ui/fixtures/shaping/rich_style_1x.png",
+    "lang/tests/ui/fixtures/shaping/rich_style_2x.png",
+    "lang/docs/ui/TEXT.md",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/evidence/P2.3c/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P2.3c",
+    "required": true,
+    "files": ["REPORT.md"]
+  },
+  "benchmarks": {
+    "keys": ["shape_rich_1k_cached_us", "shape_rich_2k_cached_us", "mixed_face_advance_q"],
+    "compare": false
+  },
+  "stubs": [
+    "Cold shaping remains ~4.36ms/1k and ~8.41ms/2k (P2.3a budget gap); only cached rich runs meet the user-visible budgets",
+    "Complex-script/Arabic/Indic rich runs shape with the built-in per-run path; Auto/HarfBuzz rich-run splicing and full UAX #9/#14 remain P2.6",
+    "Links are glyph/display metadata; there is no navigation or per-link hit-test API",
+    "Selection highlighting is not modelled per span (no selection field); clip/layer/transform are honored for background/decor",
+    "No GSUB/GPOS ligature claim, no CFF/color rich glyph rendering, no macOS/Windows face resolution on this host",
+    "Only committed Liberation faces are used for the deterministic oracle; system font matching is tolerance-only"
+  ]
+}

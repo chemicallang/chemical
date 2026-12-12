@@ -8322,9 +8322,9 @@
       "owner": "shaping_tests",
       "page": "rich_1x",
       "path": "lang/tests/ui/fixtures/shaping/rich_1x.png",
-      "pixel_sha256": "da2e8159d3b109cf850d2a05fb2a89d92151b18b86f3301a4a90cc4423a5ad61",
+      "pixel_sha256": "676e61bfcdd2c6cb69442db488986c7ba3c8ce4a49cda4d23473220950fdab78",
       "scene": "rich_1x",
-      "sha256": "40e9eebcfb78808e9c8acfcdcebfc4cfd09a762c5034768844c2802f925fb054",
+      "sha256": "a5315f08fb0020bdaca3865103e0c71a22cfbf16f16c74d35452add1c7ce6955",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -8349,9 +8349,63 @@
       "owner": "shaping_tests",
       "page": "rich_2x",
       "path": "lang/tests/ui/fixtures/shaping/rich_2x.png",
-      "pixel_sha256": "c16e3878f9460f621f96db37f789c51326aa6ea25ffe2f89048302a9fc07cfad",
+      "pixel_sha256": "5abebd8dec65f4db0f3f15b98d777fa502fce192599cac7108ca367e74c37d7d",
       "scene": "rich_2x",
-      "sha256": "0215d949704cc5917e27db5abfcaaf6d36e9b3e8fc6b8c5433d16cd231fefcd7",
+      "sha256": "5de4f624d63b474a69b6c91ff5f905a5ab871f4acbe954bb610c37315e2166ab",
+      "spec": "ComponentSpec",
+      "states": [
+        "default"
+      ],
+      "test_filter": "shaping",
+      "text_scale": 1.0,
+      "themes": [
+        "unspecified"
+      ],
+      "width": 800
+    },
+    {
+      "app": null,
+      "backend": "headless-cpu",
+      "bytes": 272258,
+      "components": [],
+      "density": "comfortable",
+      "dpi_scale": 1.0,
+      "height": 170,
+      "id": "shaping/rich_style_1x",
+      "kind": "fixture",
+      "owner": "shaping_tests",
+      "page": "rich_style_1x",
+      "path": "lang/tests/ui/fixtures/shaping/rich_style_1x.png",
+      "pixel_sha256": "818d07e75c779e306dbb07d4d27a88434809a7be159d90c128b38cb01e5b4235",
+      "scene": "rich_style_1x",
+      "sha256": "81edfc2325cb3df43ed80c6a0f35af148194712c86d3f3c57a78a25f9cf9b5ff",
+      "spec": "ComponentSpec",
+      "states": [
+        "default"
+      ],
+      "test_filter": "shaping",
+      "text_scale": 1.0,
+      "themes": [
+        "unspecified"
+      ],
+      "width": 400
+    },
+    {
+      "app": null,
+      "backend": "headless-cpu",
+      "bytes": 1088488,
+      "components": [],
+      "density": "comfortable",
+      "dpi_scale": 2.0,
+      "height": 340,
+      "id": "shaping/rich_style_2x",
+      "kind": "fixture",
+      "owner": "shaping_tests",
+      "page": "rich_style_2x",
+      "path": "lang/tests/ui/fixtures/shaping/rich_style_2x.png",
+      "pixel_sha256": "111d9e35444cb213397e73a5d512b70ed9643d741643c2590c9efcb9e761e3fa",
+      "scene": "rich_style_2x",
+      "sha256": "db0722bb43b86414b5b21c8329d9003d81d18c70e6a3dfeaea7a931f7030b8bb",
       "spec": "ComponentSpec",
       "states": [
         "default"

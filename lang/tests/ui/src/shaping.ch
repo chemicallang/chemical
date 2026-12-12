@@ -5,6 +5,9 @@ using std::Result;
 using std::Unit;
 using std::string;
 using std::string_view;
+using ui_internal::ColorBuffer;
+using ui_internal::Rasterizer;
+using ui_internal::raster_pixel;
 
 public namespace shaping_tests {
 
@@ -25,6 +28,25 @@ func load_set() : Result<TextFontSet,UiError> {
     var s=ui_internal::text_font_set_new()
     if(!ui_internal::text_font_set_add_path(&raw mut s,asset_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset")) }
     return Result.Ok<TextFontSet,UiError>(s)
+}
+func mono_font() : string_view { return "lang/tests/ui/assets/fonts/LiberationMono-Regular.ttf" }
+func load_styled_set() : Result<TextFontSet,UiError> {
+    var s=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_bundle(&raw mut s,asset_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset-bundle")) }
+    if(!ui_internal::text_font_set_add_path(&raw mut s,mono_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset-mono")) }
+    return Result.Ok<TextFontSet,UiError>(s)
+}
+func make_rich_style(weight : FontWeight, italic : bool, family : FontFamily, size : float) : RichStyle {
+    var r=rich_style_inherit()
+    r.weight=weight; r.italic=italic; r.family=family; r.size=size
+    return r
+}
+func make_rich(text : string_view, style : RichStyle, color : ColorToken, bg : ColorToken, link : Option<string_view>, decor : u8) : RichSpan {
+    return RichSpan { text:text, style:style, color:color, background:bg, link:link, decoration:decor }
+}
+func color_eq(a : Color, b : Color) : bool { return a.r==b.r && a.g==b.g && a.b==b.b && a.a==b.a }
+func repeated(ch : string_view, n : u32) : string {
+    var out=string(); var i:u32=0u32; while(i<n){out.append_view(&ch);i=i+1u32}; return out
 }
 func shape(ctx : &TextContext, text : string_view, c : TextConstraints) : TextShapeResult {
     return ui_internal::text_shape_run(ctx,text,style(),c)
@@ -159,20 +181,32 @@ func rich_spans() : vector<TextSpan> {
     spans.push(TextSpan{text:"\u0301",role:TextRole.Body,color:ColorToken.Danger,weight:FontWeight.Regular,italic:false,family:FontFamily.Ui,features:tr,link:Option.None<string_view>(),decoration:0u8})
     return spans
 }
-func check_rich(ctx : &TextContext) : bool {
+func check_rich() : bool {
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("rich-set")}
+    var Ok(set)=loaded else return false
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
     var spans=rich_spans(); var c=c_wrap(260.0f,4u16,TextOverflow.Ellipsis)
     var m=ctx.measure_rich(spans.as_span(),style(),c)
     if(m.width<=0.0f || m.lines==0u32){return fail("rich-measure")}
-    var sh=ui_internal::text_shape_rich(ctx,spans.as_span(),style(),c)
+    var sh=ui_internal::text_shape_rich(&ctx,spans.as_span(),style(),c)
     if(sh.glyphs.size()==0u){return fail("rich-glyphs")}
     // The final span starts with a combining mark; it must stay in the preceding cluster.
     var last=unsafe(sh.glyphs.get_ptr(sh.glyphs.size()-1u)[0])
     var prev=unsafe(sh.glyphs.get_ptr(sh.glyphs.size()-2u)[0])
     if(last.cluster != prev.cluster){return fail("rich-cluster")}
-    unsafe{printf("shaping rich lines=%u width=%.3f glyphs=%u span_last=%u\n",m.lines,m.width,sh.glyphs.size() as int,last.span as int)}
-    sh.close(); return true
+    var gi:size_t=0u
+    var saw_bold=false; var saw_italic=false
+    while(gi<sh.glyphs.size()){var q=unsafe(sh.glyphs.get_ptr(gi)[0]);var f=q.face;if(f==1u32){saw_bold=true};if(f==2u32){saw_italic=true};gi=gi+1u}
+    if(!saw_bold || !saw_italic){return fail("rich-real-faces")}
+    unsafe{printf("shaping rich lines=%u width=%.3f glyphs=%u span_last=%u faces=bold/italic\n",m.lines,m.width,sh.glyphs.size() as int,last.span as int)}
+    sh.close(); set.close(); return true
 }
-func check_rich_display(ctx : &TextContext) : bool {
+func check_rich_display() : bool {
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("rich-display-set")}
+    var Ok(set)=loaded else return false
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
     var b=ui_internal::new_view_builder(64u32,260.0f,140.0f)
     var root=ui_internal::view_root(&b)
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
@@ -181,15 +215,146 @@ func check_rich_display(ctx : &TextContext) : bool {
     b.child(root,r)
     var lc=ui_internal::new_layout_context(ui_internal::empty_text_context(),260.0f,140.0f)
     var ls=ui_internal::new_layout_state(64u32); var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
-    var ds=ui_internal::DisplayState.new(64u32); var _n=ui_internal::display_build(&mut ds,&b,&ls,&Theme.light(),ctx,Size.new(260.0f,140.0f))
+    var ds=ui_internal::DisplayState.new(64u32); var _n=ui_internal::display_build(&mut ds,&b,&ls,&Theme.light(),&ctx,Size.new(260.0f,140.0f))
     if(ds.list.glyphs.size()==0u){return fail("rich-display-glyphs")}
     var has_link=false; var color_varied=false
     var g0=unsafe(ds.list.glyphs.get_ptr(0)[0]); var c0=g0.color
     var i:size_t=0u; while(i<ds.list.glyphs.size()){var q=unsafe(ds.list.glyphs.get_ptr(i)[0]);if(q.link.size()>0u){has_link=true};if(q.color.r!=c0.r||q.color.g!=c0.g||q.color.b!=c0.b){color_varied=true};i=i+1u}
     if(!has_link || !color_varied){return fail("rich-display-meta")}
     unsafe{printf("shaping rich_display glyphs=%u link=%d color=1\n",ds.list.glyphs.size() as int,has_link as int)}
+    set.close()
     return true
 }
+func check_mixed_faces() : bool {
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("mixed-set")}
+    var Ok(set)=loaded else return false
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var spans=vector<RichSpan>()
+    var a=string("A"); var b=string("A"); var c=string("A"); var d=string("A"); var e=string("A")
+    var tr=TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()}
+    var r0=make_rich_style(FontWeight.Regular,false,FontFamily.Ui,14.0f)
+    var r1=make_rich_style(FontWeight.Bold,false,FontFamily.Ui,14.0f)
+    var r2=make_rich_style(FontWeight.Regular,true,FontFamily.Ui,14.0f)
+    var r3=make_rich_style(FontWeight.Regular,false,FontFamily.Mono,14.0f)
+    var r4=make_rich_style(FontWeight.Bold,false,FontFamily.Ui,24.0f)
+    spans.push(make_rich(a.to_view(),r0,ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(b.to_view(),r1,ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(c.to_view(),r2,ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(d.to_view(),r3,ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(e.to_view(),r4,ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var sh=ui_internal::text_shape_rich_styled(&ctx,spans.as_span(),style(),c_none())
+    if(sh.glyphs.size()!=5u){return fail("mixed-glyph-count")}
+    var g0=unsafe(sh.glyphs.get_ptr(0)[0]); var g1=unsafe(sh.glyphs.get_ptr(1)[0])
+    var g2=unsafe(sh.glyphs.get_ptr(2)[0]); var g3=unsafe(sh.glyphs.get_ptr(3)[0])
+    var g4=unsafe(sh.glyphs.get_ptr(4)[0])
+    if(g0.face!=0u32 || g1.face!=1u32 || g2.face!=2u32 || g3.face!=3u32 || g4.face!=1u32){unsafe{printf("mixed faces %u %u %u %u %u\n",g0.face as int,g1.face as int,g2.face as int,g3.face as int,g4.face as int)};return fail("mixed-face")}
+    if(g0.advance_q!=598i32 || g1.advance_q!=647i32 || g2.advance_q!=598i32 || g3.advance_q!=538i32 || g4.advance_q!=1109i32){unsafe{printf("mixed adv %d %d %d %d %d\n",g0.advance_q,g1.advance_q,g2.advance_q,g3.advance_q,g4.advance_q)};return fail("mixed-advance")}
+    if(g0.size!=14.0f || g4.size!=24.0f){return fail("mixed-size")}
+    if(!close(sh.metrics.width,54.53125f)){unsafe{printf("mixed width=%.6f height=%.6f\n",sh.metrics.width,sh.metrics.height)};return fail("mixed-width")}
+    if(!close(sh.metrics.height,34.285713f)){return fail("mixed-lineheight")}
+    unsafe{printf("shaping mixed faces=0/1/2/3/1 adv=598/647/598/538/1109 width=%.5f height=%.5f\n",sh.metrics.width,sh.metrics.height)}
+    sh.close(); set.close()
+    return true
+}
+
+func check_rich_cache() : bool {
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("rich-cache-set")}
+    var Ok(set)=loaded else return false
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var t1=repeated("A ",125u32); var t2=repeated("A ",125u32)
+    var t3=repeated("A ",125u32); var t4=repeated("A ",125u32)
+    var spans=vector<RichSpan>()
+    spans.push(make_rich(t1.to_view(),make_rich_style(FontWeight.Regular,false,FontFamily.Ui,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(t2.to_view(),make_rich_style(FontWeight.Bold,false,FontFamily.Ui,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(t3.to_view(),make_rich_style(FontWeight.Regular,true,FontFamily.Ui,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans.push(make_rich(t4.to_view(),make_rich_style(FontWeight.Regular,false,FontFamily.Mono,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var first=ui_internal::text_shape_rich_styled(&ctx,spans.as_span(),style(),c_none()); first.close()
+    var hits0=set.cache_hits; var miss0=set.cache_misses
+    var st=std::chrono::Instant.now()
+    var i:u32=0u32
+    while(i<10u32){var s2=ui_internal::text_shape_rich_styled(&ctx,spans.as_span(),style(),c_none());s2.close();i=i+1u32}
+    var us=st.elapsed().as_micros() as double/10.0
+    if(set.cache_hits<=hits0 || set.cache_misses!=miss0){return fail("rich-cache-hit")}
+    if(ui_internal::text_shape_cache_entries(&raw mut set)>64u32){return fail("rich-cache-bound")}
+    var t5=repeated("A ",250u32); var t6=repeated("A ",250u32)
+    var t7=repeated("A ",250u32); var t8=repeated("A ",250u32)
+    var spans2=vector<RichSpan>()
+    spans2.push(make_rich(t5.to_view(),make_rich_style(FontWeight.Regular,false,FontFamily.Ui,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans2.push(make_rich(t6.to_view(),make_rich_style(FontWeight.Bold,false,FontFamily.Ui,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans2.push(make_rich(t7.to_view(),make_rich_style(FontWeight.Regular,true,FontFamily.Ui,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    spans2.push(make_rich(t8.to_view(),make_rich_style(FontWeight.Regular,false,FontFamily.Mono,14.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var seed2=ui_internal::text_shape_rich_styled(&ctx,spans2.as_span(),style(),c_none()); seed2.close()
+    var hits2=set.cache_hits
+    var st2=std::chrono::Instant.now()
+    i=0u32
+    while(i<10u32){var s4=ui_internal::text_shape_rich_styled(&ctx,spans2.as_span(),style(),c_none());s4.close();i=i+1u32}
+    var us2=st2.elapsed().as_micros() as double/10.0
+    if(set.cache_hits<=hits2){return fail("rich-cache-2k-hit")}
+    var miss_before=set.cache_misses
+    unsafe { spans.get_ptr(1).style.size=24.0f }
+    var s3=ui_internal::text_shape_rich_styled(&ctx,spans.as_span(),style(),c_none());s3.close()
+    if(set.cache_misses<=miss_before){return fail("rich-cache-style-key")}
+    unsafe{printf("shaping rich_cache 1k_us=%.0f 2k_us=%.0f hits=%u misses=%u entries=%u bytes=%llu\n",us,us2,set.cache_hits,set.cache_misses,ui_internal::text_shape_cache_entries(&raw mut set),set.cache_bytes)}
+    set.close()
+    return true
+}
+
+func check_rich_decor() : bool {
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("decor-set")}
+    var Ok(set)=loaded else return false
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var b=ui_internal::new_view_builder(64u32,320.0f,140.0f)
+    var root=ui_internal::view_root(&b)
+    b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var col=b.column(key("dc"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding(Insets.all(8.0f)))
+    b.child(root,col)
+    var spans=vector<RichSpan>()
+    var s1=string("Under"); var s2=string("Strike"); var s3=string("Over")
+    var r=make_rich_style(FontWeight.Bold,false,FontFamily.Ui,18.0f)
+    spans.push(make_rich(s1.to_view(),r,ColorToken.Primary,ColorToken.Selection,Option.Some<string_view>("https://example.com/a"),TEXT_DECORATION_UNDERLINE))
+    spans.push(make_rich(s2.to_view(),r,ColorToken.Danger,ColorToken.SurfaceSunken,Option.None<string_view>(),TEXT_DECORATION_STRIKETHROUGH))
+    spans.push(make_rich(s3.to_view(),r,ColorToken.Success,ColorToken.Transparent,Option.None<string_view>(),TEXT_DECORATION_OVERLINE))
+    var node=b.rich_text_styled(key("decor"),spans.as_span(),Style.new().width(Dim.Px(300.0f)).height(Dim.Auto()).wrap(WrapMode.NoWrap).text_align(TextAlign.Start))
+    b.child(col,node)
+    var lc=ui_internal::new_layout_context(ui_internal::empty_text_context(),320.0f,140.0f)
+    var ls=ui_internal::new_layout_state(64u32); var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var ds=ui_internal::DisplayState.new(64u32)
+    var _n=ui_internal::display_build(&mut ds,&b,&ls,&Theme.light(),&ctx,Size.new(320.0f,140.0f))
+    if(ds.list.glyphs.size()<10u){return fail("decor-glyphs")}
+    var theme=Theme.light()
+    var first=unsafe(ds.list.glyphs.get_ptr(0)[0])
+    if(!color_eq(first.background,theme.color(ColorToken.Selection))){return fail("decor-bg-meta")}
+    if(first.decoration!=TEXT_DECORATION_UNDERLINE || first.link.size()==0u){return fail("decor-meta")}
+    var bg_rects=0u32; var dec_rects=0u32
+    var ci:size_t=0u
+    while(ci<ds.list.commands.size()){
+        var c=unsafe(ds.list.commands.get_ptr(ci)[0])
+        if(c.kind==ui_internal::DisplayCommandKind.Rect){
+            if(color_eq(c.color,theme.color(ColorToken.Selection))){bg_rects=bg_rects+1u32}
+            if(color_eq(c.color,theme.color(ColorToken.Primary)) && c.rect.h<3.0f){dec_rects=dec_rects+1u32}
+            if(color_eq(c.color,theme.color(ColorToken.Danger)) && c.rect.h<3.0f){dec_rects=dec_rects+1u32}
+        }
+        ci=ci+1u
+    }
+    if(bg_rects==0u32 || dec_rects<2u32){unsafe{printf("decor rects bg=%u dec=%u\n",bg_rects,dec_rects)};return fail("decor-rects")}
+    var buf=ui_internal::ColorBuffer.new(320u32,140u32)
+    var rr=ui_internal::Rasterizer.new_with_atlas(&raw mut buf,&raw mut ds.atlas)
+    var _st=rr.render(&ds.list)
+    var bx=(first.pen_x+2.0f) as u32; var by=(first.line_top+1.0f) as u32
+    var bgp=ui_internal::raster_pixel(&buf,bx,by)
+    var want=theme.color(ColorToken.Selection)
+    if(bgp.r!=want.r || bgp.g!=want.g || bgp.b!=want.b || bgp.a!=want.a){unsafe{printf("decor bg px %u,%u,%u,%u\n",bgp.r,bgp.g,bgp.b,bgp.a)};return fail("decor-bg-pixel")}
+    var outside=ui_internal::raster_pixel(&buf,bx,(first.line_top-2.0f) as u32)
+    var surf=theme.color(ColorToken.Surface)
+    if(outside.r!=surf.r || outside.g!=surf.g || outside.b!=surf.b){return fail("decor-bleed")}
+    unsafe{printf("shaping decor glyphs=%u bg_rects=%u dec_rects=%u bg=(%u,%u,%u)\n",ds.list.glyphs.size() as int,bg_rects,dec_rects,bgp.r,bgp.g,bgp.b)}
+    set.close()
+    return true
+}
+
 func check_cache() : bool {
     var set=ui_internal::text_font_set_new()
     if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("cache-set")}
@@ -284,6 +449,44 @@ func run_rich2(update : bool) : bool {
     var i:size_t=0u; while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return fail("rich2-golden")};i=i+1u}
     return true
 }
+@direct_init
+public struct StyledRichApp { var nothing : u8 }
+impl Application for StyledRichApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var col=b.column(key("scol"),Style.new().width(Dim.Fill()).height(Dim.Fill()).padding(Insets.all(12.0f)))
+        b.child(root,col)
+        var spans=vector<RichSpan>()
+        var s1=string("Bold "); var s2=string("Italic "); var s3=string("Mono "); var s4=string("Size24")
+        spans.push(make_rich(s1.to_view(),make_rich_style(FontWeight.Bold,false,FontFamily.Ui,18.0f),ColorToken.Primary,ColorToken.Selection,Option.Some<string_view>("https://example.com/bold"),TEXT_DECORATION_UNDERLINE))
+        spans.push(make_rich(s2.to_view(),make_rich_style(FontWeight.Regular,true,FontFamily.Ui,18.0f),ColorToken.Success,ColorToken.SurfaceSunken,Option.None<string_view>(),TEXT_DECORATION_STRIKETHROUGH))
+        spans.push(make_rich(s3.to_view(),make_rich_style(FontWeight.Regular,false,FontFamily.Mono,16.0f),ColorToken.Danger,ColorToken.Transparent,Option.None<string_view>(),TEXT_DECORATION_OVERLINE))
+        spans.push(make_rich(s4.to_view(),make_rich_style(FontWeight.Bold,false,FontFamily.Ui,24.0f),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+        var r=b.rich_text_styled(key("styled-rich"),spans.as_span(),Style.new().width(Dim.Px(300.0f)).height(Dim.Auto()).wrap(WrapMode.Wrap).max_lines(3u16))
+        b.child(col,r)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func run_rich_style(scale : float, update : bool) : bool {
+    var app=StyledRichApp{nothing:0u8}
+    var o=Options.make(); o.width=400; o.height=170; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=scale; o.font_file=asset_font()
+    var name=string("rich_style_1x.png"); if(scale>1.5f){name=string("rich_style_2x.png")}
+    var shot=run_headless_shot(&mut app,o,png_path(name.to_view(),update).as_view())
+    if(shot is Result.Err){return fail("rich-style-shot")}
+    if(update){return true}
+    var out=png_path(name.to_view(),false); var exp=png_path(name.to_view(),true)
+    var ra=fs::read(&out.as_path()); var rb=fs::read(&exp.as_path())
+    if(ra is Result.Err || rb is Result.Err){return fail("rich-style-read")}
+    var Ok(da)=ra else return false; var Ok(db)=rb else return false
+    if(da.size()!=db.size()){return fail("rich-style-size")}
+    var i:size_t=0u; while(i<da.size()){if(unsafe(da.get_ptr(i)[0])!=unsafe(db.get_ptr(i)[0])){return fail("rich-style-golden")};i=i+1u}
+    return true
+}
 func pngs() : bool {
     var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
     var up=false
@@ -294,6 +497,8 @@ func pngs() : bool {
     if(!run_justify(up)){return false}
     if(!run_rich(up)){return false}
     if(!run_rich2(up)){return false}
+    if(!run_rich_style(1.0f,up)){return false}
+    if(!run_rich_style(2.0f,up)){return false}
     return true
 }
 public func run_shaping_tests() : bool {
@@ -304,8 +509,11 @@ public func run_shaping_tests() : bool {
     if(!check_cluster(&ctx)){return false}
     if(!check_fallback(&ctx)){return false}
     if(!check_breaks(&ctx)){return false}
-    if(!check_rich(&ctx)){return false}
-    if(!check_rich_display(&ctx)){return false}
+    if(!check_rich()){return false}
+    if(!check_rich_display()){return false}
+    if(!check_mixed_faces()){return false}
+    if(!check_rich_cache()){return false}
+    if(!check_rich_decor()){return false}
     if(!check_cache()){return false}
     if(!pngs()){return false}
     set.close()

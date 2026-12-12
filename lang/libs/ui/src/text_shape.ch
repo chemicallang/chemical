@@ -19,6 +19,8 @@ struct TextClusterRec {
     var no_break : bool
     var space : bool
     var newline : bool
+    var span : u32
+    var style : TextStyle
 }
 
 func text_shape_key(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints) : u64 {
@@ -103,6 +105,11 @@ func text_shape_cache_evict(set : *mut TextFontSet) {
         set.cache_results.erase(victim)
         set.cache_evictions = set.cache_evictions + 1u32
     }
+}
+
+public func text_shape_cache_entries(set : *mut TextFontSet) : u32 {
+    if(set == null) { return 0u32 }
+    unsafe { return set.cache_keys.size() as u32 }
 }
 
 func text_shape_cache_put(set : *mut TextFontSet, key : u64, glyphs : &vector<ShapedGlyph>,
@@ -235,7 +242,8 @@ func text_shape_clusters(ctx : &TextContext, text : string_view, style : TextSty
         if(text_no_break(cp)) { break_after=false }
         clusters.push(TextClusterRec { byte_start:cluster_start, byte_end:j as u32, cp:cp,
             glyph_start:clusters.size() as u32, glyph_count:1u32, width_q:width_q,
-            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:cp==0x0Au32 })
+            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:cp==0x0Au32,
+            span:0u32, style:style })
         if(text_no_break(cp)) { bind_next=true } else if(text_is_space(cp)) { bind_next=false }
         i=j
     }
@@ -301,7 +309,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             var flags:u32=1u32; if(kind==1u8){flags=0u32}
             if(text_is_space(cu.cp)){flags=flags|2u32}
             glyphs.push(ShapedGlyph { face:face, glyph_id:gid, cluster:cl.byte_start,
-                advance_q:advance_q, x_q:0i32, y_q:0i32, flags:flags, kind:kind, span:0u32, hash:hash })
+                advance_q:advance_q, x_q:0i32, y_q:0i32, flags:flags, kind:kind, span:0u32, hash:hash, size:size })
             first_glyph=false
             cp_pos=cp_pos+cu.step
         }
@@ -374,7 +382,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         var kept=vector<ShapedGlyph>()
         var ki:size_t=0u
         while(ki<keep as size_t && ki<glyphs.size()){kept.push(glyphs.get_ptr(ki)[0]);ki=ki+1u}
-        kept.push(ShapedGlyph { face:eface, glyph_id:egid, cluster:0u32, advance_q:eadv, x_q:0i32, y_q:0i32, flags:0u32, kind:ep.kind, span:0u32, hash:ehash })
+        kept.push(ShapedGlyph { face:eface, glyph_id:egid, cluster:0u32, advance_q:eadv, x_q:0i32, y_q:0i32, flags:0u32, kind:ep.kind, span:0u32, hash:ehash, size:size })
         glyphs=kept
         last.count=(glyphs.size() as u32)-last.start
         last.width=last.width+(eadv as float)/64.0f
@@ -394,8 +402,139 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     }
 }
 
-public func text_shape_rich(ctx : &TextContext, spans : &[TextSpan], style : TextStyle, c : TextConstraints) : TextShapeResult {
+func text_rich_resolve_style(base : TextStyle, rs : RichStyle) : TextStyle {
+    var s = base
+    s.weight = rs.weight
+    s.italic = rs.italic
+    s.family = rs.family
+    if(rs.family_name.size() > 0u) { s.family_name = rs.family_name }
+    if(rs.size > 0.0f) { s.size = rs.size }
+    if(rs.line_height > 0.0f) { s.line_height = rs.line_height }
+    if(rs.letter_spacing != 0.0f) { s.letter_spacing = rs.letter_spacing }
+    if(rs.has_features) { s.features = rs.features }
+    return s
+}
+
+func text_rich_hash_bytes(h_in : u64, text : string_view) : u64 {
     unsafe {
+    var h = h_in
+    var i : size_t = 0u
+    while(i < text.size()) { h = (h ^ (text.data()[i] as u64)) * 1099511628211u64; i = i + 1u }
+    return h
+    }
+}
+
+func text_rich_hash_style(h_in : u64, st : TextStyle) : u64 {
+    unsafe {
+    var h = h_in
+    h = (h ^ (st.weight as u64)) * 1099511628211u64
+    h = (h ^ (st.italic as u64)) * 1099511628211u64
+    h = (h ^ (st.family as u64)) * 1099511628211u64
+    h = (h ^ (f32_bits(st.size) as u64)) * 1099511628211u64
+    h = (h ^ (f32_bits(st.line_height) as u64)) * 1099511628211u64
+    h = (h ^ (f32_bits(st.letter_spacing) as u64)) * 1099511628211u64
+    h = (h ^ (st.features.ligatures as u64)) * 1099511628211u64
+    h = (h ^ (st.features.tabular_numbers as u64)) * 1099511628211u64
+    h = (h ^ (st.features.slashed_zero as u64)) * 1099511628211u64
+    h = (h ^ (st.features.stylistic_set as u64)) * 1099511628211u64
+    h = text_rich_hash_bytes(h, st.family_name)
+    return h
+    }
+}
+
+func text_shape_key_rich(ctx : &TextContext, spans : &[RichSpan], base : TextStyle, c : TextConstraints) : u64 {
+    var h : u64 = 1469598103934665603u64
+    h = (h ^ 0x9E3779B97F4A7C15u64) * 1099511628211u64
+    h = (h ^ (ctx.font_set as u64)) * 1099511628211u64
+    h = text_rich_hash_style(h, base)
+    h = (h ^ (f32_bits(c.max_width) as u64)) * 1099511628211u64
+    h = (h ^ (c.max_lines as u64)) * 1099511628211u64
+    h = (h ^ (c.wrap as u64)) * 1099511628211u64
+    h = (h ^ (c.overflow as u64)) * 1099511628211u64
+    h = (h ^ (c.tab_size as u64)) * 1099511628211u64
+    h = (h ^ (c.direction as u64)) * 1099511628211u64
+    var i : size_t = 0u
+    while(i < spans.size()) {
+        var sp = spans[i]
+        h = text_rich_hash_bytes(h, sp.text)
+        h = (h ^ 0xFFFFFFFFFFFFFFFFu64) * 1099511628211u64
+        var st = text_rich_resolve_style(base, sp.style)
+        h = text_rich_hash_style(h, st)
+        h = (h ^ (sp.background as u64)) * 1099511628211u64
+        h = (h ^ (sp.decoration as u64)) * 1099511628211u64
+        i = i + 1u
+    }
+    return h
+}
+
+// Raw font line geometry: [ascent, descent, gap, line_box, cap, x_height].
+func text_line_metrics(ctx : &TextContext, size : float, ratio : float) : [6]float {
+    unsafe {
+    var upem : u16 = 0u16
+    var ascent_u : i16 = 0i16; var descent_u : i16 = 0i16; var gap_u : i16 = 0i16
+    var cap_u : i16 = 0i16; var x_u : i16 = 0i16
+    if(ctx.font_set != null) {
+        var pf=text_font_set_primary(ctx.font_set)
+        if(pf != null) { upem=pf.em_size(); ascent_u=pf.ascender(); descent_u=pf.descender(); gap_u=pf.line_gap(); cap_u=pf.cap_height(); x_u=pf.x_height() }
+    } else if(ctx.has_font) {
+        upem=ctx.font_value.em_size(); ascent_u=ctx.font_value.ascender(); descent_u=ctx.font_value.descender()
+        gap_u=ctx.font_value.line_gap(); cap_u=ctx.font_value.cap_height(); x_u=ctx.font_value.x_height()
+    }
+    var scale=0.0f; if(upem>0u16){scale=size/(upem as float)}
+    var ascent=0.0f; var descent=0.0f; var gap=0.0f; var cap=0.0f; var xh=0.0f
+    if(ascent_u>0i16){ascent=(ascent_u as float)*scale}
+    if(descent_u<0i16){descent=(-(descent_u as i32) as float)*scale}
+    if(gap_u>0i16){gap=(gap_u as float)*scale}
+    if(cap_u>0i16){cap=(cap_u as float)*scale}
+    if(x_u>0i16){xh=(x_u as float)*scale}
+    var font_line=ascent+descent+gap
+    var box=size*ratio
+    if(box<font_line){box=font_line}
+    return [ascent, descent, gap, box, cap, xh]
+    }
+}
+
+func text_rich_clusters(ctx : &TextContext, text : string_view, spans : &[RichSpan], starts : &vector<u32>, base : TextStyle) : vector<TextClusterRec> {
+    unsafe {
+    var clusters=vector<TextClusterRec>()
+    var bind_next=false
+    var data=text.data(); var len=text.size(); var i:size_t=0u
+    var span_i:size_t=0u
+    while(i<len) {
+        while(span_i+1u<starts.size() && i >= starts.get_ptr(span_i+1u)[0]) { span_i=span_i+1u }
+        var st=base
+        if(span_i<spans.size()) { st=text_rich_resolve_style(base, spans[span_i].style) }
+        var u=text_utf8_next(data,len,i)
+        if(u.step==0u){break}
+        var cluster_start=i as u32
+        var cp=u.cp
+        var j=i+u.step
+        while(j<len){var n=text_utf8_next(data,len,j);if(n.step==0u){break};if(text_combining(n.cp)){j=j+n.step}else{break}}
+        var pick=text_font_set_pick_styled(ctx.font_set,cp,st.weight,st.italic,st.family,st.family_name)
+        var face=pick.face; var hash=pick.hash; var gid=pick.gid; var kind=pick.kind
+        if(!pick.found) { gid=0u16; kind=4u8 } else if(kind!=1u8) { gid=0u16 }
+        var adv_units:i32=0i32
+        if(pick.found && kind==1u8 && pick.upem>0u16) { adv_units=pick.advance_units as i32 }
+        var size=st.size; if(size<=0.0f || size!=size) { size=14.0f }
+        var width_q:i32=0i32
+        if(adv_units!=0i32) { width_q=text_q((adv_units as float)*size/(pick.upem as float)) }
+        if(width_q<=0) { width_q=text_q(size*0.5f) }
+        var break_after=text_is_space(cp) || text_is_hyphen(cp) || text_cjk(cp)
+        if(text_no_break(cp)) { break_after=false }
+        clusters.push(TextClusterRec { byte_start:cluster_start, byte_end:j as u32, cp:cp,
+            glyph_start:clusters.size() as u32, glyph_count:1u32, width_q:width_q,
+            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:cp==0x0Au32,
+            span:span_i as u32, style:st })
+        if(text_no_break(cp)) { bind_next=true } else if(text_is_space(cp)) { bind_next=false }
+        i=j
+    }
+    return clusters
+    }
+}
+
+public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], style : TextStyle, c : TextConstraints) : TextShapeResult {
+    unsafe {
+    if(spans.size() == 0u) { return text_shape_run(ctx, "", style, c) }
     var joined=string()
     var starts=vector<u32>()
     var i:size_t=0u
@@ -405,19 +544,192 @@ public func text_shape_rich(ctx : &TextContext, spans : &[TextSpan], style : Tex
         i=i+1u
     }
     starts.push(joined.size() as u32)
-    var out=text_shape_run(ctx,joined.to_view(),style,c)
-    var gi:size_t=0u
-    while(gi<out.glyphs.size()) {
-        var g=out.glyphs.get_ptr(gi)
-        var cluster=g.cluster
-        var si:size_t=0u
-        while(si+1u<starts.size() && cluster>=starts.get_ptr(si+1u)[0]) { si=si+1u }
-        g.span=si as u32
-        gi=gi+1u
+    var cache_key : u64 = 0u64
+    if(ctx.font_set != null && joined.size() <= 8192u) {
+        cache_key=text_shape_key_rich(ctx,spans,style,c)
+        var hit=text_shape_cache_find(ctx.font_set,cache_key)
+        if(hit >= 0i32) {
+            var e=ctx.font_set.cache_results.get_ptr(hit as size_t)
+            var cloned=text_shape_clone_parts(&e.glyphs,&e.lines,e.metrics,e.truncated)
+            starts.release()
+            return cloned
+        }
+    }
+    // Line geometry is the max ascent/descent/leading across every run so all
+    // baselines stay aligned while a larger run still raises the line box.
+    var max_ascent=0.0f; var max_descent=0.0f; var max_gap=0.0f; var max_box=0.0f
+    var max_cap=0.0f; var max_x=0.0f
+    i=0u
+    while(i<spans.size()) {
+        var st=text_rich_resolve_style(style,spans[i].style)
+        var size=st.size; if(size<=0.0f || size!=size){size=14.0f}
+        var ratio=st.line_height; if(ratio<=0.0f || ratio!=ratio){ratio=1.2f}
+        var g=text_line_metrics(ctx,size,ratio)
+        if(g[0]>max_ascent){max_ascent=g[0]}
+        if(g[1]>max_descent){max_descent=g[1]}
+        if(g[2]>max_gap){max_gap=g[2]}
+        if(g[3]>max_box){max_box=g[3]}
+        if(g[4]>max_cap){max_cap=g[4]}
+        if(g[5]>max_x){max_x=g[5]}
+        i=i+1u
+    }
+    var font_line=max_ascent+max_descent+max_gap
+    var line_box=max_box
+    if(line_box<font_line){line_box=font_line}
+    var first_baseline=max_ascent
+    if(line_box>font_line){first_baseline=max_ascent+(line_box-font_line)*0.5f}
+    var gap=max_gap
+    var cap_h=max_cap; var x_h=max_x
+    var clusters=text_rich_clusters(ctx,joined.to_view(),spans,&starts,style)
+    var glyphs=vector<ShapedGlyph>()
+    var out=TextShapeResult { glyphs:vector<ShapedGlyph>(), lines:vector<TextRunLine>(), metrics:TextLayoutMetrics { width:0.0f,height:0.0f,first_baseline:first_baseline,last_baseline:first_baseline,line_gap:gap,lines:0u32,truncated:false,cap_height:cap_h,x_height:x_h }, truncated:false }
+    var idx:size_t=0u
+    while(idx<clusters.size()) {
+        var cl=clusters.get_ptr(idx)
+        var data=joined.data(); var len=joined.size()
+        var st=cl.style
+        var size=st.size; if(size<=0.0f || size!=size){size=14.0f}
+        var u=text_utf8_next(data,len,cl.byte_start as size_t)
+        var pick=text_font_set_pick_styled(ctx.font_set,u.cp,st.weight,st.italic,st.family,st.family_name)
+        var face=pick.face; var hash=pick.hash; var base_gid=pick.gid; var kind=pick.kind
+        if(!pick.found) { base_gid=0u16; kind=4u8 } else if(kind!=1u8) { base_gid=0u16 }
+        var face_font=pick.font
+        if(face_font==null) { face_font=text_font_set_primary(ctx.font_set) }
+        var cstart=glyphs.size() as u32
+        var cp_pos=cl.byte_start as size_t
+        var first_glyph=true
+        while(cp_pos < cl.byte_end as size_t) {
+            var cu=text_utf8_next(data,len,cp_pos)
+            var gid=base_gid
+            if(!first_glyph && face_font!=null) {
+                var g=unsafe(face_font.glyph(cu.cp))
+                if(g is Result.Ok) { switch(g){Ok(v)=>{gid=v}Err(e)=>{gid=0u16}} } else { gid=0u16 }
+            }
+            var advance_q:i32=0i32
+            if(face_font!=null) {
+                var gm=unsafe(face_font.glyph_metrics(gid))
+                if(gm is Result.Ok) {
+                    var Ok(m)=gm else return out
+                    var kern:i16=0i16
+                    if(glyphs.size()>0) {
+                        var prev=glyphs.get_ptr(glyphs.size()-1u)
+                        if(prev.face==face && prev.hash==hash && prev.size==size) { kern=unsafe(face_font.kern(prev.glyph_id,gid)) }
+                    }
+                    if(first_glyph || gid!=0u16) {
+                        if(pick.upem > 0u16) { advance_q=text_q(((m.advance_width as i32)+(kern as i32)) as float*size/(pick.upem as float)) }
+                    }
+                }
+            }
+            if(advance_q<=0 && first_glyph) { advance_q=text_q(size*0.5f) }
+            var flags:u32=1u32; if(kind==1u8){flags=0u32}
+            if(text_is_space(cu.cp)){flags=flags|2u32}
+            glyphs.push(ShapedGlyph { face:face, glyph_id:gid, cluster:cl.byte_start,
+                advance_q:advance_q, x_q:0i32, y_q:0i32, flags:flags, kind:kind, span:cl.span, hash:hash, size:size })
+            first_glyph=false
+            cp_pos=cp_pos+cu.step
+        }
+        cl.glyph_start=cstart; cl.glyph_count=(glyphs.size() as u32)-cstart
+        var wq:i32=0i32; var gi:size_t=cstart as size_t
+        while(gi<glyphs.size()){wq=wq+glyphs.get_ptr(gi).advance_q;gi=gi+1u}
+        cl.width_q=wq
+        idx=idx+1u
+    }
+    var max_w=text_clamp_finite(c.max_width,0.0f)
+    var max_q:i32=0i32; if(max_w>0.0f){max_q=text_q(max_w)}
+    var wrap=c.wrap
+    var line_start:size_t=0u; var line_width_q:i32=0i32; var line_count:u32=0u32
+    var max_lines=c.max_lines
+    var last_break:size_t=0u
+    while(line_start<clusters.size()) {
+        if(max_lines>0u16 && line_count>=max_lines as u32) { out.truncated=true; break }
+        var line_end=line_start; var width_q=0i32; var last_ok:size_t=line_start
+        var first_cluster=true
+        while(line_end<clusters.size()) {
+            var cl=clusters.get_ptr(line_end)
+            if(cl.newline && line_end>line_start) { break }
+            var next_w=width_q+cl.width_q
+            if(wrap!=WrapMode.NoWrap && max_q>0 && !first_cluster && next_w>max_q) {
+                if(cl.no_break || (line_end>line_start && clusters.get_ptr(line_end-1u).no_break)) {
+                    width_q=next_w; line_end=line_end+1u; first_cluster=false; continue
+                }
+                if(last_ok>line_start){line_end=last_ok}
+                break
+            }
+            width_q=next_w
+            if(cl.break_after) { last_ok=line_end+1u }
+            line_end=line_end+1u
+            first_cluster=false
+            if(cl.newline) { break }
+        }
+        if(line_end==line_start) { line_end=line_start+1u }
+        var trim_end=line_end
+        while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
+        var glyph_start:u32=0u32; var glyph_end:u32=0u32
+        if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start}
+        if(trim_end>line_start){
+            var lc=clusters.get_ptr(trim_end-1u); glyph_end=lc.glyph_start+lc.glyph_count
+        }
+        var line_glyphs:size_t=glyph_start as size_t
+        var trim_q:i32=0i32
+        while(line_glyphs<glyph_end as size_t && line_glyphs<glyphs.size()) { trim_q=trim_q+glyphs.get_ptr(line_glyphs).advance_q; line_glyphs=line_glyphs+1u }
+        var line_w=trim_q as float/64.0f
+        out.lines.push(TextRunLine { start:glyph_start,count:glyph_end-glyph_start,x:0.0f,
+            baseline:first_baseline+(line_count as float)*line_box,width:line_w,
+            byte_start:clusters.get_ptr(line_start).byte_start, byte_end:clusters.get_ptr(line_end-1u).byte_end })
+        if(line_w>out.metrics.width){out.metrics.width=line_w}
+        line_count=line_count+1u32
+        line_start=line_end
+        if(line_end<clusters.size() && clusters.get_ptr(line_end-1u).newline) { line_start=line_end }
+    }
+    if(out.truncated && c.overflow == TextOverflow.Ellipsis && out.lines.size() > 0u) {
+        var est=style
+        var espan=0u32
+        if(clusters.size()>0u) { var lastcl=clusters.get_ptr(clusters.size()-1u); est=lastcl.style; espan=lastcl.span }
+        var esize=est.size; if(esize<=0.0f || esize!=esize){esize=14.0f}
+        var ep=text_font_set_pick_styled(ctx.font_set,0x2026u32,est.weight,est.italic,est.family,est.family_name)
+        var eface=ep.face; var ehash=ep.hash; var egid=ep.gid
+        if(!ep.found || ep.kind != 1u8) { egid=0u16; eface=0u32; ehash=0u64 }
+        var eadv:i32=0i32
+        if(ep.found && ep.kind==1u8 && ep.upem>0u16) { eadv=text_q((ep.advance_units as float)*esize/(ep.upem as float)) }
+        if(eadv<=0){eadv=text_q(esize*0.5f)}
+        var li=out.lines.size()-1u
+        var last=out.lines.get_ptr(li)
+        var keep=last.start+last.count
+        var kept=vector<ShapedGlyph>()
+        var ki:size_t=0u
+        while(ki<keep as size_t && ki<glyphs.size()){kept.push(glyphs.get_ptr(ki)[0]);ki=ki+1u}
+        kept.push(ShapedGlyph { face:eface, glyph_id:egid, cluster:0u32, advance_q:eadv, x_q:0i32, y_q:0i32, flags:0u32, kind:ep.kind, span:espan, hash:ehash, size:esize })
+        glyphs=kept
+        last.count=(glyphs.size() as u32)-last.start
+        last.width=last.width+(eadv as float)/64.0f
+        if(last.width>out.metrics.width){out.metrics.width=last.width}
+    }
+    out.metrics.lines=line_count
+    out.metrics.height=(line_count as float)*line_box
+    out.metrics.last_baseline=first_baseline+((line_count as float)-1.0f)*line_box
+    if(line_count==0u32){out.metrics.last_baseline=first_baseline}
+    out.metrics.truncated=out.truncated
+    out.glyphs=glyphs
+    if(ctx.font_set != null && joined.size() <= 8192u) {
+        text_shape_cache_put(ctx.font_set,cache_key,&out.glyphs,&out.lines,out.metrics,out.truncated)
     }
     starts.release()
     return out
     }
+}
+
+public func text_shape_rich(ctx : &TextContext, spans : &[TextSpan], style : TextStyle, c : TextConstraints) : TextShapeResult {
+    var rich=vector<RichSpan>()
+    var i:size_t=0u
+    while(i<spans.size()) {
+        var sp=spans[i]
+        rich.push(RichSpan { text : sp.text, style : rich_style_from_text_span(sp), color : sp.color,
+            background : ColorToken.Transparent, link : sp.link, decoration : sp.decoration })
+        i=i+1u
+    }
+    var out=text_shape_rich_styled(ctx,rich.as_span(),style,c)
+    rich.release()
+    return out
 }
 
 } // namespace ui_internal

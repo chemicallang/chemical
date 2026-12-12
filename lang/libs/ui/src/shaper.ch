@@ -323,7 +323,7 @@ func harfbuzz_shape_auto(ctx : &TextContext, text : string_view, style : TextSty
     var base=ui_internal::text_shape_run(ctx,text,style,c)
     // The built-in ellipsis glyph uses cluster 0 and is appended after the
     // logical text; detach it so the per-run splice cannot consume it.
-    var ellipsis=ShapedGlyph{face:0u32,glyph_id:0u16,cluster:0u32,advance_q:0i32,x_q:0i32,y_q:0i32,flags:0u32,kind:0u8,span:0u32,hash:0u64}
+    var ellipsis=ShapedGlyph{face:0u32,glyph_id:0u16,cluster:0u32,advance_q:0i32,x_q:0i32,y_q:0i32,flags:0u32,kind:0u8,span:0u32,hash:0u64,size:0.0f}
     var has_ellipsis=false
     var base_count=base.glyphs.size()
     if(base.truncated && c.overflow==TextOverflow.Ellipsis && base_count>0u) {
@@ -361,7 +361,7 @@ func harfbuzz_shape_auto(ctx : &TextContext, text : string_view, style : TextSty
                     var ci=r.start+cl.get_ptr(k)[0] as size_t
                     var byte=0u32
                     if(ci<byte_offsets.size()){byte=byte_offsets.get_ptr(ci)[0]}
-                    out_glyphs.push(ShapedGlyph{face:p0.face,glyph_id:gids.get_ptr(k)[0] as u16,cluster:byte,advance_q:adv.get_ptr(k)[0],x_q:dx.get_ptr(k)[0],y_q:dy.get_ptr(k)[0],flags:0u32,kind:1u8,span:0u32,hash:p0.hash})
+                    out_glyphs.push(ShapedGlyph{face:p0.face,glyph_id:gids.get_ptr(k)[0] as u16,cluster:byte,advance_q:adv.get_ptr(k)[0],x_q:dx.get_ptr(k)[0],y_q:dy.get_ptr(k)[0],flags:0u32,kind:1u8,span:0u32,hash:p0.hash,size:style.size})
                     k=k+1u
                 }
                 while(gi<base_count && base.glyphs.get_ptr(gi).cluster<r.byte_end) { gi=gi+1u }
@@ -419,7 +419,7 @@ func harfbuzz_shape(ctx : &TextContext, text : string_view, style : TextStyle, c
         var gi:size_t=0u
         while(gi<oc as size_t) {
             var ci=run_start+cl.get_ptr(gi)[0] as size_t; var byte=0u32; if(ci<byte_offsets.size()){byte=byte_offsets.get_ptr(ci)[0]}
-            base.glyphs.push(ShapedGlyph{face:p0.face,glyph_id:gids.get_ptr(gi)[0] as u16,cluster:byte,advance_q:adv.get_ptr(gi)[0],x_q:dx.get_ptr(gi)[0],y_q:dy.get_ptr(gi)[0],flags:0u32,kind:1u8,span:0u32,hash:p0.hash})
+            base.glyphs.push(ShapedGlyph{face:p0.face,glyph_id:gids.get_ptr(gi)[0] as u16,cluster:byte,advance_q:adv.get_ptr(gi)[0],x_q:dx.get_ptr(gi)[0],y_q:dy.get_ptr(gi)[0],flags:0u32,kind:1u8,span:0u32,hash:p0.hash,size:style.size})
             total=total+adv.get_ptr(gi)[0]; gi=gi+1u
         }
         gids.release();adv.release();dx.release();dy.release();cl.release()

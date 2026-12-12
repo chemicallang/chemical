@@ -41,6 +41,7 @@ public struct ShapedGlyph {
     var kind : u8
     var span : u32
     var hash : u64
+    var size : float          // resolved per-run size (not the paragraph style)
 }
 
 @direct_init
@@ -75,6 +76,12 @@ public struct TextFontFace {
     var hash : u64
     var has_glyf : bool
     var has_cff : bool
+    // P2.3c: real face identity from the `name`/`OS/2` tables. `family` is the
+    // coarse UI bucket (Ui/Mono/System); `family_name` is the face family.
+    var family : FontFamily
+    var family_name : string
+    var weight : u16
+    var italic : bool
 }
 
 @direct_init
@@ -170,6 +177,43 @@ public struct TextContext {
         }
         return out
     }
+
+    // P2.3c additive rich measure. Font-set contexts shape per-span
+    // weight/italic/family/size; single-font contexts fall back to the
+    // historical span-sum oracle.
+    public func measure_rich_styled(&self, spans : &[RichSpan], style : TextStyle, c : TextConstraints) : TextLayoutMetrics {
+        if(self.font_set != null) {
+            var sh=ui_internal::text_shape_rich_styled(self, spans, style, c)
+            var m=sh.metrics
+            sh.close()
+            return m
+        }
+        var out = empty_text_metrics()
+        var i : size_t = 0
+        while(i < spans.size()) {
+            var rs = spans[i]
+            var span_style = style
+            if(rs.style.weight != style.weight) { span_style.weight = rs.style.weight }
+            if(rs.style.italic != style.italic) { span_style.italic = rs.style.italic }
+            if(rs.style.family != FontFamily.Ui) { span_style.family = rs.style.family }
+            if(rs.style.size > 0.0f) { span_style.size = rs.style.size }
+            if(rs.style.line_height > 0.0f) { span_style.line_height = rs.style.line_height }
+            if(rs.style.letter_spacing != 0.0f) { span_style.letter_spacing = rs.style.letter_spacing }
+            if(rs.style.has_features) { span_style.features = rs.style.features }
+            var m = text_measure_impl(self, rs.text, span_style, c)
+            out.width = out.width + m.width
+            if(m.height > out.height) { out.height = m.height }
+            if(m.first_baseline > out.first_baseline) { out.first_baseline = m.first_baseline }
+            if(m.last_baseline > out.last_baseline) { out.last_baseline = m.last_baseline }
+            if(m.line_gap > out.line_gap) { out.line_gap = m.line_gap }
+            if(m.lines > out.lines) { out.lines = m.lines }
+            if(m.truncated) { out.truncated = true }
+            if(m.cap_height > out.cap_height) { out.cap_height = m.cap_height }
+            if(m.x_height > out.x_height) { out.x_height = m.x_height }
+            i = i + 1u
+        }
+        return out
+    }
 }
 
 public namespace ui_internal {
@@ -202,18 +246,74 @@ public func text_font_set_new() : TextFontSet {
         cache_hits : 0u32, cache_misses : 0u32, cache_evictions : 0u32, cache_bytes : 0u64 }
 }
 
+func text_name_contains(haystack : string_view, needle : string_view) : bool {
+    if(needle.size() == 0u || haystack.size() < needle.size()) { return false }
+    var i : size_t = 0u
+    while(i + needle.size() <= haystack.size()) {
+        var j : size_t = 0u
+        var same = true
+        while(j < needle.size()) {
+            if(unsafe(haystack.data()[i + j]) != unsafe(needle.data()[j])) { same = false; break }
+            j = j + 1u
+        }
+        if(same) { return true }
+        i = i + 1u
+    }
+    return false
+}
+
+func text_family_bucket(family_name : string_view, weight : u16, italic : bool) : FontFamily {
+    if(text_name_contains(family_name, "Mono") || text_name_contains(family_name, "mono")) { return FontFamily.Mono }
+    if(text_name_contains(family_name, "System") || text_name_contains(family_name, "system")) { return FontFamily.System }
+    return FontFamily.Ui
+}
+
+func text_face_add(set : *mut TextFontSet, fv : font::Font, path_text : string_view) {
+    unsafe {
+        var h = text_font_hash(path_text, fv.face_index_value() as u32)
+        var fname = string(fv.family())
+        var fam = text_family_bucket(fname.to_view(), fv.weight(), fv.is_italic())
+        var face = TextFontFace { font : fv, path : string(path_text), face_index : fv.face_index_value() as u32,
+            hash : h, has_glyf : fv.has_glyf(), has_cff : fv.has_cff(),
+            family : fam, family_name : fname, weight : fv.weight(), italic : fv.is_italic() }
+        set.faces.push(face)
+        if(!set.has_primary) { set.has_primary = true; set.primary = (set.faces.size() - 1u) as u32 }
+    }
+}
+
 public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_view) : bool {
     if(set == null || path_text.size() == 0u) { return false }
     var p = path::PathBuf.from(path_text)
     var f = font::Font.from_path(&p.as_path())
     if(f is Result.Err) { return false }
     var Ok(fv) = f else return false
-    unsafe {
-        var h = text_font_hash(path_text, fv.face_index_value() as u32)
-        var face = TextFontFace { font : fv, path : string(path_text), face_index : fv.face_index_value() as u32,
-            hash : h, has_glyf : fv.has_glyf(), has_cff : fv.has_cff() }
-        set.faces.push(face)
-        if(!set.has_primary) { set.has_primary = true; set.primary = (set.faces.size() - 1u) as u32 }
+    text_face_add(set, fv, path_text)
+    return true
+}
+
+// Add a face and, when it is a static sibling of a family bundle, its
+// Bold/Italic/BoldItalic variants. Pinned test assets use this so a single
+// `Options.font_file` still exposes the real weights/italics for rich runs.
+// Missing siblings are ignored; the base face is still added.
+public func text_font_set_add_bundle(set : *mut TextFontSet, path_text : string_view) : bool {
+    if(!text_font_set_add_path(set, path_text)) { return false }
+    var s = string(path_text)
+    var stem = s.to_view()
+    var suffix = string_view("-Regular.ttf")
+    if(stem.size() > suffix.size()) {
+        var tail = stem.subview(stem.size() - suffix.size(), stem.size())
+        if(tail.equals(&suffix)) {
+            var base = stem.subview(0u, stem.size() - suffix.size())
+            var names : [3]string_view = ["-Bold.ttf", "-Italic.ttf", "-BoldItalic.ttf"]
+            var i : size_t = 0u
+            while(i < 3u) {
+                var alt = string(base)
+                var nv = names[i]
+                alt.append_view(&nv)
+                var _ = text_font_set_add_path(set, alt.to_view())
+                i = i + 1u
+            }
+        }
     }
     return true
 }
@@ -248,14 +348,50 @@ func text_missing_pick() : TextPick {
     return TextPick { found : false, face : 0u32, gid : 0u16, kind : 0u8, font : null, hash : 0u64, advance_units : 0i16, upem : 0u16 }
 }
 
-public func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
+func text_weight_units(w : FontWeight) : i32 {
+    switch(w) {
+        FontWeight.Regular => return 400i32
+        FontWeight.Medium => return 500i32
+        FontWeight.Semibold => return 600i32
+        FontWeight.Bold => return 700i32
+    }
+    return 400i32
+}
+
+func text_face_score(face : *mut TextFontFace, weight : FontWeight, italic : bool,
+                     family : FontFamily, family_name : string_view) : i32 {
+    unsafe {
+    var score : i32 = 0i32
+    var fam_ok = false
+    if(family == FontFamily.Mono && face.family == FontFamily.Mono) { fam_ok = true }
+    else if(family == FontFamily.System && face.family == FontFamily.System) { fam_ok = true }
+    else if(family == FontFamily.Ui && (face.family == FontFamily.Ui || face.family == FontFamily.System)) { fam_ok = true }
+    if(fam_ok) { score = score + 10000i32 } else { score = score - 20000i32 }
+    if(family_name.size() > 0u) {
+        if(text_name_contains(face.family_name.to_view(), family_name)) { score = score + 3000i32 }
+        else { score = score - 3000i32 }
+    }
+    if(face.italic == italic) { score = score + 2000i32 } else { score = score - 1000i32 }
+    var d : i32 = (face.weight as i32) - text_weight_units(weight)
+    if(d < 0i32) { d = 0i32 - d }
+    score = score + 1000i32 - d
+    if(face.has_glyf) { score = score + 100i32 }
+    return score
+    }
+}
+
+func text_font_set_pick_styled(set : *mut TextFontSet, cp : u32, weight : FontWeight,
+                               italic : bool, family : FontFamily, family_name : string_view) : TextPick {
     unsafe {
     if(set == null) { return text_missing_pick() }
     var guard : u32 = 0u32
     while(guard < 16u32) {
         guard = guard + 1u32
         if(set.faces.size() > 0u) {
-            var unsupported = text_missing_pick()
+            var best : i32 = -2000000000i32
+            var best_i : size_t = 0u
+            var best_gid : u16 = 0u16
+            var found_any = false
             var i : size_t = 0u
             while(i < set.faces.size()) {
                 var face = set.faces.get_ptr(i)
@@ -263,19 +399,22 @@ public func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
                 if(g is Result.Ok) {
                     var Ok(gid) = g else return text_missing_pick()
                     if(gid != 0u16) {
-                        var gkind : u8 = 3u8
-                        if(face.has_glyf) { gkind = 1u8 } else if(face.has_cff) { gkind = 2u8 }
-                        var pick = TextPick { found : true, face : i as u32, gid : gid, kind : gkind,
-                            font : &raw mut face.font, hash : face.hash, advance_units : 0i16, upem : face.font.em_size() }
-                        var gm = face.font.glyph_metrics(gid)
-                        if(gm is Result.Ok) { var Ok(m) = gm else return pick; pick.advance_units = m.advance_width }
-                        if(face.has_glyf) { return pick }
-                        if(!unsupported.found) { unsupported = pick }
+                        var score = text_face_score(face, weight, italic, family, family_name)
+                        if(!found_any || score > best) { found_any = true; best = score; best_i = i; best_gid = gid }
                     }
                 }
                 i = i + 1u
             }
-            if(set.pending.size() == 0u) { return unsupported }
+            if(found_any) {
+                var face = set.faces.get_ptr(best_i)
+                var gkind : u8 = 3u8
+                if(face.has_glyf) { gkind = 1u8 } else if(face.has_cff) { gkind = 2u8 }
+                var pick = TextPick { found : true, face : best_i as u32, gid : best_gid, kind : gkind,
+                    font : &raw mut face.font, hash : face.hash, advance_units : 0i16, upem : face.font.em_size() }
+                var gm = face.font.glyph_metrics(best_gid)
+                if(gm is Result.Ok) { var Ok(m) = gm else return pick; pick.advance_units = m.advance_width }
+                return pick
+            }
         }
         if(set.pending.size() == 0u) { break }
         var next_view = set.pending.get_ptr(0).to_view()
@@ -285,6 +424,10 @@ public func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
     }
     return text_missing_pick()
     }
+}
+
+public func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
+    return text_font_set_pick_styled(set, cp, FontWeight.Regular, false, FontFamily.Ui, "")
 }
 }
 

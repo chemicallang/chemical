@@ -1497,9 +1497,21 @@ public func headless_font_set_into(set : *mut TextFontSet, options : &Options) :
     if(set == null) { return false }
     set.close()
     if(options.font_file.size() > 0u) {
-        return ui_internal::text_font_set_add_path(set, options.font_file)
+        // A pinned family file also enables its committed Bold/Italic siblings
+        // when present (P2.3c rich face selection). Missing siblings are
+        // ignored; the pinned face remains the primary.
+        if(!ui_internal::text_font_set_add_bundle(set, options.font_file)) { return false }
+        var pinned=string(options.font_file)
+        var slash=pinned.find_last(string_view("/"))
+        if(slash is Option.Some) {
+            var Some(pos)=slash else return true
+            var dir=pinned.to_view().subview(0u,pos+1u)
+            var mono=string(dir); mono.append_view("LiberationMono-Regular.ttf")
+            var _=ui_internal::text_font_set_add_path(set,mono.to_view())
+        }
+        return true
     }
-    if(!ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
+    if(!ui_internal::text_font_set_add_bundle(set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
         var _ = ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
     }
     if(!set.has_primary) { return false }

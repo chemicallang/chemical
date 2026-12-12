@@ -44,6 +44,20 @@ public struct CanvasPaint {
 public namespace ui_internal {
 
 @direct_init
+struct RichPaintGroup {
+    var x0 : float
+    var x1 : float
+    var baseline : float
+    var line_top : float
+    var line_height : float
+    var font_size : float
+    var span : u32
+    var decoration : u8
+    var background : Color
+    var color : Color
+}
+
+@direct_init
 public struct GlyphQuad {
     var entry : GlyphAtlasEntry
     var x : float
@@ -58,6 +72,15 @@ public struct GlyphQuad {
     var span : u32
     var link : string_view
     var decoration : u8
+    // P2.3c painted-run metadata. Background/decorations are also emitted as
+    // display-list rects so clip/layer/transform and 1x/2x stay exact.
+    var background : Color
+    var baseline : float
+    var line_top : float
+    var line_height : float
+    var font_size : float
+    var pen_x : float
+    var advance : float
 }
 
 
@@ -1024,6 +1047,9 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
         if(align == TextAlign.Center) { xoff = (shape.metrics.width - line.width) * 0.5f }
         else if(align == TextAlign.End) { xoff = shape.metrics.width - line.width }
         var pen_x = origin.x + xoff
+        var line_top = origin.y + line.baseline - shape.metrics.first_baseline
+        var line_h = 0.0f
+        if(shape.metrics.lines > 0u32) { line_h = shape.metrics.height / (shape.metrics.lines as float) }
         var gi = line.start
         var ge = line.start + line.count
         var justify_extra = 0.0f
@@ -1051,7 +1077,10 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
                     var v1 = ((en.y + en.height) as float) / (state.atlas.page_size as float)
                     var q = GlyphQuad { entry : en, x : pen_x + en.bearing_x, y : origin.y + line.baseline + en.bearing_y,
                         color : color, opacity : opacity, u0 : u0, v0 : v0, u1 : u1, v1 : v1, outcome : sg.kind,
-                        span : 0u32, link : "", decoration : 0u8 }
+                        span : 0u32, link : "", decoration : 0u8,
+                        background : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+                        baseline : origin.y + line.baseline, line_top : line_top, line_height : line_h,
+                        font_size : sg.size, pen_x : pen_x, advance : (sg.advance_q as float) / 64.0f }
                     state.list.glyphs.push(q)
                 }
             }
@@ -1080,6 +1109,14 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     return count
 }
 
+func display_paint_rect(state : &mut DisplayState, r : Rect, color : Color,
+                        tr : Transform2D, clip : Rect, has_clip : bool) {
+    if(color.a == 0u8) { return }
+    var c = display_empty_command(DisplayCommandKind.Rect)
+    c.rect = r; c.color = color; c.transform = tr; c.clip = clip; c.has_clip = has_clip
+    display_emit(&raw mut state.list, c)
+}
+
 func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b : &ViewBuilder,
                              theme : &Theme, n : *mut LayoutNode, rs : &PaintProps,
                              tr : Transform2D, clip : Rect, has_clip : bool, opacity : float) : u32 {
@@ -1092,36 +1129,41 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         }
     }
     var spans=vector<TextSpan>()
-    var starts=vector<u32>()
-    var joined=string()
+    var richspans=vector<RichSpan>()
     var i:size_t=0u
     while(i<meta_count as size_t && (meta_start as size_t)+i<b.spans.size()) {
         var sp=b.spans.get_ptr((meta_start as size_t)+i)[0]
-        starts.push(joined.size() as u32); spans.push(sp); joined.append_view(&sp.text); i=i+1u
+        var run_style=rich_style_from_text_span(sp)
+        var run_bg=ColorToken.Transparent
+        var ri=(meta_start as size_t)+i
+        if(ri<b.span_runs.size()) { run_style=b.span_runs.get_ptr(ri).style; run_bg=b.span_runs.get_ptr(ri).background }
+        spans.push(sp)
+        richspans.push(RichSpan { text : sp.text, style : run_style, color : sp.color,
+            background : run_bg, link : sp.link, decoration : sp.decoration })
+        i=i+1u
     }
-    starts.push(joined.size() as u32)
     var size=rs.text.size; if(size<=0.0f||size!=size){size=14.0f}
     var scale=display_text_scale(tr)
     var rotated=absf32(tr.m[1])>0.0001f || absf32(tr.m[2])>0.0001f
     var px_size=size*scale
     var origin=tr.transform_point(Point.new(n.rect.x,n.baseline))
     if(rotated){scale=1.0f;px_size=size;origin=Point.new(n.rect.x,n.baseline)}
+    // Per-span sizes are authored in logical px; scale them with the device
+    // transform exactly like the paragraph size. A zero size inherits px_size.
+    if(scale != 1.0f) {
+        var si:size_t=0u
+        while(si<richspans.size()) {
+            var rr=richspans.get_ptr(si)
+            if(rr.style.size > 0.0f) { rr.style.size = rr.style.size * scale }
+            si=si+1u
+        }
+    }
     var styled=rs.text; styled.size=px_size
     var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:rs.direction }
     if(rs.wrap != WrapMode.NoWrap && n.rect.w>0.0f){constraints.max_width=n.rect.w*scale}else{constraints.max_width=0.0f}
-    var sr=shaper_shape(textctx,joined.to_view(),styled,constraints,0u32)
-    var shape:TextShapeResult
-    if(sr is Result.Ok){var Ok(sv)=sr else return 0u32; shape=sv}
-    else { shape=text_shape_rich(textctx,spans.as_span(),styled,constraints) }
-    var mm:size_t=0u
-    while(mm<shape.glyphs.size()) {
-        var g=shape.glyphs.get_ptr(mm)
-        var si:size_t=0u
-        while(si+1u<starts.size() && g.cluster>=starts.get_ptr(si+1u)[0]){si=si+1u}
-        g.span=si as u32
-        mm=mm+1u
-    }
+    var shape=text_shape_rich_styled(textctx,richspans.as_span(),styled,constraints)
     var glyph_start=state.list.glyphs.size() as u32
+    var groups=vector<RichPaintGroup>()
     var li:size_t=0u
     while(li<shape.lines.size()) {
         var line=shape.lines.get_ptr(li)[0]
@@ -1129,37 +1171,92 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         if(rs.text_align==TextAlign.Center){xoff=(shape.metrics.width-line.width)*0.5f}
         else if(rs.text_align==TextAlign.End){xoff=shape.metrics.width-line.width}
         var pen_x=origin.x+xoff
+        var baseline_y=origin.y+line.baseline
+        var line_top=baseline_y-shape.metrics.first_baseline
+        var line_h=0.0f
+        if(shape.metrics.lines>0u32){line_h=shape.metrics.height/(shape.metrics.lines as float)}
         var gi=line.start; var ge=line.start+line.count
+        var has_group=false
+        var g_span:u32=0u32; var g_decor:u8=0u8
+        var g_bg=Color{r:0u8,g:0u8,b:0u8,a:0u8}; var g_color=rs.foreground
+        var g_font=0.0f; var gx0=0.0f; var gx1=0.0f
         while(gi<ge && gi<(shape.glyphs.size() as u32)) {
             var sg=shape.glyphs.get_ptr(gi as size_t)[0]
             var fp=text_font_set_face_font(textctx.font_set,sg.face)
             if(fp==null && textctx.has_font){fp=unsafe(&raw mut textctx.font_value)}
             var col=rs.foreground; var link:string_view=""; var decor:u8=0u8
+            var bg=Color{r:0u8,g:0u8,b:0u8,a:0u8}
             if(sg.span<spans.size()){
                 var sp=spans.get_ptr(sg.span as size_t)[0]
                 col=theme.color(sp.color); decor=sp.decoration
                 if(sp.link is Option.Some){switch(sp.link){Some(l)=>{link=l}None()=>{}}}
+                if(sg.span<spans.size() && ((meta_start as size_t)+(sg.span as size_t))<b.span_runs.size()) {
+                    bg=theme.color(b.span_runs.get_ptr((meta_start as size_t)+(sg.span as size_t)).background)
+                }
+            }
+            var adv=(sg.advance_q as float)/64.0f
+            if((bg.a>0u8 || decor!=0u8) && line_h>0.0f) {
+                if(!has_group || sg.span!=g_span) {
+                    if(has_group) { groups.push(RichPaintGroup{x0:gx0,x1:gx1,baseline:baseline_y,line_top:line_top,line_height:line_h,font_size:g_font,span:g_span,decoration:g_decor,background:g_bg,color:g_color}) }
+                    has_group=true; g_span=sg.span; g_decor=decor; g_bg=bg; g_color=col
+                    g_font=sg.size; gx0=pen_x; gx1=pen_x+adv
+                } else {
+                    if(bg.a>0u8){g_bg=bg}; if(decor!=0u8){g_decor=decor}; g_color=col
+                    gx1=pen_x+adv
+                }
             }
             if(fp!=null){
-                var er=glyph_atlas_get(&raw mut state.atlas,unsafe(&*fp),sg.hash,sg.glyph_id,px_size,0u8)
+                var er=glyph_atlas_get(&raw mut state.atlas,unsafe(&*fp),sg.hash,sg.glyph_id,sg.size,0u8)
                 if(er is Result.Ok){var Ok(en)=er else return 0u32
                     var u0=(en.x as float)/(state.atlas.page_size as float); var v0=(en.y as float)/(state.atlas.page_size as float)
                     var u1=((en.x+en.width) as float)/(state.atlas.page_size as float); var v1=((en.y+en.height) as float)/(state.atlas.page_size as float)
-                    state.list.glyphs.push(GlyphQuad{entry:en,x:pen_x+en.bearing_x,y:origin.y+line.baseline+en.bearing_y,color:col,opacity:opacity,u0:u0,v0:v0,u1:u1,v1:v1,outcome:sg.kind,span:sg.span,link:link,decoration:decor})
+                    state.list.glyphs.push(GlyphQuad{entry:en,x:pen_x+en.bearing_x,y:baseline_y+en.bearing_y,color:col,opacity:opacity,u0:u0,v0:v0,u1:u1,v1:v1,outcome:sg.kind,span:sg.span,link:link,decoration:decor,background:bg,baseline:baseline_y,line_top:line_top,line_height:line_h,font_size:sg.size,pen_x:pen_x,advance:adv})
                 }
             }
-            pen_x=pen_x+(sg.advance_q as float)/64.0f; gi=gi+1u32
+            pen_x=pen_x+adv; gi=gi+1u32
         }
+        if(has_group) { groups.push(RichPaintGroup{x0:gx0,x1:gx1,baseline:baseline_y,line_top:line_top,line_height:line_h,font_size:g_font,span:g_span,decoration:g_decor,background:g_bg,color:g_color}) }
         li=li+1u
     }
     var count=state.list.glyphs.size() as u32-glyph_start
     var dev_clip=clip; if(has_clip){dev_clip=display_clip_xf(tr,clip)}
+    var paint_tr=Transform2D.identity(); if(rotated){paint_tr=tr}
+    var paint_clip=clip; if(!rotated){paint_clip=dev_clip}
+    // Backgrounds paint behind the text command; decorations paint above it.
+    var pi:size_t=0u
+    while(pi<groups.size()) {
+        var g=groups.get_ptr(pi)[0]
+        if(g.background.a>0u8) {
+            display_paint_rect(state,Rect.new(g.x0,g.line_top,g.x1-g.x0,g.line_height),g.background,paint_tr,paint_clip,has_clip)
+        }
+        pi=pi+1u
+    }
     var cmd=display_empty_command(DisplayCommandKind.Text)
     cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
     cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
-    cmd.baseline=origin.y; cmd.text=joined.to_view(); cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
+    cmd.baseline=origin.y; cmd.text=n.text; cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
     var ctr2=Transform2D.identity();if(rotated){ctr2=tr};cmd.transform=ctr2; cmd.text_transformed=rotated; cmd.clip=dev_clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
     display_emit(&raw mut state.list,cmd)
+    pi=0u
+    while(pi<groups.size()) {
+        var g=groups.get_ptr(pi)[0]
+        var thickness=g.font_size*0.06f
+        if(thickness<1.0f){thickness=1.0f}
+        if((g.decoration & TEXT_DECORATION_UNDERLINE)!=0u8) {
+            var uy=g.baseline+g.font_size*0.08f
+            display_paint_rect(state,Rect.new(g.x0,uy,g.x1-g.x0,thickness),g.color,paint_tr,paint_clip,has_clip)
+        }
+        if((g.decoration & TEXT_DECORATION_STRIKETHROUGH)!=0u8) {
+            var sy=g.baseline-g.font_size*0.30f
+            display_paint_rect(state,Rect.new(g.x0,sy,g.x1-g.x0,thickness),g.color,paint_tr,paint_clip,has_clip)
+        }
+        if((g.decoration & TEXT_DECORATION_OVERLINE)!=0u8) {
+            var oy=g.line_top+thickness
+            display_paint_rect(state,Rect.new(g.x0,oy,g.x1-g.x0,thickness),g.color,paint_tr,paint_clip,has_clip)
+        }
+        pi=pi+1u
+    }
+    groups.release()
     shape.close()
     return count
     }

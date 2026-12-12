@@ -293,6 +293,22 @@ public struct Transform2D {
     var weight : FontWeight; var italic : bool; var family : FontFamily
     var features : TextFeatures; var link : Option<string_view>; var decoration : u8
 }
+@direct_init public struct RichStyle {
+    var weight : FontWeight; var italic : bool; var family : FontFamily
+    var family_name : string_view
+    var size : float; var line_height : float; var letter_spacing : float
+    var features : TextFeatures; var has_features : bool
+}
+@direct_init public struct RichSpan {
+    var text : string_view; var style : RichStyle; var color : ColorToken
+    var background : ColorToken; var link : Option<string_view>; var decoration : u8
+}
+@direct_init public struct RichTextRun { var style : RichStyle; var background : ColorToken }
+public const TEXT_DECORATION_UNDERLINE : u8 = 1u8
+public const TEXT_DECORATION_STRIKETHROUGH : u8 = 2u8
+public const TEXT_DECORATION_OVERLINE : u8 = 4u8
+public func rich_style_inherit() : RichStyle
+public func rich_style_from_text_span(span : TextSpan) : RichStyle
 @direct_init public struct GridTracks { var columns : &[GridTrack]; var rows : &[GridTrack]; var gap : Space }
 public variant GridTrack { Px(value : float) Fr(value : float) Auto() }
 @direct_init public struct Duration { var ms : float }
@@ -913,6 +929,7 @@ public struct ViewBuilder {
     // Leaves.
     public func text(&mut self, key : Key, value : string_view, style : Style) : NodeId
     public func rich_text(&mut self, key : Key, spans : &[TextSpan], style : Style) : NodeId
+    public func rich_text_styled(&mut self, key : Key, spans : &[RichSpan], style : Style) : NodeId
     public func image(&mut self, key : Key, src : ImageSource, style : Style) : NodeId
     public func image_ex(&mut self, key : Key, src : ImageSource, fit : ImageFit, filter : ImageFilter, ns : NineSlice, style : Style) : NodeId
     public func icon(&mut self, key : Key, icon : IconId, style : Style) : NodeId
@@ -947,6 +964,11 @@ public struct ViewBuilder {
     public func transform(&mut self, node : NodeId, t : Transform2D)
     public func error(&mut self, node : NodeId, err : UiError)
 }
+public func view_span_text(b : &ViewBuilder, id : NodeId, index : u32) : Option<string_view>
+public func view_span_style(b : &ViewBuilder, id : NodeId, index : u32) : Option<RichStyle>
+public func view_span_background(b : &ViewBuilder, id : NodeId, index : u32) : Option<ColorToken>
+public func view_span_link(b : &ViewBuilder, id : NodeId, index : u32) : Option<string_view>
+public func view_span_decoration(b : &ViewBuilder, id : NodeId, index : u32) : u8
 ```
 
 Rules:
@@ -1446,6 +1468,8 @@ public struct TextContext {
                         c : TextConstraints) : TextLayoutMetrics
     public func measure_rich(&self, spans : &[TextSpan], style : TextStyle,
                              c : TextConstraints) : TextLayoutMetrics
+    public func measure_rich_styled(&self, spans : &[RichSpan], style : TextStyle,
+                                    c : TextConstraints) : TextLayoutMetrics
 }
 ```
 
@@ -1456,6 +1480,14 @@ public struct TextContext {
   text is tolerance-only. Color emoji is v1.1; tofu + `FontWarning` in v1.
 - `TextSpan` gains `weight`, `italic`, `family`, `features`, `link`, and
   `decoration`; `rich_text` is measured by `measure_rich`.
+- P2.3c adds `RichStyle`/`RichSpan` and `rich_text_styled` additively. A span
+  size of `0`, `line_height` of `0`, empty `family_name`, or
+  `has_features = false` inherits the paragraph style. Weight/italic/family
+  select a real face from the font set; sizes scale with the device transform.
+  `RichSpan.background` plus the `TEXT_DECORATION_*` bitmask paint real
+  background/underline/strikethrough/overline rects through the display list.
+  `view_span_style`, `view_span_background`, `view_span_link`, and
+  `view_span_decoration` expose the per-span metadata for inspection.
 
 ---
 

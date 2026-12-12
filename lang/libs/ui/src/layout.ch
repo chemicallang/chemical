@@ -47,6 +47,8 @@ public struct LayoutNode {
     var child_count : u32
     var style_id : u32
     var text : string_view
+    var span_start : u32
+    var span_count : u32
     var spec : LayoutSpec
     var rect : Rect
     var content_width : float
@@ -210,7 +212,7 @@ func layout_empty_node() : LayoutNode {
     return LayoutNode {
         id : zeroed<NodeId>(), key : zeroed<Key>(), kind : ViewKind.Root,
         parent : 0u32, first_child : 0u32, next_sibling : 0u32, child_count : 0u32,
-        style_id : 0u32, text : "",
+        style_id : 0u32, text : "", span_start : 0u32, span_count : 0u32,
         spec : layout_empty_spec(), rect : Rect.zero(), content_width : 0.0f,
         content_height : 0.0f, intrinsic_width : 0.0f, intrinsic_height : 0.0f,
         main_size : 0.0f, cross_size : 0.0f, baseline : 0.0f,
@@ -336,8 +338,10 @@ func layout_flatten_node(state : &mut LayoutState, b : &ViewBuilder, id : NodeId
         n.child_count = 0u32
         n.style_id = vn.style_index
         n.text = vn.text
+        n.span_start = 0u32; n.span_count = 0u32
         if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
             var m = b.metas.get_ptr(vn.meta_index as size_t)
+            n.span_start = m.span_start; n.span_count = m.span_count
             n.grid_columns = m.grid_columns
             n.grid_rows = m.grid_rows
             n.grid_gap = theme.space(m.grid_gap)
@@ -391,7 +395,7 @@ func layout_flatten_node(state : &mut LayoutState, b : &ViewBuilder, id : NodeId
     return bi
 }
 
-func layout_measure_text(ctx : &LayoutContext, n : *mut LayoutNode, rs : &ResolvedStyle) : TextLayoutMetrics {
+func layout_measure_text(ctx : &LayoutContext, b : &ViewBuilder, n : *mut LayoutNode, rs : &ResolvedStyle) : TextLayoutMetrics {
     unsafe {
         var maxw=0.0f
         switch(n.spec.width) { Px(v) => { maxw=v } default => { } }
@@ -401,6 +405,21 @@ func layout_measure_text(ctx : &LayoutContext, n : *mut LayoutNode, rs : &Resolv
             max_width : maxw, max_lines : rs.max_lines, wrap : rs.wrap,
             overflow : rs.text_overflow, tab_size : rs.text.tab_size,
             direction : rs.direction
+        }
+        if(n.kind == ViewKind.RichText && n.span_count > 0u32) {
+            var rich=vector<RichSpan>()
+            var i : size_t = 0u
+            while(i < n.span_count as size_t && (n.span_start as size_t)+i < b.spans.size()) {
+                var sp=b.spans.get_ptr((n.span_start as size_t)+i)[0]
+                var st=rich_style_from_text_span(sp)
+                var bg=ColorToken.Transparent
+                if((n.span_start as size_t)+i < b.span_runs.size()) { st=b.span_runs.get_ptr((n.span_start as size_t)+i).style; bg=b.span_runs.get_ptr((n.span_start as size_t)+i).background }
+                rich.push(RichSpan { text : sp.text, style : st, color : sp.color, background : bg, link : sp.link, decoration : sp.decoration })
+                i=i+1u
+            }
+            var m=ctx.text.measure_rich_styled(rich.as_span(),rs.text,c)
+            rich.release()
+            return m
         }
         return ctx.text.measure(n.text, rs.text, c)
     }
@@ -420,13 +439,13 @@ func layout_dim_value(state : &mut LayoutState, node : u32, d : Dim, available :
     return fallback
 }
 
-func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContext, theme : &Theme) : Size {
+func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, ctx : &LayoutContext, theme : &Theme) : Size {
     if(index == 0u32 || index as size_t >= state.result.nodes.size()) { return Size.zero() }
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
         if(layout_is_text(n.kind)) {
             var rs = style_resolve(Style { id : n.style_id }, theme)
-            var m = layout_measure_text(ctx, n, &rs)
+            var m = layout_measure_text(ctx, b, n, &rs)
             var tw = m.width
             var th = m.height
             switch(n.spec.width) {
@@ -466,7 +485,7 @@ func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContex
             while(cur != 0u32) {
                 var cp = state.result.nodes.get_ptr(cur as size_t)
                 if(!layout_excluded(cp.kind, cp.spec.position)) {
-                    var cs = layout_intrinsic(state, cur, ctx, theme)
+                    var cs = layout_intrinsic(state, b, cur, ctx, theme)
                     var base = cs.width
                     if(line_count > 0u32 && line_w + gap + base > avail) {
                         total_h = total_h + line_h + gap
@@ -501,9 +520,9 @@ func layout_intrinsic(state : &mut LayoutState, index : u32, ctx : &LayoutContex
         var stack = layout_is_stack(n.kind)
         while(cur != 0u32) {
             var cp = state.result.nodes.get_ptr(cur as size_t)
-            if(layout_is_overlay(cp.kind)) { var _ovsz=layout_intrinsic(state,cur,ctx,theme) }
+            if(layout_is_overlay(cp.kind)) { var _ovsz=layout_intrinsic(state,b,cur,ctx,theme) }
             if(!layout_excluded(cp.kind, cp.spec.position)) {
-                var cs = layout_intrinsic(state, cur, ctx, theme)
+                var cs = layout_intrinsic(state, b, cur, ctx, theme)
                 if(stack) {
                     if(cs.width > content_w) { content_w = cs.width }
                     if(cs.height > content_h) { content_h = cs.height }
@@ -1279,7 +1298,7 @@ public func layout_run(state : &mut LayoutState, b : &ViewBuilder, ctx : &Layout
     state.result.root_index = layout_flatten_node(state, b, b.root, 0u32, theme)
     if(state.result.root_index == 0u32) { state.valid = false; return LayoutStats { passes : 1u32, visited : 0u32, warnings : state.result.warnings.size() as u32, cached : false } }
     var root = state.result.root_index
-    var measured = layout_intrinsic(state, root, ctx, theme)
+    var measured = layout_intrinsic(state, b, root, ctx, theme)
     state.result.pass_count = 1u32
     var root_rect = Rect.new(0.0f, 0.0f, w, h)
     var rn = state.result.nodes.get_ptr(root as size_t)

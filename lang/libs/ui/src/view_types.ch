@@ -147,6 +147,66 @@ public struct TextSpan {
     var decoration : u8
 }
 
+// P2.3c additive rich style. Zero `size`/`line_height`/`letter_spacing` and an
+// empty `family_name` inherit the paragraph style. `TextSpan` callers keep
+// working unchanged: `rich_style_from_text_span` fills the face fields it
+// already carries and leaves size/leading inherited.
+@direct_init
+public struct RichStyle {
+    var weight : FontWeight
+    var italic : bool
+    var family : FontFamily
+    var family_name : string_view
+    var size : float
+    var line_height : float
+    var letter_spacing : float
+    var features : TextFeatures
+    var has_features : bool
+}
+
+// One run of rich text with an explicitly styled face/size, optional
+// background, link and decoration bitmask (1 underline, 2 strikethrough,
+// 4 overline). This is the additive path for P2.3c; the existing TextSpan
+// `rich_text` API is unchanged and lowers to the same run table.
+@direct_init
+public struct RichSpan {
+    var text : string_view
+    var style : RichStyle
+    var color : ColorToken
+    var background : ColorToken
+    var link : Option<string_view>
+    var decoration : u8
+}
+
+public const TEXT_DECORATION_UNDERLINE : u8 = 1u8
+public const TEXT_DECORATION_STRIKETHROUGH : u8 = 2u8
+public const TEXT_DECORATION_OVERLINE : u8 = 4u8
+
+public func rich_style_inherit() : RichStyle {
+    return RichStyle {
+        weight : FontWeight.Regular, italic : false, family : FontFamily.Ui,
+        family_name : "", size : 0.0f, line_height : 0.0f, letter_spacing : 0.0f,
+        features : TextFeatures { ligatures : false, tabular_numbers : false,
+            slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() },
+        has_features : false
+    }
+}
+
+public func rich_style_from_text_span(span : TextSpan) : RichStyle {
+    return RichStyle {
+        weight : span.weight, italic : span.italic, family : span.family,
+        family_name : "", size : 0.0f, line_height : 0.0f, letter_spacing : 0.0f,
+        features : span.features, has_features : true
+    }
+}
+
+// Builder-side run metadata kept parallel to the TextSpan table.
+@direct_init
+public struct RichTextRun {
+    var style : RichStyle
+    var background : ColorToken
+}
+
 @direct_init
 public struct GridTracks {
     var columns : &[GridTrack]

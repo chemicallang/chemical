@@ -1,7 +1,7 @@
 # P5.8b — Real multi-screen app eval
 
 **Packet:** P5.8b · **State:** `done` · **Date:** 2026-12-12
-**Base:** `main` @ `834ccca79` (this packet is uncommitted; no tag/push)
+**Base:** `834ccca79` · **Commit:** `7dcbfa149` · **Tag:** `ui-P5.8b`
 **Scope:** 12 multi-screen scenarios over the four production example apps, driven
 through `ui_test::UiHarness`; no mocks, no fake navigation, no hand-written
 results.

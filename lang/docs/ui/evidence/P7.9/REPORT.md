@@ -179,8 +179,7 @@ private refresh is not a public release claim.
 
 **Status:** the private repository was refreshed from Chemical `main` at
 `b0f6aa5c5` (clean and pushed) and pushed again. Visibility is still **private**;
-public promotion remains gated by P8.1. This refresh task made **no main-repo
-commit/tag/push**; the evidence below is left for the parent to review.
+public promotion remains gated by P8.1. Main-repo evidence committed at `d667cd72c` · tag `ui-P7.9c`.
 
 - Repository: https://github.com/chemicallang/ui-examples
 - Previous HEAD: `cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322`

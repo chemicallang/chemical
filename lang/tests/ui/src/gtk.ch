@@ -557,6 +557,264 @@ func native_ime_composition() : bool {
     return true
 }
 
+// P3.5 system IME: drive a real non-Latin ibus engine (table:cangjie5) through
+// the production gtk_im_multicontext. The engine is switched *after* the IM
+// context is focused, keys are injected as real GDK events, and the committed
+// text is read back from the app edit model. No text is synthesized: when the
+// host has no ibus context or the engine never composes, this reports a typed
+// BLOCKED result instead of claiming success.
+@thread_local @never_destructed
+var g_sys_state : u32 = 0u32
+@thread_local @never_destructed
+var g_sys_require : bool = false
+@thread_local @never_destructed
+var g_sys_setup_err : bool = false
+@thread_local @never_destructed
+var g_sys_caps : bool = false
+@thread_local @never_destructed
+var g_sys_engine : [64]char = zeroed:unsafe<[64]char>()
+@thread_local @never_destructed
+var g_sys_engine_len : size_t = 0u
+@thread_local @never_destructed
+var g_sys_switch_rc : int = -1
+@thread_local @never_destructed
+var g_sys_preedit : [64]char = zeroed:unsafe<[64]char>()
+@thread_local @never_destructed
+var g_sys_preedit_len : size_t = 0u
+@thread_local @never_destructed
+var g_sys_preedit_b : [64]char = zeroed:unsafe<[64]char>()
+@thread_local @never_destructed
+var g_sys_preedit_b_len : size_t = 0u
+@thread_local @never_destructed
+var g_sys_preedits : u32 = 0u32
+@thread_local @never_destructed
+var g_sys_filtered : u32 = 0u32
+@thread_local @never_destructed
+var g_sys_committed : u32 = 0u32
+@thread_local @never_destructed
+var g_sys_consumed_a : bool = false
+@thread_local @never_destructed
+var g_sys_consumed_space : bool = false
+@thread_local @never_destructed
+var g_sys_consumed_b : bool = false
+@thread_local @never_destructed
+var g_sys_consumed_space2 : bool = false
+@thread_local @never_destructed
+var g_sys_cursor : Rect = zeroed<Rect>()
+@thread_local @never_destructed
+var g_sys_reason : [64]char = zeroed:unsafe<[64]char>()
+
+func sys_env_one(name : &str) : bool {
+    var e=environment::get(name)
+    if(e is Option.Some) { var Some(v)=e else return false; return v.to_view().equals_with_len("1",1u) }
+    return false
+}
+
+func sys_copy(dst : *mut char, cap : size_t, src : string_view) : size_t {
+    var n : size_t = 0u
+    if(cap == 0u){return 0u}
+    while(n < src.size() && n + 1u < cap) { unsafe { dst[n] = unsafe(src.data()[n]) as char }; n = n + 1u }
+    unsafe { dst[n] = 0 as char }
+    return n
+}
+
+func sys_reset() {
+    unsafe {
+        g_sys_state=0u32; g_sys_require=false; g_sys_setup_err=false; g_sys_caps=false
+        g_sys_engine_len=0u; g_sys_engine[0]=0 as char; g_sys_switch_rc=-1
+        g_sys_preedit_len=0u; g_sys_preedit[0]=0 as char
+        g_sys_preedit_b_len=0u; g_sys_preedit_b[0]=0 as char
+        g_sys_preedits=0u32; g_sys_filtered=0u32; g_sys_committed=0u32
+        g_sys_consumed_a=false; g_sys_consumed_space=false; g_sys_consumed_b=false; g_sys_consumed_space2=false
+        g_sys_cursor=zeroed<Rect>(); g_sys_reason[0]=0 as char
+    }
+}
+
+func sys_block(reason : *char) {
+    unsafe {
+        g_sys_state=2u32
+        var _=sys_copy(&raw mut g_sys_reason[0],64u,unsafe(string_view.make_no_len(reason)))
+        printf("gtk system-ime BLOCKED reason=%s engine=%s switch_rc=%d preedits=%u filtered=%u committed=%u\n",
+            &raw mut g_sys_reason[0], &raw mut g_sys_engine[0], g_sys_switch_rc,
+            g_sys_preedits, g_sys_filtered, g_sys_committed)
+    }
+}
+
+@retained
+func sys_ime_focus(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){g_sys_setup_err=true;return 0}
+        ui_native::gtk_host_ime_focus(host,true)
+        var info=ui_native::gtk_host_info(host)
+        g_sys_caps=info.caps.ime
+        g_sys_engine_len=sys_copy(&raw mut g_sys_engine[0],64u,ui_native::gtk_host_ime_engine(host))
+        // Switch the real system engine after the IM context is focused.
+        g_sys_switch_rc=system("ibus engine table:cangjie5")
+    }
+    return 0
+}
+
+@retained
+func sys_ime_a(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){g_sys_setup_err=true;return 0}
+        g_sys_consumed_a=ui_native::gtk_host_ime_inject(host,0x61,0u32,"a")
+        g_sys_preedits=ui_native::gtk_host_ime_preedits(host)
+        g_sys_filtered=ui_native::gtk_host_ime_filtered(host)
+        g_sys_committed=ui_native::gtk_host_ime_committed(host)
+    }
+    return 0
+}
+
+@retained
+func sys_ime_capture_a(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_sys_preedit_len=sys_copy(&raw mut g_sys_preedit[0],64u,ui_native::gtk_host_ime_preedit(host))
+        g_sys_preedits=ui_native::gtk_host_ime_preedits(host)
+        if(g_sys_preedit_len>0u){ui_native::gtk_host_ime_set_candidate(host,Rect.new(40.0f,50.0f,36.0f,16.0f))}
+    }
+    return 0
+}
+
+@retained
+func sys_ime_space(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_sys_consumed_space=ui_native::gtk_host_ime_inject(host,0x20,0u32," ")
+        g_sys_preedits=ui_native::gtk_host_ime_preedits(host)
+        g_sys_filtered=ui_native::gtk_host_ime_filtered(host)
+        g_sys_committed=ui_native::gtk_host_ime_committed(host)
+        g_sys_cursor=ui_native::gtk_host_ime_cursor(host)
+    }
+    return 0
+}
+
+@retained
+func sys_ime_b(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_sys_consumed_b=ui_native::gtk_host_ime_inject(host,0x62,0u32,"b")
+    }
+    return 0
+}
+
+@retained
+func sys_ime_capture_b(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_sys_preedit_b_len=sys_copy(&raw mut g_sys_preedit_b[0],64u,ui_native::gtk_host_ime_preedit(host))
+    }
+    return 0
+}
+
+@retained
+func sys_ime_space2(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_sys_consumed_space2=ui_native::gtk_host_ime_inject(host,0x20,0u32," ")
+        g_sys_preedits=ui_native::gtk_host_ime_preedits(host)
+        g_sys_filtered=ui_native::gtk_host_ime_filtered(host)
+        g_sys_committed=ui_native::gtk_host_ime_committed(host)
+    }
+    return 0
+}
+
+@retained
+func sys_ime_capture(data : *mut void) : int {
+    unsafe {
+        var host=ui_native::gtk_host_current()
+        if(host==null){return 0}
+        g_sys_preedits=ui_native::gtk_host_ime_preedits(host)
+        g_sys_filtered=ui_native::gtk_host_ime_filtered(host)
+        g_sys_committed=ui_native::gtk_host_ime_committed(host)
+        g_sys_cursor=ui_native::gtk_host_ime_cursor(host)
+    }
+    return 0
+}
+
+public func system_ime_state() : u32 { return g_sys_state }
+public func system_ime_required() : bool { return g_sys_require }
+
+public func run_system_ime() : bool {
+    sys_reset()
+    g_sys_require=sys_env_one("CHEMICAL_UI_REQUIRE_SYSTEM_IME")
+    if(!sys_env_one("CHEMICAL_UI_SYSTEM_IME")) {
+        sys_block("system-ime-not-selected")
+        return !g_sys_require
+    }
+    if(!have_display()) { sys_block("no-display"); return !g_sys_require }
+    var app=ImeGtkApp{text:string()}
+    var opts=Options.make(); opts.width=320; opts.height=200; opts.headless=false; opts.fixed_time=true; opts.scale=1.0f
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:5800u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    unsafe {
+        var _f=window::raw::g_timeout_add(900u32, sys_ime_focus as *mut void, null)
+        var _a=window::raw::g_timeout_add(1600u32, sys_ime_a as *mut void, null)
+        var _ca=window::raw::g_timeout_add(2100u32, sys_ime_capture_a as *mut void, null)
+        var _s=window::raw::g_timeout_add(2600u32, sys_ime_space as *mut void, null)
+        var _b=window::raw::g_timeout_add(3300u32, sys_ime_b as *mut void, null)
+        var _cb=window::raw::g_timeout_add(3800u32, sys_ime_capture_b as *mut void, null)
+        var _s2=window::raw::g_timeout_add(4300u32, sys_ime_space2 as *mut void, null)
+        var _cap=window::raw::g_timeout_add(5100u32, sys_ime_capture as *mut void, null)
+    }
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    unsafe {
+        printf("gtk system-ime state engine=%s consumed_a=%d consumed_space=%d consumed_b=%d consumed_space2=%d preedit_a=%s preedit_b=%s preedits=%u filtered=%u committed=%u text=%s bytes=%u cursor=%.0f,%.0f,%.0f,%.0f\n",
+            &raw mut g_sys_engine[0],
+            g_sys_consumed_a as int, g_sys_consumed_space as int, g_sys_consumed_b as int, g_sys_consumed_space2 as int,
+            &raw mut g_sys_preedit[0], &raw mut g_sys_preedit_b[0],
+            g_sys_preedits, g_sys_filtered, g_sys_committed,
+            app.text.data(), app.text.size() as int,
+            g_sys_cursor.x as double, g_sys_cursor.y as double, g_sys_cursor.w as double, g_sys_cursor.h as double)
+    }
+    if(r is Result.Err) { sys_block("run-failed"); return !g_sys_require }
+    if(g_sys_setup_err) { sys_block("setup-error"); return !g_sys_require }
+    if(!g_sys_caps) { sys_block("no-im-context"); return !g_sys_require }
+    var engine_view = unsafe(string_view.make_no_len(&raw mut g_sys_engine[0]))
+    if(!engine_view.equals_with_len("ibus",4u)) {
+        sys_block("engine-not-ibus"); return !g_sys_require
+    }
+    if(g_sys_switch_rc!=0) { sys_block("engine-switch-failed"); return !g_sys_require }
+    if(!g_sys_consumed_a || !g_sys_consumed_space || !g_sys_consumed_b || !g_sys_consumed_space2) {
+        sys_block("key-not-consumed"); return !g_sys_require
+    }
+    if(g_sys_preedits==0u32 || g_sys_preedit_len==0u) { sys_block("no-preedit"); return !g_sys_require }
+    if(g_sys_committed<2u32) { sys_block("no-commit"); return !g_sys_require }
+    // Cangjie5: a -> 日, b -> 月; space selects/commits the candidate.
+    if(!app.text.to_view().equals_with_len("日月",6u)) {
+        unsafe { printf("gtk system-ime FAIL text=%s bytes=%u expected=日月\n", app.text.data(), app.text.size() as int) }
+        return false
+    }
+    if(g_sys_cursor.x!=40.0f || g_sys_cursor.y!=50.0f || g_sys_cursor.w!=36.0f || g_sys_cursor.h!=16.0f) {
+        unsafe { printf("gtk system-ime FAIL candidate-cursor=%.0f,%.0f,%.0f,%.0f\n",
+            g_sys_cursor.x as double, g_sys_cursor.y as double, g_sys_cursor.w as double, g_sys_cursor.h as double) }
+        return false
+    }
+    g_sys_state=1u32
+    unsafe {
+        printf("gtk system-ime PASS engine=ibus requested_engine=table:cangjie5 preedit=%s preedit_b=%s preedits=%u filtered=%u committed=%u text=%s bytes=%u cursor=%.0f,%.0f,%.0f,%.0f switch_after_focus=1\n",
+            &raw mut g_sys_preedit[0], &raw mut g_sys_preedit_b[0], g_sys_preedits, g_sys_filtered, g_sys_committed,
+            app.text.data(), app.text.size() as int,
+            g_sys_cursor.x as double, g_sys_cursor.y as double, g_sys_cursor.w as double, g_sys_cursor.h as double)
+    }
+    return true
+}
+
 // P3.6a real simultaneous GTK windows. The app opens a second UiCtx WindowId
 // from on_start; the host creates a real GTK toplevel + drawing area. The test
 // drives pointer/key input, a live title update, and close through the host/app
@@ -806,6 +1064,7 @@ func run_gtk_tests() : bool {
     if(!native_command_click()){return false}
     if(!native_text_input()){return false}
     if(!native_ime_composition()){return false}
+    if(!run_system_ime()){return false}
     if(!native_key_tests()){return false}
     if(!real_animation_tick()){return false}
     if(!partial_present_equivalence()){return false}

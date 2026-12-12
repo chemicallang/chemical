@@ -1,0 +1,3 @@
+ui system_ime BLOCKED
+gtk system-ime BLOCKED reason=system-ime-not-selected engine= switch_rc=-1 preedits=0 filtered=0 committed=0
+ui-test: system_ime BLOCKED (required)

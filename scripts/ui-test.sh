@@ -18,6 +18,7 @@ CC_SANITIZE=0
 CONTRACT_CHECK_ONLY=0
 JSON=0
 RELEASE=0
+REQUIRE_SYSTEM_IME=0
 MODE=debug_quick
 BUILD_DIR="$ROOT/lang/tests/ui/build"
 MOD="$ROOT/lang/tests/ui/chemical.mod"
@@ -33,6 +34,7 @@ Usage: scripts/ui-test.sh [options]
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc
   --cc-sanitize            With --emit-c: add -fsanitize=address,undefined
+  --require-system-ime     With --filter system_ime: BLOCKED exits nonzero
   --update-goldens         Export CHEMICAL_UI_UPDATE_GOLDENS=1 for the run
   --contract-check-only    Only run the front-end contract check (no build/run)
   --release                Build with --mode release_fast (view gate)
@@ -52,6 +54,7 @@ while [ $# -gt 0 ]; do
         --sanitize) shift; [ $# -gt 0 ] || { echo "ui-test: --sanitize needs a value" >&2; exit 2; }; SANITIZE="$1" ;;
         --emit-c) EMIT_C=1 ;;
         --cc-sanitize) CC_SANITIZE=1; EMIT_C=1 ;;
+        --require-system-ime) REQUIRE_SYSTEM_IME=1 ;;
         --update-goldens) export CHEMICAL_UI_UPDATE_GOLDENS=1 ;;
         --contract-check-only) CONTRACT_CHECK_ONLY=1 ;;
         --json) JSON=1 ;;
@@ -62,6 +65,9 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+if [ "$REQUIRE_SYSTEM_IME" = "1" ]; then
+    export CHEMICAL_UI_REQUIRE_SYSTEM_IME=1
+fi
 if [ "$BACKEND" = "tcc" ] && [ -n "$SANITIZE" ]; then
     echo "ui-test: --sanitize is LLVM-only; TCC has no sanitizer instrumentation" >&2
     exit 2
@@ -77,7 +83,7 @@ if [ "$BACKEND" = "llvm" ] && [ -n "$SANITIZE" ]; then
     fi
 fi
 case "$FILTER" in
-    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|state|state*|watch|watch*|uitest|uitest*|harness|harness*|eval|eval*|errors|errors*|fault|fault*|safety|safety*|fuzz|fuzz*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|windows|windows*|multiwindow|multiwindow*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*|cli|cli*|mcp|mcp*|p82b|p82b*|update|update*|diagnostics|diagnostics*|lint|lint*) FILTER="${FILTER:-scaffold}" ;;
+    ""|scaffold|scaffold*|"*"|core|core*|design|design*|geometry|geometry*|error|error*|arena|arena*|keys|keys*|view|view*|reconcile|reconcile*|style|style*|theme|theme*|text_metrics|text_metrics*|font_metrics|font_metrics*|layout|layout*|layout_v2|layout_v2*|wrap|wrap*|grid|grid*|scroll|scroll*|layers|layers*|display|display*|raster|raster*|damage|damage*|headless|headless*|input|input*|inputs|inputs*|pickers|pickers*|forms|forms*|overlays|overlays*|dialogs|dialogs*|navigation|navigation*|table|table*|virtual|virtual*|tree|tree*|feedback|feedback*|patterns|patterns*|charts|charts*|chart|chart*|settings|settings*|settings_tour|settings_tour*|dashboard|dashboard*|dashboard_tour|dashboard_tour*|chat|chat*|chat_tour|chat_tour*|media|media*|media_tour|media_tour*|semantics|semantics*|audit|audit*|state|state*|watch|watch*|uitest|uitest*|harness|harness*|eval|eval*|errors|errors*|fault|fault*|safety|safety*|fuzz|fuzz*|gtk|gtk*|native|native*|fonts|fonts*|font_cache|font_cache*|fallback|fallback*|glyph|glyph*|atlas|atlas*|text|text*|text_pipeline|text_pipeline*|shaping|shaping*|linebreak|linebreak*|rich_text|rich_text*|edit|edit*|text_edit|text_edit*|edit_display|edit_display*|ime|ime*|system_ime|system_ime*|windows|windows*|multiwindow|multiwindow*|kit|kit*|catalog|catalog*|primitives|primitives*|controls|controls*|shaper|shaper*|bidi|bidi*|complex_text|complex_text*|icons|icons*|path|path*|images|images*|image_scale|image_scale*|effects|effects*|gradient|gradient*|animation|animation*|anim|anim*|gpu|gpu*|host|host*|present|present*|golden|golden*|a11y|a11y*|debug|debug*|cli|cli*|mcp|mcp*|p82b|p82b*|update|update*|diagnostics|diagnostics*|lint|lint*) FILTER="${FILTER:-scaffold}" ;;
     contract|contract*) FILTER=contract ;;
     *) echo "ui-test: no test matches filter '$FILTER' (P1.9 has scaffold|core|design|geometry|error|arena|keys|view|reconcile|style|theme|text_metrics|font_metrics|layout|layout_v2|wrap|grid|scroll|layers|display|raster|headless|input|semantics|audit|errors|fault|gtk|fonts|font_cache|fallback|glyph|atlas|text|text_pipeline|shaping|linebreak|rich_text|edit|text_edit|edit_display|shaper|bidi|complex_text|icons|path|golden|contract)" >&2; exit 2 ;;
 esac
@@ -566,6 +572,21 @@ if [ "$JSON" = "1" ]; then
 else
     cat "$RUN_LOG"
 fi
+if [ "$FILTER" = "system_ime" ] && grep -q "ui system_ime BLOCKED" "$RUN_LOG"; then
+    if [ "${CHEMICAL_UI_REQUIRE_SYSTEM_IME:-0}" = "1" ]; then
+        echo "ui-test: system_ime BLOCKED (required)" >&2
+        if [ "$JSON" = "1" ]; then
+            printf '{"suite":"ui","backend":"%s","filter":"system_ime","status":"blocked","exit_code":3}\n' "$BACKEND"
+        fi
+        exit 3
+    fi
+    if [ "$JSON" = "1" ]; then
+        printf '{"suite":"ui","backend":"%s","filter":"system_ime","status":"blocked","exit_code":0}\n' "$BACKEND"
+    else
+        echo "ui-test: BLOCKED (system IME unavailable; $BACKEND, filter=system_ime)"
+    fi
+    exit 0
+fi
 EXPECT="ui scaffold PASS"
 if [ "$FILTER" = "core" ]; then EXPECT="ui core PASS"; fi
 if [ "$FILTER" = "design" ]; then EXPECT="ui design PASS"; fi
@@ -622,6 +643,7 @@ if [ "$FILTER" = "text_pipeline" ] || [ "$FILTER" = "text" ]; then EXPECT="ui te
 if [ "$FILTER" = "shaping" ] || [ "$FILTER" = "linebreak" ] || [ "$FILTER" = "rich_text" ]; then EXPECT="ui shaping PASS"; fi
 if [ "$FILTER" = "edit" ] || [ "$FILTER" = "text_edit" ] || [ "$FILTER" = "edit_display" ]; then EXPECT="ui edit PASS"; fi
 if [ "$FILTER" = "ime" ]; then EXPECT="ui ime PASS"; fi
+if [ "$FILTER" = "system_ime" ]; then EXPECT="ui system_ime PASS"; fi
 if [ "$FILTER" = "windows" ]; then EXPECT="ui windows PASS"; fi
 if [ "$FILTER" = "multiwindow" ]; then EXPECT="ui multiwindow PASS"; fi
 if [ "$FILTER" = "kit" ] || [ "$FILTER" = "catalog" ] || [ "$FILTER" = "primitives" ] || [ "$FILTER" = "controls" ]; then EXPECT="ui kit PASS"; fi

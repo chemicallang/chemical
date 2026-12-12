@@ -528,6 +528,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("shaping", 7u) || filter.equals_with_len("linebreak", 9u) || filter.equals_with_len("rich_text", 9u)) { return shaping_checks() }
     if(filter.equals_with_len("edit", 4u) || filter.equals_with_len("text_edit", 9u) || filter.equals_with_len("edit_display", 12u)) { return edit_checks() }
     if(filter.equals_with_len("ime", 3u)) { return ime_checks() }
+    if(filter.equals_with_len("system_ime", 10u)) { return gtk_tests::run_system_ime() }
     if(filter.equals_with_len("windows", 7u)) { return windows_checks() }
     if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u) || filter.equals_with_len("controls", 8u)) { return kit_checks() }
     if(filter.equals_with_len("shaper", 6u)) { return shaper_checks() }
@@ -556,6 +557,23 @@ public func main(argc : int, argv : **char) : int {
             if(i < argc) { filter = unsafe(std::string_view.make_no_len(unsafe(argv[i]))) }
         }
         i = i + 1
+    }
+    if(filter.equals_with_len("system_ime", 10u)) {
+        var ok = gtk_tests::run_system_ime()
+        if(gtk_tests::system_ime_state()==2u32) {
+            if(gtk_tests::system_ime_required()) {
+                unsafe { write(1, "ui system_ime BLOCKED\n" as *void, 22u) }
+                return 3
+            }
+            unsafe { write(1, "ui system_ime BLOCKED\n" as *void, 22u) }
+            return 0
+        }
+        if(!ok) {
+            unsafe { write(1, "ui system_ime FAIL\n" as *void, 19u) }
+            return 1
+        }
+        unsafe { write(1, "ui system_ime PASS\n" as *void, 19u) }
+        return 0
     }
     if(run_filter(filter)) {
         if(filter.equals_with_len("core", 4u)) {

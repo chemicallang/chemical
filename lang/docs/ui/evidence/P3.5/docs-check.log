@@ -1,0 +1,12 @@
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+== ui-catalog --check ==
+ui-catalog: 73 components, 78 files, OK
+== ui-api-index --check ==
+ui-api-index: 539 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.9YY1OF.json
+ui-api-index: --check OK (index matches baseline)
+== ui-lint ==
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+== ui-verify --self-test ==
+ui-verify: STATUS.json matches STATUS.md (142 entries)
+ui-verify: self-test PASS (bad red, good green, 120 manifests valid)
+ui-docs-check: PASS

@@ -19,3 +19,4 @@ link ":libgtk-3.so.0" if linux
 link ":libgdk-3.so.0" if linux
 link ":libglib-2.0.so.0" if linux
 link ":libgobject-2.0.so.0" if linux
+link ":libpango-1.0.so.0" if linux

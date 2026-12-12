@@ -1,0 +1,7 @@
+
+(ui_tests_tcc.exe:77044): IBUS-WARNING **: 12:19:45.172: ui_tests_tcc.exe has no capability of surrounding-text feature
+ui system_ime PASS
+gtk system-ime state engine=ibus consumed_a=1 consumed_space=1 consumed_b=1 consumed_space2=1 preedit_a=日 preedit_b=月 preedits=2 filtered=8 committed=2 text=日月 bytes=6 cursor=40,50,36,16
+gtk system-ime PASS engine=ibus requested_engine=table:cangjie5 preedit=日 preedit_b=月 preedits=2 filtered=8 committed=2 text=日月 bytes=6 cursor=40,50,36,16 switch_after_focus=1
+ui-test: PASS (tcc, filter=system_ime)
+system-ime PASS engine=ibus requested-engine=table:cangjie5

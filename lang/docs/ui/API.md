@@ -1408,6 +1408,15 @@ Full kind→payload mapping, lifetimes, IME, drag, and window rules are in
 `CONTRACTS.md` §3 and `HOST.md` §4. `Payload` values are borrowed for the
 `update` call only.
 
+GTK host IME observability (`ui_native`, P3.5): `gtk_host_ime_filtered`,
+`gtk_host_ime_committed`, `gtk_host_ime_preedits`, `gtk_host_ime_cursor`,
+`gtk_host_ime_engine`, `gtk_host_ime_preedit`, `gtk_host_ime_focus` and
+`gtk_host_ime_set_candidate` expose the live `GtkIMContext` state. They are
+host/test instrumentation over the same production filter/preedit/commit path,
+not an alternate input path. `scripts/ui-system-ime.sh` uses them to drive the
+real ibus `table:cangjie5` engine (`a`→`日`, `b`→`月`, committed `日月`) after
+`gtk_im_context_focus_in()`, and restores the prior system engine on exit.
+
 Event routing:
 
 - Hit testing walks the retained tree back-to-front inside clips; the deepest

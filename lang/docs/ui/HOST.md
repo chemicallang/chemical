@@ -225,8 +225,14 @@ is active, commit mutates it once (and a neutral event refreshes the app's
 cached text); with no edit model the committed string is delivered as a normal
 `TextInput`. Candidate placement uses the app's `ime_candidate` rect; the host
 never invents a caret coordinate. This packet exercised composition with the
-GTK multicontext (reported id `wayland`), including the built-in dead-key/table
-path; a system daemon (ibus/fcitx) composition was not separately exercised.
+GTK multicontext (reported id `wayland`, built-in dead-key/table path) and with
+a real system daemon: with `GTK_IM_MODULE=ibus XMODIFIERS=@im=ibus`, the
+production multicontext reports `ibus` and ibus `table:cangjie5` composes
+`a`->`日`, `b`->`月`, and commits `日月` into the edit model. The host exposes
+`gtk_host_ime_preedit` (current preedit) and `gtk_host_ime_focus` (drive the
+real `gtk_im_context_focus_in` path) for the system test; candidate placement
+and preedit/commit remain the same production path. `HostCaps.ime` is backed by
+filter+commit evidence, not merely by the context existing.
 
 **Linux GTK3 damage present (P3.9):** `GtkHost` keeps the previous display
 command snapshot (signature, geometry, clip) and reports the device rectangles

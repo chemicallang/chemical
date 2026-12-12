@@ -1,22 +1,195 @@
 {
   "packet": "P3.5",
   "name": "IME and text input integration",
-  "state": "review",
-  "notes": "Live GTK IME wiring is implemented and exercised with the production gtk_im_multicontext: the window adapter exposes a synchronous raw GdkEventKey callback before normalization, a consumed key suppresses both KeyDown/KeyUp and EVENT_CHAR, and preedit/commit/preedit-end are drained into the active edit model (or a normal TextInput when no edit is active). Fixed the GdkEventKey mirror offsets that previously made filter_keypress read keyval 0. Host test composes dead-acute + a -> U+00E1, commits a second plain b, leaves Tab unconsumed, applies the app candidate rect, and asserts text is exactly 'áb' with no duplicate. HostCaps.ime is now true when a GtkIMContext exists. The GTK multicontext reports id 'wayland' and uses GTK's built-in table engine; ibus/fcitx and Windows/macOS IME were not exercised. Full TCC/LLVM/ASAN, edit/ime/gtk, lint and API checks pass.",
+  "state": "done",
+  "notes": "Live GTK IME wiring is implemented and exercised with the production gtk_im_multicontext. HOST SYSTEM IME: with GTK_IM_MODULE=ibus/XMODIFIERS=@im=ibus, gtk_im_multicontext_get_context_id() reports 'ibus' and the real ibus table:cangjie5 engine composes through the GTK context. The test switches the engine after gtk_im_context_focus_in(), sends a real GDK press+release for a, space, b, space, observes preedit 日 then 月, and reads committed text 日月 (6 UTF-8 bytes) back from the app edit model; candidate rect 40,50,36,16 reaches gtk_im_context_set_cursor_location. The engine is restored to the prior one on every run. Found and fixed: (1) gtk_im_context_get_preedit_string returns a refcounted PangoAttrList, so g_free corrupted the heap with ibus; now pango_attr_list_unref and the Linux window module links libpango. (2) a stack GdkEventKey has no GdkEventPrivate/device; injection now uses gdk_event_new + gdk_event_set_device + gdk_event_free. (3) press-only injection did not commit the second character; real key release is required. The normal gtk run prints a typed BLOCKED when system IME is not selected; scripts/ui-system-ime.sh --require-system-ime exits nonzero on blockers. fcitx, Windows IME and macOS NSTextInputClient remain unexercised (no claim). Full TCC/LLVM/ASAN, gtk/ime/headless/a11y/uitest, lint, API and docs checks pass.",
   "commands": [
-    {"id":"ime-tcc","run":"scripts/ui-test.sh --tcc --filter ime","artifacts":["lang/tests/ui/src/ime.ch"]},
-    {"id":"ime-llvm","run":"scripts/ui-test.sh --llvm --filter ime","artifacts":["lang/tests/ui/src/ime.ch"]},
-    {"id":"ime-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter ime --sanitize=address,undefined","artifacts":["lang/tests/ui/src/ime.ch"]},
-    {"id":"edit-tcc","run":"scripts/ui-test.sh --tcc --filter edit","artifacts":["lang/tests/ui/src/edit.ch"]},
-    {"id":"edit-llvm","run":"scripts/ui-test.sh --llvm --filter edit","artifacts":["lang/tests/ui/src/edit.ch"]},
-    {"id":"gtk-tcc","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/libs/ui_native/src/ime_bridge.ch","lang/tests/ui/src/gtk.ch"]},
-    {"id":"gtk-llvm","run":"scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/libs/ui_native/src/ime_bridge.ch","lang/tests/ui/src/gtk.ch"]},
-    {"id":"gtk-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gtk --sanitize=address,undefined","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/libs/ui_native/src/ime_bridge.ch","lang/tests/ui/src/gtk.ch"]},
-    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
-    {"id":"full-llvm","run":"scripts/ui-test.sh --llvm --filter '*'","artifacts":["lang/tests/ui/src/main.ch"]},
-    {"id":"full-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined","artifacts":["lang/tests/ui/src/main.ch"]},
-    {"id":"ui-lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/PANIC_WHITELIST.md"]},
-    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]}
+    {
+      "id": "ime-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter ime",
+      "artifacts": [
+        "lang/tests/ui/src/ime.ch"
+      ]
+    },
+    {
+      "id": "ime-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter ime",
+      "artifacts": [
+        "lang/tests/ui/src/ime.ch"
+      ]
+    },
+    {
+      "id": "ime-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter ime --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/ime.ch"
+      ]
+    },
+    {
+      "id": "edit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter edit",
+      "artifacts": [
+        "lang/tests/ui/src/edit.ch"
+      ]
+    },
+    {
+      "id": "edit-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter edit",
+      "artifacts": [
+        "lang/tests/ui/src/edit.ch"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/ime_bridge.ch",
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/ime_bridge.ch",
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "gtk-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gtk --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/ime_bridge.ch",
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "full-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter '*' --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "ui-lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/docs/ui/PANIC_WHITELIST.md"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "system-ime-tcc",
+      "run": "scripts/ui-system-ime.sh --tcc --require-system-ime",
+      "artifacts": [
+        "scripts/ui-system-ime.sh",
+        "lang/tests/ui/src/gtk.ch",
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/ime_bridge.ch"
+      ]
+    },
+    {
+      "id": "system-ime-llvm",
+      "run": "scripts/ui-system-ime.sh --llvm --require-system-ime",
+      "artifacts": [
+        "scripts/ui-system-ime.sh",
+        "lang/tests/ui/src/gtk.ch",
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/ime_bridge.ch"
+      ]
+    },
+    {
+      "id": "system-ime-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-system-ime.sh --llvm --require-system-ime --no-build --sanitize=address,undefined",
+      "artifacts": [
+        "scripts/ui-system-ime.sh",
+        "lang/tests/ui/src/gtk.ch",
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/libs/ui_native/src/ime_bridge.ch"
+      ]
+    },
+    {
+      "id": "system-ime-blocked",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter system_ime",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch",
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "system-ime-blocked-required",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter system_ime --require-system-ime",
+      "artifacts": [
+        "scripts/ui-test.sh",
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter headless",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter headless",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter a11y",
+      "artifacts": [
+        "lang/tests/ui/a11y_app/chemical.mod"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter uitest",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter uitest",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.5/REPORT.md"
+      ]
+    }
   ],
   "artifacts": [
     "lang/libs/window/src/types.ch",
@@ -36,15 +209,54 @@
     "lang/docs/ui/API.md",
     "lang/docs/ui/HOST.md",
     "lang/docs/ui/ui_api_index.json",
-    "lang/docs/ui/evidence/P3.5/REPORT.md"
+    "lang/docs/ui/evidence/P3.5/REPORT.md",
+    "scripts/ui-system-ime.sh",
+    "scripts/ui-test.sh",
+    "lang/libs/window/chemical.mod"
   ],
-  "evidence": {"dir":"lang/docs/ui/evidence/P3.5","required":true,"files":["REPORT.md","ime-tcc.log","ime-llvm.log","ime-asan.log","edit-tcc.log","edit-llvm.log","gtk.log","gtk-llvm.log","gtk-asan.log","full-tcc.log","full-llvm.log","full-asan.log","ui-lint.log","api-index.log","gen-theme.log","gen-design.log","composition-hash.txt"]},
-  "benchmarks": {"keys":[],"compare":false},
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.5",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "ime-tcc.log",
+      "ime-llvm.log",
+      "ime-asan.log",
+      "edit-tcc.log",
+      "edit-llvm.log",
+      "gtk.log",
+      "gtk-llvm.log",
+      "gtk-asan.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "full-asan.log",
+      "ui-lint.log",
+      "api-index.log",
+      "gen-theme.log",
+      "gen-design.log",
+      "composition-hash.txt",
+      "system-ime-tcc.log",
+      "system-ime-llvm.log",
+      "system-ime-asan.log",
+      "system-ime-blocked.log",
+      "system-ime-blocked-required.log",
+      "a11y-tcc.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "docs-check.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
   "stubs": [
-    "System IM daemon composition (ibus/fcitx, Windows IME, macOS NSTextInputClient) not exercised; GTK multicontext reported id 'wayland' and used the built-in table engine",
-    "OS key signal path is wired but the host test injects synthetic GdkEventKeys into the same host IME entry; gdk_test_simulate_key is unavailable under Wayland",
+    "fcitx is not exercised; the host has ibus (table:cangjie5) only, and no fcitx claim is made",
+    "OS key signal is simulated at the GDK boundary with real GDK events (gdk_event_new + seat device + press/release); gdk_test_simulate_key is unavailable under Wayland",
     "Candidate placement uses the app-supplied ime_candidate rect; caret-derived placement is a follow-up",
-    "Windows raw-key callback exists for parity but receives null (no Windows IME; P3.3)",
+    "Windows raw-key callback exists for parity but receives null (no Windows IME; P3.3); macOS NSTextInputClient unexercised (P3.4)",
     "GTK LeakSanitizer and clipboard remain blocked as in P3.2; ASAN/UBSAN run with detect_leaks=0"
   ]
 }

@@ -21,6 +21,11 @@ using std::string_view;
 @extern public unsafe func gtk_im_context_set_cursor_location(ctx : *mut GtkIMContext, area : *mut GdkRectangle)
 @extern public unsafe func gtk_im_context_reset(ctx : *mut GtkIMContext)
 @extern public unsafe func g_free(ptr : *mut void)
+// gtk_im_context_get_preedit_string returns a PangoAttrList (a refcounted
+// object), not a g_malloc allocation. Passing it to g_free corrupts the heap
+// with a real system engine (ibus returns a non-null attr list); release it
+// with pango_attr_list_unref instead.
+@extern public unsafe func pango_attr_list_unref(list : *mut void)
 @extern public unsafe func g_object_unref(obj : *mut void)
 
 public struct GtkImeBridge {
@@ -124,7 +129,7 @@ public struct GtkImeBridge {
             gtk_im_context_get_preedit_string(self.context,&raw mut text,&raw mut attrs,&raw mut cursor)
             self.preedit_value.clear()
             if(text!=null){var v=string_view.make_no_len(text);self.preedit_value.append_view(&v);g_free(text as *mut void)}
-            if(attrs!=null){g_free(attrs)}
+            if(attrs!=null){pango_attr_list_unref(attrs)}
             if(cursor<0){cursor=0}
             self.preedit_cursor_value=cursor as u32
             self.active_value=self.preedit_value.size()>0u

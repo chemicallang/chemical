@@ -66,6 +66,17 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func gtk_window_resize(window : *mut GtkWidget, width : int, height : int)
 @extern public unsafe func gdk_test_simulate_button(window : *mut GdkWindow, x : int, y : int, button : u32, modifiers : u32, button_action : int) : int
 @extern public unsafe func gdk_test_simulate_key(window : *mut GdkWindow, x : int, y : int, keyval : u32, modifiers : u32, key_action : int) : int
+// P3.5 system IME injection. A bare stack GdkEventKey has no GdkEventPrivate,
+// so a real engine (ibus) sees no device and either ignores the key or
+// dereferences heap it does not own. Allocate through GDK, attach the seat
+// keyboard, and let gdk_event_free release the event's window/string/device
+// references.
+@extern public unsafe func gdk_event_new(type_ : int) : *mut void
+@extern public unsafe func gdk_event_free(event : *mut void)
+@extern public unsafe func gdk_event_set_device(event : *mut void, device : *mut void)
+@extern public unsafe func gdk_display_get_default_seat(display : *mut window::GdkDisplay) : *mut void
+@extern public unsafe func gdk_seat_get_keyboard(seat : *mut void) : *mut void
+@extern public unsafe func g_object_ref(obj : *mut void) : *mut void
 
 @extern public unsafe func g_source_remove(source_id : u32) : int
 @extern public unsafe func clock() : i64
@@ -3154,6 +3165,8 @@ public func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) :
 // Build a synthetic GdkEventKey and feed it through the live host IME path.
 // Tests use this to exercise filtering + commit without a system IM engine;
 // it deliberately bypasses only the OS signal, not the host/IME/model code.
+// The event is allocated by GDK (not on the stack) so a real system engine
+// sees a real GdkEventPrivate + keyboard device.
 @retained
 public func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, text : string_view) : bool {
     unsafe {
@@ -3161,17 +3174,47 @@ public func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, 
         if(hp == null) { return false }
         var gdkwin = window::gtk_widget_get_window(hp.area)
         if(gdkwin == null) { gdkwin = window::gtk_widget_get_window(hp.handle) }
-        var buf : [8]char = zeroed<[8]char>()
-        var n : size_t = 0u
-        while(n < text.size() && n < 7u) { buf[n] = unsafe(text.data()[n]) as char; n = n + 1u }
-        buf[n] = 0 as char
-        var ev = window::GdkEventKey {
-            type_ : GDK_KEY_PRESS, pad0 : 0, window : gdkwin, send_event : 1i8,
-            pad1 : 0u8, pad2 : 0u16, time : 0u32, state : state, keyval : keyval as u32,
-            length : n as int, pad3 : 0, string : &raw mut buf[0],
-            hardware_keycode : 0u16, group : 0u8, pad4 : 0u8, is_modifier : 0u32
+        var press_consumed : bool = false
+        // A real key is a press followed by a release. Deliver both: some
+        // engines finalize a candidate on the release, and leaving the key
+        // logically held makes the next space behave differently.
+        var pass : int = 0
+        while(pass < 2) {
+            var ev = gdk_event_new(GDK_KEY_PRESS)
+            if(ev == null) { return press_consumed }
+            var disp = window::gdk_display_get_default()
+            if(disp != null) {
+                var seat = gdk_display_get_default_seat(disp)
+                if(seat != null) {
+                    var dev = gdk_seat_get_keyboard(seat)
+                    if(dev != null) { gdk_event_set_device(ev, dev) }
+                }
+            }
+            var k = ev as *mut window::GdkEventKey
+            if(gdkwin != null) {
+                var _ref = g_object_ref(gdkwin as *mut void)
+                k.window = gdkwin
+            }
+            if(pass == 0) { k.type_ = GDK_KEY_PRESS } else { k.type_ = GDK_KEY_RELEASE }
+            k.send_event = 1i8
+            k.time = 0u32
+            k.state = state
+            k.keyval = keyval as u32
+            k.length = 0
+            k.hardware_keycode = 0u16
+            k.group = 0u8
+            k.is_modifier = 0u32
+            // ibus derives text from keyval; a per-event string is not required
+            // and keeping it null avoids the engine treating space as text.
+            k.string = null
+            var kind = window::EVENT_KEY_DOWN
+            if(pass == 1) { kind = window::EVENT_KEY_UP }
+            var consumed = gtk_host_raw_key(hp, kind, ev)
+            if(pass == 0) { press_consumed = consumed }
+            gdk_event_free(ev)
+            pass = pass + 1
         }
-        return gtk_host_raw_key(hp, window::EVENT_KEY_DOWN, &raw mut ev as *mut void)
+        return press_consumed
     }
 }
 
@@ -3180,6 +3223,18 @@ public func gtk_host_ime_committed(host : *mut GtkHost) : u32 { unsafe { return 
 public func gtk_host_ime_preedits(host : *mut GtkHost) : u32 { unsafe { return host.ime_preedits } }
 public func gtk_host_ime_cursor(host : *mut GtkHost) : Rect { unsafe { return host.ime_bridge.cursor_rect() } }
 public func gtk_host_ime_engine(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.engine_name() } }
+public func gtk_host_ime_preedit(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.preedit() } }
+// Focus the IM context exactly as the production window focus path does. Used
+// by the system-IME test because a zero-opacity test window may never receive
+// compositor focus; it is still the real GTK context, not a mock.
+public func gtk_host_ime_focus(host : *mut GtkHost, focused : bool) {
+    unsafe {
+        var hp = host
+        if(hp == null || !hp.ime_bridge.is_available()) { return }
+        if(focused) { hp.ime_bridge.focus_in() } else { hp.ime_bridge.focus_out() }
+        gtk_host_drain_ime(hp)
+    }
+}
 public func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
     unsafe { var hp = host; if(hp != null) { hp.ctx.ime_set_candidate(r) } }
 }

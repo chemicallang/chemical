@@ -1,7 +1,7 @@
 # P3.6c — independent per-window content, a11y, IME and damage
 
 **State:** done · **Date:** 2026-12-12
-**Base:** `main` at `7f50b6b26` (uncommitted worktree)
+**Base:** `7f50b6b26` · **Commit:** `a7b4e0ea7` · **Tag:** `ui-P3.6c`
 
 ## What was implemented
 

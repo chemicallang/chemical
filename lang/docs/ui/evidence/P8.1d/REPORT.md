@@ -19,8 +19,7 @@ The non-UI main suites (parent-reported on this tree) and the P8.1
 fresh-examples/comparison/dependency probes were not re-run here and are not
 claimed as re-verified by P8.1d.
 
-No commit, tag, merge, or push was made. `ui-examples` was not modified or
-published.
+Evidence committed at `865f3719d`; no tag/merge/push. `ui-examples` was not modified or published.
 
 ---
 

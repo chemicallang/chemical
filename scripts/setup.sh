@@ -36,7 +36,8 @@ cd "$REPO_ROOT"
 git submodule update --init --recursive
 
 echo "==> Setting up libtcc..."
-bash "${SCRIPT_DIR}/libtcc.sh" "${FORWARD_ARGS[@]}"
+# ${arr[@]+...} keeps `set -u` happy on bash 3.2 (macOS) when the array is empty
+bash "${SCRIPT_DIR}/libtcc.sh" ${FORWARD_ARGS[@]+"${FORWARD_ARGS[@]}"}
 
 if [ "$WITH_LLVM" = true ]; then
     echo "==> Setting up prebuilt LLVM..."

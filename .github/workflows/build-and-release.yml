@@ -439,7 +439,8 @@ jobs:
           url="https://github.com/chemicallang/llvm-prebuilt/releases/download/${{ env.LLVM_RELEASE_TAG }}/windows-mingw-msvcrt-x64.zip"
           echo "Downloading LLVM from $url"
           curl -L -o llvm.zip -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "$url"
-          unzip -o llvm.zip -d chemical
+          # Git Bash on the Windows runners has no unzip; 7z is preinstalled (same as the MSVC job above)
+          7z x llvm.zip -y -ochemical
 
       - name: Configure Chemical Project
         shell: bash

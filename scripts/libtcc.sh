@@ -49,10 +49,8 @@ if ! command -v curl >/dev/null 2>&1; then
     exit 1
 fi
 
-if ! command -v unzip >/dev/null 2>&1; then
-    echo "Error: unzip is required but not found." >&2
-    exit 1
-fi
+# No hard requirement on unzip: Windows runners (Git Bash) have no unzip, so
+# extraction falls back to 7z/tar/python/powershell (see extract_zip below).
 
 # ---------- Determine ARCH ----------
 ARCH="unknown"
@@ -254,34 +252,54 @@ TEMP_EXTRACT_DIR="tcclib_extract_temp"
 rm -rf "${TEMP_EXTRACT_DIR}"
 mkdir -p "${TEMP_EXTRACT_DIR}"
 
-# 1. Try unzip (standard, works on many platforms)
-# On some Windows ZIP files created with backslashes, Info-ZIP unzip might fail with a warning.
-EXTRACT_SUCCESS=false
-if unzip -q "${TEMP_ZIP}" -d "${TEMP_EXTRACT_DIR}" 2>/dev/null; then
-    EXTRACT_SUCCESS=true
-fi
+# 1. Try every extractor the platform may provide.
+# unzip is not guaranteed (Windows Git Bash has none); 7z is on the Windows
+# runners, Windows' built-in tar is bsdtar (reads zip), and python3 works
+# everywhere. GNU tar simply fails and we move on to the next candidate.
+extract_zip() { # <zip> <dest>
+    local zip="$1" dest="$2"
 
-# 2. Fallback for Windows if unzip failed (common for backslash path separators in ZIPs)
-if [ "$EXTRACT_SUCCESS" = false ] && [[ "$UNAME_S_L" == mingw* || "$UNAME_S_L" == msys* || "$UNAME_S_L" == cygwin* ]]; then
-    # Try powershell Expand-Archive (guaranteed on GH Actions Windows runners)
-    if command -v powershell.exe >/dev/null 2>&1; then
-        echo "unzip failed, trying powershell.exe Expand-Archive..."
-        if powershell.exe -NoProfile -Command "Expand-Archive -Path '${TEMP_ZIP}' -DestinationPath '${TEMP_EXTRACT_DIR}' -Force" >/dev/null 2>&1; then
-            EXTRACT_SUCCESS=true
-        fi
+    if command -v unzip >/dev/null 2>&1 && unzip -q "${zip}" -d "${dest}" >/dev/null 2>&1; then
+        echo "Extracted with unzip."
+        return 0
     fi
 
-    # Try tar (modern Windows has a built-in tar that handles ZIPs well)
-    if [ "$EXTRACT_SUCCESS" = false ] && command -v tar >/dev/null 2>&1; then
-        echo "Trying tar..."
-        if tar -xf "${TEMP_ZIP}" -C "${TEMP_EXTRACT_DIR}" >/dev/null 2>&1; then
-            EXTRACT_SUCCESS=true
-        fi
+    if command -v 7z >/dev/null 2>&1 && 7z x -y -o"${dest}" "${zip}" >/dev/null 2>&1; then
+        echo "Extracted with 7z."
+        return 0
     fi
-fi
 
-if [ "$EXTRACT_SUCCESS" = false ]; then
-    echo "Error: Failed to extract downloaded file '${TEMP_ZIP}'. Please ensure 'unzip' is installed or use a supported environment." >&2
+    if command -v 7za >/dev/null 2>&1 && 7za x -y -o"${dest}" "${zip}" >/dev/null 2>&1; then
+        echo "Extracted with 7za."
+        return 0
+    fi
+
+    # bsdtar (Windows' built-in tar) handles zip; GNU tar does not, harmlessly.
+    if command -v tar >/dev/null 2>&1 && tar -xf "${zip}" -C "${dest}" >/dev/null 2>&1; then
+        echo "Extracted with tar."
+        return 0
+    fi
+
+    if command -v python3 >/dev/null 2>&1 && python3 -m zipfile -e "${zip}" "${dest}" >/dev/null 2>&1; then
+        echo "Extracted with python3."
+        return 0
+    fi
+
+    if command -v python >/dev/null 2>&1 && python -m zipfile -e "${zip}" "${dest}" >/dev/null 2>&1; then
+        echo "Extracted with python."
+        return 0
+    fi
+
+    if command -v powershell.exe >/dev/null 2>&1 && powershell.exe -NoProfile -Command "Expand-Archive -Path '${zip}' -DestinationPath '${dest}' -Force" >/dev/null 2>&1; then
+        echo "Extracted with PowerShell Expand-Archive."
+        return 0
+    fi
+
+    return 1
+}
+
+if ! extract_zip "${TEMP_ZIP}" "${TEMP_EXTRACT_DIR}"; then
+    echo "Error: Failed to extract downloaded file '${TEMP_ZIP}'. Install one of: unzip, 7z, bsdtar, python3." >&2
     rm -f "${TEMP_ZIP}"
     rm -rf "${TEMP_EXTRACT_DIR}"
     exit 1

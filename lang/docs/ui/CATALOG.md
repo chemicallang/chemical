@@ -146,7 +146,9 @@ document defines only the additional test helpers and expectations:
 
 
 `GoldenOptions { max_diff_pixels : u32 = 0, yiq : float = 0.0, masks : &[Rect] }`;
-the default is bit-exact. `screenshot` returns `{path, width, height, hash}`.
+the default is bit-exact. `masks` are device-space rectangles: a pixel whose
+centre falls inside a mask is excluded from the diff. `yiq` is accepted but
+currently ignored. `screenshot` returns `{path, width, height, hash}`.
 `assert_golden` writes `*.diff.png`/`*.new.png` on failure. `settle` has a
 documented bound (e.g. 120 frames) and returns `UiError.Timeout` if unstable.
 

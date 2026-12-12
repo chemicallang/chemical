@@ -41,6 +41,7 @@ func run_executable_tests() {
     test_native_generic_fn_reference();
     test_native_generic_composite_field();
     test_native_generic_nested_fn_type();
+    test_native_generic_static_fn();
     // the generic/impl-dispatch regressions (loop expressions, impl-only method
     // calls, by-value generic structs, loop cleanup) are pure language tests and
     // live in ./common, so every backend covers them

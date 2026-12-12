@@ -1925,11 +1925,21 @@ The reusable harness now lives in `lang/libs/ui_test` (`model.ch`,
 `Application` through the production view → reconcile → layout → display →
 semantics pipeline and routes input through `headless_dispatch_event`.
 
-- **Construction:** `ui_test::make_harness(&mut app, options) : Result<UiHarness<'a, A>, UiError>`.
-  The frozen static `UiHarness.new` spelling is currently blocked by a
-  compiler codegen defect in generic-struct static-method symbol generation
-  (`UiHarnessnew`); the free factory is the supported entry point until that is
-  fixed.
+- **Construction:** both spellings are supported and construct the same
+  harness: the frozen `UiHarness.new(&mut app, options)` and the free
+  `ui_test::make_harness(&mut app, options) : Result<UiHarness<'a, A>, UiError>`.
+  P6.1b fixed the compiler's generic-struct static-function specialization, so
+  `Type.new(...)` now resolves to the instantiated method instead of the
+  never-emitted master symbol.
+- **Clock:** `Options.fixed_time == true` (what deterministic tests set) keeps
+  `now_ms` virtual: it starts at 0 and only `advance(ms)` changes it. With
+  `fixed_time == false`, the harness records a monotonic
+  `std::chrono::Instant` and sets `now_ms` to elapsed milliseconds before every
+  frame; `advance(ms)` sleeps only until that much time has elapsed. Wait
+  helpers stay frame-bounded; they do not sleep.
+- **Goldens:** `GoldenOptions.max_diff_pixels` and device-space `masks` are
+  honoured (`masks` excludes a pixel whose centre is inside a rectangle).
+  `yiq` is accepted for contract compatibility but currently has no effect.
 - **Settle/wait:** `settle()` uses a documented 120-frame bound;
   `settle_bounded(limit)` and `wait_until(pred, timeout_ms)` are deterministic
   (16 ms virtual frames, no sleeps). `wait_for((s:&Snapshot)=>bool, timeout_ms)`,

@@ -1,0 +1,15 @@
+source_dir: /home/wakaztahir/work/Chemical/chemical
+target: native
+mode: Debug Quick Enabled (debug_quick)
+[lab] Building executable 'a' at path 'lang/compiled/generic_static.exe'
+[lab] flattening the module structure
+[lab] allocating instances objects required for building
+[lab] creating comptime methods
+[lab] created the global container
+[lab] processing module main
+[lab] Building module main (1 / 1)
+[lab] parsing the module 'main'
+[Parsed] /home/wakaztahir/work/Chemical/chemical/lang/compiled/generic_static.ch
+[Parser] error: expected a closing brace '}' for [function] at /home/wakaztahir/work/Chemical/chemical/lang/compiled/generic_static.ch:20:38
+[Parser] error: unexpected token at top level at /home/wakaztahir/work/Chemical/chemical/lang/compiled/generic_static.ch:20:38
+[lab] parsing failure in the module main

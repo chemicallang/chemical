@@ -1,0 +1,225 @@
+{
+  "packet": "P6.1b",
+  "name": "Generic static constructors, frozen UiHarness.new, real clock and masks",
+  "state": "done",
+  "notes": "Root fix for the P6.1 blocker: a static function declared inside a generic struct called through the bare container name (Box.new(...)) or the explicit form (Box<int>.new(...)) stayed linked to the never-emitted master declaration. Before the fix TCC translated the call to a missing symbol and failed to link (`unresolved reference to 'main_Boxpick'`); the explicit form did not parse at all. The parser now continues a chain after Type<Args>, and symbol resolution instantiates the container from explicit arguments or from the call arguments (inference against the master method signature), then relinks the receiver and callee to the concrete emitted method. Inside generic bodies the call is still deferred to the generic instantiator. UiHarness.new now exists with the API.md shape and delegates to make_harness. The harness clock is deterministic when Options.fixed_time is true (the test default) and uses std::chrono::Instant when false; advance sleeps only for the requested real duration. GoldenOptions now has the frozen masks slice and excludes masked pixels; yiq remains accepted-but-ignored because the contract does not define its tolerance. The harness also now invalidates/refills its raster buffer correctly, so assert_golden never overwrites the golden path while materialising the buffer. Typed return deviations from API.md remain documented, not silently changed.",
+  "commands": [
+    {
+      "id": "build-tcc",
+      "run": "scripts/build.sh --tcc -j 16",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/build-tcc.log"
+      ]
+    },
+    {
+      "id": "build-llvm",
+      "run": "scripts/build.sh --llvm -j 16",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/build-llvm.log"
+      ]
+    },
+    {
+      "id": "repro-before",
+      "run": "base b818ba93e TCCCompiler lang/compiled/generic_static_symbol.ch -o ...",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/repro-before-symbol.log",
+        "lang/docs/ui/evidence/P6.1b/repro-before.log"
+      ]
+    },
+    {
+      "id": "repro-after",
+      "run": "cmake-build-debug/TCCCompiler lang/compiled/generic_static_symbol.ch -o ...",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/repro-after-symbol.log",
+        "lang/docs/ui/evidence/P6.1b/repro-after.log",
+        "lang/docs/ui/evidence/P6.1b/repro.ch",
+        "lang/docs/ui/evidence/P6.1b/repro-after-c.log"
+      ]
+    },
+    {
+      "id": "compiler-tcc",
+      "run": "./lang/tests/build/tests-tcc.exe",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/compiler-tcc.log"
+      ]
+    },
+    {
+      "id": "compiler-llvm",
+      "run": "./lang/tests/build/tests.exe",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/compiler-llvm.log"
+      ]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/uitest-tcc.log"
+      ]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/uitest-llvm.log"
+      ]
+    },
+    {
+      "id": "uitest-asan",
+      "run": "scripts/ui-test.sh --llvm --sanitize=address,undefined --filter uitest",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/uitest-asan.log"
+      ]
+    },
+    {
+      "id": "harness-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter harness",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/harness-tcc.log"
+      ]
+    },
+    {
+      "id": "harness-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter harness",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/harness-llvm.log"
+      ]
+    },
+    {
+      "id": "harness-asan",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter harness",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/harness-asan.log"
+      ]
+    },
+    {
+      "id": "headless-tcc-llvm",
+      "run": "scripts/ui-test.sh --tcc|--llvm --no-build --filter headless",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/headless-tcc.log",
+        "lang/docs/ui/evidence/P6.1b/headless-llvm.log"
+      ]
+    },
+    {
+      "id": "golden-tcc-llvm",
+      "run": "scripts/ui-test.sh --tcc|--llvm --no-build --filter golden",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/golden-tcc.log",
+        "lang/docs/ui/evidence/P6.1b/golden-llvm.log"
+      ]
+    },
+    {
+      "id": "kit-tcc-llvm",
+      "run": "scripts/ui-test.sh --tcc|--llvm --no-build --filter kit",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/kit-tcc.log",
+        "lang/docs/ui/evidence/P6.1b/kit-llvm.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-test.sh --tcc --filter lint",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/lint.log"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/api-index.log"
+      ]
+    },
+    {
+      "id": "catalog-check",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/catalog-check.log"
+      ]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/docs-check.log"
+      ]
+    },
+    {
+      "id": "verify-self-test",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/verify-self.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P6.1b",
+      "artifacts": [
+        "lang/docs/ui/evidence/P6.1b/verify-p6.1b.log"
+      ]
+    }
+  ],
+  "artifacts": [
+    "parser/statements/AccessChain.cpp",
+    "compiler/symres/SymResLinkBody.cpp",
+    "lang/libs/ui_test/src/harness.ch",
+    "lang/libs/ui_test/src/model.ch",
+    "lang/tests/src/generic/basic.ch",
+    "lang/tests/src/tests.ch",
+    "lang/tests/ui/src/uitest.ch",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/CATALOG.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/packets/P6.1.json",
+    "lang/docs/ui/packets/P6.1b.json",
+    "lang/docs/ui/evidence/P6.1b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P6.1b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "repro.ch",
+      "repro-before-symbol.log",
+      "repro-after-symbol.log",
+      "repro-after-c.log",
+      "repro-before.log",
+      "repro-after.log",
+      "repro-before-implicit.log",
+      "repro-after-implicit.log",
+      "build-tcc.log",
+      "build-llvm.log",
+      "compiler-tcc.log",
+      "compiler-llvm.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "uitest-asan.log",
+      "harness-tcc.log",
+      "harness-llvm.log",
+      "harness-asan.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "golden-tcc.log",
+      "golden-llvm.log",
+      "kit-tcc.log",
+      "kit-llvm.log",
+      "lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "docs-check.log",
+      "verify-self.log",
+      "verify-p6.1b.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Golden yiq colour-distance tolerance (field accepted; currently no effect)",
+    "ComponentMeta-generated ComponentSpec",
+    "Typed return deviations (owned find_all/within vectors, Option<string_view> text_of, &mut screenshot/assert_golden)",
+    "Real-clock waits are frame-bounded; only advance sleeps"
+  ]
+}

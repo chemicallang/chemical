@@ -1,0 +1,23 @@
+source_dir: /home/wakaztahir/work/Chemical/chemical
+target: native
+mode: Debug Quick Enabled (debug_quick)
+[lab] Building executable 'a' at path 'lang/compiled/generic_static_symbol.exe'
+[lab] flattening the module structure
+[lab] allocating instances objects required for building
+[lab] creating comptime methods
+[lab] created the global container
+[lab] processing module main
+[lab] Building module main (1 / 1)
+[lab] parsing the module 'main'
+[lab] resolving symbols in the module main
+[lab] making found 'main' function no_mangle
+[lab] compiling module files
+[lab] disposing non-public symbols in the module
+[bm:module] 'main' completed [nano:1100368] [micro:1100] [milli:1] [sec:0]
+<string>:119: warning: implicit declaration of function 'main_Boxpick' in object_tcc.o
+[lab] linking objects 'object_tcc.o' into 'lang/compiled/generic_static_symbol.exe'
+tcc: error: unresolved reference to 'main_Boxpick' in lang/compiled/generic_static_symbol.exe
+[Tcc] couldn't output file lang/compiled/generic_static_symbol.exe
+Failed to link 
+	object_tcc.o
+into lang/compiled/generic_static_symbol.exe

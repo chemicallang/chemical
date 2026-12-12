@@ -1,0 +1,7 @@
+# concrete symbol emitted for Box.pick after the fix
+116:struct main_Box__cgs__e9be2c1afc31;
+117:struct main_Box__cgs__e9be2c1afc31 {
+120:int main_Box__cgs__e9be2c1afc31pick(int __chx_a0);
+122:/** Implement:Generics main **/int main_Box__cgs__e9be2c1afc31pick(int __chx_a0) {
+127:    int __chx_v1 = main_Box__cgs__e9be2c1afc31pick(((int)(3ull)));
+128:    return __chx_v1;

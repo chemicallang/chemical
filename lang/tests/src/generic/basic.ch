@@ -197,3 +197,40 @@ func test_native_generic_composite_field() {
     })
 }
 
+
+// A static function declared inside a generic struct must be specialized when it
+// is called through the bare container name (`Box.new(...)`) or an explicit
+// `Box<Args>.method(...)`. Before the P6.1b fix the call stayed linked to the
+// master declaration, which is never emitted, so the linker reported a missing
+// symbol (`main_Boxnew`) and a generic return type (`T`) leaked into the call.
+@direct_init
+struct GenericStaticBox<T> {
+    var value : T
+
+    public func new(v : T) : GenericStaticBox<T> {
+        return GenericStaticBox<T> { value : v }
+    }
+
+    public func value_of(v : T) : T {
+        return v
+    }
+
+    public func get(&self) : T {
+        return self.value
+    }
+}
+
+func test_native_generic_static_fn() {
+    test("generic struct static constructor infers the container args (P6.1b)", () => {
+        var boxed = GenericStaticBox.new(41)
+        return boxed.get() == 41
+    })
+    test("generic struct static constructor accepts explicit container args (P6.1b)", () => {
+        var boxed = GenericStaticBox<int>.new(42)
+        return boxed.get() == 42
+    })
+    test("generic struct static function return type is the concrete arg (P6.1b)", () => {
+        return GenericStaticBox.value_of(43) == 43 &&
+            GenericStaticBox<int>.value_of(44) == 44
+    })
+}

@@ -511,6 +511,12 @@ Value* Parser::parseAccessChainAfterId(ASTAllocator& allocator, std::vector<Valu
                                 last_id->is_ns,
                                 std::move(genArgs)
                             );
+                            // `Type<Args>.member(...)` / `Type<Args>::member`: the
+                            // arguments apply to the container, and the chain
+                            // continues with the member. Without continuing here the
+                            // `.member` part was never parsed (parser error), and a
+                            // bare `Type<Args>` value could not be a static target.
+                            return parseAccessChainAfterId(allocator, values, start, false, false);
                         } else {
                             error("generic arguments are only supported on a function reference or call");
                         }

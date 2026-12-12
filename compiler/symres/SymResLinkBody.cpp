@@ -567,6 +567,11 @@ bool find_link_in_parent(VariableIdentifier* id, Value* parent, SymResLinkBody& 
     }
 }
 
+// defined below; used while walking `Type<Args>.member` chains
+static StructDefinition* specialize_generic_container_identifier(
+    SymResLinkBody& visitor, GenericInstIdentifier* ref
+);
+
 void SymResLinkBody::VisitAccessChain(AccessChain* chain, bool check_validity, bool assignment) {
     // load the expected type beforehand
     const auto exp_type = expected_type;
@@ -599,6 +604,13 @@ void SymResLinkBody::VisitAccessChain(AccessChain* chain, bool check_validity, b
     const auto last = values_size - 1;
     unsigned i = 1;
     while (i < values_size) {
+        // `Type<Args>.member`: instantiate the container before resolving the
+        // member so the lookup sees the concrete container's members.
+        if (values[i - 1]->val_kind() == ValueKind::GenericInstIdentifier) {
+            specialize_generic_container_identifier(
+                *this, values[i - 1]->as_generic_inst_identifier_unsafe()
+            );
+        }
         const auto id = values[i]->as_identifier();
         if(id == nullptr) {
             break;
@@ -2723,6 +2735,175 @@ static BaseType* callable_bound_signature(SymResLinkBody& visitor, ASTNode* link
     return nullptr;
 }
 
+// Specialize `Type<Args>` when it appears as the receiver of a value chain.
+// The parser keeps the explicit arguments on a GenericInstIdentifier; symbol
+// resolution links it to the generic declaration first, and this turns it into
+// the concrete instantiation so the following member lookup (`.new`, `.pick`,
+// ...) resolves through the instantiated container instead of its master.
+static StructDefinition* specialize_generic_container_identifier(
+    SymResLinkBody& visitor, GenericInstIdentifier* ref
+) {
+    auto* linked = ref->linked;
+    if (linked == nullptr || linked->kind() != ASTNodeKind::GenericStructDecl) {
+        return nullptr;
+    }
+    auto* gen = linked->as_gen_struct_def_unsafe();
+    // Generic argument types are not linked anywhere else.
+    for (auto& type : ref->generic_list) {
+        visitor.visit(const_cast<BaseType*>(type.getType()), type.getLocation());
+    }
+    std::vector<TypeLoc> generic_args;
+    if (!initialize_generic_args(visitor.diagnoser, generic_args, gen->generic_params, ref->generic_list)) {
+        return nullptr;
+    }
+    if (!check_inferred_generic_args(visitor.diagnoser, generic_args, gen->generic_params, ref->encoded_location())) {
+        return nullptr;
+    }
+    auto* concrete = gen->register_generic_args(
+        visitor.generic_instantiator,
+        generic_args,
+        InstantiationRequirement::SignatureFinalization
+    );
+    if (concrete == nullptr) {
+        return nullptr;
+    }
+    ref->linked = concrete;
+    ref->setType(concrete->known_type());
+    return concrete;
+}
+
+// A static function declared inside a generic struct can be called through the
+// unparameterized container name (`UiHarness.new(...)`). Before this fix the
+// call stayed linked to the master declaration, whose symbol is never emitted,
+// so codegen produced a reference to a missing symbol (`ui_test_UiHarnessnew`).
+// Infer the container's type arguments from the call (or take the explicit
+// `Type<Args>` arguments) and relink the call to the instantiated method.
+static FunctionDeclaration* specialize_static_generic_container_call(
+    SymResLinkBody& visitor, FunctionCall* call, FunctionDeclaration* func_decl, Value* container_val
+) {
+    if (func_decl == nullptr || func_decl->has_self_param()) {
+        return nullptr;
+    }
+    // Inside a generic body the call is deferred to the generic instantiator,
+    // which relinks it against the enclosing instantiation. Materializing it
+    // here would infer the container's parameters from an unsubstituted body.
+    auto* curr_func = visitor.current_func_type ? visitor.current_func_type->as_function() : nullptr;
+    if (visitor.generic_context || (curr_func != nullptr && curr_func->generic_parent != nullptr)) {
+        return nullptr;
+    }
+    // A bare unqualified static call (`helper(x)` inside the container) has no
+    // explicit container reference; leave those to normal resolution/the
+    // enclosing instantiation.
+    if (container_val == nullptr) {
+        return nullptr;
+    }
+    auto* owner = func_decl->parent();
+    if (owner == nullptr) {
+        return nullptr;
+    }
+    GenericStructDecl* gen_struct = nullptr;
+    if (owner->kind() == ASTNodeKind::GenericStructDecl) {
+        // Members parsed inside a generic struct keep the generic declaration as
+        // their parent until the container is instantiated.
+        gen_struct = owner->as_gen_struct_def_unsafe();
+    } else if (owner->kind() == ASTNodeKind::StructDecl) {
+        auto* container = owner->as_struct_def_unsafe();
+        if (container->generic_parent == nullptr ||
+            container->generic_parent->kind() != ASTNodeKind::GenericStructDecl) {
+            return nullptr;
+        }
+        // Instance methods are resolved through an already-concrete container.
+        if (container->generic_instantiation >= 0) {
+            return nullptr;
+        }
+        gen_struct = container->generic_parent->as_gen_struct_def_unsafe();
+    } else {
+        return nullptr;
+    }
+
+    GenericInstIdentifier* receiver_ref = nullptr;
+    std::vector<TypeLoc> explicit_args;
+    if (container_val != nullptr) {
+        if (auto* id = container_val->get_last_id()) {
+            if (id->val_kind() == ValueKind::GenericInstIdentifier) {
+                receiver_ref = id->as_generic_inst_identifier_unsafe();
+                explicit_args = receiver_ref->generic_list;
+                for (auto& type : explicit_args) {
+                    visitor.visit(const_cast<BaseType*>(type.getType()), type.getLocation());
+                }
+            }
+        }
+    }
+
+    std::vector<TypeLoc> generic_args;
+    if (!initialize_generic_args(visitor.diagnoser, generic_args, gen_struct->generic_params, explicit_args)) {
+        return nullptr;
+    }
+
+    // Infer the remaining type parameters from the actual arguments. This is
+    // what makes `UiHarness.new(&mut app, options)` infer `A` from
+    // `app : &'a mut A` without an explicit `<...>` list.
+    if (explicit_args.size() < gen_struct->generic_params.size()) {
+        unsigned i = 0;
+        while (i < call->values.size()) {
+            auto* param = func_decl->func_param_for_arg_at(i);
+            if (param == nullptr || param->type == nullptr) {
+                break;
+            }
+            auto* arg = call->values[i];
+            auto* arg_type = arg != nullptr ? arg->getType() : nullptr;
+            if (arg_type != nullptr) {
+                infer_types_by_args(
+                    visitor.diagnoser,
+                    gen_struct,
+                    (unsigned) explicit_args.size(),
+                    const_cast<BaseType*>(param->type.getType()),
+                    {arg_type, arg->encoded_location()},
+                    generic_args,
+                    call
+                );
+            }
+            i++;
+        }
+    }
+    if (!check_inferred_generic_args(visitor.diagnoser, generic_args, gen_struct->generic_params, call->encoded_location())) {
+        return nullptr;
+    }
+
+    auto* concrete = gen_struct->register_generic_args(
+        visitor.generic_instantiator,
+        generic_args,
+        InstantiationRequirement::SignatureFinalization
+    );
+    if (concrete == nullptr) {
+        return nullptr;
+    }
+
+    auto* concrete_func = concrete->direct_child_function(func_decl->identifier);
+    if (concrete_func == nullptr) {
+        visitor.diagnoser.error(call)
+            << "couldn't find static method '" << func_decl->identifier
+            << "' on the instantiated type";
+        return nullptr;
+    }
+
+    if (receiver_ref != nullptr) {
+        receiver_ref->linked = concrete;
+        receiver_ref->setType(concrete->known_type());
+    } else if (container_val != nullptr) {
+        if (auto* id = container_val->get_last_id()) {
+            id->linked = concrete;
+            id->setType(concrete->known_type());
+        }
+    }
+    if (auto* callee_id = call->parent_val->get_last_id()) {
+        callee_id->linked = concrete_func;
+        callee_id->setType(concrete_func->known_type());
+    }
+    call->parent_val->setType(concrete_func->known_type());
+    return concrete_func;
+}
+
 bool link_call_without_parent(SymResLinkBody& visitor, FunctionCall* call, BaseType* expected_type, bool link_implicit_constructor) {
 
     GenericFuncDecl* gen_decl = nullptr;
@@ -2766,6 +2947,15 @@ bool link_call_without_parent(SymResLinkBody& visitor, FunctionCall* call, BaseT
 
     // link the values, based on which constructor is determined
     link_call_values(visitor, call);
+
+    // A static function declared in a generic struct called through the bare
+    // container name (`Type.method(...)`) must be specialized before the call's
+    // type is determined, otherwise it keeps pointing at the non-emitted master.
+    if (func_decl != nullptr) {
+        specialize_static_generic_container_call(
+            visitor, call, func_decl, get_parent_from(parent_val)
+        );
+    }
 
     if(!gen_args_linked) {
         // link_constructor may try to register a generic instantiation

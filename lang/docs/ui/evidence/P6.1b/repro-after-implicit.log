@@ -1,0 +1,17 @@
+source_dir: /home/wakaztahir/work/Chemical/chemical
+target: native
+mode: Debug Quick Enabled (debug_quick)
+[lab] Building executable 'a' at path 'lang/compiled/generic_static_implicit.exe'
+[lab] flattening the module structure
+[lab] allocating instances objects required for building
+[lab] creating comptime methods
+[lab] created the global container
+[lab] processing module main
+[lab] Building module main (1 / 1)
+[lab] parsing the module 'main'
+[lab] resolving symbols in the module main
+[lab] making found 'main' function no_mangle
+[lab] compiling module files
+[lab] disposing non-public symbols in the module
+[bm:module] 'main' completed [nano:1916991] [micro:1916] [milli:1] [sec:0]
+[lab] linking objects 'object_tcc.o' into 'lang/compiled/generic_static_implicit.exe'

@@ -64,16 +64,23 @@ public func bool_text(v : bool) : string_view {
     return "false"
 }
 
-// Bit-exact by default; `max_diff_pixels` is the only tolerance implemented.
-// `yiq` is accepted for API compatibility and currently ignored.
+// Frozen shape from API.md §11 / CATALOG.md §4. Bit-exact by default.
+// `max_diff_pixels` bounds the number of differing pixels, `masks` excludes
+// device-space pixel rectangles from the comparison, and `yiq` is accepted for
+// contract compatibility but currently has no effect (no caller requests a
+// colour-distance tolerance).
 @direct_init
 public struct GoldenOptions {
-    var max_diff_pixels : u32 = 0u32
-    var yiq : float = 0.0f
+    var max_diff_pixels : u32
+    var yiq : float
+    var masks : &[Rect]
     @make public func make() : GoldenOptions {
-        return GoldenOptions { max_diff_pixels : 0u32, yiq : 0.0f }
+        return zeroed<GoldenOptions>()
     }
 }
+// All-zero is the documented default: no pixel tolerance, no masks (a null,
+// length-0 slice), no caller-provided tolerance function.
+unsafe impl Zeroable for GoldenOptions { }
 
 @direct_init
 public struct GoldenResult {

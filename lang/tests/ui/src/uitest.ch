@@ -50,6 +50,7 @@ public struct HarnessApp {
     var pointer_down : bool
     var last_kind : EventKind
     var last_code : KeyCode
+    var last_ts : double
 }
 
 func app_make() : HarnessApp {
@@ -58,7 +59,7 @@ func app_make() : HarnessApp {
         releases : 0u32, drag_moves : 0u32, focus_events : 0u32, ticks : 0u32,
         dirty_ticks : 0u32, never_settle : false, show_button : true, scene : 0u8,
         text : string(), ime_commits : 0u32, pointer_down : false,
-        last_kind : EventKind.Frame, last_code : KeyCode.Unknown
+        last_kind : EventKind.Frame, last_code : KeyCode.Unknown, last_ts : 0.0
     }
 }
 
@@ -134,6 +135,7 @@ impl Application for HarnessApp {
         self.ticks = self.ticks + 1u32
         self.last_kind = ev.kind
         self.last_code = ev.key_code
+        self.last_ts = ev.timestamp_ms
         switch(ev.kind) {
             EventKind.Click => { self.clicks = self.clicks + 1u32 }
             EventKind.DoubleClick => { self.double_clicks = self.double_clicks + 1u32 }
@@ -558,8 +560,111 @@ func snapshot_checks() : bool {
     return ok
 }
 
+func constructor_checks() : bool {
+    // Frozen spelling from API.md §11, resolved through the generic-struct
+    // static-function path (Type.new).
+    var app = app_make()
+    var h_r = UiHarness.new(&mut app, options())
+    if(h_r is Result.Err) { return fail("ctor-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    ok = check("ctor-frame", h.frame_count() >= 1u32) && ok
+    var Some(btn) = h.find_test_id("save") else return false
+    ok = check("ctor-query", h.bounds(btn) is Option.Some) && ok
+    var f = h.frame()
+    ok = check("ctor-frame-2", f is Result.Ok) && ok
+    h.close()
+
+    // The free factory stays supported as an alias with identical behaviour.
+    var app2 = app_make()
+    var alias = make_harness(&mut app2, options())
+    if(alias is Result.Err) { return fail("ctor-alias") }
+    var Ok(h2) = alias else return false
+    ok = check("ctor-alias-frame", h2.frame_count() >= 1u32) && ok
+    h2.close()
+    return ok
+}
+
+func clock_options() : Options {
+    var o = options()
+    o.fixed_time = false
+    return o
+}
+
+func real_clock_checks() : bool {
+    var app = app_make()
+    var h_r = UiHarness.new(&mut app, clock_options())
+    if(h_r is Result.Err) { return fail("clock-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var before = app.last_ts
+    ok = check("clock-initial-nonnegative", before >= 0.0) && ok
+    var adv = h.advance(10.0)
+    ok = check("clock-advance-ok", adv is Result.Ok) && ok
+    ok = check("clock-monotonic", app.last_ts >= before) && ok
+    // sleep_ms guarantees at least the requested delay, so the next frame's
+    // timestamp is at least 9 ms past the previous one (allow 1 ms slack).
+    ok = check("clock-elapsed", app.last_ts >= before + 9.0) && ok
+    // Bounded wait still works with the real clock (frames, not sleeps).
+    var target = app.ticks + 2u32
+    g_wait_target = target
+    var w = h.wait_until(tick_reached, 200u32)
+    ok = check("clock-wait", w is Result.Ok) && ok
+    ok = check("clock-wait-monotonic", app.last_ts >= before + 9.0) && ok
+    h.close()
+    return ok
+}
+
+func golden_mask_checks() : bool {
+    var app = app_make()
+    var h_r = UiHarness.new(&mut app, options())
+    if(h_r is Result.Err) { return fail("mask-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var base_s = string("lang/tests/ui/build/uitest_mask_base.png")
+    var shot = h.screenshot(base_s.to_view())
+    ok = check("mask-shot", shot is Result.Ok) && ok
+    var base_p = path::PathBuf.from(base_s.to_view())
+    var read = fs::read(&base_p.as_path())
+    if(read is Result.Err) { h.close(); return fail("mask-read") }
+    var Ok(bytes) = read else return false
+    var decoded = image::Image.from_png(bytes.as_span())
+    if(decoded is Result.Err) { h.close(); return fail("mask-decode") }
+    var Ok(img) = decoded else return false
+    var mut_pixels = img.pixels_mut()
+    var p = mut_pixels.data()
+    unsafe {
+        var r = p[0]
+        p[0] = r ^ 255u8
+        p[1] = 0u8
+        p[2] = 255u8
+        p[3] = 255u8
+    }
+    var enc = img.encode_png()
+    if(enc is Result.Err) { h.close(); return fail("mask-encode") }
+    var Ok(enc_bytes) = enc else return false
+    var mod_s = string("lang/tests/ui/build/uitest_mask_mod.png")
+    var mod_p = path::PathBuf.from(mod_s.to_view())
+    var _w = fs::write(&mod_p.as_path(), enc_bytes.as_span())
+
+    var opts = GoldenOptions.make()
+    var no_mask = h.assert_golden(mod_s.to_view(), opts)
+    ok = check("mask-without-mask-fails", no_mask is Result.Err) && ok
+
+    var regions = vector<Rect>()
+    regions.push(Rect.new(0.0f, 0.0f, 4.0f, 4.0f))
+    opts.masks = regions.as_span()
+    var with_mask = h.assert_golden(mod_s.to_view(), opts)
+    ok = check("mask-with-mask-passes", with_mask is Result.Ok) && ok
+    h.close()
+    return ok
+}
+
 public func run() : bool {
     var ok = true
+    ok = constructor_checks() && ok
+    ok = real_clock_checks() && ok
+    ok = golden_mask_checks() && ok
     ok = settle_bounds() && ok
     ok = wait_checks() && ok
     ok = query_checks() && ok

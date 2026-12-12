@@ -27,6 +27,21 @@ protected func is_finite_float(x : float) : bool { return Size.new(x, 0.0f).is_f
 @retained
 protected func is_finite_size(w : float, h : float) : bool { return Size.new(w, h).is_finite() }
 
+// Exact harness clock semantics:
+//   * `Options.fixed_time == true` (what deterministic tests use): `now_ms`
+//     starts at 0 and only `advance(ms)` changes it. No clock is read and
+//     nothing sleeps.
+//   * `Options.fixed_time == false`: the harness records a monotonic
+//     `std::chrono::Instant` at construction and, before every frame, sets
+//     `now_ms` to the milliseconds elapsed since then. `advance(ms)` waits
+//     (bounded by `ms`) until that much time has elapsed and then runs a
+//     frame, so it never moves time backwards.
+@retained
+protected func clock_elapsed_ms(origin : &std::chrono::Instant) : double {
+    var d = origin.elapsed()
+    return (d.as_secs() as double) * 1000.0 + (d.subsec_nanos() as double) / 1000000.0
+}
+
 @retained
 protected func ui_fail(err : UiError) : TestError { return TestError.UiFailure(err) }
 
@@ -147,6 +162,25 @@ protected func make_frame_event(now_ms : double, frame : u64) : UiEvent {
     }
 }
 
+// A masked pixel is explicitly outside the compared region. Masks are in
+// device-space pixels (the same space as the screenshot buffer), and a mask
+// covers a pixel when the pixel centre lies in the half-open rectangle.
+@retained
+protected func golden_pixel_masked(masks : &[Rect], x : u32, y : u32) : bool {
+    if(masks.size() == 0u) { return false }
+    var px = (x as float) + 0.5f
+    var py = (y as float) + 0.5f
+    var i : size_t = 0u
+    unsafe {
+        while(i < masks.size()) {
+            var r = masks.data()[i]
+            if(px >= r.x && px < r.x2() && py >= r.y && py < r.y2()) { return true }
+            i = i + 1u
+        }
+    }
+    return false
+}
+
 // ---------------------------------------------------------------------------
 // UiHarness
 // ---------------------------------------------------------------------------
@@ -164,8 +198,17 @@ public struct UiHarness<'a, A : Application> {
     internal var physical_w : u32
     internal var physical_h : u32
     internal var now_ms : double
+    internal var real_clock : bool
+    internal var clock_origin : std::chrono::Instant
     internal var has_frame : bool
     internal var snapshot_value : Snapshot
+
+    // Frozen construction spelling from API.md §11. Delegates to the same real
+    // construction path as the supported free factory `make_harness`.
+    @retained
+    public func new(app_ : &'a mut A, options_ : Options) : Result<UiHarness<'a, A>, UiError> {
+        return make_harness(app_, options_)
+    }
 
     @retained
     public func <'b> app(&'b self) : &'b A where 'a: 'b { return self.app_value }
@@ -299,6 +342,9 @@ public struct UiHarness<'a, A : Application> {
 
     @retained
     public func frame(&mut self) : Result<FrameStats, UiError> {
+        if(self.real_clock) {
+            self.now_ms = clock_elapsed_ms(&self.clock_origin)
+        }
         var frame = self.state.frame
         frame.frame = self.state.frame_no
         frame.viewport = self.viewport
@@ -350,6 +396,8 @@ public struct UiHarness<'a, A : Application> {
             return Result.Err<FrameStats, UiError>(UiError.make(ErrorCode.Layout, "layout produced warnings"))
         }
         var _commands = ui_internal::display_build(&mut self.state.display, &self.state.builder, &self.state.layout, &self.state.theme, &self.state.layout_ctx.text, Size.new(self.physical_w as float, self.physical_h as float))
+        // The display list changed; the rasterized buffer no longer reflects it.
+        self.state.buffer_ready = false
         ui_internal::semantics_build_into(&mut self.tree, &self.state.builder, &self.state.layout, &self.state.theme, self.viewport.size, self.state.focus_key)
 
         var st = headless_zero_stats()
@@ -400,6 +448,19 @@ public struct UiHarness<'a, A : Application> {
 
     @retained
     public func advance(&mut self, ms : double) : Result<FrameStats, UiError> {
+        if(self.real_clock) {
+            if(ms > 0.0) {
+                var target = self.now_ms + ms
+                var current = clock_elapsed_ms(&self.clock_origin)
+                if(current < target) {
+                    var wait_ms = target - current
+                    if(wait_ms > 0.0) {
+                        std::concurrent.sleep_ms(wait_ms as ulong)
+                    }
+                }
+            }
+            return self.frame()
+        }
         if(ms > 0.0) { self.now_ms = self.now_ms + ms }
         return self.frame()
     }
@@ -844,12 +905,21 @@ public struct UiHarness<'a, A : Application> {
     @retained
     public func audit(&self) : AuditReport { return ui_internal::semantics_audit(&self.tree, AuditOptions.make()) }
 
+    // Rasterize the current display list into the pixel buffer. This is the
+    // only mutation `screenshot`/`assert_golden` need; `assert_golden` must not
+    // write the golden path just to materialize the buffer.
     @retained
-    public func screenshot(&mut self, out_path : string_view) : Result<Screenshot, UiError> {
+    protected func rasterize(&mut self) {
         if(!self.state.buffer_ready) {
             var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut self.state.buffer, &raw mut self.state.display.atlas, &raw mut self.state.display.list.mask_cache)
             var _stats = raster.render(&self.state.display.list)
+            self.state.buffer_ready = true
         }
+    }
+
+    @retained
+    public func screenshot(&mut self, out_path : string_view) : Result<Screenshot, UiError> {
+        self.rasterize()
         var p = path::PathBuf.from(out_path)
         var saved = ui_internal::raster_save_png(&self.state.buffer, &p.as_path())
         if(saved is Result.Err) {
@@ -867,13 +937,7 @@ public struct UiHarness<'a, A : Application> {
 
     @retained
     public func assert_golden(&mut self, out_path : string_view, opts : GoldenOptions) : Result<GoldenResult, UiError> {
-        if(!self.state.buffer_ready) {
-            var shot = self.screenshot(out_path)
-            if(shot is Result.Err) {
-                var Err(se) = shot else return Result.Err<GoldenResult, UiError>(UiError.make(ErrorCode.Internal, "screenshot corrupt"))
-                return Result.Err<GoldenResult, UiError>(se)
-            }
-        }
+        self.rasterize()
         var p = path::PathBuf.from(out_path)
         var read = fs::read(&p.as_path())
         if(read is Result.Err) {
@@ -896,8 +960,15 @@ public struct UiHarness<'a, A : Application> {
         var i : size_t = 0u
         var n = wp.size()
         if(n > ap.size()) { n = ap.size() }
+        var width : size_t = self.state.buffer.width as size_t
+        if(width == 0u) { width = 1u }
         while(i < n) {
-            if(unsafe(wpp[i]) != unsafe(app_p[i])) { diff = diff + 1u32 }
+            if(unsafe(wpp[i]) != unsafe(app_p[i])) {
+                var pixel = i / 4u
+                var px = (pixel % width) as u32
+                var py = (pixel / width) as u32
+                if(!golden_pixel_masked(opts.masks, px, py)) { diff = diff + 1u32 }
+            }
             i = i + 1u
         }
         if(diff == 0u32 || diff <= opts.max_diff_pixels) {
@@ -925,6 +996,7 @@ public struct UiHarness<'a, A : Application> {
                                unsafe(wpp[o + 1u]) == unsafe(app_p[o + 1u]) &&
                                unsafe(wpp[o + 2u]) == unsafe(app_p[o + 2u]) &&
                                unsafe(wpp[o + 3u]) == unsafe(app_p[o + 3u])
+                    if(!same && golden_pixel_masked(opts.masks, x, y)) { same = true }
                     unsafe {
                     if(same) {
                         dpp[o] = 0u8; dpp[o + 1u] = 0u8; dpp[o + 2u] = 0u8; dpp[o + 3u] = 255u8
@@ -993,7 +1065,9 @@ public func <'a, A> make_harness(app : &'a mut A, options : Options) : Result<Ui
             state : hstate, ctx : ctx,
             tree : ui_internal::SemanticsTree.new(), viewport : viewport,
             scale : scale, physical_w : physical_w, physical_h : physical_h,
-            now_ms : 0.0, has_frame : false, snapshot_value : snapshot_empty()
+            now_ms : 0.0, real_clock : !opts.fixed_time,
+            clock_origin : std::chrono::Instant.now(),
+            has_frame : false, snapshot_value : snapshot_empty()
         }
         var first = h.frame()
         if(first is Result.Err) {

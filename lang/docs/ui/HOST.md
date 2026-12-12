@@ -367,10 +367,11 @@ public struct NativeNotification {
   widget through cairo (`gtk_widget_draw`), not a Chemical-drawn imitation;
   P3.6b evidence uses that path and documents the restriction.
 
-### 3.1a Linux GTK3 simultaneous windows (P3.6a)
+### 3.1a Linux GTK3 simultaneous windows (P3.6a/P3.6c)
 
-`UiCtx` is the source of truth for window lifetime. After `on_start` and every
-`update`, the GTK host diffs `ctx.windows()` against its mapped native windows:
+`UiCtx` is the source of truth for window lifetime and shared app/registry
+state. After `on_start` and every `update`, the GTK host diffs `ctx.windows()`
+against its mapped native windows:
 
 - the initial `ctx.window()` id remains the primary `window::Window` with the
   existing drawing area, a11y overlay, IME bridge, damage path and event
@@ -384,30 +385,36 @@ public struct NativeNotification {
 - closing the primary window (or closing the last window the app leaves open)
   quits the GTK loop, as before.
 
-Native input from an extra drawing area is transformed back into primary frame
-coordinates, tagged with that `WindowId` in `UiEvent.window`, and fed through
-the same `map_window_event` → pending queue → `headless_dispatch_event`
-hit-test/focus/command path as the primary. `WindowSpec.title` is applied on
-creation and `ctx.set_window_title` updates the native title on the next
-registry diff; `WindowSpec.size` is applied as the native default size.
+**P3.6c: independent per-window content.** Each extra owns a full
+`HeadlessState` (view builder, retained tree, layout, display list, color
+buffer, stats, focus/hover/pressed, dirty), a per-window `DamageState` and frame
+buffer, a zero-opacity AT-SPI overlay, a real `GtkIMContext`, and its own active
+`EditModel`. The host sets `UiCtx.active_window()`/`FrameInfo.window` before
+`view`/`update`/`paint`; an extra's tree is built at that window's logical
+viewport and presented 1:1 from its own device buffer. A primary-only app needs
+no changes. Extra scroll/focus/hover/edit/animation state stays in that
+window's `HeadlessState`; `host_dispatch_pending` binds the shared `UiCtx` to
+each event's window before dispatch and stores it back afterwards (commands
+retain `ev.window`).
 
-Bounded v1 limitations (documented, not hidden):
+Each extra also has its own AT-SPI mirror and focus/action callbacks, and its
+own `GtkIMContext`; commit/preedit/cancel apply to that window's edit model, and
+switching windows focuses out/in and drains each context. Targeted
+screenshot/capture use the extra's real device buffer (no primary resampling);
+targeted audit is built from that window's published `DebugWindow.nodes`.
 
-- **Shared app tree/content.** Every window presents the live primary frame
-  buffer; independent per-window UI trees are not implemented. An extra window
-  whose allocation differs from the primary presents the primary snapshot
-  scaled to fit. This is live content (not a stale/blank window), but it is not
-  an independent layout at the extra window's size.
-- **Primary-only a11y and IME.** The P3.8 AT-SPI mirror and P3.5
-  `GtkIMContext` bridge are attached to the primary drawing area. Extra windows
-  accept pointer and key events (including printable `EVENT_CHAR` text) but do
-  not install their own AT-SPI mirror or IME preedit/commit context.
-- Extra windows repaint the full shared snapshot on expose; the P3.9
-  damage-only present path remains primary-only.
-- `HostCaps.multi_window` is **true** for this GTK host because the real
-  toplevel/drawing-area path is implemented and tested; it is not a claim of
-  independent window trees or per-window a11y/IME.
-- Linux GTK3 only; Windows/macOS multi-window is not implemented.
+Remaining limitations (documented, not hidden):
+
+- Linux GTK3 only; Windows/macOS/WASM multi-window is not implemented.
+- Each extra loads its own font set; the existing 16-live-window limit bounds
+  memory. The virtual clock is global. The AT-SPI mirror is capped at 512 nodes
+  per window and entries stay read-only.
+- Hidden zero-opacity test surfaces may not deliver `Atspi.Component.grab_focus`;
+  the action-driven extra focus proof is authoritative.
+- `state.snapshot` still serializes the edit model currently bound to `UiCtx`,
+  not every inactive window model.
+- `HostCaps.multi_window` is **true** because the real toplevel/drawing-area,
+  per-window tree, a11y/IME and damage paths are implemented and tested.
 
 Observability/test entry points (host-bound, call on the UI thread):
 `gtk_host_extra_count`, `gtk_host_extra_id`, `gtk_host_extra_title`,

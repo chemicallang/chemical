@@ -1,0 +1,64 @@
+
+(ui_tests_tcc.exe:306712): Gtk-WARNING **: 16:33:13.731: no trigger event for menu popup
+arena ops=1000000 capacity=8192
+keys 10m distinct=10000000 debug_cap=64
+view flat_us=96642 deep_us=105209 flat_nodes=100001 deep_nodes=100001 frame_high=100000 style_pool=439 hits=100000 misses=0 node_bytes=96 style_bytes=4
+view style_store_overflow=527 style_store_size=512
+reconcile differential ops=10000 live=7
+reconcile reorder p50_us=12604 p95_us=15034 live=10001
+damage measured full_render_us=3835 update_idle_us=2963 update_change_us=2940 damage_raster_us=480 commands=501 present_px=336 full_px=480000 changed=2
+input event_max_us=0.611
+STATE_BENCH capture_us=8 apply_us=5 settle_us=848 scroll=1 app_saved=7
+safety long_run warmup=200 frames=1000 updates=1000 rss_before_kb=93840 rss_after_kb=93840
+safety PASS seed_layout=0x1e3779b97f4a7c15 iters layout=256 theme=512 hit=512 events=32 font=64 image=64 long_run=1000
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+atlas entries=95 pages=1 hits=1 misses=95 evictions=0 cold95=680703.0us blit5k=25217.0us release=0
+text_pipeline cjk_face=1 kind=1
+text_pipeline emoji_kind=3
+text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+text_pipeline latin_1x.png frame_us=366589
+text_pipeline latin_1_5x.png frame_us=715637
+text_pipeline latin_2x.png frame_us=1226269
+text_pipeline fallback_1x.png frame_us=801871
+shaping kern A=9.343750 V=9.343750 AV=17.640625 delta=1.046875
+shaping cluster base=7.781250 combined=7.781250 glyphs=2
+shaping fallback faces=0/1
+shaping ellipsis glyphs=6 lines=1 count=6 width=43.562
+shaping breaks long=6 cjk=2 hyphen=2 trunc=1 trailing=9.3438
+shaping rich lines=1 width=89.422 glyphs=14 span_last=2 faces=bold/italic
+shaping rich_display glyphs=14 link=1 color=1
+shaping mixed faces=0/1/2/3/1 adv=598/647/598/538/1109 width=54.53125 height=34.28571
+shaping rich_cache 1k_us=68 2k_us=126 hits=20 misses=3 entries=3 bytes=128072
+shaping decor glyphs=15 bg_rects=1 dec_rects=2 bg=(219,234,254)
+shaping cache 1k_cached_us=60 2k_cached_us=118 hits=40 misses=5 evictions=0 bytes=129536
+edit perf 100k_typing_us=3992590 undo_redo_us=97907 final=100000
+ime_fuzz_events=1000 final_bytes=8
+native notification PASS shown=1 refs=0
+native menu PASS command=301 caps menus=1 notifications=1 screenshot=/tmp/ui_native_menu.png activate=gtk-signal
+native file-cancel PASS status=cancelled screenshot=/tmp/ui_native_file_dialog_open.png
+native file-accept PASS path=/tmp/ui_native_dialog_target_new.txt screenshot=/tmp/ui_native_file_dialog_save.png
+native message PASS action=401 screenshot=/tmp/ui_native_message_dialog.png
+native modal PASS action=502 screenshot=/tmp/ui_native_modal.png
+table_100k_scroll_us p50=438992 p95=439240 p99=439240
+variable_table_100k_build_us p50=11012 p95=11203 p99=11203
+variable_table_100k_scroll_us p50=420461 p95=424550 p99=424550
+variable_index_100k_2000_lookups_us p50=3152 p95=3380 p99=3380
+variable_legacy_100k_scan_us p50=1181 p95=1188 p99=1188
+chart_10k_paint_us p50=3431 p95=3498 p99=3498
+settings audit scale=1.000000 findings=8 errors=0 warnings=8
+settings audit scale=1.250000 findings=5 errors=0 warnings=5
+settings audit scale=1.000000 findings=10 errors=0 warnings=10
+settings audit scale=2.000000 findings=5 errors=0 warnings=5
+settings audit scale=2.000000 findings=4 errors=0 warnings=4
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 640x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard audit 640x1000 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard_chart_10k_us p50=3508 p95=3726 p99=4019
+dashboard FAIL chart-budget
+ui-test: FAIL (exit 1)

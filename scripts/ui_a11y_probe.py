@@ -68,7 +68,7 @@ def node_role(node):
     return (safe(node.get_role_name, "") or "").strip().lower()
 
 
-def find_frame(Atspi, pid, deadline):
+def find_frames(Atspi, pid, deadline):
     while time.monotonic() < deadline:
         try:
             desktop = Atspi.get_desktop(0)
@@ -83,18 +83,25 @@ def find_frame(Atspi, pid, deadline):
                 if safe(app.get_process_id, -1) != pid:
                     continue
                 frames = []
-                for node, depth in iter_tree(app, 0, [2000]):
+                for node, depth in iter_tree(app, 0, [4000]):
                     if node_role(node) in ("frame", "window"):
                         frames.append(node)
                 if frames:
-                    # Prefer the ui_native window, but any frame from our PID is
-                    # enough to scope the recursive search.
-                    for frame in frames:
-                        if "chemical" in node_name(frame).lower() or "ui_a11y" in node_name(frame).lower():
-                            return frame
-                    return frames[0]
+                    return frames
         time.sleep(0.1)
-    return None
+    return []
+
+
+def find_frame(Atspi, pid, deadline):
+    frames = find_frames(Atspi, pid, deadline)
+    if not frames:
+        return None
+    # Prefer the ui_native primary, but any frame from our PID is enough to
+    # scope the recursive search.
+    for frame in frames:
+        if "chemical" in node_name(frame).lower() or "ui_a11y" in node_name(frame).lower():
+            return frame
+    return frames[0]
 
 
 def action_names(node):
@@ -249,6 +256,19 @@ def main():
             last_count = count
             time.sleep(0.25)
 
+        # P3.6c: resolve the second real toplevel by its own distinct subtree.
+        extra_frame = None
+        all_frames = find_frames(Atspi, proc.pid, time.monotonic() + 2.0)
+        for candidate in all_frames:
+            cb, _cn = find_button(candidate, "Extra Action")
+            if cb is not None:
+                extra_frame = candidate
+                break
+        frame_name = node_name(frame)
+        extra_name = node_name(extra_frame) if extra_frame is not None else "?"
+        if extra_frame is None:
+            failures.append("extra window frame with 'Extra Action' not found on AT-SPI bus")
+
         if args.dump_tree:
             for node, depth in iter_tree(frame):
                 acts = action_names(node)
@@ -286,6 +306,52 @@ def main():
             if value != "Ada Lovelace":
                 failures.append(f"entry value is {value!r}, expected 'Ada Lovelace'")
 
+        if extra_frame is not None:
+            ex_btn, ex_names = find_button(extra_frame, "Extra Action")
+            if ex_btn is None:
+                failures.append("extra 'Extra Action' button not found with a click action")
+            else:
+                if node_role(ex_btn) not in ("push button", "button"):
+                    failures.append(f"extra button role is '{node_role(ex_btn)}'")
+                if not any(n.lower() == "click" for n in ex_names):
+                    failures.append(f"extra button actions {ex_names!r} do not include click")
+            ex_heading = find_named(extra_frame, "Extra Window", ("heading",))
+            if ex_heading is None:
+                failures.append("heading 'Extra Window' not exposed on extra frame")
+            ex_body = find_named(extra_frame, "Second pane", ("text", "label"))
+            if ex_body is None:
+                failures.append("extra body 'Second pane' not exposed on extra frame")
+            # The extra tree must be independent of the primary.
+            if find_named(frame, "Extra Window", ("heading",)) is not None:
+                failures.append("primary frame exposes the extra heading")
+            if find_button(frame, "Extra Action")[0] is not None:
+                failures.append("primary frame exposes the extra action")
+            if ex_btn is not None:
+                # Real AT-SPI Component.grab_focus is attempted first. Some GTK3
+                # ATK implementations only move window focus when the toplevel is
+                # compositor-focused; the action below is the authoritative route
+                # and must produce A11Y_EXTRA_FOCUS in the extra window's model.
+                try:
+                    Atspi.Component.grab_focus(ex_btn)
+                except Exception:
+                    try:
+                        ex_btn.grab_focus()
+                    except Exception:
+                        pass
+                idx = 0
+                for i, name in enumerate(ex_names):
+                    if name.lower() == "click":
+                        idx = i
+                        break
+                try:
+                    ex_btn.do_action(idx)
+                except Exception as exc:
+                    failures.append(f"extra do_action({idx}) failed: {exc}")
+                if not wait_for_line(reader, "A11Y_EXTRA_FOCUS", time.monotonic() + 5.0):
+                    failures.append("extra action did not route focus into the extra window")
+                if not wait_for_line(reader, "A11Y_EXTRA_ACTIVATED", time.monotonic() + 5.0):
+                    failures.append("extra AT-SPI click did not reach the app command")
+
         if button is not None and not failures:
             idx = 0
             for i, name in enumerate(names):
@@ -299,7 +365,7 @@ def main():
             if not wait_for_line(reader, "A11Y_ACTIVATED", time.monotonic() + 5.0):
                 failures.append("stdout did not contain A11Y_ACTIVATED after AT-SPI click")
 
-        return finish(proc, reader, failures, frame_name=frame_name, button=button)
+        return finish(proc, reader, failures, frame_name=frame_name, button=button, extra_name=extra_name)
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -309,7 +375,7 @@ def main():
                 proc.kill()
 
 
-def finish(proc, reader, failures, frame_name="?", button=None):
+def finish(proc, reader, failures, frame_name="?", button=None, extra_name="?"):
     try:
         proc.wait(timeout=5)
     except Exception:
@@ -322,7 +388,8 @@ def finish(proc, reader, failures, frame_name="?", button=None):
         return 1
     role = node_role(button) if button is not None else "?"
     print(f"a11y PASS frame='{frame_name}' button='Accessible Save' role='{role}' "
-          f"entry='Name' value='Ada Lovelace' activated=1")
+          f"entry='Name' value='Ada Lovelace' activated=1 "
+          f"extra_frame='{extra_name}' extra_activated=1 extra_focus=1")
     for line in lines:
         if "A11Y_MIRROR" in line:
             print(f"  {line.rstrip()}")

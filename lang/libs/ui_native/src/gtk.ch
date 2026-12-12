@@ -56,6 +56,7 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func gtk_editable_set_editable(widget : *mut GtkWidget, editable : int)
 @extern public unsafe func atk_object_set_name(obj : *mut AtkObject, name : *char)
 @extern public unsafe func atk_object_set_description(obj : *mut AtkObject, description : *char)
+@extern public unsafe func atk_object_get_name(obj : *mut AtkObject) : *char
 @extern public unsafe func atk_object_set_role(obj : *mut AtkObject, role : int)
 @extern public unsafe func gtk_container_add(container : *mut GtkContainer, child : *mut GtkWidget)
 @extern public unsafe func gtk_widget_set_hexpand(widget : *mut GtkWidget, expand : int)
@@ -808,6 +809,284 @@ func gtk_a11y_sync(host : *mut GtkHost) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// P3.6c: per-extra-window AT-SPI mirror. Every real toplevel owns its own
+// zero-opacity GtkFixed overlay, so accessibility focus and actions address the
+// tree of that window, not the primary.
+// ---------------------------------------------------------------------------
+@retained
+func gtk_extra_a11y_update_focus(ew : *mut GtkExtraWindow) {
+    unsafe {
+        if(ew == null) { return }
+        var have = ew.state.focus_key.is_some()
+        var fk = headless_option_key(ew.state.focus_key, zeroed<Key>())
+        var i : size_t = 0u
+        while(i < ew.a11y.widgets.size()) {
+            var rec = ew.a11y.widgets.get_ptr(i)
+            rec[0].focused = have && rec[0].key.equals_key(fk)
+            i = i + 1u
+        }
+    }
+}
+
+@retained
+func gtk_extra_a11y_apply_focus(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
+    unsafe {
+        if(hp == null || ew == null) { return }
+        var window_focused = hp.focused && hp.ctx.focused_window().equals_window(ew.id)
+        if(!window_focused) { ew.a11y.focus_active = false; return }
+        var i : size_t = 0u
+        while(i < ew.a11y.widgets.size()) {
+            var rec = ew.a11y.widgets.get_ptr(i)[0]
+            if(rec.focused && rec.focusable && rec.widget != null) {
+                if(!ew.a11y.focus_active || !ew.a11y.focus_has || !ew.a11y.focus_key.equals_key(rec.key)) {
+                    ew.a11y_focus_sync = true
+                    gtk_widget_grab_focus(rec.widget)
+                    ew.a11y_focus_sync = false
+                    ew.a11y.focus_key = rec.key
+                    ew.a11y.focus_has = true
+                }
+                ew.a11y.focus_active = true
+                return
+            }
+            i = i + 1u
+        }
+        ew.a11y.focus_active = false
+    }
+}
+
+// Activate a semantic node in an extra window at a logical point through the
+// same headless press/release path the native pointer uses.
+@retained
+func host_activate_extra_at(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cx : float, cy : float) {
+    unsafe {
+        if(hp == null || ew == null || !ew.state_ready) { return }
+        host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+        var dx = cx * hp.scale
+        var dy = cy * hp.scale
+        var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+        var down = headless_event_base(EventKind.Press, dx, dy, mods)
+        down.window = ew.id
+        down.pointer_button = 1u8
+        down.payload = Payload.Pointer(PointerPayload {
+            button : 1u8, press_count : 1u8, pointer_kind : 1u8,
+            pressure : 1.0f, tilt_x : 0.0f, tilt_y : 0.0f
+        })
+        var _dr = hp.dispatch_fn(hp.app, &raw mut ew.state, &raw mut hp.ctx, &raw mut down)
+        var up = headless_event_base(EventKind.Release, dx, dy, mods)
+        up.window = ew.id
+        up.pointer_button = 1u8
+        up.payload = Payload.Pointer(PointerPayload {
+            button : 1u8, press_count : 1u8, pointer_kind : 1u8,
+            pressure : 1.0f, tilt_x : 0.0f, tilt_y : 0.0f
+        })
+        var _ur = hp.dispatch_fn(hp.app, &raw mut ew.state, &raw mut hp.ctx, &raw mut up)
+        host_store_ctx_window(hp, &raw mut ew.state, ew.id)
+        ew.state.dirty = true
+        gtk_widget_queue_draw(ew.area)
+    }
+}
+
+@retained
+func host_activate_extra_semantic(hp : *mut GtkHost, ew : *mut GtkExtraWindow, node_id : NodeId) {
+    unsafe {
+        if(hp == null || ew == null || !ew.state_ready) { return }
+        var i : size_t = 0u
+        while(i < ew.a11y.widgets.size()) {
+            var rec = ew.a11y.widgets.get_ptr(i)[0]
+            if(rec.node.index() == node_id.index()) {
+                var cx = rec.bounds.x + rec.bounds.w * 0.5f
+                var cy = rec.bounds.y + rec.bounds.h * 0.5f
+                host_activate_extra_at(hp, ew, cx, cy)
+                return
+            }
+            i = i + 1u
+        }
+    }
+}
+
+@retained
+public func gtk_extra_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return }
+        var hp = ew.host as *mut GtkHost
+        var i : size_t = 0u
+        while(i < ew.a11y.widgets.size()) {
+            var rec = ew.a11y.widgets.get_ptr(i)[0]
+            if(rec.widget == widget) { host_activate_extra_semantic(hp, ew, rec.node); return }
+            i = i + 1u
+        }
+    }
+}
+
+@retained
+public func gtk_extra_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    return 1
+}
+
+@retained
+public func gtk_extra_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null || ew.a11y_focus_sync) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        // An AT-SPI Component.grab_focus on this toplevel's tree is an explicit
+        // request to focus this window. Route it even when the compositor has
+        // not yet delivered a toplevel focus-in (hidden test surfaces can be
+        // mapped without keyboard focus).
+        if(!hp.ctx.focused_window().equals_window(ew.id)) { hp.ctx.focus_window(ew.id) }
+        var i : size_t = 0u
+        while(i < ew.a11y.widgets.size()) {
+            var rec = ew.a11y.widgets.get_ptr(i)[0]
+            if(rec.widget == widget && rec.focusable) {
+                host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+                var old = headless_option_key(ew.state.focus_key, zeroed<Key>())
+                var have_old = ew.state.focus_key.is_some()
+                if(have_old && old.equals_key(rec.key)) { return 0 }
+                var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+                if(have_old) {
+                    var be = headless_event_base(EventKind.Blur, 0.0f, 0.0f, mods)
+                    be.window = ew.id
+                    be.key = old
+                    be.payload = Payload.Focus(FocusPayload { focused : false })
+                    var _br = hp.dispatch_fn(hp.app, &raw mut ew.state, &raw mut hp.ctx, &raw mut be)
+                }
+                ew.state.focus_key = Option.Some<Key>(rec.key)
+                hp.ctx.focus(rec.key)
+                var fe = headless_event_base(EventKind.Focus, 0.0f, 0.0f, mods)
+                fe.window = ew.id
+                fe.key = rec.key
+                fe.payload = Payload.Focus(FocusPayload { focused : true })
+                var _fr = hp.dispatch_fn(hp.app, &raw mut ew.state, &raw mut hp.ctx, &raw mut fe)
+                host_store_ctx_window(hp, &raw mut ew.state, ew.id)
+                ew.state.dirty = true
+                gtk_widget_queue_draw(ew.area)
+                return 0
+            }
+            i = i + 1u
+        }
+    }
+    return 0
+}
+
+@retained
+func gtk_extra_a11y_sync(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
+    unsafe {
+        if(hp == null || ew == null || ew.a11y.fixed == null) { return }
+        var sig = a11y_signature(&ew.a11y.tree)
+        if(ew.a11y.active && sig.equals(&ew.a11y.signature)) {
+            gtk_extra_a11y_update_focus(ew)
+            gtk_extra_a11y_apply_focus(hp, ew)
+            return
+        }
+        ew.a11y.signature.clear()
+        ew.a11y.signature.append_view(sig.to_view())
+        ew.a11y_focus_sync = true
+        ew.a11y.focus_active = false
+        ew.a11y.focus_has = false
+        gtk_a11y_destroy_widgets(&mut ew.a11y)
+        var i : size_t = 0u
+        while(i < ew.a11y.tree.nodes.size()) {
+            var n = ui_internal::semantics_node_at(&ew.a11y.tree, i as u32)
+            i = i + 1u
+            if(n.clipped) { ew.a11y.skipped_clipped = ew.a11y.skipped_clipped + 1u32 }
+            var kind = a11y_kind(&n)
+            if(kind == A11Y_SKIP) {
+                if(n.focusable) { kind = A11Y_LABEL }
+                else {
+                    ew.a11y.skipped_role = ew.a11y.skipped_role + 1u32
+                    continue
+                }
+            }
+            if(kind == A11Y_LABEL && a11y_text(&n).size() == 0u && !n.focusable && n.semantics.role != Role.ProgressBar && n.semantics.role != Role.Separator) {
+                ew.a11y.skipped_role = ew.a11y.skipped_role + 1u32
+                continue
+            }
+            if(ew.a11y.mirrored >= A11Y_NODE_CAP) {
+                ew.a11y.truncated = true
+                ew.a11y.overflow = (ew.a11y.tree.nodes.size() - i) as u32
+                break
+            }
+            var label = a11y_copy(a11y_name(&n))
+            var widget : *mut GtkWidget = null
+            if(kind == A11Y_BUTTON) {
+                widget = gtk_button_new_with_label(label.data())
+                var _sig = window::g_signal_connect_data(widget as *mut void, "clicked\0" as *char,
+                    gtk_extra_a11y_clicked_cb as *mut void, ew as *mut void, null, 0)
+            } else if(kind == A11Y_CHECK) {
+                widget = gtk_check_button_new_with_label(label.data())
+                if(n.semantics.states.checked) { gtk_toggle_button_set_active(widget, 1) }
+                var _sig = window::g_signal_connect_data(widget as *mut void, "clicked\0" as *char,
+                    gtk_extra_a11y_clicked_cb as *mut void, ew as *mut void, null, 0)
+            } else if(kind == A11Y_ENTRY) {
+                widget = gtk_entry_new()
+                var value = a11y_copy(n.semantics.value)
+                gtk_entry_set_text(widget, value.data())
+                gtk_editable_set_editable(widget, 0)
+            } else if(n.focusable) {
+                widget = gtk_button_new_with_label(label.data())
+                if(n.semantics.actions.press) {
+                    var _sig = window::g_signal_connect_data(widget as *mut void, "clicked\0" as *char,
+                        gtk_extra_a11y_clicked_cb as *mut void, ew as *mut void, null, 0)
+                }
+            } else {
+                widget = gtk_label_new(label.data())
+                gtk_label_set_line_wrap(widget, 0)
+            }
+            if(widget == null) { continue }
+            var bx = a11y_clamp(n.bounds.x, 0, ew.width as int)
+            var by = a11y_clamp(n.bounds.y, 0, ew.height as int)
+            gtk_widget_set_size_request(widget, a11y_clamp_size(n.bounds.w), a11y_clamp_size(n.bounds.h))
+            var focusable = n.focusable
+            if(n.semantics.states.disabled) { focusable = false }
+            gtk_widget_set_can_focus(widget, focusable as int)
+            gtk_widget_set_events(widget, 0)
+            if(n.semantics.states.disabled) { gtk_widget_set_sensitive(widget, 0) }
+            gtk_fixed_put(ew.a11y.fixed, widget, bx, by)
+            gtk_widget_show(widget)
+            if(focusable) {
+                var _kp = window::g_signal_connect_data(widget as *mut void, "key-press-event\0" as *char,
+                    gtk_extra_a11y_key_cb as *mut void, ew as *mut void, null, 0)
+                var _kr = window::g_signal_connect_data(widget as *mut void, "key-release-event\0" as *char,
+                    gtk_extra_a11y_key_cb as *mut void, ew as *mut void, null, 0)
+                var _fi = window::g_signal_connect_data(widget as *mut void, "focus-in-event\0" as *char,
+                    gtk_extra_a11y_focus_cb as *mut void, ew as *mut void, null, 0)
+            }
+            var acc = gtk_widget_get_accessible(widget)
+            if(acc != null) {
+                atk_object_set_name(acc, label.data())
+                var desc = a11y_copy(a11y_description(&n))
+                if(desc.size() > 0u) { atk_object_set_description(acc, desc.data()) }
+                atk_object_set_role(acc, a11y_atk_role(n.semantics.role, kind))
+            }
+            ew.a11y.widgets.push(GtkA11yWidget { node : n.id, widget : widget, bounds : n.bounds,
+                role : n.semantics.role, key : n.key, focusable : focusable,
+                focused : n.semantics.states.focused })
+            ew.a11y.mirrored = ew.a11y.mirrored + 1u32
+        }
+        ew.a11y.active = ew.a11y.mirrored > 0u32
+        ew.a11y_focus_sync = false
+        gtk_extra_a11y_apply_focus(hp, ew)
+        var dbg = environment::get("CHEMICAL_UI_A11Y_LOG")
+        if(dbg.is_some()) {
+            switch(dbg) {
+                Some(v) => {
+                    if(v.size() > 0u) {
+                        printf("A11Y_MIRROR window=%u mirrored=%u total=%u clipped=%u roles=%u cap=%u truncated=%d overflow=%u active=%d\n",
+                            ew.id.index(), ew.a11y.mirrored, ew.a11y.tree.nodes.size() as u32,
+                            ew.a11y.skipped_clipped, ew.a11y.skipped_role,
+                            A11Y_NODE_CAP, ew.a11y.truncated as int, ew.a11y.overflow,
+                            ew.a11y.active as int)
+                        var _flush = fflush(null)
+                    }
+                }
+                None() => { }
+            }
+        }
+    }
+}
+
 // P5.3: capture input from the real host event path. Recording is a no-op
 // unless a capture is active; it never changes dispatch or app state.
 @retained
@@ -927,10 +1206,43 @@ public func gtk_debug_publish(host : *mut GtkHost) {
                     mapped : mapped,
                     scale : hp.scale,
                     device_w : dw,
-                    device_h : dh
+                    device_h : dh,
+                    nodes : vector<ui_debug::DebugNode>(),
+                    viewport : wsz,
+                    layout : vector<ui_debug::DebugLayoutRect>()
                 })
             }
             wi = wi + 1u32
+        }
+        // P3.6c: publish each extra toplevel's own semantics/layout snapshot.
+        var wsi : size_t = 0u
+        while(wsi < snap.windows.size()) {
+            var dwp = snap.windows.get_ptr(wsi)
+            if(!dwp.primary) {
+                var ew = host_extra_for(hp, WindowId.make(dwp.index, dwp.generation))
+                if(ew != null && ew.state_ready) {
+                    var es = ui_debug::snapshot_from_tree(&ew.a11y.tree, ew.state.viewport.size,
+                        ew.state.frame.frame, ew.frames, hp.scale, gtk_host_info(hp), ew.state.stats, hp.options.title)
+                    dwp.nodes = es.nodes
+                    dwp.viewport = ew.state.viewport.size
+                    var eli : u32 = 0u32
+                    var elc = ui_internal::layout_node_count(&ew.state.layout)
+                    while(eli < elc) {
+                        var elr = ui_internal::layout_rect_at(&ew.state.layout, eli)
+                        if(elr.is_some()) {
+                            var err = Rect.zero()
+                            switch(elr) { Some(v) => { err = v } None() => { } }
+                            var ebl = ui_internal::layout_baseline_at(&ew.state.layout, eli)
+                            var ehas = ebl.is_some()
+                            var ebv : float = 0.0f
+                            if(ehas) { switch(ebl) { Some(v) => { ebv = v } None() => { } } }
+                            dwp.layout.push(ui_debug::DebugLayoutRect { rect : err, baseline : ebv, has_baseline : ehas })
+                        }
+                        eli = eli + 1u32
+                    }
+                }
+            }
+            wsi = wsi + 1u
         }
         var frame_us = hp.state.stats.build_us + hp.state.stats.layout_us + hp.state.stats.paint_us + hp.state.stats.present_us
         if(frame_us > 0.0) { snap.fps = 1000000.0 / frame_us }
@@ -1164,7 +1476,11 @@ func gtk_debug_send_pointer(hp : *mut GtkHost, kind : EventKind, x : float, y : 
             })
         }
         gtk_debug_record_ui(hp, &e)
-        var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut e)
+        var st = host_window_state(hp, target)
+        if(st == null) { st = &raw mut hp.state }
+        host_bind_ctx_window(hp, st, target)
+        var r = hp.dispatch_fn(hp.app, st, &raw mut hp.ctx, &raw mut e)
+        host_store_ctx_window(hp, st, target)
         if(r is Result.Err) { return ui_debug::IR_INVALID }
         return ui_debug::IR_APPLIED
     }
@@ -1180,7 +1496,11 @@ func gtk_debug_send_text(hp : *mut GtkHost, text : string_view, mods : Modifiers
         e.text_value = text
         e.payload = Payload.Text(TextPayload { text : text })
         gtk_debug_record_ui(hp, &e)
-        var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut e)
+        var st = host_window_state(hp, target)
+        if(st == null) { st = &raw mut hp.state }
+        host_bind_ctx_window(hp, st, target)
+        var r = hp.dispatch_fn(hp.app, st, &raw mut hp.ctx, &raw mut e)
+        host_store_ctx_window(hp, st, target)
         if(r is Result.Err) { return ui_debug::IR_INVALID }
         return ui_debug::IR_APPLIED
     }
@@ -1202,9 +1522,15 @@ func gtk_debug_focus_click(hp : *mut GtkHost, x : float, y : float, button : u8,
 func gtk_debug_apply_ime(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd,
                          target : WindowId) : u32 {
     unsafe {
-        // v1 extras share the primary app tree but have no GtkIMContext. IME
-        // commands targeting an extra window are a typed Unsupported result.
-        if(!target.equals_window(hp.primary)) { return ui_debug::IR_UNSUPPORTED }
+        var ew : *mut GtkExtraWindow = null
+        var st = &raw mut hp.state
+        if(!target.equals_window(hp.primary)) {
+            ew = host_extra_for(hp, target)
+            if(ew == null) { return ui_debug::IR_NOT_FOUND }
+            if(!ew.state_ready) { return ui_debug::IR_UNSUPPORTED }
+            st = &raw mut ew.state
+        }
+        host_bind_ctx_window(hp, st, target)
         var changed = false
         if(cmd.kind == ui_debug::IC_IME_PREEDIT) {
             if(!hp.ctx.ime_is_active()) { return ui_debug::IR_UNSUPPORTED }
@@ -1222,23 +1548,36 @@ func gtk_debug_apply_ime(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd,
             if(r is Result.Err) { return ui_debug::IR_INVALID }
             changed = true
         } else if(cmd.kind == ui_debug::IC_IME_FOCUS) {
-            if(!hp.ime_bridge.is_available()) { return ui_debug::IR_UNSUPPORTED }
-            hp.ime_bridge.focus_in()
+            if(ew != null) {
+                if(!ew.ime_bridge.is_available()) { return ui_debug::IR_UNSUPPORTED }
+                ew.ime_bridge.focus_in()
+            } else {
+                if(!hp.ime_bridge.is_available()) { return ui_debug::IR_UNSUPPORTED }
+                hp.ime_bridge.focus_in()
+            }
             changed = true
         } else if(cmd.kind == ui_debug::IC_IME_BLUR) {
-            if(!hp.ime_bridge.is_available()) { return ui_debug::IR_UNSUPPORTED }
-            hp.ime_bridge.focus_out()
+            if(ew != null) {
+                if(!ew.ime_bridge.is_available()) { return ui_debug::IR_UNSUPPORTED }
+                ew.ime_bridge.focus_out()
+            } else {
+                if(!hp.ime_bridge.is_available()) { return ui_debug::IR_UNSUPPORTED }
+                hp.ime_bridge.focus_out()
+            }
             changed = true
         } else {
             return ui_debug::IR_INVALID
         }
+        if(st != &raw mut hp.state) { host_store_ctx_window(hp, st, target) }
         if(changed) {
             // IME edits happen outside the normal event path; notify the app
-            // once with a neutral Frame event so it can refresh cached text.
+            // once with a neutral Frame event for this window.
             var ne = headless_event_base(EventKind.Frame, 0.0f, 0.0f, gtk_debug_no_mods())
+            ne.window = target
             hp.pending.push(ne)
-            hp.state.dirty = true
-            host_queue_draw(hp)
+            st.dirty = true
+            if(ew != null && ew.area != null) { gtk_widget_queue_draw(ew.area) }
+            else { host_queue_draw(hp) }
         }
         return ui_debug::IR_APPLIED
     }
@@ -1384,7 +1723,11 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
                 e.key_repeat = false
                 e.payload = Payload.Key(KeyPayload { code : cmd.key_code as KeyCode, repeat : false, text : text_opt })
                 gtk_debug_record_ui(hp, &e)
-                var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut e)
+                var st = host_window_state(hp, target)
+                if(st == null) { st = &raw mut hp.state }
+                host_bind_ctx_window(hp, st, target)
+                var r = hp.dispatch_fn(hp.app, st, &raw mut hp.ctx, &raw mut e)
+                host_store_ctx_window(hp, st, target)
                 if(r is Result.Err) { return ui_debug::IR_INVALID }
                 if(cmd.text.size() > 0u) {
                     var tr = gtk_debug_send_text(hp, cmd.text.to_view(), mods, target)
@@ -1398,8 +1741,12 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
                 u.key_repeat = false
                 u.payload = Payload.Key(KeyPayload { code : cmd.key_code as KeyCode, repeat : false, text : Option.None<string_view>() })
                 gtk_debug_record_ui(hp, &u)
-                var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut u)
-                if(r is Result.Err) { return ui_debug::IR_INVALID }
+                var st2 = host_window_state(hp, target)
+                if(st2 == null) { st2 = &raw mut hp.state }
+                host_bind_ctx_window(hp, st2, target)
+                var r2 = hp.dispatch_fn(hp.app, st2, &raw mut hp.ctx, &raw mut u)
+                host_store_ctx_window(hp, st2, target)
+                if(r2 is Result.Err) { return ui_debug::IR_INVALID }
             }
         } else if(cmd.kind == ui_debug::IC_TEXT) {
             if(has_target) {
@@ -1418,13 +1765,18 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
         // this, a runtime Ctrl+=/theme shortcut was overwritten by the next
         // frame's `ui_ctx_update` from the stale frame metadata.
         hp.state.theme = ui_ctx_theme(&hp.ctx)
-        hp.state.focus_key = ui_ctx_focus(&hp.ctx)
         hp.state.frame.text_scale = hp.ctx.text_scale()
         var reported = ui_ctx_reported(&mut hp.ctx)
         if(reported.is_some()) { hp.state.last_error = reported }
         if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
         hp.state.dirty = true
         host_queue_draw(hp)
+        var ei : size_t = 0u
+        while(ei < hp.extras.size()) {
+            var ew = hp.extras.get_ptr(ei)[0]
+            if(ew != null && ew.state.dirty && ew.area != null) { gtk_widget_queue_draw(ew.area) }
+            ei = ei + 1u
+        }
         return ui_debug::IR_APPLIED
     }
 }
@@ -1675,6 +2027,38 @@ public struct GtkExtraWindow {
     var spec_w : float
     var spec_h : float
     var closing : bool
+    // P3.6c: each mapped extra owns its own real view tree / layout / display
+    // list / damage / frame buffer. The UiCtx registry and app object stay
+    // shared; only active_window tells the app which tree it is building.
+    var state : HeadlessState
+    var state_ready : bool
+    var width : u32
+    var height : u32
+    var bgra : vector<u8>
+    var damage : ui_internal::DamageState
+    var present_damage : vector<Rect>
+    var last_damage_bounds : Rect
+    var last_damage_count : u32
+    var damage_rect : Rect
+    var present_full : bool
+    var bgra_ready : bool
+    var force_full : bool
+    var frames : u32
+    var renders : u32
+    var presents : u32
+    var partial_presents : u32
+    var full_presents : u32
+    var anim_scheduled : bool
+    var a11y : GtkA11y
+    var a11y_focus_sync : bool
+    var ime_bridge : GtkImeBridge
+    var ime_seen_preedit_events : u32
+    var ime_preedits : u32
+    var ime_committed : u32
+    var ime_filtered : u32
+    // Per-window active edit model. The model currently bound to UiCtx belongs
+    // to the focused window; switching saves it here and loads the target.
+    var edit_slot : HostEditSlot
 }
 
 // ---------------------------------------------------------------------------
@@ -1768,6 +2152,9 @@ public struct GtkHost {
     var tearing_down : bool
     var sync_scheduled : bool
     var sync_timer_id : u32
+    // P3.6c: the window whose edit model is currently bound to `ctx`.
+    var ctx_edit_window : WindowId
+    var primary_edit_slot : HostEditSlot
     // P5.2: deterministic virtual clock. The host time advances 16ms per
     // rendered frame unless paused; clock.*/animation.* control this real
     // timeline (there is no wall-clock claim).
@@ -1880,12 +2267,86 @@ func host_extra_for(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
     }
 }
 
+// P3.6c: resolve the HeadlessState that owns a window's real view tree.
+// Primary state stays in GtkHost; extras carry their own state in their record.
+@retained
+func host_window_state(hp : *mut GtkHost, id : WindowId) : *mut HeadlessState {
+    unsafe {
+        if(hp == null) { return null }
+        if(id.equals_window(hp.primary)) { return &raw mut hp.state }
+        var ew = host_extra_for(hp, id)
+        if(ew == null || !ew.state_ready) { return null }
+        return &raw mut ew.state
+    }
+}
+
+// Move the active edit model between UiCtx and its owning window. UiCtx owns
+// the model while a window is active; inactive windows keep it in their own
+// record. This is what makes IME composition/preedit belong to one window.
+@retained
+func host_bind_edit(hp : *mut GtkHost, window : WindowId) {
+    unsafe {
+        if(hp == null) { return }
+        if(hp.ctx_edit_window.equals_window(window)) { return }
+        // Save the model of the window that was active.
+        if(hp.ctx_edit_window.equals_window(hp.primary)) {
+            ui_ctx_take_edit_into(&mut hp.ctx, &raw mut hp.primary_edit_slot)
+        } else {
+            var old = host_extra_for(hp, hp.ctx_edit_window)
+            if(old != null) { ui_ctx_take_edit_into(&mut hp.ctx, &raw mut old.edit_slot) }
+        }
+        // Load the target window's model (the inactive record was not moved).
+        if(window.equals_window(hp.primary)) {
+            ui_ctx_put_edit_from(&mut hp.ctx, &raw mut hp.primary_edit_slot)
+        } else {
+            var ew = host_extra_for(hp, window)
+            if(ew != null) {
+                ui_ctx_put_edit_from(&mut hp.ctx, &raw mut ew.edit_slot)
+            }
+        }
+        hp.ctx_edit_window = window
+    }
+}
+
+// Bind UiCtx's transient per-window fields before calling the app (view /
+// update / paint / IME). Scroll is applied back to that window's layout state
+// by host_store_ctx_window, exactly like the headless driver does.
+@retained
+func host_bind_ctx_window(hp : *mut GtkHost, st : *mut HeadlessState, window : WindowId) {
+    unsafe {
+        if(hp == null || st == null) { return }
+        ui_ctx_bind_host_window(&mut hp.ctx, window, st.frame, st.viewport, st.stats, st.focus_key)
+        host_bind_edit(hp, window)
+    }
+}
+
+@retained
+func host_store_ctx_window(hp : *mut GtkHost, st : *mut HeadlessState, window : WindowId) {
+    unsafe {
+        if(hp == null || st == null) { return }
+        st.focus_key = ui_ctx_focus(&hp.ctx)
+        st.dirty = ui_ctx_dirty(&hp.ctx)
+        st.theme = ui_ctx_theme(&hp.ctx)
+        var f = ui_ctx_frame_info(&hp.ctx)
+        st.frame.theme = f.theme
+        st.frame.text_scale = f.text_scale
+        var scroll = ui_ctx_take_scroll(&mut hp.ctx)
+        if(scroll.has) {
+            ui_internal::layout_set_scroll(&mut st.layout, scroll.key, scroll.point)
+        }
+    }
+}
+
 @retained
 func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bool) {
     // host boundary: destroys only records created by host_extra_create.
     unsafe {
         if(hp == null || ew == null) { return }
         ew.closing = true
+        // Destroy mirrored children before their toplevel; GTK will finalize
+        // the overlay/fixed with the window, so do not touch them afterwards.
+        gtk_a11y_destroy_widgets(&mut ew.a11y)
+        if(ew.ime_bridge.is_available()) { ew.ime_bridge.close() }
         if(ew.widget != null) { window::gtk_widget_destroy(ew.widget) }
         ew.widget = null
         ew.area = null
@@ -1903,6 +2364,7 @@ func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bo
                 string_view(""), 1u32, ew.id.index(), string_view(""), 0u32, 0u32,
                 hp.state.frame.frame)
         }
+        if(ew.state_ready) { ew.state.font_set.close() }
         delete ew
     }
 }
@@ -1948,6 +2410,318 @@ func host_extra_update(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
     }
 }
 
+// P3.6c: allocate the per-window render state. Fonts are loaded per window so
+// text shaping caches are independent too; a closed window returns all of it.
+@retained
+func host_extra_state_init(hp : *mut GtkHost, ew : *mut GtkExtraWindow, w : u32, h : u32) : bool {
+    unsafe {
+        if(hp == null || ew == null) { return false }
+        var lw = (w as float) / hp.scale
+        var lh = (h as float) / hp.scale
+        if(lw <= 0.0f) { lw = 1.0f }
+        if(lh <= 0.0f) { lh = 1.0f }
+        var vp = Viewport { size : Size.new(lw, lh), safe_area : Insets.zero(), breakpoint : headless_breakpoint(lw) }
+        // Extra windows share the primary host's immutable font faces and the
+        // single-threaded shaping cache. This keeps window creation cheap (no
+        // per-extra font reload) while all view/layout/display state stays
+        // per-window. The field is an empty owned set so close is harmless.
+        var capacity = hp.options.limits.max_view_nodes
+        if(capacity == 0u32) { capacity = 8192u32 }
+        var display_cap = hp.options.limits.max_display_commands
+        if(display_cap == 0u32) { display_cap = 8192u32 }
+        ew.state = HeadlessState {
+            options : hp.options,
+            frame : headless_make_frame(&hp.options, vp, hp.scale, 0u64),
+            viewport : vp,
+            theme : hp.state.theme,
+            layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.state.font_set), lw, lh),
+            font_set : ui_internal::text_font_set_new(),
+            builder : ui_internal::new_view_builder(capacity, lw, lh),
+            retained : ui_internal::new_retained_tree(capacity),
+            layout : ui_internal::new_layout_state(capacity),
+            display : ui_internal::DisplayState.new(display_cap),
+            buffer : ui_internal::ColorBuffer.new(w, h),
+            stats : headless_zero_stats(), focus_key : Option.None<Key>(),
+            hover_key : Option.None<Key>(), pressed_key : Option.None<Key>(),
+            capture_key : Option.None<Key>(), last_click_key : Option.None<Key>(),
+            last_click_ms : 0.0, last_error : Option.None<UiError>(), error_active : false,
+            error_retries : 0u32, focus_before_error : Option.None<Key>(),
+            dirty : true, quit : false, frame_no : 0u64,
+            frames_run : 0u32, view_calls : 0u32, buffer_ready : false
+        }
+        ew.state.frame.window = ew.id
+        ew.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut hp.state.font_set)
+        ew.state.layout_ctx.text.set_shaper(hp.options.shaper)
+        ew.state_ready = true
+        host_extra_reset(hp, ew, w, h)
+        return true
+    }
+}
+
+@retained
+func host_extra_reset(hp : *mut GtkHost, ew : *mut GtkExtraWindow, w : u32, h : u32) {
+    unsafe {
+        if(hp == null || ew == null || !ew.state_ready) { return }
+        ew.width = w
+        ew.height = h
+        var lw = (w as float) / hp.scale
+        var lh = (h as float) / hp.scale
+        if(lw <= 0.0f) { lw = 1.0f }
+        if(lh <= 0.0f) { lh = 1.0f }
+        var vp = Viewport { size : Size.new(lw, lh), safe_area : Insets.zero(), breakpoint : headless_breakpoint(lw) }
+        ew.state.viewport = vp
+        ew.state.frame = headless_make_frame(&hp.options, vp, hp.scale, ew.frames as u64)
+        ew.state.frame.window = ew.id
+        var capacity = hp.options.limits.max_view_nodes
+        if(capacity == 0u32) { capacity = 8192u32 }
+        var display_cap = hp.options.limits.max_display_commands
+        if(display_cap == 0u32) { display_cap = 8192u32 }
+        ew.state.builder = ui_internal::new_view_builder(capacity, lw, lh)
+        ew.state.retained = ui_internal::new_retained_tree(capacity)
+        ew.state.layout = ui_internal::new_layout_state(capacity)
+        ew.state.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hp.state.font_set), lw, lh)
+        ew.state.layout_ctx.text.set_shaper(hp.options.shaper)
+        ew.state.display = ui_internal::DisplayState.new(display_cap)
+        ew.state.buffer = ui_internal::ColorBuffer.new(w, h)
+        ew.bgra.resize((w as size_t) * (h as size_t) * 4u)
+        ew.damage = ui_internal::DamageState.new()
+        ew.present_damage.clear()
+        ew.last_damage_bounds = Rect.zero()
+        ew.last_damage_count = 0u32
+        ew.damage_rect = Rect.zero()
+        ew.present_full = true
+        ew.bgra_ready = false
+        ew.force_full = true
+        ew.state.dirty = true
+    }
+}
+
+@retained
+func host_extra_error_view(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
+    unsafe {
+        if(hp == null || ew == null || !ew.state_ready) { return }
+        ui_internal::reset_view_builder(&mut ew.state.builder)
+        var root = ui_internal::view_root(&ew.state.builder)
+        ew.state.builder.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var card = ew.state.builder.column(key("__gtk_extra_error"), Style.new().width(Dim.Px(300.0f)).height(Dim.Px(120.0f)).background(ColorToken.SurfaceRaised).border(Border { width : 2.0f, color : ColorToken.Danger }).radius(Radius.MD))
+        ew.state.builder.child(root, card)
+        var msg = string("Window ")
+        msg.append_integer(ew.id.index() as int)
+        var text = ew.state.builder.text(key("__gtk_extra_error_text"), msg.to_view(), Style.new().text(TextRole.Body))
+        ew.state.builder.child(card, text)
+    }
+}
+
+// Render one extra window's own tree/layout/display list into its own buffer.
+// This mirrors the primary host_render path but keeps every cache per window.
+@retained
+func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
+    unsafe {
+        if(hp == null || ew == null || ew.area == null || !ew.state_ready) { return false }
+        if(!ew.state.dirty) { return false }
+        var aw = gtk_widget_get_allocated_width(ew.area)
+        var ah = gtk_widget_get_allocated_height(ew.area)
+        if(aw <= 0 || ah <= 0) { return false }
+        var w = aw as u32
+        var h = ah as u32
+        if(w != ew.width || h != ew.height) { host_extra_reset(hp, ew, w, h) }
+        var st = &raw mut ew.state
+        host_bind_ctx_window(hp, st, ew.id)
+        var render_start = clock()
+        st.frame.frame = ew.frames as u64
+        st.frame.viewport = st.viewport
+        st.frame.window = ew.id
+        st.frame.focused = hp.focused && hp.ctx.focused_window().equals_window(ew.id)
+        if(hp.options.fixed_time) { st.frame.now_ms = 0.0 } else { st.frame.now_ms = hp.clock_ms }
+        var ctext = ui_internal::text_context_from_set(&raw mut hp.state.font_set)
+        ctext.set_shaper(hp.options.shaper)
+        ui_ctx_update(&mut hp.ctx, st.frame, st.viewport, ctext, st.stats)
+        var reported = ui_ctx_reported(&mut hp.ctx)
+        if(reported.is_some()) { st.last_error = reported }
+        if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
+        st.theme = ui_ctx_theme(&hp.ctx)
+        st.frame.text_scale = hp.ctx.text_scale()
+        st.builder.frame_data = st.frame
+        st.builder.viewport_data = st.viewport
+        ui_internal::reset_view_builder(&mut st.builder)
+        if(st.last_error.is_some()) {
+            host_extra_error_view(hp, ew)
+        } else {
+            var vr = hp.view_fn(hp.app, &st.frame as *FrameInfo, &mut st.builder as *mut ViewBuilder)
+            if(vr is Result.Err) {
+                st.last_error = Option.Some<UiError>(result_error_node(vr, UiError.make(ErrorCode.Internal, "extra view corrupt")))
+                host_extra_error_view(hp, ew)
+            } else {
+                var root = result_node(vr, zeroed<NodeId>())
+                if(root.is_valid() && hp.scale != 1.0f) { st.builder.transform(root, Transform2D.scale(hp.scale, hp.scale)) }
+                if(!root.is_valid() || ui_internal::view_diagnostic_count(&st.builder) != 0u32) {
+                    st.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "extra view rejected"))
+                    host_extra_error_view(hp, ew)
+                } else {
+                    var be = ui_internal::view_first_error(&st.builder)
+                    if(be.is_some()) {
+                        st.last_error = be
+                        host_extra_error_view(hp, ew)
+                    }
+                }
+            }
+        }
+        var rec = ui_internal::reconcile(&mut st.retained, &st.builder)
+        if(rec is Result.Err) {
+            st.last_error = Option.Some<UiError>(result_error_reconcile(rec, UiError.make(ErrorCode.Internal, "extra reconcile corrupt")))
+            host_extra_error_view(hp, ew)
+            var rec2 = ui_internal::reconcile(&mut st.retained, &st.builder)
+            if(rec2 is Result.Err) { host_store_ctx_window(hp, st, ew.id); return false }
+        }
+        st.display.focus_key = st.focus_key
+        st.display.hover_key = st.hover_key
+        st.display.pressed_key = st.pressed_key
+        st.display.anim_now = st.frame.now_ms
+        st.display.anim_reduced = hp.options.reduced_motion
+        st.display.theme_mode = st.frame.theme
+        var build_us = (clock() - render_start) as double
+        var layout_start = clock()
+        ui_internal::animation_prepare_layout(&mut st.display.anim, &mut st.builder, &mut st.layout, &st.theme)
+        var _ls = ui_internal::layout_run(&mut st.layout, &st.builder, &st.layout_ctx, &st.theme)
+        if(ui_internal::layout_warning_count(&st.layout) != 0u32) {
+            st.last_error = Option.Some<UiError>(UiError.make(ErrorCode.Layout, "extra layout warning"))
+            host_extra_error_view(hp, ew)
+            _ls = ui_internal::layout_run(&mut st.layout, &st.builder, &st.layout_ctx, &st.theme)
+        }
+        var layout_us = (clock() - layout_start) as double
+        var paint_start = clock()
+        ui_internal::semantics_build_into(&mut ew.a11y.tree, &st.builder, &st.layout,
+            &st.theme, st.viewport.size, st.focus_key)
+        gtk_extra_a11y_sync(hp, ew)
+        var _commands = ui_internal::display_build(&mut st.display, &st.builder, &st.layout, &st.theme, &st.layout_ctx.text, Size.new(w as float, h as float))
+        hp.ctx.render_edit_overlay(&raw mut st.display, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
+        var force_full = ew.force_full || !ew.bgra_ready
+        var dn = ui_internal::damage_update(&st.display, &mut ew.damage,
+            Size.new(w as float, h as float), st.frame.theme,
+            st.frame.text_scale, force_full)
+        ew.present_damage.clear()
+        ew.last_damage_bounds = Rect.zero()
+        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut st.buffer, &raw mut st.display.atlas, &raw mut st.display.list.mask_cache)
+        if(ui_internal::damage_is_full(&ew.damage)) {
+            var _rs = raster.render(&st.display.list)
+            ew.present_full = true
+            ew.present_damage.push(Rect.new(0.0f, 0.0f, w as float, h as float))
+            st.stats.tiles_painted = ((w + 63u32) / 64u32) * ((h + 63u32) / 64u32)
+            st.stats.paint_bytes = (w as u64) * (h as u64) * 4u64
+            st.stats.scroll_blit_bytes = 0u64
+        } else if(dn > 0u32) {
+            if(ui_internal::damage_is_scrolled(&ew.damage)) {
+                ui_internal::raster_scroll_blit(&raw mut st.buffer,
+                    ui_internal::damage_scroll_region(&ew.damage),
+                    ui_internal::damage_scroll_dx(&ew.damage),
+                    ui_internal::damage_scroll_dy(&ew.damage))
+            }
+            var rl = vector<Rect>()
+            var ri : u32 = 0u32
+            while(ri < ui_internal::damage_raster_count(&ew.damage)) {
+                rl.push(ui_internal::damage_raster_rect(&ew.damage, ri)); ri = ri + 1u32
+            }
+            var _rs = raster.render_damage(&st.display.list, rl.as_span(), 64u32)
+            ew.present_full = false
+            var pi : u32 = 0u32
+            while(pi < ui_internal::damage_present_count(&ew.damage)) {
+                var pr = ui_internal::damage_present_rect(&ew.damage, pi)
+                ew.present_damage.push(pr)
+                ew.last_damage_bounds = ew.last_damage_bounds.union(pr)
+                pi = pi + 1u32
+            }
+            var tiles : u32 = 0u32
+            var paint_bytes : u64 = 0u64
+            var ti : size_t = 0u
+            while(ti < rl.size()) {
+                var tr = unsafe(rl.data()[ti])
+                tiles = tiles + (((tr.w as u32) + 63u32) / 64u32) * (((tr.h as u32) + 63u32) / 64u32)
+                paint_bytes = paint_bytes + (tr.w as u64) * (tr.h as u64) * 4u64
+                ti = ti + 1u
+            }
+            st.stats.tiles_painted = tiles
+            st.stats.paint_bytes = paint_bytes
+        } else {
+            ew.present_full = false
+            st.stats.tiles_painted = 0u32
+            st.stats.paint_bytes = 0u64
+            st.stats.scroll_blit_bytes = 0u64
+        }
+        ew.last_damage_count = ew.present_damage.size() as u32
+        ew.damage_rect = ew.last_damage_bounds
+        st.stats.commands = ui_internal::display_command_count(&st.display)
+        st.stats.frame = ew.frames as u64
+        st.stats.renderer = st.frame.renderer
+        st.stats.gpu_backend = st.frame.gpu_backend
+        st.stats.build_us = build_us
+        st.stats.layout_us = layout_us
+        st.stats.paint_us = (clock() - paint_start) as double
+        st.stats.nodes = ui_internal::view_node_count(&st.builder)
+        st.stats.visited = st.stats.nodes
+        st.stats.layout_nodes = ui_internal::layout_node_count(&st.layout)
+        st.stats.glyphs = ui_internal::display_glyph_count(&st.display)
+        ew.force_full = false
+        ew.frames = ew.frames + 1u32
+        ew.renders = ew.renders + 1u32
+        st.dirty = st.display.anim.active() && !hp.clock_paused
+        if(st.focus_key.is_some()) {
+            var fk = headless_option_key(st.focus_key, zeroed<Key>())
+            if(ui_internal::hit_focusable_by_key(&st.display, fk).is_none()) {
+                st.focus_key = Option.None<Key>()
+                st.dirty = true
+            }
+        }
+        host_store_ctx_window(hp, st, ew.id)
+        return true
+    }
+}
+
+@retained
+func host_extra_present(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cr : *mut cairo_t) : int {
+    unsafe {
+        if(hp == null || ew == null || cr == null || ew.area == null || !ew.state_ready) { return 1 }
+        if(ew.width == 0u32 || ew.height == 0u32) { return 1 }
+        var aw = gtk_widget_get_allocated_width(ew.area)
+        var ah = gtk_widget_get_allocated_height(ew.area)
+        if(aw <= 0 || ah <= 0) { return 1 }
+        var full = ew.present_full || !ew.bgra_ready
+        if(!full && ew.present_damage.size() == 0u32) { return 1 }
+        if(full) {
+            var fa = vector<Rect>()
+            fa.push(Rect.new(0.0f, 0.0f, ew.width as float, ew.height as float))
+            var _c = ui_internal::raster_present_convert(&ew.state.buffer, ew.bgra.mutable_data() as *mut u8, ew.width * 4u32, fa.as_span())
+        } else {
+            var _c = ui_internal::raster_present_convert(&ew.state.buffer, ew.bgra.mutable_data() as *mut u8, ew.width * 4u32, ew.present_damage.as_span())
+        }
+        var surface = cairo_image_surface_create_for_data(ew.bgra.mutable_data() as *mut u8, CAIRO_FORMAT_ARGB32, ew.width as int, ew.height as int, (ew.width as int) * 4)
+        if(surface == null) { return 1 }
+        cairo_save(cr)
+        cairo_scale(cr, (aw as double) / (ew.width as double), (ah as double) / (ew.height as double))
+        cairo_set_source_surface(cr, surface, 0.0, 0.0)
+        if(full) {
+            cairo_paint(cr)
+        } else {
+            var ri : size_t = 0u
+            while(ri < ew.present_damage.size()) {
+                var dr = unsafe(ew.present_damage.data()[ri])
+                cairo_rectangle(cr, dr.x as double, dr.y as double, dr.w as double, dr.h as double)
+                ri = ri + 1u
+            }
+            cairo_clip(cr)
+            cairo_paint(cr)
+        }
+        cairo_restore(cr)
+        cairo_surface_flush(surface)
+        cairo_surface_destroy(surface)
+        ew.presents = ew.presents + 1u32
+        if(full) { ew.full_presents = ew.full_presents + 1u32 } else { ew.partial_presents = ew.partial_presents + 1u32 }
+        ew.bgra_ready = true
+        ew.present_full = false
+        hp.extra_presents = hp.extra_presents + 1u32
+        return 1
+    }
+}
+
 @retained
 func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
     unsafe {
@@ -1969,6 +2743,32 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         ew.closing = false
         ew.spec_w = sw
         ew.spec_h = sh
+        ew.bgra = vector<u8>()
+        ew.damage = ui_internal::DamageState.new()
+        ew.present_damage = vector<Rect>()
+        ew.last_damage_bounds = Rect.zero()
+        ew.damage_rect = Rect.zero()
+        ew.present_full = true
+        ew.bgra_ready = false
+        ew.force_full = true
+        ew.a11y.overlay = null
+        ew.a11y.fixed = null
+        ew.a11y.tree = ui_internal::SemanticsTree.new()
+        ew.a11y.signature = string()
+        ew.a11y.widgets = vector<GtkA11yWidget>()
+        ew.a11y.active = false
+        ew.a11y.focus_active = false
+        ew.a11y.focus_has = false
+        ew.a11y.focus_key = zeroed<Key>()
+        ew.a11y.truncated = false
+        ew.a11y.mirrored = 0u32
+        ew.a11y.skipped_clipped = 0u32
+        ew.a11y.skipped_role = 0u32
+        ew.a11y.overflow = 0u32
+        ew.a11y_focus_sync = false
+        ew.ime_bridge = GtkImeBridge.empty()
+        ew.edit_slot = HostEditSlot { value : edit_empty_model(), active : false, key : zeroed<Key>() }
+        ew.state_ready = false
         var title = hp.ctx.window_title(id)
         var title_set = false
         if(title is Option.Some) {
@@ -1989,9 +2789,33 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         var area = gtk_drawing_area_new()
         if(area == null) { window::gtk_widget_destroy(widget); ew.widget = null; delete ew; hp.multi_window = false; return null }
         ew.area = area
-        gtk_container_add(widget as *mut GtkContainer, area)
-        gtk_widget_set_hexpand(area, 1)
-        gtk_widget_set_vexpand(area, 1)
+        // P3.6c: each extra gets its own zero-opacity pass-through a11y overlay.
+        var overlay = gtk_overlay_new()
+        var fixed = gtk_fixed_new()
+        if(overlay != null && fixed != null) {
+            gtk_container_add(overlay as *mut GtkContainer, area)
+            gtk_overlay_add_overlay(overlay, fixed)
+            gtk_overlay_set_overlay_pass_through(overlay, fixed, 1)
+            gtk_container_add(widget as *mut GtkContainer, overlay)
+            gtk_widget_set_hexpand(area, 1)
+            gtk_widget_set_vexpand(area, 1)
+            gtk_widget_set_hexpand(fixed, 1)
+            gtk_widget_set_vexpand(fixed, 1)
+            gtk_widget_set_halign(fixed, GTK_ALIGN_FILL)
+            gtk_widget_set_valign(fixed, GTK_ALIGN_FILL)
+            var lw = (wpx as float) / hp.scale
+            var lh = (hpx as float) / hp.scale
+            gtk_widget_set_size_request(fixed, lw as int, lh as int)
+            gtk_widget_set_opacity(fixed, 0.0)
+            ew.a11y.overlay = overlay
+            ew.a11y.fixed = fixed
+        } else {
+            if(fixed != null) { gtk_widget_destroy(fixed) }
+            if(overlay != null) { gtk_widget_destroy(overlay) }
+            gtk_container_add(widget as *mut GtkContainer, area)
+            gtk_widget_set_hexpand(area, 1)
+            gtk_widget_set_vexpand(area, 1)
+        }
         gtk_widget_set_can_focus(area, 1)
         window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK)
         var _draw = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_extra_draw_cb as *mut void, ew as *mut void, null, 0)
@@ -2004,11 +2828,20 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         var _de = window::g_signal_connect_data(widget as *mut void, "delete-event\0" as *char, gtk_extra_delete_cb as *mut void, ew as *mut void, null, 0)
         var _fi = window::g_signal_connect_data(widget as *mut void, "focus-in-event\0" as *char, gtk_extra_focus_in_cb as *mut void, ew as *mut void, null, 0)
         var _fo = window::g_signal_connect_data(widget as *mut void, "focus-out-event\0" as *char, gtk_extra_focus_out_cb as *mut void, ew as *mut void, null, 0)
+        var gdkwin = window::gtk_widget_get_window(area)
+        ew.ime_bridge = GtkImeBridge.new(gdkwin as *mut void)
+        if(ew.ime_bridge.is_available()) { ew.ime_bridge.connect_signals() }
+        if(!host_extra_state_init(hp, ew, wpx as u32, hpx as u32)) {
+            window::gtk_widget_destroy(widget)
+            ew.widget = null
+            delete ew
+            hp.multi_window = false
+            return null
+        }
         hp.extras.push(ew)
         hp.extra_created = true
         hp.multi_window = true
         window::gtk_widget_show_all(widget)
-        gtk_widget_grab_focus(area)
         if(hp.debug != null) {
             hp.debug.note_window(string_view("window.open"), ew.title.to_view(), hp.frames as u64)
             hp.debug.record_event(ui_debug::IN_WINDOW, 0.0f, 0.0f, 0u8, 0,
@@ -2129,50 +2962,24 @@ func host_extra_map_point(hp : *mut GtkHost, ew : *mut GtkExtraWindow, ex : doub
     var px = ex
     var py = ey
     unsafe {
-        if(hp != null && ew != null && ew.area != null && hp.width > 0u32 && hp.height > 0u32) {
+        if(hp != null && ew != null && ew.area != null && ew.state_ready) {
             var aw = gtk_widget_get_allocated_width(ew.area)
             var ah = gtk_widget_get_allocated_height(ew.area)
             if(aw > 0 && ah > 0) {
-                px = ex * (hp.width as double) / (aw as double)
-                py = ey * (hp.height as double) / (ah as double)
+                var expected_w = (ew.state.viewport.size.width * hp.scale) as double
+                var expected_h = (ew.state.viewport.size.height * hp.scale) as double
+                if(expected_w <= 0.0) { expected_w = aw as double }
+                if(expected_h <= 0.0) { expected_h = ah as double }
+                px = ex * expected_w / (aw as double)
+                py = ey * expected_h / (ah as double)
             }
         }
     }
     return Point { x : px as float, y : py as float }
 }
 
-@retained
-func host_present_extra(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cr : *mut cairo_t) : int {
-    unsafe {
-        if(hp == null || ew == null || cr == null || ew.area == null) { return 1 }
-        if(!hp.bgra_ready || hp.width == 0u32 || hp.height == 0u32) { return 1 }
-        var aw = gtk_widget_get_allocated_width(ew.area)
-        var ah = gtk_widget_get_allocated_height(ew.area)
-        if(aw <= 0 || ah <= 0) { return 1 }
-        var surface = cairo_image_surface_create_for_data(hp.bgra.mutable_data() as *mut u8, CAIRO_FORMAT_ARGB32, hp.width as int, hp.height as int, (hp.width as int) * 4)
-        if(surface == null) { return 1 }
-        cairo_save(cr)
-        cairo_scale(cr, (aw as double) / (hp.width as double), (ah as double) / (hp.height as double))
-        cairo_set_source_surface(cr, surface, 0.0, 0.0)
-        cairo_paint(cr)
-        cairo_restore(cr)
-        cairo_surface_flush(surface)
-        cairo_surface_destroy(surface)
-        hp.extra_presents = hp.extra_presents + 1u32
-        return 1
-    }
-}
-
-@retained
-func host_ensure_bgra(hp : *mut GtkHost) {
-    unsafe {
-        if(hp == null || hp.bgra_ready || hp.width == 0u32 || hp.height == 0u32) { return }
-        var full = vector<Rect>()
-        full.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
-        var _n = ui_internal::raster_present_convert(&hp.state.buffer, hp.bgra.mutable_data() as *mut u8, hp.width * 4u32, full.as_span())
-        hp.bgra_ready = true
-    }
-}
+// P3.6c: legacy host_present_extra scaled the primary buffer into the extra
+// allocation. Extras now own a real buffer, so this path is gone.
 
 @retained
 public func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int {
@@ -2180,14 +2987,19 @@ public func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data :
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 1 }
         var hp = ew.host as *mut GtkHost
-        hp.in_extra_draw = true
-        var _r = host_render(hp)
-        hp.in_extra_draw = false
-        host_ensure_bgra(hp)
-        var _p = host_present_extra(hp, ew, cr)
-        // Registry changes made from an extra window are applied by the primary
-        // draw, never by destroying the widget whose draw is still on the stack.
-        if(hp.windows_dirty) { host_queue_draw(hp) }
+        // Events queued by this or another window are dispatched before the
+        // frame they affect, through each event's own HeadlessState.
+        host_dispatch_pending(hp)
+        var _r = host_extra_render(hp, ew)
+        var _p = host_extra_present(hp, ew, cr)
+        if(ew.state_ready && ew.state.display.anim.active() && !ew.anim_scheduled && !hp.clock_paused) {
+            ew.anim_scheduled = true
+            var _t = window::raw::g_timeout_add(16u32, gtk_extra_anim_timer as *mut void, ew as *mut void)
+        }
+        // Registry changes made from an extra window are applied from the
+        // primary draw/timeout, never by destroying the widget whose draw is
+        // still on the stack.
+        if(hp.windows_dirty) { host_schedule_sync(hp) }
         return 1
     }
 }
@@ -2257,6 +3069,23 @@ func gtk_extra_key_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey,
         var ew = data as *mut GtkExtraWindow
         if(ew == null || event == null || ew.host == null) { return 0 }
         var hp = ew.host as *mut GtkHost
+        // P3.6c: the extra window's own GtkIMContext filters keys before the
+        // normal dispatch path, exactly like the primary host. Composition
+        // state belongs to this window's edit model.
+        if(ew.ime_bridge.is_available()) {
+            host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+            var cand = hp.ctx.ime_candidate_rect()
+            if(cand is Option.Some) {
+                var Some(cr) = cand else return 0
+                ew.ime_bridge.set_cursor(cr)
+            }
+            var consumed = ew.ime_bridge.filter_key(event as *mut void)
+            gtk_extra_drain_ime(hp, ew)
+            if(consumed) {
+                ew.ime_filtered = ew.ime_filtered + 1u32
+                return 1
+            }
+        }
         var ev = window::Event.make()
         ev.kind = kind
         ev.key = event.keyval as int
@@ -2264,8 +3093,8 @@ func gtk_extra_key_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey,
         if((event.state & 0x4u32) != 0u32) { ev.modifiers |= window::MOD_CTRL }
         if((event.state & 0x8u32) != 0u32) { ev.modifiers |= window::MOD_ALT }
         gtk_host_event_window(hp, &ev, ew.id, false)
-        // Extras do not install a GtkIMContext in v1; still deliver plain
-        // printable key presses through the same EVENT_CHAR host path.
+        // Printable text goes through the same EVENT_CHAR path. A key already
+        // consumed by the IMContext never reaches here.
         if(kind == window::EVENT_KEY_DOWN && event.keyval >= 32u32 && event.keyval < 127u32 && (event.state & 0x4u32) == 0u32) {
             var ch = window::Event.make()
             ch.kind = window::EVENT_CHAR
@@ -2301,16 +3130,164 @@ public func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, da
         if(ew == null || ew.host == null) { return 0 }
         var hp = ew.host as *mut GtkHost
         hp.ctx.focus_window(ew.id)
+        // Window switching is a real IME focus switch: the primary context and
+        // every other extra leave composition, this one enters it.
+        hp.ime_bridge.focus_out()
+        var i : size_t = 0u
+        while(i < hp.extras.size()) {
+            var other = hp.extras.get_ptr(i)[0]
+            if(other != null && other != ew && other.ime_bridge.is_available()) {
+                other.ime_bridge.focus_out()
+                gtk_extra_drain_ime(hp, other)
+            }
+            i = i + 1u
+        }
+        host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+        if(ew.ime_bridge.is_available()) { ew.ime_bridge.focus_in() }
+        gtk_extra_drain_ime(hp, ew)
+        ew.state.frame.focused = true
+        ew.state.dirty = true
         hp.windows_dirty = true
         hp.state.dirty = true
         host_queue_draw(hp)
+        gtk_widget_queue_draw(ew.area)
         return 0
     }
 }
 
 @retained
 public func gtk_extra_focus_out_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-    return 0
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+        if(ew.ime_bridge.is_available()) { ew.ime_bridge.focus_out() }
+        gtk_extra_drain_ime(hp, ew)
+        ew.state.frame.focused = false
+        ew.state.dirty = true
+        gtk_widget_queue_draw(ew.area)
+        return 0
+    }
+}
+
+// Per-window IME drain: commit/preedit apply to this window's active edit
+// model, and no-edit commits become ordinary TextInput events for this window.
+@retained
+func gtk_extra_drain_ime(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
+    unsafe {
+        if(hp == null || ew == null || !ew.state_ready || !ew.ime_bridge.is_available()) { return }
+        host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+        var changed = false
+        if(ew.ime_bridge.has_commit()) {
+            var text = ew.ime_bridge.take_commit()
+            if(text.size() > 0u) {
+                if(hp.ctx.ime_is_active()) {
+                    var r = hp.ctx.ime_commit_text(text.to_view())
+                    if(r is Result.Ok) { changed = true }
+                } else {
+                    host_enqueue_text_window(hp, text.to_view(), Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, ew.id)
+                    changed = true
+                }
+                ew.ime_committed = ew.ime_committed + 1u32
+            }
+        }
+        var pe = ew.ime_bridge.preedit_events()
+        if(pe != ew.ime_seen_preedit_events) {
+            var delta = pe - ew.ime_seen_preedit_events
+            ew.ime_seen_preedit_events = pe
+            var pv = ew.ime_bridge.preedit()
+            if(hp.ctx.ime_is_active()) {
+                if(pv.size() > 0u) {
+                    var r = hp.ctx.ime_preedit_text(pv, ew.ime_bridge.preedit_cursor())
+                    if(r is Result.Ok) { changed = true }
+                } else {
+                    var _ = hp.ctx.ime_cancel_text()
+                    changed = true
+                }
+                if(delta == 0u32) { delta = 1u32 }
+                ew.ime_preedits = ew.ime_preedits + delta
+            }
+        }
+        var cand = hp.ctx.ime_candidate_rect()
+        if(cand is Option.Some) {
+            var Some(cr) = cand else return
+            ew.ime_bridge.set_cursor(cr)
+        }
+        if(changed) {
+            if(hp.ctx.ime_is_active()) {
+                var ne = headless_event_base(EventKind.Frame, 0.0f, 0.0f, Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+                ne.window = ew.id
+                hp.pending.push(ne)
+            }
+            ew.state.dirty = true
+            gtk_widget_queue_draw(ew.area)
+        }
+    }
+}
+
+// Deterministic host path for the extra's real GtkIMContext. This is the same
+// real GDK event construction the primary host uses in gtk_host_ime_inject.
+@retained
+public func gtk_host_extra_ime_inject(host : *mut GtkHost, index : u32, keyval : int, state : u32) : bool {
+    unsafe {
+        var hp = host
+        var ew = host_extra_at(hp, index)
+        if(ew == null || !ew.state_ready || !ew.ime_bridge.is_available()) { return false }
+        var gdkwin = window::gtk_widget_get_window(ew.area)
+        if(gdkwin == null) { gdkwin = window::gtk_widget_get_window(ew.widget) }
+        host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+        ew.ime_bridge.focus_in()
+        var press_consumed : bool = false
+        var pass : int = 0
+        while(pass < 2) {
+            var ev = gdk_event_new(GDK_KEY_PRESS)
+            if(ev == null) { return press_consumed }
+            var disp = window::gdk_display_get_default()
+            if(disp != null) {
+                var seat = gdk_display_get_default_seat(disp)
+                if(seat != null) {
+                    var dev = gdk_seat_get_keyboard(seat)
+                    if(dev != null) { gdk_event_set_device(ev, dev) }
+                }
+            }
+            var k = ev as *mut window::GdkEventKey
+            if(gdkwin != null) {
+                var _ref = g_object_ref(gdkwin as *mut void)
+                k.window = gdkwin
+            }
+            if(pass == 0) { k.type_ = GDK_KEY_PRESS } else { k.type_ = GDK_KEY_RELEASE }
+            k.send_event = 1i8
+            k.time = 0u32
+            k.state = state
+            k.keyval = keyval as u32
+            k.length = 0
+            k.hardware_keycode = 0u16
+            k.group = 0u8
+            k.is_modifier = 0u32
+            k.string = null
+            var consumed = ew.ime_bridge.filter_key(ev)
+            gtk_extra_drain_ime(hp, ew)
+            if(consumed) { ew.ime_filtered = ew.ime_filtered + 1u32 }
+            if(pass == 0) { press_consumed = consumed }
+            gdk_event_free(ev)
+            pass = pass + 1
+        }
+        return press_consumed
+    }
+}
+
+public func gtk_host_extra_ime_committed(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew = host_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.ime_committed }
+}
+public func gtk_host_extra_ime_preedits(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew = host_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.ime_preedits }
+}
+public func gtk_host_extra_ime_filtered(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew = host_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.ime_filtered }
+}
+public func gtk_host_extra_ime_cursor(host : *mut GtkHost, index : u32) : Rect {
+    unsafe { var ew = host_extra_at(host, index); if(ew == null) { return Rect.zero() }; return ew.ime_bridge.cursor_rect() }
 }
 
 // Test/automation input: try real GDK simulation on the extra window's
@@ -2326,6 +3303,8 @@ public func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : 
         // dispatch path the native signal handlers use. GDK event simulation is
         // unreliable under this Wayland session (the primary host tests use the
         // same direct-injection path).
+        host_dispatch_pending(hp)
+        var _rd = host_extra_render(hp, ew)
         var pt = host_extra_map_point(hp, ew, x as double, y as double)
         var down = window::Event.make()
         down.kind = window::EVENT_MOUSE_DOWN
@@ -2350,6 +3329,8 @@ public func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, s
         var hp = host
         var ew = host_extra_at(hp, index)
         if(ew == null || ew.area == null) { return false }
+        host_dispatch_pending(hp)
+        var _rd = host_extra_render(hp, ew)
         // Same deterministic host-path injection as the pointer helper above.
         var down = window::Event.make()
         down.kind = window::EVENT_KEY_DOWN
@@ -2397,6 +3378,183 @@ public func gtk_host_extra_presents(host : *mut GtkHost) : u32 {
 public func gtk_host_extra_destroyed(host : *mut GtkHost) : u32 {
     unsafe { if(host==null){return 0u32}; return host.extra_destroyed } // host boundary
 }
+// P3.6c per-window observability used by the real two-window tests. These read
+// the extra's own caches/buffer, never the primary's.
+public func gtk_host_extra_renders(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.renders }
+}
+public func gtk_host_extra_presents_at(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.presents }
+}
+public func gtk_host_extra_partial_presents(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.partial_presents }
+}
+public func gtk_host_extra_full_presents(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.full_presents }
+}
+public func gtk_host_extra_damage_count(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.last_damage_count }
+}
+public func gtk_host_extra_damage_bounds(host : *mut GtkHost, index : u32) : Rect {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return Rect.zero()}; return ew.last_damage_bounds }
+}
+public func gtk_host_extra_a11y_mirrored(host : *mut GtkHost, index : u32) : u32 {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.a11y.mirrored }
+}
+// Count real ATK objects whose accessible name matches. This reads the mirrored
+// widget's ATK name, not the app semantics tree.
+public func gtk_host_extra_a11y_named(host : *mut GtkHost, index : u32, name : string_view) : u32 {
+    unsafe {
+        var ew = host_extra_at(host, index)
+        if(ew == null) { return 0u32 }
+        var n : u32 = 0u32
+        var i : size_t = 0u
+        while(i < ew.a11y.widgets.size()) {
+            var rec = ew.a11y.widgets.get_ptr(i)[0]
+            if(rec.widget != null) {
+                var acc = gtk_widget_get_accessible(rec.widget)
+                if(acc != null) {
+                    var an = atk_object_get_name(acc)
+                    if(an != null) {
+                        var av = string_view.make_no_len(an)
+                        if(av.equals_with_len(name.data(), name.size())) { n = n + 1u32 }
+                    }
+                }
+            }
+            i = i + 1u
+        }
+        return n
+    }
+}
+public func gtk_host_primary_a11y_named(host : *mut GtkHost, name : string_view) : u32 {
+    unsafe {
+        if(host == null) { return 0u32 }
+        var n : u32 = 0u32
+        var i : size_t = 0u
+        while(i < host.a11y.widgets.size()) {
+            var rec = host.a11y.widgets.get_ptr(i)[0]
+            if(rec.widget != null) {
+                var acc = gtk_widget_get_accessible(rec.widget)
+                if(acc != null) {
+                    var an = atk_object_get_name(acc)
+                    if(an != null) {
+                        var av = string_view.make_no_len(an)
+                        if(av.equals_with_len(name.data(), name.size())) { n = n + 1u32 }
+                    }
+                }
+            }
+            i = i + 1u
+        }
+        return n
+    }
+}
+public func gtk_host_extra_pump(host : *mut GtkHost, index : u32) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        host_dispatch_pending(hp)
+        var ew = host_extra_at(hp, index)
+        if(ew != null) { var _r = host_extra_render(hp, ew) }
+    }
+}
+// Present the pending per-extra damage through the production
+// host_extra_present path to an offscreen cairo target. Tests use this to
+// observe the partial-present counters without depending on a compositor
+// expose of a zero-opacity hidden window.
+public func gtk_host_extra_present_offscreen(host : *mut GtkHost, index : u32) : bool {
+    unsafe {
+        var hp = host
+        var ew = host_extra_at(hp, index)
+        if(ew == null || ew.width == 0u32 || ew.height == 0u32) { return false }
+        var scratch = vector<u8>()
+        scratch.resize((ew.width as size_t) * (ew.height as size_t) * 4u)
+        var surface = cairo_image_surface_create_for_data(scratch.mutable_data() as *mut u8,
+            CAIRO_FORMAT_ARGB32, ew.width as int, ew.height as int, (ew.width as int) * 4)
+        if(surface == null) { return false }
+        var cr = cairo_create(surface)
+        if(cr == null) { cairo_surface_destroy(surface); return false }
+        var r = host_extra_present(hp, ew, cr)
+        cairo_destroy(cr)
+        cairo_surface_destroy(surface)
+        return r == 1
+    }
+}
+public func gtk_host_extra_a11y_focus_key(host : *mut GtkHost, index : u32) : Key {
+    unsafe {
+        var ew = host_extra_at(host, index)
+        if(ew == null) { return zeroed<Key>() }
+        return headless_option_key(ew.state.focus_key, zeroed<Key>())
+    }
+}
+// Visible per-window damage truth for tests/debug: sum of presented area.
+public func gtk_host_extra_last_full_present(host : *mut GtkHost, index : u32) : bool {
+    unsafe { var ew=host_extra_at(host,index); if(ew==null){return true}; return ew.present_full }
+}
+// Activate an extra-window semantic node by its stable test id. This is the
+// same AT-SPI/mirror action path: it finds the real semantics node, then sends
+// press/release through that window's state.
+public func gtk_host_extra_activate_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
+    unsafe {
+        var hp = host
+        var ew = host_extra_at(hp, index)
+        if(ew == null || !ew.state_ready) { return false }
+        var i : size_t = 0u
+        while(i < ew.a11y.tree.nodes.size()) {
+            var n = ui_internal::semantics_node_at(&ew.a11y.tree, i as u32)
+            if(n.test_id.equals_with_len(test_id.data(), test_id.size())) {
+                var cx = n.bounds.x + n.bounds.w * 0.5f
+                var cy = n.bounds.y + n.bounds.h * 0.5f
+                host_activate_extra_at(hp, ew, cx, cy)
+                return true
+            }
+            i = i + 1u
+        }
+        return false
+    }
+}
+// Real scroll routed into the extra window's own tree/layout (for the
+// per-window damage/partial-present test).
+public func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test_id : string_view, dy : float) : bool {
+    unsafe {
+        var hp = host
+        var ew = host_extra_at(hp, index)
+        if(ew == null || !ew.state_ready) { return false }
+        var i : size_t = 0u
+        while(i < ew.a11y.tree.nodes.size()) {
+            var n = ui_internal::semantics_node_at(&ew.a11y.tree, i as u32)
+            if(n.test_id.equals_with_len(test_id.data(), test_id.size())) {
+                host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
+                var cx = (n.bounds.x + n.bounds.w * 0.5f) * hp.scale
+                var cy = (n.bounds.y + n.bounds.h * 0.5f) * hp.scale
+                var e = headless_event_base(EventKind.Scroll, cx, cy,
+                    Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+                e.window = ew.id
+                e.scroll_dy = dy
+                e.payload = Payload.Scroll(ScrollPayload { dx : 0.0f, dy : dy, phase : 1u8 })
+                var r = hp.dispatch_fn(hp.app, &raw mut ew.state, &raw mut hp.ctx, &raw mut e)
+                host_store_ctx_window(hp, &raw mut ew.state, ew.id)
+                ew.state.dirty = true
+                gtk_widget_queue_draw(ew.area)
+                return r is Result.Ok
+            }
+            i = i + 1u
+        }
+        return false
+    }
+}
+public func gtk_host_extra_a11y_has_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
+    unsafe {
+        var ew = host_extra_at(host, index)
+        if(ew == null || !ew.state_ready) { return false }
+        var i : size_t = 0u
+        while(i < ew.a11y.tree.nodes.size()) {
+            var n = ui_internal::semantics_node_at(&ew.a11y.tree, i as u32)
+            if(n.test_id.equals_with_len(test_id.data(), test_id.size())) { return true }
+            i = i + 1u
+        }
+        return false
+    }
+}
 // Real GTK toplevel count (GtkWindow objects in gtk_window_list_toplevels).
 public func gtk_host_toplevel_count() : u32 {
     unsafe {
@@ -2428,6 +3586,30 @@ public func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
         var ew=host_extra_at(host,index)
         if(ew==null || ew.area==null){return Size.new(0.0f,0.0f)}
         return Size.new(gtk_widget_get_allocated_width(ew.area) as float, gtk_widget_get_allocated_height(ew.area) as float)
+    }
+}
+// P3.6c: compare the real per-window buffers without any screenshot protocol.
+public func gtk_host_primary_pixel_hash(host : *mut GtkHost) : u64 {
+    unsafe { if(host == null) { return 0u64 }; return headless_shot_hash(&host.state.buffer) }
+}
+public func gtk_host_extra_pixel_hash(host : *mut GtkHost, index : u32) : u64 {
+    unsafe {
+        var ew = host_extra_at(host, index)
+        if(ew == null || !ew.state_ready) { return 0u64 }
+        return headless_shot_hash(&ew.state.buffer)
+    }
+}
+// App-owned resize path (same registry field the app would set).
+public func gtk_host_set_window_size(host : *mut GtkHost, id : WindowId, w : float, h : float) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null) { return false }
+        if(host_extra_for(hp, id) == null) { return false }
+        hp.ctx.set_window_size(id, Size.new(w, h))
+        hp.windows_dirty = true
+        hp.state.dirty = true
+        host_queue_draw(hp)
+        return true
     }
 }
 // App path for a title change. Mutates the public registry entry; the native
@@ -2475,6 +3657,8 @@ public func gtk_host_focus_window(host : *mut GtkHost, id : WindowId) : bool {
         var ew = host_extra_for(hp, id)
         if(ew == null || ew.widget == null) { return false }
         window::gtk_window_present(ew.widget as *mut window::GtkWindow)
+        hp.ime_bridge.focus_out()
+        if(ew.ime_bridge.is_available()) { ew.ime_bridge.focus_in() }
         hp.ctx.focus_window(id)
         hp.focused = true
         hp.state.dirty = true
@@ -2560,13 +3744,14 @@ func gtk_debug_service_grabs(hp : *mut GtkHost) {
             hp.debug.service_grab(&hp.state.buffer, hp.state.frame.frame)
             return
         }
-        var dw : u32 = 0u32
-        var dh : u32 = 0u32
-        if(!host_window_device_size(hp, target, &mut dw, &mut dh)) {
+        var ew = host_extra_for(hp, target)
+        if(ew == null || !ew.state_ready || !ew.state.buffer.valid()) {
             hp.debug.service_grab_error(ui_debug::ERR_NOT_FOUND, string_view("target window is not live"))
             return
         }
-        hp.debug.service_grab_window(&hp.state.buffer, hp.state.frame.frame, dw, dh)
+        // The extra buffer is already at its real device allocation, so this
+        // copy is exact (no resampling of the primary frame).
+        hp.debug.service_grab_window(&ew.state.buffer, ew.state.frame.frame, ew.width, ew.height)
     }
 }
 
@@ -2580,13 +3765,12 @@ func gtk_debug_service_capture(hp : *mut GtkHost) {
             hp.debug.service_capture(&hp.state.buffer, hp.state.frame.frame)
             return
         }
-        var dw : u32 = 0u32
-        var dh : u32 = 0u32
-        if(!host_window_device_size(hp, target, &mut dw, &mut dh)) {
+        var ew = host_extra_for(hp, target)
+        if(ew == null || !ew.state_ready || !ew.state.buffer.valid()) {
             hp.debug.capture_target_lost()
             return
         }
-        hp.debug.service_capture_window(&hp.state.buffer, hp.state.frame.frame, dw, dh)
+        hp.debug.service_capture_window(&ew.state.buffer, ew.state.frame.frame, ew.width, ew.height)
     }
 }
 
@@ -2686,11 +3870,15 @@ func host_dispatch_pending(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp.pending.size() == 0u32) { return }
-        ui_ctx_set_focus(&mut hp.ctx, hp.state.focus_key)
         var i : size_t = 0u
         while(i < hp.pending.size()) {
             var ev = unsafe(*hp.pending.get_ptr(i))
-            var r = hp.dispatch_fn(hp.app, &raw mut hp.state, &raw mut hp.ctx, &raw mut ev)
+            var w = ev.window
+            var st = host_window_state(hp, w)
+            if(st == null) { w = hp.primary; st = &raw mut hp.state }
+            host_bind_ctx_window(hp, st, w)
+            var r = hp.dispatch_fn(hp.app, st, &raw mut hp.ctx, &raw mut ev)
+            host_store_ctx_window(hp, st, w)
             if(r is Result.Err) {
                 hp.state.last_error = Option.Some<UiError>(result_error_unit(r, UiError.make(ErrorCode.Internal, "dispatch corrupt")))
                 break
@@ -2698,6 +3886,8 @@ func host_dispatch_pending(host : *mut GtkHost) {
             i = i + 1u
         }
         hp.pending.clear()
+        // Leave the shared UiCtx bound to the primary between event batches.
+        host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         // Any update may have opened/closed/renamed/resized a WindowId. The
         // registry diff is applied once per rendered frame by host_sync_windows.
         hp.windows_dirty = true
@@ -2705,7 +3895,6 @@ func host_dispatch_pending(host : *mut GtkHost) {
         if(reported.is_some()) { hp.state.last_error = reported }
         if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
         hp.state.theme = ui_ctx_theme(&hp.ctx)
-        hp.state.focus_key = ui_ctx_focus(&hp.ctx)
         hp.state.frame.text_scale = hp.ctx.text_scale()
         if(hp.state.error_active) { hp.state.focus_key = Option.Some<Key>(headless_error_retry_key()) }
         if(hp.state.dirty) { host_queue_draw(hp) }
@@ -2717,6 +3906,7 @@ func host_render(host : *mut GtkHost) : bool {
     unsafe {
         var hp = host
         if(!hp.state.dirty) { return false }
+        var create_extras_after = false
         var _inspector_refresh = gtk_inspector_refresh(hp)
         var inspector_on = hp.debug != null && hp.inspector.enabled
         var render_start = clock()
@@ -2726,10 +3916,12 @@ func host_render(host : *mut GtkHost) : bool {
         var w = aw as u32
         var h = ah as u32
         if(w != hp.width || h != hp.height) { host_reset(hp, w, h) }
+        hp.state.frame.window = hp.primary
         hp.state.frame.frame = hp.frames as u64
         hp.state.frame.viewport = hp.state.viewport
         hp.state.frame.focused = hp.focused
         if(hp.options.fixed_time) { hp.state.frame.now_ms = 0.0 } else { hp.state.frame.now_ms = hp.clock_ms }
+        host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         var ctext=ui_internal::text_context_from_set(&raw mut hp.state.font_set); ctext.set_shaper(hp.options.shaper)
         ui_ctx_update(&mut hp.ctx, hp.state.frame, hp.state.viewport, ctext, hp.state.stats)
         if(!hp.started) {
@@ -2741,12 +3933,17 @@ func host_render(host : *mut GtkHost) : bool {
                 hp.state.focus_key = ui_ctx_focus(&hp.ctx)
             }
             hp.started = true
-            // on_start may have opened extra WindowIds; create their native
-            // toplevels on the next idle tick.
+            // on_start may have opened extra WindowIds. Create their native
+            // toplevels after this primary frame is fully built, but before the
+            // frame is published, so a client waiting for the first frame sees
+            // the complete live window set.
             hp.windows_dirty = true
-            host_schedule_sync(hp)
+            create_extras_after = true
         }
         if(hp.renders > 0u32) { host_dispatch_pending(hp) }
+        // Pending input may have targeted an extra window; restore the primary
+        // binding before reading the shared UiCtx back into this frame.
+        host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         var reported = ui_ctx_reported(&mut hp.ctx)
         if(reported.is_some()) { hp.state.last_error = reported }
         if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
@@ -2936,7 +4133,13 @@ func host_render(host : *mut GtkHost) : bool {
             hp.state.dirty = true
         }
         // Apply registry changes from a timeout, never from this draw callback.
-        if(!hp.in_extra_draw && hp.windows_dirty) { host_schedule_sync(hp) }
+        if(create_extras_after && !hp.in_extra_draw) {
+            // Initial on_start extras are created in this frame, after all
+            // primary state/tree work, so the first published frame sees them.
+            host_sync_windows(hp)
+        } else if(!hp.in_extra_draw && hp.windows_dirty) {
+            host_schedule_sync(hp)
+        }
         return true
     }
 }
@@ -3042,7 +4245,7 @@ public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut 
 // P3.5: stable text storage for a dispatched TextInput. The pending queue
 // borrows these bytes until host_dispatch_pending drains it.
 @retained
-func host_enqueue_text(host : *mut GtkHost, text : string_view, mods : Modifiers) {
+func host_enqueue_text_window(host : *mut GtkHost, text : string_view, mods : Modifiers, window : WindowId) {
     unsafe {
         var hp = host
         if(hp == null || text.size() == 0u) { return }
@@ -3062,14 +4265,28 @@ func host_enqueue_text(host : *mut GtkHost, text : string_view, mods : Modifiers
             g_gtk_text_slot = slot + 1u32
             var view = unsafe(string_view.make_no_len(p))
             var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
+            e.window = window
             e.text_value = view
             e.payload = Payload.Text(TextPayload { text : view })
             gtk_debug_record_ui(hp, &e)
             hp.pending.push(e)
             off = off + n
         }
-        hp.state.dirty = true
-        host_queue_draw(hp)
+        var st = host_window_state(hp, window)
+        if(st != null) { st.dirty = true } else { hp.state.dirty = true }
+        if(window.equals_window(hp.primary)) { host_queue_draw(hp) }
+        else {
+            var ew = host_extra_for(hp, window)
+            if(ew != null && ew.area != null) { gtk_widget_queue_draw(ew.area) }
+        }
+    }
+}
+
+func host_enqueue_text(host : *mut GtkHost, text : string_view, mods : Modifiers) {
+    unsafe {
+        var hp = host
+        if(hp == null) { return }
+        host_enqueue_text_window(hp, text, mods, hp.primary)
     }
 }
 
@@ -3277,19 +4494,29 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
                 e.payload = Payload.Text(TextPayload { text : view })
                 gtk_debug_record_ui(hp, &e)
                 hp.pending.push(e)
-                hp.state.dirty = true
-                host_queue_draw(hp)
+                var st = host_window_state(hp, window_id)
+                if(st != null) { st.dirty = true } else { hp.state.dirty = true }
+                if(window_id.equals_window(hp.primary)) { host_queue_draw(hp) }
+                else {
+                    var ew = host_extra_for(hp, window_id)
+                    if(ew != null && ew.area != null) { gtk_widget_queue_draw(ew.area) }
+                }
             }
             return
         }
         var mapped = map_window_event(ev, hp.scale)
         if(mapped.is_some()) {
-            hp.state.dirty = true
             var e = option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" })
             e.window = window_id
             gtk_debug_record_ui(hp, &e)
             hp.pending.push(e)
-            host_queue_draw(hp)
+            var st = host_window_state(hp, window_id)
+            if(st != null) { st.dirty = true } else { hp.state.dirty = true }
+            if(window_id.equals_window(hp.primary)) { host_queue_draw(hp) }
+            else {
+                var ew = host_extra_for(hp, window_id)
+                if(ew != null && ew.area != null) { gtk_widget_queue_draw(ew.area) }
+            }
         }
     }
 }
@@ -3372,6 +4599,23 @@ public func gtk_anim_timer(data : *mut void) : int {
         hp.anim_scheduled = false
         if(hp.clock_paused) { return 0 }
         if(hp.state.display.anim.active() && !hp.quit_requested) { hp.state.dirty = true; host_queue_draw(hp) }
+        return 0
+    }
+}
+
+@retained
+public func gtk_extra_anim_timer(data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return 0 }
+        var hp = ew.host as *mut GtkHost
+        ew.anim_scheduled = false
+        if(hp.clock_paused || hp.quit_requested || !ew.state_ready) { return 0 }
+        if(ew.state.display.anim.active()) {
+            if(!hp.options.fixed_time) { hp.clock_ms = hp.clock_ms + 16.0 * hp.clock_rate }
+            ew.state.dirty = true
+            if(ew.area != null) { gtk_widget_queue_draw(ew.area) }
+        }
         return 0
     }
 }
@@ -3649,6 +4893,8 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         multi_window : true, extra_created : false, in_extra_draw : false,
         windows_dirty : false, extra_presents : 0u32, extra_destroyed : 0u32,
         tearing_down : false, sync_scheduled : false, sync_timer_id : 0u32,
+        ctx_edit_window : primary_id,
+        primary_edit_slot : HostEditSlot { value : edit_empty_model(), active : false, key : zeroed<Key>() },
         clock_ms : 0.0, clock_paused : false, clock_rate : 1.0
     }
     gtk_debug_start(&raw mut host, options.debug_port)

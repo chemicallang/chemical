@@ -633,6 +633,19 @@ public struct UiCtx {
     public func request_frame(&mut self) {}
     public func request_quit(&mut self) { self.quit_value = true }
     public func window(&self) : WindowId { return self.window_value }
+    // P3.6c: the host sets this to the window whose view/update/paint is
+    // currently running. A single-state app can keep using the primary window
+    // and ignore it; an app that wants distinct content per window branches on
+    // `active_window()` (or `frame.window` / `ev.window`) and reads/writes its
+    // own per-window state. This is a view of the same UiCtx registry, not a
+    // second app state.
+    public func active_window(&self) : WindowId { return self.window_value }
+    public func set_active_window(&mut self, window : WindowId) {
+        if(window.is_valid()) { self.window_value = window }
+    }
+    public func is_active_window(&self, window : WindowId) : bool {
+        return self.window_value.equals_window(window)
+    }
     public func open_window(&mut self, spec : WindowSpec) : Result<WindowId,UiError> {
         unsafe {
         // The limit is live windows, not registry rows: closing a window must
@@ -1564,6 +1577,64 @@ public func ui_ctx_update(ctx : &mut UiCtx, frame : FrameInfo, viewport : Viewpo
 }
 @retained
 public func ui_ctx_set_focus(ctx : &mut UiCtx, focus : Option<Key>) { ctx.focus_value = focus }
+// P3.6c host binding. The host owns per-window render state, while UiCtx stays
+// the shared app/registry object. These helpers move only the transient
+// per-window fields (active window, frame, focus, edit model, scroll) so a
+// native host can render/dispatch several windows through the same UiCtx.
+@direct_init
+public struct HostEditSlot {
+    var value : EditModel
+    var active : bool
+    var key : Key
+}
+@direct_init
+public struct HostScrollSlot {
+    var has : bool
+    var key : Key
+    var point : Point
+}
+public func ui_ctx_bind_host_window(ctx : &mut UiCtx, window : WindowId, frame : FrameInfo,
+                                    viewport : Viewport, stats : FrameStats, focus : Option<Key>) {
+    ctx.window_value = window
+    ctx.frame_value = frame
+    ctx.viewport_value = viewport
+    ctx.stats_value = stats
+    ctx.focus_value = focus
+    ctx.text_scale_value = frame.text_scale
+}
+public func ui_ctx_take_edit_into(ctx : &mut UiCtx, out : *mut HostEditSlot) {
+    unsafe {
+        if(out == null) { return }
+        // Manual move: EditModel owns heap storage, so copy the bytes and zero
+        // the source in the same module-level operation. The compiler forbids
+        // moving a destructor field through a reference; this is the explicit
+        // ownership transfer the host needs when switching active windows.
+        memcpy(&raw mut out.value as *mut void, &raw mut ctx.edit_value as *mut void, sizeof(EditModel))
+        memset(&raw mut ctx.edit_value as *mut void, 0, sizeof(EditModel))
+        out.active = ctx.edit_active_value
+        out.key = ctx.edit_key_value
+        ctx.edit_active_value = false
+        ctx.edit_key_value = zeroed<Key>()
+    }
+}
+public func ui_ctx_put_edit_from(ctx : &mut UiCtx, src : *mut HostEditSlot) {
+    unsafe {
+        if(src == null) { return }
+        memcpy(&raw mut ctx.edit_value as *mut void, &raw mut src.value as *mut void, sizeof(EditModel))
+        memset(&raw mut src.value as *mut void, 0, sizeof(EditModel))
+        ctx.edit_active_value = src.active
+        ctx.edit_key_value = src.key
+        src.active = false
+        src.key = zeroed<Key>()
+    }
+}
+public func ui_ctx_take_scroll(ctx : &mut UiCtx) : HostScrollSlot {
+    var slot = HostScrollSlot { has : ctx.has_scroll_value, key : ctx.scroll_key_value, point : ctx.scroll_point_value }
+    ctx.has_scroll_value = false
+    return slot
+}
+public func ui_ctx_frame_info(ctx : &UiCtx) : FrameInfo { return ctx.frame_value }
+public func ui_ctx_text_scale(ctx : &UiCtx) : float { return ctx.text_scale_value }
 @retained
 public func ui_ctx_quit(ctx : &UiCtx) : bool { return ctx.quit_value }
 @retained

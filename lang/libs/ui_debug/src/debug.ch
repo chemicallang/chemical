@@ -457,6 +457,12 @@ public struct DebugWindow {
     var scale : float
     var device_w : u32
     var device_h : u32
+    // P3.6c: each real toplevel publishes its own semantics/layout snapshot.
+    // Empty on a host that has not filled them (the primary is also available
+    // in DebugSnapshot.nodes for backward compatibility).
+    var nodes : vector<DebugNode>
+    var viewport : Size
+    var layout : vector<DebugLayoutRect>
 }
 
 @direct_init
@@ -665,14 +671,14 @@ func audit_copy(tree : &mut ui_internal::SemanticsTree, v : string_view) : strin
     return unsafe(std::string_view(dst as *char, v.size()))
 }
 
-func snapshot_semantics_tree(snap : &DebugSnapshot) : ui_internal::SemanticsTree {
+func nodes_semantics_tree(nodes : &vector<DebugNode>, viewport : Size) : ui_internal::SemanticsTree {
     var tree = ui_internal::SemanticsTree.new()
-    tree.viewport = snap.viewport
+    tree.viewport = viewport
     tree.focused_key = Option.None<Key>()
     var i : size_t = 0u
-    while(i < snap.nodes.size()) {
+    while(i < nodes.size()) {
         unsafe {
-            var np = snap.nodes.get_ptr(i)
+            var np = nodes.get_ptr(i)
             var sem = ui_internal::semantics_empty()
             sem.role = np.role
             sem.label = audit_copy(&mut tree, np.label.to_view())
@@ -716,6 +722,10 @@ func snapshot_semantics_tree(snap : &DebugSnapshot) : ui_internal::SemanticsTree
     return tree
 }
 
+func snapshot_semantics_tree(snap : &DebugSnapshot) : ui_internal::SemanticsTree {
+    return nodes_semantics_tree(&snap.nodes, snap.viewport)
+}
+
 func audit_severity_name(s : AuditSeverity) : string_view {
     switch(s) {
         AuditSeverity.Error => return "error"
@@ -751,18 +761,31 @@ func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mu
         if(!jd_bool(params, headings_at, &mut b)) { *ok = false; return string() }
         opts.audit_headings = b
     }
-    var tree = snapshot_semantics_tree(snap)
-    // P5.4c: auditing an extra window uses that window's real logical viewport
-    // over the shared app tree. The tree itself is shared in v1, so only
-    // viewport-dependent findings (overflow/clipping) can differ.
+    // P3.6c: an extra window has its own real semantics tree. Use it when the
+    // caller targeted that window; the primary continues to use the published
+    // top-level node list so old clients keep working.
     if(has_target) {
         var wi = snapshot_window_by_id(snap, target)
         if(wi >= 0) {
             var tw = unsafe(&*snap.windows.get_ptr(wi as size_t))
-            unsafe { tree.viewport = tw.size }
+            if(tw.nodes.size() > 0u) {
+                var wtree = nodes_semantics_tree(&tw.nodes, tw.viewport)
+                var wreport = ui_internal::semantics_audit(&wtree, opts)
+                return audit_report_json(&wreport, opts, &tw.nodes, snap, target, true)
+            }
+            var tree_shared = snapshot_semantics_tree(snap)
+            unsafe { tree_shared.viewport = tw.size }
+            var report2 = ui_internal::semantics_audit(&tree_shared, opts)
+            return audit_report_json(&report2, opts, &snap.nodes, snap, target, true)
         }
     }
+    var tree = snapshot_semantics_tree(snap)
     var report = ui_internal::semantics_audit(&tree, opts)
+    return audit_report_json(&report, opts, &snap.nodes, snap, target, has_target)
+}
+
+func audit_report_json(report : &AuditReport, opts : AuditOptions, nodes : &vector<DebugNode>,
+                       snap : &DebugSnapshot, target : WindowId, has_target : bool) : string {
     var out = string()
     out.append_view(&string_view("{\"passed\":")); json_bool(&mut out, report.passed)
     out.append_view(&string_view(",\"errors\":")); out.append_uinteger(report.errors as ubigint)
@@ -812,10 +835,10 @@ func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mu
         out.append_view(&string_view(",\"id\":"))
         out.append_uinteger(f.key.id() as ubigint)
         out.append_view(&string_view("},\"test_id\":"))
-        var idx = snapshot_find_index(snap, f.node.index(), f.node.generation())
+        var idx = find_node_index(nodes, f.node.index(), f.node.generation())
         if(idx >= 0) {
             unsafe {
-                var dn = snap.nodes.get_ptr(idx as size_t)
+                var dn = nodes.get_ptr(idx as size_t)
                 json_escape(&mut out, dn.test_id.to_view())
             }
         } else {
@@ -830,6 +853,18 @@ func make_audit_run(snap : &DebugSnapshot, params : &vector<JsonField>, ok : &mu
     }
     out.append_view(&string_view("]}"))
     return out
+}
+
+func find_node_index(nodes : &vector<DebugNode>, index : u32, generation : u32) : i32 {
+    var i : size_t = 0u
+    while(i < nodes.size()) {
+        unsafe {
+            var n = nodes.get_ptr(i)
+            if(n.index == index && n.generation == generation) { return i as i32 }
+        }
+        i = i + 1u
+    }
+    return -1i32
 }
 
 func debug_node_id_string(out : &mut string, index : u32, generation : u32) {

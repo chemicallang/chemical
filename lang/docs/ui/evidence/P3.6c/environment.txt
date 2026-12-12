@@ -1,0 +1,6 @@
+P3.6c environment
+Sat Dec 12 10:19:45 AM UTC 2026
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+DISPLAY=:0 WAYLAND_DISPLAY=wayland-0
+git=7f50b6b2649667644abc632d4d5735681ec96c77
+worktree=uncommitted

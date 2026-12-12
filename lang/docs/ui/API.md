@@ -1383,6 +1383,9 @@ public struct UiCtx {
     public func sender(&self) : EventSender
 
     public func window(&self) : WindowId
+    public func active_window(&self) : WindowId
+    public func set_active_window(&mut self, window : WindowId)
+    public func is_active_window(&self, window : WindowId) : bool
     public func open_window(&mut self, spec : WindowSpec) : Result<WindowId, UiError>
     public func close_window(&mut self, window : WindowId)
     public func windows(&self) : &[WindowId]

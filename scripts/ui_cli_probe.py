@@ -463,6 +463,11 @@ def main():
                 xa = xaudit_obj["result"]
                 check((xa.get("window") or {}).get("id") == xid,
                       f"targeted audit window={xa.get('window')}")
+                # P3.6c: the extra tree owns a node the primary does not have.
+                # A real targeted audit must report it by its extra-only test id.
+                xtids = [f.get("test_id") for f in (xa.get("findings") or [])]
+                check("debug-extra-tiny" in xtids,
+                      f"targeted audit did not use the extra tree: {xtids}")
 
             # Window-targeted input: the app sees the Command event with the
             # extra WindowId, then capture records the same target.

@@ -1,0 +1,116 @@
+
+(ui_tests_llvm.exe:310114): Gtk-WARNING **: 16:45:28.930: no trigger event for menu popup
+arena ops=1000000 capacity=8192
+keys 10m distinct=10000000 debug_cap=64
+view flat_us=39524 deep_us=47409 flat_nodes=100001 deep_nodes=100001 frame_high=100000 style_pool=439 hits=100000 misses=0 node_bytes=96 style_bytes=4
+view style_store_overflow=527 style_store_size=512
+reconcile differential ops=10000 live=7
+reconcile reorder p50_us=4300 p95_us=5341 live=10001
+damage measured full_render_us=686 update_idle_us=1116 update_change_us=1076 damage_raster_us=242 commands=501 present_px=336 full_px=480000 changed=2
+input event_max_us=0.351
+STATE_BENCH capture_us=7 apply_us=5 settle_us=722 scroll=1 app_saved=7
+safety long_run warmup=200 frames=1000 updates=1000 rss_before_kb=98196 rss_after_kb=98196
+safety PASS seed_layout=0x1e3779b97f4a7c15 iters layout=256 theme=512 hit=512 events=32 font=64 image=64 long_run=1000
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+atlas entries=95 pages=1 hits=1 misses=95 evictions=0 cold95=178635.0us blit5k=2155.0us release=0
+text_pipeline cjk_face=1 kind=1
+text_pipeline emoji_kind=3
+text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+text_pipeline latin_1x.png frame_us=175769
+text_pipeline latin_1_5x.png frame_us=289277
+text_pipeline latin_2x.png frame_us=454942
+text_pipeline fallback_1x.png frame_us=480449
+shaping kern A=9.343750 V=9.343750 AV=17.640625 delta=1.046875
+shaping cluster base=7.781250 combined=7.781250 glyphs=2
+shaping fallback faces=0/1
+shaping ellipsis glyphs=6 lines=1 count=6 width=43.562
+shaping breaks long=6 cjk=2 hyphen=2 trunc=1 trailing=9.3438
+shaping rich lines=1 width=89.422 glyphs=14 span_last=2 faces=bold/italic
+shaping rich_display glyphs=14 link=1 color=1
+shaping mixed faces=0/1/2/3/1 adv=598/647/598/538/1109 width=54.53125 height=34.28571
+shaping rich_cache 1k_us=27 2k_us=51 hits=20 misses=3 entries=3 bytes=128072
+shaping decor glyphs=15 bg_rects=1 dec_rects=2 bg=(219,234,254)
+shaping cache 1k_cached_us=25 2k_cached_us=50 hits=40 misses=5 evictions=0 bytes=129536
+edit perf 100k_typing_us=2347105 undo_redo_us=52125 final=100000
+ime_fuzz_events=1000 final_bytes=8
+native notification PASS shown=1 refs=0
+native menu PASS command=301 caps menus=1 notifications=1 screenshot=/tmp/ui_native_menu.png activate=gtk-signal
+native file-cancel PASS status=cancelled screenshot=/tmp/ui_native_file_dialog_open.png
+native file-accept PASS path=/tmp/ui_native_dialog_target_new.txt screenshot=/tmp/ui_native_file_dialog_save.png
+native message PASS action=401 screenshot=/tmp/ui_native_message_dialog.png
+native modal PASS action=502 screenshot=/tmp/ui_native_modal.png
+table_100k_scroll_us p50=270378 p95=271892 p99=271892
+variable_table_100k_build_us p50=4523 p95=4566 p99=4566
+variable_table_100k_scroll_us p50=266491 p95=267370 p99=267370
+variable_index_100k_2000_lookups_us p50=1171 p95=1340 p99=1340
+variable_legacy_100k_scan_us p50=559 p95=559 p99=559
+chart_10k_paint_us p50=1348 p95=1375 p99=1375
+settings audit scale=1.000000 findings=8 errors=0 warnings=8
+settings audit scale=1.250000 findings=5 errors=0 warnings=5
+settings audit scale=1.000000 findings=10 errors=0 warnings=10
+settings audit scale=2.000000 findings=5 errors=0 warnings=5
+settings audit scale=2.000000 findings=4 errors=0 warnings=4
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 640x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard audit 640x1000 scale=1.000000 findings=59 errors=0 warnings=59
+dashboard_chart_10k_us p50=1367 p95=1458 p99=1469
+dashboard audit 1440x900 scale=2.000000 findings=8 errors=0 warnings=8
+dashboard audit 640x1000 scale=2.000000 findingui scaffold PASS
+s=8 errors=0 warnings=8
+chat audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1024x768 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 640x900 scale=1.000000 findings=7 errors=0 warnings=7
+chat audit 1440x900 scale=1.000000 findings=5 errors=0 warnings=5
+chat audit 1440x900 scale=1.000000 findings=6 errors=0 warnings=6
+chat audit 1440x900 scale=1.000000 findings=6 errors=0 warnings=6
+chat audit 1440x900 scale=2.000000 findings=2 errors=0 warnings=2
+chat audit 1440x900 scale=2.000000 findings=3 errors=0 warnings=3
+chat audit 640x1000 scale=2.000000 findings=2 errors=0 warnings=2
+chat audit 640x1000 scale=2.000000 findings=3 errors=0 warnings=3
+shaper builtin=builtin fallback=builtin-fallback width=17.640625 harfbuzz=1
+shaper harfbuzz_arabic_glyphs=5 width=29.453
+shaper fribidi_available=1 base_level=0
+shaper auto name=auto hb=1 caps_complex=1
+shaper auto_latin i=0 hash=12128214603340049537 width=69.2188
+shaper auto_latin i=1 hash=16268696790736855136 width=97.7656
+shaper auto_latin i=2 hash=3691770928646109426 width=79.3594
+shaper auto_latin i=3 hash=3389863436044837082 width=9.3438
+shaper auto_latin i=4 hash=4564911426753796242 width=67.6562
+shaper auto_latin i=5 hash=16072429581617864900 width=66.8906
+shaper auto_latin i=6 hash=9166147287144800981 width=68.9844
+shaper auto_features fi_tnum_glyphs=7 builtin_glyphs=7 width=42.016
+shaper auto_complex arabic=5 hebrew=4 deva=5 han=1 mixed_glyphs=25 complex=19 width=165.266 hash=3027387112050337296
+shaper auto fallback forced_unavailable matched builtin samples=2
+shaper auto_latin_png identical bytes=1210118
+shaper auto_perf warm_us latin1k b=25 a=28 latin2k b=47 a=56 mixed1k b=15 a=6555 mixed2k b=29 a=12772
+complex bidi visual=22 levels=22
+complex hit x0=0 x40=4 glyphs=18
+icons_cached_1k_us p50=1033 p95=5850 misses=24 hits=4976 entries=24 bytes=9600
+icons_1k_us=372505
+icons_cold24_us=110871
+images_cache entries=2 bytes=100 hits=0 misses=3 dedup=0 evictions=1 failures=0
+animation_1k_ticks_us=121570 p50_us=5049.0 p95_us=5159.0
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+gpu hardware devices=1
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1440x900 scale=1.000000 findings=10 errors=0 warnings=10
+media audit 1024x768 scale=1.000000 findings=14 errors=0 warnings=14
+media audit 640x900 scale=1.000000 findings=26 errors=0 warnings=26
+media audit 1440x900 scale=1.000000 findings=3 errors=0 warnings=3
+media audit 1440x900 scale=1.000000 findings=4 errors=0 warnings=4
+media audit 1440x900 scale=1.000000 findings=4 errors=0 warnings=4
+media_image_cache entries=6 bytes=294912 hits=81 misses=6
+media_visualizer_us p50=10 p95=10 p99=13
+media audit 1440x900 scale=2.000000 findings=0 errors=0 warnings=0
+media audit 640x1000 scale=2.000000 findings=7 errors=0 warnings=7
+ui-test: PASS (llvm, filter=*)

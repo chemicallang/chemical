@@ -1,0 +1,219 @@
+{
+  "packet": "P3.6c",
+  "name": "Independent per-window content, a11y, IME and damage",
+  "state": "done",
+  "notes": "Every real non-primary GTK toplevel now owns its own HeadlessState (view/retained/layout/display/buffer/dirty), DamageState/present rects, zero-opacity pass-through AT-SPI overlay, GtkIMContext and active EditModel. host_extra_render runs the normal view->reconcile->layout->display->damage->raster pipeline with FrameInfo.window set to that WindowId; host_extra_present paints that window's damage 1:1. host_dispatch_pending resolves each event's state and binds the shared UiCtx active window/frame/viewport/focus/edit/scroll before/after dispatch, so extra commands keep ev.window. Additive API: UiCtx.active_window/set_active_window/is_active_window plus HostEditSlot/HostScrollSlot and ui_ctx_* host helpers. Per-window a11y mirrors its own tree; AT-SPI action/focus on the extra routes through that window's state. Per-window GtkIMContext preedit/commit/cancel applies to that window's edit model; switching windows focuses out/in and drains. Targeted screenshot/capture use the extra's real device buffer with no primary resampling; targeted audit rebuilds the tree from that window's DebugWindow.nodes (CLI probe requires an extra-only finding). Real two-window distinct test passes TCC and LLVM with different pixel hashes, distinct ATK names, an extra-only command/window id, extra scroll partial damage, real dead-acute+a IME committing to the extra edit model, resize, and close/last-quit. Real AT-SPI probe finds both frames, clicks the extra's AT-SPI action, observes A11Y_EXTRA_FOCUS/ACTIVATED. Full TCC/LLVM UI *, golden/kit/uitest/debug/cli/ime/headless/gtk/windows/a11y and LLVM ASAN multiwindow pass; lint/API/catalog/docs PASS. Linux GTK3 only; each extra loads its own font set; the clock is global; AT-SPI grab_focus on hidden surfaces falls back to the action-driven focus proof; state.snapshot still serializes the bound edit model.",
+  "commands": [
+    {
+      "id": "multiwindow-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter multiwindow",
+      "artifacts": ["lang/tests/ui/src/gtk.ch"]
+    },
+    {
+      "id": "multiwindow-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter multiwindow",
+      "artifacts": ["lang/tests/ui/src/gtk.ch"]
+    },
+    {
+      "id": "multiwindow-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter multiwindow",
+      "artifacts": ["lang/tests/ui/src/gtk.ch"]
+    },
+    {
+      "id": "windows-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter windows",
+      "artifacts": ["lang/tests/ui/src/windows.ch"]
+    },
+    {
+      "id": "windows-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter windows",
+      "artifacts": ["lang/tests/ui/src/windows.ch"]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": ["lang/libs/ui_native/src/gtk.ch"]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter gtk",
+      "artifacts": ["lang/libs/ui_native/src/gtk.ch"]
+    },
+    {
+      "id": "a11y-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter a11y",
+      "artifacts": ["lang/tests/ui/a11y_app/src/main.ch", "scripts/ui_a11y_probe.py"]
+    },
+    {
+      "id": "ime-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter ime",
+      "artifacts": ["lang/tests/ui/src/ime.ch"]
+    },
+    {
+      "id": "ime-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter ime",
+      "artifacts": ["lang/tests/ui/src/ime.ch"]
+    },
+    {
+      "id": "headless-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter headless",
+      "artifacts": ["lang/tests/ui/src/headless.ch"]
+    },
+    {
+      "id": "headless-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter headless",
+      "artifacts": ["lang/tests/ui/src/headless.ch"]
+    },
+    {
+      "id": "uitest-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter uitest",
+      "artifacts": ["lang/tests/ui/src/uitest.ch"]
+    },
+    {
+      "id": "uitest-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter uitest",
+      "artifacts": ["lang/tests/ui/src/uitest.ch"]
+    },
+    {
+      "id": "golden-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter golden",
+      "artifacts": ["lang/tests/ui/src/golden_hashes.ch"]
+    },
+    {
+      "id": "golden-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter golden",
+      "artifacts": ["lang/tests/ui/src/golden_hashes.ch"]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter kit",
+      "artifacts": ["lang/tests/ui/src/kit.ch"]
+    },
+    {
+      "id": "kit-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter kit",
+      "artifacts": ["lang/tests/ui/src/kit.ch"]
+    },
+    {
+      "id": "debug-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter debug",
+      "artifacts": ["lang/tests/ui/debug_app/src/main.ch"]
+    },
+    {
+      "id": "debug-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter debug",
+      "artifacts": ["lang/tests/ui/debug_app/src/main.ch"]
+    },
+    {
+      "id": "cli-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter cli",
+      "artifacts": ["scripts/ui_cli_probe.py"]
+    },
+    {
+      "id": "cli-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter cli",
+      "artifacts": ["scripts/ui_cli_probe.py"]
+    },
+    {
+      "id": "full-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter '*'",
+      "artifacts": ["lang/tests/ui/src/main.ch"]
+    },
+    {
+      "id": "full-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter '*'",
+      "artifacts": ["lang/tests/ui/src/main.ch"]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": ["lang/docs/ui/PANIC_WHITELIST.md"]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": ["lang/docs/ui/CATALOG.md"]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": ["lang/docs/ui/README.md"]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.6c",
+      "artifacts": ["lang/docs/ui/packets/P3.6c.json"]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_debug/src/debug.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/a11y_app/src/main.ch",
+    "lang/tests/ui/debug_app/src/main.ch",
+    "scripts/ui_a11y_probe.py",
+    "scripts/ui_cli_probe.py",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/ui_api_index.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P3.6c/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.6c",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "multiwindow-tcc.log",
+      "multiwindow-llvm.log",
+      "multiwindow-asan.log",
+      "windows-tcc.log",
+      "windows-llvm.log",
+      "gtk-tcc.log",
+      "gtk-llvm.log",
+      "a11y-tcc.log",
+      "ime-tcc.log",
+      "ime-llvm.log",
+      "headless-tcc.log",
+      "headless-llvm.log",
+      "uitest-tcc.log",
+      "uitest-llvm.log",
+      "golden-tcc.log",
+      "golden-llvm.log",
+      "kit-tcc.log",
+      "kit-llvm.log",
+      "debug-tcc.log",
+      "debug-llvm.log",
+      "cli-tcc.log",
+      "cli-llvm.log",
+      "full-tcc.log",
+      "full-llvm.log",
+      "ui-lint.log",
+      "api-index.log",
+      "catalog-check.log",
+      "docs-check.log",
+      "verify.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Linux GTK3 only; no Windows/macOS/WASM simultaneous windows",
+    "Each extra window loads its own font set; bounded by the existing 16-live-window limit",
+    "The virtual clock is global; simultaneously animating primary+extra can advance the observed rate",
+    "AT-SPI mirror cap is 512 nodes per window and mirrored entries remain read-only",
+    "Hidden zero-opacity surfaces may not deliver Atspi.Component.grab_focus; the action-driven extra focus proof is authoritative",
+    "gtk_host_extra_present_offscreen is a test helper using the production present function with an offscreen cairo target",
+    "state.snapshot still serializes the edit model currently bound to UiCtx, not every inactive window model"
+  ]
+}

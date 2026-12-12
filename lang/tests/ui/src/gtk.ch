@@ -995,6 +995,260 @@ func mw_quit_fallback(data : *mut void) : int {
     return 0
 }
 
+// P3.6c: two real windows with distinct view trees/content. The primary and
+// the extra have different labels, colors, commands and edit buffers; hashes,
+// a11y names, targeted interaction, IME and damage are checked independently.
+public struct DistinctWindowApp {
+    var second : WindowId
+    var primary_clicks : u32
+    var secondary_clicks : u32
+    var primary_cmd_window : bool
+    var secondary_cmd_window : bool
+    var primary_text : string
+    var secondary_text : string
+    var secondary_focus : u32
+    var frames : u32
+}
+impl Application for DistinctWindowApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var spec = WindowSpec.make()
+        spec.title = "Second Pane"
+        spec.size = Size.new(320.0f, 240.0f)
+        var r = ctx.open_window(spec)
+        if(r is Result.Ok) { var Ok(id) = r else return Result.Ok<Unit,UiError>(Unit{}); self.second = id }
+        ctx.request_view()
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var extra = frame.window.equals_window(self.second)
+        var root = ui_internal::view_root(b)
+        var bg = ColorToken.Surface
+        var fg = ColorToken.Primary
+        var label : string_view = "PRIMARY-ONLY"
+        var title_key = key("tw_primary_title")
+        var btn_key = key("tw_primary_btn")
+        var cmd_id = 901u32
+        var test : string_view = "tw-primary-btn"
+        var text_value = self.primary_text.to_view()
+        if(extra) {
+            bg = ColorToken.SurfaceRaised
+            fg = ColorToken.Danger
+            label = "EXTRA-ONLY"
+            title_key = key("tw_extra_title")
+            btn_key = key("tw_extra_btn")
+            cmd_id = 902u32
+            test = "tw-extra-btn"
+            text_value = self.secondary_text.to_view()
+        }
+        b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(bg).padding_all(Space.MD).gap(Space.SM))
+        var title = b.text(title_key, label, Style.new().text(TextRole.H2).height(Dim.Px(32.0f)).foreground(fg))
+        var hs = ui_internal::semantics_empty()
+        hs.role = Role.Heading
+        hs.label = label
+        b.semantics(title, hs)
+        b.child(root, title)
+        var btn = button(b, btn_key, ButtonProps.make("Act", CommandId.make(cmd_id),
+            ButtonVariant.Primary, ControlSize.Md, 0u32, false, false, test))
+        b.child(root, btn)
+        var status_text = string()
+        if(extra) {
+            status_text.append_view("Extra clicks=")
+            status_text.append_uinteger(self.secondary_clicks as ubigint)
+        } else {
+            status_text.append_view("Primary clicks=")
+            status_text.append_uinteger(self.primary_clicks as ubigint)
+        }
+        var status = b.text(key("tw_status"), status_text.to_view(),
+            Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface))
+        var ss = ui_internal::semantics_empty()
+        ss.role = Role.Text
+        ss.label = status_text.to_view()
+        b.semantics(status, ss)
+        b.child(root, status)
+        if(extra) {
+            var sc = b.scroll(key("tw_scroll"), Style.new().width(Dim.Px(220.0f)).height(Dim.Px(64.0f)), Axis.Vertical)
+            var scs = ui_internal::semantics_empty()
+            scs.role = Role.Group
+            scs.label = "Scroll"
+            b.semantics(sc, scs)
+            b.test_id(sc, "tw-scroll")
+            b.child(root, sc)
+            var inner = b.column(key("tw_scroll_inner"), Style.new().width(Dim.Fill()).height(Dim.Px(480.0f)).gap(Space.XS))
+            b.child(sc, inner)
+            var ri : u32 = 0u32
+            while(ri < 12u32) {
+                var row = b.text(key_of("tw_scroll_row", ri as u64), "Scroll Row",
+                    Style.new().height(Dim.Px(40.0f)).text(TextRole.Body))
+                b.child(inner, row)
+                ri = ri + 1u32
+            }
+        }
+        var ti = text_input(b, key("tw_text"), TextInputProps.make("Compose", text_value,
+            CommandId.make(0u32), CommandId.make(0u32), CommandId.make(0u32),
+            "Type here", "", "", "", "", 64u32, false, false, false, false, false, false, false, ""))
+        var ts = ui_internal::semantics_empty()
+        ts.role = Role.TextField
+        ts.label = "Compose"
+        b.semantics(ti, ts)
+        b.test_id(ti, "tw-text")
+        b.child(root, ti)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        self.frames = self.frames + 1u32
+        var extra = ev.window.equals_window(self.second)
+        if(ev.kind == EventKind.Command) {
+            switch(ev.payload) {
+                Command(p) => {
+                    if(p.id.raw() == 901u32) { self.primary_clicks = self.primary_clicks + 1u32; self.primary_cmd_window = !extra }
+                    if(p.id.raw() == 902u32) { self.secondary_clicks = self.secondary_clicks + 1u32; self.secondary_cmd_window = extra }
+                }
+                default => { }
+            }
+        }
+        if(ev.kind == EventKind.Focus) {
+            if(extra) { self.secondary_focus = self.secondary_focus + 1u32 }
+            var initial = self.primary_text.to_view()
+            if(extra) { initial = self.secondary_text.to_view() }
+            var _ = ctx.begin_edit(text_input_edit_key(key("tw_text")), initial, false, false, 64u32)
+        }
+        var st = ctx.text_state(text_input_edit_key(key("tw_text")))
+        if(st is Option.Some) {
+            var Some(v) = st else return Result.Ok<Unit,UiError>(Unit{})
+            if(extra) { self.secondary_text = string(v.text) } else { self.primary_text = string(v.text) }
+        }
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+@thread_local @never_destructed
+var g_dw_attempts : u32 = 0u32
+@thread_local @never_destructed
+var g_dw_extra : u32 = 0u32
+@thread_local @never_destructed
+var g_dw_primary_hash : u64 = 0u64
+@thread_local @never_destructed
+var g_dw_extra_hash : u64 = 0u64
+@thread_local @never_destructed
+var g_dw_extra_named : u32 = 0u32
+@thread_local @never_destructed
+var g_dw_primary_named : u32 = 0u32
+@thread_local @never_destructed
+var g_dw_extra_btn : bool = false
+@thread_local @never_destructed
+var g_dw_extra_text : bool = false
+@thread_local @never_destructed
+var g_dw_damage_ok : bool = false
+@thread_local @never_destructed
+var g_dw_resize_ok : bool = false
+@thread_local @never_destructed
+var g_dw_err : bool = false
+@thread_local @never_destructed
+var g_dw_w0 : u32 = 0u32
+
+@retained
+func dw_probe_start(data : *mut void) : int {
+    unsafe {
+        var host = ui_native::gtk_host_current()
+        if(host == null) { g_dw_err = true; return 0 }
+        if(ui_native::gtk_host_extra_count(host) == 0u32 || ui_native::gtk_host_extra_renders(host, 0u32) == 0u32) {
+            if(g_dw_attempts < 80u32) { g_dw_attempts = g_dw_attempts + 1u32; var _r = window::raw::g_timeout_add(50u32, dw_probe_start as *mut void, null) }
+            else { g_dw_err = true }
+            return 0
+        }
+        g_dw_extra = 1u32
+        g_dw_primary_hash = ui_native::gtk_host_primary_pixel_hash(host)
+        g_dw_extra_hash = ui_native::gtk_host_extra_pixel_hash(host, 0u32)
+        g_dw_extra_named = ui_native::gtk_host_extra_a11y_named(host, 0u32, string_view("EXTRA-ONLY"))
+        g_dw_primary_named = ui_native::gtk_host_extra_a11y_named(host, 0u32, string_view("PRIMARY-ONLY"))
+        // Per-window scroll changes this extra window's layout/display and
+        // should present only the damaged region.
+        var _scr = ui_native::gtk_host_extra_scroll_test_id(host, 0u32, string_view("tw-scroll"), 80.0f)
+        ui_native::gtk_host_extra_pump(host, 0u32)
+        var _op = ui_native::gtk_host_extra_present_offscreen(host, 0u32)
+        g_dw_damage_ok = _scr && _op &&
+            ui_native::gtk_host_extra_renders(host, 0u32) >= 2u32 &&
+            ui_native::gtk_host_extra_partial_presents(host, 0u32) > 0u32
+        g_dw_extra_btn = ui_native::gtk_host_extra_activate_test_id(host, 0u32, string_view("tw-extra-btn"))
+        g_dw_extra_text = ui_native::gtk_host_extra_activate_test_id(host, 0u32, string_view("tw-text"))
+        var _d = ui_native::gtk_host_extra_ime_inject(host, 0u32, 0xFE51, 0u32)
+        var _a = ui_native::gtk_host_extra_ime_inject(host, 0u32, 0x61, 0u32)
+        ui_native::gtk_host_extra_pump(host, 0u32)
+        var sz = ui_native::gtk_host_extra_size(host, 0u32)
+        g_dw_w0 = sz.width as u32
+        var _s = ui_native::gtk_host_set_window_size(host, ui_native::gtk_host_extra_id(host, 0u32), 400.0f, 300.0f)
+        var _p = window::raw::g_timeout_add(400u32, dw_probe_resize as *mut void, null)
+    }
+    return 0
+}
+
+@retained
+func dw_probe_resize(data : *mut void) : int {
+    unsafe {
+        var host = ui_native::gtk_host_current()
+        if(host == null) { g_dw_err = true; return 0 }
+        ui_native::gtk_host_extra_pump(host, 0u32)
+        ui_native::gtk_host_extra_pump(host, 0u32)
+        var sz = ui_native::gtk_host_extra_size(host, 0u32)
+        g_dw_resize_ok = (sz.width as u32) > g_dw_w0 && ui_native::gtk_host_extra_renders(host, 0u32) >= 3u32
+        var primary = ui_native::gtk_host_window(host)
+        if(primary != null) { window::gtk_widget_destroy(primary) }
+    }
+    return 0
+}
+
+@retained
+func dw_quit_fallback(data : *mut void) : int { window::raw::window_quit(); return 0 }
+
+func multiwindow_distinct() : bool {
+    if(!have_display()) { unsafe { printf("gtk multiwindow-distinct BLOCKED no display\n") }; return true }
+    unsafe {
+        g_dw_attempts = 0u32; g_dw_extra = 0u32; g_dw_primary_hash = 0u64; g_dw_extra_hash = 0u64
+        g_dw_extra_named = 0u32; g_dw_primary_named = 0u32; g_dw_extra_btn = false
+        g_dw_extra_text = false; g_dw_damage_ok = false
+        g_dw_resize_ok = false; g_dw_err = false; g_dw_w0 = 0u32
+    }
+    var app = DistinctWindowApp {
+        second : zeroed<WindowId>(), primary_clicks : 0u32, secondary_clicks : 0u32,
+        primary_cmd_window : false, secondary_cmd_window : false,
+        primary_text : string(), secondary_text : string(), secondary_focus : 0u32, frames : 0u32
+    }
+    var opts = Options.make()
+    opts.width = 320
+    opts.height = 240
+    opts.headless = false
+    opts.fixed_time = true
+    opts.scale = 0.0f
+    unsafe {
+        var _a = window::raw::g_timeout_add(200u32, dw_probe_start as *mut void, null)
+        var _q = window::raw::g_timeout_add(6000u32, dw_quit_fallback as *mut void, null)
+    }
+    var r = run_with(&mut app, opts)
+    if(r is Result.Err) { return fail("mw2-run") }
+    if(g_dw_err || g_dw_extra != 1u32) { return fail("mw2-probe") }
+    if(!g_dw_extra_btn) { return fail("mw2-extra-activate") }
+    if(!g_dw_extra_text) { return fail("mw2-extra-text-activate") }
+    if(app.primary_clicks != 0u32 || app.secondary_clicks != 1u32 || !app.secondary_cmd_window) { return fail("mw2-extra-command") }
+    if(g_dw_primary_hash == 0u64 || g_dw_extra_hash == 0u64 || g_dw_primary_hash == g_dw_extra_hash) { return fail("mw2-distinct-hash") }
+    if(g_dw_extra_named == 0u32 || g_dw_primary_named != 0u32) { return fail("mw2-extra-a11y-tree") }
+    if(app.secondary_text.to_view().size() != 2u || !app.secondary_text.to_view().equals_with_len("á", 2u)) {
+        unsafe { printf("gtk multiwindow-distinct FAIL extra_text='%s'\n", app.secondary_text.data()) }
+        return fail("mw2-extra-ime")
+    }
+    if(app.primary_text.size() != 0u) { return fail("mw2-primary-text-independent") }
+    if(!g_dw_damage_ok) { return fail("mw2-extra-damage") }
+    if(!g_dw_resize_ok) { return fail("mw2-extra-resize") }
+    unsafe {
+        printf("gtk multiwindow-distinct PASS hashes=%lx/%lx extra_a11y=%u primary_a11y=%u ime='%s' frames=%u\n",
+            g_dw_primary_hash, g_dw_extra_hash, g_dw_extra_named, g_dw_primary_named,
+            app.secondary_text.data(), app.frames as int)
+    }
+    return true
+}
+
+
 func multiwindow_real() : bool {
     if(!have_display()) { unsafe { printf("gtk multiwindow BLOCKED no display\n") }; return true }
     unsafe {
@@ -1050,7 +1304,8 @@ func multiwindow_real() : bool {
 }
 
 public func run_multiwindow() : bool {
-    return multiwindow_real()
+    if(!multiwindow_real()) { return false }
+    return multiwindow_distinct()
 }
 
 func run_gtk_tests() : bool {

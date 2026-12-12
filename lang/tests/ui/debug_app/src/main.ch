@@ -85,6 +85,20 @@ impl Application for DebugApp {
         b.semantics(heading, hs)
         b.test_id(heading, "debug-heading")
         b.child(col, heading)
+        // P3.6c: content that exists only in the extra toplevel. Its audit
+        // finding proves targeted audit uses that window's real tree.
+        if(frame.window.equals_window(self.extra)) {
+            var tiny = b.row(key("debug_extra_tiny"),
+                Style.new().width(Dim.Px(12.0f)).height(Dim.Px(12.0f)).background(ColorToken.Danger))
+            b.focusable(tiny, 0i32)
+            b.command(tiny, CommandId.make(88u32))
+            var tns = debug_sem(Role.Button, "Extra Tiny")
+            tns.actions.focus = true
+            tns.actions.press = true
+            b.semantics(tiny, tns)
+            b.test_id(tiny, "debug-extra-tiny")
+            b.child(col, tiny)
+        }
 
         // P5.1: a real ViewBuilder component wraps the action button so the
         // debug protocol publishes actual component/root metadata (not a

@@ -1,0 +1,4 @@
+ui multiwindow PASS
+gtk multiwindow PASS extra_windows=1 toplevels=2->1 title=updated clicks=1 keys=1 frames=9
+gtk multiwindow-distinct PASS hashes=1f6f54e7ca03e862/4fa3b35b0e483bea extra_a11y=1 primary_a11y=0 ime='á' frames=13
+ui-test: PASS (llvm, filter=multiwindow)

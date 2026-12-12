@@ -1,0 +1,9 @@
+ 5615324 /tmp/ui-examples-refresh3/build/bin/tcc/ui_chat
+ 5704268 /tmp/ui-examples-refresh3/build/bin/tcc/ui_dashboard
+ 5615820 /tmp/ui-examples-refresh3/build/bin/tcc/ui_media
+ 5591852 /tmp/ui-examples-refresh3/build/bin/tcc/ui_settings
+ 4380984 /tmp/ui-examples-refresh3/build/bin/llvm/ui_chat
+ 4446960 /tmp/ui-examples-refresh3/build/bin/llvm/ui_dashboard
+ 4392016 /tmp/ui-examples-refresh3/build/bin/llvm/ui_media
+ 4373632 /tmp/ui-examples-refresh3/build/bin/llvm/ui_settings
+40120856 total

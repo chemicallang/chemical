@@ -1,0 +1,24 @@
+P7.9 ui-examples private refresh 3
+date_utc: 2026-12-12T16:45:00Z
+source_checkout: /home/wakaztahir/work/Chemical/chemical (main b0f6aa5c5, clean/pushed)
+compilers: rebuilt TCCCompiler and Compiler from that tree before verification
+examples_clone: /tmp/ui-examples-refresh3 (fresh clone, unrelated CWD /tmp for builds/runs)
+previous_commit: cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322
+examples_commit: 36f88a118abf5ca5cb5a12042a70251891837382
+examples_remote: https://github.com/chemicallang/ui-examples.git
+visibility: PRIVATE (gh repo view; remote refs/heads/main = 36f88a1)
+tracked_files: 111
+screenshots: 48
+apps: lang/examples/ui_chat/ lang/examples/ui_dashboard/ lang/examples/ui_media/ lang/examples/ui_settings/
+source_delta_vs_cf6c6ef: only ui_settings/src/settings.ch (P5.8b saved-status color Success -> OnSurface); app READMEs retained repository-specific CHEMICAL_ROOT/script wording
+build_run: 8/8 PASS (TCC+LLVM settings/dashboard/chat/media, --ui-headless, exit 0)
+assets: Media six covers resolved through ui_assets on TCC+LLVM with CHEMICAL_UI_ASSETS; manifest size+SHA-256 all match
+tours: 4/4 TCC PASS against committed golden hashes (real checkout scripts/ui-test.sh); regeneration with CHEMICAL_UI_UPDATE_GOLDENS=1 produced 48 raw PNGs with 0 decoded pixel differences vs committed (only lossless-encoding bytes differ); repeat update byte-identical; committed optimized screenshots kept, so 0 screenshot changes and no main golden churn (main ui_goldens.py check: 275 entries OK)
+bench: 8/8 runners PASS; bench.json unchanged (single loaded-host run; not a justified baseline refresh)
+host: Linux 7.0.0-48-generic x86_64; AMD Ryzen 5 7430U with Radeon Graphics; 14 GiB RAM
+load_at_verify_start: 0.27 0.58 0.86 1/1298
+load_at_bench_start: 1.80 1.60 1.34 2/1348
+TCC binaries: settings 5,591,852 B; dashboard 5,704,268 B; chat 5,615,324 B; media 5,615,820 B
+LLVM binaries: settings 4,373,632 B; dashboard 4,446,960 B; chat 4,380,984 B; media 4,392,016 B
+artifacts: no build outputs, no absolute host paths tracked (git ls-tree check)
+p8_1: remains blocked by TCC binary budget, GTK PSS, full-frame static/components-1k, and TCC startup; public promotion NOT performed

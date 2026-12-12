@@ -174,3 +174,78 @@ Public promotion still waits on P8.1: TCC binary budgets, PSS/full-frame
 budgets, and the comparison report/P8.2b remain open. Windows/macOS host parity
 is unchanged. Refreshing the private repo does not lower any P8.1 gate. The
 private refresh is not a public release claim.
+
+## Refresh 3 — 2026-12-12 (after P5.8b/P6.1b/P3.6c/P3.5/P2.3c)
+
+**Status:** the private repository was refreshed from Chemical `main` at
+`b0f6aa5c5` (clean and pushed) and pushed again. Visibility is still **private**;
+public promotion remains gated by P8.1. This refresh task made **no main-repo
+commit/tag/push**; the evidence below is left for the parent to review.
+
+- Repository: https://github.com/chemicallang/ui-examples
+- Previous HEAD: `cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322`
+- New HEAD: `36f88a118abf5ca5cb5a12042a70251891837382`
+- `gh repo view --json visibility,nameWithOwner,defaultBranchRef`:
+  `{"defaultBranchRef":{"name":"main"},"nameWithOwner":"chemicallang/ui-examples","visibility":"PRIVATE"}`
+- Remote `refs/heads/main` and `HEAD` both resolve to `36f88a1`.
+- Layout unchanged: `lang/examples/ui_{settings,dashboard,chat,media}`; 111
+  tracked files and 48 committed screenshots.
+
+### Source delta and verification
+
+The four app trees, asset manifests/covers, `bench.json` and screenshots were
+compared with the current Chemical tree. The only source delta from `cf6c6ef`
+is the P5.8b Settings saved-status colour in
+`ui_settings/src/settings.ch` (`ColorToken.Success` → `ColorToken.OnSurface`);
+the per-app READMEs keep this repository's `CHEMICAL_ROOT`/wrapper wording.
+`TCCCompiler` and `Compiler` were rebuilt from `b0f6aa5c5` before testing.
+
+Performed from the fresh clone `/tmp/ui-examples-refresh3` with CWD `/tmp`:
+
+- **Build + headless run:** 8/8 binaries built and exited 0 — Settings,
+  Dashboard, Chat, Media on TCC and LLVM (`verify-tcc-llvm-refresh3.log`).
+- **Assets:** Media resolved all six covers through `ui_assets` with
+  `CHEMICAL_UI_ASSETS` on both backends
+  (`assets-trace-{tcc,llvm}-refresh3.log`). Manifest sizes and SHA-256 values
+  match all six committed PNGs.
+- **Screenshots/tours:** the real checkout `scripts/ui-test.sh --tcc` ran all
+  four tours from a checkout-shaped temporary root whose `lang/examples` pointed
+  at this clone. All 4/4 passed against the committed golden hashes before any
+  regeneration (`tour-all-check-refresh3.log`). A regeneration with
+  `CHEMICAL_UI_UPDATE_GOLDENS=1` wrote 48 raw PNGs whose decoded pixels are
+  **identical** to the committed files (0 differing pixels, same dimensions);
+  only the lossless PNG encoding differs. A repeat regeneration was
+  byte-identical (`tour-all-refresh3.log`, `tour-all-repeat-refresh3.log`,
+  `screenshot-changes-refresh3.txt`). The optimized committed screenshots were
+  therefore retained: **0 screenshot changes** and no main golden churn. The
+  main corpus still verifies unchanged (`python3 scripts/ui_goldens.py check`,
+  275 entries, hashes and gallery complete).
+- **Benchmarks:** 8/8 bench runners exited 0
+  (`bench-all-refresh3.log`). This single run was on a loaded host and was not a
+  justified baseline refresh, so `bench.json` was left unchanged. Frame
+  p50/p99 (µs):
+
+  | app | TCC | LLVM |
+  |---|---:|---:|
+  | Settings | 356,221 / 369,874 | 50,574 / 65,456 |
+  | Dashboard overview | 491,597 / 494,965 | 86,064 / 87,056 |
+  | Dashboard table | 383,901 / 388,805 | 70,658 / 71,259 |
+  | Chat | 354,438 / 366,705 | 65,112 / 65,783 |
+  | Media | 373,317 / 406,804 | 69,501 / 71,873 |
+
+  Scroll/keystroke updates stayed at 0 µs (below timer resolution) on both
+  backends; Media image cache reported 6 entries / 294,912 B / 50 hits /
+  6 misses / 50 dedup. Dashboard chart-10k p99 was 3,376 µs TCC and 425 µs LLVM.
+- **Binary sizes:** TCC 5,591,852–5,704,268 B; LLVM 4,373,632–4,446,960 B
+  (`binaries-refresh3.txt`). These remain above the stale `bench.json` size
+  fields and keep the P8.1 size discussion open.
+- **Tracked tree:** no build outputs, `out/`, `dist/`, executables or absolute
+  host paths are tracked (`file-tree-refresh3.txt`); build products live only in
+  the clone's ignored `build/`.
+
+### Remaining blockers
+
+Public promotion still waits on P8.1: TCC binary budgets, GTK PSS/full-frame
+budgets, and the comparison report/P8.2b remain open. Refreshing the private
+repository does not lower any P8.1 gate. The private refresh is not a public
+release claim.

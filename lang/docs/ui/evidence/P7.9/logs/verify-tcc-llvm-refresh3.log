@@ -1,0 +1,46 @@
+date_utc: 2026-12-12T16:17:02Z
+host: Linux 7.0.0-48-generic x86_64
+load: 0.27 0.58 0.86 1/1298 212628
+Chemical checkout: /home/wakaztahir/work/Chemical/chemical
+Examples checkout: /tmp/ui-examples-refresh3
+Started:           2026-12-12T16:17:02Z
+
+ui-examples: building tcc/settings/app -> /tmp/ui-examples-refresh3/build/bin/tcc/ui_settings
+ui-examples: building tcc/dashboard/app -> /tmp/ui-examples-refresh3/build/bin/tcc/ui_dashboard
+ui-examples: building tcc/chat/app -> /tmp/ui-examples-refresh3/build/bin/tcc/ui_chat
+ui-examples: building tcc/media/app -> /tmp/ui-examples-refresh3/build/bin/tcc/ui_media
+ui-examples: building llvm/settings/app -> /tmp/ui-examples-refresh3/build/bin/llvm/ui_settings
+ui-examples: building llvm/dashboard/app -> /tmp/ui-examples-refresh3/build/bin/llvm/ui_dashboard
+ui-examples: building llvm/chat/app -> /tmp/ui-examples-refresh3/build/bin/llvm/ui_chat
+ui-examples: building llvm/media/app -> /tmp/ui-examples-refresh3/build/bin/llvm/ui_media
+
+Built executables:
+  /tmp/ui-examples-refresh3/build/bin/tcc/ui_settings
+  /tmp/ui-examples-refresh3/build/bin/tcc/ui_dashboard
+  /tmp/ui-examples-refresh3/build/bin/tcc/ui_chat
+  /tmp/ui-examples-refresh3/build/bin/tcc/ui_media
+  /tmp/ui-examples-refresh3/build/bin/llvm/ui_settings
+  /tmp/ui-examples-refresh3/build/bin/llvm/ui_dashboard
+  /tmp/ui-examples-refresh3/build/bin/llvm/ui_chat
+  /tmp/ui-examples-refresh3/build/bin/llvm/ui_media
+ui-examples: running tcc/settings: /tmp/ui-examples-refresh3/build/bin/tcc/ui_settings --ui-headless
+ui-examples: running tcc/dashboard: /tmp/ui-examples-refresh3/build/bin/tcc/ui_dashboard --ui-headless
+ui-examples: running tcc/chat: /tmp/ui-examples-refresh3/build/bin/tcc/ui_chat --ui-headless
+ui-examples: running tcc/media: /tmp/ui-examples-refresh3/build/bin/tcc/ui_media --ui-headless
+ui-examples: running llvm/settings: /tmp/ui-examples-refresh3/build/bin/llvm/ui_settings --ui-headless
+ui-examples: running llvm/dashboard: /tmp/ui-examples-refresh3/build/bin/llvm/ui_dashboard --ui-headless
+ui-examples: running llvm/chat: /tmp/ui-examples-refresh3/build/bin/llvm/ui_chat --ui-headless
+ui-examples: running llvm/media: /tmp/ui-examples-refresh3/build/bin/llvm/ui_media --ui-headless
+
+Ran:
+  tcc/settings
+  tcc/dashboard
+  tcc/chat
+  tcc/media
+  llvm/settings
+  llvm/dashboard
+  llvm/chat
+  llvm/media
+
+Verification finished: 2026-12-12T16:25:29Z
+EXIT=0

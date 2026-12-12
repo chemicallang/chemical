@@ -2,7 +2,7 @@
   "packet": "P7.9",
   "name": "Publish chemicallang/ui-examples (private)",
   "state": "review",
-  "notes": "Private repo refreshed again after P7.4c/P6.6b/P2.5d/P8.2b and pushed as cf6c6ef3fd87975b5bd0c56aa4aa4ed6ded44322 (2026-12-11), from 317630a. gh repo view still reports PRIVATE/main. Contents: four apps, per-app asset manifests (six hashed Media covers), 48 deterministic screenshots, bench.json, README/THIRD_PARTY/LICENSE and reproducible build/run/bench/tour/verify scripts. Verified from an unrelated CWD: 8/8 TCC+LLVM builds/headless runs, Media asset resolution on both backends, 4/4 TCC tours (repeat update byte-identical), 8/8 bench runners. 14 screenshots changed vs 317630a (dashboard selection/pinned/table + chat/settings/media 200%); bench.json unchanged because wall-clock was higher on the loaded host. Required an uncommitted ui_kit fix: a pattern-bound Option<&TableSelection> method call passed the binding address (LLVM release SIGSEGV, TCC wrong selection), now routed through a concrete &TableSelection helper. No public visibility change, no tag, no main-repo commit by the refresh task. Public promotion still waits on P8.1 (TCC/PSS/full-frame budgets, comparison/P8.2b).",
+  "notes": "Private repo refreshed a third time from Chemical main b0f6aa5c5 (clean/pushed) and pushed as 36f88a118abf5ca5cb5a12042a70251891837382 (2026-12-12), from cf6c6ef. gh repo view still reports PRIVATE/main. The only source delta is the P5.8b Settings saved-status colour (ColorToken.Success -> ColorToken.OnSurface); app READMEs keep repository-specific CHEMICAL_ROOT/script wording. TCCCompiler and Compiler were rebuilt from b0f6aa5c5. Contents: four apps, six hashed Media covers/manifests, 48 deterministic screenshots, bench.json, README/THIRD_PARTY/LICENSE and reproducible scripts (111 tracked files). Verified from an unrelated CWD: 8/8 TCC+LLVM builds/headless runs, Media asset resolution and manifest hashes on both backends, 4/4 TCC tours against committed hashes, repeat regeneration byte-identical with 0 decoded pixel differences, and 8/8 bench runners. Committed screenshots were retained: 0 screenshot changes and no main golden churn. bench.json unchanged because the loaded-host run was not a justified baseline refresh. No build outputs or absolute host paths tracked. No public visibility change, no tag, no main-repo commit by the refresh task. Public promotion still waits on P8.1 (TCC/PSS/full-frame budgets, comparison/P8.2b).",
   "commands": [
     {"id": "repo-view", "run": "gh repo view chemicallang/ui-examples --json nameWithOwner,isPrivate,visibility,url,defaultBranchRef,pushedAt", "artifacts": ["lang/docs/ui/evidence/P7.9/repo.json"]},
     {"id": "clone-refresh", "run": "gh repo clone chemicallang/ui-examples /tmp/ui-examples-refresh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/file-tree.txt"]},
@@ -14,7 +14,12 @@
     {"id": "refresh2-verify", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh2/scripts/verify.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/verify-tcc-llvm-refresh2.log"]},
     {"id": "refresh2-assets", "run": "CHEMICAL_UI_ASSETS=<examples>/lang/examples/ui_media/assets CHEMICAL_UI_ASSETS_TRACE=1 <bin>/ui_media --ui-headless", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/assets-trace-tcc-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/assets-trace-llvm-refresh2.log"]},
     {"id": "refresh2-tours", "run": "CHEMICAL_ROOT=<checkout-shaped> CHEMICAL_UI_UPDATE_GOLDENS=1 <examples>/scripts/tour.sh --backend tcc --app all", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/tour-all-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-settings-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-dashboard-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-chat-refresh2.log", "lang/docs/ui/evidence/P7.9/logs/tour-media-refresh2.log"]},
-    {"id": "refresh2-bench", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh2/scripts/bench.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all-refresh2.log"]}
+    {"id": "refresh2-bench", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh2/scripts/bench.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all-refresh2.log"]},
+    {"id": "refresh3-clone", "run": "git clone https://github.com/chemicallang/ui-examples.git /tmp/ui-examples-refresh3", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/file-tree-refresh3.txt"]},
+    {"id": "refresh3-verify", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh3/scripts/verify.sh", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/verify-tcc-llvm-refresh3.log"]},
+    {"id": "refresh3-assets", "run": "CHEMICAL_UI_ASSETS=<examples>/lang/examples/ui_media/assets CHEMICAL_UI_ASSETS_TRACE=1 <bin>/ui_media --ui-headless", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/assets-trace-tcc-refresh3.log", "lang/docs/ui/evidence/P7.9/logs/assets-trace-llvm-refresh3.log"]},
+    {"id": "refresh3-tours", "run": "CHEMICAL_ROOT=<checkout-shaped> <examples>/scripts/tour.sh --backend tcc --app all; CHEMICAL_UI_UPDATE_GOLDENS=1 ... (check, regenerate, repeat)", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/tour-all-check-refresh3.log", "lang/docs/ui/evidence/P7.9/logs/tour-all-refresh3.log", "lang/docs/ui/evidence/P7.9/logs/tour-all-repeat-refresh3.log", "lang/docs/ui/evidence/P7.9/logs/screenshot-changes-refresh3.txt"]},
+    {"id": "refresh3-bench", "run": "cd /tmp && CHEMICAL_ROOT=$CHEMICAL_ROOT /tmp/ui-examples-refresh3/scripts/bench.sh --backend both", "artifacts": ["lang/docs/ui/evidence/P7.9/logs/bench-all-refresh3.log", "lang/docs/ui/evidence/P7.9/logs/binaries-refresh3.txt"]}
   ],
   "artifacts": [
     "lang/docs/ui/evidence/P7.9/REPORT.md",
@@ -24,7 +29,10 @@
     "lang/docs/ui/evidence/P7.9/logs/commit.txt",
     "lang/docs/ui/evidence/P7.9/logs/refresh-summary-refresh2.txt",
     "lang/docs/ui/evidence/P7.9/logs/file-tree-refresh2.txt",
-    "lang/docs/ui/evidence/P7.9/logs/commit-refresh2.txt"
+    "lang/docs/ui/evidence/P7.9/logs/commit-refresh2.txt",
+    "lang/docs/ui/evidence/P7.9/logs/refresh-summary-refresh3.txt",
+    "lang/docs/ui/evidence/P7.9/logs/file-tree-refresh3.txt",
+    "lang/docs/ui/evidence/P7.9/logs/commit-refresh3.txt"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P7.9",
@@ -59,7 +67,21 @@
       "logs/tour-media-refresh2.log",
       "logs/screenshot-changes-refresh2.txt",
       "logs/binaries-refresh2.txt",
-      "logs/ui-kit-selection-fix.diff"
+      "logs/ui-kit-selection-fix.diff",
+      "logs/refresh-summary-refresh3.txt",
+      "logs/commit-refresh3.txt",
+      "logs/file-tree-refresh3.txt",
+      "logs/repo-view-refresh3.json",
+      "logs/verify-tcc-llvm-refresh3.log",
+      "logs/bench-all-refresh3.log",
+      "logs/assets-trace-tcc-refresh3.log",
+      "logs/assets-trace-llvm-refresh3.log",
+      "logs/tour-all-check-refresh3.log",
+      "logs/tour-all-refresh3.log",
+      "logs/tour-all-repeat-refresh3.log",
+      "logs/screenshot-changes-refresh3.txt",
+      "logs/screenshot-hashes-refresh3.sha256",
+      "logs/binaries-refresh3.txt"
     ]
   },
   "benchmarks": {"keys": [], "compare": false},

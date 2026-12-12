@@ -441,11 +441,11 @@ func expected_pattern_hash(name:string_view) : u64 {
     if(name.equals_with_len("dashboard_light_1x.png",22u)){return 0x7f6573c08375a41bu64}
     if(name.equals_with_len("dashboard_dark_1x.png",21u)){return 0x3d482887edcf821cu64}
     if(name.equals_with_len("dashboard_light_compact_1x.png",30u)){return 0xedb26fe8c8bf85c2u64}
-    if(name.equals_with_len("dashboard_light_text200_1x.png",30u)){return 0xf9f1ed77e6bda12au64}
+    if(name.equals_with_len("dashboard_light_text200_1x.png",30u)){return 0x00154e48c45e9c8eu64}
     if(name.equals_with_len("settings_light_1x.png",21u)){return 0xf22e247312bd405fu64}
     if(name.equals_with_len("settings_dark_1x.png",20u)){return 0xba6831261e52874eu64}
     if(name.equals_with_len("settings_light_compact_1x.png",29u)){return 0x96c8ec7016992227u64}
-    if(name.equals_with_len("settings_light_text200_1x.png",29u)){return 0xa82bac09fc2a094cu64}
+    if(name.equals_with_len("settings_light_text200_1x.png",29u)){return 0xef20c32c0b44ae14u64}
     if(name.equals_with_len("auth_light_1x.png",17u)){return 0x59ac2c3e2b881695u64}
     if(name.equals_with_len("auth_dark_1x.png",16u)){return 0x51712bf1b8b9493fu64}
     if(name.equals_with_len("auth_light_compact_1x.png",25u)){return 0x525076ff47032dfdu64}
@@ -453,7 +453,7 @@ func expected_pattern_hash(name:string_view) : u64 {
     if(name.equals_with_len("chat_light_1x.png",17u)){return 0x87139cd285c3223cu64}
     if(name.equals_with_len("chat_dark_1x.png",16u)){return 0x214135418289bf4au64}
     if(name.equals_with_len("chat_light_compact_1x.png",25u)){return 0xfb56c784dda1c0c3u64}
-    if(name.equals_with_len("chat_light_text200_1x.png",25u)){return 0xfbea1c8db8c7c0b6u64}
+    if(name.equals_with_len("chat_light_text200_1x.png",25u)){return 0xc20fb5868b30cce2u64}
     if(name.equals_with_len("master_detail_light_1x.png",26u)){return 0x4073156355df50c8u64}
     if(name.equals_with_len("master_detail_dark_1x.png",25u)){return 0x7cb90f5c07dd6325u64}
     if(name.equals_with_len("master_detail_light_compact_1x.png",34u)){return 0x345d227a97a98260u64}

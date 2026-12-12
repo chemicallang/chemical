@@ -28,7 +28,7 @@ usage() {
 Usage: scripts/ui-test.sh [options]
 
   --tcc | --llvm           Backend (default: --tcc)
-  --filter <tag|glob>      scaffold | core | design | ... | p82b | update | diagnostics | lint | contract (default: scaffold)
+  --filter <tag|glob>      scaffold | core | design | ... | headless | uitest | semantics | audit | gtk | a11y | p82b | update | diagnostics | lint | contract (default: scaffold)
   --no-build               Use an existing build artifact
   --sanitize=<list>        LLVM only: address,undefined (rejected on TCC)
   --emit-c                 TCC: emit C and compile it with the system cc

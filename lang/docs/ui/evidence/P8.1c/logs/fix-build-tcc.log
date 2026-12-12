@@ -1,0 +1,1744 @@
+File order seed: 16455783205454497858 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+<string>:3339: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:3360: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4411: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4412: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4427: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4428: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4531: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4532: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4538: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:4539: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5072: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5073: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5088: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5089: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5151: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5152: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5158: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5159: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5940: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5941: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5956: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:5957: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:6038: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:6039: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:6045: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:6046: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:6987: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:6988: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:7003: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:7004: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:7066: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:7067: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:7073: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:7074: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11398: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11405: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11412: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11419: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11427: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11435: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11443: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11451: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11459: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:11467: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:13932: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:14394: warning: function might return no value: 'std_stdioIoErrorhas_message' in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:17944: warning: function might return no value: 'std_stdstringmutable_data' in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20022: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20023: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20043: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20044: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20159: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20160: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20220: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20221: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20241: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20242: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20357: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20358: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20768: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20784: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20846: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20847: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20853: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:20854: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21346: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21347: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21362: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21363: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21425: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21426: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21432: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:21433: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22104: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22105: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22172: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22173: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22246: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22247: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22267: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22268: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22383: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22384: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22793: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22794: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22809: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22810: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22872: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22873: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22879: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:22880: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23292: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23293: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23358: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23359: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23379: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23380: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23495: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23496: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23711: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23712: warning: assignment from incompatible pointer type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23777: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23798: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23913: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:23948: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:24846: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:24915: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:25003: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:25157: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:25292: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/lab/chemical.lab/build.lab.o
+<string>:3339: warning: assignment discards qualifiers from pointer target type in 
+<string>:3360: warning: assignment discards qualifiers from pointer target type in 
+<string>:4411: warning: assignment from incompatible pointer type in 
+<string>:4412: warning: assignment from incompatible pointer type in 
+<string>:4427: warning: assignment from incompatible pointer type in 
+<string>:4428: warning: assignment from incompatible pointer type in 
+<string>:4531: warning: assignment from incompatible pointer type in 
+<string>:4532: warning: assignment from incompatible pointer type in 
+<string>:4538: warning: assignment from incompatible pointer type in 
+<string>:4539: warning: assignment from incompatible pointer type in 
+<string>:5072: warning: assignment from incompatible pointer type in 
+<string>:5073: warning: assignment from incompatible pointer type in 
+<string>:5088: warning: assignment from incompatible pointer type in 
+<string>:5089: warning: assignment from incompatible pointer type in 
+<string>:5151: warning: assignment from incompatible pointer type in 
+<string>:5152: warning: assignment from incompatible pointer type in 
+<string>:5158: warning: assignment from incompatible pointer type in 
+<string>:5159: warning: assignment from incompatible pointer type in 
+<string>:5940: warning: assignment from incompatible pointer type in 
+<string>:5941: warning: assignment from incompatible pointer type in 
+<string>:5956: warning: assignment from incompatible pointer type in 
+<string>:5957: warning: assignment from incompatible pointer type in 
+<string>:6038: warning: assignment from incompatible pointer type in 
+<string>:6039: warning: assignment from incompatible pointer type in 
+<string>:6045: warning: assignment from incompatible pointer type in 
+<string>:6046: warning: assignment from incompatible pointer type in 
+<string>:6987: warning: assignment from incompatible pointer type in 
+<string>:6988: warning: assignment from incompatible pointer type in 
+<string>:7003: warning: assignment from incompatible pointer type in 
+<string>:7004: warning: assignment from incompatible pointer type in 
+<string>:7066: warning: assignment from incompatible pointer type in 
+<string>:7067: warning: assignment from incompatible pointer type in 
+<string>:7073: warning: assignment from incompatible pointer type in 
+<string>:7074: warning: assignment from incompatible pointer type in 
+<string>:11398: warning: assignment from incompatible pointer type in 
+<string>:11405: warning: assignment from incompatible pointer type in 
+<string>:11412: warning: assignment from incompatible pointer type in 
+<string>:11419: warning: assignment from incompatible pointer type in 
+<string>:11427: warning: assignment from incompatible pointer type in 
+<string>:11435: warning: assignment from incompatible pointer type in 
+<string>:11443: warning: assignment from incompatible pointer type in 
+<string>:11451: warning: assignment from incompatible pointer type in 
+<string>:11459: warning: assignment from incompatible pointer type in 
+<string>:11467: warning: assignment from incompatible pointer type in 
+<string>:13932: warning: assignment from incompatible pointer type in 
+<string>:14394: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:17944: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:20022: warning: assignment from incompatible pointer type in 
+<string>:20023: warning: assignment from incompatible pointer type in 
+<string>:20043: warning: assignment from incompatible pointer type in 
+<string>:20044: warning: assignment from incompatible pointer type in 
+<string>:20159: warning: assignment from incompatible pointer type in 
+<string>:20160: warning: assignment from incompatible pointer type in 
+<string>:20220: warning: assignment from incompatible pointer type in 
+<string>:20221: warning: assignment from incompatible pointer type in 
+<string>:20241: warning: assignment from incompatible pointer type in 
+<string>:20242: warning: assignment from incompatible pointer type in 
+<string>:20357: warning: assignment from incompatible pointer type in 
+<string>:20358: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20768: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20784: warning: assignment from incompatible pointer type in 
+<string>:20846: warning: assignment from incompatible pointer type in 
+<string>:20847: warning: assignment from incompatible pointer type in 
+<string>:20853: warning: assignment from incompatible pointer type in 
+<string>:20854: warning: assignment from incompatible pointer type in 
+<string>:21346: warning: assignment from incompatible pointer type in 
+<string>:21347: warning: assignment from incompatible pointer type in 
+<string>:21362: warning: assignment from incompatible pointer type in 
+<string>:21363: warning: assignment from incompatible pointer type in 
+<string>:21425: warning: assignment from incompatible pointer type in 
+<string>:21426: warning: assignment from incompatible pointer type in 
+<string>:21432: warning: assignment from incompatible pointer type in 
+<string>:21433: warning: assignment from incompatible pointer type in 
+<string>:22104: warning: assignment from incompatible pointer type in 
+<string>:22105: warning: assignment from incompatible pointer type in 
+<string>:22172: warning: assignment from incompatible pointer type in 
+<string>:22173: warning: assignment from incompatible pointer type in 
+<string>:22246: warning: assignment from incompatible pointer type in 
+<string>:22247: warning: assignment from incompatible pointer type in 
+<string>:22267: warning: assignment from incompatible pointer type in 
+<string>:22268: warning: assignment from incompatible pointer type in 
+<string>:22383: warning: assignment from incompatible pointer type in 
+<string>:22384: warning: assignment from incompatible pointer type in 
+<string>:22793: warning: assignment from incompatible pointer type in 
+<string>:22794: warning: assignment from incompatible pointer type in 
+<string>:22809: warning: assignment from incompatible pointer type in 
+<string>:22810: warning: assignment from incompatible pointer type in 
+<string>:22872: warning: assignment from incompatible pointer type in 
+<string>:22873: warning: assignment from incompatible pointer type in 
+<string>:22879: warning: assignment from incompatible pointer type in 
+<string>:22880: warning: assignment from incompatible pointer type in 
+<string>:23292: warning: assignment from incompatible pointer type in 
+<string>:23293: warning: assignment from incompatible pointer type in 
+<string>:23358: warning: assignment from incompatible pointer type in 
+<string>:23359: warning: assignment from incompatible pointer type in 
+<string>:23379: warning: assignment from incompatible pointer type in 
+<string>:23380: warning: assignment from incompatible pointer type in 
+<string>:23495: warning: assignment from incompatible pointer type in 
+<string>:23496: warning: assignment from incompatible pointer type in 
+<string>:23711: warning: assignment from incompatible pointer type in 
+<string>:23712: warning: assignment from incompatible pointer type in 
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25003: warning: assignment discards qualifiers from pointer target type in 
+<string>:25157: warning: assignment discards qualifiers from pointer target type in 
+<string>:25292: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path 'lang/tests/ui/build/ui_tests_tcc.exe'
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'
+[lab] compiling c 'ui_cfile_2' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/shaping_ext.c'
+[lab] compiling c 'ui_gpu_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui_gpu/src/vulkan_probe.c'
+[lab] Building module cstd (5 / 41)
+[lab] Building module core (6 / 41)
+[lab] Building module std (7 / 41)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Building module path (8 / 41)
+[lab] Building module osrand (9 / 41)
+[lab] Building module crypto (10 / 41)
+[lab] Building module encoding (11 / 41)
+[lab] Building module async (12 / 41)
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Building module fs (13 / 41)
+[lab] Building module font (14 / 41)
+[lab] Building module image (15 / 41)
+[lab] Building module environment (16 / 41)
+[lab] Building module ui (17 / 41)
+[lab] Building module window (18 / 41)
+[lab] Building module ui_kit (19 / 41)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:295:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:308:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:633:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1072:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1126:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1155:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1164:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1727:16
+[lab] Building module ui_patterns (20 / 41)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_patterns/src/patterns.ch:33:16
+[lab] Building module ui_charts (21 / 41)
+[lab] Building module ui_settings (22 / 41)
+[lab] Building module ui_dashboard (23 / 41)
+[lab] Building module ui_chat (24 / 41)
+[lab] Building module ui_images (25 / 41)
+[lab] Building module ui_assets (26 / 41)
+[lab] Building module ui_media (27 / 41)
+[lab] Building module ui_gpu (28 / 41)
+[lab] Building module net (29 / 41)
+[lab] Building module ui_debug (30 / 41)
+[lab] Building module ui_native (31 / 41)
+[lab] Building module ui_host (32 / 41)
+[lab] Building module ui_web (33 / 41)
+[lab] Building module ui_test (34 / 41)
+[lab] Building module ui_icons (35 / 41)
+[lab] Building module json (36 / 41)
+[Parsed] /home/wakaztahir/work/Chemical/chemical/lang/libs/json/src/encode.ch
+[Parser] warn: deprecated syntax, brackets should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/json/src/encode.ch:115:20
+[Parser] warn: deprecated syntax, brackets should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/json/src/encode.ch:142:20
+[lab] Building module process (37 / 41)
+[lab] Building module ui_cli (38 / 41)
+[lab] Building module ui_fonts (39 / 41)
+[lab] Building module ui_lint (40 / 41)
+[lab] Building module ui_tests (41 / 41)
+<string>:3431: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:3452: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:4478: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4479: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4494: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4495: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4598: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4599: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4605: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:4606: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5139: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5140: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5155: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5156: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5218: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5219: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5225: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:5226: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6147: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6148: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6163: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6164: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6245: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6246: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6252: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:6253: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7304: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7305: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7320: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7321: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7383: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7384: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7390: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:7391: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:12859: warning: function might return no value: 'std_stdstringmutable_data' in lang/tests/ui/build/object_tcc.o
+<string>:13838: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16380: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16387: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16394: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16401: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16409: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16417: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16425: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16433: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16441: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:16449: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:18368: warning: function might return no value: 'std_stdioIoErrorhas_message' in lang/tests/ui/build/object_tcc.o
+<string>:26430: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26431: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26446: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26447: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26509: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26510: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26516: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26517: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:26829: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:26850: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:36067: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:36563: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:38712: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:39313: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:39422: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:39533: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:44586: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45660: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45661: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45676: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45677: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45739: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45740: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45746: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:45747: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46237: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46238: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46253: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46254: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46316: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46317: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46323: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:46324: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:62035: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:62039: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:72911: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72912: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72927: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72928: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72990: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72991: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72997: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:72998: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73141: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73142: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73162: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73163: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73278: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73279: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73688: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73689: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73704: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73705: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73767: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73768: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73774: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:73775: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75029: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75030: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75045: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75046: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75108: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75109: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75115: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75116: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75259: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75260: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75280: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75281: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75396: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75397: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75457: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75458: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75478: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75479: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75594: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75595: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75655: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75656: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75676: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75677: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75793: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:75794: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76509: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76510: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76525: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76526: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76588: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76589: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76595: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:76596: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77083: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77084: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77099: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77100: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77162: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77163: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77169: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77170: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77660: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77661: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77676: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77677: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77739: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77740: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77746: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:77747: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79072: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79073: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79088: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79089: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79192: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79193: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79199: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79200: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79418: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:79798: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79799: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79814: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79815: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79877: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79878: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79884: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:79885: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80685: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80686: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80701: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80702: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80829: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80830: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80836: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:80837: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:81402: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:81403: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82030: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82031: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82046: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82047: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82109: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82110: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82116: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82117: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82841: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82842: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82857: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82858: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82920: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82921: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82927: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:82928: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83442: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83443: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83463: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83464: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83579: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83580: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83694: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:83695: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84101: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84102: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84117: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84118: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84180: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84181: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84187: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84188: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84564: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84565: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84632: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:84633: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85047: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85048: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85063: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85064: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85126: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85127: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85133: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85134: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85992: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:85993: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86008: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86009: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86112: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86113: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86119: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86120: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86726: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86727: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86742: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86743: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86805: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86806: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86812: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:86813: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87409: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87410: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87425: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87426: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87488: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87489: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87495: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:87496: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88196: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88197: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88212: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88213: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88316: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88317: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88323: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:88324: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89424: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89425: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89440: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89441: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89503: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89504: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89510: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:89511: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90141: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90142: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90157: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90158: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90220: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90221: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90227: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90228: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90874: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90875: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90890: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90891: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90953: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90954: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90960: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:90961: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91697: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91698: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91713: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91714: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91776: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91777: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91783: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:91784: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92414: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92415: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92430: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92431: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92493: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92494: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92500: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:92501: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93451: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93452: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93467: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93468: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93530: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93531: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93537: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:93538: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94125: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94126: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94141: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94142: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94204: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94205: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94211: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94212: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94699: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94700: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94715: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94716: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94778: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94779: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94785: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94786: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94937: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:94938: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95380: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95381: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95396: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95397: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95459: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95460: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95466: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:95467: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96078: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96079: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96094: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96095: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96198: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96199: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96205: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96206: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96964: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96965: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96980: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:96981: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:97204: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:97205: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:97211: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:97212: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98169: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98170: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98190: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98191: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98306: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98307: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98920: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98921: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98936: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98937: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:98999: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99000: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99006: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99007: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99673: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99674: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99689: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99690: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99752: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99753: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99759: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:99760: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100410: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100411: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100426: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100427: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100489: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100490: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100496: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:100497: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101127: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101128: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101143: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101144: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101206: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101207: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101213: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101214: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101862: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101863: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101878: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101879: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101941: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101942: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101948: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:101949: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102454: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102455: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102470: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102471: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102533: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102534: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102540: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:102541: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103189: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103190: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103205: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103206: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103309: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103310: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103316: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:103317: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104458: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104459: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104474: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104475: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104578: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104579: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104585: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:104586: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105208: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105209: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105224: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105225: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105352: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105353: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105359: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:105360: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106094: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106095: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106110: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106111: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106238: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106239: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106245: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:106246: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107209: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107210: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107335: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107336: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107356: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107357: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107472: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107473: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107882: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107883: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107898: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107899: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107961: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107962: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107968: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:107969: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108112: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108113: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108133: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108134: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108249: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108250: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108677: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108678: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108693: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108694: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108756: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108757: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108763: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:108764: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109386: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109387: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109402: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109403: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109506: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109507: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109513: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:109514: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110208: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110209: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110224: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110225: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110328: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110329: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110335: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:110336: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111203: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111204: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111219: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111220: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111282: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111283: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111289: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111290: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111848: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111849: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111864: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111865: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111927: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111928: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111934: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:111935: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112721: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112722: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112737: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112738: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112841: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112842: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112848: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:112849: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113473: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113474: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113880: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113881: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113896: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113897: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113959: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113960: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113966: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:113967: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114487: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114488: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114503: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114504: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114585: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114586: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114592: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:114593: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115120: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115121: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115382: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115383: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115403: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115404: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115519: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115520: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115830: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:115831: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116315: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116316: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116331: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116332: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116394: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116395: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116401: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116402: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:116709: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:116730: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:117463: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117464: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117479: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117480: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117542: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117543: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117549: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:117550: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118060: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118061: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118076: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118077: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118139: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118140: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118146: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:118147: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119003: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119004: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119019: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119020: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119082: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119083: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119089: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:119090: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120151: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120152: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120167: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120168: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120188: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120189: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120193: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120194: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120390: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120391: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120406: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120407: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120427: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120428: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120432: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:120433: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:140384: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:140583: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:140629: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:140838: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:140843: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145484: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145524: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145529: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145536: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145730: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145735: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145740: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145767: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:145772: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:147911: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:153257: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:171048: warning: integer constant overflow in lang/tests/ui/build/object_tcc.o
+<string>:175110: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:175177: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:175347: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:175648: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:175964: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176010: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176015: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176020: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176031: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176567: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176572: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176587: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176922: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:176965: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:180414: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:180420: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:184815: warning: cast between pointer and integer of different size in lang/tests/ui/build/object_tcc.o
+<string>:184863: warning: cast between pointer and integer of different size in lang/tests/ui/build/object_tcc.o
+<string>:189812: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:189813: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:189828: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:189829: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190172: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190173: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190179: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190180: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190860: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190861: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190876: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190877: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190980: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190981: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190987: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:190988: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:191821: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:191822: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:191842: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:191843: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:191959: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:191960: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192466: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192467: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192482: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192483: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192545: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192546: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192552: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:192553: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193264: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193265: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193280: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193281: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193343: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193344: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193350: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193351: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193764: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:193765: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194239: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194240: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194255: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194256: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194318: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194319: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194325: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194326: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194625: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194626: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194646: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194647: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194762: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:194763: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195172: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195173: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195188: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195189: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195251: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195252: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195258: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195259: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195671: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195672: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195737: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195738: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195758: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195759: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195874: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:195875: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196284: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196285: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196300: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196301: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196363: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196364: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196370: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196371: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196783: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196784: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196849: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196850: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196870: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196871: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196986: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:196987: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197396: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197397: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197412: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197413: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197475: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197476: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197482: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197483: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197895: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197896: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197961: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197962: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197982: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:197983: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198098: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198099: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198508: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198509: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198524: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198525: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198587: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198588: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198594: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:198595: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199007: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199008: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199073: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199074: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199094: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199095: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199210: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199211: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199620: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199621: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199636: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199637: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199699: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199700: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199706: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:199707: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200119: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200120: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200185: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200186: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200206: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200207: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200322: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200323: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200732: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200733: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200748: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200749: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200811: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200812: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200818: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:200819: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201231: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201232: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201297: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201298: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201318: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201319: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201434: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201435: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201844: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201845: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201860: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201861: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201923: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201924: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201930: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:201931: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202343: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202344: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202409: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202410: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202430: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202431: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202546: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202547: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202956: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202957: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202972: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:202973: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203035: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203036: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203042: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203043: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203455: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203456: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203521: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203522: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203542: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203543: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203658: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:203659: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204068: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204069: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204084: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204085: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204147: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204148: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204154: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204155: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204567: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204568: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204633: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204634: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204654: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204655: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204770: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:204771: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205180: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205181: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205196: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205197: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205259: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205260: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205266: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205267: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205679: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205680: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205745: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205746: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205766: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205767: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205882: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:205883: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206292: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206293: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206308: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206309: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206371: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206372: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206378: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206379: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206791: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206792: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206857: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206858: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206878: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206879: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206994: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:206995: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207404: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207405: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207420: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207421: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207483: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207484: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207490: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207491: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207903: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:207904: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208313: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208314: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208329: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208330: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208392: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208393: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208399: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208400: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:208762: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:208783: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:266023: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266024: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266039: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266040: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266102: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266103: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266109: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:266110: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270787: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270788: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270803: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270804: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270824: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270825: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270829: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:270830: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271013: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271014: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271029: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271030: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271050: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271051: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271055: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271056: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271239: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271240: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271255: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271256: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271276: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271277: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271281: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271282: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271465: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271466: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271481: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271482: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271502: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271503: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271507: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271508: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271691: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271692: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271707: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271708: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271728: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271729: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271733: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:271734: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284082: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284083: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284098: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284099: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284119: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284120: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284124: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284125: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284542: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284543: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284558: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284559: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284579: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284580: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284584: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:284585: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:300813: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:302944: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306506: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306507: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306522: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306523: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306746: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306747: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306753: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:306754: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307692: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307693: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307708: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307709: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307771: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307772: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307778: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:307779: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308479: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308480: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308495: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308496: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308599: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308600: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308606: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:308607: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309471: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309472: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309487: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309488: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309639: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309640: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309646: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:309647: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310573: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310574: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310589: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310590: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310717: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310718: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310724: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:310725: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311511: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311512: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311527: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311528: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311590: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311591: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311597: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:311598: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312246: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312247: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312262: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312263: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312325: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312326: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312332: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:312333: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313033: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313034: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313049: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313050: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313153: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313154: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313160: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313161: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313909: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313910: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313925: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313926: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313988: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313989: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313995: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:313996: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314728: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314729: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314744: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314745: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314872: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314873: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314879: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:314880: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315750: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315751: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315766: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315767: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315894: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315895: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315901: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:315902: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316688: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316689: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316704: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316705: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316767: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316768: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316774: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:316775: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:335788: warning: function might return no value: 'ui_debug_ui_debugwrite_private_file' in lang/tests/ui/build/object_tcc.o
+<string>:339881: warning: function might return no value: 'ui_debug_ui_debugruntime_dir_is_fallback' in lang/tests/ui/build/object_tcc.o
+<string>:362780: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362781: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362796: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362797: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362859: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362860: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362866: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:362867: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363010: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363011: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363031: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363032: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363147: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363148: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363575: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363576: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363591: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363592: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363654: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363655: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363661: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:363662: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364443: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364444: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364459: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364460: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364522: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364523: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364529: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364530: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364869: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:364870: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365011: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365012: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365032: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365033: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365148: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365149: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365558: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365559: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365574: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365575: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365637: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365638: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365644: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:365645: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:366057: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:366058: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:366131: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:366152: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:380314: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:380443: warning: function might return no value: 'ui_native_ui_nativepss_kb' in lang/tests/ui/build/object_tcc.o
+<string>:385617: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385618: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385633: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385634: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385696: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385697: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385703: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:385704: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386425: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386426: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386441: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386442: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386504: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386505: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386511: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:386512: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:394713: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:394734: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:395878: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:396796: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:397503: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397512: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397521: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397530: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397539: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397548: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397557: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397566: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397575: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397584: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397593: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397602: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:397611: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:398117: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:400504: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:400525: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:402100: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:402602: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403316: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403651: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403712: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403713: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403714: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403715: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403845: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403846: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403847: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403848: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:403996: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:404057: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:404058: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:404059: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:404060: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:404148: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:406516: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:406572: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:406635: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:406638: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:406777: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:406779: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407162: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407221: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407224: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407544: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407550: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407558: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407575: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407581: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:407589: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:412417: warning: function might return no value: 'ui_cli_ui_cliUiCliErrorexit_code' in lang/tests/ui/build/object_tcc.o
+<string>:414528: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414529: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414544: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414545: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414720: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414721: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414727: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:414728: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415321: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415322: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415337: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415338: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415419: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415420: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415426: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:415427: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416334: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416335: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416350: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416351: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416670: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416671: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416677: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:416678: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:417866: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:417867: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:417887: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:417888: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418005: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418006: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418531: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418532: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418547: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418548: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418651: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418652: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418658: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:418659: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419131: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419132: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419653: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419654: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419669: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419670: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419732: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419733: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419739: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:419740: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421201: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:421222: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:421586: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421678: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421679: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421694: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421695: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421715: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421716: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421720: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:421721: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:422446: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:422455: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:423421: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:423426: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:423756: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:423761: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424580: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424585: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424608: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424620: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424641: warning: assignment of read-only location in lang/tests/ui/build/object_tcc.o
+<string>:424766: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424771: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424850: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:424877: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:425053: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:425200: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:425307: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:425313: warning: assignment of read-only location in lang/tests/ui/build/object_tcc.o
+<string>:425738: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:434785: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:434786: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:434806: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:434807: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:434922: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:434923: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435523: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435524: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435539: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435540: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435602: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435603: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435609: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435610: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435763: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:435764: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436412: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436413: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436428: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436429: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436604: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436605: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436611: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:436612: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437474: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437475: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437490: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437491: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437553: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437554: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437560: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:437561: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438209: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438210: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438225: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438226: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438288: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438289: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438295: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438296: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:438789: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:438810: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:439663: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439664: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439679: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439680: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439742: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439743: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439749: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:439750: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443821: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443822: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443837: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443838: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443858: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443859: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443863: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:443864: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446839: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446840: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446855: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446856: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446876: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446877: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446881: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:446882: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455937: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455938: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455953: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455954: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455974: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455975: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455979: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:455980: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:458960: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:458961: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:458976: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:458977: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:458997: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:458998: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459002: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459003: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459181: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459182: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459197: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459198: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459218: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459219: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459223: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459224: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459740: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459741: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459756: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459757: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459777: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459778: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459782: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459783: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459943: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459944: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459959: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459960: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459980: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459981: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459985: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:459986: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464135: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464136: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464151: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464152: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464172: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464173: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464177: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:464178: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481860: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481861: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481876: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481877: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481897: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481898: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481902: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:481903: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482513: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482514: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482529: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482530: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482550: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482551: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482555: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482556: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482956: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:482958: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:483216: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:483221: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:483540: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:483542: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:483774: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:483779: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:514530: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:514532: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:557193: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557194: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557209: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557210: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557272: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557273: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557279: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:557280: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599175: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599176: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599191: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599192: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599254: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599255: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599261: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:599262: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:679368: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:679370: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:680392: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:680397: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:680559: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:680561: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:680570: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:680575: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:691201: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:691203: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:715159: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:715161: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:715170: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:715175: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:715184: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:715186: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:715195: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:715200: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:723253: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:723255: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:737309: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:737311: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:737421: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:737426: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:737435: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:737437: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:737446: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:737451: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:744787: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:744789: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:750761: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:750763: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:750772: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:750777: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:750786: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:750788: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:750797: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:750802: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:756495: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:756497: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:764949: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:764951: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:764960: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:764965: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:764974: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:764976: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:764985: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:764990: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:768227: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:768229: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:777544: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:777546: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:777555: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:777560: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:777569: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:777571: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:777580: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:777585: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:779926: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:779928: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:789278: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:789292: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:789303: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:789453: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:794116: warning: assignment discards qualifiers from pointer target type in lang/tests/ui/build/object_tcc.o
+<string>:1061805: warning: integer constant overflow in lang/tests/ui/build/object_tcc.o
+<string>:1061806: warning: integer constant overflow in lang/tests/ui/build/object_tcc.o
+<string>:1061807: warning: integer constant overflow in lang/tests/ui/build/object_tcc.o
+<string>:1084235: warning: function might return no value: 'ui_tests_text_pipeline_testsupdate' in lang/tests/ui/build/object_tcc.o
+<string>:1106557: warning: function might return no value: 'ui_tests_glyph_testsupdate' in lang/tests/ui/build/object_tcc.o
+<string>:1125439: warning: assignment from incompatible pointer type in lang/tests/ui/build/object_tcc.o
+<string>:1133222: warning: function might return no value: 'ui_tests_gtk_testsupdate_goldens' in lang/tests/ui/build/object_tcc.o

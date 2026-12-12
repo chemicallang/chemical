@@ -1,0 +1,3 @@
+chat_frame_us p50=468584 p95=497272 p99=497272
+chat_scroll_update_us p50=0 p95=0 p99=0
+chat_keystroke_update_us p50=0 p95=0 p99=0

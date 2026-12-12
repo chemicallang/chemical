@@ -1,0 +1,1288 @@
+File order seed: 9221674996266565401 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+<string>:3339: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:3360: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4393: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4394: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4409: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4410: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4513: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4514: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4520: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:4521: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5054: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5055: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5070: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5071: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5133: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5134: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5140: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:5141: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6057: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6058: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6073: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6074: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6155: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6156: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6162: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:6163: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7072: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7073: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7088: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7089: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7151: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7152: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7158: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:7159: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:14339: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15714: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15721: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15728: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15735: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15743: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15751: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15759: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15767: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15775: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:15783: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:17887: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:18368: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20022: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20023: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20043: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20044: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20159: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20160: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20220: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20221: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20241: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20242: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20357: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20358: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20768: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20784: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20846: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20847: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20853: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:20854: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21346: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21347: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21362: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21363: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21425: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21426: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21432: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:21433: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22045: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22046: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22180: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22181: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22595: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22596: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22611: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22612: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22674: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22675: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22681: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22682: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22843: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22844: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22864: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22865: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22980: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:22981: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23292: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23293: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23366: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23367: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23387: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23388: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23503: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23504: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23711: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23712: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23777: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23798: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23913: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:23948: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:24846: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:24915: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:25003: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:25157: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:25292: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/lab/chemical.lab/build.lab.o
+<string>:3339: warning: assignment discards qualifiers from pointer target type in 
+<string>:3360: warning: assignment discards qualifiers from pointer target type in 
+<string>:4393: warning: assignment from incompatible pointer type in 
+<string>:4394: warning: assignment from incompatible pointer type in 
+<string>:4409: warning: assignment from incompatible pointer type in 
+<string>:4410: warning: assignment from incompatible pointer type in 
+<string>:4513: warning: assignment from incompatible pointer type in 
+<string>:4514: warning: assignment from incompatible pointer type in 
+<string>:4520: warning: assignment from incompatible pointer type in 
+<string>:4521: warning: assignment from incompatible pointer type in 
+<string>:5054: warning: assignment from incompatible pointer type in 
+<string>:5055: warning: assignment from incompatible pointer type in 
+<string>:5070: warning: assignment from incompatible pointer type in 
+<string>:5071: warning: assignment from incompatible pointer type in 
+<string>:5133: warning: assignment from incompatible pointer type in 
+<string>:5134: warning: assignment from incompatible pointer type in 
+<string>:5140: warning: assignment from incompatible pointer type in 
+<string>:5141: warning: assignment from incompatible pointer type in 
+<string>:6057: warning: assignment from incompatible pointer type in 
+<string>:6058: warning: assignment from incompatible pointer type in 
+<string>:6073: warning: assignment from incompatible pointer type in 
+<string>:6074: warning: assignment from incompatible pointer type in 
+<string>:6155: warning: assignment from incompatible pointer type in 
+<string>:6156: warning: assignment from incompatible pointer type in 
+<string>:6162: warning: assignment from incompatible pointer type in 
+<string>:6163: warning: assignment from incompatible pointer type in 
+<string>:7072: warning: assignment from incompatible pointer type in 
+<string>:7073: warning: assignment from incompatible pointer type in 
+<string>:7088: warning: assignment from incompatible pointer type in 
+<string>:7089: warning: assignment from incompatible pointer type in 
+<string>:7151: warning: assignment from incompatible pointer type in 
+<string>:7152: warning: assignment from incompatible pointer type in 
+<string>:7158: warning: assignment from incompatible pointer type in 
+<string>:7159: warning: assignment from incompatible pointer type in 
+<string>:14339: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:15714: warning: assignment from incompatible pointer type in 
+<string>:15721: warning: assignment from incompatible pointer type in 
+<string>:15728: warning: assignment from incompatible pointer type in 
+<string>:15735: warning: assignment from incompatible pointer type in 
+<string>:15743: warning: assignment from incompatible pointer type in 
+<string>:15751: warning: assignment from incompatible pointer type in 
+<string>:15759: warning: assignment from incompatible pointer type in 
+<string>:15767: warning: assignment from incompatible pointer type in 
+<string>:15775: warning: assignment from incompatible pointer type in 
+<string>:15783: warning: assignment from incompatible pointer type in 
+<string>:17887: warning: assignment from incompatible pointer type in 
+<string>:18368: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:20022: warning: assignment from incompatible pointer type in 
+<string>:20023: warning: assignment from incompatible pointer type in 
+<string>:20043: warning: assignment from incompatible pointer type in 
+<string>:20044: warning: assignment from incompatible pointer type in 
+<string>:20159: warning: assignment from incompatible pointer type in 
+<string>:20160: warning: assignment from incompatible pointer type in 
+<string>:20220: warning: assignment from incompatible pointer type in 
+<string>:20221: warning: assignment from incompatible pointer type in 
+<string>:20241: warning: assignment from incompatible pointer type in 
+<string>:20242: warning: assignment from incompatible pointer type in 
+<string>:20357: warning: assignment from incompatible pointer type in 
+<string>:20358: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20768: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20784: warning: assignment from incompatible pointer type in 
+<string>:20846: warning: assignment from incompatible pointer type in 
+<string>:20847: warning: assignment from incompatible pointer type in 
+<string>:20853: warning: assignment from incompatible pointer type in 
+<string>:20854: warning: assignment from incompatible pointer type in 
+<string>:21346: warning: assignment from incompatible pointer type in 
+<string>:21347: warning: assignment from incompatible pointer type in 
+<string>:21362: warning: assignment from incompatible pointer type in 
+<string>:21363: warning: assignment from incompatible pointer type in 
+<string>:21425: warning: assignment from incompatible pointer type in 
+<string>:21426: warning: assignment from incompatible pointer type in 
+<string>:21432: warning: assignment from incompatible pointer type in 
+<string>:21433: warning: assignment from incompatible pointer type in 
+<string>:22045: warning: assignment from incompatible pointer type in 
+<string>:22046: warning: assignment from incompatible pointer type in 
+<string>:22180: warning: assignment from incompatible pointer type in 
+<string>:22181: warning: assignment from incompatible pointer type in 
+<string>:22595: warning: assignment from incompatible pointer type in 
+<string>:22596: warning: assignment from incompatible pointer type in 
+<string>:22611: warning: assignment from incompatible pointer type in 
+<string>:22612: warning: assignment from incompatible pointer type in 
+<string>:22674: warning: assignment from incompatible pointer type in 
+<string>:22675: warning: assignment from incompatible pointer type in 
+<string>:22681: warning: assignment from incompatible pointer type in 
+<string>:22682: warning: assignment from incompatible pointer type in 
+<string>:22843: warning: assignment from incompatible pointer type in 
+<string>:22844: warning: assignment from incompatible pointer type in 
+<string>:22864: warning: assignment from incompatible pointer type in 
+<string>:22865: warning: assignment from incompatible pointer type in 
+<string>:22980: warning: assignment from incompatible pointer type in 
+<string>:22981: warning: assignment from incompatible pointer type in 
+<string>:23292: warning: assignment from incompatible pointer type in 
+<string>:23293: warning: assignment from incompatible pointer type in 
+<string>:23366: warning: assignment from incompatible pointer type in 
+<string>:23367: warning: assignment from incompatible pointer type in 
+<string>:23387: warning: assignment from incompatible pointer type in 
+<string>:23388: warning: assignment from incompatible pointer type in 
+<string>:23503: warning: assignment from incompatible pointer type in 
+<string>:23504: warning: assignment from incompatible pointer type in 
+<string>:23711: warning: assignment from incompatible pointer type in 
+<string>:23712: warning: assignment from incompatible pointer type in 
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25003: warning: assignment discards qualifiers from pointer target type in 
+<string>:25157: warning: assignment discards qualifiers from pointer target type in 
+<string>:25292: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path '/tmp/p81c/hello_tcc'
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'
+[lab] compiling c 'ui_cfile_2' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/shaping_ext.c'
+[lab] compiling c 'ui_gpu_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui_gpu/src/vulkan_probe.c'
+[lab] Building module cstd (5 / 25)
+[lab] Building module core (6 / 25)
+[lab] Building module std (7 / 25)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Building module path (8 / 25)
+[lab] Building module osrand (9 / 25)
+[lab] Building module crypto (10 / 25)
+[lab] Building module encoding (11 / 25)
+[lab] Building module async (12 / 25)
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Building module fs (13 / 25)
+[lab] Building module font (14 / 25)
+[lab] Building module image (15 / 25)
+[lab] Building module ui (16 / 25)
+[lab] Building module ui_kit (17 / 25)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:295:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:308:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:633:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1072:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1126:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1155:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1164:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1727:16
+[lab] Building module ui_gpu (18 / 25)
+[lab] Building module environment (19 / 25)
+[lab] Building module net (20 / 25)
+[lab] Building module ui_debug (21 / 25)
+[lab] Building module window (22 / 25)
+[lab] Building module ui_native (23 / 25)
+[lab] Building module ui_host (24 / 25)
+[lab] Building module ui_hello_doc (25 / 25)
+<string>:3592: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:3613: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4411: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4412: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4427: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4428: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4531: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4532: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4538: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:4539: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5072: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5073: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5088: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5089: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5151: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5152: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5158: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:5159: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6319: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6320: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6335: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6336: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6417: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6418: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6424: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:6425: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7388: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7389: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7404: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7405: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7467: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7468: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7474: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:7475: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:9756: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:9974: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:9981: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:9988: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:9995: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:10003: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:10011: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:10019: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:10027: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:10035: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:10043: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:12664: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:17987: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26400: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26401: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26416: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26417: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26479: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26480: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26486: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26487: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26799: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:26820: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:36037: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:36493: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:38472: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:39122: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:39231: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:39342: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:44569: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45635: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45636: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45651: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45652: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45714: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45715: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45721: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:45722: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46209: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46210: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46225: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46226: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46288: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46289: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46295: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:46296: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71443: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71444: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71459: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71460: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71522: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71523: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71529: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:71530: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72022: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72023: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72038: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72039: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72101: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72102: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72108: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72109: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72671: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72672: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72687: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72688: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72750: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72751: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72757: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:72758: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73250: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73251: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73266: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73267: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73329: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73330: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73336: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:73337: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74591: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74592: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74607: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74608: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74670: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74671: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74677: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:74678: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75240: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75241: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75256: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75257: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75319: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75320: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75326: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75327: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75889: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75890: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75905: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:75906: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76009: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76010: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76016: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76017: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76767: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76768: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76783: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76784: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76887: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76888: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76894: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:76895: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78065: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78066: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78086: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78087: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78202: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78203: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78612: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78613: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78628: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78629: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78691: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78692: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78698: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:78699: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79379: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79380: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79395: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79396: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79499: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79500: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79506: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:79507: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80040: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80041: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80056: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80057: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80119: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80120: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80126: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80127: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:80333: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81195: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81196: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81211: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81212: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81274: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81275: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81281: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81282: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81769: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81770: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81785: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81786: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81848: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81849: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81855: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:81856: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82655: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82656: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82671: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82672: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82734: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82735: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82741: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:82742: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83239: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83240: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83255: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83256: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83318: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83319: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83325: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:83326: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84152: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84153: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84168: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84169: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84272: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84273: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84279: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:84280: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85106: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85107: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85122: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85123: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85346: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85347: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85353: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85354: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85937: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85938: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85953: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:85954: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86016: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86017: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86023: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86024: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86804: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86805: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86820: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86821: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86924: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86925: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86931: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:86932: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87131: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87132: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87807: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87808: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87823: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87824: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87886: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87887: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87893: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:87894: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88866: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88867: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88882: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88883: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88945: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88946: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88952: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:88953: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89737: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89738: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89753: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89754: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89816: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89817: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89823: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:89824: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90334: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90335: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90350: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90351: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90413: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90414: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90420: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90421: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90976: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90977: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90992: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:90993: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91055: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91056: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91062: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91063: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91601: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91602: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91622: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91623: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91738: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91739: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91799: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91800: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91820: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91821: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91936: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:91937: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92398: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92399: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92414: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92415: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92518: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92519: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92525: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92526: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92715: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92716: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92736: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92737: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92852: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:92853: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93262: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93263: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93278: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93279: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93341: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93342: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93348: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93349: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93909: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93910: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93925: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93926: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93988: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93989: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93995: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:93996: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94590: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94591: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94606: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94607: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94734: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94735: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94741: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:94742: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95502: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95503: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95518: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95519: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95646: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95647: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95653: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:95654: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:96856: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:96857: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97263: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97264: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97279: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97280: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97342: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97343: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97349: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97350: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97946: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97947: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97962: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:97963: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98025: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98026: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98032: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98033: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98817: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98818: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98833: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98834: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98937: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98938: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98944: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:98945: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99607: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99608: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99623: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99624: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99686: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99687: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99693: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:99694: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100638: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100639: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100654: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100655: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100782: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100783: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100789: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:100790: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101297: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101298: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101318: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101319: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101434: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101435: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101495: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101496: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101516: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101517: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101633: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:101634: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102082: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102083: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102098: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102099: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102161: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102162: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102168: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102169: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102950: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102951: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102966: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:102967: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103070: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103071: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103077: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103078: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103817: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103818: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103833: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103834: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103896: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103897: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103903: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:103904: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104394: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104395: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104410: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104411: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104473: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104474: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104480: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104481: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104639: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104640: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104776: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:104777: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105410: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105411: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105426: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105427: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105508: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105509: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105515: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:105516: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106047: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106048: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106063: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106064: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106126: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106127: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106133: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106134: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106790: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:106791: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107637: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107638: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107653: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107654: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107716: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107717: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107723: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:107724: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108407: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108408: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108423: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108424: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108486: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108487: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108493: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108494: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108665: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:108666: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109210: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109211: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109226: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109227: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109289: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109290: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109296: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109297: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109815: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109816: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109831: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109832: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109894: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109895: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109901: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:109902: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110133: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110134: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110154: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110155: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110270: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110271: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110680: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110681: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110696: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110697: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110759: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110760: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110766: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:110767: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111826: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111827: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111842: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111843: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111905: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111906: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111912: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:111913: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112144: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112145: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112165: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112166: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112281: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112282: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112759: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112760: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112775: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112776: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112838: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112839: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112845: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:112846: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113502: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113503: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113518: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113519: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113581: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113582: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113588: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:113589: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114000: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114001: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114535: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114536: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114551: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114552: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114655: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114656: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114662: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:114663: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115177: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115178: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115730: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115731: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115746: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115747: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115809: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115810: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115816: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:115817: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116194: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116195: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116215: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116216: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116331: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116332: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116505: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116506: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116571: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:116592: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117325: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117326: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117341: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117342: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117404: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117405: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117411: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:117412: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118481: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118482: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118497: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118498: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118518: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118519: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118523: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118524: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118813: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118814: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118829: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118830: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118850: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118851: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118855: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:118856: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:120887: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:127231: warning: integer constant overflow in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:139681: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:139748: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:139918: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:140219: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:140535: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:140581: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:140586: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:140591: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:140602: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:141138: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:141143: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:141158: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:141493: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:141536: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:144985: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:144991: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:166103: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:168759: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:168958: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:169004: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:169213: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:169218: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:173859: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:173899: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:173904: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:173911: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:174105: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:174110: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:174115: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:174142: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:174147: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:184710: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:184711: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:184726: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:184727: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185070: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185071: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185077: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185078: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185758: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185759: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185774: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185775: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185878: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185879: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185885: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:185886: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:186719: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:186720: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:186740: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:186741: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:186857: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:186858: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187364: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187365: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187380: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187381: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187443: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187444: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187450: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:187451: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188162: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188163: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188178: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188179: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188241: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188242: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188248: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188249: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188662: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:188663: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189137: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189138: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189153: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189154: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189216: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189217: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189223: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189224: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189523: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189524: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189544: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189545: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189660: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:189661: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190070: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190071: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190086: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190087: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190149: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190150: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190156: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190157: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190569: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190570: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190635: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190636: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190656: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190657: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190772: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:190773: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191182: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191183: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191198: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191199: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191261: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191262: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191268: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191269: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191681: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191682: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191747: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191748: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191768: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191769: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191884: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:191885: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192294: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192295: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192310: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192311: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192373: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192374: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192380: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192381: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192793: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192794: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192859: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192860: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192880: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192881: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192996: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:192997: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193406: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193407: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193422: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193423: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193485: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193486: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193492: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193493: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193905: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193906: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193971: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193972: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193992: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:193993: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194108: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194109: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194518: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194519: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194534: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194535: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194597: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194598: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194604: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:194605: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195017: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195018: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195083: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195084: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195104: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195105: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195220: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195221: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195630: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195631: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195646: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195647: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195709: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195710: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195716: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:195717: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196129: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196130: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196195: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196196: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196216: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196217: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196332: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196333: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196742: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196743: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196758: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196759: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196821: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196822: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196828: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:196829: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197241: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197242: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197307: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197308: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197328: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197329: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197444: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197445: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197854: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197855: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197870: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197871: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197933: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197934: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197940: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:197941: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198353: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198354: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198419: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198420: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198440: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198441: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198556: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198557: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198966: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198967: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198982: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:198983: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199045: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199046: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199052: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199053: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199465: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199466: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199531: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199532: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199552: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199553: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199668: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:199669: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200078: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200079: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200094: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200095: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200157: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200158: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200164: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200165: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200577: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200578: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200643: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200644: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200664: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200665: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200780: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:200781: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201190: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201191: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201206: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201207: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201269: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201270: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201276: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201277: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201689: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201690: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201755: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201756: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201776: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201777: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201892: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:201893: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202302: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202303: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202318: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202319: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202381: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202382: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202388: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202389: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202801: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:202802: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203211: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203212: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203227: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203228: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203290: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203291: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203297: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203298: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203660: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:203681: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:262234: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:262238: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:263455: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:264141: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269148: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269149: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269164: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269165: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269388: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269389: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269395: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:269396: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270334: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270335: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270350: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270351: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270413: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270414: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270420: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:270421: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271121: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271122: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271137: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271138: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271241: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271242: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271248: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:271249: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272113: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272114: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272129: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272130: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272281: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272282: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272288: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:272289: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273215: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273216: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273231: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273232: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273359: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273360: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273366: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:273367: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274153: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274154: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274169: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274170: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274232: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274233: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274239: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274240: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274888: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274889: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274904: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274905: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274967: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274968: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274974: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:274975: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275675: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275676: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275691: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275692: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275795: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275796: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275802: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:275803: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276551: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276552: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276567: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276568: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276630: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276631: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276637: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:276638: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277370: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277371: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277386: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277387: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277514: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277515: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277521: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:277522: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278392: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278393: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278408: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278409: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278536: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278537: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278543: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:278544: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279330: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279331: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279346: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279347: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279409: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279410: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279416: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:279417: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:298430: warning: function might return no value: 'ui_debug_ui_debugwrite_private_file' in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:302523: warning: function might return no value: 'ui_debug_ui_debugruntime_dir_is_fallback' in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:326893: warning: cast between pointer and integer of different size in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:326941: warning: cast between pointer and integer of different size in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:328567: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:328568: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:328588: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:328589: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:328704: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:328705: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329114: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329115: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329130: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329131: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329193: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329194: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329200: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329201: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329693: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329694: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329709: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329710: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329772: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329773: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329779: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:329780: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330623: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330624: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330639: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330640: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330702: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330703: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330709: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:330710: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331005: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331006: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331147: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331148: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331168: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331169: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331284: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331285: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331694: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331695: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331710: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331711: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331773: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331774: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331780: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:331781: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:332193: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:332194: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:332267: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:332288: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:347404: warning: assignment from incompatible pointer type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:347533: warning: function might return no value: 'ui_native_ui_nativepss_kb' in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:352591: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:352605: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:352616: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:352630: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o
+<string>:354306: warning: assignment discards qualifiers from pointer target type in /tmp/p81c/build/hello-tcc/object_tcc.o

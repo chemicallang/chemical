@@ -1,0 +1,75 @@
+ui-bundle-test: building bundles
+ui-bundle-linux: [settings] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/settings
+ui-bundle-linux: [settings] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [settings] assets=0
+ui-bundle-linux: [settings] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-settings_0.6.0_amd64.deb (981976 bytes)
+ui-bundle-linux: [settings] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-settings-0.6.0-linux-amd64.tar.gz (1391554 bytes)
+ui-bundle-linux: [dashboard] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/dashboard
+ui-bundle-linux: [dashboard] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [dashboard] assets=0
+ui-bundle-linux: [dashboard] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-dashboard_0.6.0_amd64.deb (1023306 bytes)
+ui-bundle-linux: [dashboard] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-dashboard-0.6.0-linux-amd64.tar.gz (1446336 bytes)
+ui-bundle-linux: [chat] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/chat
+ui-bundle-linux: [chat] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [chat] assets=0
+ui-bundle-linux: [chat] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-chat_0.6.0_amd64.deb (987918 bytes)
+ui-bundle-linux: [chat] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-chat-0.6.0-linux-amd64.tar.gz (1399824 bytes)
+ui-bundle-linux: [media] staging /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/stage/media
+ui-bundle-linux: [media] building with /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui-bundle-linux: [media] assets=6
+ui-bundle-linux: [media] deb=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-media_0.6.0_amd64.deb (1006078 bytes)
+ui-bundle-linux: [media] tar=/home/wakaztahir/work/Chemical/chemical/out/ui-bundles/chemical-ui-media-0.6.0-linux-amd64.tar.gz (1420434 bytes)
+ui-bundle-linux: wrote /home/wakaztahir/work/Chemical/chemical/out/ui-bundles/SHA256SUMS
+ui-bundle-test: [settings] checking artifacts
+ui-bundle-test: [settings] deb=981976 tar=1391554
+ui-bundle-test: [settings] manifest-ok assets=0
+ui-bundle-test: [settings] installed run rc=0
+ui-bundle-test: [settings] tar run rc=0
+ui-bundle-test: [dashboard] checking artifacts
+ui-bundle-test: [dashboard] deb=1023306 tar=1446336
+ui-bundle-test: [dashboard] manifest-ok assets=0
+ui-bundle-test: [dashboard] installed run rc=0
+ui-bundle-test: [dashboard] tar run rc=0
+ui-bundle-test: [chat] checking artifacts
+ui-bundle-test: [chat] deb=987918 tar=1399824
+ui-bundle-test: [chat] manifest-ok assets=0
+ui-bundle-test: [chat] installed run rc=0
+ui-bundle-test: [chat] tar run rc=0
+ui-bundle-test: [media] checking artifacts
+ui-bundle-test: [media] deb=1006078 tar=1420434
+ui-bundle-test: [media] manifest-ok assets=6
+ui-bundle-test: [media] installed run rc=0
+ui-bundle-test: [media] tar run rc=0
+
+APP       RESULT  NOTE
+--------  ------  ----
+settings  PASS    -
+dashboard  PASS    -
+chat      PASS    -
+media     PASS    -
+ui-bundle-test: logs in /home/wakaztahir/work/Chemical/chemical/out/ui-bundle-test-logs
+ui-bundle-test: PASS (4 app(s))
+	Command being timed: "./scripts/ui-bundle-test.sh --all"
+	User time (seconds): 112.69
+	System time (seconds): 9.08
+	Percent of CPU this job got: 153%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:19.38
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 167644
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 10
+	Minor (reclaiming a frame) page faults: 635713
+	Voluntary context switches: 584769
+	Involuntary context switches: 8623
+	Swaps: 0
+	File system inputs: 1952
+	File system outputs: 223032
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+EXIT=0

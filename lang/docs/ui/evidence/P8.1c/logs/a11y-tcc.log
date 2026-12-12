@@ -1,0 +1,24 @@
+== AT-SPI example smoke (tcc) ==
+a11y-examples PASS app=settings nodes=51 buttons=4 entries=5 frame='Settings' action=Appearance
+a11y-examples PASS app=dashboard nodes=129 buttons=7 entries=1 frame='Dashboard' action=Refresh
+a11y-examples PASS app=chat nodes=57 buttons=4 entries=2 frame='Chat' action=Channel
+a11y-examples PASS app=media nodes=72 buttons=16 entries=1 frame='Media' action=Play
+KEYBOARD-MANUAL focus-state-not-exposed (the P3.8 GTK mirror is a semantic/action mirror; ATK focus round-trip is not implemented)
+KEYBOARD-AUTO PASS names-roles interactive=5 buttons=4 entries=1
+KEYBOARD-MANUAL tab-focus-not-automated (no native key injector in this suite; full app traversal is a manual Orca checklist item)
+== P3.8 AT-SPI fixture probe (tcc) ==
+a11y PASS frame='Chemical' button='Accessible Save' role='button' entry='Name' value='Ada Lovelace' activated=1
+  A11Y_MIRROR mirrored=7 total=7 clipped=0 roles=0 cap=512 truncated=0 overflow=0 active=1
+ui-test: PASS (tcc, filter=a11y)
+== semantics/audit suite (tcc) ==
+ui semantics PASS
+ui-test: PASS (tcc, filter=semantics)
+
+== P6.6b live accessibility probes (run separately) ==
+See lang/docs/ui/A11Y-CHECKLIST.md and evidence/P6.6b/REPORT.md.
+  scripts/ui_keyboard_probe.py --backend tcc|llvm
+  scripts/ui_text200_live.py  --backend tcc|llvm
+  scripts/ui-orca-probe.sh    --tcc|--llvm
+These drive the real apps through the real debug/AT-SPI path and are not part
+of this short smoke script.
+ui-a11y: PASS (automated portions)

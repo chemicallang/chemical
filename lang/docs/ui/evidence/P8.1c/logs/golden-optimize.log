@@ -1,0 +1,5 @@
+ui-goldens: optimized 220 PNGs (839,748,781 -> 8,913,254 bytes); pixel-identical filter-0; rejected 0
+ui-goldens: wrote 273 corpus entries to lang/tests/ui_goldens/corpus.json
+ui-goldens: report OK (273 scenes, 0/73 state-complete components)
+ui-goldens: gallery OK (273 thumbnails -> lang/docs/ui/goldens/index.html)
+ui-goldens: PASS (optimize)

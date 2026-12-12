@@ -227,9 +227,9 @@ func navigation_checks() : bool {
     return nav_tests::run()
 }
 
-func dashboard_checks() : bool { return dashboard_tests::run() }
-func chat_checks() : bool { return chat_tests::run() }
-func media_checks() : bool { return media_tests::run() }
+func dashboard_checks() : bool { style_store_reset(); return dashboard_tests::run() }
+func chat_checks() : bool { style_store_reset(); return chat_tests::run() }
+func media_checks() : bool { style_store_reset(); return media_tests::run() }
 func settings_checks() : bool {
     style_store_reset()
     var r=settings_tests::run()

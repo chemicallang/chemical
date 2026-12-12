@@ -1,0 +1,74 @@
+=== build TCC ui_settings ===
+=== build LLVM ui_settings ===
+=== build TCC ui_dashboard ===
+=== build LLVM ui_dashboard ===
+=== build TCC ui_chat ===
+=== build LLVM ui_chat ===
+=== build TCC ui_media ===
+=== build LLVM ui_media ===
+=== build hello TCC ===
+=== build hello LLVM ===
+cmake-build-release/TCCCompiler                         4001592 bytes     4.002 MB     3.816 MiB
+hello TCC (release_fast)                                5133132 bytes     5.133 MB     4.895 MiB
+hello TCC stripped copy                                 5134768 bytes     5.135 MB     4.897 MiB
+hello LLVM (release_fast)                               3948328 bytes     3.948 MB     3.765 MiB
+hello LLVM stripped copy                                3249736 bytes     3.250 MB     3.099 MiB
+ui_settings TCC (release_fast)                          5431980 bytes     5.432 MB     5.180 MiB
+ui_settings TCC stripped copy                           5433616 bytes     5.434 MB     5.182 MiB
+ui_settings LLVM (release_fast)                         4186880 bytes     4.187 MB     3.993 MiB
+ui_settings LLVM stripped copy                          3438232 bytes     3.438 MB     3.279 MiB
+ui_dashboard TCC (release_fast)                         5544668 bytes     5.545 MB     5.288 MiB
+ui_dashboard TCC stripped copy                          5546312 bytes     5.546 MB     5.289 MiB
+ui_dashboard LLVM (release_fast)                        4260200 bytes     4.260 MB     4.063 MiB
+ui_dashboard LLVM stripped copy                         3499688 bytes     3.500 MB     3.338 MiB
+ui_chat TCC (release_fast)                              5455452 bytes     5.455 MB     5.203 MiB
+ui_chat TCC stripped copy                               5457088 bytes     5.457 MB     5.204 MiB
+ui_chat LLVM (release_fast)                             4194216 bytes     4.194 MB     4.000 MiB
+ui_chat LLVM stripped copy                              3442368 bytes     3.442 MB     3.283 MiB
+ui_media TCC (release_fast)                             5455996 bytes     5.456 MB     5.203 MiB
+ui_media TCC stripped copy                              5457632 bytes     5.458 MB     5.205 MiB
+ui_media LLVM (release_fast)                            4201160 bytes     4.201 MB     4.007 MiB
+ui_media LLVM stripped copy                             3450560 bytes     3.451 MB     3.291 MiB
+ui_settings    llvm startup_ms=   150.0  rss_kb_median=   88728  runs_ms=150.0,150.0,150.0
+ui_dashboard   llvm startup_ms=   160.0  rss_kb_median=   90008  runs_ms=160.0,160.0,160.0
+ui_chat        llvm startup_ms=   140.0  rss_kb_median=   88868  runs_ms=150.0,140.0,140.0
+ui_media       llvm startup_ms=   150.0  rss_kb_median=   89476  runs_ms=150.0,150.0,150.0
+ui_settings    tcc  startup_ms=   580.0  rss_kb_median=   89868  runs_ms=580.0,580.0,580.0
+ui_dashboard   tcc  startup_ms=   650.0  rss_kb_median=   91008  runs_ms=640.0,650.0,650.0
+ui_chat        tcc  startup_ms=   510.0  rss_kb_median=   89872  runs_ms=510.0,510.0,510.0
+ui_media       tcc  startup_ms=   550.0  rss_kb_median=   90536  runs_ms=550.0,550.0,550.0
+=== bench build llvm ui_settings ===
+settings_frame_us p50=68337 p95=92191 p99=92191
+=== bench build llvm ui_dashboard ===
+dashboard_overview_frame_us p50=116897 p95=128284 p99=128284
+dashboard_table_frame_us p50=73500 p95=74118 p99=74118
+dashboard_scroll_update_us p50=0 p95=0 p99=0
+dashboard_chart_10k_us p50=483 p95=567 p99=640
+dashboard_combined_chart_scroll_us p50=460 p95=532 p99=723
+=== bench build llvm ui_chat ===
+chat_frame_us p50=65391 p95=91534 p99=91534
+chat_scroll_update_us p50=0 p95=0 p99=0
+chat_keystroke_update_us p50=0 p95=0 p99=0
+=== bench build llvm ui_media ===
+media_frame_us p50=49419 p95=51224 p99=51224
+media_scroll_update_us p50=0 p95=0 p99=0
+media_visualizer_us p50=10 p95=15 p99=24
+media_image_cache entries=1 bytes=49152 hits=0 misses=1 dedup=0
+=== bench build tcc ui_settings ===
+settings_frame_us p50=489433 p95=511979 p99=511979
+=== bench build tcc ui_dashboard ===
+dashboard_overview_frame_us p50=705767 p95=711355 p99=711355
+dashboard_table_frame_us p50=530187 p95=530554 p99=530554
+dashboard_scroll_update_us p50=0 p95=0 p99=0
+dashboard_chart_10k_us p50=3180 p95=3239 p99=3395
+dashboard_combined_chart_scroll_us p50=3166 p95=3203 p99=3299
+=== bench build tcc ui_chat ===
+chat_frame_us p50=468584 p95=497272 p99=497272
+chat_scroll_update_us p50=0 p95=0 p99=0
+chat_keystroke_update_us p50=0 p95=0 p99=0
+=== bench build tcc ui_media ===
+media_frame_us p50=184347 p95=186721 p99=186721
+media_scroll_update_us p50=0 p95=0 p99=0
+media_visualizer_us p50=20 p95=26 p99=27
+media_image_cache entries=1 bytes=49152 hits=0 misses=1 dedup=0
+EXIT=0

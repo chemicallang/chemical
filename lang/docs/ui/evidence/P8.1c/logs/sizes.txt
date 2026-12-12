@@ -1,0 +1,21 @@
+cmake-build-release/TCCCompiler                         4001592 bytes     4.002 MB     3.816 MiB
+hello TCC (release_fast)                                5133132 bytes     5.133 MB     4.895 MiB
+hello TCC stripped copy                                 5134768 bytes     5.135 MB     4.897 MiB
+hello LLVM (release_fast)                               3948328 bytes     3.948 MB     3.765 MiB
+hello LLVM stripped copy                                3249736 bytes     3.250 MB     3.099 MiB
+ui_settings TCC (release_fast)                          5431980 bytes     5.432 MB     5.180 MiB
+ui_settings TCC stripped copy                           5433616 bytes     5.434 MB     5.182 MiB
+ui_settings LLVM (release_fast)                         4186880 bytes     4.187 MB     3.993 MiB
+ui_settings LLVM stripped copy                          3438232 bytes     3.438 MB     3.279 MiB
+ui_dashboard TCC (release_fast)                         5544668 bytes     5.545 MB     5.288 MiB
+ui_dashboard TCC stripped copy                          5546312 bytes     5.546 MB     5.289 MiB
+ui_dashboard LLVM (release_fast)                        4260200 bytes     4.260 MB     4.063 MiB
+ui_dashboard LLVM stripped copy                         3499688 bytes     3.500 MB     3.338 MiB
+ui_chat TCC (release_fast)                              5455452 bytes     5.455 MB     5.203 MiB
+ui_chat TCC stripped copy                               5457088 bytes     5.457 MB     5.204 MiB
+ui_chat LLVM (release_fast)                             4194216 bytes     4.194 MB     4.000 MiB
+ui_chat LLVM stripped copy                              3442368 bytes     3.442 MB     3.283 MiB
+ui_media TCC (release_fast)                             5455996 bytes     5.456 MB     5.203 MiB
+ui_media TCC stripped copy                              5457632 bytes     5.458 MB     5.205 MiB
+ui_media LLVM (release_fast)                            4201160 bytes     4.201 MB     4.007 MiB
+ui_media LLVM stripped copy                             3450560 bytes     3.451 MB     3.291 MiB

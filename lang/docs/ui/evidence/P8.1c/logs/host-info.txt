@@ -1,0 +1,22 @@
+# host info
+Fri Dec 11 08:50:02 PM UTC 2026
+Linux wakaztahir 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Model name:                              AMD Ryzen 5 7430U with Radeon Graphics
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+CPU(s) scaling MHz:                      72%
+NUMA node0 CPU(s):                       0-11
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi       5.2Gi       2.6Gi       1.1Gi       8.3Gi       9.3Gi
+Swap:           19Gi       1.6Gi        18Gi
+
+# git state
+## main...origin/main [ahead 13]
+?? lang/docs/ui/evidence/P8.1c/
+7a8a1342b docs(ui): record P7.9b
+10131876b ui(P7.9b): sync corrected screenshots and hash-gated tours
+aa4d38772 fix(mir): load pattern-bound reference method receivers
+ui-P7.9b-1-g7a8a1342b

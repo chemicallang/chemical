@@ -1,0 +1,8 @@
+ui_settings    llvm startup_ms=   150.0  rss_kb_median=   88728  runs_ms=150.0,150.0,150.0
+ui_dashboard   llvm startup_ms=   160.0  rss_kb_median=   90008  runs_ms=160.0,160.0,160.0
+ui_chat        llvm startup_ms=   140.0  rss_kb_median=   88868  runs_ms=150.0,140.0,140.0
+ui_media       llvm startup_ms=   150.0  rss_kb_median=   89476  runs_ms=150.0,150.0,150.0
+ui_settings    tcc  startup_ms=   580.0  rss_kb_median=   89868  runs_ms=580.0,580.0,580.0
+ui_dashboard   tcc  startup_ms=   650.0  rss_kb_median=   91008  runs_ms=640.0,650.0,650.0
+ui_chat        tcc  startup_ms=   510.0  rss_kb_median=   89872  runs_ms=510.0,510.0,510.0
+ui_media       tcc  startup_ms=   550.0  rss_kb_median=   90536  runs_ms=550.0,550.0,550.0

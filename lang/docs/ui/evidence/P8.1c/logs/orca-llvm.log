@@ -1,0 +1,124 @@
+dbus-daemon[879274]: [session uid=1000 pid=879274 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.1' (uid=1000 pid=879277 comm="/usr/bin/python3 /usr/bin/orca --replace --debug-f" label="unconfined")
+dbus-daemon[879274]: [session uid=1000 pid=879274 pidfd=5] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[879298]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=879277 comm="/usr/bin/python3 /usr/bin/orca --replace --debug-f" label="unconfined")
+dbus-daemon[879298]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[879274]: [session uid=1000 pid=879274 pidfd=5] Activating service name='org.gtk.vfs.Daemon' requested by ':1.0' (uid=1000 pid=879277 comm="/usr/bin/python3 /usr/bin/orca --replace --debug-f" label="unconfined")
+dbus-daemon[879274]: [session uid=1000 pid=879274 pidfd=5] Successfully activated service 'org.gtk.vfs.Daemon'
+fusermount3: failed to access mountpoint /run/user/1000/gvfs: Permission denied
+walk complete: /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/p66b-orca/orca-walk.txt
+A connection to the bus can't be made
+# Orca debug file: /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/p66b-orca/orca-debug.log
+# transcript: /home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/p66b-orca/orca-walk.txt
+### settings (log lines 0..6221)
+  SPEECH OUTPUT: 'Screen reader on.' {'established': False}
+  SPEECH OUTPUT: 'Settings' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Profile.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Appearance.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Appearance.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Notifications.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Security.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Search' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'entry.' {'established': False}
+  SPEECH OUTPUT: 'Search settings.' {'established': False}
+  SPEECH OUTPUT: 'Search' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Light' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Dark' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'High contrast' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  expected present: Profile, Appearance, Search
+  ORCA PASS app=settings speech_lines=20 labels=3/3
+### dashboard (log lines 6221..13595)
+  SPEECH OUTPUT: 'High contrast' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Dashboard' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Overview.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Releases.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: '24h' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: '7 days' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: '30 days' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Refresh' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Refresh' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Export' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Search releases' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'entry.' {'established': False}
+  SPEECH OUTPUT: 'Custom range' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  expected present: Refresh, Export
+  ORCA PASS app=dashboard speech_lines=23 labels=2/2
+### chat (log lines 13595..22155)
+  SPEECH OUTPUT: 'Custom range' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Chat' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: '# general.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: '# general.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: '# design.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: '# release.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: '# random.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Maya Chen.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Lin Park.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Ops.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Search messages' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'entry.' {'established': False}
+  SPEECH OUTPUT: 'Commands' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Threads' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Channel' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'page tab.' {'established': False}
+  SPEECH OUTPUT: 'Threads' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'page tab.' {'established': False}
+  SPEECH OUTPUT: 'Maya Chen.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'The release checklist is ready for a final pass.' {'established': False}
+  SPEECH OUTPUT: 'Lin Park.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'I moved the deployment window to 14:30 UTC.' {'established': False}
+  SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: '# general.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: '# design.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  expected present: # general, Channel
+  ORCA PASS app=chat speech_lines=31 labels=2/2
+### media (log lines 22155..28239)
+  SPEECH OUTPUT: '# design.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Media' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Albums.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Playlist.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Search tracks' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'entry.' {'established': False}
+  SPEECH OUTPUT: 'Play/Pause' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Commands' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Midnight Signals' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Nova Fields.' {'established': False}
+  SPEECH OUTPUT: 'Glass Garden' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Mira Sol.' {'established': False}
+  SPEECH OUTPUT: 'Toggle sidebar' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'button.' {'established': False}
+  SPEECH OUTPUT: 'Albums.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Playlist.' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'Search tracks' {'established': False, 'family': {'name': 'English (America)', 'gender': None, 'lang': 'en', 'dialect': 'US', 'variant': None}}
+  SPEECH OUTPUT: 'entry.' {'established': False}
+  SPEECH OUTPUT: 'Screen reader off.' {'established': False}
+  expected present: Play, Albums
+  ORCA PASS app=media speech_lines=25 labels=2/2
+ui-orca: PASS (real SPEECH OUTPUT lines)

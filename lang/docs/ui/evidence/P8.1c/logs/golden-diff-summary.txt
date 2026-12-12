@@ -1,0 +1,18 @@
+P8.1c golden re-sync: pixel-changed fixtures vs HEAD (7a8a1342b)
+Only P6.6b clip-intersection visibility changes; no layout/geometry change.
+
+lang/tests/ui/fixtures/kit/nav_1024_dark_2x.png: changed_pixels=18440 bbox=(125, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1024_dark_compact_2x.png: changed_pixels=18440 bbox=(125, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1024_light_2x.png: changed_pixels=18438 bbox=(126, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1024_light_compact_2x.png: changed_pixels=18438 bbox=(126, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1440_dark_2x.png: changed_pixels=18440 bbox=(125, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1440_dark_compact_2x.png: changed_pixels=18440 bbox=(125, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1440_light_2x.png: changed_pixels=18438 bbox=(126, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_1440_light_compact_2x.png: changed_pixels=18438 bbox=(126, 228, 440, 288)
+lang/tests/ui/fixtures/kit/nav_640_dark_2x.png: changed_pixels=3138 bbox=(44, 184, 104, 244)
+lang/tests/ui/fixtures/kit/nav_640_dark_compact_2x.png: changed_pixels=3138 bbox=(44, 184, 104, 244)
+lang/tests/ui/fixtures/kit/nav_640_light_2x.png: changed_pixels=3136 bbox=(45, 184, 104, 244)
+lang/tests/ui/fixtures/kit/nav_640_light_compact_2x.png: changed_pixels=3136 bbox=(45, 184, 104, 244)
+lang/tests/ui/fixtures/patterns/chat_light_text200_1x.png: changed_pixels=4744 bbox=(128, 224, 220, 346)
+lang/tests/ui/fixtures/patterns/dashboard_light_text200_1x.png: changed_pixels=5476 bbox=(105, 224, 220, 345)
+lang/tests/ui/fixtures/patterns/settings_light_text200_1x.png: changed_pixels=5476 bbox=(105, 224, 220, 345)

@@ -1,0 +1,14 @@
+=== kit ===
+nav nav_640_light_2x.png got=6b25adef82c7d2bf\nkit FAIL nav-golden
+rc=1
+=== text_pipeline ===
+text_pipeline emoji_kind=3
+text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+text_pipeline latin_1x.png frame_us=340032
+text_pipeline latin_1_5x.png frame_us=683541
+text_pipeline latin_2x.png frame_us=1193207
+text_pipeline fallback_1x.png frame_us=792021
+rc=0
+=== core ===
+ui core PASS
+rc=0

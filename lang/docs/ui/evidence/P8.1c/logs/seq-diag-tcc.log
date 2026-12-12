@@ -1,0 +1,58 @@
+===== seq_double =====
+text_pipeline latin_1x.png frame_us=346682
+text_pipeline latin_1_5x.png frame_us=685406
+text_pipeline latin_2x.png frame_us=1200165
+text_pipeline fallback_1x.png frame_us=801984
+text_pipeline latin_1x.png frame_us=336063
+text_pipeline latin_1_5x.png frame_us=683662
+text_pipeline latin_2x.png frame_us=1197058
+text_pipeline fallback_1x.png frame_us=799844
+rc=0
+===== seq_theme =====
+ui scaffold PASS
+text_pipeline latin_1x.png frame_us=342784
+text_pipeline latin_1_5x.png frame_us=687597
+text_pipeline latin_2x.png frame_us=1197303
+text_pipeline fallback_1x.png frame_us=796903
+rc=0
+===== seq_tm =====
+ui scaffold PASS
+text_pipeline latin_1x.png frame_us=340767
+text_pipeline latin_1_5x.png frame_us=691303
+text_pipeline latin_2x.png frame_us=1208098
+text_pipeline fallback_1x.png frame_us=799802
+rc=0
+===== seq_golden =====
+ui scaffold PASS
+text_pipeline latin_1x.png frame_us=341874
+text_pipeline latin_1_5x.png frame_us=692396
+text_pipeline latin_2x.png frame_us=1220998
+text_pipeline fallback_1x.png frame_us=824192
+rc=0
+===== seq_kit =====
+nav nav_640_light_2x.png got=6b25adef82c7d2bf\nkit FAIL nav-golden
+rc=1
+===== seq_safety =====
+text_pipeline FAIL png
+rc=1
+===== seq_ga =====
+ui scaffold PASS
+text_pipeline latin_1x.png frame_us=342034
+text_pipeline latin_1_5x.png frame_us=685868
+text_pipeline latin_2x.png frame_us=1196969
+text_pipeline fallback_1x.png frame_us=797977
+rc=0
+===== seq_display =====
+ui scaffold PASS
+text_pipeline latin_1x.png frame_us=341908
+text_pipeline latin_1_5x.png frame_us=692534
+text_pipeline latin_2x.png frame_us=1221767
+text_pipeline fallback_1x.png frame_us=820929
+rc=0
+===== seq_uitest =====
+ui scaffold PASS
+text_pipeline latin_1x.png frame_us=349493
+text_pipeline latin_1_5x.png frame_us=711177
+text_pipeline latin_2x.png frame_us=1259159
+text_pipeline fallback_1x.png frame_us=829330
+rc=0

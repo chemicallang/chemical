@@ -1,0 +1,37 @@
+P8.1c pre-fix failures observed on this tree (7a8a1342b + working changes)
+======================================================================
+
+1) Full TCC UI suite, first run (before fixes)
+   command: ./scripts/ui-test.sh --tcc --filter '*'
+   observed tail:
+     text_pipeline cjk_face=1 kind=1
+     text_pipeline emoji_kind=3
+     text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
+     text_pipeline FAIL png
+     ui-test: FAIL (exit 1)
+   isolated check: ./scripts/ui-test.sh --tcc --no-build --filter text_pipeline -> PASS
+   reproduction: safety_tests::run() then text_pipeline in one process -> text_pipeline FAIL png
+   root cause: thread-local 512-entry STYLE_STORE is not reset by text_pipeline; after safety/view
+   the store is full and style_intern() silently returns style id 0, so the root Surface
+   background is not painted (71950/72000 pixels were transparent vs the golden).
+   fix: ui_internal::style_store_reset() at the start of text_pipeline run_scene.
+
+2) Full TCC UI suite, second run (after the text_pipeline reset)
+   observed tail:
+     chat audit 1440x900 scale=1.000000 findings=8 errors=2 warnings=6
+     chat audit-error code=UI-A11Y-005 msg=interactive target is below the 24px minimum
+     chat FAIL audit-errors
+   isolated check: ./scripts/ui-test.sh --tcc --no-build --filter chat -> PASS (errors=0)
+   root cause: dashboard_checks() left the same global STYLE_STORE full before chat_checks();
+   dropped padding/height styles shrank interactive bounds below 24px.
+   fix: style_store_reset() at the start of dashboard_checks/chat_checks/media_checks.
+
+3) Golden filters, isolated (before the P6.6b golden re-sync)
+   kit:      nav nav_640_light_2x.png got=6b25adef82c7d2bf (want 0xc96764e86cdb9f6b)
+   patterns: dashboard_light_text200_1x.png got=00154e48c45e9c8e (want 0xf9f1ed77e6bda12a)
+   root cause: P6.6b replaced the corner-only clip cull with a real rect intersection test
+   (lang/libs/ui/src/display.ch). Selected sidebar/pattern rows that were previously culled
+   are now visible. The old goldens lacked that highlight. Diff is a small white->Selection
+   region; not a renderer regression.
+   fix: re-synced exactly 15 fixtures (12 nav 2x + 3 patterns text200) and their hardcoded
+   FNV hashes; 100 other kit/patterns files were re-encoded pixel-identically.

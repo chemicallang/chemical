@@ -2,25 +2,129 @@
   "packet": "P8.1",
   "name": "Release gate audit (UI v1 CPU/Linux slice)",
   "state": "blocked",
-  "notes": "Full TCC+LLVM suites, golden corpus, 4-scene bench counter gate, bundles, docs, API freeze, deprecations, panic whitelist, debug controls and debug suite are green. Blocked by: (1) Media a11y automation fails as shipped because ui-a11y.sh does not export CHEMICAL_UI_ASSETS_DEV=1 (passes with it; manual a11y not performed); (2) TCC hello 4,650,012 B and example TCC binaries 4,944,812-5,048,444 B exceed the 4 MB TCC binary gate; (3) GTK empty-window PSS ~75 MB vs 12 MB and LLVM full-frame budgets miss; (4) private ui-examples is stale at 54f38e6 (predates P8.2a; no THIRD_PARTY/setup/CI; bench.json sizes stale); (5) examples THIRD_PARTY.md and cover provenance missing; (6) five absolute checkout paths in lang/tests/ui/src/main.ch break fresh-checkout portability; (7) capture-root symlink escape is documented but real, PROTOCOL.md overclaims O_NOFOLLOW/4MiB/100rps/64-concurrent; (8) P6.7 comparison blocked (deps absent). TCCCompiler release is 4,001,592 B (PASS <=5 MB hard; 4.002 MB decimal / 3.816 MiB, 1,592 B over a decimal 4 MB goal). No commit/tag/push; examples not published.",
+  "notes": "P8.1c re-audit (2026-12-12, HEAD 7a8a1342b): full TCC and LLVM `*` suites PASS (7:52.70 / 9:23.69) after fixing two suite-order STYLE_STORE leaks (text_pipeline reset; dashboard/chat/media resets) and re-syncing 15 P6.6b clip-visibility goldens; 273-scene golden corpus PASS TCC+LLVM; bench counter gate PASS 14/14 release_fast both; LLVM release_fast static-1k 5.376/5.917/5.948 ms, components-1k 19.342/24.195/24.195 ms, list-100k 3.120/3.380/3.446 ms (NOW PASSES), chat-10k 1.685/1.637/1.679 ms, media-grid 3.186/3.554/3.571 ms; bundles 4/4 PASS; a11y automation + real Orca + keyboard + runtime 200% PASS TCC+LLVM; docs/catalog/API(527 declarations)/lint(0 findings, 31/31 panic whitelisted, fixtures 18/18)/verify/ci-check PASS; P8.2b 94/94 PASS; TCCCompiler 4,001,592 B (PASS <=5 MB hard). Still blocked: TCC hello 5,133,132 B and apps 5,431,980-5,544,668 B vs <=4 MB; GTK PSS 77,145-79,008 kB vs <=12/24 MB; static-1k p50 5.376 ms (>3 ms; p99 5.948 passes) and components-1k 19.342/24.195 ms (>3/6 ms); TCC headless startup 510-650 ms vs <=250 ms; public ui-examples still private at cf6c6ef and comparison P6.7 incomplete. No budget lowered, no test deleted, no commit/tag/push. Evidence: lang/docs/ui/evidence/P8.1c/REPORT.md.",
   "commands": [
-    {"id": "suite-tcc", "run": "scripts/ui-test.sh --tcc --filter '*'", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/full-tcc.log"]},
-    {"id": "suite-llvm", "run": "scripts/ui-test.sh --llvm --filter '*'", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/full-llvm.log"]},
-    {"id": "goldens-tcc", "run": "scripts/ui-goldens.sh --check --tcc", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/goldens-check-tcc.log"]},
-    {"id": "goldens-llvm", "run": "scripts/ui-goldens.sh --check --llvm", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/goldens-check-llvm.log"]},
-    {"id": "bench-gate", "run": "scripts/ui-bench.sh --all --both --mode release_fast --compare --report --json", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/bench-release-both.log"]},
-    {"id": "a11y-shipped", "run": "scripts/ui-a11y.sh --tcc", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/a11y-tcc.log"]},
-    {"id": "a11y-with-dev-assets", "run": "CHEMICAL_UI_ASSETS_DEV=1 scripts/ui-a11y.sh --tcc --no-build", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/a11y-tcc-with-dev-assets.log"]},
-    {"id": "bundle-test", "run": "scripts/ui-bundle-test.sh --all", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/bundle-test.log"]},
-    {"id": "docs-check", "run": "scripts/ui-docs-check.sh --full", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/docs-check.log"]},
-    {"id": "debug-suite", "run": "scripts/ui-test.sh --tcc --filter debug && scripts/ui-test.sh --llvm --filter debug", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/debug-tcc.log", "lang/docs/ui/evidence/P8.1/logs/debug-llvm.log"]},
-    {"id": "debug-security", "run": "python3 /tmp/p81_security_probe.py", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/debug-security-probe.log"]},
-    {"id": "api-index", "run": "scripts/ui-api-index.sh --check", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/api-index.log"]},
-    {"id": "lint", "run": "scripts/ui-lint.sh && scripts/ui-lint.sh --fixtures", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/lint.log", "lang/docs/ui/evidence/P8.1/logs/lint-fixtures.log"]},
-    {"id": "verify", "run": "scripts/ui-verify.sh --self-test", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/docs-check.log"]},
-    {"id": "sizes", "run": "build release TCCCompiler + hello/app TCC/LLVM, strip, stat", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/sizes.txt"]},
-    {"id": "fresh-examples", "run": "git archive HEAD -> /tmp/chem-fresh; place private ui-examples at 54f38e6; build/run all four TCC+LLVM", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/fresh-examples-summary.txt"]},
-    {"id": "comparison-deps", "run": "qmake/qmake6/flutter/pkg-config/header probe", "artifacts": ["lang/docs/ui/evidence/P8.1/logs/comparison-deps.log"]}
+    {
+      "id": "suite-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/full-tcc.log"
+      ]
+    },
+    {
+      "id": "suite-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter '*'",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/full-llvm.log"
+      ]
+    },
+    {
+      "id": "goldens-tcc",
+      "run": "scripts/ui-goldens.sh --check --tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/goldens-check-tcc.log"
+      ]
+    },
+    {
+      "id": "goldens-llvm",
+      "run": "scripts/ui-goldens.sh --check --llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/goldens-check-llvm.log"
+      ]
+    },
+    {
+      "id": "bench-gate",
+      "run": "scripts/ui-bench.sh --all --both --mode release_fast --compare --report --json",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/bench-release-both.log"
+      ]
+    },
+    {
+      "id": "a11y-shipped",
+      "run": "scripts/ui-a11y.sh --tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/a11y-tcc.log"
+      ]
+    },
+    {
+      "id": "a11y-with-dev-assets",
+      "run": "CHEMICAL_UI_ASSETS_DEV=1 scripts/ui-a11y.sh --tcc --no-build",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/a11y-tcc-with-dev-assets.log"
+      ]
+    },
+    {
+      "id": "bundle-test",
+      "run": "scripts/ui-bundle-test.sh --all",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/bundle-test.log"
+      ]
+    },
+    {
+      "id": "docs-check",
+      "run": "scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/docs-check.log"
+      ]
+    },
+    {
+      "id": "debug-suite",
+      "run": "scripts/ui-test.sh --tcc --filter debug && scripts/ui-test.sh --llvm --filter debug",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/debug-tcc.log",
+        "lang/docs/ui/evidence/P8.1/logs/debug-llvm.log"
+      ]
+    },
+    {
+      "id": "debug-security",
+      "run": "python3 /tmp/p81_security_probe.py",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/debug-security-probe.log"
+      ]
+    },
+    {
+      "id": "api-index",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/api-index.log"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh && scripts/ui-lint.sh --fixtures",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/lint.log",
+        "lang/docs/ui/evidence/P8.1/logs/lint-fixtures.log"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --self-test",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/docs-check.log"
+      ]
+    },
+    {
+      "id": "sizes",
+      "run": "build release TCCCompiler + hello/app TCC/LLVM, strip, stat",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/sizes.txt"
+      ]
+    },
+    {
+      "id": "fresh-examples",
+      "run": "git archive HEAD -> /tmp/chem-fresh; place private ui-examples at 54f38e6; build/run all four TCC+LLVM",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/fresh-examples-summary.txt"
+      ]
+    },
+    {
+      "id": "comparison-deps",
+      "run": "qmake/qmake6/flutter/pkg-config/header probe",
+      "artifacts": [
+        "lang/docs/ui/evidence/P8.1/logs/comparison-deps.log"
+      ]
+    }
   ],
   "artifacts": [
     "lang/tests/ui/chemical.mod",
@@ -104,7 +208,12 @@
     ]
   },
   "benchmarks": {
-    "keys": ["frame_p50_us", "frame_p99_us", "binary_bytes", "tcc_binary_bytes"],
+    "keys": [
+      "frame_p50_us",
+      "frame_p99_us",
+      "binary_bytes",
+      "tcc_binary_bytes"
+    ],
     "compare": true
   },
   "stubs": [

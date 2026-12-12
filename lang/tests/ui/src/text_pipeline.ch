@@ -64,6 +64,10 @@ func options_for(scale : float, pinned : bool) : Options {
 }
 func fixture_dir() : path::PathBuf { return path::PathBuf.from("lang/tests/ui/fixtures/text_pipeline/") }
 func run_scene(name : string_view, scale : float, pinned : bool, cjk : bool, update_mode : bool) : bool {
+    // P8.1c: style ids are interned into a bounded process-global store. A
+    // previous suite check (view/safety) may leave it full; reset per scene so
+    // this golden cannot depend on suite order.
+    ui_internal::style_store_reset()
     var app=TextPageApp { cjk:cjk, fail:false }
     var opts=options_for(scale,pinned)
     var out=path::PathBuf.from("/tmp/ui_text_pipeline.png")

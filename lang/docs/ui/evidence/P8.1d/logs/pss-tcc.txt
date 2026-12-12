@@ -1,0 +1,4 @@
+pss-ui_settings-tcc PSS=84815kB RSS=159028kB Private_Dirty=63892kB
+pss-ui_dashboard-tcc PSS=88855kB RSS=163452kB Private_Dirty=67896kB
+pss-ui_chat-tcc PSS=87232kB RSS=161264kB Private_Dirty=66380kB
+pss-ui_media-tcc PSS=77069kB RSS=151000kB Private_Dirty=56336kB

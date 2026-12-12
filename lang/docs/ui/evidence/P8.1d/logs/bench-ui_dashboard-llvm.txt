@@ -1,0 +1,5 @@
+dashboard_overview_frame_us p50=95891 p95=99893 p99=99893
+dashboard_table_frame_us p50=75627 p95=76985 p99=76985
+dashboard_scroll_update_us p50=0 p95=0 p99=0
+dashboard_chart_10k_us p50=335 p95=506 p99=705
+dashboard_combined_chart_scroll_us p50=310 p95=416 p99=639

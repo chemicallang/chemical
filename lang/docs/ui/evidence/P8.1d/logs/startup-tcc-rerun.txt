@@ -1,0 +1,4 @@
+ui_settings tcc runs_ms=670,680,680,700,710 median_ms=680
+ui_dashboard tcc runs_ms=420,420,430,430,440 median_ms=430
+ui_chat tcc runs_ms=320,320,320,330,330 median_ms=320
+ui_media tcc runs_ms=160,160,160,160,160 median_ms=160

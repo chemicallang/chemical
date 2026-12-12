@@ -1,0 +1,13 @@
+date: 2026-12-12T23:21:48+05:00
+HEAD: ddfdea4956477294881587f13d901141028f330a
+branch: main
+
+ M lang/docs/ui/STATUS.json
+ M lang/docs/ui/STATUS.md
+ M lang/docs/ui/packets/P8.1.json
+?? lang/docs/ui/evidence/P8.1d/
+
+ lang/docs/ui/STATUS.json       | 2 +-
+ lang/docs/ui/STATUS.md         | 4 ++--
+ lang/docs/ui/packets/P8.1.json | 2 +-
+ 3 files changed, 4 insertions(+), 4 deletions(-)

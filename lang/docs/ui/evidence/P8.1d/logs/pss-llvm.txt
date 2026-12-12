@@ -1,0 +1,4 @@
+pss-ui_settings-llvm PSS=83174kB RSS=157028kB Private_Dirty=62352kB
+pss-ui_dashboard-llvm PSS=87499kB RSS=161984kB Private_Dirty=66528kB
+pss-ui_chat-llvm PSS=85921kB RSS=160084kB Private_Dirty=65008kB
+pss-ui_media-llvm PSS=76033kB RSS=149760kB Private_Dirty=55268kB

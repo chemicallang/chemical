@@ -1,0 +1,22 @@
+artifact                                             bytes           decimalMB    MiB
+cmake-build-release/TCCCompiler                         4001592 bytes      4.002 MB    3.816 MiB
+hello TCC                                               5292972 bytes      5.293 MB    5.048 MiB
+hello TCC stripped                                      5294616 bytes      5.295 MB    5.049 MiB
+hello LLVM                                              4135080 bytes      4.135 MB    3.944 MiB
+hello LLVM stripped                                     3417736 bytes      3.418 MB    3.259 MiB
+ui_settings TCC                                         5591836 bytes      5.592 MB    5.333 MiB
+ui_settings TCC stripped                                5593472 bytes      5.593 MB    5.334 MiB
+ui_settings LLVM                                        4373632 bytes      4.374 MB    4.171 MiB
+ui_settings LLVM stripped                               3606232 bytes      3.606 MB    3.439 MiB
+ui_dashboard TCC                                        5704492 bytes      5.704 MB    5.440 MiB
+ui_dashboard TCC stripped                               5706136 bytes      5.706 MB    5.442 MiB
+ui_dashboard LLVM                                       4446960 bytes      4.447 MB    4.241 MiB
+ui_dashboard LLVM stripped                              3667696 bytes      3.668 MB    3.498 MiB
+ui_chat TCC                                             5615292 bytes      5.615 MB    5.355 MiB
+ui_chat TCC stripped                                    5616936 bytes      5.617 MB    5.357 MiB
+ui_chat LLVM                                            4380976 bytes      4.381 MB    4.178 MiB
+ui_chat LLVM stripped                                   3610368 bytes      3.610 MB    3.443 MiB
+ui_media TCC                                            5615868 bytes      5.616 MB    5.356 MiB
+ui_media TCC stripped                                   5617512 bytes      5.618 MB    5.357 MiB
+ui_media LLVM                                           4392016 bytes      4.392 MB    4.189 MiB
+ui_media LLVM stripped                                  3622672 bytes      3.623 MB    3.455 MiB

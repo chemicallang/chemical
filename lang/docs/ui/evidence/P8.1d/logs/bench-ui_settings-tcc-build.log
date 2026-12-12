@@ -1,0 +1,1356 @@
+File order seed: 8924037561747646949 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+<string>:4002: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4003: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4018: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4019: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4081: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4082: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4088: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4089: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4714: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4715: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4730: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4731: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4834: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4835: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4841: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4842: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5031: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5052: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5780: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5781: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5796: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5797: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5878: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5879: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5885: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:5886: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7291: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7292: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7307: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7308: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7370: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7371: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7377: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:7378: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:13439: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:14383: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15515: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15522: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15529: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15536: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15544: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15552: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15560: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15568: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15576: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:15584: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:16084: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20022: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20023: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20043: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20044: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20159: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20160: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20220: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20221: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20241: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20242: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20357: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20358: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20768: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20784: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20846: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20847: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20853: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:20854: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21346: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21347: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21362: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21363: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21425: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21426: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21432: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:21433: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22104: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22105: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22172: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22173: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22595: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22596: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22611: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22612: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22674: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22675: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22681: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22682: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22825: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22826: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22846: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22847: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22962: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:22963: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23292: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23293: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23374: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23375: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23395: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23396: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23511: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23512: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23711: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23712: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23777: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23798: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23913: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:23948: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:24846: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:24915: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:25677: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:25831: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:25966: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/lab/chemical.lab/build.lab.o
+<string>:4002: warning: assignment from incompatible pointer type in 
+<string>:4003: warning: assignment from incompatible pointer type in 
+<string>:4018: warning: assignment from incompatible pointer type in 
+<string>:4019: warning: assignment from incompatible pointer type in 
+<string>:4081: warning: assignment from incompatible pointer type in 
+<string>:4082: warning: assignment from incompatible pointer type in 
+<string>:4088: warning: assignment from incompatible pointer type in 
+<string>:4089: warning: assignment from incompatible pointer type in 
+<string>:4714: warning: assignment from incompatible pointer type in 
+<string>:4715: warning: assignment from incompatible pointer type in 
+<string>:4730: warning: assignment from incompatible pointer type in 
+<string>:4731: warning: assignment from incompatible pointer type in 
+<string>:4834: warning: assignment from incompatible pointer type in 
+<string>:4835: warning: assignment from incompatible pointer type in 
+<string>:4841: warning: assignment from incompatible pointer type in 
+<string>:4842: warning: assignment from incompatible pointer type in 
+<string>:5031: warning: assignment discards qualifiers from pointer target type in 
+<string>:5052: warning: assignment discards qualifiers from pointer target type in 
+<string>:5780: warning: assignment from incompatible pointer type in 
+<string>:5781: warning: assignment from incompatible pointer type in 
+<string>:5796: warning: assignment from incompatible pointer type in 
+<string>:5797: warning: assignment from incompatible pointer type in 
+<string>:5878: warning: assignment from incompatible pointer type in 
+<string>:5879: warning: assignment from incompatible pointer type in 
+<string>:5885: warning: assignment from incompatible pointer type in 
+<string>:5886: warning: assignment from incompatible pointer type in 
+<string>:7291: warning: assignment from incompatible pointer type in 
+<string>:7292: warning: assignment from incompatible pointer type in 
+<string>:7307: warning: assignment from incompatible pointer type in 
+<string>:7308: warning: assignment from incompatible pointer type in 
+<string>:7370: warning: assignment from incompatible pointer type in 
+<string>:7371: warning: assignment from incompatible pointer type in 
+<string>:7377: warning: assignment from incompatible pointer type in 
+<string>:7378: warning: assignment from incompatible pointer type in 
+<string>:13439: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:14383: warning: assignment from incompatible pointer type in 
+<string>:15515: warning: assignment from incompatible pointer type in 
+<string>:15522: warning: assignment from incompatible pointer type in 
+<string>:15529: warning: assignment from incompatible pointer type in 
+<string>:15536: warning: assignment from incompatible pointer type in 
+<string>:15544: warning: assignment from incompatible pointer type in 
+<string>:15552: warning: assignment from incompatible pointer type in 
+<string>:15560: warning: assignment from incompatible pointer type in 
+<string>:15568: warning: assignment from incompatible pointer type in 
+<string>:15576: warning: assignment from incompatible pointer type in 
+<string>:15584: warning: assignment from incompatible pointer type in 
+<string>:16084: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:20022: warning: assignment from incompatible pointer type in 
+<string>:20023: warning: assignment from incompatible pointer type in 
+<string>:20043: warning: assignment from incompatible pointer type in 
+<string>:20044: warning: assignment from incompatible pointer type in 
+<string>:20159: warning: assignment from incompatible pointer type in 
+<string>:20160: warning: assignment from incompatible pointer type in 
+<string>:20220: warning: assignment from incompatible pointer type in 
+<string>:20221: warning: assignment from incompatible pointer type in 
+<string>:20241: warning: assignment from incompatible pointer type in 
+<string>:20242: warning: assignment from incompatible pointer type in 
+<string>:20357: warning: assignment from incompatible pointer type in 
+<string>:20358: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20768: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20784: warning: assignment from incompatible pointer type in 
+<string>:20846: warning: assignment from incompatible pointer type in 
+<string>:20847: warning: assignment from incompatible pointer type in 
+<string>:20853: warning: assignment from incompatible pointer type in 
+<string>:20854: warning: assignment from incompatible pointer type in 
+<string>:21346: warning: assignment from incompatible pointer type in 
+<string>:21347: warning: assignment from incompatible pointer type in 
+<string>:21362: warning: assignment from incompatible pointer type in 
+<string>:21363: warning: assignment from incompatible pointer type in 
+<string>:21425: warning: assignment from incompatible pointer type in 
+<string>:21426: warning: assignment from incompatible pointer type in 
+<string>:21432: warning: assignment from incompatible pointer type in 
+<string>:21433: warning: assignment from incompatible pointer type in 
+<string>:22104: warning: assignment from incompatible pointer type in 
+<string>:22105: warning: assignment from incompatible pointer type in 
+<string>:22172: warning: assignment from incompatible pointer type in 
+<string>:22173: warning: assignment from incompatible pointer type in 
+<string>:22595: warning: assignment from incompatible pointer type in 
+<string>:22596: warning: assignment from incompatible pointer type in 
+<string>:22611: warning: assignment from incompatible pointer type in 
+<string>:22612: warning: assignment from incompatible pointer type in 
+<string>:22674: warning: assignment from incompatible pointer type in 
+<string>:22675: warning: assignment from incompatible pointer type in 
+<string>:22681: warning: assignment from incompatible pointer type in 
+<string>:22682: warning: assignment from incompatible pointer type in 
+<string>:22825: warning: assignment from incompatible pointer type in 
+<string>:22826: warning: assignment from incompatible pointer type in 
+<string>:22846: warning: assignment from incompatible pointer type in 
+<string>:22847: warning: assignment from incompatible pointer type in 
+<string>:22962: warning: assignment from incompatible pointer type in 
+<string>:22963: warning: assignment from incompatible pointer type in 
+<string>:23292: warning: assignment from incompatible pointer type in 
+<string>:23293: warning: assignment from incompatible pointer type in 
+<string>:23374: warning: assignment from incompatible pointer type in 
+<string>:23375: warning: assignment from incompatible pointer type in 
+<string>:23395: warning: assignment from incompatible pointer type in 
+<string>:23396: warning: assignment from incompatible pointer type in 
+<string>:23511: warning: assignment from incompatible pointer type in 
+<string>:23512: warning: assignment from incompatible pointer type in 
+<string>:23711: warning: assignment from incompatible pointer type in 
+<string>:23712: warning: assignment from incompatible pointer type in 
+<string>:23777: warning: assignment discards qualifiers from pointer target type in 
+<string>:23798: warning: assignment discards qualifiers from pointer target type in 
+<string>:23913: warning: assignment discards qualifiers from pointer target type in 
+<string>:23948: warning: assignment discards qualifiers from pointer target type in 
+<string>:24846: warning: assignment discards qualifiers from pointer target type in 
+<string>:24915: warning: assignment discards qualifiers from pointer target type in 
+<string>:25677: warning: assignment discards qualifiers from pointer target type in 
+<string>:25831: warning: assignment discards qualifiers from pointer target type in 
+<string>:25966: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path '/tmp/p81d/bench_settings_tcc'
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'
+[lab] compiling c 'ui_cfile_2' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/shaping_ext.c'
+[lab] compiling c 'ui_gpu_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui_gpu/src/vulkan_probe.c'
+[lab] Building module cstd (5 / 26)
+[lab] Building module core (6 / 26)
+[lab] Building module std (7 / 26)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Building module path (8 / 26)
+[lab] Building module osrand (9 / 26)
+[lab] Building module crypto (10 / 26)
+[lab] Building module encoding (11 / 26)
+[lab] Building module async (12 / 26)
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Building module fs (13 / 26)
+[lab] Building module font (14 / 26)
+[lab] Building module image (15 / 26)
+[lab] Building module ui (16 / 26)
+[lab] Building module ui_gpu (17 / 26)
+[lab] Building module environment (18 / 26)
+[lab] Building module net (19 / 26)
+[lab] Building module ui_debug (20 / 26)
+[lab] Building module window (21 / 26)
+[lab] Building module ui_native (22 / 26)
+[lab] Building module ui_host (23 / 26)
+[lab] Building module ui_kit (24 / 26)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:295:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:308:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:633:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1072:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1126:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1155:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1164:16
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/ui_kit/src/component.ch:1727:16
+[lab] Building module ui_settings (25 / 26)
+[lab] Building module ui_settings_bench (26 / 26)
+<string>:3331: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:3352: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4133: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4134: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4149: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4150: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4212: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4213: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4219: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4220: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4880: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4881: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4896: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:4897: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:5000: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:5001: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:5007: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:5008: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:5987: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:5988: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:6003: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:6004: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:6085: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:6086: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:6092: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:6093: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7327: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7328: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7343: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7344: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7406: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7407: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7413: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:7414: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12513: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12520: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12527: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12534: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12542: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12550: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12558: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12566: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12574: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12582: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:12638: warning: function might return no value: 'std_stdioIoErrorhas_message' in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:13277: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:17900: warning: function might return no value: 'std_stdstringmutable_data' in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26400: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26401: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26416: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26417: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26479: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26480: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26486: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26487: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26799: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:26820: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:36037: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:36533: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:38505: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:39678: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:39787: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:39898: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:44548: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45654: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45655: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45670: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45671: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45733: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45734: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45740: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:45741: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46228: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46229: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46244: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46245: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46307: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46308: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46314: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:46315: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:71533: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:71534: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:71554: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:71555: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:71671: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:71672: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72239: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72240: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72255: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72256: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72318: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72319: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72325: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72326: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72813: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72814: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72829: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72830: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72892: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72893: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72899: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:72900: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73390: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73391: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73406: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73407: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73469: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73470: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73476: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:73477: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74801: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74802: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74817: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74818: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74880: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74881: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74887: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:74888: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75380: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75381: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75396: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75397: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75459: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75460: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75466: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75467: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75959: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75960: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75975: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:75976: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76038: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76039: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76045: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76046: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76622: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76623: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76638: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76639: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76766: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76767: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76773: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:76774: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78345: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78346: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78361: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78362: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78465: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78466: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78472: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78473: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78714: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78745: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78746: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78766: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78767: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78882: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:78883: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79484: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79485: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79500: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79501: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79563: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79564: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79570: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:79571: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80115: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80116: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80131: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80132: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80235: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80236: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80242: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:80243: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81055: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81056: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81654: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81655: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81670: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81671: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81733: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81734: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81740: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:81741: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82301: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82302: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82317: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82318: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82380: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82381: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82387: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:82388: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83201: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83202: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83217: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83218: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83280: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83281: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83287: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83288: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83887: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83888: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83903: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83904: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83966: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83967: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83973: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:83974: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84490: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84491: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84511: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84512: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84627: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84628: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84766: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:84767: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85225: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85226: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85241: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85242: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85345: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85346: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85352: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85353: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85998: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:85999: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86014: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86015: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86077: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86078: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86084: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86085: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86613: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86614: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86629: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86630: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86692: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86693: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86699: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:86700: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:87521: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:87522: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:87542: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:87543: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:87658: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:87659: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88068: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88069: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88084: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88085: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88147: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88148: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88154: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88155: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88378: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88379: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88897: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88898: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88913: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88914: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88976: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88977: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88983: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:88984: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:89790: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:89791: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:89806: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:89807: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:90054: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:90055: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:90061: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:90062: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91180: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91181: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91196: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91197: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91300: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91301: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91307: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91308: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91922: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91923: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91938: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:91939: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92001: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92002: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92008: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92009: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92501: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92502: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92517: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92518: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92580: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92581: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92587: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:92588: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93080: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93081: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93096: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93097: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93159: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93160: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93166: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93167: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93761: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93762: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93777: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93778: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93905: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93906: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93912: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:93913: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95137: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95138: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95153: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95154: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95257: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95258: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95264: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95265: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95855: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95856: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95871: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95872: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95975: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95976: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95982: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:95983: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96885: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96886: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96901: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96902: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96964: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96965: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96971: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:96972: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:97463: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:97464: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:97484: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:97485: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:97600: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:97601: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98010: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98011: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98026: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98027: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98089: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98090: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98096: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98097: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98832: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98833: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98848: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98849: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98976: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98977: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98983: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:98984: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99870: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99871: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99886: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99887: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99949: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99950: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99956: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:99957: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100637: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100638: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100653: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100654: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100757: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100758: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100764: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100765: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100964: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:100965: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101366: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101367: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101382: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101383: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101445: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101446: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101452: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101453: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101943: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101944: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101959: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:101960: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:102022: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:102023: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:102029: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:102030: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103051: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103052: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103067: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103068: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103171: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103172: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103178: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103179: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103763: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103764: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103779: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103780: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103861: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103862: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103868: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:103869: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104609: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104610: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104625: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104626: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104688: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104689: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104695: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:104696: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105374: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105375: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105390: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105391: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105453: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105454: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105460: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105461: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105953: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105954: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105969: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:105970: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106032: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106033: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106039: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106040: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106565: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106566: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106586: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106587: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106702: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:106703: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107428: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107429: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107444: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107445: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107507: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107508: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107514: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107515: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107745: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:107746: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108371: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108372: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108387: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108388: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108450: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108451: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108457: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108458: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108961: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108962: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108977: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:108978: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109040: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109041: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109047: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109048: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109700: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109701: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109716: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109717: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109779: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109780: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109786: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109787: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109948: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:109949: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110006: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110007: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110027: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110028: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110143: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110144: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110621: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110622: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110637: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110638: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110700: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110701: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110707: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:110708: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111137: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111138: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111158: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111159: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111274: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111275: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111684: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111685: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111700: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111701: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111763: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111764: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111770: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:111771: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112351: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112352: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112367: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112368: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112430: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112431: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112437: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:112438: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113432: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113433: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113448: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113449: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113511: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113512: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113518: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:113519: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114011: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114012: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114027: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114028: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114090: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114091: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114097: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114098: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114608: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114609: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114624: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114625: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114687: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114688: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114694: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:114695: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115401: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115402: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115511: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115512: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115532: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115533: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115648: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:115649: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116117: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116118: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116133: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116134: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116196: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116197: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116203: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116204: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116696: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116697: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116712: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116713: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116775: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116776: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116782: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116783: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116972: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:116973: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117577: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117578: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117593: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117594: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117697: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117698: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117704: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:117705: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118428: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118429: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118449: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118450: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118565: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118566: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118636: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118637: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118815: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:118816: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119021: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119042: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119912: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119913: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119928: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119929: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119991: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119992: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119998: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:119999: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120480: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120481: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120496: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120497: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120517: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120518: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120522: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120523: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120724: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120725: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120740: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120741: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120761: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120762: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120766: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:120767: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121289: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121290: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121305: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121306: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121368: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121369: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121375: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:121376: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:123182: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:126820: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:142671: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:142738: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:142908: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:143209: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:143525: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:143571: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:143576: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:143581: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:143592: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:144128: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:144133: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:144148: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:144483: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:144526: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:148258: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:148264: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:166911: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:167110: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:167156: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:167365: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:167370: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172011: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172051: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172056: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172063: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172257: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172262: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172267: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172294: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:172299: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:182145: warning: integer constant overflow in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:191028: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:191032: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:192125: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:194042: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:197923: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:197924: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:197939: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:197940: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:198163: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:198164: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:198170: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:198171: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199109: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199110: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199125: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199126: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199188: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199189: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199195: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199196: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199960: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199961: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199976: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:199977: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:200128: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:200129: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:200135: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:200136: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201076: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201077: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201092: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201093: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201244: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201245: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201251: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:201252: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202071: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202072: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202087: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202088: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202150: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202151: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202157: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202158: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202903: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202904: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202919: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:202920: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203047: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203048: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203054: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203055: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203841: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203842: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203857: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203858: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203920: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203921: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203927: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:203928: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204576: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204577: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204592: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204593: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204655: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204656: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204662: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:204663: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205363: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205364: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205379: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205380: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205483: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205484: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205490: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:205491: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206239: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206240: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206255: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206256: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206318: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206319: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206325: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:206326: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207058: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207059: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207074: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207075: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207202: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207203: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207209: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:207210: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208080: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208081: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208096: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208097: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208224: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208225: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208231: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:208232: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209018: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209019: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209034: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209035: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209097: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209098: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209104: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:209105: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:228250: warning: function might return no value: 'ui_debug_ui_debugwrite_private_file' in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:232343: warning: function might return no value: 'ui_debug_ui_debugruntime_dir_is_fallback' in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:256718: warning: cast between pointer and integer of different size in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:256766: warning: cast between pointer and integer of different size in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258822: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258823: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258838: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258839: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258901: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258902: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258908: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:258909: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259052: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259053: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259073: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259074: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259189: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259190: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259617: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259618: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259633: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259634: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259696: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259697: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259703: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:259704: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260485: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260486: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260501: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260502: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260564: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260565: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260571: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260572: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260911: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:260912: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261053: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261054: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261074: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261075: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261190: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261191: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261600: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261601: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261616: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261617: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261679: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261680: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261686: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:261687: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:262099: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:262100: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:262173: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:262194: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:280497: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:280626: warning: function might return no value: 'ui_native_ui_nativepss_kb' in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289352: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289353: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289368: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289369: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289712: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289713: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289719: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:289720: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290400: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290401: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290416: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290417: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290520: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290521: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290527: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:290528: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291361: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291362: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291382: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291383: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291499: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291500: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291938: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291939: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291954: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:291955: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292017: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292018: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292024: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292025: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292737: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292738: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292753: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292754: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292816: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292817: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292823: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:292824: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293237: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293238: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293712: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293713: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293728: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293729: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293791: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293792: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293798: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:293799: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294098: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294099: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294119: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294120: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294235: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294236: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294645: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294646: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294661: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294662: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294724: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294725: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294731: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:294732: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295144: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295145: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295210: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295211: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295231: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295232: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295347: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295348: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295757: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295758: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295773: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295774: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295836: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295837: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295843: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:295844: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296256: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296257: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296322: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296323: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296343: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296344: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296459: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296460: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296869: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296870: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296885: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296886: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296948: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296949: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296955: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:296956: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297368: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297369: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297434: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297435: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297455: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297456: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297571: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297572: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297981: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297982: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297997: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:297998: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298060: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298061: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298067: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298068: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298480: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298481: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298546: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298547: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298567: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298568: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298683: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:298684: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299093: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299094: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299109: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299110: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299172: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299173: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299179: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299180: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299592: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299593: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299658: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299659: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299679: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299680: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299795: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:299796: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300205: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300206: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300221: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300222: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300284: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300285: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300291: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300292: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300704: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300705: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300770: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300771: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300791: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300792: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300907: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:300908: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301317: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301318: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301333: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301334: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301396: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301397: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301403: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301404: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301816: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301817: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301882: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301883: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301903: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:301904: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302019: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302020: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302429: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302430: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302445: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302446: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302508: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302509: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302515: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302516: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302928: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302929: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302994: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:302995: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303015: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303016: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303131: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303132: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303541: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303542: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303557: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303558: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303620: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303621: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303627: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:303628: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304040: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304041: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304106: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304107: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304127: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304128: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304243: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304244: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304653: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304654: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304669: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304670: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304732: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304733: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304739: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:304740: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305152: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305153: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305218: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305219: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305239: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305240: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305355: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305356: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305765: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305766: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305781: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305782: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305844: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305845: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305851: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:305852: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306264: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306265: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306330: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306331: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306351: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306352: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306467: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306468: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306877: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306878: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306893: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306894: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306956: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306957: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306963: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:306964: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:307376: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:307377: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:307510: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:307531: warning: assignment discards qualifiers from pointer target type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:361997: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:361998: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362013: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362014: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362034: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362035: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362039: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362040: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362223: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362224: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362239: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362240: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362260: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362261: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362265: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362266: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362449: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362450: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362465: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362466: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362486: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362487: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362491: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362492: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362675: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362676: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362691: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362692: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362712: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362713: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362717: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362718: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362901: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362902: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362917: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362918: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362938: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362939: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362943: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o
+<string>:362944: warning: assignment from incompatible pointer type in /tmp/p81d/build_bench_settings_tcc/object_tcc.o

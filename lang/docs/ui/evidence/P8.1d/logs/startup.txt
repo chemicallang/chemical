@@ -1,0 +1,8 @@
+ui_settings   tcc  startup_ms=   680  runs_ms=670,670,680,680,680
+ui_dashboard  tcc  startup_ms=   760  runs_ms=760,760,760,770,780
+ui_chat       tcc  startup_ms=   340  runs_ms=330,340,340,340,380
+ui_media      tcc  startup_ms=   160  runs_ms=160,160,160,170,170
+ui_settings   llvm startup_ms=   100  runs_ms=100,100,100,100,100
+ui_dashboard  llvm startup_ms=   110  runs_ms=110,110,110,110,110
+ui_chat       llvm startup_ms=   100  runs_ms=100,100,100,100,100
+ui_media      llvm startup_ms=    70  runs_ms=70,70,70,70,70

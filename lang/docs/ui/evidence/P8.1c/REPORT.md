@@ -16,8 +16,7 @@ Scope note: this audit re-runs the **UI release gate**. The non-UI main suites
 (parent-reported on this tree: 2496/2496 TCC, 2494/2494 LLVM, libs 978/978)
 were not re-run here and are not claimed as re-verified by P8.1c.
 
-No commit, tag, merge, or push was made. `ui-examples` was not published or
-modified.
+The audit fixes/evidence are committed at `bf2e54daf`; no tag, merge, or push. `ui-examples` was not published or modified.
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Status:** done (rich weight/italic/family/size + background/decorations real and tested).
 **Date:** 2026-12-12
-**Branch:** `main` (uncommitted; parent reviews)
+**Branch:** `main` · **Commit:** `dd491e32b` · **Tag:** `ui-P2.3c`
 **P2.3b committed:** `14b570da3` (P8.1c audit)
 **Not covered:** full UAX #9/#14, complex-script rich runs (P2.6), link navigation/hit-test,
 per-span selection highlight, cold-shaping budget (P2.3a), macOS/Windows face resolution.

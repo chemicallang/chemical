@@ -1,7 +1,6 @@
 # P3.11f — Vulkan solid-rectangle batch renderer
 
-**State:** review · **Date:** 2026-12-13 · **Base:** `923375562` · **Commit:** none
-(parent reviews; this worktree is uncommitted) · **Tag:** none.
+**State:** review · **Date:** 2026-12-13 · **Base:** `923375562` · **Commit:** `21771ce10` · **Tag:** `ui-P3.11f`.
 
 ## What is implemented
 

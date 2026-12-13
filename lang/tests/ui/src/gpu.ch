@@ -2933,6 +2933,985 @@ public func glyph_real() : bool {
     return ok
 }
 
+// ── P3.11h real Vulkan RGBA image-quad batch ───────────────────────────────
+
+const IMAGE_VERT_FNV : u32 = 0x290c8ae1u32
+const IMAGE_FRAG_FNV : u32 = 0xafdd1e22u32
+const IMAGE_VERT_BYTES : u32 = 1324u32
+const IMAGE_FRAG_BYTES : u32 = 1064u32
+
+func image_hash_bytes(bytes : &[u8]) : u64 {
+    var h : u64 = 0x9e3779b97f4a7c15u64
+    var i : size_t = 0u
+    while(i < bytes.size()) {
+        h = (h ^ (unsafe(bytes.data()[i]) as u64)) * 1099511628211u64
+        i = i + 1u
+    }
+    if(h == 0u64) { h = 1u64 }
+    return h
+}
+
+// Register a real RGBA8 image in the ui_internal image store so the CPU
+// Rasterizer draws exactly the same bytes the GPU uploads.
+func image_register(pixels : &[u8], w : u32, h : u32) : Option<ImageHandle> {
+    var made = image::Image.new_rgba(w as int, h as int)
+    if(made is Result.Err) { return Option.None<ImageHandle>() }
+    var Ok(im) = made else return Option.None<ImageHandle>()
+    var dst = im.pixels_mut()
+    if(dst.size() < pixels.size()) { return Option.None<ImageHandle>() }
+    unsafe { memcpy(dst.data() as *mut void, pixels.data() as *mut void, pixels.size()) }
+    var hash = image_hash_bytes(pixels)
+    return unsafe { (*ui_internal::image_store_ptr()).put(im, hash, "p3.11h") }
+}
+
+func image_command(handle : ImageHandle, rect : Rect, fit : ImageFit,
+                   filter : ImageFilter, opacity : float, clip : Rect,
+                   has_clip : bool) : ui_internal::DisplayCommand {
+    return ui_internal::DisplayCommand {
+        kind : ui_internal::DisplayCommandKind.Image, rect : rect,
+        p0 : Point.zero(), p1 : Point.zero(), radius : 0.0f, width : 0.0f,
+        opacity : opacity, color : Color.rgba(255u8, 255u8, 255u8, 255u8),
+        transform : Transform2D.identity(), clip : clip, has_clip : has_clip,
+        text : "", text_style : quad_default_text_style(),
+        baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
+        has_path_gradient : false, text_transformed : false,
+        stroke_cap : 0u8, stroke_join : 0u8, gradient_index : 0u32,
+        image : handle, image_fit : fit, image_filter : filter,
+        nine_slice : NineSlice.none(), icon : IconId.zero(),
+        glyph_start : 0u32, glyph_count : 0u32
+    }
+}
+
+// Deterministic RGBA pattern: solid block, gradient, checker and diagonal.
+func image_synth_rgba(w : u32, h : u32, alpha : u8) : vector<u8> {
+    var out = vector<u8>()
+    out.resize((w as usize) * (h as usize) * 4u)
+    var dst = out.mutable_data()
+    var y = 0u32
+    while(y < h) {
+        var x = 0u32
+        while(x < w) {
+            var o = ((y * w + x) * 4u32) as size_t
+            var r : u8 = 0u8
+            var g : u8 = 0u8
+            var b : u8 = 0u8
+            if(x < w / 4u32) {
+                r = 230u8; g = 40u8; b = 60u8
+            } else if(x < w / 2u32) {
+                r = (((x * 7u32 + y * 3u32) & 255u32)) as u8
+                g = (((x * 11u32 + y * 5u32 + 17u32) & 255u32)) as u8
+                b = (((x * 13u32 + y * 17u32 + 31u32) & 255u32)) as u8
+            } else if(x < (w * 3u32) / 4u32) {
+                if(((x / 2u32 + y / 2u32) & 1u32) == 0u32) {
+                    r = 220u8; g = 220u8; b = 40u8
+                } else {
+                    r = 30u8; g = 40u8; b = 210u8
+                }
+            } else {
+                r = (((x * 3u32 + y * 5u32 + 41u32) & 255u32)) as u8
+                g = (((x * 5u32 + y * 3u32 + 71u32) & 255u32)) as u8
+                b = (((x * 7u32 + y * 11u32 + 97u32) & 255u32)) as u8
+            }
+            unsafe {
+                dst[o] = r; dst[o + 1u] = g; dst[o + 2u] = b
+                dst[o + 3u] = alpha
+            }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return out
+}
+
+// Smooth opaque gradient for bilinear tolerance checks.
+func image_smooth_rgba(w : u32, h : u32, alpha : u8) : vector<u8> {
+    var out = vector<u8>()
+    out.resize((w as usize) * (h as usize) * 4u)
+    var dst = out.mutable_data()
+    var y = 0u32
+    while(y < h) {
+        var x = 0u32
+        while(x < w) {
+            var o = ((y * w + x) * 4u32) as size_t
+            var r = ((x * 255u32) / (w - 1u32)) as u8
+            var g = ((y * 255u32) / (h - 1u32)) as u8
+            var b = (((x + y) * 255u32) / (w + h - 2u32)) as u8
+            unsafe {
+                dst[o] = r; dst[o + 1u] = g; dst[o + 2u] = b; dst[o + 3u] = alpha
+            }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return out
+}
+
+// Extract a source-pixel rectangle into a new image. Used for the cp/GPU
+// src-rect test: the GPU samples a sub-rect of the full upload while the CPU
+// draws the identical cropped bytes 1:1.
+func image_crop_rgba(src : &[u8], sw : u32, sx : u32, sy : u32,
+                     cw : u32, ch : u32) : vector<u8> {
+    var out = vector<u8>()
+    out.resize((cw as usize) * (ch as usize) * 4u)
+    var dst = out.mutable_data()
+    var y = 0u32
+    while(y < ch) {
+        var x = 0u32
+        while(x < cw) {
+            var so = (((sy + y) * sw + (sx + x)) * 4u32) as size_t
+            var do_ = ((y * cw + x) * 4u32) as size_t
+            unsafe {
+                dst[do_] = src.data()[so]
+                dst[do_ + 1u] = src.data()[so + 1u]
+                dst[do_ + 2u] = src.data()[so + 2u]
+                dst[do_ + 3u] = src.data()[so + 3u]
+            }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return out
+}
+
+// CPU reference for synthetic quads: fill the same clear color, then draw the
+// scaled destination rectangles through the real Rasterizer with ImageFit.Fill
+// (source is full) and the same filter/opacity/clip.
+func image_cpu_reference(handle : ImageHandle, w : u32, h : u32, scale : float,
+                         clear : Color, quads : &[GpuImageQuad], clip : Rect,
+                         has_clip : bool) : ui_internal::ColorBuffer {
+    var buf = ui_internal::ColorBuffer.new(w, h)
+    ui_internal::raster_fill(&raw mut buf, clear)
+    var ds = ui_internal::DisplayState.new((quads.size() as u32) + 1u32)
+    var i : size_t = 0u
+    while(i < quads.size()) {
+        var q = unsafe(quads.data()[i])
+        var dst = Rect.new(q.dst.x * scale, q.dst.y * scale,
+                           q.dst.w * scale, q.dst.h * scale)
+        ds.list.commands.push(image_command(handle, dst, ImageFit.Fill,
+                                            q.filter, q.opacity, clip, has_clip))
+        i = i + 1u
+    }
+    var raster = ui_internal::Rasterizer.new(&raw mut buf)
+    var _ = raster.render_tile(&ds.list,
+        Rect.new(0.0f, 0.0f, w as float, h as float), false)
+    return buf
+}
+
+func clone_image_desc(src : &GpuImageBatchDesc) : GpuImageBatchDesc {
+    var d = GpuImageBatchDesc.make(src.width, src.height)
+    d.scale = src.scale
+    d.clear = src.clear
+    d.clip = src.clip
+    d.has_clip = src.has_clip
+    d.selection = src.selection
+    d.device_index = src.device_index
+    d.allow_software = src.allow_software
+    d.format = src.format
+    d.source_id = src.source_id
+    d.source_width = src.source_width
+    d.source_height = src.source_height
+    d.source_channels = src.source_channels
+    d.inject_bad_vertex_buffer = src.inject_bad_vertex_buffer
+    d.inject_bad_index_buffer = src.inject_bad_index_buffer
+    d.inject_bad_shader = src.inject_bad_shader
+    d.inject_bad_pipeline = src.inject_bad_pipeline
+    d.inject_bad_draw = src.inject_bad_draw
+    d.inject_bad_readback = src.inject_bad_readback
+    d.inject_bad_sampler = src.inject_bad_sampler
+    d.inject_bad_descriptor = src.inject_bad_descriptor
+    d.inject_bad_source_upload = src.inject_bad_source_upload
+    d.loader_path = src.loader_path.copy()
+    return d
+}
+
+func image_print(label : *char, img : &GpuImageBatch, diff : u32, chans : u32,
+                 over : u32, maxd : u32) {
+    var sw : int = 0
+    if(img.software) { sw = 1 }
+    var clip : int = 0
+    if(img.clip_applied) { clip = 1 }
+    unsafe {
+        printf("gpu image %s status=%d device='%s' software=%d format=%d extent=%ux%u scale=%.2f clip=%d[%d,%d,%d,%d] quads=%u submitted=%u skipped=%u near=%u lin=%u verts=%u idx=%u draws=%u src=%u/%ux%u/%uch in=%u up=%u bindings=%u spv=%u/%08x %u/%08x push=%u stride=%u init=%lluus draw=%lluus readback=%lluus total=%lluus diff=%u chans=%u over=%u max=%u msg='%s'\n",
+               label, img.status as int, img.device_name.data(), sw,
+               img.format as int, img.width as int, img.height as int,
+               img.scale, clip, img.clip_x0 as int, img.clip_y0 as int,
+               img.clip_x1 as int, img.clip_y1 as int,
+               img.quad_count as int, img.quads_submitted as int,
+               img.quads_skipped as int, img.nearest_quads as int,
+               img.bilinear_quads as int, img.vertex_count as int,
+               img.index_count as int, img.draw_calls as int,
+               img.source_id as int, img.source_width as int,
+               img.source_height as int, img.source_channels as int,
+               img.source_bytes_input as int, img.source_bytes_uploaded as int,
+               img.sampler_bindings as int,
+               img.vertex_shader_bytes as int, img.vertex_shader_hash,
+               img.fragment_shader_bytes as int, img.fragment_shader_hash,
+               img.pipeline_layout_push_bytes as int, img.vertex_stride as int,
+               img.init_micros, img.draw_micros, img.readback_micros,
+               img.total_micros, diff as int, chans as int, over as int,
+               maxd as int, img.message.data())
+        fflush(null)
+    }
+}
+
+func image_parity(name : *char, gpu : &GpuImageBatch,
+                  cpu : &ui_internal::ColorBuffer, tolerance : u32,
+                  exact : bool) : bool {
+    var bytes = cpu.pixels.as_span()
+    var diff = gpu.differing_bytes(bytes)
+    var chans = gpu.differing_channels(bytes)
+    var over = gpu.channels_over_tolerance(bytes, tolerance)
+    var maxd = gpu.max_channel_delta(bytes)
+    image_print(name, gpu, diff, chans, over, maxd)
+    if(diff != 0u32 && diff != 0xFFFFFFFFu32) {
+        var gb = gpu.pixels.as_span()
+        var cb = cpu.pixels.as_span()
+        var n : size_t = 0u
+        var lim = cb.size()
+        if(gb.size() < lim) { lim = gb.size() }
+        while(n < lim) {
+            if(unsafe(gb.data()[n]) != unsafe(cb.data()[n])) { break }
+            n = n + 1u
+        }
+        if(n < lim) {
+            var px = (n / 4u) as u32
+            var ch = (n % 4u) as u32
+            var gx = px % cpu.width
+            var gy = px / cpu.width
+            var gc = gpu.rgba_at(gx, gy)
+            var cc = ui_internal::raster_pixel(cpu, gx, gy)
+            unsafe {
+                printf("gpu image %s first-diff byte=%u pixel=%u,%u ch=%u gpu=%u,%u,%u,%u cpu=%u,%u,%u,%u\n",
+                       name, n as int, gx as int, gy as int, ch as int,
+                       gc.r as int, gc.g as int, gc.b as int, gc.a as int,
+                       cc.r as int, cc.g as int, cc.b as int, cc.a as int)
+            }
+        }
+    }
+    var ok = true
+    ok = chk(name, gpu.ok()) && ok
+    if(!gpu.ok()) { return false }
+    ok = chk("image-extent", gpu.width == cpu.width && gpu.height == cpu.height) && ok
+    ok = chk("image-bytes", gpu.bytes == cpu.width * cpu.height * 4u32 &&
+                             gpu.pixels.size() == (gpu.bytes as usize)) && ok
+    ok = chk("image-shader-bytes", gpu.vertex_shader_bytes == IMAGE_VERT_BYTES &&
+                                    gpu.fragment_shader_bytes == IMAGE_FRAG_BYTES) && ok
+    ok = chk("image-shader-hashes", gpu.vertex_shader_hash == IMAGE_VERT_FNV &&
+                                     gpu.fragment_shader_hash == IMAGE_FRAG_FNV) && ok
+    ok = chk("image-layout", gpu.pipeline_layout_push_bytes == 16u32 &&
+                              gpu.vertex_stride == 24u32 &&
+                              gpu.sampler_bindings == 2u32) && ok
+    ok = chk("image-source-upload", gpu.source_bytes_uploaded ==
+                                     gpu.source_width * gpu.source_height * 4u32) && ok
+    ok = chk("image-timing", gpu.total_micros >= gpu.init_micros) && ok
+    if(exact) {
+        ok = chk("image-exact", diff == 0u32) && ok
+    } else {
+        ok = chk("image-tolerance", tolerance <= 1u32 && over == 0u32 &&
+                                    maxd <= tolerance) && ok
+    }
+    return ok
+}
+
+func image_run_selection(label : *char, base : &GpuImageBatchDesc,
+                         source : &[u8], quads : &[GpuImageQuad],
+                         cpu : &ui_internal::ColorBuffer,
+                         selection : GpuPipelineSelection, tolerance : u32,
+                         exact : bool) : bool {
+    var desc = clone_image_desc(base)
+    desc.selection = selection
+    var img = image_batch_draw(&desc, source, quads)
+    if(img.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image %s BLOCKED no Vulkan device\n", label) }
+        return true
+    }
+    return image_parity(label, &img, cpu, tolerance, exact)
+}
+
+func save_image_png(img : &GpuImageBatch, path_text : string_view) {
+    if(!img.ok()) { return }
+    var made = image::Image.new_rgba(img.width as int, img.height as int)
+    if(made is Result.Err) { return }
+    var Ok(im) = made else return
+    var dst = im.pixels_mut()
+    if(dst.size() < img.pixels.size()) { return }
+    unsafe { memcpy(dst.data() as *mut void, img.pixels.data() as *mut void, img.pixels.size()) }
+    var p = path::PathBuf.from(path_text)
+    var _saved = im.save(&p.as_path())
+}
+
+func image_scene_full(w : u32, h : u32, alpha : u8) : vector<GpuImageQuad> {
+    var v = vector<GpuImageQuad>()
+    v.push(GpuImageQuad.make(Rect.new(0.0f, 0.0f, w as float, h as float),
+                             Rect.new(0.0f, 0.0f, w as float, h as float),
+                             1.0f, ImageFilter.Nearest, 0u32))
+    return v
+}
+
+func image_scene_large() : vector<GpuImageQuad> {
+    var v = vector<GpuImageQuad>()
+    v.reserve(4096u)
+    var y = 0u32
+    while(y < 64u32) {
+        var x = 0u32
+        while(x < 64u32) {
+            v.push(GpuImageQuad.make(Rect.new(x as float * 2.0f, y as float * 2.0f,
+                                              2.0f, 2.0f),
+                                     Rect.new(0.0f, 0.0f, 64.0f, 64.0f),
+                                     1.0f, ImageFilter.Nearest, 0u32))
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return v
+}
+
+func image_typed_failures() : bool {
+    var ok = true
+    var source = image_synth_rgba(16u32, 16u32, 255u8)
+    var quads = image_scene_full(16u32, 16u32, 255u8)
+    var base = GpuImageBatchDesc.make(16u32, 16u32)
+    base.source_id = 0u32
+    base.source_width = 16u32
+    base.source_height = 16u32
+    base.source_channels = 4u32
+
+    var too_many = vector<GpuImageQuad>()
+    too_many.reserve((GPU_IMAGE_MAX_COUNT as usize) + 1u)
+    var one = GpuImageQuad.make(Rect.new(0.0f, 0.0f, 1.0f, 1.0f),
+                                Rect.new(0.0f, 0.0f, 1.0f, 1.0f),
+                                1.0f, ImageFilter.Nearest, 0u32)
+    var tmi = 0u32
+    while(tmi <= GPU_IMAGE_MAX_COUNT) {
+        too_many.push(one)
+        tmi = tmi + 1u32
+    }
+    var tm = image_batch_draw(&base, source.as_span(), too_many.as_span())
+    ok = chk("image-count-too-large", tm.status == GpuImageStatus.CountTooLarge &&
+                                       tm.pixels.size() == 0u) && ok
+
+    var zero_w = GpuImageBatchDesc.make(0u32, 16u32)
+    var zw = image_batch_draw(&zero_w, source.as_span(), quads.as_span())
+    ok = chk("image-zero-width", zw.status == GpuImageStatus.InvalidArgument &&
+                                  zw.pixels.size() == 0u) && ok
+
+    var huge = GpuImageBatchDesc.make(20000u32, 16u32)
+    var hg = image_batch_draw(&huge, source.as_span(), quads.as_span())
+    ok = chk("image-huge-target", hg.status == GpuImageStatus.InvalidArgument &&
+                                   hg.pixels.size() == 0u) && ok
+
+    var overflow = GpuImageBatchDesc.make(65536u32, 65536u32)
+    var of = image_batch_draw(&overflow, source.as_span(), quads.as_span())
+    ok = chk("image-overflow", of.status == GpuImageStatus.Overflow &&
+                                of.pixels.size() == 0u) && ok
+
+    var bad_channels = clone_image_desc(&base)
+    bad_channels.source_channels = 5u32
+    var bc = image_batch_draw(&bad_channels, source.as_span(), quads.as_span())
+    ok = chk("image-bad-channels", bc.status == GpuImageStatus.SourceInvalid &&
+                                    bc.pixels.size() == 0u) && ok
+
+    var bad_source = clone_image_desc(&base)
+    bad_source.source_width = 8u32
+    var bs = image_batch_draw(&bad_source, source.as_span(), quads.as_span())
+    ok = chk("image-bad-source-bytes", bs.status == GpuImageStatus.SourceInvalid &&
+                                        bs.pixels.size() == 0u) && ok
+
+    var mismatch = clone_image_desc(&base)
+    var mism = vector<GpuImageQuad>()
+    mism.push(GpuImageQuad.make(Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                1.0f, ImageFilter.Nearest, 0u32))
+    mism.push(GpuImageQuad.make(Rect.new(8.0f, 0.0f, 8.0f, 8.0f),
+                                Rect.new(8.0f, 0.0f, 8.0f, 8.0f),
+                                1.0f, ImageFilter.Nearest, 7u32))
+    var mm = image_batch_draw(&mismatch, source.as_span(), mism.as_span())
+    ok = chk("image-source-mismatch", mm.status == GpuImageStatus.SourceMismatch &&
+                                       mm.pixels.size() == 0u) && ok
+
+    var one_quad = vector<GpuImageQuad>()
+    one_quad.push(one)
+
+    var bad_loader = clone_image_desc(&base)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bl = image_batch_draw(&bad_loader, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-loader", bl.status == GpuImageStatus.LoaderUnavailable &&
+                                  bl.pixels.size() == 0u) && ok
+
+    var missing = clone_image_desc(&base)
+    missing.selection = GpuPipelineSelection.Index
+    missing.device_index = 99u32
+    var md = image_batch_draw(&missing, source.as_span(), one_quad.as_span())
+    ok = chk("image-missing-device", md.status == GpuImageStatus.NoDevice &&
+                                      md.pixels.size() == 0u) && ok
+
+    var bad_vertex = clone_image_desc(&base)
+    bad_vertex.inject_bad_vertex_buffer = true
+    var bv = image_batch_draw(&bad_vertex, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-vertex-buffer", bv.status == GpuImageStatus.VertexBufferFailed &&
+                                         bv.pixels.size() == 0u) && ok
+
+    var bad_index = clone_image_desc(&base)
+    bad_index.inject_bad_index_buffer = true
+    var bi = image_batch_draw(&bad_index, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-index-buffer", bi.status == GpuImageStatus.IndexBufferFailed &&
+                                        bi.pixels.size() == 0u) && ok
+
+    var bad_shader = clone_image_desc(&base)
+    bad_shader.inject_bad_shader = true
+    var bsh = image_batch_draw(&bad_shader, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-shader", (bsh.status == GpuImageStatus.ShaderModuleFailed ||
+                                  bsh.status == GpuImageStatus.ShaderInvalid) &&
+                                 bsh.pixels.size() == 0u) && ok
+
+    var bad_pipeline = clone_image_desc(&base)
+    bad_pipeline.inject_bad_pipeline = true
+    var bp = image_batch_draw(&bad_pipeline, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-pipeline", bp.status == GpuImageStatus.PipelineFailed &&
+                                    bp.pixels.size() == 0u) && ok
+
+    var bad_draw = clone_image_desc(&base)
+    bad_draw.inject_bad_draw = true
+    var bd = image_batch_draw(&bad_draw, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-draw", bd.status == GpuImageStatus.DrawFailed &&
+                                bd.pixels.size() == 0u) && ok
+
+    var bad_readback = clone_image_desc(&base)
+    bad_readback.inject_bad_readback = true
+    var br = image_batch_draw(&bad_readback, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-readback", br.status == GpuImageStatus.ReadbackFailed &&
+                                    br.pixels.size() == 0u) && ok
+
+    var bad_sampler = clone_image_desc(&base)
+    bad_sampler.inject_bad_sampler = true
+    var bsa = image_batch_draw(&bad_sampler, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-sampler", bsa.status == GpuImageStatus.SamplerFailed &&
+                                   bsa.pixels.size() == 0u) && ok
+
+    var bad_descriptor = clone_image_desc(&base)
+    bad_descriptor.inject_bad_descriptor = true
+    var bde = image_batch_draw(&bad_descriptor, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-descriptor", bde.status == GpuImageStatus.DescriptorFailed &&
+                                      bde.pixels.size() == 0u) && ok
+
+    var bad_upload = clone_image_desc(&base)
+    bad_upload.inject_bad_source_upload = true
+    var bu = image_batch_draw(&bad_upload, source.as_span(), one_quad.as_span())
+    ok = chk("image-bad-upload", bu.status == GpuImageStatus.SourceUploadFailed &&
+                                  bu.pixels.size() == 0u) && ok
+    return ok
+}
+
+func image_rect_eq(a : Rect, b : Rect) : bool {
+    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h
+}
+
+// Pure geometry check for GpuImageQuad.from_display_command: the helper must
+// reproduce draw_image's ImageFit math without any rasterization.
+func image_fit_helper() : bool {
+    var ok = true
+    var info = ui_internal::ImageRasterInfo {
+        pixels : null, width : 100u32, height : 50u32, channels : 4u32,
+        opaque : true, valid : true
+    }
+    var h = ImageHandle.zero()
+    var box = Rect.new(10.0f, 20.0f, 200.0f, 50.0f)
+
+    var fill = image_command(h, box, ImageFit.Fill, ImageFilter.Nearest, 1.0f,
+                             Rect.zero(), false)
+    var fill_q = GpuImageQuad.from_display_command(&fill, info, 3u32)
+    if(fill_q is Option.None) { return false }
+    var Some(fq) = fill_q else return false
+    ok = chk("image-fit-fill", image_rect_eq(fq.dst, box) &&
+                                image_rect_eq(fq.src, Rect.new(0.0f, 0.0f, 100.0f, 50.0f)) &&
+                                fq.source == 3u32) && ok
+
+    var contain = image_command(h, box, ImageFit.Contain, ImageFilter.Bilinear, 0.5f,
+                                Rect.zero(), false)
+    var contain_q = GpuImageQuad.from_display_command(&contain, info, 0u32)
+    if(contain_q is Option.None) { return false }
+    var Some(cq) = contain_q else return false
+    ok = chk("image-fit-contain", image_rect_eq(cq.dst, Rect.new(60.0f, 20.0f, 100.0f, 50.0f)) &&
+                                   image_rect_eq(cq.src, Rect.new(0.0f, 0.0f, 100.0f, 50.0f)) &&
+                                   cq.filter == ImageFilter.Bilinear && cq.opacity == 0.5f) && ok
+
+    var cover = image_command(h, box, ImageFit.Cover, ImageFilter.Nearest, 1.0f,
+                              Rect.zero(), false)
+    var cover_q = GpuImageQuad.from_display_command(&cover, info, 0u32)
+    if(cover_q is Option.None) { return false }
+    var Some(vq) = cover_q else return false
+    ok = chk("image-fit-cover", image_rect_eq(vq.dst, box) &&
+                                 image_rect_eq(vq.src, Rect.new(0.0f, 12.5f, 100.0f, 25.0f))) && ok
+
+    var none = image_command(h, box, ImageFit.None, ImageFilter.Nearest, 1.0f,
+                             Rect.zero(), false)
+    var none_q = GpuImageQuad.from_display_command(&none, info, 0u32)
+    if(none_q is Option.None) { return false }
+    var Some(nq) = none_q else return false
+    ok = chk("image-fit-none", image_rect_eq(nq.dst, Rect.new(60.0f, 20.0f, 100.0f, 50.0f))) && ok
+
+    var scaledown = image_command(h, box, ImageFit.ScaleDown, ImageFilter.Nearest, 1.0f,
+                                  Rect.zero(), false)
+    var scaledown_q = GpuImageQuad.from_display_command(&scaledown, info, 0u32)
+    if(scaledown_q is Option.None) { return false }
+    var Some(sq) = scaledown_q else return false
+    ok = chk("image-fit-scaledown", image_rect_eq(sq.dst, Rect.new(60.0f, 20.0f, 100.0f, 50.0f))) && ok
+
+    var nine = image_command(h, box, ImageFit.Fill, ImageFilter.Nearest, 1.0f,
+                             Rect.zero(), false)
+    nine.nine_slice = NineSlice.make(1.0f, 1.0f, 1.0f, 1.0f, 4.0f, 4.0f, 4.0f, 4.0f, false)
+    ok = chk("image-fit-nine-slice-none",
+             GpuImageQuad.from_display_command(&nine, info, 0u32) is Option.None) && ok
+
+    var xform = image_command(h, box, ImageFit.Fill, ImageFilter.Nearest, 1.0f,
+                              Rect.zero(), false)
+    xform.transform = Transform2D.scale(2.0f, 2.0f)
+    ok = chk("image-fit-transform-none",
+             GpuImageQuad.from_display_command(&xform, info, 0u32) is Option.None) && ok
+    return ok
+}
+
+// Real production-shaped DisplayList: a solid background plus four copies of a
+// committed real UI image at integer-aligned destinations (natural 1:1
+// bilinear, contain-nearest, cover-nearest crop, and a stretched fill). The GPU
+// batch receives the exact src/dst geometry derived from the emitted Image
+// commands; the CPU reference is the real Rasterizer over the same DisplayList.
+func image_production_scene() : bool {
+    var ok = true
+    var state = ui_images::image("lang/tests/ui/fixtures/images/images_light_1x.png")
+    if(state is ImageState.Failed) {
+        unsafe { printf("gpu image production FAIL load real image\n") }
+        return false
+    }
+    var Ready(handle) = state else return false
+    var info = ui_internal::image_store_info(handle)
+    if(!info.valid || info.width != 600u32 || info.height != 80u32 ||
+       info.channels != 4u32) {
+        unsafe { printf("gpu image production FAIL image info %ux%u ch=%u\n",
+                        info.width as int, info.height as int, info.channels as int) }
+        return false
+    }
+
+    // Use a real 300x80 crop of the committed fixture as the single source.
+    // Placements are 1:1 or exact 2x upscales (safe texel centers), so the
+    // production DisplayList parity is exact rather than tolerance-based.
+    var real = vector<u8>()
+    real.resize((info.width as usize) * (info.height as usize) * (info.channels as usize))
+    unsafe {
+        memcpy(real.mutable_data() as *mut void, info.pixels as *mut void, real.size())
+    }
+    var crop = image_crop_rgba(real.as_span(), info.width, 0u32, 0u32, 300u32, 80u32)
+    var crop_opt = image_register(crop.as_span(), 300u32, 80u32)
+    if(crop_opt is Option.None) {
+        unsafe { printf("gpu image production FAIL register real crop\n") }
+        return false
+    }
+    var Some(crop_handle) = crop_opt else return false
+    var crop_info = ui_internal::image_store_info(crop_handle)
+    if(!crop_info.valid || crop_info.width != 300u32 || crop_info.height != 80u32) {
+        unsafe { printf("gpu image production FAIL crop info\n") }
+        return false
+    }
+
+    var ds = ui_internal::DisplayState.new(16u32)
+    var theme = Theme.light()
+    var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
+                                     Size.new(660.0f, 280.0f))
+    p.rect(Rect.new(0.0f, 0.0f, 660.0f, 280.0f),
+           Color.rgba(24u8, 28u8, 36u8, 255u8))
+    p.image_ex(crop_handle, Rect.new(20.0f, 10.0f, 300.0f, 80.0f),
+               ImageFit.None, ImageFilter.Bilinear, NineSlice.none())
+    p.image_ex(crop_handle, Rect.new(340.0f, 10.0f, 300.0f, 80.0f),
+               ImageFit.Fill, ImageFilter.Nearest, NineSlice.none())
+    p.image_ex(crop_handle, Rect.new(20.0f, 100.0f, 600.0f, 160.0f),
+               ImageFit.Fill, ImageFilter.Nearest, NineSlice.none())
+    p.image_ex(crop_handle, Rect.new(340.0f, 100.0f, 300.0f, 160.0f),
+               ImageFit.Fill, ImageFilter.Nearest, NineSlice.none())
+
+    var quads = vector<GpuImageQuad>()
+    var image_commands = 0u32
+    var i : size_t = 0u
+    unsafe {
+        while(i < ds.list.commands.size()) {
+            var c = ds.list.commands.get_ptr(i)[0]
+            if(c.kind == ui_internal::DisplayCommandKind.Image) {
+                image_commands = image_commands + 1u32
+                var q = GpuImageQuad.from_display_command(&c, crop_info, 0u32)
+                if(q is Option.None) {
+                    unsafe { printf("gpu image production FAIL unsupported Image command (nine-slice/transform)\n") }
+                    return false
+                }
+                var Some(qq) = q else return false
+                quads.push(qq)
+            }
+            i = i + 1u
+        }
+    }
+    if(image_commands != 4u32 || quads.size() != 4u32) {
+        unsafe { printf("gpu image production FAIL commands=%u quads=%u\n",
+                        image_commands as int, quads.size() as int) }
+        return false
+    }
+
+    var cpu = ui_internal::ColorBuffer.new(660u32, 280u32)
+    var raster = ui_internal::Rasterizer.new(&raw mut cpu)
+    var stats = raster.render(&ds.list)
+    if(stats.drawn == 0u32) {
+        unsafe { printf("gpu image production FAIL cpu drew=0\n") }
+        return false
+    }
+    var build_dir = path::PathBuf.from("lang/tests/ui/build")
+    var _mk = fs::create_dir_all(&build_dir.as_path())
+    var cpu_png = path::PathBuf.from("lang/tests/ui/build/p3.11h-image-scene-cpu.png")
+    var saved = ui_internal::raster_save_png(&cpu, &cpu_png.as_path())
+    ok = chk("image-production-cpu-png", saved is Result.Ok) && ok
+
+    var desc = GpuImageBatchDesc.make(660u32, 280u32)
+    desc.clear = Color.rgba(24u8, 28u8, 36u8, 255u8)
+    desc.source_id = 0u32
+    desc.source_width = crop_info.width
+    desc.source_height = crop_info.height
+    desc.source_channels = crop_info.channels
+    var hw = clone_image_desc(&desc)
+    hw.selection = GpuPipelineSelection.Hardware
+    var hw_img = image_batch_draw(&hw, crop.as_span(), quads.as_span())
+    if(hw_img.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image production hardware BLOCKED no hardware device\n") }
+    } else {
+        ok = image_parity("production-hw", &hw_img, &cpu, 1u32, false) && ok
+        if(hw_img.ok()) {
+            ok = chk("image-production-distinct", hw_img.distinct_color_count() >= 5u32) && ok
+            ok = chk("image-production-quads", hw_img.quads_submitted == 4u32 &&
+                                                 hw_img.nearest_quads == 3u32 &&
+                                                 hw_img.bilinear_quads == 1u32) && ok
+            save_image_png(&hw_img, "lang/tests/ui/build/p3.11h-image-scene-gpu.png")
+        }
+    }
+    var sw = clone_image_desc(&desc)
+    sw.selection = GpuPipelineSelection.Software
+    var sw_img = image_batch_draw(&sw, crop.as_span(), quads.as_span())
+    if(sw_img.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image production software BLOCKED no software device\n") }
+    } else {
+        ok = image_parity("production-sw", &sw_img, &cpu, 1u32, false) && ok
+        if(sw_img.ok()) { ok = chk("image-production-software-kind", sw_img.software) && ok }
+    }
+    return ok
+}
+
+public func image_real() : bool {
+    var ok = true
+
+    // Opaque block pattern, 1:1 nearest: by design byte-exact.
+    var blocks = image_synth_rgba(32u32, 32u32, 255u8)
+    var blocks_opt = image_register(blocks.as_span(), 32u32, 32u32)
+    if(blocks_opt is Option.None) {
+        unsafe { printf("gpu image FAIL register blocks\n") }
+        return false
+    }
+    var Some(blocks_handle) = blocks_opt else return false
+    var blocks_quads = image_scene_full(32u32, 32u32, 255u8)
+    var blocks_desc = GpuImageBatchDesc.make(32u32, 32u32)
+    blocks_desc.clear = Color.rgba(11u8, 19u8, 27u8, 255u8)
+    blocks_desc.source_width = 32u32
+    blocks_desc.source_height = 32u32
+    blocks_desc.source_channels = 4u32
+    var blocks_cpu = image_cpu_reference(blocks_handle, 32u32, 32u32, 1.0f,
+                                         blocks_desc.clear, blocks_quads.as_span(),
+                                         Rect.zero(), false)
+    ok = image_run_selection("blocks1-hw", &blocks_desc, blocks.as_span(),
+                             blocks_quads.as_span(), &blocks_cpu,
+                             GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = image_run_selection("blocks1-sw", &blocks_desc, blocks.as_span(),
+                             blocks_quads.as_span(), &blocks_cpu,
+                             GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // 1x/2x scale and a non-POT source. The CPU reference draws the doubled
+    // destination rect with identity transform, so the texel mapping matches.
+    var npot = image_synth_rgba(17u32, 13u32, 255u8)
+    var npot_opt = image_register(npot.as_span(), 17u32, 13u32)
+    if(npot_opt is Option.None) { return false }
+    var Some(npot_handle) = npot_opt else return false
+    var npot_quads = image_scene_full(17u32, 13u32, 255u8)
+    var npot_desc = GpuImageBatchDesc.make(34u32, 26u32)
+    npot_desc.scale = 2.0f
+    npot_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    npot_desc.source_width = 17u32
+    npot_desc.source_height = 13u32
+    npot_desc.source_channels = 4u32
+    var npot_cpu = image_cpu_reference(npot_handle, 34u32, 26u32, 2.0f,
+                                       npot_desc.clear, npot_quads.as_span(),
+                                       Rect.zero(), false)
+    ok = image_run_selection("npot2-hw", &npot_desc, npot.as_span(),
+                             npot_quads.as_span(), &npot_cpu,
+                             GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = image_run_selection("npot2-sw", &npot_desc, npot.as_span(),
+                             npot_quads.as_span(), &npot_cpu,
+                             GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // Non-zero source rect: GPU samples (8,6,24,18) of a 40x30 upload; the CPU
+    // draws the identical cropped bytes 1:1 at (4,4). This exercises per-quad
+    // src/dst rectangles rather than a full-image blit.
+    var crop_src = image_synth_rgba(40u32, 30u32, 255u8)
+    var crop_opt = image_register(crop_src.as_span(), 40u32, 30u32)
+    if(crop_opt is Option.None) { return false }
+    var Some(crop_handle_full) = crop_opt else return false
+    var crop_bytes = image_crop_rgba(crop_src.as_span(), 40u32, 8u32, 6u32, 24u32, 18u32)
+    var crop_cpu_opt = image_register(crop_bytes.as_span(), 24u32, 18u32)
+    if(crop_cpu_opt is Option.None) { return false }
+    var Some(crop_handle) = crop_cpu_opt else return false
+    var _ = crop_handle_full
+    var crop_quads = vector<GpuImageQuad>()
+    crop_quads.push(GpuImageQuad.make(Rect.new(4.0f, 4.0f, 24.0f, 18.0f),
+                                      Rect.new(8.0f, 6.0f, 24.0f, 18.0f),
+                                      1.0f, ImageFilter.Nearest, 0u32))
+    var crop_desc = GpuImageBatchDesc.make(32u32, 26u32)
+    crop_desc.clear = Color.rgba(5u8, 7u8, 9u8, 255u8)
+    crop_desc.source_width = 40u32
+    crop_desc.source_height = 30u32
+    crop_desc.source_channels = 4u32
+    var crop_cpu = image_cpu_reference(crop_handle, 32u32, 26u32, 1.0f,
+                                       crop_desc.clear, crop_quads.as_span(),
+                                       Rect.zero(), false)
+    ok = image_run_selection("crop-hw", &crop_desc, crop_src.as_span(),
+                             crop_quads.as_span(), &crop_cpu,
+                             GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = image_run_selection("crop-sw", &crop_desc, crop_src.as_span(),
+                             crop_quads.as_span(), &crop_cpu,
+                             GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // One device-space clip.
+    var clip_rect = Rect.new(6.0f, 4.0f, 18.0f, 12.0f)
+    var clip_desc = clone_image_desc(&blocks_desc)
+    clip_desc.clip = clip_rect
+    clip_desc.has_clip = true
+    var clip_cpu = image_cpu_reference(blocks_handle, 32u32, 32u32, 1.0f,
+                                       blocks_desc.clear, blocks_quads.as_span(),
+                                       clip_rect, true)
+    ok = image_run_selection("clip-hw", &clip_desc, blocks.as_span(),
+                             blocks_quads.as_span(), &clip_cpu,
+                             GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = image_run_selection("clip-sw", &clip_desc, blocks.as_span(),
+                             blocks_quads.as_span(), &clip_cpu,
+                             GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // A clip entirely outside the target records no draw and clears only.
+    var empty_clip_desc = clone_image_desc(&blocks_desc)
+    empty_clip_desc.clip = Rect.new(40.0f, 40.0f, 8.0f, 8.0f)
+    empty_clip_desc.has_clip = true
+    var empty_clip_img = image_batch_draw(&empty_clip_desc, blocks.as_span(),
+                                          blocks_quads.as_span())
+    ok = chk("image-empty-clip", empty_clip_img.ok() &&
+                                 empty_clip_img.draw_calls == 0u32 &&
+                                 empty_clip_img.all_pixels_equal(blocks_desc.clear)) && ok
+    var empty_clip_sw_desc = clone_image_desc(&empty_clip_desc)
+    empty_clip_sw_desc.selection = GpuPipelineSelection.Software
+    var empty_clip_sw = image_batch_draw(&empty_clip_sw_desc, blocks.as_span(),
+                                         blocks_quads.as_span())
+    ok = chk("image-empty-clip-sw", empty_clip_sw.ok() &&
+                                    empty_clip_sw.draw_calls == 0u32 &&
+                                    empty_clip_sw.all_pixels_equal(blocks_desc.clear)) && ok
+
+    // Bilinear 2x on a smooth gradient: <=1 per-channel tolerance.
+    var smooth = image_smooth_rgba(17u32, 13u32, 255u8)
+    var smooth_opt = image_register(smooth.as_span(), 17u32, 13u32)
+    if(smooth_opt is Option.None) { return false }
+    var Some(smooth_handle) = smooth_opt else return false
+    var smooth_quads = vector<GpuImageQuad>()
+    smooth_quads.push(GpuImageQuad.make(Rect.new(0.0f, 0.0f, 17.0f, 13.0f),
+                                        Rect.new(0.0f, 0.0f, 17.0f, 13.0f),
+                                        1.0f, ImageFilter.Bilinear, 0u32))
+    var smooth_desc = GpuImageBatchDesc.make(34u32, 26u32)
+    smooth_desc.scale = 2.0f
+    smooth_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    smooth_desc.source_width = 17u32
+    smooth_desc.source_height = 13u32
+    smooth_desc.source_channels = 4u32
+    var smooth_cpu = image_cpu_reference(smooth_handle, 34u32, 26u32, 2.0f,
+                                         smooth_desc.clear, smooth_quads.as_span(),
+                                         Rect.zero(), false)
+    ok = image_run_selection("bilinear2-hw", &smooth_desc, smooth.as_span(),
+                             smooth_quads.as_span(), &smooth_cpu,
+                             GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = image_run_selection("bilinear2-sw", &smooth_desc, smooth.as_span(),
+                             smooth_quads.as_span(), &smooth_cpu,
+                             GpuPipelineSelection.Software, 1u32, false) && ok
+
+    // Per-quad opacity over an opaque background: <=1 tolerance.
+    var opacity_desc = GpuImageBatchDesc.make(40u32, 40u32)
+    opacity_desc.clear = Color.rgba(40u8, 80u8, 120u8, 255u8)
+    opacity_desc.source_width = 32u32
+    opacity_desc.source_height = 32u32
+    opacity_desc.source_channels = 4u32
+    var opacity_quads = vector<GpuImageQuad>()
+    opacity_quads.push(GpuImageQuad.make(Rect.new(4.0f, 4.0f, 32.0f, 32.0f),
+                                         Rect.new(0.0f, 0.0f, 32.0f, 32.0f),
+                                         0.5f, ImageFilter.Nearest, 0u32))
+    var opacity_cpu = image_cpu_reference(blocks_handle, 40u32, 40u32, 1.0f,
+                                          opacity_desc.clear, opacity_quads.as_span(),
+                                          Rect.zero(), false)
+    ok = image_run_selection("opacity-hw", &opacity_desc, blocks.as_span(),
+                             opacity_quads.as_span(), &opacity_cpu,
+                             GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = image_run_selection("opacity-sw", &opacity_desc, blocks.as_span(),
+                             opacity_quads.as_span(), &opacity_cpu,
+                             GpuPipelineSelection.Software, 1u32, false) && ok
+
+    // Semi-transparent nearest: premultiplied upload + source-over blend.
+    var alpha_src = image_synth_rgba(24u32, 20u32, 180u8)
+    var alpha_opt = image_register(alpha_src.as_span(), 24u32, 20u32)
+    if(alpha_opt is Option.None) { return false }
+    var Some(alpha_handle) = alpha_opt else return false
+    var alpha_quads = image_scene_full(24u32, 20u32, 180u8)
+    var alpha_desc = GpuImageBatchDesc.make(24u32, 20u32)
+    alpha_desc.clear = Color.rgba(70u8, 90u8, 110u8, 255u8)
+    alpha_desc.source_width = 24u32
+    alpha_desc.source_height = 20u32
+    alpha_desc.source_channels = 4u32
+    var alpha_cpu = image_cpu_reference(alpha_handle, 24u32, 20u32, 1.0f,
+                                        alpha_desc.clear, alpha_quads.as_span(),
+                                        Rect.zero(), false)
+    ok = image_run_selection("alpha-hw", &alpha_desc, alpha_src.as_span(),
+                             alpha_quads.as_span(), &alpha_cpu,
+                             GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = image_run_selection("alpha-sw", &alpha_desc, alpha_src.as_span(),
+                             alpha_quads.as_span(), &alpha_cpu,
+                             GpuPipelineSelection.Software, 1u32, false) && ok
+
+    // Empty and zero-size handling.
+    var none = vector<GpuImageQuad>()
+    var none_desc = GpuImageBatchDesc.make(16u32, 12u32)
+    none_desc.clear = Color.rgba(17u8, 34u8, 51u8, 255u8)
+    none_desc.source_width = 16u32
+    none_desc.source_height = 16u32
+    var none_img = image_batch_draw(&none_desc, blocks.as_span(), none.as_span())
+    ok = chk("image-zero-batch", none_img.ok() && none_img.quad_count == 0u32 &&
+                                  none_img.quads_submitted == 0u32 &&
+                                  none_img.quads_skipped == 0u32 &&
+                                  none_img.index_count == 0u32 &&
+                                  none_img.draw_calls == 0u32 &&
+                                  none_img.all_pixels_equal(none_desc.clear)) && ok
+    var none_sw_desc = clone_image_desc(&none_desc)
+    none_sw_desc.selection = GpuPipelineSelection.Software
+    var none_sw = image_batch_draw(&none_sw_desc, blocks.as_span(), none.as_span())
+    ok = chk("image-zero-batch-sw", none_sw.ok() && none_sw.draw_calls == 0u32 &&
+                                     none_sw.all_pixels_equal(none_desc.clear)) && ok
+    var mixed = vector<GpuImageQuad>()
+    mixed.push(GpuImageQuad.make(Rect.new(2.0f, 2.0f, 0.0f, 8.0f),
+                                 Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                 1.0f, ImageFilter.Nearest, 0u32))
+    mixed.push(GpuImageQuad.make(Rect.new(2.0f, 2.0f, 8.0f, 0.0f),
+                                 Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                 1.0f, ImageFilter.Nearest, 0u32))
+    mixed.push(GpuImageQuad.make(Rect.new(4.0f, 4.0f, 8.0f, 8.0f),
+                                 Rect.new(0.0f, 0.0f, 32.0f, 32.0f),
+                                 1.0f, ImageFilter.Nearest, 0u32))
+    var mixed_desc = GpuImageBatchDesc.make(16u32, 16u32)
+    mixed_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    mixed_desc.source_width = 32u32
+    mixed_desc.source_height = 32u32
+    var mixed_cpu = image_cpu_reference(blocks_handle, 16u32, 16u32, 1.0f,
+                                        mixed_desc.clear, mixed.as_span(),
+                                        Rect.zero(), false)
+    var mixed_img = image_batch_draw(&mixed_desc, blocks.as_span(), mixed.as_span())
+    ok = chk("image-zero-size-skipped", mixed_img.ok() &&
+                                        mixed_img.quads_submitted == 1u32 &&
+                                        mixed_img.quads_skipped == 2u32 &&
+                                        mixed_img.draw_calls == 1u32) && ok
+    ok = image_parity("zero-size-mixed", &mixed_img, &mixed_cpu, 0u32, true) && ok
+    var mixed_sw_desc = clone_image_desc(&mixed_desc)
+    mixed_sw_desc.selection = GpuPipelineSelection.Software
+    var mixed_sw = image_batch_draw(&mixed_sw_desc, blocks.as_span(), mixed.as_span())
+    ok = chk("image-zero-size-skipped-sw", mixed_sw.ok() &&
+                                           mixed_sw.quads_submitted == 1u32 &&
+                                           mixed_sw.quads_skipped == 2u32 &&
+                                           mixed_sw.draw_calls == 1u32) && ok
+    ok = image_parity("zero-size-mixed-sw", &mixed_sw, &mixed_cpu, 0u32, true) && ok
+
+    // 1x1 target.
+    var one_src = image_synth_rgba(1u32, 1u32, 255u8)
+    var one_opt = image_register(one_src.as_span(), 1u32, 1u32)
+    if(one_opt is Option.None) { return false }
+    var Some(one_handle) = one_opt else return false
+    var one_quads = image_scene_full(1u32, 1u32, 255u8)
+    var one_desc = GpuImageBatchDesc.make(1u32, 1u32)
+    one_desc.clear = Color.rgba(9u8, 9u8, 9u8, 255u8)
+    one_desc.source_width = 1u32
+    one_desc.source_height = 1u32
+    var one_cpu = image_cpu_reference(one_handle, 1u32, 1u32, 1.0f,
+                                      one_desc.clear, one_quads.as_span(),
+                                      Rect.zero(), false)
+    ok = image_run_selection("one-hw", &one_desc, one_src.as_span(),
+                             one_quads.as_span(), &one_cpu,
+                             GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = image_run_selection("one-sw", &one_desc, one_src.as_span(),
+                             one_quads.as_span(), &one_cpu,
+                             GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // Large-N (4096) batch, one draw call.
+    var large_src = image_synth_rgba(64u32, 64u32, 255u8)
+    var large_opt = image_register(large_src.as_span(), 64u32, 64u32)
+    if(large_opt is Option.None) { return false }
+    var Some(large_handle) = large_opt else return false
+    var large_quads = image_scene_large()
+    var large_desc = GpuImageBatchDesc.make(128u32, 128u32)
+    large_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    large_desc.source_width = 64u32
+    large_desc.source_height = 64u32
+    var large_cpu = image_cpu_reference(large_handle, 128u32, 128u32, 1.0f,
+                                        large_desc.clear, large_quads.as_span(),
+                                        Rect.zero(), false)
+    var large_hw = clone_image_desc(&large_desc)
+    large_hw.selection = GpuPipelineSelection.Hardware
+    var large_img = image_batch_draw(&large_hw, large_src.as_span(), large_quads.as_span())
+    if(large_img.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image large BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("image-large-count", large_img.quad_count == 4096u32 &&
+                                       large_img.quads_submitted == 4096u32 &&
+                                       large_img.vertex_count == 16384u32 &&
+                                       large_img.index_count == 24576u32 &&
+                                       large_img.draw_calls == 1u32) && ok
+        ok = image_parity("large-hw", &large_img, &large_cpu, 0u32, true) && ok
+    }
+    var large_sw_desc = clone_image_desc(&large_desc)
+    large_sw_desc.selection = GpuPipelineSelection.Software
+    var large_sw = image_batch_draw(&large_sw_desc, large_src.as_span(), large_quads.as_span())
+    if(large_sw.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image large-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("image-large-count-sw", large_sw.quad_count == 4096u32 &&
+                                          large_sw.quads_submitted == 4096u32 &&
+                                          large_sw.vertex_count == 16384u32 &&
+                                          large_sw.index_count == 24576u32 &&
+                                          large_sw.draw_calls == 1u32) && ok
+        ok = image_parity("large-sw", &large_sw, &large_cpu, 0u32, true) && ok
+    }
+
+    // Pure ImageFit geometry helper (no rasterization).
+    ok = image_fit_helper() && ok
+
+    // Real production DisplayList scene + committed PNGs.
+    ok = image_production_scene() && ok
+
+    // Capability call through the same real path.
+    var cap = image_batch_capabilities(GpuPipelineSelection.Auto, false)
+    if(cap.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image capability BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("image-capability", cap.ok() && cap.width == 16u32 &&
+                                     cap.height == 16u32) && ok
+        ok = chk("image-capability-colors",
+                 cap.pixel_matches(4u32, 8u32, Color.rgba(255u8, 0u8, 0u8, 255u8)) &&
+                 cap.pixel_matches(12u32, 8u32, Color.rgba(0u8, 255u8, 0u8, 255u8))) && ok
+        ok = chk("image-available", image_batch_available(GpuPipelineSelection.Auto, false)) && ok
+    }
+
+    ok = image_typed_failures() && ok
+    ok = chk("image-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+    return ok
+}
+
 func clone_texture_desc(src : &GpuTextureDesc) : GpuTextureDesc {
     var d = GpuTextureDesc.make(src.width, src.height)
     d.texture_format = src.texture_format
@@ -3114,6 +4093,7 @@ public func run() : bool {
     ok = texture_real() && ok
     ok = quad_real() && ok
     ok = glyph_real() && ok
+    ok = image_real() && ok
     return ok
 }
 

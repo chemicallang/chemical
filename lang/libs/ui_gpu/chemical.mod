@@ -8,6 +8,7 @@ link c "src/vulkan_pipeline.c"
 link c "src/vulkan_texture.c"
 link c "src/vulkan_rect.c"
 link c "src/vulkan_glyph.c"
+link c "src/vulkan_image.c"
 link c "src/vulkan_swapchain.c"
 link c "src/vulkan_window.c"
 link "dl" if linux or freebsd

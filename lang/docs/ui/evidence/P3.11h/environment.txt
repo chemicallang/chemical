@@ -1,0 +1,40 @@
+P3.11h environment
+Sun Dec 13 08:37:39 PM UTC 2026
+
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
+VERSION_ID="26.04"
+VERSION="26.04.1 LTS (Resolute Raccoon)"
+VERSION_CODENAME=resolute
+ID=ubuntu
+
+Vulkan loader:
+ii  libvulkan1:amd64 1.4.341.0-1  amd64        Vulkan loader library
+lrwxrwxrwx 1 root root 20 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1 -> libvulkan.so.1.4.341
+
+Mesa:
+ii  mesa-vulkan-drivers:amd64 26.0.8-1ubuntu0.3 amd64        Mesa Vulkan graphics drivers
+
+Vulkan devices:
+
+glslc:
+shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d
+spirv-tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+glslang 2222fa5818324771ceb99fd8802e54a50a2fb1a4
+
+Target: SPIR-V 1.0
+
+spirv-val:
+SPIRV-Tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+Targets:
+  SPIR-V 1.0
+
+Devices observed by the P3.11h tests:
+device='AMD Radeon Graphics (RADV RENOIR)'
+device='llvmpipe (LLVM 21.1.8, 256 bits)'
+
+Shader hashes:
+ui-gpu-shaders: image.vert ok sha256=5dddd6c8fae47edb781c9fad8b97934aaa8c4871575281b3abb4ca3d15a82fd8 fnv1a=0x290c8ae1 bytes=1324
+ui-gpu-shaders: image.frag ok sha256=6da8104b732d69ab2527b03c4a9600e52e58abe73a86106122701db2c36adf05 fnv1a=0xafdd1e22 bytes=1064

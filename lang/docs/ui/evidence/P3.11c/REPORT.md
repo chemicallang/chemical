@@ -1,7 +1,6 @@
 # P3.11c — Vulkan window surface, swapchain and present (Wayland/X11)
 
-**State:** review · **Date:** 2026-12-13 · **Tree:** `main` · **Commit:** uncommitted
-(branch tip at review time: `f07dc41a2`) · **Tag:** none.
+**State:** review · **Date:** 2026-12-13 · **Commit:** `fee9ab786` · **Tag:** `ui-P3.11c`.
 
 ## What is implemented
 

@@ -2,7 +2,7 @@
   "packet": "P3.10",
   "name": "GPU backend interface, selection and Vulkan probe",
   "state": "done",
-  "notes": "Interface/selection/probe complete and verified. The real libvulkan.so.1 probe finds AMD RADV plus llvmpipe and never creates a device itself. P3.11a now proves real logical-device/graphics-queue/image/clear/readback on both, but it is not the UI renderer; Renderer.Gpu still falls back to CPU with a typed RendererPending error and warning, so this is not an acceleration claim. Remaining renderer work is tracked by P3.11/P3.11b.",
+  "notes": "Interface/selection/probe complete and verified. The real libvulkan.so.1 probe finds AMD RADV plus llvmpipe and never creates a device itself. P3.11a proves real logical-device/graphics-queue/image/clear/readback on both, P3.11b proves the headless surface/swapchain/acquire/present path, and P3.11c proves real Wayland/X11 window surfaces; none is the UI renderer. Renderer.Gpu still falls back to CPU with a typed RendererPending error and warning, so this is not an acceleration claim. Remaining renderer work is tracked by P3.11.",
   "commands": [
     {"id":"gpu-tcc","run":"scripts/ui-test.sh --tcc --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/gpu.ch"]},
     {"id":"gpu-llvm","run":"scripts/ui-test.sh --llvm --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch"]},
@@ -31,5 +31,5 @@
     "files": ["REPORT.md", "gpu-tcc.log", "gpu-llvm.log", "environment.txt"]
   },
   "benchmarks": {"keys": [], "compare": false},
-  "stubs": ["P3.11b swapchain/surface/present", "P3.11b shaders/pipelines/UI frame", "P3.14 device loss/parity", "P3.15 GPU benchmarks"]
+  "stubs": ["P3.11d shaders/pipelines/UI frame (P3.11c window WSI implemented)", "P3.14 device loss/parity", "P3.15 GPU benchmarks"]
 }

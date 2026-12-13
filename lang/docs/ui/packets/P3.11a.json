@@ -2,7 +2,7 @@
   "packet": "P3.11a",
   "name": "Vulkan offscreen clear, render pass and readback",
   "state": "review",
-  "notes": "Real header-free Vulkan offscreen primitive in ui_gpu: dlopen loader, instance, hardware-preferred/typed-software device selection, logical device + graphics queue, RGBA8/BGRA8 device-local image, CLEAR-only render pass, framebuffer, command pool/buffer, fence wait, image->buffer copy, host-visible readback and full cleanup. Tests assert every pixel on RADV RENOIR (hardware) and llvmpipe (software), both RGBA8 and BGRA8 image formats, plus typed loader and invalid-argument failures. GpuProbe.renderer_implemented stays false and no UI acceleration is claimed. P3.11b adds the real headless surface/swapchain/acquire/present path; window WSI, shaders/pipelines, UI frame and device loss remain P3.11/P3.14/P3.15.",
+  "notes": "Real header-free Vulkan offscreen primitive in ui_gpu: dlopen loader, instance, hardware-preferred/typed-software device selection, logical device + graphics queue, RGBA8/BGRA8 device-local image, CLEAR-only render pass, framebuffer, command pool/buffer, fence wait, image->buffer copy, host-visible readback and full cleanup. Tests assert every pixel on RADV RENOIR (hardware) and llvmpipe (software), both RGBA8 and BGRA8 image formats, plus typed loader and invalid-argument failures. GpuProbe.renderer_implemented stays false and no UI acceleration is claimed. P3.11b adds the real headless surface/swapchain/acquire/present path and P3.11c the real Wayland/X11 window WSI path; shaders/pipelines, UI frame, device loss and benchmarks remain P3.11/P3.14/P3.15.",
   "commands": [
     {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
     {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
@@ -38,7 +38,6 @@
     "compare": false
   },
   "stubs": [
-    "P3.11c window WSI surface/present/vsync",
     "P3.11d SPIR-V shaders and pipelines",
     "P3.11e UI display-list frame and CPU/GPU golden parity",
     "P3.14 device-loss recovery and parity",

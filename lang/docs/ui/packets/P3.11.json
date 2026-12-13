@@ -2,11 +2,12 @@
   "packet": "P3.11",
   "name": "Vulkan backend (Linux + Windows)",
   "state": "review",
-  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. Both are verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. They are not the UI renderer and do not claim acceleration. Remaining: window WSI surface/present/vsync, SPIR-V shaders/pipelines, display-list UI frame, CPU/GPU golden parity, device-loss recovery, and GPU benchmarks/CI claims.",
+  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. All are verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. They are not the UI renderer and do not claim acceleration. Remaining: SPIR-V shaders/pipelines, UI display-list frame, CPU/GPU golden parity, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends.",
   "commands": [
     {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]},
     {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]},
-    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]}
+    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]},
+    {"id": "gpu-tcc-x11", "run": "GDK_BACKEND=x11 scripts/ui-test.sh --tcc --no-build --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_window.c", "lang/libs/ui_native/src/gtk_wsi.ch"]}
   ],
   "artifacts": [
     "lang/libs/ui_gpu/src/gpu.ch",
@@ -16,10 +17,14 @@
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
     "lang/libs/ui_gpu/src/vulkan_swapchain.c",
     "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
+    "lang/libs/ui_gpu/src/vulkan_window.c",
+    "lang/libs/ui_gpu/src/vulkan_window.ch",
+    "lang/libs/ui_native/src/gtk_wsi.ch",
     "lang/libs/ui_gpu/chemical.mod",
     "lang/tests/ui/src/gpu.ch",
     "lang/docs/ui/evidence/P3.11a/",
-    "lang/docs/ui/evidence/P3.11b/"
+    "lang/docs/ui/evidence/P3.11b/",
+    "lang/docs/ui/evidence/P3.11c/"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11b",
@@ -29,14 +34,16 @@
   "benchmarks": {
     "keys": ["offscreen-init-us", "offscreen-render-us", "offscreen-readback-us",
              "swapchain-init-us", "swapchain-acquire-us", "swapchain-submit-us",
-             "swapchain-present-us", "swapchain-readback-us"],
+             "swapchain-present-us", "swapchain-readback-us",
+             "window-init-us", "window-acquire-us", "window-submit-us",
+             "window-present-us", "window-readback-us", "window-total-us"],
     "compare": false
   },
   "stubs": [
-    "window WSI surface/present/vsync (X11/Wayland/Windows)",
-    "SPIR-V shaders and pipelines",
-    "display-list UI frame and CPU/GPU golden parity",
-    "device-loss recovery, swapchain recreation and resource supervision",
-    "GPU benchmarks/CI claims"
+    "SPIR-V shaders and pipelines (P3.11d)",
+    "UI display-list frame and CPU/GPU golden parity (P3.11e)",
+    "device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "GPU benchmarks and CI performance claims (P3.15)",
+    "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
   ]
 }

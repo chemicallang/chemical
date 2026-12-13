@@ -209,7 +209,7 @@ submit, fence and readback failures; `InvalidArgument` rejects bad sizes and
 buffers without doing Vulkan work.
 
 This is **not** the UI renderer: there are no shaders, pipelines, swapchain,
-present, UI frame, or acceleration claims. Those stay P3.11b/P3.11. The
+present, UI frame, or acceleration claims. Those stay P3.11b/P3.11c/P3.11. The
 readback uses per-row copy regions because a single multi-row
 `VkBufferImageCopy` transferred only row 0 on the RADV RENOIR driver used for
 verification; the per-row form is exact on both RADV and llvmpipe.
@@ -247,13 +247,54 @@ submit, fence, readback and invalid-argument cases. Injected
 `inject_no_present` test the no-extension/no-present paths without producing a
 fake success.
 
-This remains **not** window/WSI integration, shaders, pipelines, a UI frame, or
-an acceleration claim. `GpuProbe.renderer_implemented` stays `false`; window
-WSI, SPIR-V/pipelines, display-list frames, CPU/GPU parity, device loss and GPU
-benchmarks remain P3.11/P3.14/P3.15. Verified on Vulkan loader 1.4.341, RADV
-RENOIR (hardware) and llvmpipe (software): 320×200/64×48/4×4 plus an explicit
-8×8 RGBA8 run, five swapchain images, FIFO, one acquired and one presented image
-per run, and every readback pixel exact.
+This remains **not** shaders, pipelines, a UI frame, or an acceleration claim.
+`GpuProbe.renderer_implemented` stays `false`; SPIR-V/pipelines, display-list
+frames, CPU/GPU parity, device loss and GPU benchmarks remain P3.11/P3.14/P3.15.
+Verified on Vulkan loader 1.4.341, RADV RENOIR (hardware) and llvmpipe
+(software): 320×200/64×48/4×4 plus an explicit 8×8 RGBA8 run, five swapchain
+images, FIFO, one acquired and one presented image per run, and every readback
+pixel exact.
+
+#### P3.11c native window surface + swapchain + present
+
+P3.11c adds real window WSI on top of P3.11b. `ui_gpu::window_present` takes a
+`GpuWindowDesc` carrying the live GTK/GDK window's native handles: a Wayland
+`wl_display` + `wl_surface` (preferred; `VK_KHR_wayland_surface`) or an X11
+`Display` + XID (`VK_KHR_xlib_surface`). The handles are read from the real
+window with the additive `ui_native::gtk_native_window_handles` helper
+(`gdk_wayland_display_get_wl_display`/`gdk_wayland_window_get_wl_surface`, or
+`gdk_x11_display_get_xdisplay`/`gdk_x11_window_get_xid`); nothing is fabricated.
+`ui_native::gtk_native_wait_mapped` pumps GTK until the toplevel is
+realized/mapped, and `gtk_native_make_translucent` clears the GDK opaque region.
+
+The shim queries the surface capabilities/formats/present modes, picks a
+graphics+present queue family with `vkGetPhysicalDeviceSurfaceSupportKHR`,
+creates the swapchain at the actual `currentExtent` (or the requested size when
+the surface reports `0xFFFFFFFF`), acquires an image, clears it through a real
+render pass, optionally reads it back before present, submits with
+semaphores/fence, and calls the real `vkQueuePresentKHR`. `SUBOPTIMAL_KHR` is
+accepted and counted; `OUT_OF_DATE_KHR` recreates the swapchain once or returns a
+typed failure; a present error is never success. A fixed HiDPI X11 `currentExtent`
+larger than the requested logical size returns `BufferTooSmall` with the actual
+extent, and the wrapper grows the readback buffer and retries the whole real
+path once. The API reports backend, surface-extension availability, actual
+extent/format/color space/present mode/composite alpha, image count,
+acquired/presented frame counts, OUT_OF_DATE/SUBOPTIMAL/recreation counts,
+readback bytes, phase timings and the raw last present result.
+
+The hidden test creates a zero-opacity undecorated GTK toplevel, waits for it to
+map, and presents 3 frames (configurable up to 64 for audits). On this Wayland
+host GDK window opacity does **not** hide a Vulkan-presented buffer (an opaque
+audit frame is visible), so the default test clears to transparent
+pre-multiplied `(0,0,0,0)` and clears the GDK opaque region; a 64-frame
+transparent audit left the desktop screenshot byte-identical. On X11 the
+window-manager opacity does hide an opaque audit frame. The opaque audit is
+opt-in via `CHEMICAL_UI_GPU_WSI_OPAQUE=1`. Both Wayland and X11 paths (X11 under
+`GDK_BACKEND=x11` on XWayland) are tested on Vulkan loader 1.4.341 / RADV
+RENOIR: 320×200 Wayland (BGRA8 UNORM, FIFO, 4 images, 3/3 presented, 256,000
+readback bytes) and 640×400 X11 (OPAQUE composite, 4 images, 3/3 presented,
+1,024,000 readback bytes), every readback pixel exact. `renderer_implemented`
+stays `false`; this is not the UI renderer.
 
 The real probe on the P3.10 host reported Vulkan loader 1.4.341, an AMD Radeon
 Graphics (RADV RENOIR) integrated device (API 1.4.335, graphics queue family 0),

@@ -2,7 +2,7 @@
   "packet": "P3.11b",
   "name": "Vulkan headless surface, swapchain and present",
   "state": "review",
-  "notes": "Real header-free VK_EXT_headless_surface + VK_KHR_swapchain path in ui_gpu: instance extensions VK_KHR_surface/VK_EXT_headless_surface, verified VkHeadlessSurfaceCreateInfoEXT sType 1000256000, graphics+present queue family via vkGetPhysicalDeviceSurfaceSupportKHR, surface capabilities/formats/present modes, device with VK_KHR_swapchain, swapchain (5 images on RADV RENOIR and llvmpipe), acquire, image view, CLEAR render pass, optional per-row readback into a host-visible buffer, vkQueueSubmit + fence, real vkQueuePresentKHR on the present queue, vkQueueWaitIdle/device idle, and full cleanup on every path. Prefers BGRA8/RGBA8 UNORM for exact readback and FIFO when available. Verified on Vulkan loader 1.4.341 with RADV RENOIR (hardware) and llvmpipe (software): 320x200, 64x48 and 4x4 with auto format 44 (VK_FORMAT_B8G8R8A8_UNORM), an explicit 8x8 RGBA8 run (VK_FORMAT_R8G8B8A8_UNORM), FIFO, one acquired and one presented image per run, every readback pixel exact. Typed no-extension/no-present/loader/device/argument failures are covered, including injected skip_surface_ext, skip_headless_ext, skip_swapchain_ext and inject_no_present. GpuProbe.renderer_implemented stays false; no window WSI, shaders, pipelines, UI frame or acceleration is claimed. This is a headless presentation engine (a no-op by Vulkan specification), but the acquire/submit/present calls and results are real.",
+  "notes": "Real header-free VK_EXT_headless_surface + VK_KHR_swapchain path in ui_gpu: instance extensions VK_KHR_surface/VK_EXT_headless_surface, verified VkHeadlessSurfaceCreateInfoEXT sType 1000256000, graphics+present queue family via vkGetPhysicalDeviceSurfaceSupportKHR, surface capabilities/formats/present modes, device with VK_KHR_swapchain, swapchain (5 images on RADV RENOIR and llvmpipe), acquire, image view, CLEAR render pass, optional per-row readback into a host-visible buffer, vkQueueSubmit + fence, real vkQueuePresentKHR on the present queue, vkQueueWaitIdle/device idle, and full cleanup on every path. Prefers BGRA8/RGBA8 UNORM for exact readback and FIFO when available. Verified on Vulkan loader 1.4.341 with RADV RENOIR (hardware) and llvmpipe (software): 320x200, 64x48 and 4x4 with auto format 44 (VK_FORMAT_B8G8R8A8_UNORM), an explicit 8x8 RGBA8 run (VK_FORMAT_R8G8B8A8_UNORM), FIFO, one acquired and one presented image per run, every readback pixel exact. Typed no-extension/no-present/loader/device/argument failures are covered, including injected skip_surface_ext, skip_headless_ext, skip_swapchain_ext and inject_no_present. GpuProbe.renderer_implemented stays false; no shaders, pipelines, UI frame or acceleration is claimed. This is a headless presentation engine (a no-op by Vulkan specification), but the acquire/submit/present calls and results are real. Superseded for window WSI by P3.11c (real Wayland/X11 surfaces); P3.11b stays review only for the headless primitive.",
   "commands": [
     {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_swapchain.c", "lang/libs/ui_gpu/src/vulkan_swapchain.ch"]},
     {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_swapchain.c", "lang/libs/ui_gpu/src/vulkan_swapchain.ch"]},
@@ -16,11 +16,15 @@
   "artifacts": [
     "lang/libs/ui_gpu/src/vulkan_swapchain.c",
     "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
+    "lang/libs/ui_gpu/src/vulkan_window.c",
+    "lang/libs/ui_gpu/src/vulkan_window.ch",
+    "lang/libs/ui_native/src/gtk_wsi.ch",
     "lang/libs/ui_gpu/src/vulkan_offscreen.c",
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
     "lang/libs/ui_gpu/chemical.mod",
     "lang/tests/ui/src/gpu.ch",
-    "lang/docs/ui/evidence/P3.11b/"
+    "lang/docs/ui/evidence/P3.11b/",
+    "lang/docs/ui/evidence/P3.11c/"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11b",
@@ -46,7 +50,6 @@
     "compare": false
   },
   "stubs": [
-    "P3.11c window WSI surface/present/vsync (X11/Wayland/Windows)",
     "P3.11d SPIR-V shaders and pipelines",
     "P3.11e UI display-list frame and CPU/GPU golden parity",
     "P3.14 device-loss recovery, swapchain recreation and resource supervision",

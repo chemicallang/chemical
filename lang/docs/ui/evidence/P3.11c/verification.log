@@ -1,0 +1,33 @@
+# P3.11c verification
+
+## lint
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+
+## api
+ui-api-index: 562 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.4BAzoI.json
+ui-api-index: --check OK (index matches baseline)
+
+## catalog
+ui-catalog: 73 components, 78 files, OK
+
+## docs full
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+== ui-catalog --check ==
+ui-catalog: 73 components, 78 files, OK
+== ui-api-index --check ==
+ui-api-index: 562 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.mtMLSG.json
+ui-api-index: --check OK (index matches baseline)
+== ui-lint ==
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+== ui-verify --self-test ==
+ui-verify: STATUS.json matches STATUS.md (145 entries)
+ui-verify: self-test PASS (bad red, good green, 127 manifests valid)
+ui-docs-check: PASS
+
+## verify P3.11c
+PASS P3.11c (review)
+ui-verify: PASS P3.11c
+
+## verify self-test
+ui-verify: STATUS.json matches STATUS.md (145 entries)
+ui-verify: self-test PASS (bad red, good green, 127 manifests valid)

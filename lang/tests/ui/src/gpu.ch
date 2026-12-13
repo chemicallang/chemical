@@ -643,6 +643,261 @@ func swapchain_real() : bool {
     return ok
 }
 
+func window_wsi_has_display() : bool {
+    var d = environment::get("DISPLAY")
+    if(d.is_some()) { switch(d) { Some(v) => { if(v.size() > 0u) { return true } } None() => { } } }
+    var w = environment::get("WAYLAND_DISPLAY")
+    if(w.is_some()) { switch(w) { Some(v) => { if(v.size() > 0u) { return true } } None() => { } } }
+    return false
+}
+
+func print_window(label : *char, f : &GpuWindowFrame) {
+    var sw : int = 0
+    if(f.software) { sw = 1 } else { sw = 0 }
+    unsafe {
+        printf("gpu window %s status=%d backend=%d device='%s' software=%d format=%d color_space=%u present_mode=%d composite=%u extent=%ux%u current_extent=%ux%u images=%u acquired_index=%u acquired_count=%u presented_count=%u frames=%u/%u out_of_date=%u suboptimal=%u recreated=%u readback=%u/%u bytes=%u families=%u/%u queues=%u/%u last_present=%d wayland_ext=%d xlib_ext=%d init=%lluus acquire=%lluus submit=%lluus present=%lluus readback=%lluus total=%lluus msg='%s'\n",
+               label, f.status as int, f.backend as int, f.device_name.data(), sw,
+               f.format as int, f.color_space as int, f.present_mode as int,
+               f.composite_alpha as int,
+               f.width as int, f.height as int,
+               f.current_extent_width as int, f.current_extent_height as int,
+               f.image_count as int, f.acquired_index as int,
+               f.acquired_count as int, f.presented_count as int,
+               f.frames_acquired as int, f.frames_presented as int,
+               f.out_of_date_count as int, f.suboptimal_count as int, f.recreated_count as int,
+               f.readback_available as int, f.readback_bytes as int,
+               f.bytes_expected() as int,
+               f.graphics_queue_family as int, f.present_queue_family as int,
+               f.graphics_queues as int, f.present_queues as int,
+               f.last_present_result as int,
+               f.wayland_surface_extension as int, f.xlib_surface_extension as int,
+               f.init_micros, f.acquire_micros, f.submit_micros,
+               f.present_micros, f.readback_micros, f.total_micros,
+               f.message.data())
+        fflush(null)
+    }
+}
+
+func window_wsi_expect(name : *char, f : &GpuWindowFrame, w : u32, h : u32,
+                       color : Color, backend : ui_native::GtkNativeBackend) : bool {
+    var ok = true
+    ok = chk(name, f.ok()) && ok
+    if(!f.ok()) { print_window(name, f) return false }
+    print_window(name, f)
+    ok = chk("window-width", f.width > 0u32 && f.height > 0u32) && ok
+    if(f.current_extent_width != 0xFFFFFFFFu32 && f.current_extent_width != 0u32) {
+        // X11 (and some other surfaces) fix the extent to the native drawable.
+        ok = chk("window-current-extent", f.width == f.current_extent_width &&
+                                         f.height == f.current_extent_height) && ok
+        ok = chk("window-extent-covers-window", f.width >= w && f.height >= h) && ok
+    } else {
+        // Wayland lets the application choose the swapchain extent.
+        ok = chk("window-requested-extent", f.width == w && f.height == h) && ok
+    }
+    ok = chk("window-format", f.format == GpuSwapchainFormat.Rgba8Unorm ||
+                              f.format == GpuSwapchainFormat.Bgra8Unorm ||
+                              f.format == GpuSwapchainFormat.Rgba8Srgb ||
+                              f.format == GpuSwapchainFormat.Bgra8Srgb) && ok
+    ok = chk("window-present-mode", f.present_mode == GpuSwapchainPresentMode.Fifo ||
+                                    f.present_mode == GpuSwapchainPresentMode.Mailbox ||
+                                    f.present_mode == GpuSwapchainPresentMode.Immediate ||
+                                    f.present_mode == GpuSwapchainPresentMode.FifoRelaxed) && ok
+    ok = chk("window-composite-alpha", f.composite_alpha != 0u32) && ok
+    ok = chk("window-images", f.image_count >= 1u32 && f.acquired_index < f.image_count) && ok
+    ok = chk("window-acquired", f.acquired_count == f.frames_acquired &&
+                                f.frames_acquired >= f.frames_requested) && ok
+    ok = chk("window-presented", f.presented_count == f.frames_presented &&
+                                 f.frames_presented == f.frames_requested &&
+                                 f.presented()) && ok
+    ok = chk("window-present-result", f.last_present_result == 0i32 ||
+                                      f.last_present_result == 1000001003i32) && ok
+    ok = chk("window-surface", f.surface_created && f.surface_supported) && ok
+    ok = chk("window-device-name", f.device_name.size() > 0u) && ok
+    ok = chk("window-queue-families", f.graphics_queues > 0u32 &&
+                                      f.present_queues > 0u32 &&
+                                      f.graphics_queue_family < f.queue_family_count &&
+                                      f.present_queue_family < f.queue_family_count) && ok
+    ok = chk("window-timing", f.total_micros >= f.init_micros) && ok
+    if(backend == ui_native::GtkNativeBackend.Wayland) {
+        ok = chk("window-wayland-backend", f.backend == GpuWindowSurfaceBackend.Wayland) && ok
+        ok = chk("window-wayland-extension", f.wayland_surface_extension) && ok
+    } else if(backend == ui_native::GtkNativeBackend.X11) {
+        ok = chk("window-x11-backend", f.backend == GpuWindowSurfaceBackend.X11) && ok
+        ok = chk("window-x11-extension", f.xlib_surface_extension) && ok
+    }
+    ok = chk("window-readback", f.readback_available &&
+                                f.readback_bytes == f.bytes_expected() &&
+                                f.pixels.size() == (f.bytes_expected() as usize)) && ok
+    ok = chk("window-all-pixels", f.all_pixels_equal(color)) && ok
+    if(!f.all_pixels_equal(color)) {
+        var first = f.rgba_at(0u32, 0u32)
+        unsafe {
+            printf("gpu window first pixel=%u,%u,%u,%u expected=%u,%u,%u,%u\n",
+                   first.r as int, first.g as int, first.b as int, first.a as int,
+                   color.r as int, color.g as int, color.b as int, color.a as int)
+        }
+    }
+    return ok
+}
+
+func window_wsi_real() : bool {
+    if(!window_wsi_has_display()) {
+        unsafe { printf("gpu window-wsi BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }
+        return true
+    }
+    var ok = true
+
+    // Typed argument failures never touch a native handle.
+    var zero_frames = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    zero_frames.frames = 0u32
+    var zf = ui_gpu::window_present(&zero_frames)
+    ok = chk("window-zero-frames", zf.status == GpuSwapchainStatus.InvalidArgument &&
+                                   !zf.presented()) && ok
+
+    var no_wayland = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    no_wayland.backend = GpuWindowSurfaceBackend.Wayland
+    var nw = ui_gpu::window_present(&no_wayland)
+    ok = chk("window-missing-wayland-handles", nw.status == GpuSwapchainStatus.SurfaceFailed &&
+                                               !nw.presented()) && ok
+
+    var no_x11 = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    no_x11.backend = GpuWindowSurfaceBackend.X11
+    var nx = ui_gpu::window_present(&no_x11)
+    ok = chk("window-missing-x11-handles", nx.status == GpuSwapchainStatus.SurfaceFailed &&
+                                           !nx.presented()) && ok
+
+    var no_handles = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    var nh = ui_gpu::window_present(&no_handles)
+    ok = chk("window-missing-handles", nh.status == GpuSwapchainStatus.SurfaceFailed &&
+                                       !nh.presented()) && ok
+
+    var created = window::Window.new("chemical-gpu-wsi", 160, 100)
+    if(created is Result.Err) {
+        unsafe { printf("gpu window-wsi BLOCKED window creation failed\n") }
+        return ok
+    }
+    var Ok(win) = created else return false
+    // Never flash the desktop: zero opacity and undecorated even if the caller
+    // did not set CHEMICAL_UI_TEST_HIDDEN.
+    win.set_opacity(0.0)
+    win.set_decorated(false)
+    win.show()
+    var widget = unsafe(win.native_handle())
+    var handles = unsafe(ui_native::gtk_native_wait_mapped(widget, 5000u32))
+    if(!handles.ok()) {
+        unsafe {
+            printf("gpu window-wsi BLOCKED no native handles (mapped=%d realized=%d w=%u h=%u)\n",
+                   handles.mapped as int, handles.realized as int,
+                   handles.width as int, handles.height as int)
+        }
+        win.close()
+        return ok
+    }
+    unsafe {
+        printf("gpu window-wsi handles backend=%d wl_display=0x%llx wl_surface=0x%llx x11_display=0x%llx x11_window=0x%llx size=%ux%u scale=%u mapped=%d realized=%d\n",
+               handles.backend as int, handles.wl_display, handles.wl_surface,
+               handles.x11_display, handles.x11_window, handles.width as int,
+               handles.height as int, handles.scale as int,
+               handles.mapped as int, handles.realized as int)
+        fflush(null)
+    }
+    ok = chk("window-wsi-realized", handles.realized) && ok
+    ok = chk("window-wsi-mapped", handles.mapped) && ok
+    ok = chk("window-wsi-size", handles.width > 0u32 && handles.height > 0u32) && ok
+    unsafe(ui_native::gtk_native_make_translucent(widget))
+
+    // A transparent PRE_MULTIPLIED clear is used intentionally: a hidden test
+    // window must not flash, and the readback still proves exact pixels.
+    var color = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    // Test-only flash audit: present an opaque clear to prove the hidden
+    // zero-opacity GTK window does not become visible during a real present.
+    var opaque_env = unsafe(getenv("CHEMICAL_UI_GPU_WSI_OPAQUE\0" as *char))
+    if(opaque_env != null && unsafe(opaque_env[0]) != '0' as char) {
+        color = Color.rgba(32u8, 96u8, 160u8, 255u8)
+    }
+    var frames = 3u32
+    var frames_env = unsafe(getenv("CHEMICAL_UI_GPU_WSI_FRAMES\0" as *char))
+    if(frames_env != null) {
+        var n = unsafe(atoi(frames_env))
+        if(n > 0 && n <= 64) { frames = n as u32 }
+    }
+    var desc = GpuWindowDesc.make(handles.width, handles.height, color)
+    desc.frames = frames
+    desc.readback = true
+    if(handles.backend == ui_native::GtkNativeBackend.Wayland) {
+        desc.backend = GpuWindowSurfaceBackend.Wayland
+        desc.wl_display = handles.wl_display
+        desc.wl_surface = handles.wl_surface
+    } else {
+        desc.backend = GpuWindowSurfaceBackend.X11
+        desc.x11_display = handles.x11_display
+        desc.x11_window = handles.x11_window
+    }
+    var f = ui_gpu::window_present(&desc)
+    if(f.status == GpuSwapchainStatus.NoDevice) {
+        unsafe { printf("gpu window-wsi BLOCKED no Vulkan device for the native window surface\n") }
+    } else {
+        ok = window_wsi_expect("native-window", &f, handles.width, handles.height,
+                               color, handles.backend) && ok
+        if(f.ok()) {
+            ok = chk("window-wsi-frames", f.frames_presented == frames &&
+                                           f.acquired_count >= frames) && ok
+            ok = chk("window-wsi-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+        }
+    }
+
+    // Typed extension failures against the real handles.
+    var no_surface = clone_window_desc(&desc)
+    no_surface.skip_surface_ext = true
+    var ns = ui_gpu::window_present(&no_surface)
+    print_window("no-surface-ext", &ns)
+    ok = chk("window-no-surface-ext", ns.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                       !ns.presented()) && ok
+
+    var no_backend = clone_window_desc(&desc)
+    no_backend.skip_backend_ext = true
+    var nb = ui_gpu::window_present(&no_backend)
+    ok = chk("window-no-backend-ext", nb.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                       !nb.presented()) && ok
+
+    var no_swapchain = clone_window_desc(&desc)
+    no_swapchain.skip_swapchain_ext = true
+    var nsc = ui_gpu::window_present(&no_swapchain)
+    print_window("no-swapchain-ext", &nsc)
+    ok = chk("window-no-swapchain-ext", nsc.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                          !nsc.presented()) && ok
+
+    var bad_loader = clone_window_desc(&desc)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bl = ui_gpu::window_present(&bad_loader)
+    ok = chk("window-bad-loader", bl.status == GpuSwapchainStatus.LoaderUnavailable &&
+                                  !bl.presented()) && ok
+
+    win.close()
+    return ok
+}
+
+func clone_window_desc(src : &GpuWindowDesc) : GpuWindowDesc {
+    var d = GpuWindowDesc.make(src.width, src.height, src.clear)
+    d.selection = src.selection
+    d.device_index = src.device_index
+    d.allow_software = src.allow_software
+    d.format = src.format
+    d.present_mode = src.present_mode
+    d.readback = src.readback
+    d.frames = src.frames
+    d.backend = src.backend
+    d.wl_display = src.wl_display
+    d.wl_surface = src.wl_surface
+    d.x11_display = src.x11_display
+    d.x11_window = src.x11_window
+    d.skip_surface_ext = src.skip_surface_ext
+    d.skip_backend_ext = src.skip_backend_ext
+    d.skip_swapchain_ext = src.skip_swapchain_ext
+    d.loader_path = src.loader_path.copy()
+    return d
+}
+
 public func run() : bool {
     var ok = true
     ok = policy_matrix() && ok
@@ -652,6 +907,7 @@ public func run() : bool {
     ok = resources() && ok
     ok = offscreen_real() && ok
     ok = swapchain_real() && ok
+    ok = window_wsi_real() && ok
     return ok
 }
 

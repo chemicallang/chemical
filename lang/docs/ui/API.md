@@ -547,6 +547,61 @@ tightly packed RGBA8 (BGRA8 is byte-swapped) before present. Injected extension
 flags and a no-present injection produce typed failures without claiming a
 present. The `4×4` capability run is separate from the renderer-neutral probe.
 
+#### P3.11c native window surface + swapchain + present
+
+`ui_gpu` also provides a real **windowed** WSI path. It never fabricates a native
+handle: the caller passes the live GTK/GDK window's `wl_display`/`wl_surface`
+(Wayland) or `Display`/XID (X11). `ui_native::gtk_native_window_handles` reads
+those handles from a realized/mapped toplevel; `ui_native::gtk_native_wait_mapped`
+pumps GTK until the window is mapped. The shim creates
+`VK_KHR_wayland_surface` or `VK_KHR_xlib_surface`, a swapchain at the actual
+surface extent, acquires/clears an image, optionally reads it back before
+present, submits, and calls the real `vkQueuePresentKHR` on a present-capable
+queue. `VK_SUBOPTIMAL_KHR` is accepted and counted; `VK_ERROR_OUT_OF_DATE_KHR`
+recreates the swapchain once or returns a typed error; a failed present is never
+reported as success. This is not the UI renderer and does not set
+`GpuProbe.renderer_implemented`:
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuWindowSurfaceBackend { Auto, Wayland, X11 }
+    public func window_present(desc : &GpuWindowDesc) : GpuWindowFrame
+}
+```
+
+`GpuWindowDesc` carries `width`/`height` (logical window size), clear color,
+device selection (`GpuSwapchainSelection`), format, present mode, `readback`,
+`frames`, the `GpuWindowSurfaceBackend`, the four native handle fields
+(`wl_display`, `wl_surface`, `x11_display`, `x11_window`), injected extension-skip
+flags, and an optional loader path. `GpuWindowFrame` reports the actual backend,
+whether the Wayland/Xlib surface extensions are present, extent, format, color
+space, present mode, composite alpha, image count, acquired/presented frame
+counts, OUT_OF_DATE/SUBOPTIMAL/recreation counts, readback bytes/pixels, phase
+timings, the raw last `vkQueuePresentKHR` result, and a typed message. If a
+surface fixes a larger `currentExtent` than the requested logical size (for
+example a HiDPI X11 XID), the wrapper reports `BufferTooSmall`, grows the readback
+buffer to the actual extent, and retries the whole real present path once.
+
+The host helper is additive in `ui_native`:
+
+```chemical
+public namespace ui_native {
+    public enum GtkNativeBackend { None, Wayland, X11 }
+    public struct GtkNativeHandles { /* backend, handles, width, height, mapped, realized, scale */ }
+    public unsafe func gtk_native_window_handles(widget : *mut void) : GtkNativeHandles
+    public func gtk_native_wait_mapped(widget : *mut void, timeout_ms : u32) : GtkNativeHandles
+    public func gtk_native_pump(wait_ms : u32) : u32
+    public unsafe func gtk_native_make_translucent(widget : *mut void)
+}
+```
+
+On this Wayland host GDK window opacity does **not** hide a Vulkan-presented
+buffer, so the hidden test deliberately clears to a fully transparent
+pre-multiplied pixel (`0,0,0,0`) and clears the GDK opaque region; the default
+test therefore presents with no desktop flash. On X11 the window-manager opacity
+hides an opaque audit frame. The opaque-frame audit is opt-in
+(`CHEMICAL_UI_GPU_WSI_OPAQUE=1`) and is not part of the default suite.
+
 ### 1.4 Font services
 
 No font is embedded in the `ui` core or in every app binary. The default is a

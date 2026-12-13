@@ -22,7 +22,7 @@ public enum GpuSwapchainStatus {
     SwapchainFailed, ExtensionUnavailable, PresentUnsupported, AcquireFailed,
     PresentFailed, MemoryFailed, ImageFailed, RenderPassFailed,
     FramebufferFailed, CommandFailed, SubmitFailed, FenceFailed,
-    ReadbackFailed, InvalidArgument
+    ReadbackFailed, InvalidArgument, BufferTooSmall
 }
 
 public enum GpuSwapchainSelection { Auto, Hardware, Software, Index }
@@ -123,6 +123,8 @@ func c_swapchain_status(status : i32) : GpuSwapchainStatus {
     if(status == 19) { return GpuSwapchainStatus.SubmitFailed }
     if(status == 20) { return GpuSwapchainStatus.FenceFailed }
     if(status == 21) { return GpuSwapchainStatus.ReadbackFailed }
+    if(status == 22) { return GpuSwapchainStatus.InvalidArgument }
+    if(status == 23) { return GpuSwapchainStatus.BufferTooSmall }
     return GpuSwapchainStatus.InvalidArgument
 }
 

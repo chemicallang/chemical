@@ -1,0 +1,38 @@
+# P3.11c environment
+
+utc=2026-12-13T12:38:39Z
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+WAYLAND_DISPLAY=wayland-0
+DISPLAY=:0
+XDG_SESSION_TYPE=wayland
+GDK_BACKEND=<unset>
+XDG_RUNTIME_DIR=/run/user/1000
+
+GNOME Shell 50.1
+
+## Vulkan
+lrwxrwxrwx 1 root root     20 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1 -> libvulkan.so.1.4.341
+-rw-r--r-- 1 root root 588520 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1.4.341
+libvulkan1 1.4.341.0-1
+mesa-vulkan-drivers 26.0.8-1ubuntu0.3
+
+## GTK/GDK
+libgtk-3-0t64 3.24.52-0ubuntu1
+
+## compilers
+22e462b7a5fa586e659c20e06d82e58bffd681eb18816d9bb2efc0b959475167  cmake-build-debug/TCCCompiler
+0b8a1b56abc90106658fd5f6cdee7968ec52f00d50f872832d57c9e6c2f1ee3e  cmake-build-debug/Compiler
+cmake-build-debug/TCCCompiler 100878608 bytes mtime=2026-12-12 18:08:24.479086782 +0500
+cmake-build-debug/Compiler 355751224 bytes mtime=2026-12-13 14:23:49.489645393 +0500
+
+## gpu devices (from probe log)
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+
+## window WSI facts
+lang/docs/ui/evidence/P3.11c/gpu-tcc-wayland.log:gpu window-wsi handles backend=1 wl_display=0x2f6c5d50 wl_surface=0x2fd02760 x11_display=0x0 x11_window=0x0 size=320x200 scale=2 mapped=1 realized=1
+lang/docs/ui/evidence/P3.11c/gpu-tcc-wayland.log:gpu window native-window status=0 backend=1 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 color_space=0 present_mode=1 composite=2 extent=320x200 current_extent=4294967295x4294967295 images=4 acquired_index=2 acquired_count=3 presented_count=3 frames=3/3 out_of_date=0 suboptimal=0 recreated=0 readback=1/256000 bytes=256000 families=0/0 queues=1/1 last_present=0 wayland_ext=1 xlib_ext=1 init=23633us acquire=19us submit=1716us present=516us readback=101479us total=128446us msg=''
+lang/docs/ui/evidence/P3.11c/gpu-tcc-x11.log:gpu window-wsi handles backend=2 wl_display=0x0 wl_surface=0x0 x11_display=0xfb75520 x11_window=0xc00003 size=320x200 scale=2 mapped=1 realized=1
+lang/docs/ui/evidence/P3.11c/gpu-tcc-x11.log:gpu window native-window status=0 backend=2 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 color_space=0 present_mode=1 composite=1 extent=640x400 current_extent=640x400 images=4 acquired_index=2 acquired_count=3 presented_count=3 frames=3/3 out_of_date=0 suboptimal=0 recreated=0 readback=1/1024000 bytes=1024000 families=0/0 queues=1/1 last_present=0 wayland_ext=1 xlib_ext=1 init=18597us acquire=17us submit=2423us present=73us readback=368583us total=391237us msg=''

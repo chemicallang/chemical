@@ -1,0 +1,41 @@
+# P3.11g environment
+
+utc=2026-12-13T19:33:15Z
+base_commit=d571d5466
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+WAYLAND_DISPLAY=wayland-0
+DISPLAY=:0
+XDG_SESSION_TYPE=wayland
+GDK_BACKEND=<unset>
+XDG_RUNTIME_DIR=/run/user/1000
+
+## Vulkan
+lrwxrwxrwx 1 root root 20 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1 -> libvulkan.so.1.4.341
+ii  libvulkan1:amd64          1.4.341.0-1       amd64        Vulkan loader library
+ii  mesa-vulkan-drivers:amd64 26.0.8-1ubuntu0.3 amd64        Mesa Vulkan graphics drivers
+
+## GTK/GDK
+ii  libgtk-3-0t64:amd64 3.24.52-0ubuntu1 amd64        GTK graphical user interface library
+
+## shader toolchain
+glslc=/home/wakaztahir/Android/Sdk/ndk/30.0.16248370/shader-tools/linux-x86_64/glslc
+spirv-val=/home/wakaztahir/Android/Sdk/ndk/30.0.16248370/shader-tools/linux-x86_64/spirv-val
+shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d
+spirv-tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+glslang 2222fa5818324771ceb99fd8802e54a50a2fb1a4
+
+SPIRV-Tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+
+## compilers
+22e462b7a5fa586e659c20e06d82e58bffd681eb18816d9bb2efc0b959475167  cmake-build-debug/TCCCompiler
+0b8a1b56abc90106658fd5f6cdee7968ec52f00d50f872832d57c9e6c2f1ee3e  cmake-build-debug/Compiler
+Chemical v0.6.0 (both)
+
+## devices (from the real runs)
+AMD Radeon Graphics (RADV RENOIR)  hardware, Vulkan 1.4.335
+llvmpipe (LLVM 21.1.8, 256 bits)   software, Vulkan 1.4.335
+
+## glyph shader hashes
+glyph.vert sha256=4a9574bbd57141b584b9204323900e2884fba8941aa1348fbf7bbdbc64fdc388 fnv1a=0x37ef99c1 bytes=1336
+glyph.frag sha256=b4cff63255f48469eea767e6a6ba82b2f238348e4e455ab337c6aa08239e7c36 fnv1a=0xc07c58a9 bytes=960

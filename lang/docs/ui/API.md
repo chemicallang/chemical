@@ -706,6 +706,66 @@ count and maximum delta rather than claiming exact parity when it is not
 achieved. The primitive never sets `GpuProbe.renderer_implemented`; it does not
 rasterize rounded rects, borders, lines, paths, glyphs or images.
 
+#### P3.11g glyph-atlas quad batch (R8 texture + vkCmdDrawIndexed)
+
+`ui_gpu` adds a real Vulkan **glyph-atlas quad** renderer. The caller supplies
+already-shaped `GlyphQuad`s (or equivalent quads) together with exactly one R8
+atlas page's bytes. The shim uploads the page through a host-visible staging
+buffer into a device-local `R8_UNORM` sampled image, creates a nearest/clamp
+sampler and descriptor set, builds a vertex buffer (four vertices per glyph:
+device position + UV + straight RGBA + opacity; stride 36) and a 32-bit index
+buffer (six indices per glyph), draws with one `vkCmdDrawIndexed`, applies one
+device-space clip with `vkCmdSetScissor`, and reads the offscreen RGBA8/BGRA8
+image back from the GPU. Committed `glyph.vert`/`glyph.frag` GLSL 450 sources
+compile to SPIR-V via `scripts/ui-gpu-shaders.sh`.
+
+The fragment shader samples the R8 coverage and emits
+`(tint * alpha, alpha)` where `alpha = color.a * opacity * coverage`; the
+pipeline blends with `(ONE, ONE_MINUS_SRC_ALPHA)`, matching the CPU glyph blit's
+source-over convention. This primitive consumes shaped quads: it does not shape
+text, break lines, or claim full UI text layout. Only one atlas page is
+uploaded; a batch whose quads name another page returns the typed
+`PageMismatch` instead of silently sampling the wrong page. No pixel comes from
+the CPU: there is no fallback or fabricated draw, and `GpuProbe.renderer_implemented`
+stays `false`.
+
+```text
+GpuGlyph { x, y, width, height, color, opacity, u0, v0, u1, v1, page }
+    GpuGlyph.from_quad(q)             // real GlyphQuad + normalized atlas UVs
+    GpuGlyph.from_quad_cpu_origin(q)  // floors x/y like the CPU text path
+
+GpuGlyphBatchDesc.make(width, height)
+    scale, clear, clip/has_clip, selection, device_index, allow_software,
+    format, atlas_page, atlas_width, atlas_height, inject_* flags
+
+glyph_batch_draw(desc, atlas_pixels, glyphs) : GpuGlyphBatch
+glyph_batch_capabilities(selection, allow_software) : GpuGlyphBatch
+glyph_batch_available(selection, allow_software) : bool
+GPU_GLYPH_MAX_COUNT = 16384
+```
+
+`GpuGlyphBatch` reports the device/queue, glyphs submitted/skipped, vertex and
+index counts, draw calls, atlas page/extent/uploaded bytes, sampler filter,
+descriptor binding count, scissor bounds, shader bytes/FNV-1a hashes, phase
+timings, and the same RGBA8 readback helpers as the rectangle batch. Typed
+failures include `CountTooLarge`, `Overflow`, `PageMismatch`, `AtlasInvalid`,
+`AtlasUploadFailed`, `SamplerFailed`, `DescriptorFailed`, `VertexBufferFailed`,
+`IndexBufferFailed`, `ShaderModuleFailed`/`ShaderInvalid`, `PipelineFailed`,
+`DrawFailed` and `ReadbackFailed`; on failure the pixel buffer is empty.
+
+`ui_internal::GlyphAtlas` gains read-only `page_count()`,
+`page_pixel_size()` and `page_view(page) : Option<span<u8>>`; no atlas copy or
+fabricated texel is involved. `ui_internal::glyph_blit_page_region(...)` is the
+matching CPU R8-page alpha-mask blit used by tests that own a synthetic page.
+
+Opaque, fully covered glyph pixels are byte-exact. Real font coverage and alpha
+or opacity cases are asserted within one UNORM step per channel because the CPU
+path uses integer div-255 arithmetic while the GPU blends in floating point; the
+tests report the differing-channel count and maximum delta instead of claiming
+exact parity where it is not achieved. The production-text test extracts the
+real shaped `GlyphQuad`s from a `DisplayList` and compares against the same
+`Rasterizer`/`GlyphAtlas` render.
+
 #### P3.11c native window surface + swapchain + present
 
 `ui_gpu` also provides a real **windowed** WSI path. It never fabricates a native

@@ -4,6 +4,7 @@
 using std::Option;
 using std::Result;
 using std::Unit;
+using std::span;
 using std::vector;
 using std::string_view;
 
@@ -138,7 +139,18 @@ public struct GlyphAtlas {
             hits:self.hits, misses:self.misses, evictions:self.evictions, rasterized:self.rasterized }
     }
 
-
+    // Additive read-only page access for upload paths (e.g. the P3.11g Vulkan
+    // glyph batch). The returned span borrows this atlas; it is never a copy
+    // and never fabricates texels.
+    public func page_count(&self) : u32 { return self.pages.size() as u32 }
+    public func page_pixel_size(&self) : u32 { return self.page_size }
+    public func page_view(&self, page : u32) : Option<span<'self, u8>> {
+        if(page >= self.pages.size() as u32) { return Option.None<span<'self, u8>>() }
+        unsafe {
+            var pg = self.pages.get_ptr(page as size_t)
+            return Option.Some<span<'self, u8>>(pg.pixels.as_span())
+        }
+    }
 }
 
 public func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, font_hash : u64, glyph_id : u16, pixel_size : float, subpixel_q : u8) : Result<GlyphAtlasEntry,UiError> {
@@ -194,6 +206,26 @@ public func glyph_atlas_blit_region(atlas : *mut GlyphAtlas, entry : &GlyphAtlas
         ui_raster_blend_alpha_mask(dest.pixels.mutable_data(), dest.width, dest.height, dest.stride,
             pg.pixels.mutable_data(), atlas.page_size, atlas.page_size, entry.x + sx, entry.y + sy,
             sw, sh, dest_x, dest_y, color.r, color.g, color.b, color.a, opacity)
+    }
+}
+
+// Additive CPU reference for callers that already own an R8 page (for example
+// a Vulkan glyph batch upload). It performs the same source-over alpha-mask
+// blend as glyph_atlas_blit_region, on the caller-provided page bytes. It never
+// allocates a GPU resource and never fabricates coverage.
+public func glyph_blit_page_region(page : &[u8], page_w : u32, page_h : u32,
+                                   sx : u32, sy : u32, sw : u32, sh : u32,
+                                   dest_x : i32, dest_y : i32, dest : *mut ColorBuffer,
+                                   color : Color, opacity : float) {
+    if(dest == null || sw == 0u32 || sh == 0u32) { return }
+    if(sx >= page_w || sy >= page_h) { return }
+    if(sx + sw > page_w) { sw = page_w - sx }
+    if(sy + sh > page_h) { sh = page_h - sy }
+    if(page.size() < (page_w as size_t) * (page_h as size_t)) { return }
+    unsafe {
+        ui_raster_blend_alpha_mask(dest.pixels.mutable_data(), dest.width, dest.height, dest.stride,
+            page.data() as *mut u8, page_w, page_h, sx, sy, sw, sh, dest_x, dest_y,
+            color.r, color.g, color.b, color.a, opacity)
     }
 }
 

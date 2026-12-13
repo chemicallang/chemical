@@ -2,7 +2,7 @@
   "packet": "P3.11",
   "name": "Vulkan backend (Linux + Windows)",
   "state": "review",
-  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. P3.11d adds real committed SPIR-V shader modules, a pipeline layout with a push-constant tint, a graphics pipeline, vkCmdDraw(3) and exact readback, verified on RADV and llvmpipe. P3.11e adds a real UI-frame texture path: an exact CPU RGBA8 frame is uploaded through a host-visible staging buffer into a device-local RGBA8/BGRA8 sampled image, a nearest/clamp combined-image-sampler and textured SPIR-V pipeline draw it into an offscreen, headless-swapchain or real-window target, and the GPU-owned pixels are read back (or the real swapchain image is presented) with exact parity. The default UI-frame test is offscreen readback; the window present test is opt-in and presents a fully transparent frame on a zero-opacity hidden window. P3.11f adds a real solid-rectangle batch renderer: committed rect.vert/rect.frag SPIR-V, a vertex buffer (4 vertices per rectangle: device-space position + premultiplied RGBA, stride 24) and a 32-bit index buffer, one vkCmdDrawIndexed, an integer vkCmdSetScissor clip, 1x/2x scale, and offscreen RGBA8/BGRA8 readback. Opaque rectangles are byte-exact against the real CPU Rasterizer/ColorBuffer; alpha/per-rect-opacity cases are asserted within one UNORM step with reported differing-channel counts and maximum deltas. The test matrix covers opaque/overlapping-alpha/opacity/clip/1x/2x/1x1/zero-size/zero-count/large-N(4096)/empty-clip batches, a real 200x120 Painter/DisplayList scene with byte-identical CPU/GPU PNGs, capabilities and typed failures. All are verified on RADV RENOIR (hardware) and llvmpipe (software) under TCC, LLVM and ASAN. They are not the full UI renderer and do not claim acceleration. Remaining: rounded rects/borders/lines/paths, glyphs/images, full CPU/GPU golden parity, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends. renderer_implemented remains false.",
+  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. P3.11d adds real committed SPIR-V shader modules, a pipeline layout with a push-constant tint, a graphics pipeline, vkCmdDraw(3) and exact readback, verified on RADV and llvmpipe. P3.11e adds a real UI-frame texture path: an exact CPU RGBA8 frame is uploaded through a host-visible staging buffer into a device-local RGBA8/BGRA8 sampled image, a nearest/clamp combined-image-sampler and textured SPIR-V pipeline draw it into an offscreen, headless-swapchain or real-window target, and the GPU-owned pixels are read back (or the real swapchain image is presented) with exact parity. The default UI-frame test is offscreen readback; the window present test is opt-in and presents a fully transparent frame on a zero-opacity hidden window. P3.11f adds a real solid-rectangle batch renderer: committed rect.vert/rect.frag SPIR-V, a vertex buffer (4 vertices per rectangle: device-space position + premultiplied RGBA, stride 24) and a 32-bit index buffer, one vkCmdDrawIndexed, an integer vkCmdSetScissor clip, 1x/2x scale, and offscreen RGBA8/BGRA8 readback. Opaque rectangles are byte-exact against the real CPU Rasterizer/ColorBuffer; alpha/per-rect-opacity cases are asserted within one UNORM step with reported differing-channel counts and maximum deltas. The test matrix covers opaque/overlapping-alpha/opacity/clip/1x/2x/1x1/zero-size/zero-count/large-N(4096)/empty-clip batches, a real 200x120 Painter/DisplayList scene with byte-identical CPU/GPU PNGs, capabilities and typed failures. All are verified on RADV RENOIR (hardware) and llvmpipe (software) under TCC, LLVM and ASAN. P3.11g adds a real R8 glyph-atlas quad batch: committed glyph.vert/glyph.frag SPIR-V, one caller-owned atlas page uploaded through staging into a device-local R8 image with a nearest/clamp sampler and descriptor set, a vertex buffer (4 vertices/glyph, stride 36: position + UV + straight RGBA + opacity) and index buffer, one vkCmdDrawIndexed, integer vkCmdSetScissor clip, and offscreen RGBA8/BGRA8 readback. Fully covered opaque pixels are byte-exact; real font coverage and alpha/opacity cases are within one UNORM step with reported differing-channel/max-delta counts. The matrix covers synthetic 1x/2x pages, real LiberationSans GlyphAtlas entries, overlapping alpha/opacity, clip, empty/zero-size/zero-count, large-N(4096), a real production ViewBuilder/layout/DisplayList shaped-text scene with committed CPU/GPU PNGs, capabilities and typed count/overflow/page/atlas/sampler/descriptor/vertex/index/shader/pipeline/draw/readback failures. It consumes already-shaped quads, uploads one page (typed PageMismatch otherwise), and does not shape text or claim full UI layout. They are not the full UI renderer and do not claim acceleration. Remaining: rounded rects/borders/lines/paths, images/icons, full CPU/GPU golden parity, multi-page atlas batches, text layout, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends. renderer_implemented remains false.",
   "commands": [
     {
       "id": "gpu-tcc",
@@ -113,6 +113,31 @@
         "lang/tests/ui/src/gpu.ch",
         "lang/libs/ui_gpu/src/vulkan_rect.c"
       ]
+    },
+    {
+      "id": "glyph-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.c",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+      ]
+    },
+    {
+      "id": "glyph-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.c"
+      ]
+    },
+    {
+      "id": "glyph-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu_glyph --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.c"
+      ]
     }
   ],
   "artifacts": [
@@ -159,7 +184,14 @@
     "lang/docs/ui/evidence/P3.11f/",
     "lang/docs/ui/evidence/P3.11f/REPORT.md",
     "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-cpu.png",
-    "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-gpu.png"
+    "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-gpu.png",
+    "lang/libs/ui_gpu/src/vulkan_glyph.c",
+    "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+    "lang/libs/ui_gpu/shaders/glyph.vert",
+    "lang/libs/ui_gpu/shaders/glyph.frag",
+    "lang/libs/ui_gpu/shaders/glyph.vert.spv",
+    "lang/libs/ui_gpu/shaders/glyph.frag.spv",
+    "lang/docs/ui/evidence/P3.11g/"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11b",

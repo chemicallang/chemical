@@ -5,6 +5,7 @@ source "src"
 link c "src/vulkan_probe.c"
 link c "src/vulkan_offscreen.c"
 link c "src/vulkan_pipeline.c"
+link c "src/vulkan_texture.c"
 link c "src/vulkan_swapchain.c"
 link c "src/vulkan_window.c"
 link "dl" if linux or freebsd

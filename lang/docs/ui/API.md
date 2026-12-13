@@ -592,6 +592,64 @@ the same real path at 16×16 and is separate from the renderer-neutral probe.
 missing loader, missing device and invalid arguments return typed failures
 without drawing. BGRA8 image contents are byte-swapped to RGBA8 on readback.
 
+#### P3.11e UI frame texture upload + sample + readback/present
+
+`ui_gpu` adds a real texture path for an exact CPU RGBA8 frame. The caller
+passes a tightly packed `width*height*4` buffer; the shim copies it into a
+host-visible staging buffer, uploads it into a device-local sampled image with
+`vkCmdCopyBufferToImage`, creates a nearest/clamp sampler and a combined-image-
+sampler descriptor set, and draws a fullscreen triangle through the committed
+textured SPIR-V pipeline. The returned pixels come from a GPU render target
+readback (or the real swapchain image before present); the CPU buffer is never
+used as the readback source.
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuTextureStatus {
+        Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
+        UnsupportedPlatform, InternalError, DeviceFailed, QueueFailed,
+        MemoryFailed, ImageFailed, SamplerFailed, DescriptorFailed,
+        PipelineLayoutFailed, PipelineFailed, ShaderModuleFailed,
+        RenderPassFailed, FramebufferFailed, CommandFailed, SubmitFailed,
+        FenceFailed, ReadbackFailed, InvalidArgument, UploadFailed,
+        SurfaceFailed, SwapchainFailed, ExtensionUnavailable,
+        PresentUnsupported, AcquireFailed, PresentFailed, DrawFailed,
+        ShaderInvalid, BufferTooSmall
+    }
+    public enum GpuTextureFormat { Auto, Rgba8Unorm, Bgra8Unorm }
+    public enum GpuTextureTarget { Offscreen, Headless, Window }
+
+    public func texture_sample(desc : &GpuTextureDesc, pixels : &[u8]) : GpuTextureImage
+    public func texture_capabilities(
+        selection : GpuPipelineSelection, allow_software : bool) : GpuTextureImage
+    public func texture_available(
+        selection : GpuPipelineSelection, allow_software : bool) : bool
+}
+```
+
+`GpuTextureDesc` selects the sampled texture format (the CPU buffer stays
+RGBA8; BGRA8 images are byte-swapped on upload so sampling returns the same
+logical pixels), the target format, device selection, frame count and one of
+three targets: `Offscreen` (required readback), `Headless`
+(`VK_EXT_headless_surface` + `VK_KHR_swapchain`) or `Window` (real Wayland/X11
+surface from caller-supplied `wl_display`/`wl_surface` or `Display`/XID).
+Offscreen and window/headless readback return tightly packed RGBA8; the full
+swapchain extent is reported and a `BufferTooSmall` result carries the actual
+bytes so the wrapper can grow and retry once. Window/headless targets call the
+real `vkQueuePresentKHR` and report `frames_presented`.
+
+`texture_sample` reports the actual texture/target Vulkan formats, upload and
+readback byte counts, descriptor binding count, sampler filter, shader module
+bytes and FNV-1a hashes, draw calls/vertices, phase timings and typed status.
+Typed failures cover size/overflow, short upload, sampler, descriptor, pipeline
+layout/pipeline, shader module, render pass/framebuffer/command/submit/fence,
+readback, surface/swapchain extension availability, acquire/present and draw.
+Injected bad SPIR-V, sampler, descriptor and pipeline values exercise the typed
+failure paths; the invalid values are real Vulkan calls, and the shim reports a
+typed failure even if a driver accepts them at object creation. The texture
+primitive does not set `GpuProbe.renderer_implemented` and is not a display-list
+rasterizer or an acceleration claim.
+
 #### P3.11c native window surface + swapchain + present
 
 `ui_gpu` also provides a real **windowed** WSI path. It never fabricates a native

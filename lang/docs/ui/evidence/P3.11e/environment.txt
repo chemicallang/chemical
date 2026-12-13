@@ -1,0 +1,44 @@
+# P3.11e environment
+
+utc=2026-12-13T15:18:01Z
+Linux 7.0.0-48-generic x86_64
+
+WAYLAND_DISPLAY=wayland-0
+DISPLAY=:0
+XDG_SESSION_TYPE=wayland
+GDK_BACKEND=<unset>
+XDG_RUNTIME_DIR=/run/user/1000
+
+## Vulkan
+lrwxrwxrwx 1 root root     20 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1 -> libvulkan.so.1.4.341
+-rw-r--r-- 1 root root 588520 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1.4.341
+libvulkan1 1.4.341.0-1
+mesa-vulkan-drivers 26.0.8-1ubuntu0.3
+
+## GTK/GDK
+libgtk-3-0t64 3.24.52-0ubuntu1
+
+## shader toolchain
+glslc=/home/wakaztahir/Android/Sdk/ndk/30.0.16248370/shader-tools/linux-x86_64/glslc
+spirv-val=/home/wakaztahir/Android/Sdk/ndk/30.0.16248370/shader-tools/linux-x86_64/spirv-val
+shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d
+spirv-tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+glslang 2222fa5818324771ceb99fd8802e54a50a2fb1a4
+SPIRV-Tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+Targets:
+
+## compilers
+22e462b7a5fa586e659c20e06d82e58bffd681eb18816d9bb2efc0b959475167  cmake-build-debug/TCCCompiler
+0b8a1b56abc90106658fd5f6cdee7968ec52f00d50f872832d57c9e6c2f1ee3e  cmake-build-debug/Compiler
+-rwxrwxr-x 1 wakaztahir wakaztahir 355751224 Dec 13 14:23 cmake-build-debug/Compiler
+-rwxrwxr-x 1 wakaztahir wakaztahir 100878608 Dec 12 18:08 cmake-build-debug/TCCCompiler
+
+## devices (texture-tcc.log)
+gpu texture ui-frame-hardware status=0 target=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 extent=220x140 texfmt=1 tgtfmt=1 src=123200 bytes=123200 diff=0
+gpu texture ui-frame-software status=0 target=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 extent=220x140 texfmt=1 tgtfmt=1 src=123200 bytes=123200 diff=0
+
+## shader hashes
+fullscreen.vert sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+fullscreen.frag sha256=9758258e0832a84ac04ae377075d7b018467ff9647587691cea7ceec7c2566c7 fnv1a=0xd3f263bc bytes=1108
+textured.vert sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+textured.frag sha256=99d1a014c5306de966a67bcf7efac9993dfe6b8063def527c1dd0d3ce2d54c10 fnv1a=0xb5d9dcd9 bytes=476

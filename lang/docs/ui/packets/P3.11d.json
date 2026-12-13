@@ -156,8 +156,9 @@
     "compare": false
   },
   "stubs": [
-    "UI display-list frame and CPU/GPU golden parity (P3.11e)",
-    "device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "GPU display-list rasterization: quads/glyphs/images/clips/layers (P3.11e+)",
+    "Full CPU/GPU golden parity for production scenes (P3.11e+)",
+    "Device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
     "GPU benchmarks and CI performance claims (P3.15)",
     "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
   ]

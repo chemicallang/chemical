@@ -331,6 +331,45 @@ Graphics (RADV RENOIR) integrated device (API 1.4.335, graphics queue family 0),
 and llvmpipe (LLVM 21.1.8) marked software. The AMD device is reported as
 `RendererPending`, not as active acceleration.
 
+#### P3.11e UI frame texture upload + sample + readback/present
+
+P3.11e uploads an exact CPU RGBA8 UI frame into a device-local Vulkan sampled
+image and draws it through a textured fullscreen pipeline. The GLSL sources are
+`lang/libs/ui_gpu/shaders/textured.vert` / `textured.frag`; the committed
+`.spv` files are produced by the same `scripts/ui-gpu-shaders.sh` toolchain and
+embedded through `fullscreen_spv.h`. The fragment stage samples a
+combined-image-sampler with a nearest/clamp sampler and writes the sampled color
+to the attachment; there is no CPU copy and no synthetic pixel.
+
+`ui_gpu::texture_sample(&GpuTextureDesc, &[u8])` copies the caller's bytes into a
+host-visible staging buffer, calls `vkCmdCopyBufferToImage`, transitions the
+image to `SHADER_READ_ONLY_OPTIMAL`, creates a 1-binding descriptor set and a
+graphics pipeline with a static viewport/scissor, calls `vkCmdDraw(3,1,0,0)`,
+and either copies the offscreen/swapchain image into a host-visible readback
+buffer or presents the real swapchain image with `vkQueuePresentKHR`. Targets are
+`Offscreen` (readback required), `Headless` (`VK_EXT_headless_surface` +
+`VK_KHR_swapchain`) and `Window` (real Wayland/X11 surface from caller handles).
+The texture format may be RGBA8 or BGRA8; BGRA8 upload bytes are swapped so the
+sampled logical RGBA values match the CPU frame. Window/headless targets report
+the actual surface extent, present mode and frame counts; a fixed HiDPI extent
+returns `BufferTooSmall` and the wrapper retries once at the real size.
+
+Typed statuses cover size/overflow, upload, sampler, descriptor, pipeline
+layout/pipeline, shader module, render pass/framebuffer/command/submit/fence,
+readback, surface/swapchain extension availability, acquire/present and draw.
+The hidden-window test is opt-in (`CHEMICAL_UI_GPU_TEXTURE_WINDOW=1`) and
+presents a fully transparent frame on a zero-opacity, undecorated GTK window, so
+the desktop never flashes. The default UI-frame test is offscreen readback only.
+`renderer_implemented` stays `false`; P3.11e is texture upload/sampling, not UI
+display-list GPU rasterization or acceleration.
+
+On the P3.10 host the real UI frame (a 220×140 `ui_kit` scene) is rasterized by
+the CPU pipeline, decoded from the lossless PNG (stored-block RGBA8), uploaded,
+sampled and read back with `diff=0` on both RADV RENOIR and llvmpipe; the
+readback PNG is byte-identical to the CPU PNG. Synthetic RGBA8/BGRA8 patterns
+including 1×1 and non-power-of-two sizes also read back with `diff=0`, and a
+37×23 headless swapchain presents 1 and 3 frames with exact readback.
+
 ## 3. Per-platform mechanisms (v1)
 
 | Platform | Window | Surface/present | Frame trigger | Input | IME |

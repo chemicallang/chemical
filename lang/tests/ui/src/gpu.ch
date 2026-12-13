@@ -8,6 +8,7 @@ using std::Result;
 using std::string;
 using std::string_view;
 using std::vector;
+using std::Unit;
 using namespace ui_gpu;
 
 public namespace gpu_tests {
@@ -1106,6 +1107,534 @@ public func pipeline_real() : bool {
     return ok
 }
 
+// P3.11e texture upload + sample + readback/present.
+const TEXTURE_VERT_FNV : u32 = 0x931e1ed5u32
+const TEXTURE_FRAG_FNV : u32 = 0xb5d9dcd9u32
+const TEXTURE_VERT_BYTES : u32 = 916u32
+const TEXTURE_FRAG_BYTES : u32 = 476u32
+
+func texture_pattern(w : u32, h : u32, seed : u32) : vector<u8> {
+    var v = vector<u8>()
+    v.resize((w as usize) * (h as usize) * 4u)
+    var p = v.mutable_data()
+    var y = 0u32
+    while(y < h) {
+        var x = 0u32
+        while(x < w) {
+            var i = (y * w + x) * 4u32
+            unsafe {
+                p[i] = ((x * 7u32 + y * 3u32 + seed) & 255u32) as u8
+                p[i + 1u32] = ((x * 13u32 + y * 29u32 + seed * 3u32) & 255u32) as u8
+                p[i + 2u32] = ((x * 31u32 + y * 11u32 + seed * 7u32) & 255u32) as u8
+                var a = 255u32 - (((x + y + seed) & 7u32) * 23u32)
+                p[i + 3u32] = a as u8
+            }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return v
+}
+
+func print_texture(label : *char, img : &GpuTextureImage, diff : u32) {
+    var sw : int = 0
+    if(img.software) { sw = 1 } else { sw = 0 }
+    var presented : int = 0
+    if(img.presented) { presented = 1 } else { presented = 0 }
+    unsafe {
+        printf("gpu texture %s status=%d target=%d device='%s' software=%d extent=%ux%u texfmt=%d tgtfmt=%d src=%u bytes=%u diff=%u draws=%u verts=%u desc=%u nearest=%d frames=%u acquired=%u presented=%d/%u init=%lluus upload=%lluus draw=%lluus readback=%lluus present=%lluus total=%lluus msg='%s'\n",
+               label, img.status as int, img.target as int, img.device_name.data(), sw,
+               img.width as int, img.height as int, img.texture_format as int,
+               img.target_format as int, img.texture_bytes as int, img.bytes as int,
+               diff as int, img.draw_calls as int, img.vertices_per_draw as int,
+               img.descriptor_bindings as int, img.sampler_nearest as int,
+               img.frames_requested as int, img.frames_acquired as int,
+               presented, img.frames_presented as int,
+               img.init_micros, img.upload_micros, img.draw_micros,
+               img.readback_micros, img.present_micros, img.total_micros,
+               img.message.data())
+        fflush(null)
+    }
+}
+
+func texture_expect(name : *char, w : u32, h : u32,
+                    selection : GpuPipelineSelection,
+                    texture_format : GpuTextureFormat,
+                    target_format : GpuTextureFormat) : bool {
+    var ok = true
+    var pattern = texture_pattern(w, h, 17u32)
+    var desc = GpuTextureDesc.make(w, h)
+    desc.selection = selection
+    desc.texture_format = texture_format
+    desc.target_format = target_format
+    desc.target = GpuTextureTarget.Offscreen
+    desc.readback = true
+    var img = texture_sample(&desc, pattern.as_span())
+    var diff = img.differing_bytes(pattern.as_span())
+    print_texture(name, &img, diff)
+    if(img.status == GpuTextureStatus.NoDevice) {
+        unsafe { printf("gpu texture %s BLOCKED no Vulkan device\n", name) }
+        return true
+    }
+    ok = chk("texture-status", img.ok()) && ok
+    if(!img.ok()) { return false }
+    ok = chk("texture-extent", img.width == w && img.height == h) && ok
+    ok = chk("texture-bytes", img.bytes == w * h * 4u32 &&
+                             img.pixels.size() == (img.bytes as usize) &&
+                             img.texture_bytes == w * h * 4u32) && ok
+    ok = chk("texture-exact", diff == 0u32 && img.exact_match(pattern.as_span())) && ok
+    if(w * h > 1u32) {
+        ok = chk("texture-distinct", img.distinct_color_count() > 1u32) && ok
+    }
+    ok = chk("texture-draw", img.draw_calls == 1u32 &&
+                             img.vertices_per_draw == 3u32) && ok
+    ok = chk("texture-descriptor", img.descriptor_bindings == 1u32 &&
+                                   img.sampler_nearest) && ok
+    ok = chk("texture-shader-bytes", img.vertex_shader_bytes == TEXTURE_VERT_BYTES &&
+                                     img.fragment_shader_bytes == TEXTURE_FRAG_BYTES) && ok
+    ok = chk("texture-shader-hashes", img.vertex_shader_hash == TEXTURE_VERT_FNV &&
+                                      img.fragment_shader_hash == TEXTURE_FRAG_FNV) && ok
+    if(texture_format == GpuTextureFormat.Bgra8Unorm) {
+        ok = chk("texture-texfmt-bgra", img.texture_format == GpuTextureFormat.Bgra8Unorm) && ok
+    } else {
+        ok = chk("texture-texfmt-rgba", img.texture_format == GpuTextureFormat.Rgba8Unorm) && ok
+    }
+    if(target_format == GpuTextureFormat.Bgra8Unorm) {
+        ok = chk("texture-tgtfmt-bgra", img.target_format == GpuTextureFormat.Bgra8Unorm) && ok
+    } else {
+        ok = chk("texture-tgtfmt-rgba", img.target_format == GpuTextureFormat.Rgba8Unorm) && ok
+    }
+    ok = chk("texture-timing", img.total_micros >= img.init_micros &&
+                               img.draw_micros > 0u64) && ok
+    return ok
+}
+
+func texture_headless(name : *char, w : u32, h : u32,
+                      selection : GpuPipelineSelection, frames : u32) : bool {
+    var ok = true
+    var pattern = texture_pattern(w, h, 41u32)
+    var desc = GpuTextureDesc.make(w, h)
+    desc.selection = selection
+    desc.target = GpuTextureTarget.Headless
+    desc.readback = true
+    desc.frames = frames
+    var img = texture_sample(&desc, pattern.as_span())
+    var diff = img.differing_bytes(pattern.as_span())
+    print_texture(name, &img, diff)
+    if(img.status == GpuTextureStatus.NoDevice ||
+       img.status == GpuTextureStatus.ExtensionUnavailable) {
+        unsafe { printf("gpu texture %s BLOCKED no headless surface device\n", name) }
+        return true
+    }
+    ok = chk("texture-headless-status", img.ok()) && ok
+    if(!img.ok()) { return false }
+    ok = chk("texture-headless-surface", img.surface_created && img.image_count > 0u32) && ok
+    ok = chk("texture-headless-present", img.presented &&
+                                          img.frames_presented == frames &&
+                                          img.frames_acquired >= frames) && ok
+    ok = chk("texture-headless-extent", img.width == w && img.height == h) && ok
+    if(img.width == w && img.height == h) {
+        ok = chk("texture-headless-exact", diff == 0u32 &&
+                                           img.exact_match(pattern.as_span())) && ok
+    }
+    ok = chk("texture-headless-draws", img.draw_calls == frames &&
+                                       img.vertices_per_draw == 3u32) && ok
+    return ok
+}
+
+func texture_failure(name : *char, desc : &GpuTextureDesc, pattern : &[u8],
+                     expected : GpuTextureStatus) : bool {
+    var img = texture_sample(desc, pattern)
+    print_texture(name, &img, 0xFFFFFFFFu32)
+    var ok = chk("texture-failure-status", img.status == expected && !img.ok()) &&
+             chk("texture-failure-no-pixels", img.pixels.size() == 0u)
+    return ok
+}
+
+func texture_typed_failures() : bool {
+    var ok = true
+    var pattern = texture_pattern(4u32, 4u32, 7u32)
+    var base = GpuTextureDesc.make(4u32, 4u32)
+
+    var bad_sampler = GpuTextureDesc.make(4u32, 4u32)
+    bad_sampler.inject_bad_sampler = true
+    ok = texture_failure("bad-sampler", &bad_sampler, pattern.as_span(),
+                         GpuTextureStatus.SamplerFailed) && ok
+
+    var bad_descriptor = GpuTextureDesc.make(4u32, 4u32)
+    bad_descriptor.inject_bad_descriptor = true
+    ok = texture_failure("bad-descriptor", &bad_descriptor, pattern.as_span(),
+                         GpuTextureStatus.DescriptorFailed) && ok
+
+    var bad_pipeline = GpuTextureDesc.make(4u32, 4u32)
+    bad_pipeline.inject_bad_pipeline = true
+    ok = texture_failure("bad-pipeline", &bad_pipeline, pattern.as_span(),
+                         GpuTextureStatus.PipelineFailed) && ok
+
+    var bad_draw = GpuTextureDesc.make(4u32, 4u32)
+    bad_draw.inject_bad_draw = true
+    ok = texture_failure("bad-draw", &bad_draw, pattern.as_span(),
+                         GpuTextureStatus.DrawFailed) && ok
+
+    var bad_shader = GpuTextureDesc.make(4u32, 4u32)
+    bad_shader.inject_bad_shader = true
+    var bs = texture_sample(&bad_shader, pattern.as_span())
+    print_texture("bad-shader", &bs, 0xFFFFFFFFu32)
+    ok = chk("texture-bad-shader", (bs.status == GpuTextureStatus.ShaderModuleFailed ||
+                                    bs.status == GpuTextureStatus.ShaderInvalid) &&
+                                   bs.pixels.size() == 0u) && ok
+
+    var zero = GpuTextureDesc.make(0u32, 4u32)
+    ok = texture_failure("zero-width", &zero, pattern.as_span(),
+                         GpuTextureStatus.InvalidArgument) && ok
+
+    var huge = GpuTextureDesc.make(20000u32, 4u32)
+    ok = texture_failure("huge", &huge, pattern.as_span(),
+                         GpuTextureStatus.InvalidArgument) && ok
+
+    var short_src = texture_sample(&base, unsafe(std::span<u8>(pattern.data(), 8u)))
+    print_texture("short-source", &short_src, 0xFFFFFFFFu32)
+    ok = chk("texture-short-source", short_src.status == GpuTextureStatus.UploadFailed &&
+                                    short_src.pixels.size() == 0u) && ok
+
+    var bad_loader = GpuTextureDesc.make(4u32, 4u32)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    ok = texture_failure("bad-loader", &bad_loader, pattern.as_span(),
+                         GpuTextureStatus.LoaderUnavailable) && ok
+
+    var missing = GpuTextureDesc.make(4u32, 4u32)
+    missing.selection = GpuPipelineSelection.Index
+    missing.device_index = 99u32
+    ok = texture_failure("missing-device", &missing, pattern.as_span(),
+                         GpuTextureStatus.NoDevice) && ok
+
+    var no_handles = GpuTextureDesc.make(4u32, 4u32)
+    no_handles.target = GpuTextureTarget.Window
+    ok = texture_failure("window-no-handles", &no_handles, pattern.as_span(),
+                         GpuTextureStatus.SurfaceFailed) && ok
+
+    var no_surface = GpuTextureDesc.make(4u32, 4u32)
+    no_surface.target = GpuTextureTarget.Headless
+    no_surface.skip_surface_ext = true
+    ok = texture_failure("headless-no-surface-ext", &no_surface, pattern.as_span(),
+                         GpuTextureStatus.ExtensionUnavailable) && ok
+
+    var no_backend = GpuTextureDesc.make(4u32, 4u32)
+    no_backend.target = GpuTextureTarget.Headless
+    no_backend.skip_backend_ext = true
+    ok = texture_failure("headless-no-backend-ext", &no_backend, pattern.as_span(),
+                         GpuTextureStatus.ExtensionUnavailable) && ok
+
+    var no_swapchain = GpuTextureDesc.make(4u32, 4u32)
+    no_swapchain.target = GpuTextureTarget.Headless
+    no_swapchain.skip_swapchain_ext = true
+    ok = texture_failure("headless-no-swapchain-ext", &no_swapchain, pattern.as_span(),
+                         GpuTextureStatus.ExtensionUnavailable) && ok
+
+    var no_present = GpuTextureDesc.make(4u32, 4u32)
+    no_present.target = GpuTextureTarget.Headless
+    no_present.inject_no_present = true
+    var np = texture_sample(&no_present, pattern.as_span())
+    print_texture("headless-no-present", &np, 0xFFFFFFFFu32)
+    ok = chk("texture-no-present", np.status == GpuTextureStatus.PresentUnsupported &&
+                                   !np.presented) && ok
+    return ok
+}
+
+// A real production UI scene used for the GPU frame parity check.
+public struct TextureFrameApp {
+    var dark : bool
+}
+
+impl Application for TextureFrameApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId, UiError> {
+        var root = ui_internal::view_root(b)
+        b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var page = b.column(key("p311e_page"), Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.LG).gap(Space.MD))
+        b.child(root, page)
+        var title = b.text(key("p311e_title"), "GPU frame parity",
+                           Style.new().height(Dim.Px(32.0f)).text(TextRole.H2).foreground(ColorToken.OnSurface))
+        b.child(page, title)
+        var c = card(b, key("p311e_card"), CardProps.make("Texture upload"))
+        b.style(c, Style.new().width(Dim.Fill()))
+        b.child(page, c)
+        var body = b.text(key("p311e_body"), "CPU raster -> Vulkan texture -> GPU readback",
+                          Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap))
+        b.child(c, body)
+        var badges = b.row(key("p311e_badges"), Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
+        b.child(c, badges)
+        b.child(badges, badge(b, key("p311e_b1"), BadgeProps.make("Exact parity", BadgeTone.Success)))
+        b.child(badges, badge(b, key("p311e_b2"), BadgeProps.make("RADV", BadgeTone.Primary)))
+        b.child(badges, badge(b, key("p311e_b3"), BadgeProps.make("llvmpipe", BadgeTone.Neutral)))
+        var actions = b.row(key("p311e_actions"), Style.new().width(Dim.Fill()).gap(Space.SM).align_items(Align.Center))
+        b.child(c, actions)
+        b.child(actions, button(b, key("p311e_btn1"), ButtonProps.make("Upload", CommandId.make(9001u32), ButtonVariant.Primary)))
+        b.child(actions, button(b, key("p311e_btn2"), ButtonProps.make("Sample", CommandId.make(9002u32), ButtonVariant.Secondary)))
+        b.child(actions, checkbox(b, key("p311e_check"), CheckboxProps.make("GPU readback", CommandId.make(9003u32), true)))
+        return Result.Ok<NodeId, UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit, UiError> {
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction {
+        return CloseAction.Allow
+    }
+}
+
+func texture_ui_frame() : bool {
+    var ok = true
+    var app = TextureFrameApp { dark : false }
+    var opts = Options.make()
+    opts.width = 220
+    opts.height = 140
+    opts.max_frames = 1u32
+    opts.fixed_time = true
+    opts.headless = true
+    opts.theme = ThemeMode.Light
+    opts.scale = 1.0f
+    opts.font_file = "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+
+    var build_dir = path::PathBuf.from("lang/tests/ui/build")
+    var _mk = fs::create_dir_all(&build_dir.as_path())
+    var cpu_png = path::PathBuf.from("lang/tests/ui/build/p3.11e-ui-frame.png")
+    var shot = run_headless_shot(&mut app, opts, cpu_png.as_view())
+    if(shot is Result.Err) {
+        unsafe { printf("gpu texture ui-frame FAIL headless screenshot error\n") }
+        return false
+    }
+    var Ok(shot_ok) = shot else return false
+    if(shot_ok.width != 220u32 || shot_ok.height != 140u32) {
+        unsafe { printf("gpu texture ui-frame FAIL screenshot extent %ux%u\n", shot_ok.width as int, shot_ok.height as int) }
+        return false
+    }
+    var read = fs::read(&cpu_png.as_path())
+    if(read is Result.Err) {
+        unsafe { printf("gpu texture ui-frame FAIL png read\n") }
+        return false
+    }
+    var Ok(png_bytes) = read else return false
+    var decoded = image::Image.from_png(png_bytes.as_span())
+    if(decoded is Result.Err) {
+        unsafe { printf("gpu texture ui-frame FAIL png decode\n") }
+        return false
+    }
+    var Ok(cpu_img) = decoded else return false
+    if(cpu_img.width() != 220 || cpu_img.height() != 140 || cpu_img.channels() != 4) {
+        unsafe { printf("gpu texture ui-frame FAIL decoded %dx%d ch=%d\n",
+                        cpu_img.width(), cpu_img.height(), cpu_img.channels()) }
+        return false
+    }
+    var cpu = cpu_img.pixels()
+    var desc = GpuTextureDesc.make(220u32, 140u32)
+    desc.target = GpuTextureTarget.Offscreen
+    desc.readback = true
+    var hw_desc = clone_texture_desc(&desc)
+    hw_desc.selection = GpuPipelineSelection.Hardware
+    var hw = texture_sample(&hw_desc, cpu)
+    var hw_diff = hw.differing_bytes(cpu)
+    print_texture("ui-frame-hardware", &hw, hw_diff)
+    if(hw.status == GpuTextureStatus.NoDevice) {
+        unsafe { printf("gpu texture ui-frame hardware BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("texture-ui-frame-status", hw.ok()) && ok
+        if(hw.ok()) {
+            ok = chk("texture-ui-frame-extent", hw.width == 220u32 && hw.height == 140u32) && ok
+            ok = chk("texture-ui-frame-exact", hw_diff == 0u32 && hw.exact_match(cpu)) && ok
+            ok = chk("texture-ui-frame-distinct", hw.distinct_color_count() > 8u32) && ok
+            ok = chk("texture-ui-frame-not-clear", hw.distinct_color_count() > 1u32) && ok
+            save_texture_png(&hw, "lang/tests/ui/build/p3.11e-gpu-readback.png")
+        }
+    }
+
+    var sw_desc = clone_texture_desc(&desc)
+    sw_desc.selection = GpuPipelineSelection.Software
+    var sw = texture_sample(&sw_desc, cpu)
+    var sw_diff = sw.differing_bytes(cpu)
+    print_texture("ui-frame-software", &sw, sw_diff)
+    if(sw.status == GpuTextureStatus.NoDevice) {
+        unsafe { printf("gpu texture ui-frame software BLOCKED no software device\n") }
+    } else {
+        ok = chk("texture-ui-frame-sw-status", sw.ok() && sw.software) && ok
+        if(sw.ok()) {
+            ok = chk("texture-ui-frame-sw-exact", sw_diff == 0u32 && sw.exact_match(cpu)) && ok
+        }
+    }
+    return ok
+}
+
+func clone_texture_desc(src : &GpuTextureDesc) : GpuTextureDesc {
+    var d = GpuTextureDesc.make(src.width, src.height)
+    d.texture_format = src.texture_format
+    d.target_format = src.target_format
+    d.target = src.target
+    d.selection = src.selection
+    d.device_index = src.device_index
+    d.allow_software = src.allow_software
+    d.present_mode = src.present_mode
+    d.frames = src.frames
+    d.readback = src.readback
+    d.backend = src.backend
+    d.wl_display = src.wl_display
+    d.wl_surface = src.wl_surface
+    d.x11_display = src.x11_display
+    d.x11_window = src.x11_window
+    d.skip_surface_ext = src.skip_surface_ext
+    d.skip_backend_ext = src.skip_backend_ext
+    d.skip_swapchain_ext = src.skip_swapchain_ext
+    d.inject_bad_shader = src.inject_bad_shader
+    d.inject_bad_sampler = src.inject_bad_sampler
+    d.inject_bad_descriptor = src.inject_bad_descriptor
+    d.inject_bad_pipeline = src.inject_bad_pipeline
+    d.inject_bad_draw = src.inject_bad_draw
+    d.inject_no_present = src.inject_no_present
+    d.loader_path = src.loader_path.copy()
+    return d
+}
+
+func save_texture_png(img : &GpuTextureImage, path_text : string_view) {
+    if(!img.ok() || !img.readback_available) { return }
+    var made = image::Image.new_rgba(img.width as int, img.height as int)
+    if(made is Result.Err) { return }
+    var Ok(im) = made else return
+    var dst = im.pixels_mut()
+    if(dst.size() < img.pixels.size()) { return }
+    unsafe { memcpy(dst.data() as *mut void, img.pixels.data() as *mut void, img.pixels.size()) }
+    var p = path::PathBuf.from(path_text)
+    var _saved = im.save(&p.as_path())
+}
+
+// Optional transparent window present. Off by default so a hidden test window
+// never flashes an opaque UI frame on a compositor that ignores window opacity.
+func texture_window_opt_in() : bool {
+    var opt = unsafe(getenv("CHEMICAL_UI_GPU_TEXTURE_WINDOW\0" as *char))
+    if(opt == null || unsafe(opt[0]) == '0' as char) {
+        unsafe { printf("gpu texture window BLOCKED opt-in (CHEMICAL_UI_GPU_TEXTURE_WINDOW=1)\n") }
+        return true
+    }
+    var created = window::Window.new("chemical-gpu-texture", 160, 100)
+    if(created is Result.Err) {
+        unsafe { printf("gpu texture window BLOCKED window creation failed\n") }
+        return true
+    }
+    var Ok(win) = created else return false
+    win.set_opacity(0.0)
+    win.set_decorated(false)
+    win.show()
+    var widget = unsafe(win.native_handle())
+    var handles = unsafe(ui_native::gtk_native_wait_mapped(widget, 5000u32))
+    if(!handles.ok()) {
+        unsafe { printf("gpu texture window BLOCKED no native handles\n") }
+        win.close()
+        return true
+    }
+    unsafe(ui_native::gtk_native_make_translucent(widget))
+
+    // Fully transparent frame: no visible pixels even if the compositor shows
+    // the presented buffer.
+    var w = handles.width
+    var h = handles.height
+    var pattern = vector<u8>()
+    pattern.resize((w as usize) * (h as usize) * 4u)
+    var desc = GpuTextureDesc.make(w, h)
+    desc.target = GpuTextureTarget.Window
+    desc.readback = true
+    desc.frames = 2u32
+    if(handles.backend == ui_native::GtkNativeBackend.Wayland) {
+        desc.backend = GpuWindowSurfaceBackend.Wayland
+        desc.wl_display = handles.wl_display
+        desc.wl_surface = handles.wl_surface
+    } else {
+        desc.backend = GpuWindowSurfaceBackend.X11
+        desc.x11_display = handles.x11_display
+        desc.x11_window = handles.x11_window
+    }
+    var img = texture_sample(&desc, pattern.as_span())
+    var diff = img.differing_bytes(pattern.as_span())
+    print_texture("window-transparent", &img, diff)
+    var ok = true
+    if(img.status == GpuTextureStatus.NoDevice ||
+       img.status == GpuTextureStatus.ExtensionUnavailable ||
+       img.status == GpuTextureStatus.PresentUnsupported) {
+        unsafe { printf("gpu texture window BLOCKED no window WSI device\n") }
+    } else {
+        ok = chk("texture-window-status", img.ok()) && ok
+        if(img.ok()) {
+            ok = chk("texture-window-present", img.presented &&
+                                               img.frames_presented == 2u32 &&
+                                               img.surface_created) && ok
+            if(img.width == w && img.height == h) {
+                ok = chk("texture-window-exact", diff == 0u32) && ok
+            } else {
+                // A HiDPI X11 surface can expose a larger actual extent than
+                // the window's logical size; the texture is sampled scaled, so
+                // this opt-in path asserts real readback/present, not exact
+                // 1:1 parity. The offscreen UI-frame test owns exact parity.
+                ok = chk("texture-window-scaled-readback",
+                         img.readback_available && img.bytes > 0u32 &&
+                         img.pixels.size() == (img.bytes as usize)) && ok
+            }
+        }
+    }
+    win.close()
+    return ok
+}
+
+public func texture_real() : bool {
+    var ok = true
+    // Synthetic pixel patterns -> upload -> sample -> readback, exact parity.
+    ok = texture_expect("hw-1x1-rgba-rgba", 1u32, 1u32, GpuPipelineSelection.Hardware,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("hw-17x13-rgba-rgba", 17u32, 13u32, GpuPipelineSelection.Hardware,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("hw-64x37-rgba-rgba", 64u32, 37u32, GpuPipelineSelection.Hardware,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("hw-33x7-bgra-rgba", 33u32, 7u32, GpuPipelineSelection.Hardware,
+                        GpuTextureFormat.Bgra8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("hw-19x11-rgba-bgra", 19u32, 11u32, GpuPipelineSelection.Hardware,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Bgra8Unorm) && ok
+    ok = texture_expect("sw-1x1-rgba-rgba", 1u32, 1u32, GpuPipelineSelection.Software,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("sw-17x13-rgba-rgba", 17u32, 13u32, GpuPipelineSelection.Software,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("sw-33x7-bgra-rgba", 33u32, 7u32, GpuPipelineSelection.Software,
+                        GpuTextureFormat.Bgra8Unorm, GpuTextureFormat.Rgba8Unorm) && ok
+    ok = texture_expect("sw-19x11-rgba-bgra", 19u32, 11u32, GpuPipelineSelection.Software,
+                        GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Bgra8Unorm) && ok
+
+    // Real headless swapchain present of the sampled frame.
+    ok = texture_headless("hw-headless-37x23", 37u32, 23u32,
+                          GpuPipelineSelection.Hardware, 1u32) && ok
+    ok = texture_headless("hw-headless-37x23-x3", 37u32, 23u32,
+                          GpuPipelineSelection.Hardware, 3u32) && ok
+    ok = texture_headless("sw-headless-37x23", 37u32, 23u32,
+                          GpuPipelineSelection.Software, 1u32) && ok
+
+    // Capability call uses the same real texture path at 16x16.
+    var cap = texture_capabilities(GpuPipelineSelection.Auto, false)
+    print_texture("capability", &cap, 0xFFFFFFFFu32)
+    if(cap.status == GpuTextureStatus.NoDevice) {
+        unsafe { printf("gpu texture capability BLOCKED no Vulkan device\n") }
+    } else {
+        ok = chk("texture-capability-ok", cap.ok() &&
+                                         cap.width == 16u32 && cap.height == 16u32) && ok
+        ok = chk("texture-available", texture_available(GpuPipelineSelection.Auto, false)) && ok
+    }
+
+    // Real production UI frame -> CPU RGBA8 -> Vulkan upload/sample/readback.
+    ok = texture_ui_frame() && ok
+    ok = texture_typed_failures() && ok
+    ok = texture_window_opt_in() && ok
+
+    ok = chk("texture-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = policy_matrix() && ok
@@ -1117,6 +1646,7 @@ public func run() : bool {
     ok = swapchain_real() && ok
     ok = window_wsi_real() && ok
     ok = pipeline_real() && ok
+    ok = texture_real() && ok
     return ok
 }
 

@@ -2,7 +2,7 @@
   "packet": "P3.11",
   "name": "Vulkan backend (Linux + Windows)",
   "state": "review",
-  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. All are verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. They are not the UI renderer and do not claim acceleration. Remaining: UI display-list frame, CPU/GPU golden parity, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends. P3.11d adds real committed SPIR-V shader modules, a pipeline layout with a push-constant tint, a graphics pipeline, vkCmdDraw(3) and exact readback, verified on RADV and llvmpipe with TCC/LLVM/ASAN. P3.11 stays review for UI display-list parity, device-loss/resize supervision, GPU benchmarks and Windows/macOS; renderer_implemented remains false.",
+  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. P3.11d adds real committed SPIR-V shader modules, a pipeline layout with a push-constant tint, a graphics pipeline, vkCmdDraw(3) and exact readback, verified on RADV and llvmpipe. P3.11e adds a real UI-frame texture path: an exact CPU RGBA8 frame is uploaded through a host-visible staging buffer into a device-local RGBA8/BGRA8 sampled image, a nearest/clamp combined-image-sampler and textured SPIR-V pipeline draw it into an offscreen, headless-swapchain or real-window target, and the GPU-owned pixels are read back (or the real swapchain image is presented) with exact parity. The default UI-frame test is offscreen readback; the window present test is opt-in and presents a fully transparent frame on a zero-opacity hidden window. All are verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. They are not the UI renderer and do not claim acceleration. Remaining: GPU display-list rasterization (quads/glyphs/images/clips/layers), full CPU/GPU golden parity, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends. renderer_implemented remains false.",
   "commands": [
     {
       "id": "gpu-tcc",
@@ -57,6 +57,36 @@
         "lang/libs/ui_gpu/src/vulkan_pipeline.c",
         "lang/libs/ui_gpu/src/vulkan_pipeline.ch"
       ]
+    },
+    {
+      "id": "texture-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch",
+        "lang/libs/ui_gpu/shaders/textured.vert",
+        "lang/libs/ui_gpu/shaders/textured.frag",
+        "lang/libs/ui_gpu/shaders/textured.vert.spv",
+        "lang/libs/ui_gpu/shaders/textured.frag.spv"
+      ]
+    },
+    {
+      "id": "texture-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch"
+      ]
+    },
+    {
+      "id": "texture-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter texture --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c"
+      ]
     }
   ],
   "artifacts": [
@@ -84,7 +114,16 @@
     "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",
     "scripts/ui-gpu-shaders.sh",
-    "lang/docs/ui/evidence/P3.11d/"
+    "lang/docs/ui/evidence/P3.11d/",
+    "lang/libs/ui_gpu/src/vulkan_texture.c",
+    "lang/libs/ui_gpu/src/vulkan_texture.ch",
+    "lang/libs/ui_gpu/shaders/textured.vert",
+    "lang/libs/ui_gpu/shaders/textured.frag",
+    "lang/libs/ui_gpu/shaders/textured.vert.spv",
+    "lang/libs/ui_gpu/shaders/textured.frag.spv",
+    "lang/docs/ui/evidence/P3.11e/",
+    "lang/docs/ui/evidence/P3.11e/p3.11e-ui-frame.png",
+    "lang/docs/ui/evidence/P3.11e/p3.11e-gpu-readback.png"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11b",
@@ -119,7 +158,8 @@
     "compare": false
   },
   "stubs": [
-    "UI display-list frame and CPU/GPU golden parity (P3.11e)",
+    "GPU display-list rasterization: quads/glyphs/images/clips/layers (P3.11e+)",
+    "Full CPU/GPU golden parity for production scenes (P3.11e+)",
     "device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
     "GPU benchmarks and CI performance claims (P3.15)",
     "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"

@@ -1,0 +1,225 @@
+{
+  "packet": "P3.11e",
+  "name": "Vulkan UI frame texture upload, sampling and readback/present",
+  "state": "review",
+  "notes": "Real header-free Vulkan UI-frame texture path in ui_gpu, additive to P3.11a-d. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/textured.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed textured.vert.spv/textured.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. texture_sample copies an exact CPU RGBA8 frame (width*height*4) into a host-visible staging buffer, vkCmdCopyBufferToImage into a device-local RGBA8 or BGRA8 UNORM sampled image, transitions it to SHADER_READ_ONLY_OPTIMAL, creates a nearest/clamp sampler and a combined-image-sampler descriptor set, builds a fullscreen textured graphics pipeline from the committed SPIR-V, records vkCmdDraw(3,1,0,0) and reads the rendered target back from the GPU (or presents the real swapchain image). Targets are Offscreen (readback required), Headless (VK_EXT_headless_surface + VK_KHR_swapchain) and Window (real Wayland wl_display/wl_surface or X11 Display/XID from caller handles). BGRA8 texture upload bytes are swapped so the sampled logical RGBA values equal the CPU frame; BGRA8 target readback swaps back to RGBA8. The real UI frame test rasterizes a 220x140 ui_kit scene through the CPU pipeline, decodes the lossless stored-block PNG to RGBA8, uploads/samples/readbacks it, and asserts exact parity (diff=0) on RADV RENOIR and llvmpipe; the GPU readback PNG is byte-identical to the CPU PNG. Synthetic 1x1 and non-power-of-two RGBA8/BGRA8 patterns also achieve diff=0, and 37x23 headless swapchain runs present 1 and 3 frames with exact readback. Typed statuses cover size/overflow, upload, sampler, descriptor, pipeline layout/pipeline, shader module, render pass/framebuffer/command/submit/fence, readback, surface/swapchain extension availability, acquire/present and draw; injected invalid SPIR-V/sampler/descriptor/pipeline values exercise the typed paths. The default UI-frame test is offscreen readback only; the window present test is opt-in (CHEMICAL_UI_GPU_TEXTURE_WINDOW=1) and presents a fully transparent frame on a zero-opacity hidden GTK window, so the desktop never flashes. The Wayland run is exact at 320x200; a HiDPI X11 surface reports 640x400 and is asserted as real scaled readback/present (the offscreen UI-frame test owns 1:1 exact parity), which also exercises the BufferTooSmall grow-and-retry wrapper. GpuProbe.renderer_implemented stays false; no GPU display-list rasterization, full CPU/GPU golden parity, device-loss/resize supervision, GPU benchmark or Windows/macOS backend is claimed.",
+  "commands": [
+    {
+      "id": "shaders-check",
+      "run": "scripts/ui-gpu-shaders.sh --check",
+      "artifacts": [
+        "scripts/ui-gpu-shaders.sh",
+        "lang/libs/ui_gpu/shaders/textured.vert",
+        "lang/libs/ui_gpu/shaders/textured.frag",
+        "lang/libs/ui_gpu/shaders/textured.vert.spv",
+        "lang/libs/ui_gpu/shaders/textured.frag.spv",
+        "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+        "lang/libs/ui_gpu/shaders/SHA256SUMS"
+      ]
+    },
+    {
+      "id": "texture-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch"
+      ]
+    },
+    {
+      "id": "texture-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch"
+      ]
+    },
+    {
+      "id": "texture-window",
+      "run": "CHEMICAL_UI_GPU_TEXTURE_WINDOW=1 scripts/ui-test.sh --tcc --no-build --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch"
+      ]
+    },
+    {
+      "id": "texture-window-x11",
+      "run": "GDK_BACKEND=x11 CHEMICAL_UI_GPU_TEXTURE_WINDOW=1 scripts/ui-test.sh --tcc --no-build --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch"
+      ]
+    },
+    {
+      "id": "texture-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter texture --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c"
+      ]
+    },
+    {
+      "id": "gpu-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_probe.c",
+        "lang/libs/ui_gpu/src/vulkan_offscreen.c",
+        "lang/libs/ui_gpu/src/vulkan_swapchain.c",
+        "lang/libs/ui_gpu/src/vulkan_window.c",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.c"
+      ]
+    },
+    {
+      "id": "gpu-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c"
+      ]
+    },
+    {
+      "id": "gpu-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.c"
+      ]
+    },
+    {
+      "id": "pipeline-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter pipeline",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+      ]
+    },
+    {
+      "id": "pipeline-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter pipeline",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_texture.c",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch",
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/HOST.md",
+        "lang/docs/ui/CI.md"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.11e",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.11e/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_texture.c",
+    "lang/libs/ui_gpu/src/vulkan_texture.ch",
+    "lang/libs/ui_gpu/shaders/textured.vert",
+    "lang/libs/ui_gpu/shaders/textured.frag",
+    "lang/libs/ui_gpu/shaders/textured.vert.spv",
+    "lang/libs/ui_gpu/shaders/textured.frag.spv",
+    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+    "lang/libs/ui_gpu/shaders/SHA256SUMS",
+    "scripts/ui-gpu-shaders.sh",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/CI.md",
+    "lang/docs/ui/evidence/P3.11e/",
+    "lang/docs/ui/evidence/P3.11e/p3.11e-ui-frame.png",
+    "lang/docs/ui/evidence/P3.11e/p3.11e-gpu-readback.png",
+    "lang/docs/ui/evidence/P3.11e/texture-window.log",
+    "lang/docs/ui/evidence/P3.11e/texture-window-x11.log"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.11e",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "shaders-check.log",
+      "texture-tcc.log",
+      "texture-llvm.log",
+      "texture-asan.log",
+      "gpu-tcc.log",
+      "gpu-llvm.log",
+      "gpu-asan.log",
+      "pipeline-tcc.log",
+      "pipeline-llvm.log",
+      "texture-window.log",
+      "texture-window-x11.log",
+      "verification.log",
+      "p3.11e-ui-frame.png",
+      "p3.11e-gpu-readback.png"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "texture-upload-us",
+      "texture-init-us",
+      "texture-draw-us",
+      "texture-readback-us",
+      "texture-present-us",
+      "texture-total-us",
+      "pipeline-init-us",
+      "pipeline-draw-us",
+      "pipeline-readback-us",
+      "offscreen-init-us",
+      "offscreen-render-us",
+      "offscreen-readback-us",
+      "swapchain-init-us",
+      "swapchain-present-us",
+      "window-init-us",
+      "window-present-us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "GPU display-list rasterization: quads/glyphs/images/clips/layers",
+    "Full CPU/GPU golden parity for production scenes",
+    "Device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "GPU benchmarks and CI performance claims (P3.15)",
+    "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
+  ]
+}

@@ -461,6 +461,7 @@ Skills in **bold** are the new comprehensive skills. Load them for maximum conte
 | `lang/libs/web/` | `web::App` (route table: `page`/`live`/`redirect`/`not_found`, `{id}`/`{path*}`, per-route cache policy, mount path, `install`/`serve_request`), `web::SessionStore` (cookie-keyed server-side sessions + constant-time CSRF). Gated by `scripts/web-app-test.sh` |
 | `lang/libs/dom/` | Typed DOM for `client` modules (proposal 0008 v1 slice): `document`, `Document`/`Element`/`Event` handles, `fetch`, `localStorage`, `URL`; raw host bindings under `dom::raw`, implemented by `rt.dom` in `scripts/js_backend/runtime.mjs` and mapped in `MIREmitterJs`'s extern table. Gated by `scripts/web-dom-test.sh` |
 | `lang/libs/http/src/cookies.ch` | Cookie layer: `CookieJar.of(&req)`, `CookieOptions`, `set_cookie_value` (refuses unserialisable names/values), `Response.cookie`/`delete_cookie` |
+| `lang/libs/http/src/sse.ch` | Server-Sent Events: `SseEvent` wire formatting (`id`/`event`/`retry`, one `data:` line per payload line), `sse_comment` heartbeat, `sse_response` over a streaming body (`ResponseBody.Stream` → chunked, never buffered or gzipped) |
 | `lang/libs/webserve/` | HTTP bridge for a built site: `webserve.install(site)` + `webserve.respond_to_request` map `page.StaticSite.respond_if_none_match` onto `http::Response` (status, `Content-Type`, `Cache-Control`, `ETag`, 304). Imports both `http` and `page` so neither depends on the other |
 | `lang/libs/compiler/` | Compiler API bindings for macros |
 | `lang/tests/` | Test suite |

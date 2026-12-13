@@ -215,6 +215,12 @@ public func apply_byte_range(res : &mut Response, decision : RangeDecision) {
         // has no byte offsets the client knows about. Serve the whole thing.
         return
     }
+    if(res.body.is_stream()) {
+        // A stream has no length to range over and cannot be rewound or sliced:
+        // answering `416` would throw the body away, and advertising ranges
+        // would promise something the producer cannot deliver. Leave it whole.
+        return
+    }
     var rangeable = body_is_rangeable(&res.body)
     switch(decision) {
         None() => {

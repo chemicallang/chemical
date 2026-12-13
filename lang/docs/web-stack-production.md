@@ -103,7 +103,9 @@ A single unambiguous `Content-Length` or a plain `chunked` body is unchanged. Pi
 ## Deliberately not on the list
 
 - **HTTP/2**: needs a different connection and framing model; a reverse proxy terminates it.
-- **WebSocket/SSE**: `dom` has no typed surface for either yet; `#js` is the escape hatch.
+- **WebSocket**: no upgrade path yet. SSE responses *are* supported (see
+  "Streaming responses"), but `dom` has no typed `EventSource` surface yet, so the
+  browser side is still `#js`.
 - **Image pipeline (resize/srcset)**: a build-time concern, not a serving one.
 - **i18n/RTL**: app-level today; the escaping contract makes it safe to do by hand.
 
@@ -178,6 +180,56 @@ if(upload != null) {
 never saves half an upload and reports success. The body is already bounded by
 `ServerConfig.max_body_bytes`, and `max_parts` (default 1000) bounds how many parts one body may
 split into. Streaming a part straight to disk is not implemented; a part is held in memory.
+
+## Streaming responses (SSE)
+
+A handler can return a body that is produced while it is written instead of
+buffered: `http::ResponseBody.Stream(next)`, where
+`next : http::StreamProducer` is `std::function<() => Option<std::string>>`. The
+encoder pulls one piece at a time, writes it as one HTTP/1.1 chunk (hex size,
+CRLF, bytes, CRLF), and ends the body with the zero chunk. Each piece is written
+before the next is requested, so a producer may block between pieces.
+
+```chemical
+var producer : http::StreamProducer = |queue|() => {
+    // may block for the next event
+    switch(queue.pop()) {
+        Some(ev) => { return Option.Some<string>(ev.to_wire()) }
+        None() => { return Option.None<string>() }
+    }
+}
+return http::sse_response(producer)
+```
+
+`http::sse_response` sets `Content-Type: text/event-stream`, `Cache-Control:
+no-cache` and `X-Accel-Buffering: no`. `http::SseEvent` owns the wire format
+(`id`/`event`/`retry` fields, one `data:` line per line of the payload) and
+`http::sse_comment` is the heartbeat a quiet producer should return.
+
+What the encoder guarantees, for every consumer (a bare `http::server::Server`, a
+`web::App` endpoint, `webserve`):
+
+- no `Content-Length` (a handler-set one is removed) and `Transfer-Encoding:
+  chunked` for an HTTP/1.1 peer; an HTTP/1.0 peer gets a close-delimited body,
+  because 1.0 has no chunked coding;
+- `Connection: close`, no keep-alive: the producer decides when the body ends, so
+  the connection ends with it;
+- a `HEAD` writes the head and never calls the producer;
+- the producer is not called again after a failed write, so a client that
+  disconnects stops it (the encoder returns the error and the server closes);
+- `web::App` never gzips or buffers a stream (`compress` only rewrites `Text`),
+  and a session cookie the route started is still in the head, which is written
+  before the first event.
+
+**Cost.** A stream occupies one pool worker for its whole life, exactly like a
+request that takes that long: `worker_count` (default: hardware threads) streams
+can be in flight and the rest wait in the pool's queue. `max_inflight` still
+bounds connections, but it does not add workers, so a producer that blocks
+forever on an event source parks a worker forever. That is the price of the
+blocking model; the available mitigations are the ones above it: poll with a
+bounded wait, return `None` when it ends, and send a heartbeat rather than block
+silently. Thousands of concurrent SSE clients need an evented driver, which does
+not exist yet.
 
 ## Concurrency is bounded, and the bound is a refusal
 

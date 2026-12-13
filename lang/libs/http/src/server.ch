@@ -317,6 +317,9 @@ public struct Server {
         }
 
         var is_head = http::text_equals(req.method.to_view(), string_view("HEAD"))
+        // HTTP/1.0 has no chunked coding: a streaming response is close-delimited
+        // for such a peer instead of being framed as chunks it cannot decode.
+        var http11 = !http::text_equals(req.proto.to_view(), string_view("HTTP/1.0"))
         var keep = request_wants_keep_alive(&req)
         // Range, read off the request before dispatch consumes it. The decision needs
         // the response's length and ETag, so it is taken after the handler runs.
@@ -362,10 +365,13 @@ public struct Server {
                 if(http::text_equals(cv, string_view("close"))) { keep = false }
             }
         }
+        // A streamed body ends when its producer does, so the connection is not
+        // reused: the encoder says `Connection: close` and this returns the same.
+        if(res.body.is_stream()) { keep = false }
 
         var encoded : usize = 0
         if(!is_head) { encoded = res.body.size() as usize }
-        var written = res.write_to(stream, keep, is_head, date_view)
+        var written = res.write_to(stream, keep, is_head, date_view, http11)
         self.log_access(remote, method_s.to_view(), target_s.to_view(), res.status, encoded, &started, keep)
         if(written is Result.Err) {
             return false

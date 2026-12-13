@@ -728,8 +728,9 @@ public struct App {
     /// Replace an in-memory response body with its gzip form when the request
     /// accepts it and the compressed bytes are smaller. A frozen artifact never
     /// reaches here (the site's sink already negotiates its own gzip variant), and
-    /// a `File`/`Empty` body cannot be compressed without buffering it, so both are
-    /// left alone.
+    /// a `File`/`Empty`/`Stream` body is left alone: a file is not buffered, and a
+    /// stream must reach the peer event by event, so compressing it would both
+    /// buffer it and defeat its framing.
     func compress(&self, res : &mut http::Response, req : &http::Request) {
         // Only a 200 with a text body is worth it. A 304/204 has no body at all, and
         // an error page is a few hundred bytes that fit in one packet anyway.

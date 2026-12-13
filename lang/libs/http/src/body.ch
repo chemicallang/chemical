@@ -15,9 +15,20 @@ public namespace http {
 using std::Result;
 using std::Option;
 
-/// A response payload. `Chunked`/`Stream` variants are additive when streaming
-/// responses land; every current variant is self-describing (the encoder can
-/// always compute `Content-Length`).
+/// One step of a streaming response: the next payload, or `None` when the
+/// stream is finished.
+///
+/// The encoder pulls one piece at a time and writes it before asking for the
+/// next, so a producer may block between pieces (that is how an SSE endpoint
+/// waits for its next event) without buffering the stream. It is given no
+/// connection, no pointer and no lifetime: it can only hand bytes back, which
+/// is what keeps `Stream` a safe body in a safe `Response`.
+public type StreamProducer = std::function<() => std::Option<std::string>>
+
+/// A response payload. Every variant but `Stream` is self-describing (the
+/// encoder can compute `Content-Length`); a `Stream` is produced while it is
+/// written, so it is chunked for an HTTP/1.1 peer instead (close-delimited for
+/// HTTP/1.0, which has no chunked coding).
 public variant ResponseBody {
     Empty()
     Bytes(data : std::vector<u8>)
@@ -32,6 +43,14 @@ public variant ResponseBody {
     /// written (a process-lifetime build, which is what `StaticSite`/`Bundle` are),
     /// so it is the `unsafe` path; use `Text`/`Bytes` when in doubt.
     View(view : std::string_view)
+    /// A payload produced incrementally, one piece per call (SSE, a log tail, a
+    /// long download). `next` returns the next piece or `None` to finish; the
+    /// encoder writes each non-empty piece as one HTTP/1.1 chunk and stops
+    /// calling `next` as soon as a write fails, so a stream ends with the
+    /// connection. An empty piece is ignored (a zero-size chunk would end the
+    /// body early), so a producer that has nothing to say yet returns a
+    /// non-empty keep-alive/comment instead of `""`.
+    Stream(next : StreamProducer)
 
     public func size(&self) : u64 {
         switch(self) {
@@ -40,7 +59,19 @@ public variant ResponseBody {
             Text(t) => { return t.size() as u64 }
             File(_, len) => { return len }
             View(v) => { return v.size() as u64 }
+            // Unknown until it is written; the head carries no Content-Length.
+            Stream(_) => { return 0u }
             default => { return 0u }
+        }
+    }
+
+    /// True when the payload is produced while it is written: its length is
+    /// unknown up front, so the encoder must not send `Content-Length` and must
+    /// not reuse the connection afterwards.
+    public func is_stream(&self) : bool {
+        switch(self) {
+            Stream(_) => { return true }
+            default => { return false }
         }
     }
 
@@ -53,7 +84,12 @@ public variant ResponseBody {
     }
 
     public func is_empty(&self) : bool {
-        return self.size() == 0u
+        // A stream has no length yet, so it is never "empty": skipping it would
+        // drop the whole body.
+        switch(self) {
+            Stream(_) => { return false }
+            default => { return self.size() == 0u }
+        }
     }
 
     /// The payload as text, when it lives in memory.

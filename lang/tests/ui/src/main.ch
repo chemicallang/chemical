@@ -537,6 +537,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) { return image_checks() }
     if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) { return effect_checks() }
     if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
+    if(filter.equals_with_len("pipeline", 8u) || filter.equals_with_len("gpu_pipeline", 12u)) { return gpu_tests::pipeline_real() }
     if(filter.equals_with_len("gpu", 3u)) { return gpu_tests::run() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
@@ -700,6 +701,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui effects PASS\n" as *void, 16u) }
         } else if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) {
             unsafe { write(1, "ui animation PASS\n" as *void, 18u) }
+        } else if(filter.equals_with_len("pipeline", 8u) || filter.equals_with_len("gpu_pipeline", 12u)) {
+            unsafe { write(1, "ui pipeline PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("gpu", 3u)) {
             unsafe { write(1, "ui gpu PASS\n" as *void, 12u) }
         } else {

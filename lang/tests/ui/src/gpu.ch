@@ -1,6 +1,8 @@
 // P3.10 GPU selection policy, real Vulkan probe, CPU-fallback tests, P3.11a
-// offscreen clear/readback, and P3.11b headless surface/swapchain/present.
-// There is no shader/pipeline or UI-frame test yet; those remain P3.11.
+// offscreen clear/readback, P3.11b headless surface/swapchain/present, P3.11c
+// native window WSI, and P3.11d SPIR-V graphics pipeline + fullscreen draw.
+// There is no UI display-list frame or CPU/GPU golden parity yet; those remain
+// P3.11/P3.11e.
 using std::Option;
 using std::Result;
 using std::string;
@@ -898,6 +900,212 @@ func clone_window_desc(src : &GpuWindowDesc) : GpuWindowDesc {
     return d
 }
 
+// P3.11d graphics pipeline. Expected FNV-1a hashes of the committed SPIR-V
+// (scripts/ui-gpu-shaders.sh --print-hashes) and the exact quadrant colors the
+// fragment shader writes before the tint push constant is applied.
+const PIPELINE_VERT_FNV : u32 = 0x931e1ed5u32
+const PIPELINE_FRAG_FNV : u32 = 0xd3f263bcu32
+const PIPELINE_VERT_BYTES : u32 = 916u32
+const PIPELINE_FRAG_BYTES : u32 = 1108u32
+
+func print_pipeline(label : *char, img : &GpuPipelineImage) {
+    var sw : int = 0
+    if(img.software) { sw = 1 } else { sw = 0 }
+    unsafe {
+        printf("gpu pipeline %s status=%d device='%s' software=%d format=%d extent=%ux%u bytes=%u vert_spv=%u/%08x frag_spv=%u/%08x draws=%u verts=%u push=%u distinct=%u init=%lluus draw=%lluus readback=%lluus total=%lluus msg='%s'\n",
+               label, img.status as int, img.device_name.data(), sw,
+               img.format as int, img.width as int, img.height as int,
+               img.bytes as int,
+               img.vertex_shader_bytes as int, img.vertex_shader_hash,
+               img.fragment_shader_bytes as int, img.fragment_shader_hash,
+               img.draw_calls as int, img.vertices_per_draw as int,
+               img.pipeline_layout_push_bytes as int,
+               img.distinct_color_count() as int,
+               img.init_micros, img.draw_micros, img.readback_micros,
+               img.total_micros, img.message.data())
+        fflush(null)
+    }
+}
+
+// Exact four-quadrant assertion. `tint` channels are 0 or 255 in the tests, so
+// base(shader) * tint stays byte-exact.
+func pipeline_expect_quadrants(name : *char, img : &GpuPipelineImage,
+                               tint : Color) : bool {
+    var ok = true
+    if(!img.ok()) { print_pipeline(name, img) return false }
+    var w = img.width
+    var h = img.height
+    var qx0 = w / 4u32
+    var qx1 = (w * 3u32) / 4u32
+    var qy0 = h / 4u32
+    var qy1 = (h * 3u32) / 4u32
+    var tl = Color.rgba(tint.r, 0u8, 0u8, tint.a)
+    var tr = Color.rgba(0u8, tint.g, 0u8, tint.a)
+    var bl = Color.rgba(0u8, 0u8, tint.b, tint.a)
+    var br = Color.rgba(tint.r, tint.g, tint.b, tint.a)
+    ok = chk("pipeline-top-left", img.pixel_matches(qx0, qy0, tl)) && ok
+    ok = chk("pipeline-top-right", img.pixel_matches(qx1, qy0, tr)) && ok
+    ok = chk("pipeline-bottom-left", img.pixel_matches(qx0, qy1, bl)) && ok
+    ok = chk("pipeline-bottom-right", img.pixel_matches(qx1, qy1, br)) && ok
+    if(!ok) {
+        var a = img.rgba_at(qx0, qy0)
+        var b = img.rgba_at(qx1, qy0)
+        var c = img.rgba_at(qx0, qy1)
+        var d = img.rgba_at(qx1, qy1)
+        unsafe {
+            printf("gpu pipeline %s got=%u,%u,%u,%u %u,%u,%u,%u %u,%u,%u,%u %u,%u,%u,%u\n",
+                   name, a.r as int, a.g as int, a.b as int, a.a as int,
+                   b.r as int, b.g as int, b.b as int, b.a as int,
+                   c.r as int, c.g as int, c.b as int, c.a as int,
+                   d.r as int, d.g as int, d.b as int, d.a as int)
+        }
+    }
+    return ok
+}
+
+public func pipeline_real() : bool {
+    var ok = true
+    var clear = Color.rgba(16u8, 32u8, 48u8, 255u8)
+    var white = Color.rgba(255u8, 255u8, 255u8, 255u8)
+
+    // Hardware (RADV): identity tint, exact shader quadrants.
+    var hw_desc = GpuPipelineDesc.make(48u32, 32u32, clear)
+    hw_desc.selection = GpuPipelineSelection.Hardware
+    var hw = ui_gpu::pipeline_draw(&hw_desc)
+    print_pipeline("hardware", &hw)
+    if(hw.status == GpuPipelineStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED pipeline hardware: no hardware Vulkan device\n") }
+    } else {
+        ok = pipeline_expect_quadrants("pipeline-hardware", &hw, white) && ok
+        if(hw.ok()) {
+            ok = chk("pipeline-hardware-not-software", !hw.software) && ok
+            ok = chk("pipeline-hardware-extent", hw.width == 48u32 && hw.height == 32u32) && ok
+            ok = chk("pipeline-hardware-bytes", hw.bytes == 48u32 * 32u32 * 4u32 &&
+                                               hw.pixels.size() == (hw.bytes as usize)) && ok
+            ok = chk("pipeline-hardware-format", hw.format == GpuPipelineFormat.Rgba8Unorm ||
+                                                 hw.format == GpuPipelineFormat.Bgra8Unorm) && ok
+            ok = chk("pipeline-hardware-device", hw.device_name.size() > 0u &&
+                                                  hw.graphics_queues > 0u32) && ok
+            ok = chk("pipeline-hardware-shader-bytes",
+                     hw.vertex_shader_bytes == PIPELINE_VERT_BYTES &&
+                     hw.fragment_shader_bytes == PIPELINE_FRAG_BYTES) && ok
+            ok = chk("pipeline-hardware-shader-hashes",
+                     hw.vertex_shader_hash == PIPELINE_VERT_FNV &&
+                     hw.fragment_shader_hash == PIPELINE_FRAG_FNV) && ok
+            ok = chk("pipeline-hardware-draw", hw.draw_calls == 1u32 &&
+                                               hw.vertices_per_draw == 3u32) && ok
+            ok = chk("pipeline-hardware-push", hw.pipeline_layout_push_bytes == 16u32) && ok
+            ok = chk("pipeline-hardware-distinct", hw.distinct_color_count() == 4u32) && ok
+            ok = chk("pipeline-hardware-not-clear",
+                     !hw.pixel_matches(hw.width / 2u32, hw.height / 2u32, clear)) && ok
+            ok = chk("pipeline-hardware-timing", hw.total_micros >= hw.init_micros &&
+                                                  hw.draw_micros > 0u64) && ok
+
+            // Push-constant tint: zero the red channel only. Top-left red
+            // becomes black while top-right green is unchanged, proving the
+            // pipeline layout's pushed bytes reach the shader.
+            var tint_desc = GpuPipelineDesc.make(48u32, 32u32, clear)
+            tint_desc.selection = GpuPipelineSelection.Hardware
+            tint_desc.tint = Color.rgba(0u8, 255u8, 255u8, 255u8)
+            var tinted = ui_gpu::pipeline_draw(&tint_desc)
+            print_pipeline("hardware-tint", &tinted)
+            ok = pipeline_expect_quadrants("pipeline-hardware-tint", &tinted,
+                                           tint_desc.tint) && ok
+            if(tinted.ok()) {
+                ok = chk("pipeline-tint-black-corner",
+                         tinted.pixel_matches(6u32, 4u32,
+                                              Color.rgba(0u8, 0u8, 0u8, 255u8))) && ok
+                ok = chk("pipeline-tint-green-corner",
+                         tinted.pixel_matches(30u32, 4u32,
+                                              Color.rgba(0u8, 255u8, 0u8, 255u8))) && ok
+            }
+        }
+    }
+
+    // Software (llvmpipe): same shader, same exact pixels.
+    var sw_desc = GpuPipelineDesc.make(24u32, 16u32, Color.rgba(255u8, 0u8, 0u8, 255u8))
+    sw_desc.selection = GpuPipelineSelection.Software
+    var sw = ui_gpu::pipeline_draw(&sw_desc)
+    print_pipeline("software", &sw)
+    if(sw.status == GpuPipelineStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED pipeline software: no software Vulkan device\n") }
+    } else {
+        ok = pipeline_expect_quadrants("pipeline-software", &sw, white) && ok
+        if(sw.ok()) {
+            ok = chk("pipeline-software-kind", sw.software) && ok
+            ok = chk("pipeline-software-extent", sw.width == 24u32 && sw.height == 16u32) && ok
+            ok = chk("pipeline-software-shader-hashes",
+                     sw.vertex_shader_hash == PIPELINE_VERT_FNV &&
+                     sw.fragment_shader_hash == PIPELINE_FRAG_FNV) && ok
+            ok = chk("pipeline-software-draw", sw.draw_calls == 1u32 &&
+                                               sw.vertices_per_draw == 3u32) && ok
+            ok = chk("pipeline-software-distinct", sw.distinct_color_count() == 4u32) && ok
+        }
+    }
+
+    // Explicit BGRA8 image format reads back byte-swapped to RGBA8.
+    var bgra_desc = GpuPipelineDesc.make(16u32, 16u32, clear)
+    bgra_desc.format = GpuPipelineFormat.Bgra8Unorm
+    var bgra = ui_gpu::pipeline_draw(&bgra_desc)
+    print_pipeline("bgra8", &bgra)
+    if(bgra.status == GpuPipelineStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED pipeline bgra8: no Vulkan device\n") }
+    } else {
+        ok = pipeline_expect_quadrants("pipeline-bgra8", &bgra, white) && ok
+        if(bgra.ok()) {
+            ok = chk("pipeline-bgra8-format", bgra.format == GpuPipelineFormat.Bgra8Unorm) && ok
+        }
+    }
+
+    // Real capability check through the same pipeline path.
+    var cap = ui_gpu::pipeline_capabilities(GpuPipelineSelection.Auto, false)
+    print_pipeline("capability", &cap)
+    if(cap.status == GpuPipelineStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED pipeline capability: no hardware Vulkan device\n") }
+    } else {
+        ok = pipeline_expect_quadrants("pipeline-capability", &cap, white) && ok
+        if(cap.ok()) {
+            ok = chk("pipeline-capability-extent", cap.width == 16u32 && cap.height == 16u32) && ok
+            ok = chk("pipeline-capability-available",
+                     ui_gpu::pipeline_available(GpuPipelineSelection.Auto, false)) && ok
+        }
+    }
+
+    // Typed shader failure: corrupt SPIR-V must be rejected, not drawn.
+    var bad_shader = GpuPipelineDesc.make(8u32, 8u32, clear)
+    bad_shader.inject_bad_shader = true
+    var bad = ui_gpu::pipeline_draw(&bad_shader)
+    print_pipeline("bad-shader", &bad)
+    ok = chk("pipeline-bad-shader-status",
+             bad.status == GpuPipelineStatus.ShaderModuleFailed ||
+             bad.status == GpuPipelineStatus.ShaderInvalid) && ok
+    ok = chk("pipeline-bad-shader-no-pixels", !bad.ok() && bad.pixels.size() == 0u) && ok
+
+    // Typed loader/device/argument failures.
+    var bad_loader = GpuPipelineDesc.make(8u32, 8u32, clear)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bl = ui_gpu::pipeline_draw(&bad_loader)
+    ok = chk("pipeline-bad-loader", bl.status == GpuPipelineStatus.LoaderUnavailable &&
+                                    !bl.ok() && bl.pixels.size() == 0u) && ok
+
+    var missing = GpuPipelineDesc.make(8u32, 8u32, clear)
+    missing.selection = GpuPipelineSelection.Index
+    missing.device_index = 99u32
+    var md = ui_gpu::pipeline_draw(&missing)
+    ok = chk("pipeline-missing-device", md.status == GpuPipelineStatus.NoDevice &&
+                                        !md.ok()) && ok
+
+    var zero = GpuPipelineDesc.make(0u32, 8u32, clear)
+    var z = ui_gpu::pipeline_draw(&zero)
+    ok = chk("pipeline-zero-size", z.status == GpuPipelineStatus.InvalidArgument &&
+                                   !z.ok()) && ok
+
+    // The probe stays renderer-neutral: a real pipeline/draw primitive is not
+    // the UI renderer.
+    ok = chk("pipeline-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = policy_matrix() && ok
@@ -908,6 +1116,7 @@ public func run() : bool {
     ok = offscreen_real() && ok
     ok = swapchain_real() && ok
     ok = window_wsi_real() && ok
+    ok = pipeline_real() && ok
     return ok
 }
 

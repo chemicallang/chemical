@@ -296,6 +296,36 @@ readback bytes) and 640×400 X11 (OPAQUE composite, 4 images, 3/3 presented,
 1,024,000 readback bytes), every readback pixel exact. `renderer_implemented`
 stays `false`; this is not the UI renderer.
 
+#### P3.11d graphics pipeline (SPIR-V modules + draw)
+
+P3.11d adds a real graphics pipeline on top of the offscreen primitive. The
+committed GLSL 450 sources live in `lang/libs/ui_gpu/shaders/fullscreen.vert`
+and `fullscreen.frag`; `scripts/ui-gpu-shaders.sh` compiles them with the NDK
+`glslc` (`--target-env=vulkan1.1 -O`), validates with `spirv-val`, and generates
+the embedded `fullscreen_spv.h`. The `.spv` binaries are committed, so there is
+no runtime shader compilation and no Vulkan development package is needed.
+
+`ui_gpu::pipeline_draw` creates two real `VkShaderModule`s from the embedded
+bytes, a pipeline layout with a 16-byte fragment-stage push-constant tint, a
+one-attachment RGBA8/BGRA8 render pass, and a graphics pipeline (triangle list,
+static viewport/scissor, no vertex bindings). It records the fullscreen triangle
+via `gl_VertexIndex`, pushes the tint and calls `vkCmdDraw(cmd, 3, 1, 0, 0)`,
+then copies the rendered image into a host-visible buffer and returns tightly
+packed RGBA8. The fragment shader emits exact quadrants (top-left red,
+top-right green, bottom-left blue, bottom-right white) multiplied by the tint,
+so the test proves the draw and the pipeline layout are real; the CLEAR color is
+only the attachment `loadOp`. `pipeline_capabilities` runs the same path at
+16×16. Typed statuses cover loader/instance/device/queue/memory/image/render
+pass/framebuffer/command/submit/fence/readback, plus `ShaderModuleFailed`,
+`PipelineLayoutFailed`, `PipelineFailed`, `DrawFailed` and `ShaderInvalid`; a
+deliberately corrupted SPIR-V exercises the shader failure. `renderer_implemented`
+stays `false`; this is not a UI display-list frame or an acceleration claim.
+
+The shim is header-free with respect to Vulkan (manual ABI + `dlopen`). A
+pre-existing `VK_IMAGE_TYPE_2D` constant of `0` (1D) in the offscreen shim was
+fixed to `1`; RADV correctly reports a `width*4` requirement and transfers only
+row 0 for a 1D image, which the earlier all-clear tests could not detect.
+
 The real probe on the P3.10 host reported Vulkan loader 1.4.341, an AMD Radeon
 Graphics (RADV RENOIR) integrated device (API 1.4.335, graphics queue family 0),
 and llvmpipe (LLVM 21.1.8) marked software. The AMD device is reported as

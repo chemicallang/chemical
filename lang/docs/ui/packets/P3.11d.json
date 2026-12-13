@@ -1,0 +1,164 @@
+{
+  "packet": "P3.11d",
+  "name": "Vulkan graphics pipeline (SPIR-V shader modules + draw)",
+  "state": "review",
+  "notes": "Real header-free Vulkan graphics pipeline in ui_gpu, additive to P3.11a-c. Committed GLSL 450 sources under lang/libs/ui_gpu/shaders/ are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed .spv + generated fullscreen_spv.h; nothing is compiled at runtime. pipeline_draw creates two real VkShaderModules, a pipeline layout with a 16-byte fragment push-constant tint, a one-attachment RGBA8/BGRA8 render pass, and a graphics pipeline (triangle list, static viewport/scissor, no vertex bindings), then records a fullscreen triangle via gl_VertexIndex, pushes the tint, calls vkCmdDraw(3,1,0,0), submits, waits on a fence, and copies the rendered image into a host-visible buffer. The shader writes exact quadrants (top-left red, top-right green, bottom-left blue, bottom-right white) multiplied by the tint, so the test proves the draw and pipeline layout are real and distinguishes it from the CLEAR-only paths; BGRA8 reads back byte-swapped to RGBA8. Typed statuses include ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed and ShaderInvalid; a corrupted SPIR-V injection is accepted by RADV at module creation, so the shim reports ShaderInvalid and never draws (ShaderModuleFailed is returned when vkCreateShaderModule rejects). A pre-existing VK_IMAGE_TYPE_2D constant of 0 (1D) in the offscreen shim was fixed to 1: RADV reported width*4 memory and transferred only row 0 for the 1D image, which the all-clear tests could not detect. Verified on Vulkan loader 1.4.341 / RADV RENOIR (hardware) and llvmpipe (software) with TCC, LLVM and LLVM ASAN+UBSAN (detect_leaks=0): 48x32 and 24x16 identity-tint draws plus a tinted 48x32 draw, 16x16 BGRA8 and capability draws, shader bytes/hashes 916/0x931e1ed5 and 1108/0xd3f263bc, 1 draw call / 3 vertices, four distinct quadrant colors, and exact readback. GpuProbe.renderer_implemented stays false; no UI display-list frame, CPU/GPU golden parity, device-loss/resize supervision, GPU benchmarks or Windows/macOS backend is claimed.",
+  "commands": [
+    {
+      "id": "shaders-check",
+      "run": "scripts/ui-gpu-shaders.sh --check",
+      "artifacts": [
+        "scripts/ui-gpu-shaders.sh",
+        "lang/libs/ui_gpu/shaders/fullscreen.vert",
+        "lang/libs/ui_gpu/shaders/fullscreen.frag",
+        "lang/libs/ui_gpu/shaders/fullscreen.vert.spv",
+        "lang/libs/ui_gpu/shaders/fullscreen.frag.spv",
+        "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+        "lang/libs/ui_gpu/shaders/SHA256SUMS"
+      ]
+    },
+    {
+      "id": "gpu-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
+        "lang/libs/ui_gpu/src/vulkan_offscreen.c"
+      ]
+    },
+    {
+      "id": "gpu-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch"
+      ]
+    },
+    {
+      "id": "gpu-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+      ]
+    },
+    {
+      "id": "pipeline-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter pipeline",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch"
+      ]
+    },
+    {
+      "id": "pipeline-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter pipeline",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/HOST.md",
+        "lang/docs/ui/CI.md"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.11d",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.11d/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_pipeline.c",
+    "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
+    "lang/libs/ui_gpu/src/vulkan_offscreen.c",
+    "lang/libs/ui_gpu/shaders/fullscreen.vert",
+    "lang/libs/ui_gpu/shaders/fullscreen.frag",
+    "lang/libs/ui_gpu/shaders/fullscreen.vert.spv",
+    "lang/libs/ui_gpu/shaders/fullscreen.frag.spv",
+    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+    "lang/libs/ui_gpu/shaders/SHA256SUMS",
+    "scripts/ui-gpu-shaders.sh",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/API.md",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/CI.md",
+    "lang/docs/ui/evidence/P3.11d/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.11d",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "shaders-check.log",
+      "gpu-tcc.log",
+      "gpu-llvm.log",
+      "gpu-asan.log",
+      "pipeline-tcc.log",
+      "pipeline-llvm.log",
+      "verification.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "pipeline-init-us",
+      "pipeline-draw-us",
+      "pipeline-readback-us",
+      "pipeline-total-us",
+      "offscreen-init-us",
+      "offscreen-render-us",
+      "offscreen-readback-us",
+      "swapchain-init-us",
+      "swapchain-present-us",
+      "window-init-us",
+      "window-present-us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "UI display-list frame and CPU/GPU golden parity (P3.11e)",
+    "device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "GPU benchmarks and CI performance claims (P3.15)",
+    "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
+  ]
+}

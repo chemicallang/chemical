@@ -453,8 +453,9 @@ public namespace ui {
   loader (Linux: Vulkan via `dlopen`, no Vulkan headers required) and exposes the
   public backend/device interface. P3.10 ships the interface, policy, resource
   descriptors, and probe. P3.11a adds a real offscreen Vulkan clear + readback
-  primitive (device/queue/image/render pass/submit/fence), but not the UI
-  renderer, swapchain, present, shaders, or pipelines. A probe result with
+  primitive (device/queue/image/render pass/submit/fence); P3.11d adds real
+  SPIR-V shader modules, a graphics pipeline and a draw. Neither is the UI
+  renderer or a display-list frame. A probe result with
   `renderer_implemented = false` can never select `Renderer.Gpu`.
 - `Renderer.Gpu` with no usable backend or renderer falls back to CPU and sets a
   typed error plus a visible/stderr warning; `Renderer.Auto` may fall back to CPU
@@ -546,6 +547,50 @@ supports `TRANSFER_SRC`, every pixel of the acquired image is returned as
 tightly packed RGBA8 (BGRA8 is byte-swapped) before present. Injected extension
 flags and a no-present injection produce typed failures without claiming a
 present. The `4×4` capability run is separate from the renderer-neutral probe.
+
+#### P3.11d graphics pipeline (SPIR-V shader modules + draw)
+
+`ui_gpu` ships a real graphics-pipeline path for tests and diagnostics. The
+committed SPIR-V modules under `lang/libs/ui_gpu/shaders/` are compiled from
+GLSL 450 source by `scripts/ui-gpu-shaders.sh` (NDK `glslc`) and embedded into
+the library; there is no runtime shader compilation. The shim creates a
+`vkShaderModule` for the fullscreen-triangle vertex shader and the
+four-quadrant fragment shader, a pipeline layout with a 16-byte fragment
+push-constant tint, a one-attachment RGBA8/BGRA8 render pass, and a graphics
+pipeline with a static viewport/scissor. It then draws three vertices with
+`vkCmdDraw`, submits, waits on a fence and reads the rendered image back as
+tightly packed RGBA8. The result is the shader's exact pattern, not a clear:
+top-left red, top-right green, bottom-left blue, bottom-right white, multiplied
+by the tint push constant. It is additive to P3.11a-c and does not set
+`GpuProbe.renderer_implemented`:
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuPipelineStatus {
+        Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
+        UnsupportedPlatform, InternalError, DeviceFailed, QueueFailed,
+        MemoryFailed, ImageFailed, RenderPassFailed, FramebufferFailed,
+        CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument,
+        ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed,
+        ShaderInvalid
+    }
+    public enum GpuPipelineSelection { Auto, Hardware, Software, Index }
+    public enum GpuPipelineFormat { Auto, Rgba8Unorm, Bgra8Unorm }
+    public func pipeline_draw(desc : &GpuPipelineDesc) : GpuPipelineImage
+    public func pipeline_capabilities(
+        selection : GpuPipelineSelection, allow_software : bool) : GpuPipelineImage
+    public func pipeline_available(
+        selection : GpuPipelineSelection, allow_software : bool) : bool
+}
+```
+
+`pipeline_draw` reports the actual image format, device/queue, shader module
+byte counts and FNV-1a hashes, draw-call and vertex counts, the pipeline-layout
+push-constant size, phase timings and typed status. `pipeline_capabilities` runs
+the same real path at 16×16 and is separate from the renderer-neutral probe.
+`inject_bad_shader` corrupts the SPIR-V to exercise `ShaderModuleFailed`; a
+missing loader, missing device and invalid arguments return typed failures
+without drawing. BGRA8 image contents are byte-swapped to RGBA8 on readback.
 
 #### P3.11c native window surface + swapchain + present
 

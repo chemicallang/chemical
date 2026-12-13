@@ -1,0 +1,15 @@
+$ scripts/ui-gpu-shaders.sh --check
+ui-gpu-shaders: shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d
+ui-gpu-shaders: fullscreen.vert ok sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+ui-gpu-shaders: fullscreen.frag ok sha256=9758258e0832a84ac04ae377075d7b018467ff9647587691cea7ceec7c2566c7 fnv1a=0xd3f263bc bytes=1108
+
+$ scripts/ui-gpu-shaders.sh --print-hashes
+fullscreen.vert sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+fullscreen.frag sha256=9758258e0832a84ac04ae377075d7b018467ff9647587691cea7ceec7c2566c7 fnv1a=0xd3f263bc bytes=1108
+
+$ glslc --version
+shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d
+spirv-tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91
+glslang 2222fa5818324771ceb99fd8802e54a50a2fb1a4
+
+Target: SPIR-V 1.0

@@ -1,0 +1,26 @@
+$ scripts/ui-gpu-shaders.sh --check
+ui-gpu-shaders: shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d
+ui-gpu-shaders: fullscreen.vert ok sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+ui-gpu-shaders: fullscreen.frag ok sha256=9758258e0832a84ac04ae377075d7b018467ff9647587691cea7ceec7c2566c7 fnv1a=0xd3f263bc bytes=1108
+
+$ scripts/ui-lint.sh
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+
+$ scripts/ui-api-index.sh --check
+ui-api-index: 568 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.HfYuXV.json
+ui-api-index: --check OK (index matches baseline)
+
+$ scripts/ui-catalog.sh --check
+ui-catalog: 73 components, 78 files, OK
+
+$ scripts/ui-docs-check.sh
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+ui-docs-check: PASS
+
+$ scripts/ui-verify.sh --packet P3.11d
+PASS P3.11d (review)
+ui-verify: PASS P3.11d
+
+$ scripts/ui-verify.sh --self-test
+ui-verify: STATUS.json matches STATUS.md (145 entries)
+ui-verify: self-test PASS (bad red, good green, 128 manifests valid)

@@ -594,7 +594,7 @@ typedef struct VkRenderPassBeginInfo {
 #define UI_GPU_VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT 0x00000080u
 #define UI_GPU_VK_FORMAT_FEATURE_TRANSFER_SRC_BIT 0x00004000u
 
-#define UI_GPU_VK_IMAGE_TYPE_2D 0u
+#define UI_GPU_VK_IMAGE_TYPE_2D 1u
 #define UI_GPU_VK_IMAGE_TILING_OPTIMAL 0u
 #define UI_GPU_VK_IMAGE_USAGE_TRANSFER_SRC_BIT 0x00000001u
 #define UI_GPU_VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT 0x00000010u
@@ -1557,34 +1557,29 @@ int32_t ui_gpu_vk_offscreen_clear(const UiGpuVkOffscreenDesc *desc,
                                  UI_GPU_VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
                                  UI_GPU_VK_ACCESS_TRANSFER_READ_BIT);
         /*
-         * Copy one tightly packed row per region. A single multi-row
-         * VkBufferImageCopy was observed to transfer only row 0 on the RADV
-         * RENOIR driver (Mesa 25.x), while per-row regions are correct on both
-         * RADV and llvmpipe. This is still one image->buffer copy barrier and
-         * one buffer; only the region list is split.
+         * Copy the whole image in one tightly packed region. The image must be
+         * VK_IMAGE_TYPE_2D (1); an earlier 1D image-type constant made RADV
+         * report width*4 bytes and transfer only row 0.
          */
         {
-            uint32_t row;
-            for (row = 0u; row < desc->height; row++) {
-                VkBufferImageCopy region;
-                memset(&region, 0, sizeof(region));
-                region.bufferOffset = (VkDeviceSize)row * (VkDeviceSize)desc->width * 4u;
-                region.bufferRowLength = 0u;
-                region.bufferImageHeight = 0u;
-                region.imageSubresource.aspectMask = UI_GPU_VK_IMAGE_ASPECT_COLOR_BIT;
-                region.imageSubresource.mipLevel = 0u;
-                region.imageSubresource.baseArrayLayer = 0u;
-                region.imageSubresource.layerCount = 1u;
-                region.imageOffset.x = 0;
-                region.imageOffset.y = (int32_t)row;
-                region.imageOffset.z = 0;
-                region.imageExtent.width = desc->width;
-                region.imageExtent.height = 1u;
-                region.imageExtent.depth = 1u;
-                fn.cmd_copy_image_to_buffer(cmd, image,
-                                            UI_GPU_VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                            readback_buffer, 1u, &region);
-            }
+            VkBufferImageCopy region;
+            memset(&region, 0, sizeof(region));
+            region.bufferOffset = 0u;
+            region.bufferRowLength = 0u;
+            region.bufferImageHeight = 0u;
+            region.imageSubresource.aspectMask = UI_GPU_VK_IMAGE_ASPECT_COLOR_BIT;
+            region.imageSubresource.mipLevel = 0u;
+            region.imageSubresource.baseArrayLayer = 0u;
+            region.imageSubresource.layerCount = 1u;
+            region.imageOffset.x = 0;
+            region.imageOffset.y = 0;
+            region.imageOffset.z = 0;
+            region.imageExtent.width = desc->width;
+            region.imageExtent.height = desc->height;
+            region.imageExtent.depth = 1u;
+            fn.cmd_copy_image_to_buffer(cmd, image,
+                                        UI_GPU_VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                        readback_buffer, 1u, &region);
         }
         result = fn.end_command_buffer(cmd);
         if (result != UI_GPU_VK_SUCCESS) {

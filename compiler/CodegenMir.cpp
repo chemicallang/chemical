@@ -1970,9 +1970,22 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                     } else if (av->getType()->isPointerTy() && to->isIntegerTy()) {
                         vals[v] = builder->CreatePtrToInt(av, to);
                     } else if (av->getType()->isFloatingPointTy() && to->isIntegerTy()) {
-                        vals[v] = builder->CreateFPToSI(av, to);
+                        // C converts to the *destination* integer signedness.
+                        // `200.0 as u32` and `-1.0 as i32` must not both use
+                        // FPToSI; a negative value cast to unsigned is FPToUI.
+                        bool dst_signed = true;
+                        if (fn.values[v].type < m.types.size())
+                            dst_signed = (m.types.get(fn.values[v].type).flags & TF_SIGNED) != 0;
+                        vals[v] = dst_signed ? builder->CreateFPToSI(av, to)
+                                             : builder->CreateFPToUI(av, to);
                     } else if (av->getType()->isIntegerTy() && to->isFloatingPointTy()) {
-                        vals[v] = builder->CreateSIToFP(av, to);
+                        // A `u8`/`u16` source must zero-extend into the float.
+                        // Using SIToFP unconditionally turned 128u8 into -128.0f.
+                        bool src_signed = false;
+                        if (a->type() < m.types.size())
+                            src_signed = (m.types.get(a->type()).flags & TF_SIGNED) != 0;
+                        vals[v] = src_signed ? builder->CreateSIToFP(av, to)
+                                             : builder->CreateUIToFP(av, to);
                     } else if (av->getType()->isFloatingPointTy() && to->isFloatingPointTy()) {
                         vals[v] = builder->CreateFPCast(av, to);
                     } else {

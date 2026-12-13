@@ -1,7 +1,6 @@
 # P3.11e — Vulkan UI-frame texture upload, sampling and readback/present
 
-**State:** review · **Date:** 2026-12-13 · **Base:** `4f507df5f` · **No commit/tag**
-(parent reviews; nothing was committed, tagged, merged or pushed).
+**State:** review · **Date:** 2026-12-13 · **Base:** `4f507df5f` · **Commit:** `9ad530302` · **Tag:** `ui-P3.11e`.
 
 ## What is implemented
 

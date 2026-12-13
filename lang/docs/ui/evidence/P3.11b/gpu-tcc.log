@@ -1,0 +1,19 @@
+ui gpu PASS
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+gpu hardware devices=1
+gpu offscreen auto status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=64000 bytes=256000 init=15321us render=636us readback=1711us total=17668us msg=''
+gpu offscreen rgba8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=851 bytes=3404 init=14836us render=485us readback=27us total=15348us msg=''
+gpu offscreen bgra8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 queue_family=0 queues=1/5 pixels=527 bytes=2108 init=15755us render=473us readback=283us total=16511us msg=''
+gpu offscreen software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 queue_family=0 queues=1/1 pixels=128 bytes=512 init=26726us render=171us readback=0us total=26897us msg=''
+gpu offscreen capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=16 bytes=64 init=15104us render=283us readback=14us total=15401us msg=''
+gpu offscreen bad-loader status=1 device='' software=0 format=0 queue_family=0 queues=0/0 pixels=0 bytes=64 init=0us render=0us readback=0us total=35us msg='requested Vulkan loader path could not be loaded'
+gpu swapchain hardware status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 color_space=0 present_mode=1 extent=320x200 images=5 acquired=0/1 presented=1 readback=1/256000 bytes=256000 families=0/0 queues=1/1 init=16781us acquire=12us submit=273us present=34us readback=30283us total=48351us msg=''
+gpu swapchain explicit-rgba8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 color_space=0 present_mode=1 extent=8x8 images=5 acquired=0/1 presented=1 readback=1/256 bytes=256 families=0/0 queues=1/1 init=16145us acquire=10us submit=276us present=30us readback=13us total=17225us msg=''
+gpu swapchain software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 color_space=0 present_mode=1 extent=64x48 images=5 acquired=0/1 presented=1 readback=1/12288 bytes=12288 families=0/0 queues=1/1 init=25291us acquire=1us submit=173us present=38us readback=16us total=25534us msg=''
+gpu swapchain capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 color_space=0 present_mode=1 extent=4x4 images=5 acquired=0/1 presented=1 readback=1/64 bytes=64 families=0/0 queues=1/1 init=16386us acquire=10us submit=517us present=34us readback=20us total=17719us msg=''
+gpu swapchain no-headless-ext status=10 device='' software=0 format=0 color_space=0 present_mode=3 extent=0x0 images=0 acquired=0/0 presented=0 readback=0/0 bytes=0 families=0/0 queues=0/0 init=0us acquire=0us submit=0us present=0us readback=0us total=5179us msg='VK_EXT_headless_surface is unavailable'
+gpu swapchain no-swapchain-ext status=10 device='' software=0 format=0 color_space=0 present_mode=3 extent=0x0 images=0 acquired=0/0 presented=0 readback=0/0 bytes=0 families=0/0 queues=0/0 init=0us acquire=0us submit=0us present=0us readback=0us total=15013us msg='VK_KHR_swapchain is unavailable (injected skip)'
+gpu swapchain no-present status=11 device='' software=0 format=0 color_space=0 present_mode=3 extent=0x0 images=0 acquired=0/0 presented=0 readback=0/0 bytes=0 families=0/0 queues=0/0 init=0us acquire=0us submit=0us present=0us readback=0us total=14962us msg='no graphics queue family supports presentation to the headless surface'
+ui-test: PASS (tcc, filter=gpu)

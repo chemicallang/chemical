@@ -1,5 +1,6 @@
-// P3.10 GPU selection policy, real Vulkan probe, and CPU-fallback tests.
-// No GPU render/swapchain/pipeline test exists; those are P3.11.
+// P3.10 GPU selection policy, real Vulkan probe, CPU-fallback tests, P3.11a
+// offscreen clear/readback, and P3.11b headless surface/swapchain/present.
+// There is no shader/pipeline or UI-frame test yet; those remain P3.11.
 using std::Option;
 using std::Result;
 using std::string;
@@ -471,6 +472,177 @@ func offscreen_real() : bool {
     return ok
 }
 
+func print_swapchain(label : *char, f : &GpuSwapchainFrame) {
+    var sw : int = 0
+    if(f.software) { sw = 1 } else { sw = 0 }
+    unsafe {
+        printf("gpu swapchain %s status=%d device='%s' software=%d format=%d color_space=%u present_mode=%d extent=%ux%u images=%u acquired=%u/%u presented=%u readback=%u/%u bytes=%u families=%u/%u queues=%u/%u init=%lluus acquire=%lluus submit=%lluus present=%lluus readback=%lluus total=%lluus msg='%s'\n",
+               label, f.status as int, f.device_name.data(), sw,
+               f.format as int, f.color_space as int, f.present_mode as int,
+               f.width as int, f.height as int, f.image_count as int,
+               f.acquired_index as int, f.acquired_count as int,
+               f.presented_count as int,
+               f.readback_available as int, f.readback_bytes as int,
+               f.bytes_expected() as int,
+               f.graphics_queue_family as int, f.present_queue_family as int,
+               f.graphics_queues as int, f.present_queues as int,
+               f.init_micros, f.acquire_micros, f.submit_micros,
+               f.present_micros, f.readback_micros, f.total_micros,
+               f.message.data())
+    }
+}
+
+func swapchain_expect(name : *char, f : &GpuSwapchainFrame, w : u32, h : u32,
+                      color : Color) : bool {
+    var ok = true
+    ok = chk(name, f.ok()) && ok
+    if(!f.ok()) { print_swapchain(name, f) return false }
+    print_swapchain(name, f)
+    ok = chk("swapchain-width", f.width == w && f.height == h) && ok
+    ok = chk("swapchain-format", f.format == GpuSwapchainFormat.Rgba8Unorm ||
+                                 f.format == GpuSwapchainFormat.Bgra8Unorm ||
+                                 f.format == GpuSwapchainFormat.Rgba8Srgb ||
+                                 f.format == GpuSwapchainFormat.Bgra8Srgb) && ok
+    ok = chk("swapchain-present-mode", f.present_mode == GpuSwapchainPresentMode.Fifo ||
+                                       f.present_mode == GpuSwapchainPresentMode.Mailbox ||
+                                       f.present_mode == GpuSwapchainPresentMode.Immediate ||
+                                       f.present_mode == GpuSwapchainPresentMode.FifoRelaxed) && ok
+    ok = chk("swapchain-images", f.image_count >= 1u32) && ok
+    ok = chk("swapchain-acquired", f.acquired_count == 1u32 &&
+                                    f.acquired_index < f.image_count) && ok
+    ok = chk("swapchain-presented", f.presented_count == 1u32 && f.presented()) && ok
+    ok = chk("swapchain-surface", f.surface_supported) && ok
+    ok = chk("swapchain-device-name", f.device_name.size() > 0u) && ok
+    ok = chk("swapchain-queue-families", f.graphics_queues > 0u32 &&
+                                        f.present_queues > 0u32 &&
+                                        f.graphics_queue_family < f.queue_family_count &&
+                                        f.present_queue_family < f.queue_family_count) && ok
+    ok = chk("swapchain-timing", f.total_micros >= f.init_micros) && ok
+    ok = chk("swapchain-readback", f.readback_available && f.readback_bytes == w * h * 4u32 &&
+                                   f.pixels.size() == (f.bytes_expected() as usize)) && ok
+    ok = chk("swapchain-all-pixels", f.all_pixels_equal(color)) && ok
+    if(!f.all_pixels_equal(color)) {
+        var first = f.rgba_at(0u32, 0u32)
+        unsafe {
+            printf("gpu swapchain first pixel=%u,%u,%u,%u expected=%u,%u,%u,%u\n",
+                   first.r as int, first.g as int, first.b as int, first.a as int,
+                   color.r as int, color.g as int, color.b as int, color.a as int)
+        }
+    }
+    return ok
+}
+
+func swapchain_real() : bool {
+    var ok = true
+    var color = Color.rgba(32u8, 96u8, 160u8, 255u8)
+
+    var hw_desc = GpuSwapchainDesc.make(320u32, 200u32, color)
+    hw_desc.selection = GpuSwapchainSelection.Hardware
+    var hw = ui_gpu::swapchain_present(&hw_desc)
+    if(hw.status == GpuSwapchainStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED swapchain hardware: no hardware Vulkan device\n") }
+    } else {
+        ok = swapchain_expect("hardware", &hw, 320u32, 200u32, color) && ok
+        if(hw.ok()) { ok = chk("swapchain-hardware-device", !hw.software) && ok }
+    }
+
+    // Explicit RGBA8 exercises the non-swapped readback path (Auto above chose
+    // BGRA8 because both formats are exposed).
+    var rgba_color = Color.rgba(10u8, 20u8, 30u8, 255u8)
+    var rgba_desc = GpuSwapchainDesc.make(8u32, 8u32, rgba_color)
+    rgba_desc.selection = GpuSwapchainSelection.Hardware
+    rgba_desc.format = GpuSwapchainFormat.Rgba8Unorm
+    var rgba = ui_gpu::swapchain_present(&rgba_desc)
+    if(rgba.status == GpuSwapchainStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED swapchain rgba8: no hardware Vulkan device\n") }
+    } else {
+        ok = swapchain_expect("explicit-rgba8", &rgba, 8u32, 8u32, rgba_color) && ok
+        if(rgba.ok()) {
+            ok = chk("swapchain-explicit-rgba8-format",
+                     rgba.format == GpuSwapchainFormat.Rgba8Unorm) && ok
+        }
+    }
+
+    var sw_desc = GpuSwapchainDesc.make(64u32, 48u32, Color.rgba(200u8, 40u8, 80u8, 255u8))
+    sw_desc.selection = GpuSwapchainSelection.Software
+    sw_desc.allow_software = true
+    var sw = ui_gpu::swapchain_present(&sw_desc)
+    if(sw.status == GpuSwapchainStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED swapchain software: no software Vulkan device\n") }
+    } else {
+        ok = swapchain_expect("software", &sw, 64u32, 48u32,
+                              Color.rgba(200u8, 40u8, 80u8, 255u8)) && ok
+        if(sw.ok()) { ok = chk("swapchain-software-device", sw.software) && ok }
+    }
+
+    var cap = ui_gpu::swapchain_capabilities(GpuSwapchainSelection.Auto, false)
+    if(cap.status == GpuSwapchainStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED swapchain capability: no hardware Vulkan device\n") }
+    } else {
+        ok = swapchain_expect("capability", &cap, 4u32, 4u32,
+                              Color.rgba(0u8, 0u8, 0u8, 255u8)) && ok
+    }
+    if(cap.ok()) {
+        ok = chk("swapchain-available",
+                 ui_gpu::swapchain_available(GpuSwapchainSelection.Auto, false)) && ok
+    }
+
+    // The probe stays renderer-neutral: a real swapchain/present primitive does
+    // not claim the UI renderer or acceleration.
+    var probe = ui_gpu::probe()
+    ok = chk("swapchain-not-renderer", !probe.renderer_implemented) && ok
+
+    // Typed extension failures (injected before any device work).
+    var no_headless = GpuSwapchainDesc.make(8u32, 8u32, color)
+    no_headless.skip_headless_ext = true
+    var nh = ui_gpu::swapchain_present(&no_headless)
+    print_swapchain("no-headless-ext", &nh)
+    ok = chk("swapchain-no-headless-ext", nh.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                           !nh.presented() && nh.pixels.size() == 0u) && ok
+
+    var no_surface = GpuSwapchainDesc.make(8u32, 8u32, color)
+    no_surface.skip_surface_ext = true
+    var ns = ui_gpu::swapchain_present(&no_surface)
+    ok = chk("swapchain-no-surface-ext", ns.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                          !ns.presented()) && ok
+
+    var no_swapchain = GpuSwapchainDesc.make(8u32, 8u32, color)
+    no_swapchain.skip_swapchain_ext = true
+    var nsc = ui_gpu::swapchain_present(&no_swapchain)
+    print_swapchain("no-swapchain-ext", &nsc)
+    ok = chk("swapchain-no-swapchain-ext", nsc.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                           !nsc.presented()) && ok
+
+    // Typed no-present failure: the injected surface-support check refuses the
+    // queue family, so no image is acquired and vkQueuePresentKHR is not called.
+    var no_present = GpuSwapchainDesc.make(8u32, 8u32, color)
+    no_present.inject_no_present = true
+    var np = ui_gpu::swapchain_present(&no_present)
+    print_swapchain("no-present", &np)
+    ok = chk("swapchain-no-present", np.status == GpuSwapchainStatus.PresentUnsupported &&
+                                      np.acquired_count == 0u32 && !np.presented()) && ok
+
+    // Typed loader/device/argument failures.
+    var bad_desc = GpuSwapchainDesc.make(8u32, 8u32, color)
+    bad_desc.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bad = ui_gpu::swapchain_present(&bad_desc)
+    ok = chk("swapchain-bad-loader", bad.status == GpuSwapchainStatus.LoaderUnavailable &&
+                                     !bad.presented() && bad.pixels.size() == 0u) && ok
+
+    var missing_desc = GpuSwapchainDesc.make(8u32, 8u32, color)
+    missing_desc.selection = GpuSwapchainSelection.Index
+    missing_desc.device_index = 99u32
+    var missing = ui_gpu::swapchain_present(&missing_desc)
+    ok = chk("swapchain-missing-device", missing.status == GpuSwapchainStatus.NoDevice &&
+                                          !missing.presented()) && ok
+
+    var zero_desc = GpuSwapchainDesc.make(0u32, 8u32, color)
+    var zero = ui_gpu::swapchain_present(&zero_desc)
+    ok = chk("swapchain-zero-size", zero.status == GpuSwapchainStatus.InvalidArgument &&
+                                    !zero.presented()) && ok
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = policy_matrix() && ok
@@ -479,6 +651,7 @@ public func run() : bool {
     ok = temporary_cpu() && ok
     ok = resources() && ok
     ok = offscreen_real() && ok
+    ok = swapchain_real() && ok
     return ok
 }
 

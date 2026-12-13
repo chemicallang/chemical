@@ -4,6 +4,7 @@ source "src"
 
 link c "src/vulkan_probe.c"
 link c "src/vulkan_offscreen.c"
+link c "src/vulkan_swapchain.c"
 link "dl" if linux or freebsd
 
 import std

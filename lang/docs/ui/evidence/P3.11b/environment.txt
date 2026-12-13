@@ -1,0 +1,31 @@
+Sun Dec 13 03:02:53 PM PKT 2026
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+CPU(s):                                  12
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 5 7430U with Radeon Graphics
+
+--- Vulkan loader
+-rw-r--r-- 1 root root 588520 Feb  6  2026 /usr/lib/x86_64-linux-gnu/libvulkan.so.1.4.341
+--- ICD manifests
+asahi_icd.json
+gfxstream_vk_icd.json
+intel_hasvk_icd.json
+intel_icd.json
+lvp_icd.json
+nouveau_icd.json
+radeon_icd.json
+virtio_icd.json
+--- Mesa
+26.0.8-1ubuntu0.3
+--- Devices/swapchain probe (visible devices)
+AMD Radeon Graphics (RADV RENOIR) (hardware, graphics+present family 0)
+llvmpipe (LLVM 21.1.8, 256 bits) (software, graphics+present family 0)
+--- Headless surface formats/present modes (both devices)
+VK_FORMAT_R8G8B8A8_UNORM (37), VK_FORMAT_B8G8R8A8_UNORM (44)
+chosen format: VK_FORMAT_B8G8R8A8_UNORM (44)
+present modes: VK_PRESENT_MODE_MAILBOX_KHR (1), VK_PRESENT_MODE_FIFO_KHR (2)
+chosen present mode: VK_PRESENT_MODE_FIFO_KHR (2)
+capabilities: minImageCount=4, currentExtent=0xFFFFFFFF x 0xFFFFFFFF, minImageExtent=1x1, maxImageExtent=16384x16384, usage=0x8009f
+--- Verified headless surface structure type
+VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT = 1000256000 (loader accepted; 1000258000 was rejected)

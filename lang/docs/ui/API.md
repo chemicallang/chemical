@@ -500,6 +500,53 @@ clear/readback and is separate from the renderer-neutral probe. A missing loader
 path can be injected for typed failure tests; `BGRA8` image contents are
 byte-swapped to RGBA8 on readback.
 
+#### P3.11b headless surface + swapchain + present primitive
+
+`ui_gpu` also exposes a real, header-free headless-surface/swapchain path. It
+creates an instance with `VK_KHR_surface` + `VK_EXT_headless_surface`, creates a
+`VkHeadlessSurfaceCreateInfoEXT` surface, enables `VK_KHR_swapchain` on a logical
+device, chooses a graphics+present queue family via
+`vkGetPhysicalDeviceSurfaceSupportKHR`, creates a swapchain, acquires one image,
+clears it through a render pass, optionally reads it back, and calls
+`vkQueuePresentKHR`. The headless presentation engine is a no-op by
+specification, but acquire/render/submit/present are real calls with real
+results. This is **not** window/WSI integration and does not change
+`GpuProbe.renderer_implemented`:
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuSwapchainStatus {
+        Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
+        UnsupportedPlatform, InternalError, DeviceFailed, SurfaceFailed,
+        SwapchainFailed, ExtensionUnavailable, PresentUnsupported,
+        AcquireFailed, PresentFailed, MemoryFailed, ImageFailed,
+        RenderPassFailed, FramebufferFailed, CommandFailed, SubmitFailed,
+        FenceFailed, ReadbackFailed, InvalidArgument
+    }
+    public enum GpuSwapchainSelection { Auto, Hardware, Software, Index }
+    public enum GpuSwapchainFormat { Auto, Bgra8Unorm, Rgba8Unorm, Bgra8Srgb, Rgba8Srgb }
+    public enum GpuSwapchainPresentMode { Auto, Fifo, Mailbox, Immediate, FifoRelaxed }
+
+    public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame
+    public func swapchain_capabilities(
+        selection : GpuSwapchainSelection, allow_software : bool) : GpuSwapchainFrame
+    public func swapchain_available(
+        selection : GpuSwapchainSelection, allow_software : bool) : bool
+}
+```
+
+`Auto` prefers hardware and allows software only with `allow_software`;
+`Hardware`, `Software` and `Index` are explicit. `Auto` format prefers an 8-bit
+BGRA8/RGBA8 UNORM swapchain (for exact clear-color readback), then sRGB if only
+that is exposed. Present mode `Auto` chooses FIFO when available, else the first
+supported mode. `swapchain_present` reports the actual format, extent, image
+count, present mode, queue families, acquired/presented counts and
+surface/swapchain timings. When readback is requested and the swapchain usage
+supports `TRANSFER_SRC`, every pixel of the acquired image is returned as
+tightly packed RGBA8 (BGRA8 is byte-swapped) before present. Injected extension
+flags and a no-present injection produce typed failures without claiming a
+present. The `4×4` capability run is separate from the renderer-neutral probe.
+
 ### 1.4 Font services
 
 No font is embedded in the `ui` core or in every app binary. The default is a

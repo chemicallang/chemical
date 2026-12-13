@@ -220,6 +220,41 @@ smaller images, both RGBA8 and BGRA8 image formats, and asserted every returned
 pixel. P3.10's selection still reports `RendererPending` and never claims
 acceleration.
 
+#### P3.11b headless surface + swapchain + present
+
+`ui_gpu` also exposes a real headless-surface/swapchain primitive. It creates an
+instance with `VK_KHR_surface` and `VK_EXT_headless_surface`, creates a
+`VkHeadlessSurfaceCreateInfoEXT` surface (verified structure type
+`1000256000` against loader 1.4.341), selects a device with a graphics+present
+queue family via `vkGetPhysicalDeviceSurfaceSupportKHR`, enables
+`VK_KHR_swapchain`, creates a swapchain, acquires one image, clears it through a
+render pass, optionally reads it back with per-row image-to-buffer copies, and
+calls `vkQueuePresentKHR` on the present queue before waiting idle. The headless
+presentation engine is a no-op by specification; the acquire/render/submit
+present calls are real and failures are typed. `GpuSwapchainFormat` accepts
+BGRA8/RGBA8 UNORM or sRGB, with UNORM preferred for exact readback. Present mode
+`Auto` prefers FIFO when the surface exposes it, else the first supported mode.
+The API reports the actual format, extent, image count, present mode, queue
+families, acquired/presented counts and phase timings.
+
+`swapchain_present(&GpuSwapchainDesc)` is the render/readback/present call.
+`swapchain_capabilities(selection, allow_software)` runs the same path at 4×4;
+`swapchain_available(...)` is the boolean form. Typed failures cover loader,
+instance, enumeration, device, headless-surface, swapchain-extension,
+swapchain, acquire, present, memory, image, render-pass, framebuffer, command,
+submit, fence, readback and invalid-argument cases. Injected
+`skip_surface_ext`/`skip_headless_ext`/`skip_swapchain_ext` and
+`inject_no_present` test the no-extension/no-present paths without producing a
+fake success.
+
+This remains **not** window/WSI integration, shaders, pipelines, a UI frame, or
+an acceleration claim. `GpuProbe.renderer_implemented` stays `false`; window
+WSI, SPIR-V/pipelines, display-list frames, CPU/GPU parity, device loss and GPU
+benchmarks remain P3.11/P3.14/P3.15. Verified on Vulkan loader 1.4.341, RADV
+RENOIR (hardware) and llvmpipe (software): 320×200/64×48/4×4 plus an explicit
+8×8 RGBA8 run, five swapchain images, FIFO, one acquired and one presented image
+per run, and every readback pixel exact.
+
 The real probe on the P3.10 host reported Vulkan loader 1.4.341, an AMD Radeon
 Graphics (RADV RENOIR) integrated device (API 1.4.335, graphics queue family 0),
 and llvmpipe (LLVM 21.1.8) marked software. The AMD device is reported as

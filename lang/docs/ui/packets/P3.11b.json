@@ -1,0 +1,55 @@
+{
+  "packet": "P3.11b",
+  "name": "Vulkan headless surface, swapchain and present",
+  "state": "review",
+  "notes": "Real header-free VK_EXT_headless_surface + VK_KHR_swapchain path in ui_gpu: instance extensions VK_KHR_surface/VK_EXT_headless_surface, verified VkHeadlessSurfaceCreateInfoEXT sType 1000256000, graphics+present queue family via vkGetPhysicalDeviceSurfaceSupportKHR, surface capabilities/formats/present modes, device with VK_KHR_swapchain, swapchain (5 images on RADV RENOIR and llvmpipe), acquire, image view, CLEAR render pass, optional per-row readback into a host-visible buffer, vkQueueSubmit + fence, real vkQueuePresentKHR on the present queue, vkQueueWaitIdle/device idle, and full cleanup on every path. Prefers BGRA8/RGBA8 UNORM for exact readback and FIFO when available. Verified on Vulkan loader 1.4.341 with RADV RENOIR (hardware) and llvmpipe (software): 320x200, 64x48 and 4x4 with auto format 44 (VK_FORMAT_B8G8R8A8_UNORM), an explicit 8x8 RGBA8 run (VK_FORMAT_R8G8B8A8_UNORM), FIFO, one acquired and one presented image per run, every readback pixel exact. Typed no-extension/no-present/loader/device/argument failures are covered, including injected skip_surface_ext, skip_headless_ext, skip_swapchain_ext and inject_no_present. GpuProbe.renderer_implemented stays false; no window WSI, shaders, pipelines, UI frame or acceleration is claimed. This is a headless presentation engine (a no-op by Vulkan specification), but the acquire/submit/present calls and results are real.",
+  "commands": [
+    {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_swapchain.c", "lang/libs/ui_gpu/src/vulkan_swapchain.ch"]},
+    {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_swapchain.c", "lang/libs/ui_gpu/src/vulkan_swapchain.ch"]},
+    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]},
+    {"id": "api", "run": "scripts/ui-api-index.sh --check", "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]},
+    {"id": "lint", "run": "scripts/ui-lint.sh", "artifacts": ["lang/libs/ui_gpu/src/vulkan_swapchain.ch", "lang/tests/ui/src/gpu.ch"]},
+    {"id": "catalog", "run": "scripts/ui-catalog.sh --check", "artifacts": ["lang/docs/ui/catalog.json"]},
+    {"id": "docs", "run": "scripts/ui-docs-check.sh", "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/HOST.md"]},
+    {"id": "verify", "run": "scripts/ui-verify.sh --packet P3.11b", "artifacts": ["lang/docs/ui/evidence/P3.11b/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_swapchain.c",
+    "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
+    "lang/libs/ui_gpu/src/vulkan_offscreen.c",
+    "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/docs/ui/evidence/P3.11b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.11b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "gpu-tcc.log",
+      "gpu-llvm.log",
+      "gpu-asan.log",
+      "gpu-asan-leak.log",
+      "environment.txt",
+      "verification.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "swapchain-init-us",
+      "swapchain-acquire-us",
+      "swapchain-submit-us",
+      "swapchain-present-us",
+      "swapchain-readback-us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "P3.11c window WSI surface/present/vsync (X11/Wayland/Windows)",
+    "P3.11d SPIR-V shaders and pipelines",
+    "P3.11e UI display-list frame and CPU/GPU golden parity",
+    "P3.14 device-loss recovery, swapchain recreation and resource supervision",
+    "P3.15 GPU benchmarks and CI performance claims"
+  ]
+}

@@ -1,0 +1,73 @@
+ui gpu PASS
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+gpu hardware devices=1
+gpu offscreen auto status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=64000 bytes=256000 init=21328us render=353us readback=1014us total=22695us msg=''
+gpu offscreen rgba8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=851 bytes=3404 init=20626us render=533us readback=26us total=21186us msg=''
+gpu offscreen bgra8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 queue_family=0 queues=1/5 pixels=527 bytes=2108 init=20525us render=540us readback=272us total=21337us msg=''
+gpu offscreen software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 queue_family=0 queues=1/1 pixels=128 bytes=512 init=48823us render=311us readback=1us total=49135us msg=''
+gpu offscreen capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=16 bytes=64 init=20632us render=547us readback=13us total=21192us msg=''
+gpu offscreen bad-loader status=1 device='' software=0 format=0 queue_family=0 queues=0/0 pixels=0 bytes=64 init=0us render=0us readback=0us total=19us msg='requested Vulkan loader path could not be loaded'
+gpu swapchain hardware status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 color_space=0 present_mode=1 extent=320x200 images=5 acquired=0/1 presented=1 readback=1/256000 bytes=256000 families=0/0 queues=1/1 init=23441us acquire=11us submit=613us present=38us readback=30143us total=56056us msg=''
+gpu swapchain explicit-rgba8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 color_space=0 present_mode=1 extent=8x8 images=5 acquired=0/1 presented=1 readback=1/256 bytes=256 families=0/0 queues=1/1 init=22642us acquire=10us submit=553us present=34us readback=15us total=24860us msg=''
+gpu swapchain software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 color_space=0 present_mode=1 extent=64x48 images=5 acquired=0/1 presented=1 readback=1/12288 bytes=12288 families=0/0 queues=1/1 init=51355us acquire=1us submit=343us present=31us readback=3us total=51784us msg=''
+gpu swapchain capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 color_space=0 present_mode=1 extent=4x4 images=5 acquired=0/1 presented=1 readback=1/64 bytes=64 families=0/0 queues=1/1 init=23425us acquire=11us submit=551us present=35us readback=21us total=25624us msg=''
+gpu swapchain no-headless-ext status=10 device='' software=0 format=0 color_space=0 present_mode=3 extent=0x0 images=0 acquired=0/0 presented=0 readback=0/0 bytes=0 families=0/0 queues=0/0 init=0us acquire=0us submit=0us present=0us readback=0us total=6941us msg='VK_EXT_headless_surface is unavailable'
+gpu swapchain no-swapchain-ext status=10 device='' software=0 format=0 color_space=0 present_mode=3 extent=0x0 images=0 acquired=0/0 presented=0 readback=0/0 bytes=0 families=0/0 queues=0/0 init=0us acquire=0us submit=0us present=0us readback=0us total=22196us msg='VK_KHR_swapchain is unavailable (injected skip)'
+gpu swapchain no-present status=11 device='' software=0 format=0 color_space=0 present_mode=3 extent=0x0 images=0 acquired=0/0 presented=0 readback=0/0 bytes=0 families=0/0 queues=0/0 init=0us acquire=0us submit=0us present=0us readback=0us total=21974us msg='no graphics queue family supports presentation to the headless surface'
+
+=================================================================
+==443985==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 1024 byte(s) in 8 object(s) allocated from:
+    #0 0x633dcff30bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x6e5e819404f2  (<unknown module>)
+    #2 0x6e5e819409d6  (<unknown module>)
+    #3 0x725e94aa95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x725e94aa9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x6e5e8193e93c  (<unknown module>)
+    #6 0x6e5e8197475b  (<unknown module>)
+    #7 0x633dcff2e06a in asan_thread_start(void*) asan_interceptors.cpp.o
+
+Direct leak of 896 byte(s) in 7 object(s) allocated from:
+    #0 0x633dcff30bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x6e5e809404f2  (<unknown module>)
+    #2 0x6e5e809409d6  (<unknown module>)
+    #3 0x725e94aa95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x725e94aa9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x6e5e8093e93c  (<unknown module>)
+    #6 0x6e5e8097475b  (<unknown module>)
+    #7 0x633dcff2e06a in asan_thread_start(void*) asan_interceptors.cpp.o
+
+Direct leak of 768 byte(s) in 6 object(s) allocated from:
+    #0 0x633dcff30bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x6e5e7bf404f2  (<unknown module>)
+    #2 0x6e5e7bf409d6  (<unknown module>)
+    #3 0x725e94aa95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x725e94aa9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x6e5e7bf3e93c  (<unknown module>)
+    #6 0x6e5e7bf7475b  (<unknown module>)
+    #7 0x633dcff2e06a in asan_thread_start(void*) asan_interceptors.cpp.o
+
+Direct leak of 64 byte(s) in 1 object(s) allocated from:
+    #0 0x633dcff30bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x633dcff86f9f in std_stdvector__cgs__54b256a890f3try_reserve (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x12df9f)
+
+Direct leak of 64 byte(s) in 1 object(s) allocated from:
+    #0 0x633dcff30bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x633dcff86f9f in std_stdvector__cgs__54b256a890f3try_reserve (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x12df9f)
+    #2 0x725e94a2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #3 0x633dcfe8b244 in _start (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x32244)
+
+Direct leak of 34 byte(s) in 1 object(s) allocated from:
+    #0 0x633dcff307e8 in malloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd77e8)
+    #1 0x633dcff90840 in std_stdstringmove_data_to_heap (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x137840)
+
+Direct leak of 34 byte(s) in 1 object(s) allocated from:
+    #0 0x633dcff307e8 in malloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd77e8)
+    #1 0x633dcff90840 in std_stdstringmove_data_to_heap (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x137840)
+    #2 0x725e94a2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #3 0x633dcfe8b244 in _start (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x32244)
+
+SUMMARY: AddressSanitizer: 2884 byte(s) leaked in 25 allocation(s).

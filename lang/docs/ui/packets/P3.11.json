@@ -2,11 +2,11 @@
   "packet": "P3.11",
   "name": "Vulkan backend (Linux + Windows)",
   "state": "review",
-  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. It is verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. It is not the UI renderer and does not claim acceleration. Remaining: swapchain/surface/present, SPIR-V shaders/pipelines, display-list UI frame, CPU/GPU golden parity, device-loss recovery, and GPU benchmarks/CI claims.",
+  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. Both are verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. They are not the UI renderer and do not claim acceleration. Remaining: window WSI surface/present/vsync, SPIR-V shaders/pipelines, display-list UI frame, CPU/GPU golden parity, device-loss recovery, and GPU benchmarks/CI claims.",
   "commands": [
-    {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c"]},
-    {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c"]},
-    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c"]}
+    {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]},
+    {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]},
+    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_swapchain.c"]}
   ],
   "artifacts": [
     "lang/libs/ui_gpu/src/gpu.ch",
@@ -14,24 +14,29 @@
     "lang/libs/ui_gpu/src/vulkan_probe.ch",
     "lang/libs/ui_gpu/src/vulkan_offscreen.c",
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
+    "lang/libs/ui_gpu/src/vulkan_swapchain.c",
+    "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
     "lang/libs/ui_gpu/chemical.mod",
     "lang/tests/ui/src/gpu.ch",
-    "lang/docs/ui/evidence/P3.11a/"
+    "lang/docs/ui/evidence/P3.11a/",
+    "lang/docs/ui/evidence/P3.11b/"
   ],
   "evidence": {
-    "dir": "lang/docs/ui/evidence/P3.11a",
+    "dir": "lang/docs/ui/evidence/P3.11b",
     "required": true,
-    "files": ["REPORT.md", "gpu-tcc.log", "gpu-llvm.log", "gpu-asan.log", "environment.txt", "verification.log"]
+    "files": ["REPORT.md", "gpu-tcc.log", "gpu-llvm.log", "gpu-asan.log", "gpu-asan-leak.log", "environment.txt", "verification.log"]
   },
   "benchmarks": {
-    "keys": ["offscreen-init-us", "offscreen-render-us", "offscreen-readback-us"],
+    "keys": ["offscreen-init-us", "offscreen-render-us", "offscreen-readback-us",
+             "swapchain-init-us", "swapchain-acquire-us", "swapchain-submit-us",
+             "swapchain-present-us", "swapchain-readback-us"],
     "compare": false
   },
   "stubs": [
-    "swapchain/surface/present/vsync",
+    "window WSI surface/present/vsync (X11/Wayland/Windows)",
     "SPIR-V shaders and pipelines",
-    "display-list UI frame and CPU/GPU parity",
-    "device-loss recovery and resource recreation",
+    "display-list UI frame and CPU/GPU golden parity",
+    "device-loss recovery, swapchain recreation and resource supervision",
     "GPU benchmarks/CI claims"
   ]
 }

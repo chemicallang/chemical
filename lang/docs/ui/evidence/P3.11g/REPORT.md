@@ -1,6 +1,6 @@
 # P3.11g — Vulkan glyph-atlas quad batch renderer
 
-**State:** review · **Date:** 2026-12-13 · **Base:** `d571d5466` · **Commit:** uncommitted worktree · **Tag:** none.
+**State:** review · **Date:** 2026-12-13 · **Base:** `d571d5466` · **Commit:** `56ba782d3` · **Tag:** `ui-P3.11g`.
 
 ## What is implemented
 

@@ -31,11 +31,14 @@ The logs print `gpu loader=... devices=2` and `gpu hardware devices=1`.
 
 ## What is not implemented (not claimed)
 
-P3.10's device/queue/swapchain creation, buffers/textures/pipelines/samplers/
-fences/descriptor layouts, resource caches, GPU render backend, device-loss
-recovery and GPU golden parity remain **not done**. P3.11 (Vulkan renderer),
-P3.12–P3.13 (other GPU backends), P3.14 (parity/device loss) and P3.15
-(benchmarks/CI) stay pending. The CPU rasterizer remains the only renderer.
+P3.10's swapchain/surface/present, buffers/textures/pipelines/samplers/fences/
+descriptor layouts, resource caches, GPU render backend, device-loss recovery
+and GPU golden parity remain **not done**. P3.11a (added after this report)
+proves logical device + graphics queue + image + CLEAR render pass + readback on
+RADV and llvmpipe; see `evidence/P3.11a/`. Swapchain/present, shaders/pipelines
+and the UI frame remain P3.11b. P3.12–P3.13 (other GPU backends), P3.14
+(parity/device loss) and P3.15 (benchmarks/CI) stay pending. The CPU rasterizer
+remains the only renderer.
 
 ## Verification
 

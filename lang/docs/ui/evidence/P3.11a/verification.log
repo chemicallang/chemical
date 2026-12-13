@@ -1,0 +1,33 @@
+# P3.11a verification (Sun Dec 13 09:13:04 AM UTC 2026)
+$ scripts/ui-api-index.sh --check
+ui-api-index: 549 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.fTueFM.json
+ui-api-index: --check OK (index matches baseline)
+rc=0
+
+$ scripts/ui-lint.sh
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+rc=0
+
+$ scripts/ui-catalog.sh --check
+ui-catalog: 73 components, 78 files, OK
+rc=0
+
+$ scripts/ui-docs-check.sh
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+ui-docs-check: PASS
+rc=0
+
+$ scripts/ui-verify.sh --self-test
+ui-verify: STATUS.json matches STATUS.md (145 entries)
+ui-verify: self-test PASS (bad red, good green, 125 manifests valid)
+rc=0
+
+$ scripts/ui-verify.sh --packet P3.11a
+PASS P3.11a (review)
+ui-verify: PASS P3.11a
+rc=0
+
+$ scripts/ui-verify.sh --packet P3.11
+PASS P3.11 (review)
+ui-verify: PASS P3.11
+rc=0

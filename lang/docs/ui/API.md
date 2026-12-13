@@ -452,8 +452,10 @@ public namespace ui {
 - GPU backends are opt-in packages: importing `ui_gpu` probes the platform
   loader (Linux: Vulkan via `dlopen`, no Vulkan headers required) and exposes the
   public backend/device interface. P3.10 ships the interface, policy, resource
-  descriptors, and probe only; P3.11 owns the actual Vulkan renderer. A probe
-  result with `renderer_implemented = false` can never select `Renderer.Gpu`.
+  descriptors, and probe. P3.11a adds a real offscreen Vulkan clear + readback
+  primitive (device/queue/image/render pass/submit/fence), but not the UI
+  renderer, swapchain, present, shaders, or pipelines. A probe result with
+  `renderer_implemented = false` can never select `Renderer.Gpu`.
 - `Renderer.Gpu` with no usable backend or renderer falls back to CPU and sets a
   typed error plus a visible/stderr warning; `Renderer.Auto` may fall back to CPU
   silently (documented). A software device (lavapipe/llvmpipe) is reported as
@@ -464,6 +466,39 @@ public namespace ui {
 - `GpuInfo` is for diagnostics/telemetry, not for branching app UI; its device/driver strings are static/host-owned and safe to retain. The P3.10 package surface is documented in [`HOST.md`](HOST.md) §2.2; its descriptor types are the contract P3.11 implements.
 - A GPU backend consumes the **same display list** as the CPU renderer: the app
   never writes shaders or GPU code.
+
+#### P3.11a offscreen clear/readback primitive
+
+`ui_gpu` also exposes a deliberately narrow, real-device primitive for tests and
+diagnostics. It creates an instance, logical device and graphics queue, one
+RGBA8/BGRA8 image, a CLEAR-only render pass, a framebuffer, a command buffer and
+a host-visible readback buffer, then submits, waits on a fence, and returns
+tightly packed RGBA8 bytes. It does not render UI and does not change
+`GpuProbe.renderer_implemented`:
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuOffscreenStatus {
+        Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
+        UnsupportedPlatform, InternalError, DeviceFailed, QueueFailed,
+        MemoryFailed, ImageFailed, RenderPassFailed, FramebufferFailed,
+        CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument
+    }
+    public enum GpuOffscreenSelection { Auto, Hardware, Software, Index }
+    public enum GpuOffscreenFormat { Auto, Rgba8Unorm, Bgra8Unorm }
+    public func offscreen_clear(desc : &GpuOffscreenDesc) : GpuOffscreenImage
+    public func offscreen_capabilities(
+        selection : GpuOffscreenSelection, allow_software : bool) : GpuOffscreenImage
+    public func offscreen_available(
+        selection : GpuOffscreenSelection, allow_software : bool) : bool
+}
+```
+
+`Auto` prefers hardware and uses software only with `allow_software`; `Hardware`
+and `Software` are explicit. `offscreen_capabilities` runs the same real 4×4
+clear/readback and is separate from the renderer-neutral probe. A missing loader
+path can be injected for typed failure tests; `BGRA8` image contents are
+byte-swapped to RGBA8 on readback.
 
 ### 1.4 Font services
 

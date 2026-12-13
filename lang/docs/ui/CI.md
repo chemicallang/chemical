@@ -33,7 +33,7 @@ below. It requires `python3-yaml` (`sudo apt-get install -y python3-yaml`).
 | Flake policy | implemented | this document + `scripts/ui-ci-check.sh` |
 | Windows native | **blocked** | No native Windows runner job is claimed. The Win32 host (P3.3) is not implemented/verified, so a `windows-*` job would be a false claim. |
 | macOS native | **blocked** | No native macOS runner job is claimed. The Cocoa host (P3.4) is not implemented/verified. |
-| GPU functional (lavapipe) | **not-applicable** | P3.10 has a Vulkan probe only; P3.11 renderer/device/queue/swapchain/readback does not exist. No functional GPU render test is claimed. |
+| GPU functional (lavapipe) | **not-applicable** | P3.11a has a real offscreen clear/readback primitive exercised by `--filter gpu` on RADV and llvmpipe, but there is no UI renderer, swapchain, present, shader or pipeline packet yet, so no functional GPU render CI job is claimed. |
 | GPU functional (SwiftShader) | **not-applicable** | No WebGPU/WebGL renderer or JS/WASM backend exists in this packet. |
 | GPU functional (WARP) | **not-applicable** | No D3D12 renderer and no native Windows host. |
 | WASM Playwright | **not-applicable** | No WASM backend/bundle exists (P3.7/P3.13). No Playwright job is claimed. |

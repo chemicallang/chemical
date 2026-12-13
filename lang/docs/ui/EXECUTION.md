@@ -980,6 +980,15 @@ adapter; fallback never crashes; startup ≤80 ms.
 
 #### P3.11 — Vulkan backend (Linux + Windows)
 
+> **P3.11a (review):** a real header-free offscreen clear + render + readback
+> primitive now exists in `ui_gpu`: loader/instance, hardware-or-explicit
+> software device selection, logical device + graphics queue, RGBA8/BGRA8
+> device-local image, CLEAR-only render pass, framebuffer, command buffer,
+> fence wait, image-to-buffer copy and typed failures. Every pixel is asserted
+> on RADV (hardware) and llvmpipe (software) under TCC, LLVM and ASAN. It is
+> **not** the UI renderer: swapchain/present, SPIR-V shaders/pipelines, the
+> display-list frame, parity/device-loss and benchmarks remain below/P3.14/P3.15.
+
 - Vulkan 1.1/1.2 (conservative feature set), SPIR-V shaders committed to the
   repo, pipeline cache, validation layers in debug, lavapipe CI.
 - Instanced quads/rounded rects, glyph atlas, image textures, clips/scissor,

@@ -1,0 +1,17 @@
+buf=256000 status=0 msg='' device='AMD Radeon Graphics (RADV RENOIR)' sw=0 idx=0 fmt=37 queues=1/5 family=0 mem=0 init=72332 render=863 readback=1435 total=74632
+bad=0 first=64,128,191,255
+
+=================================================================
+==381705==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x59da8efe8d10 in realloc (/tmp/vkdrv_asan+0xd7d10) (BuildId: 1c0fab85c82dfd3e2d151aab3f5d8f469e76d0a5)
+    #1 0x78b19cd404f2  (<unknown module>)
+    #2 0x78b19cd409d6  (<unknown module>)
+    #3 0x7cb1adca95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x7cb1adca9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x78b19cd3e93c  (<unknown module>)
+    #6 0x78b19cd7475b  (<unknown module>)
+    #7 0x59da8efe618a in asan_thread_start(void*) asan_interceptors.cpp.o
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).

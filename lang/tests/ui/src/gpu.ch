@@ -326,6 +326,151 @@ func resources() : bool {
     return ok
 }
 
+func print_offscreen(label : *char, img : &GpuOffscreenImage) {
+    var sw : int = 0
+    if(img.software) { sw = 1 } else { sw = 0 }
+    unsafe {
+        printf("gpu offscreen %s status=%d device='%s' software=%d format=%d queue_family=%u queues=%u/%u pixels=%u bytes=%u init=%lluus render=%lluus readback=%lluus total=%lluus msg='%s'\n",
+               label, img.status as int, img.device_name.data(), sw,
+               img.format as int, img.graphics_queue_family as int,
+               img.graphics_queues as int, img.queue_family_count as int,
+               img.pixel_count() as int, img.bytes as int,
+               img.init_micros, img.render_micros, img.readback_micros,
+               img.total_micros, img.message.data())
+    }
+}
+
+func offscreen_expect(name : *char, img : &GpuOffscreenImage, w : u32, h : u32,
+                      color : Color) : bool {
+    var ok = true
+    ok = chk(name, img.ok()) && ok
+    if(!img.ok()) { print_offscreen(name, img) return false }
+    ok = chk("offscreen-width", img.width == w && img.height == h) && ok
+    ok = chk("offscreen-bytes", img.bytes == w * h * 4u32) && ok
+    ok = chk("offscreen-pixels", img.pixels.size() == (img.bytes as usize)) && ok
+    ok = chk("offscreen-format", img.format == GpuOffscreenFormat.Rgba8Unorm ||
+                                img.format == GpuOffscreenFormat.Bgra8Unorm) && ok
+    ok = chk("offscreen-device-name", img.device_name.size() > 0u) && ok
+    ok = chk("offscreen-queue", img.graphics_queues > 0u32 &&
+                                img.graphics_queue_family < img.queue_family_count) && ok
+    ok = chk("offscreen-timing", img.total_micros >= img.init_micros) && ok
+    ok = chk("offscreen-all-pixels", img.all_pixels_equal(color)) && ok
+    if(!img.all_pixels_equal(color)) {
+        var first = img.rgba_at(0u32, 0u32)
+        unsafe {
+            printf("gpu offscreen first pixel=%u,%u,%u,%u expected=%u,%u,%u,%u\n",
+                   first.r as int, first.g as int, first.b as int, first.a as int,
+                   color.r as int, color.g as int, color.b as int, color.a as int)
+        }
+    }
+    return ok
+}
+
+func offscreen_real() : bool {
+    var ok = true
+    var color = Color.rgba(64u8, 128u8, 192u8, 255u8)
+
+    // Auto prefers hardware; skip honestly on a software-only machine.
+    var auto_desc = GpuOffscreenDesc.make(320u32, 200u32, color)
+    auto_desc.selection = GpuOffscreenSelection.Auto
+    auto_desc.allow_software = false
+    var hw = ui_gpu::offscreen_clear(&auto_desc)
+    print_offscreen("auto", &hw)
+    if(hw.status == GpuOffscreenStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED offscreen auto: no hardware Vulkan device (software disallowed)\n") }
+    } else {
+        ok = offscreen_expect("offscreen-auto-ok", &hw, 320u32, 200u32, color) && ok
+        if(hw.ok()) {
+            ok = chk("offscreen-auto-hardware", !hw.software) && ok
+        }
+    }
+
+    // Explicit RGBA8 and BGRA8 image formats must read back the same RGBA bytes.
+    var rgba_desc = GpuOffscreenDesc.make(37u32, 23u32, Color.rgba(0u8, 255u8, 0u8, 255u8))
+    rgba_desc.selection = GpuOffscreenSelection.Hardware
+    rgba_desc.format = GpuOffscreenFormat.Rgba8Unorm
+    var rgba = ui_gpu::offscreen_clear(&rgba_desc)
+    print_offscreen("rgba8", &rgba)
+    if(rgba.status == GpuOffscreenStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED offscreen rgba8: no hardware Vulkan device\n") }
+    } else {
+        ok = offscreen_expect("offscreen-rgba8", &rgba, 37u32, 23u32,
+                              Color.rgba(0u8, 255u8, 0u8, 255u8)) && ok
+        if(rgba.ok()) {
+            ok = chk("offscreen-rgba8-format", rgba.format == GpuOffscreenFormat.Rgba8Unorm) && ok
+        }
+    }
+
+    var bgra_desc = GpuOffscreenDesc.make(31u32, 17u32, Color.rgba(255u8, 0u8, 255u8, 128u8))
+    bgra_desc.selection = GpuOffscreenSelection.Hardware
+    bgra_desc.format = GpuOffscreenFormat.Bgra8Unorm
+    var bgra = ui_gpu::offscreen_clear(&bgra_desc)
+    print_offscreen("bgra8", &bgra)
+    if(bgra.status == GpuOffscreenStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED offscreen bgra8: no hardware Vulkan device\n") }
+    } else {
+        ok = offscreen_expect("offscreen-bgra8", &bgra, 31u32, 17u32,
+                              Color.rgba(255u8, 0u8, 255u8, 128u8)) && ok
+        if(bgra.ok()) {
+            ok = chk("offscreen-bgra8-format", bgra.format == GpuOffscreenFormat.Bgra8Unorm) && ok
+        }
+    }
+
+    // Explicit software device (llvmpipe/lavapipe) when the host exposes one.
+    var soft_desc = GpuOffscreenDesc.make(16u32, 8u32, Color.rgba(1u8, 2u8, 3u8, 255u8))
+    soft_desc.selection = GpuOffscreenSelection.Software
+    soft_desc.allow_software = true
+    var soft = ui_gpu::offscreen_clear(&soft_desc)
+    print_offscreen("software", &soft)
+    if(soft.status == GpuOffscreenStatus.NoDevice) {
+        unsafe { printf("gpu BLOCKED offscreen software: no software Vulkan device\n") }
+    } else {
+        ok = offscreen_expect("offscreen-software", &soft, 16u32, 8u32,
+                              Color.rgba(1u8, 2u8, 3u8, 255u8)) && ok
+        if(soft.ok()) {
+            ok = chk("offscreen-software-kind", soft.software) && ok
+        }
+    }
+
+    // Capability probe runs the same real 4x4 clear/readback but stays separate
+    // from GpuProbe.renderer_implemented.
+    var cap = ui_gpu::offscreen_capabilities(GpuOffscreenSelection.Auto, false)
+    print_offscreen("capability", &cap)
+    if(cap.status != GpuOffscreenStatus.NoDevice) {
+        ok = offscreen_expect("offscreen-capability", &cap, 4u32, 4u32,
+                              Color.rgba(0u8, 0u8, 0u8, 255u8)) && ok
+    }
+    if(cap.ok()) {
+        ok = chk("offscreen-available",
+                 ui_gpu::offscreen_available(GpuOffscreenSelection.Auto, false)) && ok
+    }
+    var probe = ui_gpu::probe()
+    ok = chk("offscreen-not-renderer", !probe.renderer_implemented) && ok
+
+    // Typed failure: an injected missing loader path must not fake a device.
+    var bad_desc = GpuOffscreenDesc.make(4u32, 4u32, color)
+    bad_desc.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bad = ui_gpu::offscreen_clear(&bad_desc)
+    print_offscreen("bad-loader", &bad)
+    ok = chk("offscreen-bad-loader-status", bad.status == GpuOffscreenStatus.LoaderUnavailable) && ok
+    ok = chk("offscreen-bad-loader-no-pixels", !bad.ok() && bad.pixels.size() == 0u) && ok
+
+    // Typed device-selection failure: index past the enumerated devices.
+    var missing_desc = GpuOffscreenDesc.make(4u32, 4u32, color)
+    missing_desc.selection = GpuOffscreenSelection.Index
+    missing_desc.device_index = 99u32
+    var missing = ui_gpu::offscreen_clear(&missing_desc)
+    ok = chk("offscreen-missing-device", missing.status == GpuOffscreenStatus.NoDevice &&
+                                         !missing.ok() && missing.pixels.size() == 0u) && ok
+
+    // Typed invalid-argument path (no Vulkan work is attempted).
+    var zero_desc = GpuOffscreenDesc.make(0u32, 8u32, color)
+    var zero = ui_gpu::offscreen_clear(&zero_desc)
+    ok = chk("offscreen-zero-size", zero.status == GpuOffscreenStatus.InvalidArgument &&
+                                     !zero.ok() && zero.pixels.size() == 0u) && ok
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = policy_matrix() && ok
@@ -333,6 +478,7 @@ public func run() : bool {
     ok = real_selection_fallback() && ok
     ok = temporary_cpu() && ok
     ok = resources() && ok
+    ok = offscreen_real() && ok
     return ok
 }
 

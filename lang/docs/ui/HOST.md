@@ -122,8 +122,10 @@ on Linux it `dlopen`s `libvulkan.so.1` (falling back to `libvulkan.so`) and uses
 only `dlsym` entry points, so building the UI needs no Vulkan headers or
 development package. It creates a temporary `VkInstance`, enumerates every
 physical device, and reads API version, device type, vendor/device/driver ids,
-queue families, device-local/total memory, and texture/framebuffer limits. It
-never creates a device, swapchain, image, pipeline, or fence (P3.11).
+queue families, device-local/total memory, and texture/framebuffer limits. The
+probe itself never creates a device, swapchain, image, pipeline, or fence. The
+separate P3.11a offscreen primitive (below) does create a logical device and
+image, but it is not part of `probe()` and is not the UI renderer.
 
 ```chemical
 public namespace ui_gpu {
@@ -181,6 +183,42 @@ Resource descriptors (`DeviceDesc`, `QueueDesc`, `SwapchainDesc`, `BufferDesc`,
 `TextureDesc`, `SamplerDesc`, `PipelineDesc`, `FenceDesc`) and `GpuBackendApi`
 are declarations for P3.11. Device loss is represented by `GpuError.DeviceLost`
 and `DeviceLossEvent`; recovery, parity, and swapchain recreation remain P3.14.
+
+#### P3.11a offscreen clear + render + readback
+
+`ui_gpu` exposes a real, header-free offscreen primitive independent of the UI
+renderer. It `dlopen`s the loader, creates an instance and a logical device with
+a graphics queue, creates one device-local RGBA8/BGRA8 image, a render pass whose
+only operation is `loadOp = CLEAR`, a framebuffer, a command pool/buffer, and a
+host-visible readback buffer. It records an image-layout barrier, the render
+pass and a transfer barrier, submits to the graphics queue, waits on a fence
+(5 s timeout), copies the image to the buffer one tightly packed row per
+`VkBufferImageCopy`, maps/invalidates it, and returns exact RGBA8 bytes plus
+width, height, format, device name, queue family, memory type and timings. Every
+object and the device/instance are destroyed on success and on every error path.
+
+`offscreen_clear(&GpuOffscreenDesc)` is the render/readback call.
+`offscreen_capabilities(selection, allow_software)` runs a real 4×4
+clear/readback to report availability without touching
+`GpuProbe.renderer_implemented`; `offscreen_available(...)` is the boolean form
+of the same real check. `GpuOffscreenSelection` is typed:
+`Auto` (hardware preferred, software only when allowed), `Hardware`,
+`Software`, and `Index`. `GpuOffscreenStatus` distinguishes loader, instance,
+enumeration, device, queue, memory, image, render-pass, framebuffer, command,
+submit, fence and readback failures; `InvalidArgument` rejects bad sizes and
+buffers without doing Vulkan work.
+
+This is **not** the UI renderer: there are no shaders, pipelines, swapchain,
+present, UI frame, or acceleration claims. Those stay P3.11b/P3.11. The
+readback uses per-row copy regions because a single multi-row
+`VkBufferImageCopy` transferred only row 0 on the RADV RENOIR driver used for
+verification; the per-row form is exact on both RADV and llvmpipe.
+
+The real offscreen tests used Vulkan loader 1.4.341, RADV RENOIR (hardware,
+graphics family 0) and llvmpipe (software, graphics family 0), 320×200 and
+smaller images, both RGBA8 and BGRA8 image formats, and asserted every returned
+pixel. P3.10's selection still reports `RendererPending` and never claims
+acceleration.
 
 The real probe on the P3.10 host reported Vulkan loader 1.4.341, an AMD Radeon
 Graphics (RADV RENOIR) integrated device (API 1.4.335, graphics queue family 0),

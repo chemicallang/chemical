@@ -1,0 +1,47 @@
+{
+  "packet": "P3.11a",
+  "name": "Vulkan offscreen clear, render pass and readback",
+  "state": "review",
+  "notes": "Real header-free Vulkan offscreen primitive in ui_gpu: dlopen loader, instance, hardware-preferred/typed-software device selection, logical device + graphics queue, RGBA8/BGRA8 device-local image, CLEAR-only render pass, framebuffer, command pool/buffer, fence wait, image->buffer copy, host-visible readback and full cleanup. Tests assert every pixel on RADV RENOIR (hardware) and llvmpipe (software), both RGBA8 and BGRA8 image formats, plus typed loader and invalid-argument failures. GpuProbe.renderer_implemented stays false and no UI acceleration is claimed. No swapchain/present/shaders/pipelines/UI frame; those remain P3.11b/P3.11.",
+  "commands": [
+    {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
+    {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c", "lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
+    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_offscreen.c"]},
+    {"id": "api", "run": "scripts/ui-api-index.sh --check", "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]},
+    {"id": "lint", "run": "scripts/ui-lint.sh", "artifacts": ["lang/libs/ui_gpu/src/vulkan_offscreen.ch", "lang/tests/ui/src/gpu.ch"]},
+    {"id": "verify", "run": "scripts/ui-verify.sh --packet P3.11a", "artifacts": ["lang/docs/ui/evidence/P3.11a/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_offscreen.c",
+    "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/docs/ui/evidence/P3.11a/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.11a",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "gpu-tcc.log",
+      "gpu-llvm.log",
+      "gpu-asan.log",
+      "gpu-asan-leak.log",
+      "shim-asan.log",
+      "shim-asan-leak.log",
+      "environment.txt",
+      "verification.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": ["offscreen-init-us", "offscreen-render-us", "offscreen-readback-us"],
+    "compare": false
+  },
+  "stubs": [
+    "P3.11b swapchain/surface/present/vsync",
+    "P3.11b SPIR-V shaders and pipelines",
+    "P3.11b UI display-list frame and GPU parity",
+    "P3.14 device-loss recovery and parity",
+    "P3.15 GPU benchmarks/CI claims"
+  ]
+}

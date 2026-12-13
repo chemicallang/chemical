@@ -1,0 +1,24 @@
+Sun Dec 13 08:12:06 AM UTC 2026
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 5 7430U with Radeon Graphics
+
+--- Vulkan loader
+/usr/lib/x86_64-linux-gnu/libvulkan.so.1.4.341
+--- ICD manifests
+asahi_icd.json
+gfxstream_vk_icd.json
+intel_hasvk_icd.json
+intel_icd.json
+lvp_icd.json
+nouveau_icd.json
+radeon_icd.json
+virtio_icd.json
+--- Mesa
+26.0.8-1ubuntu0.3
+--- Devices (from probe)
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB

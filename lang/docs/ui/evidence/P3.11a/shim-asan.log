@@ -1,0 +1,5 @@
+buf=256000 status=0 msg='' device='AMD Radeon Graphics (RADV RENOIR)' sw=0 idx=0 fmt=37 queues=1/5 family=0 mem=0 init=80675 render=966 readback=2213 total=83854
+bad=0 first=64,128,191,255
+buf=2048 status=0 msg='' device='llvmpipe (LLVM 21.1.8, 256 bits)' sw=1 idx=1 fmt=37 queues=1/1 family=0 mem=0 init=128143 render=797 readback=2 total=128945
+bad=0 first=64,128,191,255
+buf=64 status=4 msg='no Vulkan physical device exposes a graphics queue' device='' sw=0 idx=0 fmt=0 queues=0/0 family=0 mem=0 init=0 render=0 readback=0 total=73126

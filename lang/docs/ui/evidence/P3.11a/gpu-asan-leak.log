@@ -1,0 +1,49 @@
+ui gpu PASS
+gpu loader=libvulkan.so.1 api=1.4.341 devices=2
+gpu device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 graphics_family=0 local=5297MB total=7946MB
+gpu device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 graphics_family=0 local=14868MB total=14868MB
+gpu hardware devices=1
+gpu offscreen auto status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=64000 bytes=256000 init=20919us render=675us readback=1025us total=22619us msg=''
+gpu offscreen rgba8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=851 bytes=3404 init=20234us render=521us readback=36us total=20791us msg=''
+gpu offscreen bgra8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 queue_family=0 queues=1/5 pixels=527 bytes=2108 init=21743us render=524us readback=292us total=22559us msg=''
+gpu offscreen software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 queue_family=0 queues=1/1 pixels=128 bytes=512 init=52673us render=311us readback=1us total=52985us msg=''
+gpu offscreen capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 pixels=16 bytes=64 init=22192us render=584us readback=16us total=22792us msg=''
+gpu offscreen bad-loader status=1 device='' software=0 format=0 queue_family=0 queues=0/0 pixels=0 bytes=64 init=0us render=0us readback=0us total=17us msg='requested Vulkan loader path could not be loaded'
+
+=================================================================
+==380763==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 1024 byte(s) in 8 object(s) allocated from:
+    #0 0x6493ce777bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x6c89cc9404f2  (<unknown module>)
+    #2 0x6c89cc9409d6  (<unknown module>)
+    #3 0x7089dfca95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x7089dfca9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x6c89cc93e93c  (<unknown module>)
+    #6 0x6c89cc97475b  (<unknown module>)
+    #7 0x6493ce77506a in asan_thread_start(void*) asan_interceptors.cpp.o
+
+Direct leak of 512 byte(s) in 4 object(s) allocated from:
+    #0 0x6493ce777bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x6c89cb9404f2  (<unknown module>)
+    #2 0x6c89cb9409d6  (<unknown module>)
+    #3 0x7089dfca95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x7089dfca9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x6c89cb93e93c  (<unknown module>)
+    #6 0x6c89cb97475b  (<unknown module>)
+    #7 0x6493ce77506a in asan_thread_start(void*) asan_interceptors.cpp.o
+
+Direct leak of 64 byte(s) in 1 object(s) allocated from:
+    #0 0x6493ce777bf0 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd7bf0)
+    #1 0x6493ce7c9c1f in std_stdvector__cgs__54b256a890f3try_reserve (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x129c1f)
+    #2 0x7089dfc2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #3 0x6493ce6d2244 in _start (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x32244)
+
+Direct leak of 34 byte(s) in 1 object(s) allocated from:
+    #0 0x6493ce7777e8 in malloc (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0xd77e8)
+    #1 0x6493ce7dc470 in std_stdstringmove_data_to_heap (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x13c470)
+    #2 0x7089dfc2a717 in __libc_start_main csu/../csu/libc-start.c:360:3
+    #3 0x6493ce6d2244 in _start (/home/wakaztahir/work/Chemical/chemical/lang/tests/ui/build/ui_tests_llvm.exe+0x32244)
+
+SUMMARY: AddressSanitizer: 1634 byte(s) leaked in 14 allocation(s).
+ui-test: FAIL (exit 1)

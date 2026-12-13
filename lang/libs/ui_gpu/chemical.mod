@@ -3,6 +3,7 @@ library ui_gpu
 source "src"
 
 link c "src/vulkan_probe.c"
+link c "src/vulkan_offscreen.c"
 link "dl" if linux or freebsd
 
 import std

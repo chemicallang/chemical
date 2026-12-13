@@ -133,9 +133,11 @@ driver leak. The standalone C-shim ASAN driver is likewise clean with
   `VkBufferImageCopy`. A single multi-row region transferred only row 0 on the
   RADV RENOIR driver used for verification; the per-row form is exact on both
   RADV and llvmpipe. This is still one image/buffer/barrier/submit.
-- The LLVM backend sign-extends a direct `u8 → float` cast (observed with
-  `Color.rgba(64,128,192,255)` reaching Vulkan as
-  `0.251,-0.502,-0.251,-0.004`). The binding converts through `u32` before
-  dividing by 255; the underlying compiler issue is outside this packet and is
-  called out for the parent.
+- The LLVM backend sign-extended direct `u8 → float` casts when this packet was
+  written (`Color.rgba(64,128,192,255)` reached Vulkan as negative channels).
+  Fixed at the root in `compiler/CodegenMir.cpp`: integer→float now uses
+  UIToFP for unsigned sources (and float→integer uses the destination
+  signedness), with four compiler regressions in
+  `lang/tests/src/basic/numeric_casts.ch`. The binding’s u32 conversion remains
+  harmless/compatible.
 - Linux is the only real Vulkan path exercised; no Windows/macOS/WASM GPU path.

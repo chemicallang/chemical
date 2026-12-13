@@ -1,7 +1,6 @@
 # P3.11d — Vulkan graphics pipeline (SPIR-V shader modules + draw)
 
-**State:** review · **Date:** 2026-12-13 · **Base:** `c05f3b501` (P3.11d
-changes are in the working tree; not committed).
+**State:** review · **Date:** 2026-12-13 · **Base:** `c05f3b501` · **Commit:** `7895cfc7f` · **Tag:** `ui-P3.11d`.
 
 ## What is implemented
 

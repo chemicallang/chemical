@@ -1,0 +1,86 @@
+# Chemical-only UI implementation rule
+
+**Status:** binding · **Started:** 2026-12-14
+
+First-party UI, WebView, GPU, and UI-test implementation is written in Chemical.
+C, C++, Rust, JavaScript, TypeScript, and other implementation-language shims
+are not permitted in these libraries. Raw OS/GPU ABIs are bound directly in
+Chemical with:
+
+- `@extern` for libc/system symbols,
+- `dlopen`/`dlsym` and `unsafe (...) => ...` function pointers for optional
+  runtime libraries,
+- `@repr("C")` records for exact ABI layouts,
+- raw pointers, `unsafe(...)`/`unsafe { ... }`, and inline `asm` only where the
+  ABI or a measured hot loop requires it.
+
+If a needed unsafe capability is missing from Chemical, add it to the compiler
+with tests rather than hiding it behind another language.
+
+C emitted by the Chemical compiler is a build output, not UI source. Generated
+SPIR-V is a GPU binary asset; the shader-source policy is tracked separately
+below so it is not silently treated as C.
+
+## Migration inventory
+
+All `.c`/`.h` files below are migration debt. A packet is complete only when
+the file is deleted, its `link c` entry is removed, and the existing real tests
+still pass on TCC and LLVM.
+
+| File | Lines | Role | Replacement |
+|---|---:|---|---|
+| `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
+| `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
+| `lang/libs/ui/src/shaping_ext.c` | 128 | optional HarfBuzz/FriBidi `dlopen` bridge | Chemical dynamic-loader + function-pointer bindings |
+| `lang/libs/ui_gpu/src/vulkan_probe.c` | 610 | loader/device probe | `ui_gpu` Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_offscreen.c` | 1,702 | offscreen clear/readback | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_swapchain.c` | 2,154 | headless surface/swapchain/present | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_window.c` | 2,399 | Wayland/X11 WSI | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_pipeline.c` | 2,166 | fullscreen SPIR-V pipeline | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_texture.c` | 3,492 | UI-frame texture sample | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_rect.c` | 2,450 | solid rectangle batch | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_glyph.c` | 2,948 | R8 glyph-atlas batch | Chemical Vulkan core |
+| `lang/libs/ui_gpu/src/vulkan_image.c` | 3,029 | RGBA image-quad batch | Chemical Vulkan core |
+| `lang/libs/ui_gpu/shaders/fullscreen_spv.h` | 468 | generated C arrays | generated Chemical SPIR-V arrays |
+
+The ten Vulkan shims duplicate instance/device/queue/command/render-pass setup
+and a large manual ABI. They must not be ported as ten independent copies.
+Packets build one shared Chemical core first, then move each primitive onto it.
+
+## Packet plan
+
+1. **P9.1 — rule + dynamic loader + probe.** Record the rule, add the Chemical
+   `dlopen`/`dlsym` loader and the Vulkan ABI subset needed by the probe, port
+   `vulkan_probe.c`, remove its `link c`, and keep the real RADV + llvmpipe
+   probe tests green on TCC and LLVM.
+2. **P9.2 — offscreen core.** Port device creation, queue selection, image,
+   memory, render pass, command buffer, fence, readback, and cleanup. Remove
+   `vulkan_offscreen.c`.
+3. **P9.3 — headless swapchain.** Port surface/swapchain/acquire/present.
+   Remove `vulkan_swapchain.c`.
+4. **P9.4 — native window WSI.** Port Wayland/X11 surface creation from live
+   GTK/GDK handles and present. Remove `vulkan_window.c`.
+5. **P9.5 — pipeline and texture.** Port shader modules, pipeline creation,
+   descriptor sets, texture upload/sampling, and generated SPIR-V arrays.
+   Remove `vulkan_pipeline.c`, `vulkan_texture.c`, and the C SPIR-V header.
+6. **P9.6 — rect/glyph/image batches.** Port the three batch renderers onto the
+   shared core. Remove their C shims.
+7. **P9.7 — CPU SIMD/shaping.** Port `raster_simd.c`, `image_simd.c`, and
+   `shaping_ext.c`; preserve the measured performance or add a compiler/asm
+   feature with tests.
+8. **P9.8 — audit gate.** Add a check that fails on new `.c`/`.h` files under
+   the UI libraries or new `link c` entries, remove all remaining C links,
+   rerun the full TCC/LLVM UI suites, goldens, and benchmarks, and record the
+   evidence.
+
+## Non-C artifacts that remain explicit
+
+- **SPIR-V binaries** are committed GPU machine code, generated from shader
+  sources. They are not C and are not executed on the CPU.
+- **GLSL shader sources** currently generate those SPIR-V binaries with the
+  external `glslc`. They are tracked here rather than mistaken for the C
+  migration. If the Chemical-only rule is extended to shader source, the
+  replacement is a Chemical SPIR-V builder/assembler with the same committed
+  binaries and hashes; do not introduce another shader DSL silently.
+- **Build scripts** under `scripts/` are tooling, not UI library source. They
+  may invoke system tools; all UI behavior they build remains Chemical.

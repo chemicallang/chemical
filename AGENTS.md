@@ -516,6 +516,14 @@ Design/assessment: [`async-await-design.md`](lang/docs/async-await-design.md),
   `as_bytes() : &[u8]` as the byte-view bridge. Frozen decisions and additive
   gaps: [`lang/docs/release-readiness.md`](lang/docs/release-readiness.md).
 
+- **First-party UI code is Chemical-only.** The UI, WebView, GPU, and UI test
+  stack must not add C/C++/Rust/JS/TS implementation shims. Raw OS/GPU ABIs are
+  bound in Chemical with `@extern`, `dlopen`/`dlsym`, unsafe function pointers,
+  and `@repr("C")` records. If an unsafe feature is required, add it to the
+  compiler with tests; do not work around it with another language. C emitted
+  by the Chemical compiler is an output, not UI source. Existing C shims are
+  tracked migration debt in `lang/docs/ui/CHEMICAL_ONLY.md`; do not add new
+  ones, and remove the tracked ones as each packet is migrated.
 - **No backend may read the AST — every backend works from MIR.** The AST is a front-end artifact (parser, symres, type-check, `MIRLowerer`); no code generator may touch it. Every backend (`MIREmitter` for C, `compiler/CodegenMir.cpp` for LLVM, and any JVM/JS/WASM backend later) is a dispatcher over MIR only: types and layout from `MIRTypeTable`/`MIRLayout`, calling convention from `MIRABI`, per-function facts from `MIRFacts`, names/mangling/linkage and constants from the MIR module, declarations from MIR declaration tables (`MIRDeclPrinter` + `MIRGlobal` today; `MIRTypeDecl`/`MIRPrototype` as they land). No `ast/` include, no `ASTNode*`/`BaseType*`/`StructDefinition*`/`FunctionDeclaration*` parameter, no source-node walk, no re-deriving layout/ABI/declarations/destructor rules/lifetime from source form. A fact a backend needs that MIR does not publish is **added to MIR**, never fetched from the AST — that is what keeps a new target a thin dispatcher + printer instead of another front end. Only the lowering boundary (`MIRTypeBuilder`, `MIRLowerer`) and the front-end declaration collection pass may see the AST. Statements: `lang/docs/mir-implementation-plan.md` §0 rule 9, `lang/docs/mir-design.md` §16, `compiler/mir/README.md`.
 - Custom strings: `chem::string` (SSO, no `std::string`).
 - Name mangling: scoped → `scope_name` prefix, generics → `__cgs__N`/`__cfg__N` suffix.

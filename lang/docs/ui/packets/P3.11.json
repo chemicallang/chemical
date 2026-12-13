@@ -2,7 +2,7 @@
   "packet": "P3.11",
   "name": "Vulkan backend (Linux + Windows)",
   "state": "review",
-  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. P3.11d adds real committed SPIR-V shader modules, a pipeline layout with a push-constant tint, a graphics pipeline, vkCmdDraw(3) and exact readback, verified on RADV and llvmpipe. P3.11e adds a real UI-frame texture path: an exact CPU RGBA8 frame is uploaded through a host-visible staging buffer into a device-local RGBA8/BGRA8 sampled image, a nearest/clamp combined-image-sampler and textured SPIR-V pipeline draw it into an offscreen, headless-swapchain or real-window target, and the GPU-owned pixels are read back (or the real swapchain image is presented) with exact parity. The default UI-frame test is offscreen readback; the window present test is opt-in and presents a fully transparent frame on a zero-opacity hidden window. All are verified on RADV RENOIR (hardware) and llvmpipe (software) with exact per-pixel assertions under TCC, LLVM and ASAN. They are not the UI renderer and do not claim acceleration. Remaining: GPU display-list rasterization (quads/glyphs/images/clips/layers), full CPU/GPU golden parity, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends. renderer_implemented remains false.",
+  "notes": "P3.11a is the first real Vulkan renderer step: a header-free offscreen clear + readback primitive with a real logical device, graphics queue, RGBA8/BGRA8 image, CLEAR render pass, fence, image->buffer copy and typed failures. P3.11b adds a real header-free VK_EXT_headless_surface + VK_KHR_swapchain path with graphics+present queue selection, surface capabilities/formats/present modes, acquire, CLEAR render pass, optional per-pixel readback, real vkQueuePresentKHR, queue/device idle and full cleanup. P3.11c adds real native-window WSI: live GTK/GDK wl_display+wl_surface (VK_KHR_wayland_surface) and X11 Display+XID (VK_KHR_xlib_surface), actual-extent swapchain, acquire, clear, optional pre-present readback, real vkQueuePresentKHR, OUT_OF_DATE recreation once, typed failures, and a no-flash transparent hidden-window test. P3.11d adds real committed SPIR-V shader modules, a pipeline layout with a push-constant tint, a graphics pipeline, vkCmdDraw(3) and exact readback, verified on RADV and llvmpipe. P3.11e adds a real UI-frame texture path: an exact CPU RGBA8 frame is uploaded through a host-visible staging buffer into a device-local RGBA8/BGRA8 sampled image, a nearest/clamp combined-image-sampler and textured SPIR-V pipeline draw it into an offscreen, headless-swapchain or real-window target, and the GPU-owned pixels are read back (or the real swapchain image is presented) with exact parity. The default UI-frame test is offscreen readback; the window present test is opt-in and presents a fully transparent frame on a zero-opacity hidden window. P3.11f adds a real solid-rectangle batch renderer: committed rect.vert/rect.frag SPIR-V, a vertex buffer (4 vertices per rectangle: device-space position + premultiplied RGBA, stride 24) and a 32-bit index buffer, one vkCmdDrawIndexed, an integer vkCmdSetScissor clip, 1x/2x scale, and offscreen RGBA8/BGRA8 readback. Opaque rectangles are byte-exact against the real CPU Rasterizer/ColorBuffer; alpha/per-rect-opacity cases are asserted within one UNORM step with reported differing-channel counts and maximum deltas. The test matrix covers opaque/overlapping-alpha/opacity/clip/1x/2x/1x1/zero-size/zero-count/large-N(4096)/empty-clip batches, a real 200x120 Painter/DisplayList scene with byte-identical CPU/GPU PNGs, capabilities and typed failures. All are verified on RADV RENOIR (hardware) and llvmpipe (software) under TCC, LLVM and ASAN. They are not the full UI renderer and do not claim acceleration. Remaining: rounded rects/borders/lines/paths, glyphs/images, full CPU/GPU golden parity, device-loss recovery/resize supervision, GPU benchmarks/CI claims, and Windows/macOS WSI/backends. renderer_implemented remains false.",
   "commands": [
     {
       "id": "gpu-tcc",
@@ -87,6 +87,32 @@
         "lang/tests/ui/src/gpu.ch",
         "lang/libs/ui_gpu/src/vulkan_texture.c"
       ]
+    },
+    {
+      "id": "quad-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter quad",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_rect.c",
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
+      ]
+    },
+    {
+      "id": "quad-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter quad",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_rect.c",
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
+      ]
+    },
+    {
+      "id": "quad-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter quad --sanitize=address,undefined",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_rect.c"
+      ]
     }
   ],
   "artifacts": [
@@ -123,7 +149,17 @@
     "lang/libs/ui_gpu/shaders/textured.frag.spv",
     "lang/docs/ui/evidence/P3.11e/",
     "lang/docs/ui/evidence/P3.11e/p3.11e-ui-frame.png",
-    "lang/docs/ui/evidence/P3.11e/p3.11e-gpu-readback.png"
+    "lang/docs/ui/evidence/P3.11e/p3.11e-gpu-readback.png",
+    "lang/libs/ui_gpu/src/vulkan_rect.c",
+    "lang/libs/ui_gpu/src/vulkan_rect.ch",
+    "lang/libs/ui_gpu/shaders/rect.vert",
+    "lang/libs/ui_gpu/shaders/rect.frag",
+    "lang/libs/ui_gpu/shaders/rect.vert.spv",
+    "lang/libs/ui_gpu/shaders/rect.frag.spv",
+    "lang/docs/ui/evidence/P3.11f/",
+    "lang/docs/ui/evidence/P3.11f/REPORT.md",
+    "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-cpu.png",
+    "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-gpu.png"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11b",
@@ -158,9 +194,10 @@
     "compare": false
   },
   "stubs": [
-    "GPU display-list rasterization: quads/glyphs/images/clips/layers (P3.11e+)",
-    "Full CPU/GPU golden parity for production scenes (P3.11e+)",
-    "device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "Rounded rects, borders, lines and paths",
+    "Glyphs and images",
+    "Full CPU/GPU golden parity for production scenes",
+    "Device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
     "GPU benchmarks and CI performance claims (P3.15)",
     "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
   ]

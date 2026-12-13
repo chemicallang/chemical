@@ -650,6 +650,62 @@ typed failure even if a driver accepts them at object creation. The texture
 primitive does not set `GpuProbe.renderer_implemented` and is not a display-list
 rasterizer or an acceleration claim.
 
+#### P3.11f solid-rectangle batch (vertex/index buffers + scissor)
+
+`ui_gpu` adds a real Vulkan solid-rectangle batch renderer for tests and
+diagnostics. The caller supplies logical-coordinate rectangles with a straight
+RGBA color and per-rect opacity, a 1×/2× device scale, an optional device-space
+clip rectangle and a target extent. The shim premultiplies each color by
+`alpha * opacity`, builds a vertex buffer with four vertices per rectangle
+(position + premultiplied RGBA; stride 24) and a 32-bit index buffer (six
+indices per rectangle), draws them with one `vkCmdDrawIndexed`, sets the clip as
+an integer `vkCmdSetScissor` rectangle, and reads the rendered offscreen
+RGBA8/BGRA8 image back from the GPU. The committed `rect.vert`/`rect.frag` GLSL
+450 sources compile to SPIR-V through `scripts/ui-gpu-shaders.sh`. Blending is
+premultiplied `(ONE, ONE_MINUS_SRC_ALPHA)`, matching the CPU `Rasterizer`'s
+source-over convention.
+
+```chemical
+public namespace ui_gpu {
+    public enum GpuRectStatus {
+        Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
+        UnsupportedPlatform, InternalError, DeviceFailed, QueueFailed,
+        MemoryFailed, ImageFailed, RenderPassFailed, FramebufferFailed,
+        CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument,
+        ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed,
+        ShaderInvalid, VertexBufferFailed, IndexBufferFailed, CountTooLarge, Overflow
+    }
+    public const GPU_RECT_MAX_COUNT : u32 = 16384u32
+
+    public func rect_batch_draw(
+        desc : &GpuRectBatchDesc, rects : &[GpuRect]) : GpuRectBatch
+    public func rect_batch_capabilities(
+        selection : GpuPipelineSelection, allow_software : bool) : GpuRectBatch
+    public func rect_batch_available(
+        selection : GpuPipelineSelection, allow_software : bool) : bool
+}
+```
+
+`GpuRectBatch` reports the image format, device/queue, vertex/index/draw counts,
+submitted/skipped rectangle counts, the effective scissor bounds, vertex stride
+and push-constant size, shader module bytes and FNV-1a hashes, phase timings,
+and RGBA8 readback helpers (`rgba_at`, `pixel_matches`, `differing_bytes`,
+`exact_match`, `differing_channels`, `channels_over_tolerance`,
+`max_channel_delta`, `distinct_color_count`). `GpuRectBatchDesc` selects the
+device class, target format, scale, clear color, optional clip, and injectable
+typed failures. `CountTooLarge`/`Overflow` reject oversized batches/targets;
+`VertexBufferFailed`, `IndexBufferFailed`, `PipelineFailed`, `DrawFailed` and
+`ReadbackFailed` are distinct typed failures. On any failure the pixel buffer is
+empty.
+
+Opaque, fully covered rectangles are byte-exact against the CPU
+`Rasterizer`/`ColorBuffer`. Alpha and per-rect-opacity cases are expected within
+one UNORM step per channel because the CPU path uses integer div-255 arithmetic
+while the GPU blends in floating point; the tests report the differing-channel
+count and maximum delta rather than claiming exact parity when it is not
+achieved. The primitive never sets `GpuProbe.renderer_implemented`; it does not
+rasterize rounded rects, borders, lines, paths, glyphs or images.
+
 #### P3.11c native window surface + swapchain + present
 
 `ui_gpu` also provides a real **windowed** WSI path. It never fabricates a native

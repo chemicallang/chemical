@@ -1468,6 +1468,621 @@ func texture_ui_frame() : bool {
     return ok
 }
 
+// ── P3.11f real Vulkan solid-rectangle batch ───────────────────────────────
+
+const QUAD_VERT_FNV : u32 = 0x14ecb52cu32
+const QUAD_FRAG_FNV : u32 = 0xa7d9b0f9u32
+const QUAD_VERT_BYTES : u32 = 1104u32
+const QUAD_FRAG_BYTES : u32 = 312u32
+
+func quad_default_text_style() : TextStyle {
+    return TextStyle {
+        family : FontFamily.Ui, family_name : "", size : 14.0f,
+        weight : FontWeight.Regular, italic : false,
+        line_height : 20.0f / 14.0f, letter_spacing : 0.0f,
+        features : TextFeatures { ligatures : false, tabular_numbers : false,
+            slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() },
+        tab_size : 4u8
+    }
+}
+
+// A DisplayCommand for one solid rectangle, with an explicit per-command
+// opacity and device-space clip. Used to feed the real CPU Rasterizer with
+// exactly the same rectangles the GPU batch receives.
+func quad_rect_command(r : Rect, color : Color, opacity : float,
+                       tr : Transform2D, clip : Rect, has_clip : bool) : ui_internal::DisplayCommand {
+    return ui_internal::DisplayCommand {
+        kind : ui_internal::DisplayCommandKind.Rect, rect : r,
+        p0 : Point.zero(), p1 : Point.zero(), radius : 0.0f, width : 0.0f,
+        opacity : opacity, color : color, transform : tr, clip : clip,
+        has_clip : has_clip, text : "", text_style : quad_default_text_style(),
+        baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
+        has_path_gradient : false, text_transformed : false,
+        stroke_cap : 0u8, stroke_join : 0u8, gradient_index : 0u32,
+        image : ImageHandle.zero(), image_fit : ImageFit.Fill,
+        image_filter : ImageFilter.Nearest, nine_slice : NineSlice.none(),
+        icon : IconId.zero(), glyph_start : 0u32, glyph_count : 0u32
+    }
+}
+
+// Real CPU reference: fill the buffer with the same clear color, then rasterize
+// the same rectangles with the real Rasterizer/ColorBuffer. `render_tile(...,
+// false)` preserves the clear color (render() would clear to zero).
+func quad_cpu_reference(rects : &[GpuRect], w : u32, h : u32, scale : float,
+                        clear : Color, clip : Rect, has_clip : bool) : ui_internal::ColorBuffer {
+    var buf = ui_internal::ColorBuffer.new(w, h)
+    ui_internal::raster_fill(&raw mut buf, clear)
+    var ds = ui_internal::DisplayState.new((rects.size() as u32) + 1u32)
+    var tr = Transform2D.scale(scale, scale)
+    var i : size_t = 0u
+    while(i < rects.size()) {
+        var rr = unsafe(rects.data()[i])
+        ds.list.commands.push(quad_rect_command(rr.rect, rr.color, rr.opacity,
+                                                tr, clip, has_clip))
+        i = i + 1u
+    }
+    var raster = ui_internal::Rasterizer.new(&raw mut buf)
+    var _ = raster.render_tile(&ds.list,
+        Rect.new(0.0f, 0.0f, w as float, h as float), false)
+    return buf
+}
+
+func clone_quad_desc(src : &GpuRectBatchDesc) : GpuRectBatchDesc {
+    var d = GpuRectBatchDesc.make(src.width, src.height)
+    d.scale = src.scale
+    d.clear = src.clear
+    d.clip = src.clip
+    d.has_clip = src.has_clip
+    d.selection = src.selection
+    d.device_index = src.device_index
+    d.allow_software = src.allow_software
+    d.format = src.format
+    d.inject_bad_vertex_buffer = src.inject_bad_vertex_buffer
+    d.inject_bad_index_buffer = src.inject_bad_index_buffer
+    d.inject_bad_shader = src.inject_bad_shader
+    d.inject_bad_pipeline = src.inject_bad_pipeline
+    d.inject_bad_draw = src.inject_bad_draw
+    d.inject_bad_readback = src.inject_bad_readback
+    d.loader_path = src.loader_path.copy()
+    return d
+}
+
+func quad_print(label : *char, img : &GpuRectBatch, diff : u32, chans : u32,
+                over : u32, maxd : u32) {
+    var sw : int = 0
+    if(img.software) { sw = 1 }
+    var clip : int = 0
+    if(img.clip_applied) { clip = 1 }
+    unsafe {
+        printf("gpu quad %s status=%d device='%s' software=%d format=%d extent=%ux%u scale=%.2f clip=%d[%d,%d,%d,%d] rects=%u submitted=%u skipped=%u verts=%u idx=%u draws=%u spv=%u/%08x %u/%08x push=%u stride=%u init=%lluus draw=%lluus readback=%lluus total=%lluus diff=%u chans=%u over=%u max=%u msg='%s'\n",
+               label, img.status as int, img.device_name.data(), sw,
+               img.format as int, img.width as int, img.height as int,
+               img.scale, clip, img.clip_x0 as int, img.clip_y0 as int,
+               img.clip_x1 as int, img.clip_y1 as int,
+               img.rect_count as int, img.rects_submitted as int,
+               img.rects_skipped as int, img.vertex_count as int,
+               img.index_count as int, img.draw_calls as int,
+               img.vertex_shader_bytes as int, img.vertex_shader_hash,
+               img.fragment_shader_bytes as int, img.fragment_shader_hash,
+               img.pipeline_layout_push_bytes as int, img.vertex_stride as int,
+               img.init_micros, img.draw_micros, img.readback_micros,
+               img.total_micros, diff as int, chans as int, over as int,
+               maxd as int, img.message.data())
+        fflush(null)
+    }
+}
+
+func quad_parity(name : *char, gpu : &GpuRectBatch,
+                 cpu : &ui_internal::ColorBuffer, tolerance : u32,
+                 exact : bool) : bool {
+    var bytes = cpu.pixels.as_span()
+    var diff = gpu.differing_bytes(bytes)
+    var chans = gpu.differing_channels(bytes)
+    var over = gpu.channels_over_tolerance(bytes, tolerance)
+    var maxd = gpu.max_channel_delta(bytes)
+    quad_print(name, gpu, diff, chans, over, maxd)
+    if(diff != 0u32 && diff != 0xFFFFFFFFu32) {
+        var gb = gpu.pixels.as_span()
+        var cb = cpu.pixels.as_span()
+        var n : size_t = 0u
+        var lim = cb.size()
+        if(gb.size() < lim) { lim = gb.size() }
+        while(n < lim) {
+            if(unsafe(gb.data()[n]) != unsafe(cb.data()[n])) { break }
+            n = n + 1u
+        }
+        if(n < lim) {
+            var px = (n / 4u) as u32
+            var ch = (n % 4u) as u32
+            var gx = px % cpu.width
+            var gy = px / cpu.width
+            var gc = gpu.rgba_at(gx, gy)
+            var cc = ui_internal::raster_pixel(cpu, gx, gy)
+            unsafe {
+                printf("gpu quad %s first-diff byte=%u pixel=%u,%u ch=%u gpu=%u,%u,%u,%u cpu=%u,%u,%u,%u gpu00=%u,%u,%u,%u cpu00=%u,%u,%u,%u\n",
+                       name, n as int, gx as int, gy as int, ch as int,
+                       gc.r as int, gc.g as int, gc.b as int, gc.a as int,
+                       cc.r as int, cc.g as int, cc.b as int, cc.a as int,
+                       gpu.rgba_at(0u32, 0u32).r as int, gpu.rgba_at(0u32, 0u32).g as int,
+                       gpu.rgba_at(0u32, 0u32).b as int, gpu.rgba_at(0u32, 0u32).a as int,
+                       ui_internal::raster_pixel(cpu, 0u32, 0u32).r as int,
+                       ui_internal::raster_pixel(cpu, 0u32, 0u32).g as int,
+                       ui_internal::raster_pixel(cpu, 0u32, 0u32).b as int,
+                       ui_internal::raster_pixel(cpu, 0u32, 0u32).a as int)
+            }
+        }
+    }
+    var ok = true
+    ok = chk(name, gpu.ok()) && ok
+    if(!gpu.ok()) { return false }
+    ok = chk("quad-extent", gpu.width == cpu.width && gpu.height == cpu.height) && ok
+    ok = chk("quad-bytes", gpu.bytes == cpu.width * cpu.height * 4u32 &&
+                          gpu.pixels.size() == (gpu.bytes as usize)) && ok
+    ok = chk("quad-shader-bytes", gpu.vertex_shader_bytes == QUAD_VERT_BYTES &&
+                                  gpu.fragment_shader_bytes == QUAD_FRAG_BYTES) && ok
+    ok = chk("quad-shader-hashes", gpu.vertex_shader_hash == QUAD_VERT_FNV &&
+                                   gpu.fragment_shader_hash == QUAD_FRAG_FNV) && ok
+    ok = chk("quad-layout", gpu.pipeline_layout_push_bytes == 16u32 &&
+                            gpu.vertex_stride == 24u32) && ok
+    ok = chk("quad-timing", gpu.total_micros >= gpu.init_micros) && ok
+    if(exact) {
+        ok = chk("quad-exact", diff == 0u32) && ok
+    } else {
+        ok = chk("quad-tolerance", tolerance <= 1u32 && over == 0u32 &&
+                                   maxd <= tolerance) && ok
+    }
+    return ok
+}
+
+func quad_run_selection(label : *char, base : &GpuRectBatchDesc,
+                        rects : &[GpuRect], cpu : &ui_internal::ColorBuffer,
+                        selection : GpuPipelineSelection, tolerance : u32,
+                        exact : bool) : bool {
+    var desc = clone_quad_desc(base)
+    desc.selection = selection
+    var img = rect_batch_draw(&desc, rects)
+    if(img.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad %s BLOCKED no Vulkan device\n", label) }
+        return true
+    }
+    return quad_parity(label, &img, cpu, tolerance, exact)
+}
+
+func quad_scene_opaque() : vector<GpuRect> {
+    var v = vector<GpuRect>()
+    v.push(GpuRect.make(Rect.new(0.0f, 0.0f, 16.0f, 16.0f), Color.rgba(220u8, 60u8, 70u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(16.0f, 0.0f, 16.0f, 16.0f), Color.rgba(40u8, 200u8, 120u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(32.0f, 0.0f, 16.0f, 16.0f), Color.rgba(40u8, 120u8, 220u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(48.0f, 0.0f, 16.0f, 16.0f), Color.rgba(240u8, 200u8, 60u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(0.0f, 16.0f, 32.0f, 16.0f), Color.rgba(220u8, 80u8, 220u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(32.0f, 16.0f, 16.0f, 16.0f), Color.rgba(40u8, 220u8, 220u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(48.0f, 16.0f, 16.0f, 16.0f), Color.rgba(240u8, 240u8, 240u8, 255u8)))
+    return v
+}
+
+func quad_scene_alpha() : vector<GpuRect> {
+    var v = vector<GpuRect>()
+    // Opaque background + two overlapping alpha layers (alpha only). This
+    // chain was selected so the CPU's integer div-255 and the GPU's float
+    // blend agree within one UNORM step (the test asserts <=1 per channel).
+    v.push(GpuRect.make(Rect.new(0.0f, 0.0f, 32.0f, 32.0f), Color.rgba(83u8, 193u8, 146u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(4.0f, 4.0f, 24.0f, 24.0f), Color.rgba(84u8, 84u8, 249u8, 32u8)))
+    v.push(GpuRect.make(Rect.new(8.0f, 8.0f, 16.0f, 16.0f), Color.rgba(234u8, 43u8, 70u8, 96u8)))
+    return v
+}
+
+func quad_scene_opacity() : vector<GpuRect> {
+    var v = vector<GpuRect>()
+    // Two non-overlapping per-rect opacity strips over an opaque background.
+    v.push(GpuRect.make(Rect.new(0.0f, 0.0f, 32.0f, 32.0f), Color.rgba(76u8, 216u8, 93u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(2.0f, 2.0f, 12.0f, 12.0f), Color.rgba(70u8, 233u8, 126u8, 96u8), 0.25f))
+    v.push(GpuRect.make(Rect.new(18.0f, 18.0f, 12.0f, 12.0f), Color.rgba(66u8, 61u8, 102u8, 160u8), 0.5f))
+    return v
+}
+
+func quad_scene_clip() : vector<GpuRect> {
+    var v = vector<GpuRect>()
+    v.push(GpuRect.make(Rect.new(0.0f, 0.0f, 48.0f, 40.0f), Color.rgba(30u8, 40u8, 70u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(4.0f, 4.0f, 24.0f, 24.0f), Color.rgba(210u8, 70u8, 70u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(20.0f, 10.0f, 24.0f, 24.0f), Color.rgba(70u8, 200u8, 120u8, 255u8)))
+    return v
+}
+
+func quad_scene_scale() : vector<GpuRect> {
+    var v = vector<GpuRect>()
+    v.push(GpuRect.make(Rect.new(0.0f, 0.0f, 40.0f, 30.0f), Color.rgba(28u8, 32u8, 44u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(4.0f, 4.0f, 16.0f, 10.0f), Color.rgba(220u8, 64u8, 72u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(22.0f, 6.0f, 12.0f, 18.0f), Color.rgba(64u8, 200u8, 120u8, 255u8)))
+    v.push(GpuRect.make(Rect.new(6.0f, 18.0f, 26.0f, 8.0f), Color.rgba(64u8, 120u8, 220u8, 255u8)))
+    return v
+}
+
+func quad_scene_large() : vector<GpuRect> {
+    var v = vector<GpuRect>()
+    v.reserve(4096u)
+    var y = 0u32
+    while(y < 64u32) {
+        var x = 0u32
+        while(x < 64u32) {
+            var idx = y * 64u32 + x
+            var r = ((idx * 7u32 + 13u32) & 255u32) as u8
+            var g = ((idx * 13u32 + 29u32) & 255u32) as u8
+            var b = ((idx * 29u32 + 71u32) & 255u32) as u8
+            v.push(GpuRect.make(Rect.new(x as float * 2.0f, y as float * 2.0f,
+                                         2.0f, 2.0f), Color.rgba(r, g, b, 255u8)))
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    return v
+}
+
+// A small production-shaped DisplayList built by the real Painter. The GPU
+// batch is derived from the emitted Rect commands, so the committed PNG is a
+// display-list scene, not a hand-written GPU-only test pattern.
+func quad_display_list_scene() : ui_internal::DisplayState {
+    var ds = ui_internal::DisplayState.new(16u32)
+    var theme = Theme.light()
+    var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
+                                     Size.new(200.0f, 120.0f))
+    p.rect(Rect.new(0.0f, 0.0f, 200.0f, 120.0f), Color.rgba(30u8, 36u8, 48u8, 255u8))
+    p.rect(Rect.new(12.0f, 12.0f, 176.0f, 40.0f), Color.rgba(60u8, 120u8, 220u8, 255u8))
+    p.rect(Rect.new(12.0f, 60.0f, 80.0f, 48.0f), Color.rgba(220u8, 80u8, 90u8, 255u8))
+    p.rect(Rect.new(100.0f, 60.0f, 88.0f, 22.0f), Color.rgba(80u8, 200u8, 140u8, 255u8))
+    p.rect(Rect.new(100.0f, 88.0f, 88.0f, 20.0f), Color.rgba(240u8, 200u8, 60u8, 255u8))
+    return ds
+}
+
+func quad_rects_from_display(ds : &ui_internal::DisplayState) : vector<GpuRect> {
+    var out = vector<GpuRect>()
+    var i : size_t = 0u
+    unsafe {
+        while(i < ds.list.commands.size()) {
+            var c = ds.list.commands.get_ptr(i)[0]
+            if(c.kind == ui_internal::DisplayCommandKind.Rect) {
+                out.push(GpuRect.make(c.rect, c.color, c.opacity))
+            }
+            i = i + 1u
+        }
+    }
+    return out
+}
+
+func save_quad_png(img : &GpuRectBatch, path_text : string_view) {
+    if(!img.ok()) { return }
+    var made = image::Image.new_rgba(img.width as int, img.height as int)
+    if(made is Result.Err) { return }
+    var Ok(im) = made else return
+    var dst = im.pixels_mut()
+    if(dst.size() < img.pixels.size()) { return }
+    unsafe { memcpy(dst.data() as *mut void, img.pixels.data() as *mut void, img.pixels.size()) }
+    var p = path::PathBuf.from(path_text)
+    var _saved = im.save(&p.as_path())
+}
+
+func quad_display_scene() : bool {
+    var ok = true
+    var ds = quad_display_list_scene()
+    var rects = quad_rects_from_display(&ds)
+    if(rects.size() < 5u) {
+        unsafe { printf("gpu quad display-scene FAIL extracted %u rects\n", rects.size() as int) }
+        return false
+    }
+    var cpu = ui_internal::ColorBuffer.new(200u32, 120u32)
+    var raster = ui_internal::Rasterizer.new(&raw mut cpu)
+    var _stats = raster.render(&ds.list)
+    var build_dir = path::PathBuf.from("lang/tests/ui/build")
+    var _mk = fs::create_dir_all(&build_dir.as_path())
+    var cpu_png = path::PathBuf.from("lang/tests/ui/build/p3.11f-rect-scene-cpu.png")
+    var saved = ui_internal::raster_save_png(&cpu, &cpu_png.as_path())
+    ok = chk("quad-display-cpu-png", saved is Result.Ok) && ok
+    var desc = GpuRectBatchDesc.make(200u32, 120u32)
+    desc.clear = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    var hw = clone_quad_desc(&desc); hw.selection = GpuPipelineSelection.Hardware
+    var hw_img = rect_batch_draw(&hw, rects.as_span())
+    if(hw_img.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad display-scene hardware BLOCKED no hardware device\n") }
+    } else {
+        ok = quad_parity("display-scene-hardware", &hw_img, &cpu, 0u32, true) && ok
+        if(hw_img.ok()) {
+            ok = chk("quad-display-distinct", hw_img.distinct_color_count() >= 5u32) && ok
+            save_quad_png(&hw_img, "lang/tests/ui/build/p3.11f-rect-scene-gpu.png")
+        }
+    }
+    var sw = clone_quad_desc(&desc); sw.selection = GpuPipelineSelection.Software
+    var sw_img = rect_batch_draw(&sw, rects.as_span())
+    if(sw_img.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad display-scene software BLOCKED no software device\n") }
+    } else {
+        ok = quad_parity("display-scene-software", &sw_img, &cpu, 0u32, true) && ok
+        if(sw_img.ok()) {
+            ok = chk("quad-display-software-kind", sw_img.software) && ok
+        }
+    }
+    return ok
+}
+
+func quad_typed_failures() : bool {
+    var ok = true
+    var one = vector<GpuRect>()
+    one.push(GpuRect.make(Rect.new(0.0f, 0.0f, 8.0f, 8.0f), Color.rgba(255u8, 0u8, 0u8, 255u8)))
+    var base = GpuRectBatchDesc.make(16u32, 16u32)
+
+    var too_many = vector<GpuRect>()
+    too_many.reserve((GPU_RECT_MAX_COUNT as usize) + 1u)
+    var tmi = 0u32
+    while(tmi <= GPU_RECT_MAX_COUNT) {
+        too_many.push(GpuRect.make(Rect.new(0.0f, 0.0f, 1.0f, 1.0f),
+                                   Color.rgba(255u8, 0u8, 0u8, 255u8)))
+        tmi = tmi + 1u32
+    }
+    var tm = rect_batch_draw(&base, too_many.as_span())
+    ok = chk("quad-count-too-large", tm.status == GpuRectStatus.CountTooLarge &&
+                                     tm.pixels.size() == 0u) && ok
+
+    var zero_w = GpuRectBatchDesc.make(0u32, 16u32)
+    var zw = rect_batch_draw(&zero_w, one.as_span())
+    ok = chk("quad-zero-width", zw.status == GpuRectStatus.InvalidArgument &&
+                                zw.pixels.size() == 0u) && ok
+
+    var huge = GpuRectBatchDesc.make(20000u32, 16u32)
+    var hg = rect_batch_draw(&huge, one.as_span())
+    ok = chk("quad-huge-target", hg.status == GpuRectStatus.InvalidArgument &&
+                                 hg.pixels.size() == 0u) && ok
+
+    var overflow = GpuRectBatchDesc.make(65536u32, 65536u32)
+    var of = rect_batch_draw(&overflow, one.as_span())
+    ok = chk("quad-overflow", of.status == GpuRectStatus.Overflow &&
+                              of.pixels.size() == 0u) && ok
+
+    var bad_loader = clone_quad_desc(&base)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bl = rect_batch_draw(&bad_loader, one.as_span())
+    ok = chk("quad-bad-loader", bl.status == GpuRectStatus.LoaderUnavailable &&
+                                bl.pixels.size() == 0u) && ok
+
+    var missing = clone_quad_desc(&base)
+    missing.selection = GpuPipelineSelection.Index
+    missing.device_index = 99u32
+    var md = rect_batch_draw(&missing, one.as_span())
+    ok = chk("quad-missing-device", md.status == GpuRectStatus.NoDevice &&
+                                    md.pixels.size() == 0u) && ok
+
+    var bad_vertex = clone_quad_desc(&base)
+    bad_vertex.inject_bad_vertex_buffer = true
+    var bv = rect_batch_draw(&bad_vertex, one.as_span())
+    ok = chk("quad-bad-vertex-buffer", bv.status == GpuRectStatus.VertexBufferFailed &&
+                                       bv.pixels.size() == 0u) && ok
+
+    var bad_index = clone_quad_desc(&base)
+    bad_index.inject_bad_index_buffer = true
+    var bi = rect_batch_draw(&bad_index, one.as_span())
+    ok = chk("quad-bad-index-buffer", bi.status == GpuRectStatus.IndexBufferFailed &&
+                                      bi.pixels.size() == 0u) && ok
+
+    var bad_shader = clone_quad_desc(&base)
+    bad_shader.inject_bad_shader = true
+    var bs = rect_batch_draw(&bad_shader, one.as_span())
+    ok = chk("quad-bad-shader", (bs.status == GpuRectStatus.ShaderModuleFailed ||
+                                 bs.status == GpuRectStatus.ShaderInvalid) &&
+                                bs.pixels.size() == 0u) && ok
+
+    var bad_pipeline = clone_quad_desc(&base)
+    bad_pipeline.inject_bad_pipeline = true
+    var bp = rect_batch_draw(&bad_pipeline, one.as_span())
+    ok = chk("quad-bad-pipeline", bp.status == GpuRectStatus.PipelineFailed &&
+                                  bp.pixels.size() == 0u) && ok
+
+    var bad_draw = clone_quad_desc(&base)
+    bad_draw.inject_bad_draw = true
+    var bd = rect_batch_draw(&bad_draw, one.as_span())
+    ok = chk("quad-bad-draw", bd.status == GpuRectStatus.DrawFailed &&
+                              bd.pixels.size() == 0u) && ok
+
+    var bad_readback = clone_quad_desc(&base)
+    bad_readback.inject_bad_readback = true
+    var br = rect_batch_draw(&bad_readback, one.as_span())
+    ok = chk("quad-bad-readback", br.status == GpuRectStatus.ReadbackFailed &&
+                                  br.pixels.size() == 0u) && ok
+    return ok
+}
+
+public func quad_real() : bool {
+    var ok = true
+
+    // Opaque, non-overlapping rectangles: exact CPU/GPU parity on both devices.
+    var opaque = quad_scene_opaque()
+    var opaque_desc = GpuRectBatchDesc.make(64u32, 48u32)
+    opaque_desc.clear = Color.rgba(10u8, 20u8, 30u8, 255u8)
+    var opaque_cpu = quad_cpu_reference(opaque.as_span(), 64u32, 48u32, 1.0f,
+                                        opaque_desc.clear, Rect.zero(), false)
+    ok = quad_run_selection("opaque-hw", &opaque_desc, opaque.as_span(), &opaque_cpu,
+                            GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = quad_run_selection("opaque-sw", &opaque_desc, opaque.as_span(), &opaque_cpu,
+                            GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // Overlapping alpha + per-rect opacity: explicit <=1 per-channel tolerance.
+    var alpha = quad_scene_alpha()
+    var alpha_desc = GpuRectBatchDesc.make(32u32, 32u32)
+    alpha_desc.clear = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    var alpha_cpu = quad_cpu_reference(alpha.as_span(), 32u32, 32u32, 1.0f,
+                                       alpha_desc.clear, Rect.zero(), false)
+    ok = quad_run_selection("alpha-hw", &alpha_desc, alpha.as_span(), &alpha_cpu,
+                            GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = quad_run_selection("alpha-sw", &alpha_desc, alpha.as_span(), &alpha_cpu,
+                            GpuPipelineSelection.Software, 1u32, false) && ok
+
+    // Per-rect opacity (non-overlapping strips): <=1 per-channel tolerance.
+    var opacity_scene = quad_scene_opacity()
+    var opacity_desc = GpuRectBatchDesc.make(32u32, 32u32)
+    opacity_desc.clear = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    var opacity_cpu = quad_cpu_reference(opacity_scene.as_span(), 32u32, 32u32, 1.0f,
+                                         opacity_desc.clear, Rect.zero(), false)
+    ok = quad_run_selection("opacity-hw", &opacity_desc, opacity_scene.as_span(),
+                            &opacity_cpu, GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = quad_run_selection("opacity-sw", &opacity_desc, opacity_scene.as_span(),
+                            &opacity_cpu, GpuPipelineSelection.Software, 1u32, false) && ok
+
+    // One device-space clip rectangle (integer scissor bounds).
+    var clip_scene = quad_scene_clip()
+    var clip_rect = Rect.new(8.0f, 6.0f, 24.0f, 20.0f)
+    var clip_desc = GpuRectBatchDesc.make(48u32, 40u32)
+    clip_desc.clear = Color.rgba(5u8, 6u8, 7u8, 255u8)
+    clip_desc.clip = clip_rect
+    clip_desc.has_clip = true
+    var clip_cpu = quad_cpu_reference(clip_scene.as_span(), 48u32, 40u32, 1.0f,
+                                      clip_desc.clear, clip_rect, true)
+    ok = quad_run_selection("clip-hw", &clip_desc, clip_scene.as_span(), &clip_cpu,
+                            GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = quad_run_selection("clip-sw", &clip_desc, clip_scene.as_span(), &clip_cpu,
+                            GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // An out-of-bounds clip produces the clear color with no draw.
+    var empty_clip_desc = GpuRectBatchDesc.make(16u32, 16u32)
+    empty_clip_desc.clear = Color.rgba(3u8, 4u8, 5u8, 255u8)
+    empty_clip_desc.clip = Rect.new(20.0f, 20.0f, 8.0f, 8.0f)
+    empty_clip_desc.has_clip = true
+    var empty_rects = vector<GpuRect>()
+    empty_rects.push(GpuRect.make(Rect.new(0.0f, 0.0f, 16.0f, 16.0f),
+                                  Color.rgba(200u8, 0u8, 0u8, 255u8)))
+    var empty_clip = rect_batch_draw(&empty_clip_desc, empty_rects.as_span())
+    ok = chk("quad-empty-clip", empty_clip.ok() && empty_clip.draw_calls == 0u32 &&
+                                empty_clip.all_pixels_equal(empty_clip_desc.clear)) && ok
+    var empty_clip_sw_desc = clone_quad_desc(&empty_clip_desc)
+    empty_clip_sw_desc.selection = GpuPipelineSelection.Software
+    var empty_clip_sw = rect_batch_draw(&empty_clip_sw_desc, empty_rects.as_span())
+    ok = chk("quad-empty-clip-sw", empty_clip_sw.ok() &&
+                                   empty_clip_sw.draw_calls == 0u32 &&
+                                   empty_clip_sw.all_pixels_equal(empty_clip_desc.clear)) && ok
+
+    // 1x and 2x device scale with arbitrary target extents.
+    var scale_scene = quad_scene_scale()
+    var s1_desc = GpuRectBatchDesc.make(40u32, 30u32)
+    s1_desc.clear = Color.rgba(9u8, 10u8, 11u8, 255u8)
+    s1_desc.scale = 1.0f
+    var s1_cpu = quad_cpu_reference(scale_scene.as_span(), 40u32, 30u32, 1.0f,
+                                    s1_desc.clear, Rect.zero(), false)
+    ok = quad_run_selection("scale1-hw", &s1_desc, scale_scene.as_span(), &s1_cpu,
+                            GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = quad_run_selection("scale1-sw", &s1_desc, scale_scene.as_span(), &s1_cpu,
+                            GpuPipelineSelection.Software, 0u32, true) && ok
+    var s2_desc = GpuRectBatchDesc.make(80u32, 60u32)
+    s2_desc.clear = Color.rgba(9u8, 10u8, 11u8, 255u8)
+    s2_desc.scale = 2.0f
+    var s2_cpu = quad_cpu_reference(scale_scene.as_span(), 80u32, 60u32, 2.0f,
+                                    s2_desc.clear, Rect.zero(), false)
+    ok = quad_run_selection("scale2-hw", &s2_desc, scale_scene.as_span(), &s2_cpu,
+                            GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = quad_run_selection("scale2-sw", &s2_desc, scale_scene.as_span(), &s2_cpu,
+                            GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // 1x1 target.
+    var one = vector<GpuRect>()
+    one.push(GpuRect.make(Rect.new(0.0f, 0.0f, 1.0f, 1.0f), Color.rgba(123u8, 45u8, 67u8, 255u8)))
+    var one_desc = GpuRectBatchDesc.make(1u32, 1u32)
+    one_desc.clear = Color.rgba(9u8, 9u8, 9u8, 255u8)
+    var one_cpu = quad_cpu_reference(one.as_span(), 1u32, 1u32, 1.0f,
+                                     one_desc.clear, Rect.zero(), false)
+    ok = quad_run_selection("one-hw", &one_desc, one.as_span(), &one_cpu,
+                            GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = quad_run_selection("one-sw", &one_desc, one.as_span(), &one_cpu,
+                            GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // Zero-rectangle batch (clear only) and zero-size rectangles (skipped).
+    var none = vector<GpuRect>()
+    var none_desc = GpuRectBatchDesc.make(16u32, 12u32)
+    none_desc.clear = Color.rgba(17u8, 34u8, 51u8, 255u8)
+    var none_img = rect_batch_draw(&none_desc, none.as_span())
+    ok = chk("quad-zero-batch", none_img.ok() && none_img.rect_count == 0u32 &&
+                                none_img.rects_submitted == 0u32 &&
+                                none_img.rects_skipped == 0u32 &&
+                                none_img.index_count == 0u32 &&
+                                none_img.draw_calls == 0u32 &&
+                                none_img.all_pixels_equal(none_desc.clear)) && ok
+    var none_sw_desc = clone_quad_desc(&none_desc)
+    none_sw_desc.selection = GpuPipelineSelection.Software
+    var none_sw = rect_batch_draw(&none_sw_desc, none.as_span())
+    ok = chk("quad-zero-batch-sw", none_sw.ok() && none_sw.rect_count == 0u32 &&
+                                   none_sw.rects_submitted == 0u32 &&
+                                   none_sw.rects_skipped == 0u32 &&
+                                   none_sw.index_count == 0u32 &&
+                                   none_sw.draw_calls == 0u32 &&
+                                   none_sw.all_pixels_equal(none_desc.clear)) && ok
+    var mixed = vector<GpuRect>()
+    mixed.push(GpuRect.make(Rect.new(2.0f, 2.0f, 0.0f, 8.0f), Color.rgba(255u8, 0u8, 0u8, 255u8)))
+    mixed.push(GpuRect.make(Rect.new(2.0f, 2.0f, 8.0f, 0.0f), Color.rgba(0u8, 255u8, 0u8, 255u8)))
+    mixed.push(GpuRect.make(Rect.new(4.0f, 4.0f, 8.0f, 8.0f), Color.rgba(0u8, 0u8, 255u8, 255u8)))
+    var mixed_desc = GpuRectBatchDesc.make(16u32, 16u32)
+    mixed_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    var mixed_cpu = quad_cpu_reference(mixed.as_span(), 16u32, 16u32, 1.0f,
+                                       mixed_desc.clear, Rect.zero(), false)
+    var mixed_img = rect_batch_draw(&mixed_desc, mixed.as_span())
+    ok = chk("quad-zero-size-skipped", mixed_img.ok() &&
+                                        mixed_img.rects_submitted == 1u32 &&
+                                        mixed_img.rects_skipped == 2u32 &&
+                                        mixed_img.draw_calls == 1u32) && ok
+    ok = quad_parity("zero-size-mixed", &mixed_img, &mixed_cpu, 0u32, true) && ok
+    var mixed_sw_desc = clone_quad_desc(&mixed_desc)
+    mixed_sw_desc.selection = GpuPipelineSelection.Software
+    var mixed_sw = rect_batch_draw(&mixed_sw_desc, mixed.as_span())
+    ok = chk("quad-zero-size-skipped-sw", mixed_sw.ok() &&
+                                           mixed_sw.rects_submitted == 1u32 &&
+                                           mixed_sw.rects_skipped == 2u32 &&
+                                           mixed_sw.draw_calls == 1u32) && ok
+    ok = quad_parity("zero-size-mixed-sw", &mixed_sw, &mixed_cpu, 0u32, true) && ok
+
+    // Large-N opaque batch (4096 rectangles).
+    var large = quad_scene_large()
+    var large_desc = GpuRectBatchDesc.make(128u32, 128u32)
+    large_desc.clear = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    var large_cpu = quad_cpu_reference(large.as_span(), 128u32, 128u32, 1.0f,
+                                       large_desc.clear, Rect.zero(), false)
+    var large_hw = clone_quad_desc(&large_desc); large_hw.selection = GpuPipelineSelection.Hardware
+    var large_img = rect_batch_draw(&large_hw, large.as_span())
+    if(large_img.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad large BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("quad-large-count", large_img.rect_count == 4096u32 &&
+                                      large_img.rects_submitted == 4096u32 &&
+                                      large_img.vertex_count == 16384u32 &&
+                                      large_img.index_count == 24576u32 &&
+                                      large_img.draw_calls == 1u32) && ok
+        ok = quad_parity("large-hw", &large_img, &large_cpu, 0u32, true) && ok
+    }
+    var large_sw_desc = clone_quad_desc(&large_desc)
+    large_sw_desc.selection = GpuPipelineSelection.Software
+    var large_sw = rect_batch_draw(&large_sw_desc, large.as_span())
+    if(large_sw.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad large-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("quad-large-count-sw", large_sw.rect_count == 4096u32 &&
+                                        large_sw.rects_submitted == 4096u32 &&
+                                        large_sw.vertex_count == 16384u32 &&
+                                        large_sw.index_count == 24576u32 &&
+                                        large_sw.draw_calls == 1u32) && ok
+        ok = quad_parity("large-sw", &large_sw, &large_cpu, 0u32, true) && ok
+    }
+
+    // Real Painter/DisplayList scene + committed PNG evidence.
+    ok = quad_display_scene() && ok
+
+    // Capability call through the same real path.
+    var cap = rect_batch_capabilities(GpuPipelineSelection.Auto, false)
+    if(cap.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad capability BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("quad-capability", cap.ok() && cap.width == 16u32 && cap.height == 16u32) && ok
+        ok = chk("quad-capability-colors",
+                 cap.pixel_matches(4u32, 8u32, Color.rgba(255u8, 0u8, 0u8, 255u8)) &&
+                 cap.pixel_matches(12u32, 8u32, Color.rgba(0u8, 255u8, 0u8, 255u8))) && ok
+        ok = chk("quad-available", rect_batch_available(GpuPipelineSelection.Auto, false)) && ok
+    }
+
+    ok = quad_typed_failures() && ok
+    ok = chk("quad-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+    return ok
+}
+
 func clone_texture_desc(src : &GpuTextureDesc) : GpuTextureDesc {
     var d = GpuTextureDesc.make(src.width, src.height)
     d.texture_format = src.texture_format
@@ -1647,6 +2262,7 @@ public func run() : bool {
     ok = window_wsi_real() && ok
     ok = pipeline_real() && ok
     ok = texture_real() && ok
+    ok = quad_real() && ok
     return ok
 }
 

@@ -1,6 +1,6 @@
 # P3.11b — Vulkan headless surface, swapchain and present
 
-**State:** review · **Date:** 2026-12-13 · **Tree:** `main` · **Commit:** `6d8674077` (working tree changes for this packet).
+**State:** review · **Date:** 2026-12-13 · **Tree:** `main` · **Commit:** `98980dce6` · **Tag:** `ui-P3.11b`.
 
 ## What is implemented
 

@@ -1,7 +1,6 @@
 # P3.11a — Vulkan offscreen clear + render + readback
 
-**State:** review · **Date:** 2026-12-13 · **Tree:** `main` clean/pushed at
-`1ea30f74c`; this packet is uncommitted and parent-reviewed.
+**State:** review · **Date:** 2026-12-13 · **Tree:** `main` · **Commit:** `4591b9ca2` · **Tag:** `ui-P3.11a`.
 
 ## What is implemented
 

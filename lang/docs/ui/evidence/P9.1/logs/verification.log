@@ -1,0 +1,4 @@
+PASS P9.1 (done)
+ui-verify: PASS P9.1
+ui-verify: STATUS.json matches STATUS.md (148 entries)
+ui-verify: self-test PASS (bad red, good green, 133 manifests valid)

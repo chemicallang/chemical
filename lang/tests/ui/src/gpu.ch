@@ -176,6 +176,23 @@ func policy_matrix() : bool {
 }
 
 func real_probe() : bool {
+    var ok = true
+
+    // The probe reads a large C ABI record. Fail loudly if this compiler's
+    // layout no longer matches the exact Vulkan 1.0 layout.
+    ok = chk("probe-layout", ui_gpu::vulkan_probe_layout_ok()) && ok
+
+    // Injected missing loader path: typed failure, no device invented.
+    var missing = ui_gpu::probe_with_loader("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    ok = chk("probe-missing-loader-status",
+             missing.status == GpuProbeStatus.LoaderUnavailable) && ok
+    ok = chk("probe-missing-loader-no-device",
+             missing.count() == 0u32 && missing.device_total == 0u32 &&
+             missing.device_listed == 0u32) && ok
+    ok = chk("probe-missing-loader-typed",
+             missing.error is Option.Some) && ok
+    if(!ok) { return false }
+
     var p = ui_gpu::probe()
     if(p.status == GpuProbeStatus.LoaderUnavailable) {
         unsafe { printf("gpu BLOCKED loader unavailable: %s\n", p.error_message().data()) }
@@ -203,7 +220,6 @@ func real_probe() : bool {
                p.loader_api_major as int, p.loader_api_minor as int,
                p.loader_api_patch as int, p.device_total as int)
     }
-    var ok = true
     var hardware = 0u32
     var i = 0u32
     while(i < p.count()) {
@@ -230,7 +246,26 @@ func real_probe() : bool {
         }
         i = i + 1u32
     }
+
+    // A real loader plus a bogus entry point must produce a typed
+    // MissingSymbol error, not a null function call or a fake device.
+    var missing_entry = ui_gpu::probe_missing_entrypoint("vkChemicalProbeMissingEntryPoint")
+    ok = chk("probe-missing-entry", missing_entry is Option.Some) && ok
+    var missing_entry_typed = false
+    if(missing_entry is Option.Some) {
+        var Some(load_err) = missing_entry else return ok
+        switch(load_err) {
+            MissingSymbol(symbol) => {
+                if(symbol.equals_with_len("vkChemicalProbeMissingEntryPoint", 32u)) { missing_entry_typed = true }
+            }
+            default => { }
+        }
+        ok = chk("probe-missing-entry-typed", missing_entry_typed) && ok
+    }
+
     unsafe {
+        printf("gpu probe layout=1 missing-loader=%d missing-entry-typed=%d\n",
+               missing.status as int, missing_entry_typed as int)
         if(hardware == 0u32) {
             printf("gpu software-only: enumerated %u device(s); no hardware acceleration claimed\n", p.count() as int)
         } else {

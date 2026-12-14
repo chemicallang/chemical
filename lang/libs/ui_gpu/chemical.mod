@@ -2,7 +2,6 @@ library ui_gpu
 
 source "src"
 
-link c "src/vulkan_probe.c"
 link c "src/vulkan_offscreen.c"
 link c "src/vulkan_pipeline.c"
 link c "src/vulkan_texture.c"

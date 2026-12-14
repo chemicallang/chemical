@@ -1,9 +1,10 @@
 // P3.10 GPU backend interface, selection policy, and resource descriptors.
 //
 // This packet is deliberately not a renderer. The only real backend work is a
-// dlopen-based Vulkan loader/device probe (vulkan_probe.ch/.c); selection is
-// honest about that and never reports acceleration when a GPU renderer is not
-// linked. P3.11 implements the Vulkan resource/render path.
+// Chemical-only dlopen-based Vulkan loader/device probe (vulkan_dyn.ch +
+// vulkan_probe.ch); selection is honest about that and never reports
+// acceleration when a GPU renderer is not linked. P3.11 implements the Vulkan
+// resource/render path.
 using std::Option;
 using std::Result;
 using std::Unit;

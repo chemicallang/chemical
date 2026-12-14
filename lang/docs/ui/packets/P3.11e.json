@@ -67,7 +67,6 @@
       "run": "scripts/ui-test.sh --tcc --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_probe.c",
         "lang/libs/ui_gpu/src/vulkan_offscreen.c",
         "lang/libs/ui_gpu/src/vulkan_swapchain.c",
         "lang/libs/ui_gpu/src/vulkan_window.c",
@@ -170,7 +169,8 @@
     "lang/docs/ui/evidence/P3.11e/p3.11e-ui-frame.png",
     "lang/docs/ui/evidence/P3.11e/p3.11e-gpu-readback.png",
     "lang/docs/ui/evidence/P3.11e/texture-window.log",
-    "lang/docs/ui/evidence/P3.11e/texture-window-x11.log"
+    "lang/docs/ui/evidence/P3.11e/texture-window-x11.log",
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11e",

@@ -142,7 +142,6 @@
   ],
   "artifacts": [
     "lang/libs/ui_gpu/src/gpu.ch",
-    "lang/libs/ui_gpu/src/vulkan_probe.c",
     "lang/libs/ui_gpu/src/vulkan_probe.ch",
     "lang/libs/ui_gpu/src/vulkan_offscreen.c",
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
@@ -191,7 +190,8 @@
     "lang/libs/ui_gpu/shaders/glyph.frag",
     "lang/libs/ui_gpu/shaders/glyph.vert.spv",
     "lang/libs/ui_gpu/shaders/glyph.frag.spv",
-    "lang/docs/ui/evidence/P3.11g/"
+    "lang/docs/ui/evidence/P3.11g/",
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11b",

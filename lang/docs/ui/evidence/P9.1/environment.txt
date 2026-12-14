@@ -1,0 +1,7 @@
+Date: 2026-12-14
+Repo: Chemical (main)
+Loader: libvulkan.so.1.4.341
+Mesa: 26.0.8-1ubuntu0.3
+Devices: AMD Radeon Graphics (RADV RENOIR), llvmpipe (LLVM 21.1.8, 256 bits)
+Kernel: Linux 7.0.0-48-generic
+GPU probe: Chemical-only dynamic loader + @repr("C") ABI (no Vulkan headers, no C shim)

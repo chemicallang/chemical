@@ -1,0 +1,45 @@
+File order seed: 16929653566466529311 (set FILE_ORDER_SEED to reproduce)
+[lab] Building executable 'main' at path 'lang/compiled/probe_test/probe_test_asan.exe'
+[lab] Compiling module 1 of 25 (ui_cfile_0)
+[lab] Compiling module 2 of 25 (ui_cfile_1)
+[lab] Compiling module 3 of 25 (ui_cfile_2)
+[lab] Compiling module 4 of 25 (ui_gpu_cfile_0)
+[lab] Compiling module 5 of 25 (ui_gpu_cfile_1)
+[lab] Compiling module 6 of 25 (ui_gpu_cfile_2)
+[lab] Compiling module 7 of 25 (ui_gpu_cfile_3)
+[lab] Compiling module 8 of 25 (ui_gpu_cfile_4)
+[lab] Compiling module 9 of 25 (ui_gpu_cfile_5)
+[lab] Compiling module 10 of 25 (ui_gpu_cfile_6)
+[lab] Compiling module 11 of 25 (ui_gpu_cfile_7)
+[lab] Compiling module 12 of 25 (cstd)
+[lab] Building module 'cstd' at path 'lang/compiled/probe_test/build/modules/cstd/object.o'
+[lab] Compiling module 13 of 25 (core)
+[lab] Building module 'core' at path 'lang/compiled/probe_test/build/modules/core/object.o'
+[lab] Compiling module 14 of 25 (std)
+[lab] Building module 'std' at path 'lang/compiled/probe_test/build/modules/std/object.o'
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Compiling module 15 of 25 (path)
+[lab] Building module 'path' at path 'lang/compiled/probe_test/build/modules/path/object.o'
+[lab] Compiling module 16 of 25 (osrand)
+[lab] Building module 'osrand' at path 'lang/compiled/probe_test/build/modules/osrand/object.o'
+[lab] Compiling module 17 of 25 (crypto)
+[lab] Building module 'crypto' at path 'lang/compiled/probe_test/build/modules/crypto/object.o'
+[lab] Compiling module 18 of 25 (encoding)
+[lab] Building module 'encoding' at path 'lang/compiled/probe_test/build/modules/encoding/object.o'
+[lab] Compiling module 19 of 25 (async)
+[lab] Building module 'async' at path 'lang/compiled/probe_test/build/modules/async/object.o'
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Compiling module 20 of 25 (fs)
+[lab] Building module 'fs' at path 'lang/compiled/probe_test/build/modules/fs/object.o'
+[lab] Compiling module 21 of 25 (font)
+[lab] Building module 'font' at path 'lang/compiled/probe_test/build/modules/font/object.o'
+[lab] Compiling module 22 of 25 (image)
+[lab] Building module 'image' at path 'lang/compiled/probe_test/build/modules/image/object.o'
+[lab] Compiling module 23 of 25 (ui)
+[lab] Building module 'ui' at path 'lang/compiled/probe_test/build/modules/ui/object.o'
+[lab] Compiling module 24 of 25 (ui_gpu)
+[lab] Building module 'ui_gpu' at path 'lang/compiled/probe_test/build/modules/ui_gpu/object.o'
+[lab] Compiling module 25 of 25 (probe_test)
+[lab] Building module 'probe_test' at path 'lang/compiled/probe_test/build/modules/probe_test/object.o'

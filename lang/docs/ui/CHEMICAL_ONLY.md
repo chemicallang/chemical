@@ -23,7 +23,9 @@ below so it is not silently treated as C.
 
 ## Migration inventory
 
-All `.c`/`.h` files below are migration debt. A packet is complete only when
+Migrated: `lang/libs/ui_gpu/src/vulkan_probe.c` (610 lines) → `vulkan_dyn.ch` +
+`vulkan_probe.ch` in P9.1. All remaining `.c`/`.h` files below are migration
+debt. A packet is complete only when
 the file is deleted, its `link c` entry is removed, and the existing real tests
 still pass on TCC and LLVM.
 
@@ -32,7 +34,6 @@ still pass on TCC and LLVM.
 | `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
 | `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
 | `lang/libs/ui/src/shaping_ext.c` | 128 | optional HarfBuzz/FriBidi `dlopen` bridge | Chemical dynamic-loader + function-pointer bindings |
-| `lang/libs/ui_gpu/src/vulkan_probe.c` | 610 | loader/device probe | `ui_gpu` Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_offscreen.c` | 1,702 | offscreen clear/readback | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_swapchain.c` | 2,154 | headless surface/swapchain/present | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_window.c` | 2,399 | Wayland/X11 WSI | Chemical Vulkan core |

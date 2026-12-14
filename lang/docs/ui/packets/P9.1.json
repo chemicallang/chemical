@@ -1,0 +1,41 @@
+{
+  "packet": "P9.1",
+  "name": "Chemical-only Vulkan loader and device probe",
+  "state": "done",
+  "notes": "Replaces the 610-line vulkan_probe.c C shim with Chemical-only vulkan_dyn.ch (475 lines) + vulkan_probe.ch (393 lines). libc dlopen/dlsym/dlclose are @extern Chemical bindings; Vulkan entry points are unsafe function pointers; records are @repr(\"C\") with exact sizeof/offsetof guards; VkLoader/VkInstanceGuard destructors clean up every path. The real probe still enumerates AMD RADV RENOIR + llvmpipe and preserves GpuProbe/selection/fallback behavior. Missing loader and missing entry point are typed. TCC/LLVM/ASAN PASS. The other eight GPU C shims and three UI CPU C shims remain tracked migration debt.",
+  "commands": [
+    {"id":"gpu-tcc","run":"scripts/ui-test.sh --tcc --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/vulkan_dyn.ch","lang/libs/ui_gpu/src/vulkan_probe.ch"]},
+    {"id":"gpu-llvm","run":"scripts/ui-test.sh --llvm --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/vulkan_dyn.ch","lang/libs/ui_gpu/src/vulkan_probe.ch"]},
+    {"id":"gpu-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/vulkan_dyn.ch","lang/libs/ui_gpu/src/vulkan_probe.ch"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/evidence/P9.1/REPORT.md"]},
+    {"id":"api","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/ui_api_index.json"]},
+    {"id":"catalog","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/API.md"]},
+    {"id":"docs","run":"scripts/ui-docs-check.sh --full","artifacts":["lang/docs/ui/STATUS.md","lang/docs/ui/CHEMICAL_ONLY.md"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P9.1","artifacts":["lang/docs/ui/evidence/P9.1/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+    "lang/libs/ui_gpu/src/vulkan_probe.ch",
+    "lang/libs/ui_gpu/src/gpu.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/evidence/P9.1/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.1",
+    "required": true,
+    "files": ["REPORT.md", "environment.txt", "logs/gpu-tcc.log", "logs/gpu-llvm.log", "logs/gpu-asan.log", "logs/verification.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "P9.2 offscreen core (vulkan_offscreen.c)",
+    "P9.3 headless swapchain (vulkan_swapchain.c)",
+    "P9.4 window WSI (vulkan_window.c)",
+    "P9.5 pipeline/texture (vulkan_pipeline.c, vulkan_texture.c, fullscreen_spv.h)",
+    "P9.6 rect/glyph/image batches",
+    "P9.7 CPU SIMD/shaping (raster_simd.c, image_simd.c, shaping_ext.c)",
+    "P9.8 C-only audit gate"
+  ]
+}

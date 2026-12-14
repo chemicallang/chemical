@@ -8,8 +8,9 @@
   init/device-loss errors, `GpuSelection`, deterministic `Renderer.Auto|Cpu|Gpu`
   and `GpuBackend.Auto|Vulkan` selection, preference/software policy, CPU
   fallback and visible warning/error reasons.
-- `lang/libs/ui_gpu/src/vulkan_probe.c` + `.ch`: a real dlopen-based Vulkan
-  loader/physical-device probe. No Vulkan headers or dev package are required;
+- `lang/libs/ui_gpu/src/vulkan_dyn.ch` + `vulkan_probe.ch`: a real Chemical-only
+  `dlopen`-based Vulkan loader/physical-device probe (P9.1 replaced the former
+  `vulkan_probe.c`; no C shim remains for the probe). No Vulkan headers or dev package are required;
   it enumerates loader/device names, API versions, device kinds, queue families,
   memory heaps and limits with a bounded result.
 - `ui_host`/`ui_native` resolve the selection before a GTK frame and copy the

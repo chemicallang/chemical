@@ -1,0 +1,20 @@
+probe layout=1 status=0 loader='libvulkan.so.1' api=1.4.341 total=2 listed=2 count=2
+probe device[0] name='AMD Radeon Graphics (RADV RENOIR)' kind=1 software=0 api=1.4.335 driver=0x6800008 vendor=0x1002 device=0x15e7 queues=5 gfx=0 gfxq=1 compute=0 cq=1 xfer=0 tq=1 ts=64 max2d=16384 fb=16384x16384 ca=8 aniso=16.00 heaps=2 total=8332087296 local=5554724864
+probe device[1] name='llvmpipe (LLVM 21.1.8, 256 bits)' kind=4 software=1 api=1.4.335 driver=0x6800008 vendor=0x10005 device=0x0 queues=1 gfx=0 gfxq=1 compute=0 cq=1 xfer=0 tq=1 ts=64 max2d=16384 fb=16384x16384 ca=8 aniso=16.00 heaps=1 total=15590436864 local=15590436864
+probe bad-loader status=1 devices=0 err='libvulkan.so.1/libvulkan.so could not be loaded (no loader or ICD): /nonexistent/chemical-ui-test/libvulkan.so.1: cannot open shared object file: No such file or directory'
+probe missing-entry typed='missing Vulkan symbol: vkChemicalProbeMissingEntryPoint'
+
+=================================================================
+==918673==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x5d9250676060 in realloc (/home/wakaztahir/work/Chemical/chemical/lang/compiled/probe_test/probe_test_asan.exe+0xd3060)
+    #1 0x6fdad67404f2  (<unknown module>)
+    #2 0x6fdad67409d6  (<unknown module>)
+    #3 0x73dae7aa95f3 in __pthread_once_slow nptl/pthread_once.c:116:7
+    #4 0x73dae7aa9668 in __pthread_once nptl/pthread_once.c:143:12
+    #5 0x6fdad673e93c  (<unknown module>)
+    #6 0x6fdad677475b  (<unknown module>)
+    #7 0x5d92506734da in asan_thread_start(void*) asan_interceptors.cpp.o
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).

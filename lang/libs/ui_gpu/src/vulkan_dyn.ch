@@ -74,7 +74,12 @@ public type VkDeviceSize = u64
 
 public enum VkResult : i32 {
     Success = 0,
-    Incomplete = 5
+    NotReady = 1,
+    Timeout = 2,
+    Incomplete = 5,
+    Suboptimal = 1000001003,
+    ErrorOutOfDate = -1000001004,
+    ErrorSurfaceLost = -1000000000
 }
 
 public enum VkStructureType : u32 {
@@ -86,6 +91,7 @@ public enum VkStructureType : u32 {
     MemoryAllocateInfo = 5,
     MappedMemoryRange = 6,
     FenceCreateInfo = 8,
+    SemaphoreCreateInfo = 9,
     BufferCreateInfo = 12,
     ImageCreateInfo = 14,
     ImageViewCreateInfo = 15,
@@ -95,7 +101,10 @@ public enum VkStructureType : u32 {
     CommandBufferAllocateInfo = 40,
     CommandBufferBeginInfo = 42,
     RenderPassBeginInfo = 43,
-    ImageMemoryBarrier = 45
+    ImageMemoryBarrier = 45,
+    SwapchainCreateInfoKhr = 1000001000,
+    PresentInfoKhr = 1000001002,
+    HeadlessSurfaceCreateInfoExt = 1000256000
 }
 
 public enum VkPhysicalDeviceType : u32 {
@@ -122,6 +131,8 @@ const VK_MEMORY_PROPERTY_HOST_COHERENT_BIT : VkFlags = 0x00000004u32
 
 const VK_FORMAT_R8G8B8A8_UNORM : u32 = 37u32
 const VK_FORMAT_B8G8R8A8_UNORM : u32 = 44u32
+const VK_FORMAT_R8G8B8A8_SRGB : u32 = 43u32
+const VK_FORMAT_B8G8R8A8_SRGB : u32 = 50u32
 const VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT : VkFlags = 0x00000080u32
 const VK_FORMAT_FEATURE_TRANSFER_SRC_BIT : VkFlags = 0x00004000u32
 
@@ -149,6 +160,7 @@ const VK_SUBPASS_CONTENTS_INLINE : u32 = 0u32
 const VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VkPipelineStageFlags = 0x00000001u32
 const VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT : VkPipelineStageFlags = 0x00000400u32
 const VK_PIPELINE_STAGE_TRANSFER_BIT : VkPipelineStageFlags = 0x00001000u32
+const VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT : VkPipelineStageFlags = 0x00002000u32
 const VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT : VkAccessFlags = 0x00000400u32
 const VK_ACCESS_TRANSFER_READ_BIT : VkAccessFlags = 0x00000800u32
 const VK_ACCESS_TRANSFER_WRITE_BIT : VkAccessFlags = 0x00001000u32
@@ -162,7 +174,37 @@ const VK_DEPENDENCY_BY_REGION_BIT : VkFlags = 0x00000001u32
 
 const VK_QUEUE_FAMILY_IGNORED : u32 = 0xFFFFFFFFu32
 const VK_FENCE_TIMEOUT_NS : u64 = 5000000000u64
+const VK_ACQUIRE_TIMEOUT_NS : u64 = 5000000000u64
 const VK_TRUE : VkBool32 = 1u32
+
+// ── surface/swapchain constants (P9.3 headless swapchain core) ──────────────
+
+const VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : u32 = 1000001002u32
+const VK_IMAGE_USAGE_TRANSFER_DST_BIT : VkFlags = 0x00000002u32
+
+const VK_COMPOSITE_ALPHA_OPAQUE_BIT : VkFlags = 0x00000001u32
+const VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT : VkFlags = 0x00000002u32
+const VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT : VkFlags = 0x00000004u32
+const VK_COMPOSITE_ALPHA_INHERIT_BIT : VkFlags = 0x00000008u32
+
+const VK_PRESENT_MODE_IMMEDIATE : u32 = 0u32
+const VK_PRESENT_MODE_MAILBOX : u32 = 1u32
+const VK_PRESENT_MODE_FIFO : u32 = 2u32
+const VK_PRESENT_MODE_FIFO_RELAXED : u32 = 3u32
+
+const VK_SHARING_MODE_CONCURRENT : u32 = 1u32
+
+const VK_SC_MAX_EXTENSIONS : u32 = 128u32
+const VK_SC_MAX_SURFACE_FORMATS : u32 = 64u32
+const VK_SC_MAX_PRESENT_MODES : u32 = 16u32
+const VK_SC_MAX_SWAPCHAIN_IMAGES : u32 = 16u32
+const VK_SC_MAX_DIMENSION : u32 = 16384u32
+
+// Non-dispatchable Vulkan handles are pointer-sized on LP64; these named
+// aliases keep the swapchain records/entry points readable.
+public type VkSurfaceKHR = u64
+public type VkSwapchainKHR = u64
+public type VkSemaphore = u64
 
 // Bounded probe limits mirror src/vulkan_probe.c (P3.10).
 const VK_PROBE_MAX_PHYSICAL_DEVICES : u32 = 16u32
@@ -696,6 +738,82 @@ public struct VkRenderPassBeginInfo {
     var p_clear_values : *VkClearValue
 }
 
+// ── surface/swapchain records (P9.3) ────────────────────────────────────────
+
+@repr("C")
+public struct VkExtensionProperties {
+    var extension_name : [256]char
+    var spec_version : u32
+}
+
+@repr("C")
+public struct VkSurfaceCapabilitiesKHR {
+    var min_image_count : u32
+    var max_image_count : u32
+    var current_extent : VkExtent2D
+    var min_image_extent : VkExtent2D
+    var max_image_extent : VkExtent2D
+    var max_image_array_layers : u32
+    var supported_transforms : VkFlags
+    var current_transform : VkFlags
+    var supported_composite_alpha : VkFlags
+    var supported_usage_flags : VkFlags
+}
+
+@repr("C")
+public struct VkSurfaceFormatKHR {
+    var format : u32
+    var color_space : u32
+}
+
+@repr("C")
+public struct VkSwapchainCreateInfoKHR {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var surface : VkSurfaceKHR
+    var min_image_count : u32
+    var image_format : u32
+    var image_color_space : u32
+    var image_extent : VkExtent2D
+    var image_array_layers : u32
+    var image_usage : VkFlags
+    var image_sharing_mode : u32
+    var queue_family_index_count : u32
+    var p_queue_family_indices : *u32
+    var pre_transform : VkFlags
+    var composite_alpha : VkFlags
+    var present_mode : u32
+    var clipped : VkBool32
+    var old_swapchain : VkSwapchainKHR
+}
+
+@repr("C")
+public struct VkPresentInfoKHR {
+    var s_type : VkStructureType
+    var p_next : *void
+    var wait_semaphore_count : u32
+    var p_wait_semaphores : *VkSemaphore
+    var swapchain_count : u32
+    var p_swapchains : *VkSwapchainKHR
+    var p_image_indices : *u32
+    var p_results : *mut i32
+}
+
+@repr("C")
+public struct VkHeadlessSurfaceCreateInfoEXT {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+}
+
+@repr("C")
+public struct VkSemaphoreCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+}
+
 // ── Vulkan entry points ─────────────────────────────────────────────────────
 
 public type PFN_vkVoidFunction = unsafe () => void
@@ -791,6 +909,47 @@ public type PFN_vkMapMemory = unsafe (device : *mut void, memory : *mut void, of
 public type PFN_vkUnmapMemory = unsafe (device : *mut void, memory : *mut void) => void
 public type PFN_vkInvalidateMappedMemoryRanges = unsafe (device : *mut void, memory_range_count : u32,
                                                          p_memory_ranges : *VkMappedMemoryRange) => VkResult
+
+// ── surface/swapchain entry points (P9.3) ───────────────────────────────────
+
+public type PFN_vkEnumerateInstanceExtensionProperties = unsafe (layer_name : *char, count : *mut u32,
+                                                                props : *VkExtensionProperties) => VkResult
+public type PFN_vkEnumerateDeviceExtensionProperties = unsafe (device : *mut void, layer_name : *char,
+                                                               count : *mut u32,
+                                                               props : *VkExtensionProperties) => VkResult
+public type PFN_vkGetPhysicalDeviceSurfaceSupportKHR = unsafe (device : *mut void, family : u32,
+                                                               surface : VkSurfaceKHR,
+                                                               supported : *mut VkBool32) => VkResult
+public type PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR = unsafe (device : *mut void,
+                                                                    surface : VkSurfaceKHR,
+                                                                    caps : *VkSurfaceCapabilitiesKHR) => VkResult
+public type PFN_vkGetPhysicalDeviceSurfaceFormatsKHR = unsafe (device : *mut void, surface : VkSurfaceKHR,
+                                                               count : *mut u32,
+                                                               formats : *VkSurfaceFormatKHR) => VkResult
+public type PFN_vkGetPhysicalDeviceSurfacePresentModesKHR = unsafe (device : *mut void,
+                                                                    surface : VkSurfaceKHR, count : *mut u32,
+                                                                    modes : *mut u32) => VkResult
+public type PFN_vkCreateHeadlessSurfaceEXT = unsafe (instance : *mut void,
+                                                     create_info : *VkHeadlessSurfaceCreateInfoEXT,
+                                                     allocator : *void, surface : *mut VkSurfaceKHR) => VkResult
+public type PFN_vkDestroySurfaceKHR = unsafe (instance : *mut void, surface : VkSurfaceKHR,
+                                              allocator : *void) => void
+public type PFN_vkCreateSwapchainKHR = unsafe (device : *mut void,
+                                               create_info : *VkSwapchainCreateInfoKHR,
+                                               allocator : *void, swapchain : *mut VkSwapchainKHR) => VkResult
+public type PFN_vkDestroySwapchainKHR = unsafe (device : *mut void, swapchain : VkSwapchainKHR,
+                                                allocator : *void) => void
+public type PFN_vkGetSwapchainImagesKHR = unsafe (device : *mut void, swapchain : VkSwapchainKHR,
+                                                  count : *mut u32, images : *mut *mut void) => VkResult
+public type PFN_vkAcquireNextImageKHR = unsafe (device : *mut void, swapchain : VkSwapchainKHR,
+                                                timeout : u64, semaphore : VkSemaphore, fence : *mut void,
+                                                image_index : *mut u32) => VkResult
+public type PFN_vkQueuePresentKHR = unsafe (queue : *mut void, present_info : *VkPresentInfoKHR) => VkResult
+public type PFN_vkCreateSemaphore = unsafe (device : *mut void, create_info : *VkSemaphoreCreateInfo,
+                                            allocator : *void, semaphore : *mut VkSemaphore) => VkResult
+public type PFN_vkDestroySemaphore = unsafe (device : *mut void, semaphore : VkSemaphore,
+                                             allocator : *void) => void
+public type PFN_vkQueueWaitIdle = unsafe (queue : *mut void) => VkResult
 
 // ── loader/dispatch object ──────────────────────────────────────────────────
 
@@ -1102,6 +1261,246 @@ public func vulkan_offscreen_layout_ok() : bool {
     if(offsetof(VkRenderPassBeginInfo, p_clear_values) != 56) { return false }
     if(offsetof(VkFormatProperties, optimal_tiling_features) != 4) { return false }
     if(offsetof(VkMemoryRequirements, memory_type_bits) != 16) { return false }
+    return true
+}
+
+// ── shared instance/device creation helpers (P9.3) ─────────────────────────
+//
+// The offscreen and swapchain primitives create the same loader-backed Vulkan
+// 1.0 instance and resolve the same logical-device entry points. These helpers
+// keep that code in one place; each primitive still owns its device selection,
+// handles and cleanup.
+
+struct VkInstanceCreation {
+    var instance : *mut void
+    var destroy : PFN_vkDestroyInstance
+    var api_version : u32
+    var result : i32
+    var attempted : bool
+}
+
+// Create a Vulkan instance with an optional extension list. The caller wraps the
+// returned instance in VkInstanceGuard so it is destroyed on every path; the
+// optional destroy declaration is resolved here so the guard is always valid.
+func vk_create_instance(loader : &VkLoader, app_name : *char,
+                        extensions : *mut *char, extension_count : u32) : VkInstanceCreation {
+    var out = zeroed:unsafe<VkInstanceCreation>()
+    var loader_api = vk_version(1u32, 0u32, 0u32)
+    var version_raw = instance_proc_or_null(loader, null, "vkEnumerateInstanceVersion\0" as *char)
+    if(version_raw != null) {
+        var enumerate_version = version_raw as PFN_vkEnumerateInstanceVersion
+        var reported : u32 = 0u32
+        if(unsafe(enumerate_version(&raw mut reported)) == VkResult.Success && reported != 0u32) {
+            loader_api = reported
+        }
+    }
+    var instance_api = vk_version(1u32, 1u32, 0u32)
+    if(loader_api < instance_api) { instance_api = loader_api }
+    var min_api = vk_version(1u32, 0u32, 0u32)
+    if(instance_api < min_api) { instance_api = min_api }
+    out.api_version = instance_api
+
+    var create_raw = instance_proc_or_null(loader, null, "vkCreateInstance\0" as *char)
+    if(create_raw == null) { return out }
+    var create_instance = create_raw as PFN_vkCreateInstance
+
+    var app_info = zeroed<VkApplicationInfo>()
+    app_info.s_type = VkStructureType.ApplicationInfo
+    app_info.p_application_name = app_name
+    app_info.application_version = 1u32
+    app_info.p_engine_name = "Chemical\0" as *char
+    app_info.engine_version = 1u32
+    app_info.api_version = instance_api
+
+    var create_info = zeroed<VkInstanceCreateInfo>()
+    create_info.s_type = VkStructureType.InstanceCreateInfo
+    create_info.p_application_info = &raw mut app_info
+    create_info.enabled_extension_count = extension_count
+    create_info.pp_enabled_extension_names = extensions as *void
+
+    var instance : *mut void = null
+    out.result = unsafe(create_instance(&raw mut create_info, null, &raw mut instance)) as i32
+    out.attempted = true
+    out.instance = instance
+    if(instance != null) {
+        var destroy_raw = instance_proc_or_null(loader, instance, "vkDestroyInstance\0" as *char)
+        if(destroy_raw == null) {
+            destroy_raw = loader_symbol_or_null(loader, "vkDestroyInstance\0" as *char)
+        }
+        out.destroy = destroy_raw as PFN_vkDestroyInstance
+    }
+    return out
+}
+
+// Resolved logical-device entry points shared by the offscreen and swapchain
+// primitives. Loading is one list so a new primitive cannot drift from the
+// others; each caller still checks the subset it uses.
+struct VkDeviceFunctions {
+    var destroy_device : PFN_vkDestroyDevice
+    var get_device_queue : PFN_vkGetDeviceQueue
+    var device_wait_idle : PFN_vkDeviceWaitIdle
+    var queue_wait_idle : PFN_vkQueueWaitIdle
+    var create_image : PFN_vkCreateImage
+    var destroy_image : PFN_vkDestroyImage
+    var get_image_memory_requirements : PFN_vkGetImageMemoryRequirements
+    var allocate_memory : PFN_vkAllocateMemory
+    var free_memory : PFN_vkFreeMemory
+    var bind_image_memory : PFN_vkBindImageMemory
+    var create_image_view : PFN_vkCreateImageView
+    var destroy_image_view : PFN_vkDestroyImageView
+    var create_render_pass : PFN_vkCreateRenderPass
+    var destroy_render_pass : PFN_vkDestroyRenderPass
+    var create_framebuffer : PFN_vkCreateFramebuffer
+    var destroy_framebuffer : PFN_vkDestroyFramebuffer
+    var create_command_pool : PFN_vkCreateCommandPool
+    var destroy_command_pool : PFN_vkDestroyCommandPool
+    var allocate_command_buffers : PFN_vkAllocateCommandBuffers
+    var begin_command_buffer : PFN_vkBeginCommandBuffer
+    var end_command_buffer : PFN_vkEndCommandBuffer
+    var cmd_pipeline_barrier : PFN_vkCmdPipelineBarrier
+    var cmd_begin_render_pass : PFN_vkCmdBeginRenderPass
+    var cmd_end_render_pass : PFN_vkCmdEndRenderPass
+    var cmd_copy_image_to_buffer : PFN_vkCmdCopyImageToBuffer
+    var create_buffer : PFN_vkCreateBuffer
+    var destroy_buffer : PFN_vkDestroyBuffer
+    var get_buffer_memory_requirements : PFN_vkGetBufferMemoryRequirements
+    var bind_buffer_memory : PFN_vkBindBufferMemory
+    var create_fence : PFN_vkCreateFence
+    var destroy_fence : PFN_vkDestroyFence
+    var queue_submit : PFN_vkQueueSubmit
+    var wait_for_fences : PFN_vkWaitForFences
+    var map_memory : PFN_vkMapMemory
+    var unmap_memory : PFN_vkUnmapMemory
+    var invalidate_mapped_memory_ranges : PFN_vkInvalidateMappedMemoryRanges
+    var create_swapchain : PFN_vkCreateSwapchainKHR
+    var destroy_swapchain : PFN_vkDestroySwapchainKHR
+    var get_swapchain_images : PFN_vkGetSwapchainImagesKHR
+    var acquire_next_image : PFN_vkAcquireNextImageKHR
+    var queue_present : PFN_vkQueuePresentKHR
+    var create_semaphore : PFN_vkCreateSemaphore
+    var destroy_semaphore : PFN_vkDestroySemaphore
+}
+
+func vk_load_device_functions(out : &mut VkDeviceFunctions, loader : &VkLoader,
+                              device : *mut void, instance : *mut void) {
+    out.destroy_device = device_proc_or_null(loader, device, "vkDestroyDevice\0" as *char) as PFN_vkDestroyDevice
+    // Core teardown fallback: get the device destructor from the instance or
+    // loader if vkGetDeviceProcAddr does not provide it.
+    if(out.destroy_device == null) {
+        var from_instance = instance_proc_or_null(loader, instance, "vkDestroyDevice\0" as *char)
+        if(from_instance != null) {
+            out.destroy_device = from_instance as PFN_vkDestroyDevice
+        } else {
+            var from_loader = loader_symbol_or_null(loader, "vkDestroyDevice\0" as *char)
+            if(from_loader != null) { out.destroy_device = from_loader as PFN_vkDestroyDevice }
+        }
+    }
+    out.get_device_queue = device_proc_or_null(loader, device, "vkGetDeviceQueue\0" as *char) as PFN_vkGetDeviceQueue
+    out.device_wait_idle = device_proc_or_null(loader, device, "vkDeviceWaitIdle\0" as *char) as PFN_vkDeviceWaitIdle
+    if(out.device_wait_idle == null) {
+        var from_instance = instance_proc_or_null(loader, instance, "vkDeviceWaitIdle\0" as *char)
+        if(from_instance != null) {
+            out.device_wait_idle = from_instance as PFN_vkDeviceWaitIdle
+        } else {
+            var from_loader = loader_symbol_or_null(loader, "vkDeviceWaitIdle\0" as *char)
+            if(from_loader != null) { out.device_wait_idle = from_loader as PFN_vkDeviceWaitIdle }
+        }
+    }
+    out.queue_wait_idle = device_proc_or_null(loader, device, "vkQueueWaitIdle\0" as *char) as PFN_vkQueueWaitIdle
+    out.create_image = device_proc_or_null(loader, device, "vkCreateImage\0" as *char) as PFN_vkCreateImage
+    out.destroy_image = device_proc_or_null(loader, device, "vkDestroyImage\0" as *char) as PFN_vkDestroyImage
+    out.get_image_memory_requirements = device_proc_or_null(loader, device, "vkGetImageMemoryRequirements\0" as *char) as PFN_vkGetImageMemoryRequirements
+    out.allocate_memory = device_proc_or_null(loader, device, "vkAllocateMemory\0" as *char) as PFN_vkAllocateMemory
+    out.free_memory = device_proc_or_null(loader, device, "vkFreeMemory\0" as *char) as PFN_vkFreeMemory
+    out.bind_image_memory = device_proc_or_null(loader, device, "vkBindImageMemory\0" as *char) as PFN_vkBindImageMemory
+    out.create_image_view = device_proc_or_null(loader, device, "vkCreateImageView\0" as *char) as PFN_vkCreateImageView
+    out.destroy_image_view = device_proc_or_null(loader, device, "vkDestroyImageView\0" as *char) as PFN_vkDestroyImageView
+    out.create_render_pass = device_proc_or_null(loader, device, "vkCreateRenderPass\0" as *char) as PFN_vkCreateRenderPass
+    out.destroy_render_pass = device_proc_or_null(loader, device, "vkDestroyRenderPass\0" as *char) as PFN_vkDestroyRenderPass
+    out.create_framebuffer = device_proc_or_null(loader, device, "vkCreateFramebuffer\0" as *char) as PFN_vkCreateFramebuffer
+    out.destroy_framebuffer = device_proc_or_null(loader, device, "vkDestroyFramebuffer\0" as *char) as PFN_vkDestroyFramebuffer
+    out.create_command_pool = device_proc_or_null(loader, device, "vkCreateCommandPool\0" as *char) as PFN_vkCreateCommandPool
+    out.destroy_command_pool = device_proc_or_null(loader, device, "vkDestroyCommandPool\0" as *char) as PFN_vkDestroyCommandPool
+    out.allocate_command_buffers = device_proc_or_null(loader, device, "vkAllocateCommandBuffers\0" as *char) as PFN_vkAllocateCommandBuffers
+    out.begin_command_buffer = device_proc_or_null(loader, device, "vkBeginCommandBuffer\0" as *char) as PFN_vkBeginCommandBuffer
+    out.end_command_buffer = device_proc_or_null(loader, device, "vkEndCommandBuffer\0" as *char) as PFN_vkEndCommandBuffer
+    out.cmd_pipeline_barrier = device_proc_or_null(loader, device, "vkCmdPipelineBarrier\0" as *char) as PFN_vkCmdPipelineBarrier
+    out.cmd_begin_render_pass = device_proc_or_null(loader, device, "vkCmdBeginRenderPass\0" as *char) as PFN_vkCmdBeginRenderPass
+    out.cmd_end_render_pass = device_proc_or_null(loader, device, "vkCmdEndRenderPass\0" as *char) as PFN_vkCmdEndRenderPass
+    out.cmd_copy_image_to_buffer = device_proc_or_null(loader, device, "vkCmdCopyImageToBuffer\0" as *char) as PFN_vkCmdCopyImageToBuffer
+    out.create_buffer = device_proc_or_null(loader, device, "vkCreateBuffer\0" as *char) as PFN_vkCreateBuffer
+    out.destroy_buffer = device_proc_or_null(loader, device, "vkDestroyBuffer\0" as *char) as PFN_vkDestroyBuffer
+    out.get_buffer_memory_requirements = device_proc_or_null(loader, device, "vkGetBufferMemoryRequirements\0" as *char) as PFN_vkGetBufferMemoryRequirements
+    out.bind_buffer_memory = device_proc_or_null(loader, device, "vkBindBufferMemory\0" as *char) as PFN_vkBindBufferMemory
+    out.create_fence = device_proc_or_null(loader, device, "vkCreateFence\0" as *char) as PFN_vkCreateFence
+    out.destroy_fence = device_proc_or_null(loader, device, "vkDestroyFence\0" as *char) as PFN_vkDestroyFence
+    out.queue_submit = device_proc_or_null(loader, device, "vkQueueSubmit\0" as *char) as PFN_vkQueueSubmit
+    out.wait_for_fences = device_proc_or_null(loader, device, "vkWaitForFences\0" as *char) as PFN_vkWaitForFences
+    out.map_memory = device_proc_or_null(loader, device, "vkMapMemory\0" as *char) as PFN_vkMapMemory
+    out.unmap_memory = device_proc_or_null(loader, device, "vkUnmapMemory\0" as *char) as PFN_vkUnmapMemory
+    out.invalidate_mapped_memory_ranges = device_proc_or_null(loader, device, "vkInvalidateMappedMemoryRanges\0" as *char) as PFN_vkInvalidateMappedMemoryRanges
+    out.create_swapchain = device_proc_or_null(loader, device, "vkCreateSwapchainKHR\0" as *char) as PFN_vkCreateSwapchainKHR
+    out.destroy_swapchain = device_proc_or_null(loader, device, "vkDestroySwapchainKHR\0" as *char) as PFN_vkDestroySwapchainKHR
+    out.get_swapchain_images = device_proc_or_null(loader, device, "vkGetSwapchainImagesKHR\0" as *char) as PFN_vkGetSwapchainImagesKHR
+    out.acquire_next_image = device_proc_or_null(loader, device, "vkAcquireNextImageKHR\0" as *char) as PFN_vkAcquireNextImageKHR
+    out.queue_present = device_proc_or_null(loader, device, "vkQueuePresentKHR\0" as *char) as PFN_vkQueuePresentKHR
+    out.create_semaphore = device_proc_or_null(loader, device, "vkCreateSemaphore\0" as *char) as PFN_vkCreateSemaphore
+    out.destroy_semaphore = device_proc_or_null(loader, device, "vkDestroySemaphore\0" as *char) as PFN_vkDestroySemaphore
+}
+
+// Exact case-sensitive extension-name match over an enumerated list.
+func vk_extension_present(props : *VkExtensionProperties, count : u32, name : *char) : bool {
+    var i : u32 = 0u32
+    while(i < count) {
+        var j : size_t = 0u
+        while(true) {
+            var a = unsafe(props[i as usize].extension_name[j as usize])
+            var b = unsafe(name[j])
+            if(a != b) { break }
+            if(a == 0 as char) { return true }
+            j = j + 1u
+        }
+        i = i + 1u32
+    }
+    return false
+}
+
+// Layout guard for the P9.3 surface/swapchain records. As with the probe and
+// offscreen guards, a mismatch fails closed instead of handing guessed memory
+// to the loader.
+public func vulkan_swapchain_layout_ok() : bool {
+    if(sizeof(*void) != 8) { return false }
+    if(sizeof(VkExtensionProperties) != 260) { return false }
+    if(sizeof(VkSurfaceCapabilitiesKHR) != 52) { return false }
+    if(sizeof(VkSurfaceFormatKHR) != 8) { return false }
+    if(sizeof(VkSwapchainCreateInfoKHR) != 104) { return false }
+    if(sizeof(VkPresentInfoKHR) != 64) { return false }
+    if(sizeof(VkHeadlessSurfaceCreateInfoEXT) != 24) { return false }
+    if(sizeof(VkSemaphoreCreateInfo) != 24) { return false }
+    if(offsetof(VkExtensionProperties, spec_version) != 256) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, current_extent) != 8) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, min_image_extent) != 16) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, max_image_extent) != 24) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, max_image_array_layers) != 32) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, supported_transforms) != 36) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, current_transform) != 40) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, supported_composite_alpha) != 44) { return false }
+    if(offsetof(VkSurfaceCapabilitiesKHR, supported_usage_flags) != 48) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, surface) != 24) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, image_extent) != 44) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, image_usage) != 56) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, queue_family_index_count) != 64) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, p_queue_family_indices) != 72) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, pre_transform) != 80) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, composite_alpha) != 84) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, present_mode) != 88) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, clipped) != 92) { return false }
+    if(offsetof(VkSwapchainCreateInfoKHR, old_swapchain) != 96) { return false }
+    if(offsetof(VkPresentInfoKHR, p_wait_semaphores) != 24) { return false }
+    if(offsetof(VkPresentInfoKHR, swapchain_count) != 32) { return false }
+    if(offsetof(VkPresentInfoKHR, p_swapchains) != 40) { return false }
+    if(offsetof(VkPresentInfoKHR, p_image_indices) != 48) { return false }
+    if(offsetof(VkPresentInfoKHR, p_results) != 56) { return false }
     return true
 }
 

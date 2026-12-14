@@ -25,8 +25,10 @@ below so it is not silently treated as C.
 
 Migrated: `lang/libs/ui_gpu/src/vulkan_probe.c` (610 lines) → `vulkan_dyn.ch` +
 `vulkan_probe.ch` in P9.1; `lang/libs/ui_gpu/src/vulkan_offscreen.c` (1,702
-lines) → `vulkan_offscreen.ch` on the shared Chemical Vulkan core in P9.2. All
-remaining `.c`/`.h` files below are migration debt. A packet is complete only
+lines) → `vulkan_offscreen.ch` on the shared Chemical Vulkan core in P9.2;
+`lang/libs/ui_gpu/src/vulkan_swapchain.c` (2,154 lines) →
+`vulkan_swapchain.ch` on the same core in P9.3. All remaining `.c`/`.h` files
+below are migration debt. A packet is complete only
 when the file is deleted, its `link c` entry is removed, and the existing real
 tests still pass on TCC and LLVM.
 
@@ -35,7 +37,6 @@ tests still pass on TCC and LLVM.
 | `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
 | `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
 | `lang/libs/ui/src/shaping_ext.c` | 128 | optional HarfBuzz/FriBidi `dlopen` bridge | Chemical dynamic-loader + function-pointer bindings |
-| `lang/libs/ui_gpu/src/vulkan_swapchain.c` | 2,154 | headless surface/swapchain/present | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_window.c` | 2,399 | Wayland/X11 WSI | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_pipeline.c` | 2,166 | fullscreen SPIR-V pipeline | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_texture.c` | 3,492 | UI-frame texture sample | Chemical Vulkan core |
@@ -44,11 +45,11 @@ tests still pass on TCC and LLVM.
 | `lang/libs/ui_gpu/src/vulkan_image.c` | 3,029 | RGBA image-quad batch | Chemical Vulkan core |
 | `lang/libs/ui_gpu/shaders/fullscreen_spv.h` | 468 | generated C arrays | generated Chemical SPIR-V arrays |
 
-The remaining seven Vulkan shims duplicate instance/device/queue/command/render-pass
-setup and a large manual ABI. They must not be ported as seven independent copies.
-P9.1/P9.2 establish the shared Chemical Vulkan core (`vulkan_dyn.ch` records,
-entry points, loader, memory/format helpers); later packets extend it and move
-each primitive onto it.
+The remaining six Vulkan shims duplicate instance/device/queue/command/render-pass
+setup and a large manual ABI. They must not be ported as six independent copies.
+P9.1/P9.2/P9.3 establish the shared Chemical Vulkan core (`vulkan_dyn.ch`
+records, entry points, loader, instance/device helpers, memory/format helpers);
+later packets extend it and move each primitive onto it.
 
 ## Packet plan
 
@@ -59,7 +60,7 @@ each primitive onto it.
 2. **P9.2 — offscreen core (done).** Port device creation, queue selection,
    image, memory, render pass, command buffer, fence, readback, and cleanup.
    Remove `vulkan_offscreen.c`.
-3. **P9.3 — headless swapchain.** Port surface/swapchain/acquire/present.
+3. **P9.3 — headless swapchain (done).** Port surface/swapchain/acquire/present.
    Remove `vulkan_swapchain.c`.
 4. **P9.4 — native window WSI.** Port Wayland/X11 surface creation from live
    GTK/GDK handles and present. Remove `vulkan_window.c`.

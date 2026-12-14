@@ -185,3 +185,13 @@ image size.
   `readback_available` is `false`. On this machine both RADV and llvmpipe expose
   it and every pixel was asserted.
 - Linux is the only real Vulkan path exercised; no Windows/macOS/WASM GPU path.
+
+## P9.3 update (2026-12-14)
+
+The headless primitive described here is no longer a C shim. P9.3 deletes
+`lang/libs/ui_gpu/src/vulkan_swapchain.c` (2,154 lines) and replaces it with
+Chemical-only `lang/libs/ui_gpu/src/vulkan_swapchain.ch` on the shared
+`vulkan_dyn.ch` core, keeping this packet's API, typed statuses and
+acquire/clear/readback/present behavior. The P9.3 evidence
+(`../P9.3/REPORT.md`) re-runs this path on RADV RENOIR and llvmpipe under TCC,
+LLVM and ASAN. This packet remains `review`; P3.11 is still open.

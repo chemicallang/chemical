@@ -1,0 +1,34 @@
+== scripts/ui-verify.sh --write-status
+ui-verify: wrote 150 STATUS entries to /home/wakaztahir/work/Chemical/chemical/lang/docs/ui/STATUS.json
+== scripts/ui-lint.sh
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+== scripts/ui-api-index.sh --check
+ui-api-index: 579 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.mwokXs.json
+ui-api-index: --check OK (index matches baseline)
+== scripts/ui-catalog.sh --check
+ui-catalog: 73 components, 78 files, OK
+== scripts/ui-docs-check.sh --full
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+== ui-catalog --check ==
+ui-catalog: 73 components, 78 files, OK
+== ui-api-index --check ==
+ui-api-index: 579 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.5ormiW.json
+ui-api-index: --check OK (index matches baseline)
+== ui-lint ==
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+== ui-verify --self-test ==
+ui-verify: STATUS.json matches STATUS.md (150 entries)
+ui-verify: self-test PASS (bad red, good green, 135 manifests valid)
+ui-docs-check: PASS
+== scripts/ui-verify.sh --packet P9.3
+PASS P9.3 (done)
+ui-verify: PASS P9.3
+== scripts/ui-verify.sh --self-test
+ui-verify: STATUS.json matches STATUS.md (150 entries)
+ui-verify: self-test PASS (bad red, good green, 135 manifests valid)
+== scripts/ui-verify.sh --packet P3.11b
+PASS P3.11b (review)
+ui-verify: PASS P3.11b
+== scripts/ui-verify.sh --packet P9.3
+PASS P9.3 (done)
+ui-verify: PASS P9.3

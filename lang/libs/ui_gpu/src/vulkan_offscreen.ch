@@ -204,53 +204,45 @@ struct VkOffscreenContext {
 
 func offscreen_load_device_functions(ctx : &mut VkOffscreenContext, loader : &VkLoader,
                                      instance : *mut void) : bool {
-    ctx.destroy_device = device_proc_or_null(loader, ctx.device, "vkDestroyDevice\0" as *char) as PFN_vkDestroyDevice
-    // Core teardown fallback: get the device destructor from the instance or
-    // loader if vkGetDeviceProcAddr does not provide it, so cleanup still runs.
-    if(ctx.destroy_device == null) {
-        var from_instance = instance_proc_or_null(loader, instance, "vkDestroyDevice\0" as *char)
-        if(from_instance != null) {
-            ctx.destroy_device = from_instance as PFN_vkDestroyDevice
-        } else {
-            var from_loader = loader_symbol_or_null(loader, "vkDestroyDevice\0" as *char)
-            if(from_loader != null) { ctx.destroy_device = from_loader as PFN_vkDestroyDevice }
-        }
-    }
-
-    ctx.get_device_queue = device_proc_or_null(loader, ctx.device, "vkGetDeviceQueue\0" as *char) as PFN_vkGetDeviceQueue
-    ctx.device_wait_idle = device_proc_or_null(loader, ctx.device, "vkDeviceWaitIdle\0" as *char) as PFN_vkDeviceWaitIdle
-    ctx.create_image = device_proc_or_null(loader, ctx.device, "vkCreateImage\0" as *char) as PFN_vkCreateImage
-    ctx.destroy_image = device_proc_or_null(loader, ctx.device, "vkDestroyImage\0" as *char) as PFN_vkDestroyImage
-    ctx.get_image_memory_requirements = device_proc_or_null(loader, ctx.device, "vkGetImageMemoryRequirements\0" as *char) as PFN_vkGetImageMemoryRequirements
-    ctx.allocate_memory = device_proc_or_null(loader, ctx.device, "vkAllocateMemory\0" as *char) as PFN_vkAllocateMemory
-    ctx.free_memory = device_proc_or_null(loader, ctx.device, "vkFreeMemory\0" as *char) as PFN_vkFreeMemory
-    ctx.bind_image_memory = device_proc_or_null(loader, ctx.device, "vkBindImageMemory\0" as *char) as PFN_vkBindImageMemory
-    ctx.create_image_view = device_proc_or_null(loader, ctx.device, "vkCreateImageView\0" as *char) as PFN_vkCreateImageView
-    ctx.destroy_image_view = device_proc_or_null(loader, ctx.device, "vkDestroyImageView\0" as *char) as PFN_vkDestroyImageView
-    ctx.create_render_pass = device_proc_or_null(loader, ctx.device, "vkCreateRenderPass\0" as *char) as PFN_vkCreateRenderPass
-    ctx.destroy_render_pass = device_proc_or_null(loader, ctx.device, "vkDestroyRenderPass\0" as *char) as PFN_vkDestroyRenderPass
-    ctx.create_framebuffer = device_proc_or_null(loader, ctx.device, "vkCreateFramebuffer\0" as *char) as PFN_vkCreateFramebuffer
-    ctx.destroy_framebuffer = device_proc_or_null(loader, ctx.device, "vkDestroyFramebuffer\0" as *char) as PFN_vkDestroyFramebuffer
-    ctx.create_command_pool = device_proc_or_null(loader, ctx.device, "vkCreateCommandPool\0" as *char) as PFN_vkCreateCommandPool
-    ctx.destroy_command_pool = device_proc_or_null(loader, ctx.device, "vkDestroyCommandPool\0" as *char) as PFN_vkDestroyCommandPool
-    ctx.allocate_command_buffers = device_proc_or_null(loader, ctx.device, "vkAllocateCommandBuffers\0" as *char) as PFN_vkAllocateCommandBuffers
-    ctx.begin_command_buffer = device_proc_or_null(loader, ctx.device, "vkBeginCommandBuffer\0" as *char) as PFN_vkBeginCommandBuffer
-    ctx.end_command_buffer = device_proc_or_null(loader, ctx.device, "vkEndCommandBuffer\0" as *char) as PFN_vkEndCommandBuffer
-    ctx.cmd_pipeline_barrier = device_proc_or_null(loader, ctx.device, "vkCmdPipelineBarrier\0" as *char) as PFN_vkCmdPipelineBarrier
-    ctx.cmd_begin_render_pass = device_proc_or_null(loader, ctx.device, "vkCmdBeginRenderPass\0" as *char) as PFN_vkCmdBeginRenderPass
-    ctx.cmd_end_render_pass = device_proc_or_null(loader, ctx.device, "vkCmdEndRenderPass\0" as *char) as PFN_vkCmdEndRenderPass
-    ctx.cmd_copy_image_to_buffer = device_proc_or_null(loader, ctx.device, "vkCmdCopyImageToBuffer\0" as *char) as PFN_vkCmdCopyImageToBuffer
-    ctx.create_buffer = device_proc_or_null(loader, ctx.device, "vkCreateBuffer\0" as *char) as PFN_vkCreateBuffer
-    ctx.destroy_buffer = device_proc_or_null(loader, ctx.device, "vkDestroyBuffer\0" as *char) as PFN_vkDestroyBuffer
-    ctx.get_buffer_memory_requirements = device_proc_or_null(loader, ctx.device, "vkGetBufferMemoryRequirements\0" as *char) as PFN_vkGetBufferMemoryRequirements
-    ctx.bind_buffer_memory = device_proc_or_null(loader, ctx.device, "vkBindBufferMemory\0" as *char) as PFN_vkBindBufferMemory
-    ctx.create_fence = device_proc_or_null(loader, ctx.device, "vkCreateFence\0" as *char) as PFN_vkCreateFence
-    ctx.destroy_fence = device_proc_or_null(loader, ctx.device, "vkDestroyFence\0" as *char) as PFN_vkDestroyFence
-    ctx.queue_submit = device_proc_or_null(loader, ctx.device, "vkQueueSubmit\0" as *char) as PFN_vkQueueSubmit
-    ctx.wait_for_fences = device_proc_or_null(loader, ctx.device, "vkWaitForFences\0" as *char) as PFN_vkWaitForFences
-    ctx.map_memory = device_proc_or_null(loader, ctx.device, "vkMapMemory\0" as *char) as PFN_vkMapMemory
-    ctx.unmap_memory = device_proc_or_null(loader, ctx.device, "vkUnmapMemory\0" as *char) as PFN_vkUnmapMemory
-    ctx.invalidate_mapped_memory_ranges = device_proc_or_null(loader, ctx.device, "vkInvalidateMappedMemoryRanges\0" as *char) as PFN_vkInvalidateMappedMemoryRanges
+    // Resolve the shared P9.3 device-entry-point table once, then copy the
+    // offscreen subset into the context that owns teardown.
+    var fns = zeroed:unsafe<VkDeviceFunctions>()
+    vk_load_device_functions(&mut fns, loader, ctx.device, instance)
+    ctx.destroy_device = fns.destroy_device
+    ctx.get_device_queue = fns.get_device_queue
+    ctx.device_wait_idle = fns.device_wait_idle
+    ctx.create_image = fns.create_image
+    ctx.destroy_image = fns.destroy_image
+    ctx.get_image_memory_requirements = fns.get_image_memory_requirements
+    ctx.allocate_memory = fns.allocate_memory
+    ctx.free_memory = fns.free_memory
+    ctx.bind_image_memory = fns.bind_image_memory
+    ctx.create_image_view = fns.create_image_view
+    ctx.destroy_image_view = fns.destroy_image_view
+    ctx.create_render_pass = fns.create_render_pass
+    ctx.destroy_render_pass = fns.destroy_render_pass
+    ctx.create_framebuffer = fns.create_framebuffer
+    ctx.destroy_framebuffer = fns.destroy_framebuffer
+    ctx.create_command_pool = fns.create_command_pool
+    ctx.destroy_command_pool = fns.destroy_command_pool
+    ctx.allocate_command_buffers = fns.allocate_command_buffers
+    ctx.begin_command_buffer = fns.begin_command_buffer
+    ctx.end_command_buffer = fns.end_command_buffer
+    ctx.cmd_pipeline_barrier = fns.cmd_pipeline_barrier
+    ctx.cmd_begin_render_pass = fns.cmd_begin_render_pass
+    ctx.cmd_end_render_pass = fns.cmd_end_render_pass
+    ctx.cmd_copy_image_to_buffer = fns.cmd_copy_image_to_buffer
+    ctx.create_buffer = fns.create_buffer
+    ctx.destroy_buffer = fns.destroy_buffer
+    ctx.get_buffer_memory_requirements = fns.get_buffer_memory_requirements
+    ctx.bind_buffer_memory = fns.bind_buffer_memory
+    ctx.create_fence = fns.create_fence
+    ctx.destroy_fence = fns.destroy_fence
+    ctx.queue_submit = fns.queue_submit
+    ctx.wait_for_fences = fns.wait_for_fences
+    ctx.map_memory = fns.map_memory
+    ctx.unmap_memory = fns.unmap_memory
+    ctx.invalidate_mapped_memory_ranges = fns.invalidate_mapped_memory_ranges
 
     return ctx.destroy_device != null && ctx.get_device_queue != null &&
            ctx.device_wait_idle != null && ctx.create_image != null &&
@@ -448,62 +440,25 @@ public func offscreen_clear(desc : &GpuOffscreenDesc) : GpuOffscreenImage {
         return out
     }
 
-    // vkEnumerateInstanceVersion is optional (Vulkan 1.1); without it the
-    // loader's 1.0.0 default is kept.
-    var loader_api = vk_version(1u32, 0u32, 0u32)
-    var version_raw = instance_proc_or_null(&loader, null, "vkEnumerateInstanceVersion\0" as *char)
-    if(version_raw != null) {
-        var enumerate_version = version_raw as PFN_vkEnumerateInstanceVersion
-        var reported : u32 = 0u32
-        if(unsafe(enumerate_version(&raw mut reported)) == VkResult.Success && reported != 0u32) {
-            loader_api = reported
-        }
-    }
-    var instance_api = vk_version(1u32, 1u32, 0u32)
-    if(loader_api < instance_api) { instance_api = loader_api }
-    var min_api = vk_version(1u32, 0u32, 0u32)
-    if(instance_api < min_api) { instance_api = min_api }
-
-    var create_raw = instance_proc_or_null(&loader, null, "vkCreateInstance\0" as *char)
-    if(create_raw == null) {
+    // Create the instance through the shared P9.3 helper. It negotiates the
+    // loader API version, resolves vkCreateInstance/vkDestroyInstance and keeps
+    // the "1.0.0 default when vkEnumerateInstanceVersion is absent" behavior.
+    var created = vk_create_instance(&loader, "Chemical UI offscreen clear\0" as *char, null, 0u32)
+    // Destroy the instance on every return path, even if creation reported a
+    // failure but still handed back a handle.
+    var instance_guard = VkInstanceGuard { instance : created.instance, destroy : created.destroy }
+    if(!created.attempted) {
         offscreen_fail(&mut out, GpuOffscreenStatus.LoaderUnavailable,
                        "Vulkan loader is missing vkCreateInstance", &started)
         return out
     }
-    var create_instance = create_raw as PFN_vkCreateInstance
-
-    var app_info = zeroed<VkApplicationInfo>()
-    app_info.s_type = VkStructureType.ApplicationInfo
-    app_info.p_application_name = "Chemical UI offscreen clear\0" as *char
-    app_info.application_version = 1u32
-    app_info.p_engine_name = "Chemical\0" as *char
-    app_info.engine_version = 1u32
-    app_info.api_version = instance_api
-
-    var instance_create_info = zeroed<VkInstanceCreateInfo>()
-    instance_create_info.s_type = VkStructureType.InstanceCreateInfo
-    instance_create_info.p_application_info = &raw mut app_info
-
-    var instance : *mut void = null
-    var create_result = unsafe(create_instance(&raw mut instance_create_info, null, &raw mut instance))
-
-    // Destroy the instance on every return path, even if creation reported a
-    // failure but still handed back a handle.
-    var destroy_raw : *mut void = null
-    if(instance != null) {
-        destroy_raw = instance_proc_or_null(&loader, instance, "vkDestroyInstance\0" as *char)
-        if(destroy_raw == null) {
-            destroy_raw = loader_symbol_or_null(&loader, "vkDestroyInstance\0" as *char)
-        }
-    }
-    var destroy_instance = destroy_raw as PFN_vkDestroyInstance
-    var instance_guard = VkInstanceGuard { instance : instance, destroy : destroy_instance }
-
-    if(create_result != VkResult.Success || instance == null) {
-        var msg = offscreen_vk_message("vkCreateInstance failed", create_result as i32)
+    if(created.result != 0i32 || created.instance == null) {
+        var msg = offscreen_vk_message("vkCreateInstance failed", created.result)
         offscreen_fail(&mut out, GpuOffscreenStatus.InstanceFailed, msg.to_view(), &started)
         return out
     }
+    var destroy_instance = created.destroy
+    var instance = instance_guard.instance
 
     var enumerate_raw = instance_proc_or_null(&loader, instance_guard.instance, "vkEnumeratePhysicalDevices\0" as *char)
     var props_raw = instance_proc_or_null(&loader, instance_guard.instance, "vkGetPhysicalDeviceProperties\0" as *char)

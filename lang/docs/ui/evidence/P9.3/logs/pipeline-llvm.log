@@ -1,0 +1,8 @@
+gpu pipeline hardware status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 extent=48x32 bytes=6144 vert_spv=916/931e1ed5 frag_spv=1108/d3f263bc draws=1 verts=3 push=16 distinct=4 init=32316us draw=509us readback=45us total=32870us msg=''
+gpu pipeline hardware-tint status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 extent=48x32 bytes=6144 vert_spv=916/931e1ed5 frag_spv=1108/d3f263bc draws=1 verts=3 push=16 distinct=4 init=15009us draw=474us readback=46us total=15529us msg=''
+gpu pipeline software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 extent=24x16 bytes=1536 vert_spv=916/931e1ed5 frag_spv=1108/d3f263bc draws=1 verts=3 push=16 distinct=4 init=27896us draw=6215us readback=1us total=34112us msg=''
+gpu pipeline bgra8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 extent=16x16 bytes=1024 vert_spv=916/931e1ed5 frag_spv=1108/d3f263bc draws=1 verts=3 push=16 distinct=4 init=16705us draw=451us readback=145us total=17301us msg=''
+gpu pipeline capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 extent=16x16 bytes=1024 vert_spv=916/931e1ed5 frag_spv=1108/d3f263bc draws=1 verts=3 push=16 distinct=4 init=16391us draw=516us readback=21us total=16928us msg=''
+gpu pipeline bad-shader status=22 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=0 extent=0x0 bytes=256 vert_spv=916/931e1ed5 frag_spv=1108/d3f263bc draws=0 verts=0 push=16 distinct=0 init=0us draw=0us readback=0us total=15663us msg='injected invalid SPIR-V was unexpectedly accepted by the driver'
+ui pipeline PASS
+ui-test: PASS (llvm, filter=pipeline)

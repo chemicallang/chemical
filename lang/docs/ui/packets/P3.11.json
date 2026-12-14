@@ -8,24 +8,21 @@
       "id": "gpu-tcc",
       "run": "scripts/ui-test.sh --tcc --filter gpu",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_swapchain.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "gpu-llvm",
       "run": "scripts/ui-test.sh --llvm --filter gpu",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_swapchain.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "gpu-asan",
       "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_swapchain.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
@@ -141,7 +138,6 @@
     "lang/libs/ui_gpu/src/gpu.ch",
     "lang/libs/ui_gpu/src/vulkan_probe.ch",
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
-    "lang/libs/ui_gpu/src/vulkan_swapchain.c",
     "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
     "lang/libs/ui_gpu/src/vulkan_window.c",
     "lang/libs/ui_gpu/src/vulkan_window.ch",

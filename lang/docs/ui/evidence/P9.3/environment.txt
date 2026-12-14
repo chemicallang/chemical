@@ -1,0 +1,12 @@
+date: 2026-12-14T10:15:54Z
+base: c069fd7b73e8e12f10945300ff8cc41efac2735d
+kernel: Linux 7.0.0-48-generic x86_64
+distro: Ubuntu 26.04.1 LTS
+cc: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+tcc: Chemical v0.6.0
+llvm-compiler: Chemical v0.6.0
+	libvulkan_virtio.so (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libvulkan_virtio.so
+	libvulkan_radeon.so (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libvulkan_radeon.so
+mesa: /usr/lib/x86_64-linux-gnu/libvulkan_lvp.so
+vulkan-loader: 1.4.341 (libvulkan.so.1 -> libvulkan.so.1.4.341)
+mesa-vulkan-drivers: 26.0.8 (RADV RENOIR + llvmpipe/lavapipe)

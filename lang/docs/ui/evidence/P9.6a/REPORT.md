@@ -1,7 +1,7 @@
 # P9.6a — Chemical-only Vulkan solid-rectangle batch
 
 **State:** done · **Date:** 2026-12-14 ·
-**Base:** `e0caa771f` · **Worktree:** uncommitted (parent reviews).
+**Base:** `e0caa771f` · **Commit:** `8260556e8` · **Tag:** `ui-P9.6a`.
 
 ## What changed
 

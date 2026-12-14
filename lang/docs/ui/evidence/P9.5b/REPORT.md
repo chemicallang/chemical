@@ -1,7 +1,7 @@
 # P9.5b — Chemical-only Vulkan texture upload / sampling / descriptor sets
 
 **State:** done · **Date:** 2026-12-14 ·
-**Base:** `f846055a8` · **Commit:** none (parent reviews; not committed) · **Tag:** none.
+**Base:** `f846055a8` · **Commit:** `f9e448a78` · **Tag:** `ui-P9.5b`.
 
 ## What changed
 

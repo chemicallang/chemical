@@ -1040,6 +1040,19 @@ func pipeline_expect_quadrants(name : *char, img : &GpuPipelineImage,
 
 public func pipeline_real() : bool {
     var ok = true
+    // P9.5a: the pipeline records have their exact LP64 layout and the shader
+    // words are the committed SPIR-V (magic + word count + FNV-1a), not a
+    // fabricated buffer.
+    ok = chk("pipeline-abi-layout", ui_gpu::vulkan_pipeline_layout_ok()) && ok
+    ok = chk("pipeline-shader-embed",
+             ui_gpu::SPIRV_FULLSCREEN_VERT_BYTES == PIPELINE_VERT_BYTES &&
+             ui_gpu::SPIRV_FULLSCREEN_FRAG_BYTES == PIPELINE_FRAG_BYTES &&
+             ui_gpu::SPIRV_FULLSCREEN_VERT_WORD_COUNT == PIPELINE_VERT_BYTES / 4u32 &&
+             ui_gpu::SPIRV_FULLSCREEN_FRAG_WORD_COUNT == PIPELINE_FRAG_BYTES / 4u32 &&
+             ui_gpu::SPIRV_FULLSCREEN_VERT_FNV1A == PIPELINE_VERT_FNV &&
+             ui_gpu::SPIRV_FULLSCREEN_FRAG_FNV1A == PIPELINE_FRAG_FNV &&
+             ui_gpu::SPIRV_FULLSCREEN_VERT_WORDS[0] == 0x07230203u32 &&
+             ui_gpu::SPIRV_FULLSCREEN_FRAG_WORDS[0] == 0x07230203u32) && ok
     var clear = Color.rgba(16u8, 32u8, 48u8, 255u8)
     var white = Color.rgba(255u8, 255u8, 255u8, 255u8)
 

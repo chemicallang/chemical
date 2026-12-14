@@ -67,7 +67,6 @@
       "run": "scripts/ui-test.sh --tcc --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_pipeline.c",
         "lang/libs/ui_gpu/src/vulkan_texture.c"
       ]
     },
@@ -92,16 +91,14 @@
       "run": "scripts/ui-test.sh --tcc --filter pipeline",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/tests/ui/src/main.ch",
-        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+        "lang/tests/ui/src/main.ch"
       ]
     },
     {
       "id": "pipeline-llvm",
       "run": "scripts/ui-test.sh --llvm --filter pipeline",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {

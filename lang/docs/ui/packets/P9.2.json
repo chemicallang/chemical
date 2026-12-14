@@ -50,7 +50,7 @@
   "stubs": [
     "P9.3 headless swapchain (vulkan_swapchain.c)",
     "P9.4 window WSI (vulkan_window.c)",
-    "P9.5 pipeline/texture (vulkan_pipeline.c, vulkan_texture.c, fullscreen_spv.h)",
+    "P9.5b texture (vulkan_texture.c, fullscreen_spv.h)",
     "P9.6 rect/glyph/image batches",
     "P9.7 CPU SIMD/shaping (raster_simd.c, image_simd.c, shaping_ext.c)",
     "P9.8 C-only audit gate"

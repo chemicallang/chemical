@@ -88,7 +88,7 @@
   },
   "benchmarks": {"keys": [], "compare": false},
   "stubs": [
-    "P9.5 pipeline/texture (vulkan_pipeline.c, vulkan_texture.c, fullscreen_spv.h)",
+    "P9.5b texture (vulkan_texture.c, fullscreen_spv.h)",
     "P9.6 rect/glyph/image batches",
     "P9.7 CPU SIMD/shaping (raster_simd.c, image_simd.c, shaping_ext.c)",
     "P9.8 C-only audit gate"

@@ -65,16 +65,14 @@
       "id": "pipeline-tcc",
       "run": "scripts/ui-test.sh --tcc --no-build --filter pipeline",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "pipeline-llvm",
       "run": "scripts/ui-test.sh --llvm --no-build --filter pipeline",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_pipeline.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {

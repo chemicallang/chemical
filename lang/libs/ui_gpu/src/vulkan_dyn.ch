@@ -95,6 +95,17 @@ public enum VkStructureType : u32 {
     BufferCreateInfo = 12,
     ImageCreateInfo = 14,
     ImageViewCreateInfo = 15,
+    ShaderModuleCreateInfo = 16,
+    PipelineShaderStageCreateInfo = 18,
+    PipelineVertexInputStateCreateInfo = 19,
+    PipelineInputAssemblyStateCreateInfo = 20,
+    PipelineViewportStateCreateInfo = 22,
+    PipelineRasterizationStateCreateInfo = 23,
+    PipelineMultisampleStateCreateInfo = 24,
+    PipelineDepthStencilStateCreateInfo = 25,
+    PipelineColorBlendStateCreateInfo = 26,
+    GraphicsPipelineCreateInfo = 28,
+    PipelineLayoutCreateInfo = 30,
     FramebufferCreateInfo = 37,
     RenderPassCreateInfo = 38,
     CommandPoolCreateInfo = 39,
@@ -173,6 +184,19 @@ const VK_COMMAND_BUFFER_LEVEL_PRIMARY : u32 = 0u32
 const VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT : VkFlags = 0x00000001u32
 const VK_FENCE_CREATE_SIGNALED_BIT : VkFlags = 0x00000001u32
 const VK_DEPENDENCY_BY_REGION_BIT : VkFlags = 0x00000001u32
+
+// ── graphics-pipeline constants (P9.5a) ─────────────────────────────────────
+
+const VK_SHADER_STAGE_VERTEX_BIT : VkFlags = 0x00000001u32
+const VK_SHADER_STAGE_FRAGMENT_BIT : VkFlags = 0x00000010u32
+const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST : u32 = 3u32
+const VK_POLYGON_MODE_FILL : u32 = 0u32
+const VK_CULL_MODE_NONE : VkFlags = 0u32
+const VK_FRONT_FACE_COUNTER_CLOCKWISE : u32 = 0u32
+const VK_COLOR_COMPONENT_R_BIT : VkFlags = 0x00000001u32
+const VK_COLOR_COMPONENT_G_BIT : VkFlags = 0x00000002u32
+const VK_COLOR_COMPONENT_B_BIT : VkFlags = 0x00000004u32
+const VK_COLOR_COMPONENT_A_BIT : VkFlags = 0x00000008u32
 
 const VK_QUEUE_FAMILY_IGNORED : u32 = 0xFFFFFFFFu32
 const VK_FENCE_TIMEOUT_NS : u64 = 5000000000u64
@@ -740,6 +764,197 @@ public struct VkRenderPassBeginInfo {
     var p_clear_values : *VkClearValue
 }
 
+// ── graphics-pipeline records (P9.5a) ───────────────────────────────────────
+//
+// These are the exact LP64 Vulkan 1.0 records used by the fullscreen
+// shader-module/graphics-pipeline path. `vulkan_pipeline_layout_ok()` checks
+// every size/offset before any record is handed to the loader, so a wrong ABI
+// fails closed instead of reading guessed memory.
+
+@repr("C")
+public struct VkShaderModuleCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var code_size : usize
+    var p_code : *u32
+}
+
+@repr("C")
+public struct VkPipelineShaderStageCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var stage : u32
+    var module : *mut void
+    var p_name : *char
+    var p_specialization_info : *void
+}
+
+@repr("C")
+public struct VkPipelineVertexInputStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var vertex_binding_description_count : u32
+    var p_vertex_binding_descriptions : *void
+    var vertex_attribute_description_count : u32
+    var p_vertex_attribute_descriptions : *void
+}
+
+@repr("C")
+public struct VkPipelineInputAssemblyStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var topology : u32
+    var primitive_restart_enable : VkBool32
+}
+
+@repr("C")
+public struct VkViewport {
+    var x : float
+    var y : float
+    var width : float
+    var height : float
+    var min_depth : float
+    var max_depth : float
+}
+
+@repr("C")
+public struct VkPipelineViewportStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var viewport_count : u32
+    var p_viewports : *VkViewport
+    var scissor_count : u32
+    var p_scissors : *VkRect2D
+}
+
+@repr("C")
+public struct VkPipelineRasterizationStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var depth_clamp_enable : VkBool32
+    var rasterizer_discard_enable : VkBool32
+    var polygon_mode : u32
+    var cull_mode : VkFlags
+    var front_face : u32
+    var depth_bias_enable : VkBool32
+    var depth_bias_constant_factor : float
+    var depth_bias_clamp : float
+    var depth_bias_slope_factor : float
+    var line_width : float
+}
+
+@repr("C")
+public struct VkPipelineMultisampleStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var rasterization_samples : u32
+    var sample_shading_enable : VkBool32
+    var min_sample_shading : float
+    var p_sample_mask : *void
+    var alpha_to_coverage_enable : VkBool32
+    var alpha_to_one_enable : VkBool32
+}
+
+@repr("C")
+public struct VkPipelineDepthStencilStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var depth_test_enable : VkBool32
+    var depth_write_enable : VkBool32
+    var depth_compare_op : u32
+    var depth_bounds_test_enable : VkBool32
+    var stencil_test_enable : VkBool32
+    var front_fail_op : u32
+    var front_pass_op : u32
+    var front_depth_fail_op : u32
+    var front_compare_op : u32
+    var front_compare_mask : u32
+    var front_write_mask : u32
+    var front_reference : u32
+    var back_fail_op : u32
+    var back_pass_op : u32
+    var back_depth_fail_op : u32
+    var back_compare_op : u32
+    var back_compare_mask : u32
+    var back_write_mask : u32
+    var back_reference : u32
+    var min_depth_bounds : float
+    var max_depth_bounds : float
+}
+
+@repr("C")
+public struct VkPipelineColorBlendAttachmentState {
+    var blend_enable : VkBool32
+    var src_color_blend_factor : u32
+    var dst_color_blend_factor : u32
+    var color_blend_op : u32
+    var src_alpha_blend_factor : u32
+    var dst_alpha_blend_factor : u32
+    var alpha_blend_op : u32
+    var color_write_mask : VkFlags
+}
+
+@repr("C")
+public struct VkPipelineColorBlendStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var logic_op_enable : VkBool32
+    var logic_op : u32
+    var attachment_count : u32
+    var p_attachments : *VkPipelineColorBlendAttachmentState
+    var blend_constants : [4]float
+}
+
+@repr("C")
+public struct VkPushConstantRange {
+    var stage_flags : VkFlags
+    var offset : u32
+    var size : u32
+}
+
+@repr("C")
+public struct VkPipelineLayoutCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var set_layout_count : u32
+    var p_set_layouts : *void
+    var push_constant_range_count : u32
+    var p_push_constant_ranges : *VkPushConstantRange
+}
+
+@repr("C")
+public struct VkGraphicsPipelineCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var stage_count : u32
+    var p_stages : *VkPipelineShaderStageCreateInfo
+    var p_vertex_input_state : *VkPipelineVertexInputStateCreateInfo
+    var p_input_assembly_state : *VkPipelineInputAssemblyStateCreateInfo
+    var p_tessellation_state : *void
+    var p_viewport_state : *VkPipelineViewportStateCreateInfo
+    var p_rasterization_state : *VkPipelineRasterizationStateCreateInfo
+    var p_multisample_state : *VkPipelineMultisampleStateCreateInfo
+    var p_depth_stencil_state : *VkPipelineDepthStencilStateCreateInfo
+    var p_color_blend_state : *VkPipelineColorBlendStateCreateInfo
+    var p_dynamic_state : *void
+    var layout : *mut void
+    var render_pass : *mut void
+    var subpass : u32
+    var base_pipeline_handle : *mut void
+    var base_pipeline_index : i32
+}
+
 // ── surface/swapchain records (P9.3) ────────────────────────────────────────
 
 @repr("C")
@@ -938,6 +1153,36 @@ public type PFN_vkMapMemory = unsafe (device : *mut void, memory : *mut void, of
 public type PFN_vkUnmapMemory = unsafe (device : *mut void, memory : *mut void) => void
 public type PFN_vkInvalidateMappedMemoryRanges = unsafe (device : *mut void, memory_range_count : u32,
                                                          p_memory_ranges : *VkMappedMemoryRange) => VkResult
+
+// ── graphics-pipeline entry points (P9.5a) ──────────────────────────────────
+
+public type PFN_vkCreateShaderModule = unsafe (device : *mut void,
+                                               create_info : *VkShaderModuleCreateInfo,
+                                               allocator : *void,
+                                               shader_module : *mut *mut void) => VkResult
+public type PFN_vkDestroyShaderModule = unsafe (device : *mut void, shader_module : *mut void,
+                                                allocator : *void) => void
+public type PFN_vkCreatePipelineLayout = unsafe (device : *mut void,
+                                                 create_info : *VkPipelineLayoutCreateInfo,
+                                                 allocator : *void,
+                                                 pipeline_layout : *mut *mut void) => VkResult
+public type PFN_vkDestroyPipelineLayout = unsafe (device : *mut void, pipeline_layout : *mut void,
+                                                  allocator : *void) => void
+public type PFN_vkCreateGraphicsPipelines = unsafe (device : *mut void, pipeline_cache : *mut void,
+                                                    create_info_count : u32,
+                                                    p_create_infos : *VkGraphicsPipelineCreateInfo,
+                                                    allocator : *void,
+                                                    p_pipelines : *mut *mut void) => VkResult
+public type PFN_vkDestroyPipeline = unsafe (device : *mut void, pipeline : *mut void,
+                                            allocator : *void) => void
+public type PFN_vkCmdBindPipeline = unsafe (command_buffer : *mut void, pipeline_bind_point : u32,
+                                            pipeline : *mut void) => void
+public type PFN_vkCmdPushConstants = unsafe (command_buffer : *mut void, layout : *mut void,
+                                             stage_flags : VkFlags, offset : u32, size : u32,
+                                             p_values : *void) => void
+public type PFN_vkCmdDraw = unsafe (command_buffer : *mut void, vertex_count : u32,
+                                    instance_count : u32, first_vertex : u32,
+                                    first_instance : u32) => void
 
 // ── surface/swapchain entry points (P9.3) ───────────────────────────────────
 
@@ -1408,6 +1653,15 @@ struct VkDeviceFunctions {
     var map_memory : PFN_vkMapMemory
     var unmap_memory : PFN_vkUnmapMemory
     var invalidate_mapped_memory_ranges : PFN_vkInvalidateMappedMemoryRanges
+    var create_shader_module : PFN_vkCreateShaderModule
+    var destroy_shader_module : PFN_vkDestroyShaderModule
+    var create_pipeline_layout : PFN_vkCreatePipelineLayout
+    var destroy_pipeline_layout : PFN_vkDestroyPipelineLayout
+    var create_graphics_pipelines : PFN_vkCreateGraphicsPipelines
+    var destroy_pipeline : PFN_vkDestroyPipeline
+    var cmd_bind_pipeline : PFN_vkCmdBindPipeline
+    var cmd_push_constants : PFN_vkCmdPushConstants
+    var cmd_draw : PFN_vkCmdDraw
     var create_swapchain : PFN_vkCreateSwapchainKHR
     var destroy_swapchain : PFN_vkDestroySwapchainKHR
     var get_swapchain_images : PFN_vkGetSwapchainImagesKHR
@@ -1476,6 +1730,15 @@ func vk_load_device_functions(out : &mut VkDeviceFunctions, loader : &VkLoader,
     out.map_memory = device_proc_or_null(loader, device, "vkMapMemory\0" as *char) as PFN_vkMapMemory
     out.unmap_memory = device_proc_or_null(loader, device, "vkUnmapMemory\0" as *char) as PFN_vkUnmapMemory
     out.invalidate_mapped_memory_ranges = device_proc_or_null(loader, device, "vkInvalidateMappedMemoryRanges\0" as *char) as PFN_vkInvalidateMappedMemoryRanges
+    out.create_shader_module = device_proc_or_null(loader, device, "vkCreateShaderModule\0" as *char) as PFN_vkCreateShaderModule
+    out.destroy_shader_module = device_proc_or_null(loader, device, "vkDestroyShaderModule\0" as *char) as PFN_vkDestroyShaderModule
+    out.create_pipeline_layout = device_proc_or_null(loader, device, "vkCreatePipelineLayout\0" as *char) as PFN_vkCreatePipelineLayout
+    out.destroy_pipeline_layout = device_proc_or_null(loader, device, "vkDestroyPipelineLayout\0" as *char) as PFN_vkDestroyPipelineLayout
+    out.create_graphics_pipelines = device_proc_or_null(loader, device, "vkCreateGraphicsPipelines\0" as *char) as PFN_vkCreateGraphicsPipelines
+    out.destroy_pipeline = device_proc_or_null(loader, device, "vkDestroyPipeline\0" as *char) as PFN_vkDestroyPipeline
+    out.cmd_bind_pipeline = device_proc_or_null(loader, device, "vkCmdBindPipeline\0" as *char) as PFN_vkCmdBindPipeline
+    out.cmd_push_constants = device_proc_or_null(loader, device, "vkCmdPushConstants\0" as *char) as PFN_vkCmdPushConstants
+    out.cmd_draw = device_proc_or_null(loader, device, "vkCmdDraw\0" as *char) as PFN_vkCmdDraw
     out.create_swapchain = device_proc_or_null(loader, device, "vkCreateSwapchainKHR\0" as *char) as PFN_vkCreateSwapchainKHR
     out.destroy_swapchain = device_proc_or_null(loader, device, "vkDestroySwapchainKHR\0" as *char) as PFN_vkDestroySwapchainKHR
     out.get_swapchain_images = device_proc_or_null(loader, device, "vkGetSwapchainImagesKHR\0" as *char) as PFN_vkGetSwapchainImagesKHR
@@ -1558,6 +1821,187 @@ public func vulkan_window_layout_ok() : bool {
     if(offsetof(VkXlibSurfaceCreateInfoKHR, dpy) != 24) { return false }
     if(offsetof(VkXlibSurfaceCreateInfoKHR, window) != 32) { return false }
     return true
+}
+
+// Layout guard for the P9.5a graphics-pipeline records. Every struct is laid
+// out for 64-bit System V / LP64 (Linux/BSD); a mismatch fails closed rather
+// than handing a guessed shader-module/pipeline record to the loader.
+public func vulkan_pipeline_layout_ok() : bool {
+    if(sizeof(*void) != 8) { return false }
+    if(sizeof(VkShaderModuleCreateInfo) != 40) { return false }
+    if(sizeof(VkPipelineShaderStageCreateInfo) != 48) { return false }
+    if(sizeof(VkPipelineVertexInputStateCreateInfo) != 48) { return false }
+    if(sizeof(VkPipelineInputAssemblyStateCreateInfo) != 32) { return false }
+    if(sizeof(VkViewport) != 24) { return false }
+    if(sizeof(VkRect2D) != 16) { return false }
+    if(sizeof(VkPipelineViewportStateCreateInfo) != 48) { return false }
+    if(sizeof(VkPipelineRasterizationStateCreateInfo) != 64) { return false }
+    if(sizeof(VkPipelineMultisampleStateCreateInfo) != 48) { return false }
+    if(sizeof(VkPipelineDepthStencilStateCreateInfo) != 104) { return false }
+    if(sizeof(VkPipelineColorBlendAttachmentState) != 32) { return false }
+    if(sizeof(VkPipelineColorBlendStateCreateInfo) != 56) { return false }
+    if(sizeof(VkPushConstantRange) != 12) { return false }
+    if(sizeof(VkPipelineLayoutCreateInfo) != 48) { return false }
+    if(sizeof(VkGraphicsPipelineCreateInfo) != 144) { return false }
+
+    if(offsetof(VkShaderModuleCreateInfo, p_next) != 8) { return false }
+    if(offsetof(VkShaderModuleCreateInfo, flags) != 16) { return false }
+    if(offsetof(VkShaderModuleCreateInfo, code_size) != 24) { return false }
+    if(offsetof(VkShaderModuleCreateInfo, p_code) != 32) { return false }
+    if(offsetof(VkPipelineShaderStageCreateInfo, stage) != 20) { return false }
+    if(offsetof(VkPipelineShaderStageCreateInfo, module) != 24) { return false }
+    if(offsetof(VkPipelineShaderStageCreateInfo, p_name) != 32) { return false }
+    if(offsetof(VkPipelineShaderStageCreateInfo, p_specialization_info) != 40) { return false }
+    if(offsetof(VkPipelineVertexInputStateCreateInfo, vertex_binding_description_count) != 20) { return false }
+    if(offsetof(VkPipelineVertexInputStateCreateInfo, p_vertex_binding_descriptions) != 24) { return false }
+    if(offsetof(VkPipelineVertexInputStateCreateInfo, vertex_attribute_description_count) != 32) { return false }
+    if(offsetof(VkPipelineVertexInputStateCreateInfo, p_vertex_attribute_descriptions) != 40) { return false }
+    if(offsetof(VkPipelineInputAssemblyStateCreateInfo, topology) != 20) { return false }
+    if(offsetof(VkPipelineInputAssemblyStateCreateInfo, primitive_restart_enable) != 24) { return false }
+    if(offsetof(VkPipelineViewportStateCreateInfo, viewport_count) != 20) { return false }
+    if(offsetof(VkPipelineViewportStateCreateInfo, p_viewports) != 24) { return false }
+    if(offsetof(VkPipelineViewportStateCreateInfo, scissor_count) != 32) { return false }
+    if(offsetof(VkPipelineViewportStateCreateInfo, p_scissors) != 40) { return false }
+    if(offsetof(VkPipelineRasterizationStateCreateInfo, polygon_mode) != 28) { return false }
+    if(offsetof(VkPipelineRasterizationStateCreateInfo, cull_mode) != 32) { return false }
+    if(offsetof(VkPipelineRasterizationStateCreateInfo, front_face) != 36) { return false }
+    if(offsetof(VkPipelineRasterizationStateCreateInfo, line_width) != 56) { return false }
+    if(offsetof(VkPipelineMultisampleStateCreateInfo, rasterization_samples) != 20) { return false }
+    if(offsetof(VkPipelineMultisampleStateCreateInfo, sample_shading_enable) != 24) { return false }
+    if(offsetof(VkPipelineDepthStencilStateCreateInfo, depth_test_enable) != 20) { return false }
+    if(offsetof(VkPipelineDepthStencilStateCreateInfo, depth_compare_op) != 28) { return false }
+    if(offsetof(VkPipelineColorBlendAttachmentState, color_write_mask) != 28) { return false }
+    if(offsetof(VkPipelineColorBlendStateCreateInfo, attachment_count) != 28) { return false }
+    if(offsetof(VkPipelineColorBlendStateCreateInfo, p_attachments) != 32) { return false }
+    if(offsetof(VkPipelineColorBlendStateCreateInfo, blend_constants) != 40) { return false }
+    if(offsetof(VkPushConstantRange, size) != 8) { return false }
+    if(offsetof(VkPipelineLayoutCreateInfo, set_layout_count) != 20) { return false }
+    if(offsetof(VkPipelineLayoutCreateInfo, p_set_layouts) != 24) { return false }
+    if(offsetof(VkPipelineLayoutCreateInfo, push_constant_range_count) != 32) { return false }
+    if(offsetof(VkPipelineLayoutCreateInfo, p_push_constant_ranges) != 40) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, stage_count) != 20) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_stages) != 24) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_vertex_input_state) != 32) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_input_assembly_state) != 40) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_tessellation_state) != 48) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_viewport_state) != 56) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_rasterization_state) != 64) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_multisample_state) != 72) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_depth_stencil_state) != 80) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_color_blend_state) != 88) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, p_dynamic_state) != 96) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, layout) != 104) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, render_pass) != 112) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, subpass) != 120) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, base_pipeline_handle) != 128) { return false }
+    if(offsetof(VkGraphicsPipelineCreateInfo, base_pipeline_index) != 136) { return false }
+    return true
+}
+
+// ── shared physical-device selection (P9.5a) ────────────────────────────────
+
+const VK_SELECT_AUTO : i32 = 0i32
+const VK_SELECT_HARDWARE : i32 = 1i32
+const VK_SELECT_SOFTWARE : i32 = 2i32
+const VK_SELECT_INDEX : i32 = 3i32
+
+// A selected physical device plus the facts the primitives report. The
+// selection policy is shared so the pipeline cannot drift from the offscreen
+// path: auto prefers hardware but may use software only when allowed, explicit
+// hardware/software filter by kind, and index selects the enumerated device.
+struct VkPhysicalDeviceSelection {
+    var chosen : *mut void
+    var index : u32
+    var properties : VkPhysicalDeviceProperties
+    var memory : VkPhysicalDeviceMemoryProperties
+    var queue_count : u32
+    var graphics_family : u32
+    var graphics_queues : u32
+    var software : bool
+}
+
+func vulkan_select_physical_device(devices : *mut *mut void, device_count : u32,
+                                   get_props : PFN_vkGetPhysicalDeviceProperties,
+                                   get_queues : PFN_vkGetPhysicalDeviceQueueFamilyProperties,
+                                   get_memory : PFN_vkGetPhysicalDeviceMemoryProperties,
+                                   selection : i32, device_index : u32,
+                                   allow_software : bool) : VkPhysicalDeviceSelection {
+    var out = zeroed<VkPhysicalDeviceSelection>()
+    var best_score : i32 = -1i32
+    var i : u32 = 0u32
+    while(i < device_count) {
+        var props = zeroed<VkPhysicalDeviceProperties>()
+        var queues = zeroed<[32]VkQueueFamilyProperties>()
+        var queue_count : u32 = VK_PROBE_MAX_QUEUE_FAMILIES
+        var family : u32 = 0u32
+        var family_queues : u32 = 0u32
+        var device = unsafe(devices[i as usize])
+        unsafe { get_props(device, &raw mut props) }
+        var software = (props.device_type == VkPhysicalDeviceType.Cpu) ||
+                       name_is_software(&raw mut props.device_name[0])
+        var eligible = true
+        if(selection == VK_SELECT_INDEX) {
+            if(i != device_index) { eligible = false }
+        } else if(selection == VK_SELECT_HARDWARE) {
+            if(software) { eligible = false }
+        } else if(selection == VK_SELECT_SOFTWARE) {
+            if(!software) { eligible = false }
+        } else if(software && !allow_software) {
+            eligible = false
+        }
+        if(eligible) {
+            unsafe { get_queues(device, &raw mut queue_count, null) }
+            if(queue_count > VK_PROBE_MAX_QUEUE_FAMILIES) { queue_count = VK_PROBE_MAX_QUEUE_FAMILIES }
+            if(queue_count == 0u32) {
+                eligible = false
+            } else {
+                unsafe { get_queues(device, &raw mut queue_count, &raw mut queues[0]) }
+                var q : u32 = 0u32
+                var found = false
+                while(q < queue_count) {
+                    var qf = unsafe(queues[q as usize])
+                    if((qf.queue_flags & VK_QUEUE_GRAPHICS_BIT) != 0u32) {
+                        family = q
+                        family_queues = qf.queue_count
+                        found = true
+                        q = queue_count
+                    } else {
+                        q = q + 1u32
+                    }
+                }
+                if(!found) { eligible = false }
+            }
+        }
+        if(eligible) {
+            var score : i32
+            if(software) { score = 0i32 } else { score = 1i32 }
+            if(props.device_type == VkPhysicalDeviceType.IntegratedGpu) {
+                if(software) { score = 0i32 } else { score = 3i32 }
+            }
+            if(props.device_type == VkPhysicalDeviceType.DiscreteGpu) {
+                if(software) { score = 0i32 } else { score = 4i32 }
+            }
+            if(props.device_type == VkPhysicalDeviceType.VirtualGpu) {
+                if(software) { score = 0i32 } else { score = 2i32 }
+            }
+            if(selection == VK_SELECT_INDEX) { score = 1000i32 }
+            if(score > best_score) {
+                best_score = score
+                out.chosen = device
+                out.index = i
+                out.properties = props
+                out.queue_count = queue_count
+                out.graphics_family = family
+                out.graphics_queues = family_queues
+                out.software = software
+            }
+        }
+        i = i + 1u32
+    }
+    if(out.chosen != null) {
+        unsafe { get_memory(out.chosen, &raw mut out.memory) }
+    }
+    return out
 }
 
 } // namespace ui_gpu

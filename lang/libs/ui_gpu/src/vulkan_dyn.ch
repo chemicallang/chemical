@@ -104,6 +104,7 @@ public enum VkStructureType : u32 {
     PipelineMultisampleStateCreateInfo = 24,
     PipelineDepthStencilStateCreateInfo = 25,
     PipelineColorBlendStateCreateInfo = 26,
+    PipelineDynamicStateCreateInfo = 27,
     GraphicsPipelineCreateInfo = 28,
     PipelineLayoutCreateInfo = 30,
     SamplerCreateInfo = 31,
@@ -218,6 +219,20 @@ const VK_FILTER_NEAREST : u32 = 0u32
 const VK_SAMPLER_MIPMAP_MODE_NEAREST : u32 = 0u32
 const VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : u32 = 2u32
 const VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK : u32 = 0u32
+
+// ── vertex/index batch constants (P9.6a) ────────────────────────────────────
+
+const VK_BUFFER_USAGE_VERTEX_BUFFER_BIT : VkFlags = 0x00000080u32
+const VK_BUFFER_USAGE_INDEX_BUFFER_BIT : VkFlags = 0x00000040u32
+const VK_INDEX_TYPE_UINT32 : u32 = 1u32
+const VK_VERTEX_INPUT_RATE_VERTEX : u32 = 0u32
+const VK_FORMAT_R32G32_SFLOAT : u32 = 103u32
+const VK_FORMAT_R32G32B32A32_SFLOAT : u32 = 109u32
+const VK_BLEND_FACTOR_ONE : u32 = 1u32
+const VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : u32 = 7u32
+const VK_BLEND_OP_ADD : u32 = 0u32
+const VK_DYNAMIC_STATE_SCISSOR : u32 = 1u32
+const VK_WHOLE_SIZE : u64 = 0xFFFFFFFFFFFFFFFFu64
 
 const VK_QUEUE_FAMILY_IGNORED : u32 = 0xFFFFFFFFu32
 const VK_FENCE_TIMEOUT_NS : u64 = 5000000000u64
@@ -1064,6 +1079,32 @@ public struct VkWriteDescriptorSet {
     var p_texel_buffer_view : *void
 }
 
+// ── vertex-input / dynamic-state records (P9.6a) ────────────────────────────
+
+@repr("C")
+public struct VkVertexInputBindingDescription {
+    var binding : u32
+    var stride : u32
+    var input_rate : u32
+}
+
+@repr("C")
+public struct VkVertexInputAttributeDescription {
+    var location : u32
+    var binding : u32
+    var format : u32
+    var offset : u32
+}
+
+@repr("C")
+public struct VkPipelineDynamicStateCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var dynamic_state_count : u32
+    var p_dynamic_states : *u32
+}
+
 // ── surface/swapchain records (P9.3) ────────────────────────────────────────
 
 @repr("C")
@@ -1292,6 +1333,23 @@ public type PFN_vkCmdPushConstants = unsafe (command_buffer : *mut void, layout 
 public type PFN_vkCmdDraw = unsafe (command_buffer : *mut void, vertex_count : u32,
                                     instance_count : u32, first_vertex : u32,
                                     first_instance : u32) => void
+
+// ── vertex/index batch entry points (P9.6a) ─────────────────────────────────
+
+public type PFN_vkCmdBindVertexBuffers = unsafe (command_buffer : *mut void,
+                                                 first_binding : u32, binding_count : u32,
+                                                 p_buffers : *mut *mut void,
+                                                 p_offsets : *VkDeviceSize) => void
+public type PFN_vkCmdBindIndexBuffer = unsafe (command_buffer : *mut void, buffer : *mut void,
+                                               offset : VkDeviceSize, index_type : u32) => void
+public type PFN_vkCmdDrawIndexed = unsafe (command_buffer : *mut void, index_count : u32,
+                                           instance_count : u32, first_index : u32,
+                                           vertex_offset : i32, first_instance : u32) => void
+public type PFN_vkCmdSetScissor = unsafe (command_buffer : *mut void, first_scissor : u32,
+                                          scissor_count : u32, p_scissors : *VkRect2D) => void
+public type PFN_vkFlushMappedMemoryRanges = unsafe (device : *mut void,
+                                                    memory_range_count : u32,
+                                                    p_memory_ranges : *VkMappedMemoryRange) => VkResult
 
 // ── sampler/descriptor entry points (P9.5b) ─────────────────────────────────
 
@@ -1806,6 +1864,11 @@ struct VkDeviceFunctions {
     var cmd_bind_pipeline : PFN_vkCmdBindPipeline
     var cmd_push_constants : PFN_vkCmdPushConstants
     var cmd_draw : PFN_vkCmdDraw
+    var cmd_bind_vertex_buffers : PFN_vkCmdBindVertexBuffers
+    var cmd_bind_index_buffer : PFN_vkCmdBindIndexBuffer
+    var cmd_draw_indexed : PFN_vkCmdDrawIndexed
+    var cmd_set_scissor : PFN_vkCmdSetScissor
+    var flush_mapped_memory_ranges : PFN_vkFlushMappedMemoryRanges
     var create_sampler : PFN_vkCreateSampler
     var destroy_sampler : PFN_vkDestroySampler
     var create_descriptor_set_layout : PFN_vkCreateDescriptorSetLayout
@@ -1893,6 +1956,11 @@ func vk_load_device_functions(out : &mut VkDeviceFunctions, loader : &VkLoader,
     out.cmd_bind_pipeline = device_proc_or_null(loader, device, "vkCmdBindPipeline\0" as *char) as PFN_vkCmdBindPipeline
     out.cmd_push_constants = device_proc_or_null(loader, device, "vkCmdPushConstants\0" as *char) as PFN_vkCmdPushConstants
     out.cmd_draw = device_proc_or_null(loader, device, "vkCmdDraw\0" as *char) as PFN_vkCmdDraw
+    out.cmd_bind_vertex_buffers = device_proc_or_null(loader, device, "vkCmdBindVertexBuffers\0" as *char) as PFN_vkCmdBindVertexBuffers
+    out.cmd_bind_index_buffer = device_proc_or_null(loader, device, "vkCmdBindIndexBuffer\0" as *char) as PFN_vkCmdBindIndexBuffer
+    out.cmd_draw_indexed = device_proc_or_null(loader, device, "vkCmdDrawIndexed\0" as *char) as PFN_vkCmdDrawIndexed
+    out.cmd_set_scissor = device_proc_or_null(loader, device, "vkCmdSetScissor\0" as *char) as PFN_vkCmdSetScissor
+    out.flush_mapped_memory_ranges = device_proc_or_null(loader, device, "vkFlushMappedMemoryRanges\0" as *char) as PFN_vkFlushMappedMemoryRanges
     out.create_sampler = device_proc_or_null(loader, device, "vkCreateSampler\0" as *char) as PFN_vkCreateSampler
     out.destroy_sampler = device_proc_or_null(loader, device, "vkDestroySampler\0" as *char) as PFN_vkDestroySampler
     out.create_descriptor_set_layout = device_proc_or_null(loader, device, "vkCreateDescriptorSetLayout\0" as *char) as PFN_vkCreateDescriptorSetLayout

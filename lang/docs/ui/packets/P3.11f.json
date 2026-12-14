@@ -2,7 +2,7 @@
   "packet": "P3.11f",
   "name": "Vulkan solid-rectangle batch renderer",
   "state": "review",
-  "notes": "Real header-free Vulkan solid-rectangle batch renderer in ui_gpu, additive to P3.11a-e. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/rect.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed rect.vert.spv/rect.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. rect_batch_draw takes logical-coordinate rectangles with a straight RGBA color and per-rect opacity, a 1x/2x device scale, an optional device-space clip and a target extent, premultiplies each color by alpha*opacity, fills a real vertex buffer (4 vertices/rect, stride 24: vec2 position + vec4 premultiplied RGBA) and a 32-bit index buffer (6 indices/rect), draws the batch with one vkCmdDrawIndexed through a committed-SPIR-V graphics pipeline, sets the clip with an integer vkCmdSetScissor rectangle, and reads the offscreen RGBA8/BGRA8 image back from the GPU. Blending is premultiplied (ONE, ONE_MINUS_SRC_ALPHA). Opaque fully covered rectangles are byte-exact against the real CPU Rasterizer/ColorBuffer on RADV RENOIR and llvmpipe; alpha and per-rect-opacity cases are asserted within one UNORM step per channel and report the differing-channel count/maximum delta instead of claiming exact parity. The test matrix covers opaque non-overlapping, overlapping alpha, per-rect opacity, clip, 1x/2x, 1x1, zero-size/zero-count, large-N (4096), empty clip, a real 200x120 Painter/DisplayList scene with byte-identical CPU/GPU PNGs, capabilities, and typed count/overflow/vertex-buffer/index-buffer/shader/pipeline/draw/readback/loader/device failures. Every pixel comes from the Vulkan render target; there is no CPU fallback. GpuProbe.renderer_implemented stays false; P3.11g adds a real Vulkan R8 glyph-atlas quad batch (one uploaded page, nearest/clamp sampling, typed PageMismatch) with synthetic, real-font and production DisplayList parity; see P3.11g. P3.11 remains review for rounded rects/borders/lines/paths, images/icons, full golden parity, device-loss/resize, benchmarks, and Windows/macOS.",
+  "notes": "Real header-free Vulkan solid-rectangle batch renderer in ui_gpu, additive to P3.11a-e. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/rect.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed rect.vert.spv/rect.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. rect_batch_draw takes logical-coordinate rectangles with a straight RGBA color and per-rect opacity, a 1x/2x device scale, an optional device-space clip and a target extent, premultiplies each color by alpha*opacity, fills a real vertex buffer (4 vertices/rect, stride 24: vec2 position + vec4 premultiplied RGBA) and a 32-bit index buffer (6 indices/rect), draws the batch with one vkCmdDrawIndexed through a committed-SPIR-V graphics pipeline, sets the clip with an integer vkCmdSetScissor rectangle, and reads the offscreen RGBA8/BGRA8 image back from the GPU. Blending is premultiplied (ONE, ONE_MINUS_SRC_ALPHA). Opaque fully covered rectangles are byte-exact against the real CPU Rasterizer/ColorBuffer on RADV RENOIR and llvmpipe; alpha and per-rect-opacity cases are asserted within one UNORM step per channel and report the differing-channel count/maximum delta instead of claiming exact parity. The test matrix covers opaque non-overlapping, overlapping alpha, per-rect opacity, clip, 1x/2x, 1x1, zero-size/zero-count, large-N (4096), empty clip, a real 200x120 Painter/DisplayList scene with byte-identical CPU/GPU PNGs, capabilities, and typed count/overflow/vertex-buffer/index-buffer/shader/pipeline/draw/readback/loader/device failures. Every pixel comes from the Vulkan render target; there is no CPU fallback. GpuProbe.renderer_implemented stays false; P3.11g adds a real Vulkan R8 glyph-atlas quad batch (one uploaded page, nearest/clamp sampling, typed PageMismatch) with synthetic, real-font and production DisplayList parity; see P3.11g. P3.11 remains review for rounded rects/borders/lines/paths, images/icons, full golden parity, device-loss/resize, benchmarks, and Windows/macOS. P9.6a migrated this solid-rectangle batch path to Chemical on the shared vulkan_dyn.ch core: vulkan_rect.c is deleted and its link c removed; vertex/index buffers, committed rect SPIR-V pipeline, dynamic scissor, vkCmdDrawIndexed, premultiplied blend, offscreen readback, scale/clip/zero-size/count-overflow and typed failures are unchanged in API/behavior. The Chemical path adds the LP64 sizeof/offsetof layout guard for the vertex-input and dynamic-state records. P3.11f remains review.",
   "commands": [
     {
       "id": "shaders-check",
@@ -23,7 +23,6 @@
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
         "lang/tests/ui/src/main.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c",
         "lang/libs/ui_gpu/src/vulkan_rect.ch",
         "scripts/ui-test.sh"
       ]
@@ -33,7 +32,6 @@
       "run": "scripts/ui-test.sh --llvm --filter quad",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c",
         "lang/libs/ui_gpu/src/vulkan_rect.ch"
       ]
     },
@@ -42,7 +40,7 @@
       "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter quad --sanitize=address,undefined",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
       ]
     },
     {
@@ -50,7 +48,7 @@
       "run": "scripts/ui-test.sh --tcc --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
       ]
     },
     {
@@ -58,7 +56,7 @@
       "run": "scripts/ui-test.sh --llvm --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
       ]
     },
     {
@@ -93,7 +91,6 @@
       "id": "lint",
       "run": "scripts/ui-lint.sh",
       "artifacts": [
-        "lang/libs/ui_gpu/src/vulkan_rect.c",
         "lang/libs/ui_gpu/src/vulkan_rect.ch",
         "lang/tests/ui/src/gpu.ch"
       ]
@@ -131,7 +128,6 @@
     }
   ],
   "artifacts": [
-    "lang/libs/ui_gpu/src/vulkan_rect.c",
     "lang/libs/ui_gpu/src/vulkan_rect.ch",
     "lang/libs/ui_gpu/shaders/rect.vert",
     "lang/libs/ui_gpu/shaders/rect.frag",

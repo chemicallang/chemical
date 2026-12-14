@@ -1976,6 +1976,7 @@ func quad_typed_failures() : bool {
 
 public func quad_real() : bool {
     var ok = true
+    ok = chk("quad-abi-layout", ui_gpu::vulkan_rect_layout_ok()) && ok
 
     // Opaque, non-overlapping rectangles: exact CPU/GPU parity on both devices.
     var opaque = quad_scene_opaque()

@@ -67,7 +67,7 @@
       "run": "scripts/ui-test.sh --tcc --no-build --filter quad",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
       ]
     },
     {
@@ -75,7 +75,7 @@
       "run": "scripts/ui-test.sh --llvm --no-build --filter quad",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.c"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch"
       ]
     },
     {

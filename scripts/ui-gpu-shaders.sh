@@ -259,12 +259,11 @@ if [ "$MODE" = "update" ]; then
     ( cd "$DIR" && sha256sum fullscreen.vert.spv fullscreen.frag.spv textured.vert.spv textured.frag.spv rect.vert.spv rect.frag.spv glyph.vert.spv glyph.frag.spv image.vert.spv image.frag.spv > SHA256SUMS )
     write_header "$HEADER"
     write_chemical "$CHEM"
-    # The build cache tracks each .c file, not its includes, so touch the four
-    # shims that still embed fullscreen_spv.h to force a rebuild with the new
-    # bytes. The Chemical pipeline reads src/spirv_embed.ch directly; updating
-    # that file is enough to invalidate its build.
-    touch "$ROOT/lang/libs/ui_gpu/src/vulkan_texture.c"
-    touch "$ROOT/lang/libs/ui_gpu/src/vulkan_rect.c"
+    # The build cache tracks each .c file, not its includes, so touch the two
+    # remaining shims that embed fullscreen_spv.h to force a rebuild with the
+    # new bytes. The Chemical rect/pipeline/texture paths read
+    # src/spirv_embed.ch directly; updating that file is enough to invalidate
+    # their build.
     touch "$ROOT/lang/libs/ui_gpu/src/vulkan_glyph.c"
     touch "$ROOT/lang/libs/ui_gpu/src/vulkan_image.c"
 else

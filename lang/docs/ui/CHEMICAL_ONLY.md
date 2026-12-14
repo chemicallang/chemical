@@ -37,8 +37,13 @@ on the same core in P9.5a;
 `vulkan_texture.ch` (staging upload, device-local sampled image,
 nearest/clamp sampler, combined-image-sampler descriptor set, textured
 pipeline, offscreen/headless/window readback/present) on the same core in
-P9.5b. `lang/libs/ui_gpu/shaders/fullscreen_spv.h` stays until P9.6 because
-the three batch C shims below still include it. All
+P9.5b;
+`lang/libs/ui_gpu/src/vulkan_rect.c` (2,450 lines) →
+`vulkan_rect.ch` (vertex/index buffers, committed rect SPIR-V pipeline,
+dynamic scissor, indexed draw, premultiplied blend, offscreen readback,
+scale/clip/zero-size/count-overflow, typed failures) on the same core in
+P9.6a. `lang/libs/ui_gpu/shaders/fullscreen_spv.h` stays until the last two
+batch C shims below are migrated because they still include it. All
 remaining `.c`/`.h` files below are migration debt. A packet is complete only
 when the file is deleted, its `link c` entry is removed, and the existing real
 tests still pass on TCC and LLVM.
@@ -48,13 +53,12 @@ tests still pass on TCC and LLVM.
 | `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
 | `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
 | `lang/libs/ui/src/shaping_ext.c` | 128 | optional HarfBuzz/FriBidi `dlopen` bridge | Chemical dynamic-loader + function-pointer bindings |
-| `lang/libs/ui_gpu/src/vulkan_rect.c` | 2,450 | solid rectangle batch | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_glyph.c` | 2,948 | R8 glyph-atlas batch | Chemical Vulkan core |
 | `lang/libs/ui_gpu/src/vulkan_image.c` | 3,029 | RGBA image-quad batch | Chemical Vulkan core |
-| `lang/libs/ui_gpu/shaders/fullscreen_spv.h` | 468 | generated C arrays (only for the three remaining C shims) | generated Chemical `spirv_embed.ch` (already used by the pipeline and texture) |
+| `lang/libs/ui_gpu/shaders/fullscreen_spv.h` | 468 | generated C arrays (only for the two remaining C shims) | generated Chemical `spirv_embed.ch` (already used by the pipeline, texture and rect paths) |
 
-The remaining three Vulkan shims duplicate instance/device/queue/command/render-pass
-setup and a large manual ABI. They must not be ported as three independent copies.
+The remaining two Vulkan shims duplicate instance/device/queue/command/render-pass
+setup and a large manual ABI. They must not be ported as two independent copies.
 P9.1/P9.2/P9.3/P9.4 establish the shared Chemical Vulkan core (`vulkan_dyn.ch`
 records, entry points, loader, instance/device helpers, memory/format helpers);
 later packets extend it and move each primitive onto it.
@@ -78,9 +82,10 @@ later packets extend it and move each primitive onto it.
    exact readback, cleanup) and generate `spirv_embed.ch`; remove
    `vulkan_pipeline.c`. **P9.5b (done):** port descriptor sets and texture
    upload/sampling; remove `vulkan_texture.c`. The C `fullscreen_spv.h` stays
-   until P9.6 because the three batch C shims still include it.
-6. **P9.6 — rect/glyph/image batches.** Port the three batch renderers onto the
-   shared core. Remove their C shims.
+   until the remaining batch C shims are migrated.
+6. **P9.6 — rect/glyph/image batches.** **P9.6a (done):** port the solid
+   rectangle batch (`vulkan_rect.c` → `vulkan_rect.ch`) onto the shared core
+   and remove its C shim. Glyph and image batches remain.
 7. **P9.7 — CPU SIMD/shaping.** Port `raster_simd.c`, `image_simd.c`, and
    `shaping_ext.c`; preserve the measured performance or add a compiler/asm
    feature with tests.

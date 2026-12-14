@@ -1,7 +1,7 @@
 # P9.6b — Chemical-only Vulkan glyph-atlas batch
 
 **State:** done · **Date:** 2026-12-14 ·
-**Base:** `a1c89761b` · **Commit:** — (uncommitted) · **Tag:** —.
+**Base:** `a1c89761b` · **Commit:** `116355fe1` · **Tag:** `ui-P9.6b`.
 
 ## What changed
 

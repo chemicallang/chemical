@@ -79,16 +79,14 @@
       "id": "texture-tcc",
       "run": "scripts/ui-test.sh --tcc --no-build --filter texture",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "texture-llvm",
       "run": "scripts/ui-test.sh --llvm --no-build --filter texture",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {

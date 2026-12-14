@@ -1,0 +1,72 @@
+{
+  "packet": "P9.5b",
+  "name": "Chemical-only Vulkan texture upload, sampler/descriptor sets and readback/present",
+  "state": "done",
+  "notes": "Deletes the 3,492-line vulkan_texture.c C shim and its link c entry. The complete P3.11e UI-frame texture path is now Chemical on the shared vulkan_dyn.ch core: exact RGBA8/BGRA8 staging upload, device-local sampled image, image-layout transitions, nearest/clamp sampler, combined-image-sampler descriptor set, textured SPIR-V pipeline from the generated src/spirv_embed.ch, draw, offscreen readback or real headless/window vkQueuePresentKHR, BGRA swaps, timings and destructor cleanup. vulkan_dyn.ch gains the sampler/descriptor records, structure types 31-35, entry points (sampler, descriptor layout/pool/set, update, bind, copy-buffer-to-image) and device-function table entries, plus an exact LP64 sizeof/offsetof guard in vulkan_texture.ch. Public API/behavior is unchanged (GpuTextureDesc/GpuTextureImage/statuses/targets/texture_sample/texture_capabilities/texture_available); shader bytes/hashes stay 916/0x931e1ed5 and 476/0xb5d9dcd9. Exact 1x1/non-POT RGBA8/BGRA8 parity and a real 220x140 production UI frame diff=0 on RADV RENOIR + llvmpipe; 37x23 headless present 1 and 3 frames; opt-in transparent 320x200 window present diff=0 with no flash; typed sampler/descriptor/pipeline/draw/shader/upload/loader/device/extension/present failures. TCC/LLVM/ASAN texture+ui_frame+gpu PASS; regressions covered by gpu (offscreen/swapchain/window/pipeline/quad/glyph/image). renderer_implemented=false; no acceleration/UI rasterization claim. three GPU C shims (rect/glyph/image) and fullscreen_spv.h remain until P9.6. No new C shim or compiler feature.",
+  "commands": [
+    {"id": "shaders-check", "run": "scripts/ui-gpu-shaders.sh --check", "artifacts": ["scripts/ui-gpu-shaders.sh", "lang/libs/ui_gpu/shaders/textured.vert", "lang/libs/ui_gpu/shaders/textured.frag", "lang/libs/ui_gpu/shaders/textured.vert.spv", "lang/libs/ui_gpu/shaders/textured.frag.spv", "lang/libs/ui_gpu/shaders/fullscreen_spv.h", "lang/libs/ui_gpu/shaders/SHA256SUMS", "lang/libs/ui_gpu/src/spirv_embed.ch"]},
+    {"id": "texture-tcc", "run": "scripts/ui-test.sh --tcc --filter texture", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/tests/ui/src/main.ch", "lang/libs/ui_gpu/src/vulkan_texture.ch", "lang/libs/ui_gpu/src/vulkan_dyn.ch", "lang/libs/ui_gpu/src/spirv_embed.ch", "lang/libs/ui_gpu/chemical.mod"]},
+    {"id": "texture-llvm", "run": "scripts/ui-test.sh --llvm --filter texture", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_texture.ch", "lang/libs/ui_gpu/src/vulkan_dyn.ch", "lang/libs/ui_gpu/src/spirv_embed.ch"]},
+    {"id": "texture-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter texture", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_texture.ch", "lang/libs/ui_gpu/src/vulkan_dyn.ch"]},
+    {"id": "ui_frame-tcc", "run": "scripts/ui-test.sh --tcc --no-build --filter ui_frame", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/tests/ui/src/main.ch"]},
+    {"id": "ui_frame-llvm", "run": "scripts/ui-test.sh --llvm --no-build --filter ui_frame", "artifacts": ["lang/tests/ui/src/gpu.ch"]},
+    {"id": "ui_frame-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --no-build --sanitize=address,undefined --filter ui_frame", "artifacts": ["lang/tests/ui/src/gpu.ch"]},
+    {"id": "gpu-tcc", "run": "scripts/ui-test.sh --tcc --no-build --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/tests/ui/src/main.ch"]},
+    {"id": "gpu-llvm", "run": "scripts/ui-test.sh --llvm --no-build --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch"]},
+    {"id": "gpu-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --no-build --sanitize=address,undefined --filter gpu", "artifacts": ["lang/tests/ui/src/gpu.ch"]},
+    {"id": "texture-window-tcc", "run": "CHEMICAL_UI_GPU_TEXTURE_WINDOW=1 scripts/ui-test.sh --tcc --no-build --filter texture", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_texture.ch", "lang/libs/ui_gpu/src/vulkan_window.ch"]},
+    {"id": "texture-window-llvm", "run": "CHEMICAL_UI_GPU_TEXTURE_WINDOW=1 scripts/ui-test.sh --llvm --no-build --filter texture", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_texture.ch"]},
+    {"id": "lint", "run": "scripts/ui-lint.sh", "artifacts": ["lang/docs/ui/evidence/P9.5b/REPORT.md", "lang/libs/ui_gpu/src/vulkan_texture.ch"]},
+    {"id": "api", "run": "scripts/ui-api-index.sh --check", "artifacts": ["lang/docs/ui/ui_api_index.json"]},
+    {"id": "catalog", "run": "scripts/ui-catalog.sh --check", "artifacts": ["lang/docs/ui/API.md"]},
+    {"id": "docs", "run": "scripts/ui-docs-check.sh --full", "artifacts": ["lang/docs/ui/STATUS.md", "lang/docs/ui/CHEMICAL_ONLY.md"]},
+    {"id": "verify", "run": "scripts/ui-verify.sh --packet P9.5b", "artifacts": ["lang/docs/ui/evidence/P9.5b/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_texture.ch",
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+    "lang/libs/ui_gpu/src/spirv_embed.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+    "lang/libs/ui_gpu/shaders/SHA256SUMS",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/packets/P3.11.json",
+    "lang/docs/ui/packets/P3.11e.json",
+    "lang/docs/ui/evidence/P9.5b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.5b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "logs/shaders-check.log",
+      "logs/texture-tcc.log",
+      "logs/texture-llvm.log",
+      "logs/texture-asan.log",
+      "logs/ui_frame-tcc.log",
+      "logs/ui_frame-llvm.log",
+      "logs/ui_frame-asan.log",
+      "logs/gpu-tcc.log",
+      "logs/gpu-llvm.log",
+      "logs/gpu-asan.log",
+      "logs/texture-window-tcc.log",
+      "logs/texture-window-llvm.log",
+      "logs/lint.log",
+      "logs/api.log",
+      "logs/catalog.log",
+      "logs/docs.log",
+      "logs/verification.log"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "P9.6 rect/glyph/image batches (vulkan_rect.c, vulkan_glyph.c, vulkan_image.c) and fullscreen_spv.h deletion",
+    "P9.7 CPU SIMD/shaping (raster_simd.c, image_simd.c, shaping_ext.c)",
+    "P9.8 C-only audit gate"
+  ]
+}

@@ -106,6 +106,11 @@ public enum VkStructureType : u32 {
     PipelineColorBlendStateCreateInfo = 26,
     GraphicsPipelineCreateInfo = 28,
     PipelineLayoutCreateInfo = 30,
+    SamplerCreateInfo = 31,
+    DescriptorSetLayoutCreateInfo = 32,
+    DescriptorPoolCreateInfo = 33,
+    DescriptorSetAllocateInfo = 34,
+    WriteDescriptorSet = 35,
     FramebufferCreateInfo = 37,
     RenderPassCreateInfo = 38,
     CommandPoolCreateInfo = 39,
@@ -178,6 +183,7 @@ const VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT : VkAccessFlags = 0x00000400u32
 const VK_ACCESS_TRANSFER_READ_BIT : VkAccessFlags = 0x00000800u32
 const VK_ACCESS_TRANSFER_WRITE_BIT : VkAccessFlags = 0x00001000u32
 
+const VK_BUFFER_USAGE_TRANSFER_SRC_BIT : VkFlags = 0x00000001u32
 const VK_BUFFER_USAGE_TRANSFER_DST_BIT : VkFlags = 0x00000002u32
 const VK_COMMAND_POOL_CREATE_TRANSIENT_BIT : VkFlags = 0x00000001u32
 const VK_COMMAND_BUFFER_LEVEL_PRIMARY : u32 = 0u32
@@ -197,6 +203,21 @@ const VK_COLOR_COMPONENT_R_BIT : VkFlags = 0x00000001u32
 const VK_COLOR_COMPONENT_G_BIT : VkFlags = 0x00000002u32
 const VK_COLOR_COMPONENT_B_BIT : VkFlags = 0x00000004u32
 const VK_COLOR_COMPONENT_A_BIT : VkFlags = 0x00000008u32
+
+// ── texture/sampler/descriptor constants (P9.5b) ────────────────────────────
+
+const VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT : VkFlags = 0x00000002u32
+const VK_FORMAT_FEATURE_TRANSFER_DST_BIT : VkFlags = 0x00000800u32
+const VK_IMAGE_USAGE_SAMPLED_BIT : VkFlags = 0x00000004u32
+const VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : u32 = 5u32
+const VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL : u32 = 7u32
+const VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VkPipelineStageFlags = 0x00000010u32
+const VK_ACCESS_SHADER_READ_BIT : VkAccessFlags = 0x00000020u32
+const VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER : u32 = 1u32
+const VK_FILTER_NEAREST : u32 = 0u32
+const VK_SAMPLER_MIPMAP_MODE_NEAREST : u32 = 0u32
+const VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : u32 = 2u32
+const VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK : u32 = 0u32
 
 const VK_QUEUE_FAMILY_IGNORED : u32 = 0xFFFFFFFFu32
 const VK_FENCE_TIMEOUT_NS : u64 = 5000000000u64
@@ -955,6 +976,94 @@ public struct VkGraphicsPipelineCreateInfo {
     var base_pipeline_index : i32
 }
 
+// ── sampler/descriptor records (P9.5b) ──────────────────────────────────────
+
+@repr("C")
+public struct VkSamplerCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var mag_filter : u32
+    var min_filter : u32
+    var mipmap_mode : u32
+    var address_mode_u : u32
+    var address_mode_v : u32
+    var address_mode_w : u32
+    var mip_lod_bias : float
+    var anisotropy_enable : VkBool32
+    var max_anisotropy : float
+    var compare_enable : VkBool32
+    var compare_op : u32
+    var min_lod : float
+    var max_lod : float
+    var border_color : u32
+    var unnormalized_coordinates : VkBool32
+}
+
+@repr("C")
+public struct VkDescriptorSetLayoutBinding {
+    var binding : u32
+    var descriptor_type : u32
+    var descriptor_count : u32
+    var stage_flags : VkFlags
+    var p_immutable_samplers : *mut void
+}
+
+@repr("C")
+public struct VkDescriptorSetLayoutCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var binding_count : u32
+    var p_bindings : *VkDescriptorSetLayoutBinding
+}
+
+@repr("C")
+public struct VkDescriptorPoolSize {
+    var type : u32
+    var descriptor_count : u32
+}
+
+@repr("C")
+public struct VkDescriptorPoolCreateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var max_sets : u32
+    var pool_size_count : u32
+    var p_pool_sizes : *VkDescriptorPoolSize
+}
+
+@repr("C")
+public struct VkDescriptorSetAllocateInfo {
+    var s_type : VkStructureType
+    var p_next : *void
+    var descriptor_pool : *mut void
+    var descriptor_set_count : u32
+    var p_set_layouts : *mut *mut void
+}
+
+@repr("C")
+public struct VkDescriptorImageInfo {
+    var sampler : *mut void
+    var image_view : *mut void
+    var image_layout : u32
+}
+
+@repr("C")
+public struct VkWriteDescriptorSet {
+    var s_type : VkStructureType
+    var p_next : *void
+    var dst_set : *mut void
+    var dst_binding : u32
+    var dst_array_element : u32
+    var descriptor_count : u32
+    var descriptor_type : u32
+    var p_image_info : *VkDescriptorImageInfo
+    var p_buffer_info : *void
+    var p_texel_buffer_view : *void
+}
+
 // ── surface/swapchain records (P9.3) ────────────────────────────────────────
 
 @repr("C")
@@ -1183,6 +1292,41 @@ public type PFN_vkCmdPushConstants = unsafe (command_buffer : *mut void, layout 
 public type PFN_vkCmdDraw = unsafe (command_buffer : *mut void, vertex_count : u32,
                                     instance_count : u32, first_vertex : u32,
                                     first_instance : u32) => void
+
+// ── sampler/descriptor entry points (P9.5b) ─────────────────────────────────
+
+public type PFN_vkCreateSampler = unsafe (device : *mut void, create_info : *VkSamplerCreateInfo,
+                                          allocator : *void, sampler : *mut *mut void) => VkResult
+public type PFN_vkDestroySampler = unsafe (device : *mut void, sampler : *mut void,
+                                           allocator : *void) => void
+public type PFN_vkCreateDescriptorSetLayout = unsafe (device : *mut void,
+                                                      create_info : *VkDescriptorSetLayoutCreateInfo,
+                                                      allocator : *void,
+                                                      set_layout : *mut *mut void) => VkResult
+public type PFN_vkDestroyDescriptorSetLayout = unsafe (device : *mut void, set_layout : *mut void,
+                                                       allocator : *void) => void
+public type PFN_vkCreateDescriptorPool = unsafe (device : *mut void,
+                                                 create_info : *VkDescriptorPoolCreateInfo,
+                                                 allocator : *void,
+                                                 pool : *mut *mut void) => VkResult
+public type PFN_vkDestroyDescriptorPool = unsafe (device : *mut void, pool : *mut void,
+                                                  allocator : *void) => void
+public type PFN_vkAllocateDescriptorSets = unsafe (device : *mut void,
+                                                   allocate_info : *VkDescriptorSetAllocateInfo,
+                                                   descriptor_sets : *mut *mut void) => VkResult
+public type PFN_vkUpdateDescriptorSets = unsafe (device : *mut void, write_count : u32,
+                                                 p_writes : *VkWriteDescriptorSet,
+                                                 copy_count : u32, p_copies : *void) => void
+public type PFN_vkCmdBindDescriptorSets = unsafe (command_buffer : *mut void,
+                                                  pipeline_bind_point : u32, layout : *mut void,
+                                                  first_set : u32, descriptor_set_count : u32,
+                                                  p_descriptor_sets : *mut *mut void,
+                                                  dynamic_offset_count : u32,
+                                                  p_dynamic_offsets : *u32) => void
+public type PFN_vkCmdCopyBufferToImage = unsafe (command_buffer : *mut void, src_buffer : *mut void,
+                                                 dst_image : *mut void, dst_image_layout : u32,
+                                                 region_count : u32,
+                                                 p_regions : *VkBufferImageCopy) => void
 
 // ── surface/swapchain entry points (P9.3) ───────────────────────────────────
 
@@ -1662,6 +1806,16 @@ struct VkDeviceFunctions {
     var cmd_bind_pipeline : PFN_vkCmdBindPipeline
     var cmd_push_constants : PFN_vkCmdPushConstants
     var cmd_draw : PFN_vkCmdDraw
+    var create_sampler : PFN_vkCreateSampler
+    var destroy_sampler : PFN_vkDestroySampler
+    var create_descriptor_set_layout : PFN_vkCreateDescriptorSetLayout
+    var destroy_descriptor_set_layout : PFN_vkDestroyDescriptorSetLayout
+    var create_descriptor_pool : PFN_vkCreateDescriptorPool
+    var destroy_descriptor_pool : PFN_vkDestroyDescriptorPool
+    var allocate_descriptor_sets : PFN_vkAllocateDescriptorSets
+    var update_descriptor_sets : PFN_vkUpdateDescriptorSets
+    var cmd_bind_descriptor_sets : PFN_vkCmdBindDescriptorSets
+    var cmd_copy_buffer_to_image : PFN_vkCmdCopyBufferToImage
     var create_swapchain : PFN_vkCreateSwapchainKHR
     var destroy_swapchain : PFN_vkDestroySwapchainKHR
     var get_swapchain_images : PFN_vkGetSwapchainImagesKHR
@@ -1739,6 +1893,16 @@ func vk_load_device_functions(out : &mut VkDeviceFunctions, loader : &VkLoader,
     out.cmd_bind_pipeline = device_proc_or_null(loader, device, "vkCmdBindPipeline\0" as *char) as PFN_vkCmdBindPipeline
     out.cmd_push_constants = device_proc_or_null(loader, device, "vkCmdPushConstants\0" as *char) as PFN_vkCmdPushConstants
     out.cmd_draw = device_proc_or_null(loader, device, "vkCmdDraw\0" as *char) as PFN_vkCmdDraw
+    out.create_sampler = device_proc_or_null(loader, device, "vkCreateSampler\0" as *char) as PFN_vkCreateSampler
+    out.destroy_sampler = device_proc_or_null(loader, device, "vkDestroySampler\0" as *char) as PFN_vkDestroySampler
+    out.create_descriptor_set_layout = device_proc_or_null(loader, device, "vkCreateDescriptorSetLayout\0" as *char) as PFN_vkCreateDescriptorSetLayout
+    out.destroy_descriptor_set_layout = device_proc_or_null(loader, device, "vkDestroyDescriptorSetLayout\0" as *char) as PFN_vkDestroyDescriptorSetLayout
+    out.create_descriptor_pool = device_proc_or_null(loader, device, "vkCreateDescriptorPool\0" as *char) as PFN_vkCreateDescriptorPool
+    out.destroy_descriptor_pool = device_proc_or_null(loader, device, "vkDestroyDescriptorPool\0" as *char) as PFN_vkDestroyDescriptorPool
+    out.allocate_descriptor_sets = device_proc_or_null(loader, device, "vkAllocateDescriptorSets\0" as *char) as PFN_vkAllocateDescriptorSets
+    out.update_descriptor_sets = device_proc_or_null(loader, device, "vkUpdateDescriptorSets\0" as *char) as PFN_vkUpdateDescriptorSets
+    out.cmd_bind_descriptor_sets = device_proc_or_null(loader, device, "vkCmdBindDescriptorSets\0" as *char) as PFN_vkCmdBindDescriptorSets
+    out.cmd_copy_buffer_to_image = device_proc_or_null(loader, device, "vkCmdCopyBufferToImage\0" as *char) as PFN_vkCmdCopyBufferToImage
     out.create_swapchain = device_proc_or_null(loader, device, "vkCreateSwapchainKHR\0" as *char) as PFN_vkCreateSwapchainKHR
     out.destroy_swapchain = device_proc_or_null(loader, device, "vkDestroySwapchainKHR\0" as *char) as PFN_vkDestroySwapchainKHR
     out.get_swapchain_images = device_proc_or_null(loader, device, "vkGetSwapchainImagesKHR\0" as *char) as PFN_vkGetSwapchainImagesKHR

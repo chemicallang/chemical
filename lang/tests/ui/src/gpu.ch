@@ -4118,6 +4118,8 @@ func texture_window_opt_in() : bool {
 
 public func texture_real() : bool {
     var ok = true
+    // P9.5b sampler/descriptor records: fail closed on a non-LP64/Vulkan ABI.
+    ok = chk("texture-abi-layout", ui_gpu::vulkan_texture_layout_ok()) && ok
     // Synthetic pixel patterns -> upload -> sample -> readback, exact parity.
     ok = texture_expect("hw-1x1-rgba-rgba", 1u32, 1u32, GpuPipelineSelection.Hardware,
                         GpuTextureFormat.Rgba8Unorm, GpuTextureFormat.Rgba8Unorm) && ok

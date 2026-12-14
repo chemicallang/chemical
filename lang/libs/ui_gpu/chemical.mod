@@ -2,7 +2,6 @@ library ui_gpu
 
 source "src"
 
-link c "src/vulkan_texture.c"
 link c "src/vulkan_rect.c"
 link c "src/vulkan_glyph.c"
 link c "src/vulkan_image.c"

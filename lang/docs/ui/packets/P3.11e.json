@@ -2,7 +2,7 @@
   "packet": "P3.11e",
   "name": "Vulkan UI frame texture upload, sampling and readback/present",
   "state": "review",
-  "notes": "Real header-free Vulkan UI-frame texture path in ui_gpu, additive to P3.11a-d. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/textured.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed textured.vert.spv/textured.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. texture_sample copies an exact CPU RGBA8 frame (width*height*4) into a host-visible staging buffer, vkCmdCopyBufferToImage into a device-local RGBA8 or BGRA8 UNORM sampled image, transitions it to SHADER_READ_ONLY_OPTIMAL, creates a nearest/clamp sampler and a combined-image-sampler descriptor set, builds a fullscreen textured graphics pipeline from the committed SPIR-V, records vkCmdDraw(3,1,0,0) and reads the rendered target back from the GPU (or presents the real swapchain image). Targets are Offscreen (readback required), Headless (VK_EXT_headless_surface + VK_KHR_swapchain) and Window (real Wayland wl_display/wl_surface or X11 Display/XID from caller handles). BGRA8 texture upload bytes are swapped so the sampled logical RGBA values equal the CPU frame; BGRA8 target readback swaps back to RGBA8. The real UI frame test rasterizes a 220x140 ui_kit scene through the CPU pipeline, decodes the lossless stored-block PNG to RGBA8, uploads/samples/readbacks it, and asserts exact parity (diff=0) on RADV RENOIR and llvmpipe; the GPU readback PNG is byte-identical to the CPU PNG. Synthetic 1x1 and non-power-of-two RGBA8/BGRA8 patterns also achieve diff=0, and 37x23 headless swapchain runs present 1 and 3 frames with exact readback. Typed statuses cover size/overflow, upload, sampler, descriptor, pipeline layout/pipeline, shader module, render pass/framebuffer/command/submit/fence, readback, surface/swapchain extension availability, acquire/present and draw; injected invalid SPIR-V/sampler/descriptor/pipeline values exercise the typed paths. The default UI-frame test is offscreen readback only; the window present test is opt-in (CHEMICAL_UI_GPU_TEXTURE_WINDOW=1) and presents a fully transparent frame on a zero-opacity hidden GTK window, so the desktop never flashes. The Wayland run is exact at 320x200; a HiDPI X11 surface reports 640x400 and is asserted as real scaled readback/present (the offscreen UI-frame test owns 1:1 exact parity), which also exercises the BufferTooSmall grow-and-retry wrapper. GpuProbe.renderer_implemented stays false; no GPU display-list rasterization, full CPU/GPU golden parity, device-loss/resize supervision, GPU benchmark or Windows/macOS backend is claimed. P3.11f builds on this packet with a real solid-rectangle batch renderer (vertex/index buffers, vkCmdDrawIndexed, integer vkCmdSetScissor, 1x/2x scale); it does not change this texture path.",
+  "notes": "Real header-free Vulkan UI-frame texture path in ui_gpu, additive to P3.11a-d. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/textured.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed textured.vert.spv/textured.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. texture_sample copies an exact CPU RGBA8 frame (width*height*4) into a host-visible staging buffer, vkCmdCopyBufferToImage into a device-local RGBA8 or BGRA8 UNORM sampled image, transitions it to SHADER_READ_ONLY_OPTIMAL, creates a nearest/clamp sampler and a combined-image-sampler descriptor set, builds a fullscreen textured graphics pipeline from the committed SPIR-V, records vkCmdDraw(3,1,0,0) and reads the rendered target back from the GPU (or presents the real swapchain image). Targets are Offscreen (readback required), Headless (VK_EXT_headless_surface + VK_KHR_swapchain) and Window (real Wayland wl_display/wl_surface or X11 Display/XID from caller handles). BGRA8 texture upload bytes are swapped so the sampled logical RGBA values equal the CPU frame; BGRA8 target readback swaps back to RGBA8. The real UI frame test rasterizes a 220x140 ui_kit scene through the CPU pipeline, decodes the lossless stored-block PNG to RGBA8, uploads/samples/readbacks it, and asserts exact parity (diff=0) on RADV RENOIR and llvmpipe; the GPU readback PNG is byte-identical to the CPU PNG. Synthetic 1x1 and non-power-of-two RGBA8/BGRA8 patterns also achieve diff=0, and 37x23 headless swapchain runs present 1 and 3 frames with exact readback. Typed statuses cover size/overflow, upload, sampler, descriptor, pipeline layout/pipeline, shader module, render pass/framebuffer/command/submit/fence, readback, surface/swapchain extension availability, acquire/present and draw; injected invalid SPIR-V/sampler/descriptor/pipeline values exercise the typed paths. The default UI-frame test is offscreen readback only; the window present test is opt-in (CHEMICAL_UI_GPU_TEXTURE_WINDOW=1) and presents a fully transparent frame on a zero-opacity hidden GTK window, so the desktop never flashes. The Wayland run is exact at 320x200; a HiDPI X11 surface reports 640x400 and is asserted as real scaled readback/present (the offscreen UI-frame test owns 1:1 exact parity). P9.5b migrated the complete texture/descriptor path to Chemical on the shared vulkan_dyn.ch core: vulkan_texture.c is deleted and its link c removed; staging upload, device-local sampled image, nearest/clamp sampler, combined-image-sampler descriptor set, textured pipeline and offscreen/headless/window readback/present are unchanged in API/behavior. The Chemical path allocates the exact actual surface extent before mapping, so the former BufferTooSmall grow-and-retry wrapper is no longer needed. GpuProbe.renderer_implemented stays false; no GPU display-list rasterization, full CPU/GPU golden parity, device-loss/resize supervision, GPU benchmark or Windows/macOS backend is claimed. P3.11f builds on this packet with a real solid-rectangle batch renderer (vertex/index buffers, vkCmdDrawIndexed, integer vkCmdSetScissor, 1x/2x scale); it does not change this texture path.",
   "commands": [
     {
       "id": "shaders-check",
@@ -23,7 +23,6 @@
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
         "lang/tests/ui/src/main.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c",
         "lang/libs/ui_gpu/src/vulkan_texture.ch"
       ]
     },
@@ -32,7 +31,6 @@
       "run": "scripts/ui-test.sh --llvm --filter texture",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c",
         "lang/libs/ui_gpu/src/vulkan_texture.ch"
       ]
     },
@@ -41,7 +39,6 @@
       "run": "CHEMICAL_UI_GPU_TEXTURE_WINDOW=1 scripts/ui-test.sh --tcc --no-build --filter texture",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c",
         "lang/libs/ui_gpu/src/vulkan_texture.ch"
       ]
     },
@@ -50,7 +47,6 @@
       "run": "GDK_BACKEND=x11 CHEMICAL_UI_GPU_TEXTURE_WINDOW=1 scripts/ui-test.sh --tcc --no-build --filter texture",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c",
         "lang/libs/ui_gpu/src/vulkan_texture.ch"
       ]
     },
@@ -58,32 +54,28 @@
       "id": "texture-asan",
       "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter texture --sanitize=address,undefined",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "gpu-tcc",
       "run": "scripts/ui-test.sh --tcc --filter gpu",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "gpu-llvm",
       "run": "scripts/ui-test.sh --llvm --filter gpu",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
       "id": "gpu-asan",
       "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu --sanitize=address,undefined",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_texture.c"
+        "lang/tests/ui/src/gpu.ch"
       ]
     },
     {
@@ -105,7 +97,6 @@
       "id": "lint",
       "run": "scripts/ui-lint.sh",
       "artifacts": [
-        "lang/libs/ui_gpu/src/vulkan_texture.c",
         "lang/libs/ui_gpu/src/vulkan_texture.ch",
         "lang/tests/ui/src/gpu.ch"
       ]
@@ -143,7 +134,6 @@
     }
   ],
   "artifacts": [
-    "lang/libs/ui_gpu/src/vulkan_texture.c",
     "lang/libs/ui_gpu/src/vulkan_texture.ch",
     "lang/libs/ui_gpu/shaders/textured.vert",
     "lang/libs/ui_gpu/shaders/textured.frag",

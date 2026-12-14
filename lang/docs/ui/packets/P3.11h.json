@@ -83,7 +83,7 @@
       "run": "scripts/ui-test.sh --tcc --no-build --filter gpu_glyph",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c"
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
       ]
     },
     {
@@ -91,7 +91,7 @@
       "run": "scripts/ui-test.sh --llvm --no-build --filter gpu_glyph",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c"
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
       ]
     },
     {

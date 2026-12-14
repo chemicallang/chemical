@@ -1,0 +1,182 @@
+{
+  "packet": "P9.6b",
+  "name": "Chemical-only Vulkan glyph-atlas batch",
+  "state": "done",
+  "notes": "Deletes the 2,948-line vulkan_glyph.c C shim and its link c entry. The complete P3.11g R8 glyph-atlas batch is now Chemical on the shared vulkan_dyn.ch core: one caller-owned atlas page staged through a host-visible buffer into a device-local R8_UNORM sampled image, nearest/clamp sampler and combined-image-sampler descriptor set, vertex buffer (4 vertices/glyph, stride 36: position + UV + straight RGBA + opacity), 32-bit index buffer (6 indices/glyph), committed glyph SPIR-V modules and graphics pipeline, one vkCmdDrawIndexed with a dynamic integer vkCmdSetScissor clip, 1x/2x scaling, offscreen RGBA8/BGRA8 readback with BGRA swap, timings and destructor cleanup. PageMismatch/AtlasInvalid skip/page/overflow semantics and typed failures are preserved; renderer_implemented stays false. vulkan_dyn.ch gains VK_FORMAT_R8_UNORM (9) and VK_FORMAT_R32_SFLOAT (100); vulkan_glyph.ch adds an exact LP64 sizeof/offsetof guard for the glyph records and the glyph test asserts it (glyph-abi-layout). Public API/behavior is unchanged (GpuGlyph, GpuGlyphBatchDesc, GpuGlyphBatch, GpuGlyphStatus, GPU_GLYPH_MAX_COUNT, glyph_batch_draw, glyph_batch_capabilities, glyph_batch_available); shader bytes/hashes stay 1336/0x37ef99c1 and 960/0xc07c58a9, push 16 bytes, stride 36, sampler nearest/clamp, one descriptor binding. Fully covered opaque parity is byte-exact; coverage/alpha cases are <=1 per-channel with reported differing channels/max delta; 4096-glyph batch, real LiberationSans GlyphAtlas and production 280x100 ViewBuilder/layout/DisplayList text (committed CPU/GPU PNGs) on RADV RENOIR + llvmpipe; typed count/overflow/page/atlas/sampler/descriptor/vertex/index/shader/pipeline/draw/readback/loader/device failures. TCC/LLVM/ASAN gpu_glyph+gpu PASS; offscreen/swapchain/window/pipeline/texture/quad/image regressions PASS. one GPU C shim (image) and fullscreen_spv.h remain until the image migration. No new C shim or compiler feature.",
+  "commands": [
+    {
+      "id": "shaders-check",
+      "run": "scripts/ui-gpu-shaders.sh --check",
+      "artifacts": [
+        "scripts/ui-gpu-shaders.sh",
+        "lang/libs/ui_gpu/shaders/glyph.vert",
+        "lang/libs/ui_gpu/shaders/glyph.frag",
+        "lang/libs/ui_gpu/shaders/glyph.vert.spv",
+        "lang/libs/ui_gpu/shaders/glyph.frag.spv",
+        "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+        "lang/libs/ui_gpu/shaders/SHA256SUMS",
+        "lang/libs/ui_gpu/src/spirv_embed.ch"
+      ]
+    },
+    {
+      "id": "glyph-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+        "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+        "lang/libs/ui_gpu/src/spirv_embed.ch",
+        "lang/libs/ui_gpu/chemical.mod"
+      ]
+    },
+    {
+      "id": "glyph-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+        "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+        "lang/libs/ui_gpu/src/spirv_embed.ch"
+      ]
+    },
+    {
+      "id": "glyph-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+        "lang/libs/ui_gpu/src/vulkan_dyn.ch"
+      ]
+    },
+    {
+      "id": "gpu-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+      ]
+    },
+    {
+      "id": "gpu-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+      ]
+    },
+    {
+      "id": "gpu-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --no-build --sanitize=address,undefined --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/docs/ui/STATUS.md",
+        "lang/docs/ui/CHEMICAL_ONLY.md"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P9.6b",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.6b/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+    "lang/libs/ui_gpu/src/spirv_embed.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
+    "lang/libs/ui_gpu/shaders/SHA256SUMS",
+    "scripts/ui-gpu-shaders.sh",
+    "lang/libs/ui_gpu/shaders/glyph.vert",
+    "lang/libs/ui_gpu/shaders/glyph.frag",
+    "lang/libs/ui_gpu/shaders/glyph.vert.spv",
+    "lang/libs/ui_gpu/shaders/glyph.frag.spv",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/packets/P3.11.json",
+    "lang/docs/ui/packets/P3.11g.json",
+    "lang/docs/ui/evidence/P9.6b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.6b",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "logs/shaders-check.log",
+      "logs/glyph-tcc.log",
+      "logs/glyph-llvm.log",
+      "logs/glyph-asan.log",
+      "logs/gpu-tcc.log",
+      "logs/gpu-llvm.log",
+      "logs/gpu-asan.log",
+      "logs/reg-tcc.log",
+      "logs/reg-llvm.log",
+      "logs/lint.log",
+      "logs/api.log",
+      "logs/catalog.log",
+      "logs/docs.log",
+      "logs/verification.log",
+      "p3.11g-text-scene-cpu.png",
+      "p3.11g-text-scene-gpu.png"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "glyph-init-us",
+      "glyph-draw-us",
+      "glyph-readback-us",
+      "glyph-total-us",
+      "glyph-large-init-us",
+      "glyph-large-draw-us",
+      "glyph-large-readback-us",
+      "glyph-large-total-us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Image batch (vulkan_image.c) and fullscreen_spv.h deletion",
+    "Rounded rects, borders, lines and paths",
+    "Multiple atlas pages per batch (typed PageMismatch today)",
+    "Full CPU/GPU golden parity for production scenes",
+    "Device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "GPU benchmarks and CI performance claims (P3.15)",
+    "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
+  ]
+}

@@ -146,7 +146,6 @@
     "lang/docs/ui/evidence/P3.11f/REPORT.md",
     "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-cpu.png",
     "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-gpu.png",
-    "lang/libs/ui_gpu/src/vulkan_glyph.c",
     "lang/libs/ui_gpu/src/vulkan_glyph.ch",
     "lang/libs/ui_gpu/shaders/glyph.vert",
     "lang/libs/ui_gpu/shaders/glyph.frag",

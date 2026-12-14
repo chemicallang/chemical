@@ -20,11 +20,12 @@
 #   glslc --target-env=vulkan1.1 -O -o image.vert.spv image.vert
 #   glslc --target-env=vulkan1.1 -O -o image.frag.spv image.frag
 #
-# The C shims still include the generated fullscreen_spv.h so their module bytes
-# are compiled into the ui_gpu library; P9.5a adds the generated Chemical module
-# `src/spirv_embed.ch` (words + byte/FNV-1a constants) used by the Chemical-only
-# pipeline. Never hand-edit the .spv files, the header, or spirv_embed.ch; run
-# --update instead. The four remaining C shims are texture/rect/glyph/image.
+# The remaining C shim still includes the generated fullscreen_spv.h so its
+# module bytes are compiled into the ui_gpu library; P9.5a adds the generated
+# Chemical module `src/spirv_embed.ch` (words + byte/FNV-1a constants) used by
+# the Chemical-only pipeline/texture/rect/glyph paths. Never hand-edit the .spv
+# files, the header, or spirv_embed.ch; run --update instead. The one remaining
+# Vulkan C shim is image.
 #
 # Exit codes: 0 pass, 1 mismatch/missing toolchain when regen is required, 2 usage.
 set -euo pipefail
@@ -259,12 +260,11 @@ if [ "$MODE" = "update" ]; then
     ( cd "$DIR" && sha256sum fullscreen.vert.spv fullscreen.frag.spv textured.vert.spv textured.frag.spv rect.vert.spv rect.frag.spv glyph.vert.spv glyph.frag.spv image.vert.spv image.frag.spv > SHA256SUMS )
     write_header "$HEADER"
     write_chemical "$CHEM"
-    # The build cache tracks each .c file, not its includes, so touch the two
-    # remaining shims that embed fullscreen_spv.h to force a rebuild with the
-    # new bytes. The Chemical rect/pipeline/texture paths read
+    # The build cache tracks each .c file, not its includes, so touch the one
+    # remaining shim that embeds fullscreen_spv.h to force a rebuild with the
+    # new bytes. The Chemical pipeline/texture/rect/glyph paths read
     # src/spirv_embed.ch directly; updating that file is enough to invalidate
     # their build.
-    touch "$ROOT/lang/libs/ui_gpu/src/vulkan_glyph.c"
     touch "$ROOT/lang/libs/ui_gpu/src/vulkan_image.c"
 else
     if [ ! -f "$SUMS" ]; then

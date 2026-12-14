@@ -2817,6 +2817,7 @@ func glyph_typed_failures() : bool {
 
 public func glyph_real() : bool {
     var ok = true
+    ok = chk("glyph-abi-layout", ui_gpu::vulkan_glyph_layout_ok()) && ok
     var page = glyph_synth_page(64u32, 64u32)
     var page_bytes = page.as_span()
 

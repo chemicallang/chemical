@@ -2,7 +2,7 @@
   "packet": "P3.11g",
   "name": "Vulkan glyph-atlas quad batch renderer",
   "state": "review",
-  "notes": "Real header-free Vulkan glyph-atlas quad batch renderer in ui_gpu, additive to P3.11a-f. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/glyph.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed glyph.vert.spv/glyph.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. glyph_batch_draw consumes already-shaped quads (position, UV rectangle, straight RGBA, opacity, atlas page), uploads exactly one caller-owned R8 atlas page through a host-visible staging buffer into a device-local R8_UNORM sampled image, creates a nearest/clamp sampler and descriptor set, fills a real vertex buffer (4 vertices/glyph, stride 36: vec2 position + vec2 UV + vec4 straight RGBA + float opacity) and a 32-bit index buffer (6 indices/glyph), draws with one vkCmdDrawIndexed through committed SPIR-V, applies one integer vkCmdSetScissor clip, and reads the offscreen RGBA8/BGRA8 image back from the GPU. The fragment shader emits (tint*alpha, alpha) with alpha = color.a*opacity*coverage and the pipeline blends (ONE, ONE_MINUS_SRC_ALPHA), matching the CPU glyph blit's source-over convention. Only one atlas page is uploaded; quads naming a different page return typed PageMismatch instead of sampling the wrong page. The test matrix covers synthetic R8 pages (solid/gradient/checker/diagonal) at 1x/2x with nearest CPU reference, real LiberationSans glyph coverage from GlyphAtlas, overlapping alpha/per-glyph opacity, a device-space clip, empty/zero-size/zero-count, large-N (4096), a real production ViewBuilder/layout/DisplayList shaped-text scene with committed CPU/GPU PNGs, capabilities, and typed count/overflow/page/atlas/sampler/descriptor/vertex/index/shader/pipeline/draw/readback/loader/device failures. Fully covered opaque pixels are byte-exact; real font coverage and alpha/opacity cases are asserted within one UNORM step per channel with differing-channel and maximum-delta counts, never a false exact claim. GlyphAtlas gains read-only page_count/page_pixel_size/page_view accessors, and ui_internal::glyph_blit_page_region is the matching CPU R8-page alpha-mask blit. Every pixel comes from the Vulkan render target; there is no CPU fallback. GpuProbe.renderer_implemented stays false; P3.11 remains review for rounded rects/borders/lines/paths, images/icons, full golden parity, device loss, benchmarks, and Windows/macOS. This packet does not shape text, own full UI text layout, or upload multiple atlas pages.",
+  "notes": "Real header-free Vulkan glyph-atlas quad batch renderer in ui_gpu, additive to P3.11a-f. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/glyph.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed glyph.vert.spv/glyph.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. glyph_batch_draw consumes already-shaped quads (position, UV rectangle, straight RGBA, opacity, atlas page), uploads exactly one caller-owned R8 atlas page through a host-visible staging buffer into a device-local R8_UNORM sampled image, creates a nearest/clamp sampler and descriptor set, fills a real vertex buffer (4 vertices/glyph, stride 36: vec2 position + vec2 UV + vec4 straight RGBA + float opacity) and a 32-bit index buffer (6 indices/glyph), draws with one vkCmdDrawIndexed through committed SPIR-V, applies one integer vkCmdSetScissor clip, and reads the offscreen RGBA8/BGRA8 image back from the GPU. The fragment shader emits (tint*alpha, alpha) with alpha = color.a*opacity*coverage and the pipeline blends (ONE, ONE_MINUS_SRC_ALPHA), matching the CPU glyph blit's source-over convention. Only one atlas page is uploaded; quads naming a different page return typed PageMismatch instead of sampling the wrong page. The test matrix covers synthetic R8 pages (solid/gradient/checker/diagonal) at 1x/2x with nearest CPU reference, real LiberationSans glyph coverage from GlyphAtlas, overlapping alpha/per-glyph opacity, a device-space clip, empty/zero-size/zero-count, large-N (4096), a real production ViewBuilder/layout/DisplayList shaped-text scene with committed CPU/GPU PNGs, capabilities, and typed count/overflow/page/atlas/sampler/descriptor/vertex/index/shader/pipeline/draw/readback/loader/device failures. Fully covered opaque pixels are byte-exact; real font coverage and alpha/opacity cases are asserted within one UNORM step per channel with differing-channel and maximum-delta counts, never a false exact claim. GlyphAtlas gains read-only page_count/page_pixel_size/page_view accessors, and ui_internal::glyph_blit_page_region is the matching CPU R8-page alpha-mask blit. Every pixel comes from the Vulkan render target; there is no CPU fallback. GpuProbe.renderer_implemented stays false; P3.11 remains review for rounded rects/borders/lines/paths, images/icons, full golden parity, device loss, benchmarks, and Windows/macOS. This packet does not shape text, own full UI text layout, or upload multiple atlas pages. P9.6b migrated this glyph-atlas batch path to Chemical on the shared vulkan_dyn.ch core: vulkan_glyph.c is deleted and its link c removed; R8 atlas staging upload, device-local sampled image, nearest/clamp sampler, descriptor set, glyph vertex/index buffers (stride 36), committed glyph SPIR-V pipeline, dynamic scissor, indexed draw, offscreen readback, 1x/2x scale/clip/skip/overflow and typed failures are unchanged in API/behavior. The Chemical path adds the LP64 sizeof/offsetof layout guard for the glyph records. P3.11g remains review.",
   "commands": [
     {
       "id": "shaders-check",
@@ -23,7 +23,6 @@
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
         "lang/tests/ui/src/main.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c",
         "lang/libs/ui_gpu/src/vulkan_glyph.ch",
         "scripts/ui-test.sh"
       ]
@@ -33,7 +32,6 @@
       "run": "scripts/ui-test.sh --llvm --filter gpu_glyph",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c",
         "lang/libs/ui_gpu/src/vulkan_glyph.ch"
       ]
     },
@@ -42,7 +40,7 @@
       "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu_glyph --sanitize=address,undefined",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c"
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
       ]
     },
     {
@@ -50,7 +48,6 @@
       "run": "scripts/ui-test.sh --tcc --no-build --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c",
         "lang/libs/ui_gpu/src/vulkan_glyph.ch"
       ]
     },
@@ -59,7 +56,7 @@
       "run": "scripts/ui-test.sh --llvm --no-build --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.c"
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
       ]
     },
     {
@@ -110,7 +107,6 @@
       "id": "lint",
       "run": "scripts/ui-lint.sh",
       "artifacts": [
-        "lang/libs/ui_gpu/src/vulkan_glyph.c",
         "lang/libs/ui_gpu/src/vulkan_glyph.ch",
         "lang/libs/ui/src/glyph.ch",
         "lang/tests/ui/src/gpu.ch"
@@ -149,7 +145,6 @@
     }
   ],
   "artifacts": [
-    "lang/libs/ui_gpu/src/vulkan_glyph.c",
     "lang/libs/ui_gpu/src/vulkan_glyph.ch",
     "lang/libs/ui_gpu/shaders/glyph.vert",
     "lang/libs/ui_gpu/shaders/glyph.frag",

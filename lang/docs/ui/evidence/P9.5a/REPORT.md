@@ -1,7 +1,7 @@
 # P9.5a — Chemical-only Vulkan graphics pipeline (SPIR-V modules + draw)
 
 **State:** done · **Date:** 2026-12-14 ·
-**Base:** `7c6faf117` · **Commit:** — (uncommitted, parent reviews) · **Tag:** —.
+**Base:** `7c6faf117` · **Commit:** `7189a2464` · **Tag:** `ui-P9.5a`.
 
 ## What changed
 

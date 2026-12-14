@@ -1,7 +1,7 @@
 # P9.4 — Chemical-only native window Vulkan WSI
 
 **State:** done · **Date:** 2026-12-14 ·
-**Base:** `87851bb12` · **Commit:** — (uncommitted) · **Tag:** —.
+**Base:** `87851bb12` · **Commit:** `46fb7a4e8` · **Tag:** `ui-P9.4`.
 
 ## What changed
 

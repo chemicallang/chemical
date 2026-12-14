@@ -1,7 +1,7 @@
 # P9.3 — Chemical-only Vulkan headless swapchain
 
 **State:** done · **Date:** 2026-12-14 ·
-**Base:** `c069fd7b7` · **Commit:** `4ec4c1104` · **Tag:** `ui-P9.3`.
+**Base:** `c069fd7b7` · **Commit:** `86070ebe2` · **Tag:** `ui-P9.3`.
 
 ## What changed
 

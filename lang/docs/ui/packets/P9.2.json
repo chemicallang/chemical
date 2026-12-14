@@ -1,0 +1,58 @@
+{
+  "packet": "P9.2",
+  "name": "Chemical-only Vulkan offscreen core",
+  "state": "done",
+  "notes": "Replaces the 1,702-line vulkan_offscreen.c C shim with Chemical-only vulkan_offscreen.ch (1,091 lines) on the shared vulkan_dyn.ch core. The shared core gains the device/image/command/readback Vulkan 1.0 records, entry-point types, memory/format helpers, and exact sizeof/offsetof guards. The port preserves GpuOffscreenDesc/GpuOffscreenImage/status/selection/format behavior: instance, physical-device selection, logical device + graphics queue, RGBA8/BGRA8 device-local image, CLEAR render pass, framebuffer, command pool/buffer, fence, submit/wait, image->host buffer copy, map/invalidate/readback, BGRA->RGBA swap, timings, device/queue/memory facts, and destructor cleanup. Real AMD RADV RENOIR + llvmpipe; typed missing-loader/index/zero/oversize failures. TCC/LLVM/ASAN PASS. No new C shim or compiler feature.",
+  "commands": [
+    {"id":"gpu-tcc","run":"scripts/ui-test.sh --tcc --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/vulkan_dyn.ch","lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
+    {"id":"gpu-llvm","run":"scripts/ui-test.sh --llvm --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/vulkan_dyn.ch","lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
+    {"id":"gpu-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter gpu","artifacts":["lang/tests/ui/src/gpu.ch","lang/libs/ui_gpu/src/vulkan_dyn.ch","lang/libs/ui_gpu/src/vulkan_offscreen.ch"]},
+    {"id":"offscreen-tcc","run":"scripts/ui-test.sh --tcc --filter offscreen","artifacts":["lang/tests/ui/src/gpu.ch","lang/tests/ui/src/main.ch"]},
+    {"id":"offscreen-llvm","run":"scripts/ui-test.sh --llvm --filter offscreen","artifacts":["lang/tests/ui/src/gpu.ch","lang/tests/ui/src/main.ch"]},
+    {"id":"offscreen-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter offscreen","artifacts":["lang/tests/ui/src/gpu.ch","lang/tests/ui/src/main.ch"]},
+    {"id":"regressions-tcc","run":"for f in quad gpu_glyph gpu_image pipeline texture; do scripts/ui-test.sh --tcc --filter $f; done","artifacts":["lang/tests/ui/src/gpu.ch"]},
+    {"id":"regressions-llvm","run":"for f in quad gpu_glyph gpu_image pipeline texture; do scripts/ui-test.sh --llvm --filter $f; done","artifacts":["lang/tests/ui/src/gpu.ch"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["lang/docs/ui/evidence/P9.2/REPORT.md"]},
+    {"id":"api","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/ui_api_index.json"]},
+    {"id":"catalog","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/API.md"]},
+    {"id":"docs","run":"scripts/ui-docs-check.sh --full","artifacts":["lang/docs/ui/STATUS.md","lang/docs/ui/CHEMICAL_ONLY.md"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P9.2","artifacts":["lang/docs/ui/evidence/P9.2/REPORT.md"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+    "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/evidence/P9.2/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.2",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "logs/gpu-tcc.log",
+      "logs/gpu-llvm.log",
+      "logs/gpu-asan.log",
+      "logs/offscreen-tcc.log",
+      "logs/offscreen-llvm.log",
+      "logs/offscreen-asan.log",
+      "logs/regressions-tcc.log",
+      "logs/regressions-llvm.log",
+      "logs/verification.log"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "P9.3 headless swapchain (vulkan_swapchain.c)",
+    "P9.4 window WSI (vulkan_window.c)",
+    "P9.5 pipeline/texture (vulkan_pipeline.c, vulkan_texture.c, fullscreen_spv.h)",
+    "P9.6 rect/glyph/image batches",
+    "P9.7 CPU SIMD/shaping (raster_simd.c, image_simd.c, shaping_ext.c)",
+    "P9.8 C-only audit gate"
+  ]
+}

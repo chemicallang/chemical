@@ -369,10 +369,11 @@ func print_offscreen(label : *char, img : &GpuOffscreenImage) {
     var sw : int = 0
     if(img.software) { sw = 1 } else { sw = 0 }
     unsafe {
-        printf("gpu offscreen %s status=%d device='%s' software=%d format=%d queue_family=%u queues=%u/%u pixels=%u bytes=%u init=%lluus render=%lluus readback=%lluus total=%lluus msg='%s'\n",
+        printf("gpu offscreen %s status=%d device='%s' software=%d format=%d queue_family=%u queues=%u/%u memtype=%u pixels=%u bytes=%u init=%lluus render=%lluus readback=%lluus total=%lluus msg='%s'\n",
                label, img.status as int, img.device_name.data(), sw,
                img.format as int, img.graphics_queue_family as int,
                img.graphics_queues as int, img.queue_family_count as int,
+               img.memory_type_index as int,
                img.pixel_count() as int, img.bytes as int,
                img.init_micros, img.render_micros, img.readback_micros,
                img.total_micros, img.message.data())
@@ -408,6 +409,11 @@ func offscreen_expect(name : *char, img : &GpuOffscreenImage, w : u32, h : u32,
 func offscreen_real() : bool {
     var ok = true
     var color = Color.rgba(64u8, 128u8, 192u8, 255u8)
+    var layout_ok = ui_gpu::vulkan_offscreen_layout_ok()
+    var layout_int : int = 0
+    if(layout_ok) { layout_int = 1 }
+    unsafe { printf("gpu offscreen layout=%d\n", layout_int) }
+    ok = chk("offscreen-layout", layout_ok) && ok
 
     // Auto prefers hardware; skip honestly on a software-only machine.
     var auto_desc = GpuOffscreenDesc.make(320u32, 200u32, color)
@@ -507,6 +513,14 @@ func offscreen_real() : bool {
     var zero = ui_gpu::offscreen_clear(&zero_desc)
     ok = chk("offscreen-zero-size", zero.status == GpuOffscreenStatus.InvalidArgument &&
                                      !zero.ok() && zero.pixels.size() == 0u) && ok
+
+    // Typed bound: the primitive rejects images past its 16384x16384 limit
+    // before any Vulkan object is created.
+    var huge_desc = GpuOffscreenDesc.make(16385u32, 1u32, color)
+    var huge = ui_gpu::offscreen_clear(&huge_desc)
+    print_offscreen("oversize", &huge)
+    ok = chk("offscreen-oversize", huge.status == GpuOffscreenStatus.InvalidArgument &&
+                                    !huge.ok() && huge.pixels.size() == 0u) && ok
     return ok
 }
 

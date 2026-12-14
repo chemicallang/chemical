@@ -1,0 +1,15 @@
+=== filter=quad ===
+ui quad PASS
+ui-test: PASS (tcc, filter=quad)
+=== filter=gpu_glyph ===
+ui glyph_batch PASS
+ui-test: PASS (tcc, filter=gpu_glyph)
+=== filter=gpu_image ===
+ui image_batch PASS
+ui-test: PASS (tcc, filter=gpu_image)
+=== filter=pipeline ===
+ui pipeline PASS
+ui-test: PASS (tcc, filter=pipeline)
+=== filter=texture ===
+gpu texture window BLOCKED opt-in (CHEMICAL_UI_GPU_TEXTURE_WINDOW=1)
+ui-test: PASS (tcc, filter=texture)

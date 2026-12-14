@@ -1,0 +1,9 @@
+Date: 2026-12-14
+Repo: Chemical (main) at 52e3bccde
+Loader: libvulkan.so.1.4.341
+Mesa: 26.0.8-1ubuntu0.3 (mesa-vulkan-drivers)
+Devices: AMD Radeon Graphics (RADV RENOIR), llvmpipe (LLVM 21.1.8, 256 bits)
+CPU: AMD Ryzen 5 7430U with Radeon Graphics (12 threads)
+Kernel: Linux 7.0.0-48-generic
+GPU path: Chemical-only dynamic loader + @repr("C") ABI (no Vulkan headers, no C shim)
+Compilers: cmake-build-debug/TCCCompiler, cmake-build-debug/Compiler (LLVM/Clang)

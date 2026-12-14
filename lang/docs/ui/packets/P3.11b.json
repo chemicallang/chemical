@@ -19,7 +19,6 @@
     "lang/libs/ui_gpu/src/vulkan_window.c",
     "lang/libs/ui_gpu/src/vulkan_window.ch",
     "lang/libs/ui_native/src/gtk_wsi.ch",
-    "lang/libs/ui_gpu/src/vulkan_offscreen.c",
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
     "lang/libs/ui_gpu/chemical.mod",
     "lang/tests/ui/src/gpu.ch",

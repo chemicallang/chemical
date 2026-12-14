@@ -1,7 +1,7 @@
 # P9.1 — Chemical-only Vulkan loader and device probe
 
 **State:** done · **Date:** 2026-12-14 · **Base:** `c97588a6a` ·
-**Commit:** uncommitted worktree · **Tag:** none.
+**Commit:** `90d0d228f` · **Tag:** `ui-P9.1`.
 
 ## What changed
 

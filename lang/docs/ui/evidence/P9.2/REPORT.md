@@ -1,7 +1,7 @@
 # P9.2 — Chemical-only Vulkan offscreen core
 
-**State:** done (uncommitted, parent review) · **Date:** 2026-12-14 ·
-**Base:** `52e3bccde` · **Tag:** none.
+**State:** done · **Date:** 2026-12-14 ·
+**Base:** `52e3bccde` · **Commit:** `205748e1d` · **Tag:** `ui-P9.2`.
 
 ## What changed
 

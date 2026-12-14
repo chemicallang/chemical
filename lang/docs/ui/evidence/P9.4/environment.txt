@@ -1,0 +1,33 @@
+P9.4 environment (captured 2026-12-14)
+
+Base: main @ 87851bb12 ("docs(ui): record P9.3"), clean tree before this packet.
+Host: Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC x86_64
+OS: Ubuntu 26.04.1 LTS
+Session: XDG_SESSION_TYPE=wayland, XDG_CURRENT_DESKTOP=ubuntu:GNOME
+Display: DISPLAY=:0 (XWayland for the X11 runs), WAYLAND_DISPLAY=wayland-0
+GTK: libgtk-3-0t64 3.24.52-0ubuntu1
+Vulkan loader: libvulkan1 1.4.341.0-1
+Mesa Vulkan drivers: mesa-vulkan-drivers 26.0.8-1ubuntu0.3
+GPU devices seen by the real probe/tests:
+  AMD Radeon Graphics (RADV RENOIR)   (hardware)
+  llvmpipe (LLVM 21.1.8, 256 bits)    (software)
+
+Compilers used (unchanged C++ binaries; only Chemical/library sources changed):
+  cmake-build-debug/TCCCompiler
+  cmake-build-debug/Compiler (LLVM/Clang backend)
+
+Live native handles observed by the window test (per process; never fabricated):
+  Wayland: backend=1 wl_display=0x... wl_surface=0x... x11_display=0x0 x11_window=0x0
+  X11:     backend=2 wl_display=0x0 wl_surface=0x0 x11_display=0x... x11_window=0x600003
+The handles are owned by the live hidden GTK toplevel (gtk_native_wait_mapped);
+the test closes that window at the end of the run.
+
+Environment knobs:
+  CHEMICAL_UI_TEST_HIDDEN=1        set by scripts/ui-test.sh (hidden tests)
+  CHEMICAL_UI_GPU_WSI_OPAQUE       opt-in opaque clear for the flash audit
+  CHEMICAL_UI_GPU_WSI_FRAMES       frame count override (default 3)
+  GDK_BACKEND=x11                  forces the XWayland backend for the X11 logs
+  ASAN_OPTIONS=detect_leaks=0      ASAN/UBSAN runs (GTK leaks are a known blocker)
+
+The default hidden test uses `set_opacity(0.0)`, `set_decorated(false)` and a
+fully transparent pre-multiplied clear (0,0,0,0). The desktop is never flashed.

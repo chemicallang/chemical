@@ -102,6 +102,8 @@ public enum VkStructureType : u32 {
     CommandBufferBeginInfo = 42,
     RenderPassBeginInfo = 43,
     ImageMemoryBarrier = 45,
+    XlibSurfaceCreateInfoKhr = 1000004000,
+    WaylandSurfaceCreateInfoKhr = 1000006000,
     SwapchainCreateInfoKhr = 1000001000,
     PresentInfoKhr = 1000001002,
     HeadlessSurfaceCreateInfoExt = 1000256000
@@ -814,6 +816,31 @@ public struct VkSemaphoreCreateInfo {
     var flags : VkFlags
 }
 
+// ── native window surface records (P9.4) ───────────────────────────────────
+//
+// The host hands in the display/window handles it already owns (a live
+// GTK/GDK `wl_display`/`wl_surface` pair, or an X11 `Display*`/XID). These are
+// header-free LP64 Vulkan 1.0 records; `vulkan_window_layout_ok()` checks their
+// exact size and offsets before either is handed to the loader.
+
+@repr("C")
+public struct VkWaylandSurfaceCreateInfoKHR {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var p_display : *mut void
+    var p_surface : *mut void
+}
+
+@repr("C")
+public struct VkXlibSurfaceCreateInfoKHR {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var dpy : *mut void
+    var window : u64
+}
+
 // ── Vulkan entry points ─────────────────────────────────────────────────────
 
 public type PFN_vkVoidFunction = unsafe () => void
@@ -898,6 +925,8 @@ public type PFN_vkBindBufferMemory = unsafe (device : *mut void, buffer : *mut v
 public type PFN_vkCreateFence = unsafe (device : *mut void, create_info : *VkFenceCreateInfo,
                                         allocator : *void, fence : *mut *mut void) => VkResult
 public type PFN_vkDestroyFence = unsafe (device : *mut void, fence : *mut void, allocator : *void) => void
+public type PFN_vkResetFences = unsafe (device : *mut void, fence_count : u32,
+                                        p_fences : *mut *mut void) => VkResult
 public type PFN_vkQueueSubmit = unsafe (queue : *mut void, submit_count : u32, p_submits : *VkSubmitInfo,
                                         fence : *mut void) => VkResult
 public type PFN_vkWaitForFences = unsafe (device : *mut void, fence_count : u32,
@@ -932,6 +961,12 @@ public type PFN_vkGetPhysicalDeviceSurfacePresentModesKHR = unsafe (device : *mu
 public type PFN_vkCreateHeadlessSurfaceEXT = unsafe (instance : *mut void,
                                                      create_info : *VkHeadlessSurfaceCreateInfoEXT,
                                                      allocator : *void, surface : *mut VkSurfaceKHR) => VkResult
+public type PFN_vkCreateWaylandSurfaceKHR = unsafe (instance : *mut void,
+                                                    create_info : *VkWaylandSurfaceCreateInfoKHR,
+                                                    allocator : *void, surface : *mut VkSurfaceKHR) => VkResult
+public type PFN_vkCreateXlibSurfaceKHR = unsafe (instance : *mut void,
+                                                 create_info : *VkXlibSurfaceCreateInfoKHR,
+                                                 allocator : *void, surface : *mut VkSurfaceKHR) => VkResult
 public type PFN_vkDestroySurfaceKHR = unsafe (instance : *mut void, surface : VkSurfaceKHR,
                                               allocator : *void) => void
 public type PFN_vkCreateSwapchainKHR = unsafe (device : *mut void,
@@ -1367,6 +1402,7 @@ struct VkDeviceFunctions {
     var bind_buffer_memory : PFN_vkBindBufferMemory
     var create_fence : PFN_vkCreateFence
     var destroy_fence : PFN_vkDestroyFence
+    var reset_fences : PFN_vkResetFences
     var queue_submit : PFN_vkQueueSubmit
     var wait_for_fences : PFN_vkWaitForFences
     var map_memory : PFN_vkMapMemory
@@ -1434,6 +1470,7 @@ func vk_load_device_functions(out : &mut VkDeviceFunctions, loader : &VkLoader,
     out.bind_buffer_memory = device_proc_or_null(loader, device, "vkBindBufferMemory\0" as *char) as PFN_vkBindBufferMemory
     out.create_fence = device_proc_or_null(loader, device, "vkCreateFence\0" as *char) as PFN_vkCreateFence
     out.destroy_fence = device_proc_or_null(loader, device, "vkDestroyFence\0" as *char) as PFN_vkDestroyFence
+    out.reset_fences = device_proc_or_null(loader, device, "vkResetFences\0" as *char) as PFN_vkResetFences
     out.queue_submit = device_proc_or_null(loader, device, "vkQueueSubmit\0" as *char) as PFN_vkQueueSubmit
     out.wait_for_fences = device_proc_or_null(loader, device, "vkWaitForFences\0" as *char) as PFN_vkWaitForFences
     out.map_memory = device_proc_or_null(loader, device, "vkMapMemory\0" as *char) as PFN_vkMapMemory
@@ -1501,6 +1538,25 @@ public func vulkan_swapchain_layout_ok() : bool {
     if(offsetof(VkPresentInfoKHR, p_swapchains) != 40) { return false }
     if(offsetof(VkPresentInfoKHR, p_image_indices) != 48) { return false }
     if(offsetof(VkPresentInfoKHR, p_results) != 56) { return false }
+    return true
+}
+
+// Layout guard for the P9.4 native-window surface records. Both create-info
+// structs are 40 bytes on LP64: u32 sType, pad, pointer pNext, u32 flags, pad,
+// then two pointer-sized handle fields. A mismatch fails closed rather than
+// handing a guessed display/surface record to the loader.
+public func vulkan_window_layout_ok() : bool {
+    if(sizeof(*void) != 8) { return false }
+    if(sizeof(VkWaylandSurfaceCreateInfoKHR) != 40) { return false }
+    if(sizeof(VkXlibSurfaceCreateInfoKHR) != 40) { return false }
+    if(offsetof(VkWaylandSurfaceCreateInfoKHR, p_next) != 8) { return false }
+    if(offsetof(VkWaylandSurfaceCreateInfoKHR, flags) != 16) { return false }
+    if(offsetof(VkWaylandSurfaceCreateInfoKHR, p_display) != 24) { return false }
+    if(offsetof(VkWaylandSurfaceCreateInfoKHR, p_surface) != 32) { return false }
+    if(offsetof(VkXlibSurfaceCreateInfoKHR, p_next) != 8) { return false }
+    if(offsetof(VkXlibSurfaceCreateInfoKHR, flags) != 16) { return false }
+    if(offsetof(VkXlibSurfaceCreateInfoKHR, dpy) != 24) { return false }
+    if(offsetof(VkXlibSurfaceCreateInfoKHR, window) != 32) { return false }
     return true
 }
 

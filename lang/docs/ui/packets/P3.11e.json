@@ -67,7 +67,6 @@
       "run": "scripts/ui-test.sh --tcc --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_window.c",
         "lang/libs/ui_gpu/src/vulkan_pipeline.c",
         "lang/libs/ui_gpu/src/vulkan_texture.c"
       ]

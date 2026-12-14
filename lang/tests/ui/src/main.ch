@@ -544,6 +544,7 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("gpu_image", 9u) || filter.equals_with_len("image_batch", 11u)) { return gpu_tests::image_real() }
     if(filter.equals_with_len("offscreen", 9u)) { return gpu_tests::offscreen_real() }
     if(filter.equals_with_len("swapchain", 9u)) { return gpu_tests::swapchain_real() }
+    if(filter.equals_with_len("window", 6u) || filter.equals_with_len("wsi", 3u)) { return gpu_tests::window_wsi_real() }
     if(filter.equals_with_len("gpu", 3u)) { return gpu_tests::run() }
     if(filter.equals_with_len("golden", 6u)) { return golden_checks() }
     if(filter.equals_with_len("*", 1u)) {
@@ -721,6 +722,8 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui offscreen PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("swapchain", 9u)) {
             unsafe { write(1, "ui swapchain PASS\n" as *void, 18u) }
+        } else if(filter.equals_with_len("window", 6u) || filter.equals_with_len("wsi", 3u)) {
+            unsafe { write(1, "ui window PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("gpu", 3u)) {
             unsafe { write(1, "ui gpu PASS\n" as *void, 12u) }
         } else {

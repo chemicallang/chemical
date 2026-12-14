@@ -781,6 +781,17 @@ func window_wsi_expect(name : *char, f : &GpuWindowFrame, w : u32, h : u32,
                                 f.readback_bytes == f.bytes_expected() &&
                                 f.pixels.size() == (f.bytes_expected() as usize)) && ok
     ok = chk("window-all-pixels", f.all_pixels_equal(color)) && ok
+    if(f.all_pixels_equal(color)) {
+        var p0 = f.rgba_at(0u32, 0u32)
+        var pc = f.rgba_at(f.width / 2u32, f.height / 2u32)
+        unsafe {
+            printf("gpu window %s readback-exact=%d first=%u,%u,%u,%u center=%u,%u,%u,%u\n",
+                   name, 1,
+                   p0.r as int, p0.g as int, p0.b as int, p0.a as int,
+                   pc.r as int, pc.g as int, pc.b as int, pc.a as int)
+            fflush(null)
+        }
+    }
     if(!f.all_pixels_equal(color)) {
         var first = f.rgba_at(0u32, 0u32)
         unsafe {
@@ -798,28 +809,34 @@ func window_wsi_real() : bool {
         return true
     }
     var ok = true
+    ok = chk("window-abi-layout", ui_gpu::vulkan_window_layout_ok() &&
+                                  ui_gpu::vulkan_swapchain_layout_ok()) && ok
 
     // Typed argument failures never touch a native handle.
     var zero_frames = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
     zero_frames.frames = 0u32
     var zf = ui_gpu::window_present(&zero_frames)
+    print_window("zero-frames", &zf)
     ok = chk("window-zero-frames", zf.status == GpuSwapchainStatus.InvalidArgument &&
                                    !zf.presented()) && ok
 
     var no_wayland = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
     no_wayland.backend = GpuWindowSurfaceBackend.Wayland
     var nw = ui_gpu::window_present(&no_wayland)
+    print_window("no-wayland-handles", &nw)
     ok = chk("window-missing-wayland-handles", nw.status == GpuSwapchainStatus.SurfaceFailed &&
                                                !nw.presented()) && ok
 
     var no_x11 = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
     no_x11.backend = GpuWindowSurfaceBackend.X11
     var nx = ui_gpu::window_present(&no_x11)
+    print_window("no-x11-handles", &nx)
     ok = chk("window-missing-x11-handles", nx.status == GpuSwapchainStatus.SurfaceFailed &&
                                            !nx.presented()) && ok
 
     var no_handles = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
     var nh = ui_gpu::window_present(&no_handles)
+    print_window("no-handles", &nh)
     ok = chk("window-missing-handles", nh.status == GpuSwapchainStatus.SurfaceFailed &&
                                        !nh.presented()) && ok
 
@@ -867,6 +884,12 @@ func window_wsi_real() : bool {
     if(opaque_env != null && unsafe(opaque_env[0]) != '0' as char) {
         color = Color.rgba(32u8, 96u8, 160u8, 255u8)
     }
+    unsafe {
+        printf("gpu window-wsi no-flash opacity=0 decorated=0 opaque_audit=%d clear=%u,%u,%u,%u\n",
+               (opaque_env != null && unsafe(opaque_env[0]) != '0' as char) as int,
+               color.r as int, color.g as int, color.b as int, color.a as int)
+        fflush(null)
+    }
     var frames = 3u32
     var frames_env = unsafe(getenv("CHEMICAL_UI_GPU_WSI_FRAMES\0" as *char))
     if(frames_env != null) {
@@ -909,6 +932,7 @@ func window_wsi_real() : bool {
     var no_backend = clone_window_desc(&desc)
     no_backend.skip_backend_ext = true
     var nb = ui_gpu::window_present(&no_backend)
+    print_window("no-backend-ext", &nb)
     ok = chk("window-no-backend-ext", nb.status == GpuSwapchainStatus.ExtensionUnavailable &&
                                        !nb.presented()) && ok
 
@@ -922,6 +946,7 @@ func window_wsi_real() : bool {
     var bad_loader = clone_window_desc(&desc)
     bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
     var bl = ui_gpu::window_present(&bad_loader)
+    print_window("bad-loader", &bl)
     ok = chk("window-bad-loader", bl.status == GpuSwapchainStatus.LoaderUnavailable &&
                                   !bl.presented()) && ok
 

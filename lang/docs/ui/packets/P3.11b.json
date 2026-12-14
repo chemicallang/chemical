@@ -15,7 +15,6 @@
   ],
   "artifacts": [
     "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
-    "lang/libs/ui_gpu/src/vulkan_window.c",
     "lang/libs/ui_gpu/src/vulkan_window.ch",
     "lang/libs/ui_native/src/gtk_wsi.ch",
     "lang/libs/ui_gpu/src/vulkan_offscreen.ch",

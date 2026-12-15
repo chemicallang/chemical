@@ -1,7 +1,7 @@
 # P9.6c — Chemical-only Vulkan image-quad batch, zero GPU C shims
 
 **State:** done · **Date:** 2026-12-15 ·
-**Base:** `7ea1f5628` · **Commit:** uncommitted (parent review) · **Tag:** —.
+**Base:** `7ea1f5628` · **Commit:** `e6eb04574` · **Tag:** `ui-P9.6c`.
 
 ## What changed
 

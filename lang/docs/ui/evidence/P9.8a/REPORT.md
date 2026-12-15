@@ -1,7 +1,7 @@
 # P9.8a — Chemical-only UI source audit gate
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `a1f161451` ·
-**Commit:** uncommitted (parent review) · **Tag:** none.
+**Commit:** `e8f7fc705` · **Tag:** `ui-P9.8a`.
 
 ## What changed
 

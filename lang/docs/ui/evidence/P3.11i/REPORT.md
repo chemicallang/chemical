@@ -1,6 +1,6 @@
 # P3.11i — Vulkan scene compositor (single-pass rect + glyph + image)
 
-**State:** review · **Date:** 2026-12-15 · **Base:** `ce0dada5a` · **Commit:** uncommitted (parent review).
+**State:** review · **Date:** 2026-12-15 · **Base:** `ce0dada5a` · **Commit:** `ed33cb7ca` · **Tag:** `ui-P3.11i`.
 
 ## What is implemented
 

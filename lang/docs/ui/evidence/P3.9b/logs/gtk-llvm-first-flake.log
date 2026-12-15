@@ -1,0 +1,9 @@
+gtk clipboard BLOCKED manager returned different text
+ui_native gtk startup_us=137 pss_kb=121664 frames=4 idle_cpu_ms=143.640 backend=wayland scale=2.00 monitors=1
+gtk real PASS clicks=1 updates=4 size=640x480 resize=420x300
+gtk native-command PASS commands=1 last=101
+gtk native-text PASS text=A full=21 painted=216000
+gtk ime engine=wayland consumed_dead=1 consumed_accept=1 consumed_tab=0 filtered=4 committed=2 preedits=1
+gtk ime text='' size=0
+gtk FAIL ime-text
+ui-test: FAIL (exit 1)

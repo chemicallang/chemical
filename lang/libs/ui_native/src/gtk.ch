@@ -84,6 +84,7 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
 @extern public unsafe func cairo_set_source_surface(cr : *mut cairo_t, surface : *mut cairo_surface_t, x : double, y : double)
 @extern public unsafe func cairo_paint(cr : *mut cairo_t)
+@extern public unsafe func cairo_reset_clip(cr : *mut cairo_t)
 @extern public unsafe func cairo_rectangle(cr : *mut cairo_t, x : double, y : double, width : double, height : double)
 @extern public unsafe func cairo_clip(cr : *mut cairo_t)
 @extern public unsafe func cairo_save(cr : *mut cairo_t)
@@ -2684,32 +2685,19 @@ func host_extra_present(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cr : *mut c
         var aw = gtk_widget_get_allocated_width(ew.area)
         var ah = gtk_widget_get_allocated_height(ew.area)
         if(aw <= 0 || ah <= 0) { return 1 }
-        var full = ew.present_full || !ew.bgra_ready
-        if(!full && ew.present_damage.size() == 0u32) { return 1 }
-        if(full) {
-            var fa = vector<Rect>()
-            fa.push(Rect.new(0.0f, 0.0f, ew.width as float, ew.height as float))
-            var _c = ui_internal::raster_present_convert(&ew.state.buffer, ew.bgra.mutable_data() as *mut u8, ew.width * 4u32, fa.as_span())
-        } else {
-            var _c = ui_internal::raster_present_convert(&ew.state.buffer, ew.bgra.mutable_data() as *mut u8, ew.width * 4u32, ew.present_damage.as_span())
-        }
+        // See host_present: GTK can clear the backing surface between draws,
+        // so every visible extra window is presented as a complete frame.
+        var full = true
+        cairo_reset_clip(cr)
+        var fa = vector<Rect>()
+        fa.push(Rect.new(0.0f, 0.0f, ew.width as float, ew.height as float))
+        var _c = ui_internal::raster_present_convert(&ew.state.buffer, ew.bgra.mutable_data() as *mut u8, ew.width * 4u32, fa.as_span())
         var surface = cairo_image_surface_create_for_data(ew.bgra.mutable_data() as *mut u8, CAIRO_FORMAT_ARGB32, ew.width as int, ew.height as int, (ew.width as int) * 4)
         if(surface == null) { return 1 }
         cairo_save(cr)
         cairo_scale(cr, (aw as double) / (ew.width as double), (ah as double) / (ew.height as double))
         cairo_set_source_surface(cr, surface, 0.0, 0.0)
-        if(full) {
-            cairo_paint(cr)
-        } else {
-            var ri : size_t = 0u
-            while(ri < ew.present_damage.size()) {
-                var dr = unsafe(ew.present_damage.data()[ri])
-                cairo_rectangle(cr, dr.x as double, dr.y as double, dr.w as double, dr.h as double)
-                ri = ri + 1u
-            }
-            cairo_clip(cr)
-            cairo_paint(cr)
-        }
+        cairo_paint(cr)
         cairo_restore(cr)
         cairo_surface_flush(surface)
         cairo_surface_destroy(surface)
@@ -2793,9 +2781,8 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         var overlay = gtk_overlay_new()
         var fixed = gtk_fixed_new()
         if(overlay != null && fixed != null) {
-            gtk_container_add(overlay as *mut GtkContainer, area)
-            gtk_overlay_add_overlay(overlay, fixed)
-            gtk_overlay_set_overlay_pass_through(overlay, fixed, 1)
+            gtk_container_add(overlay as *mut GtkContainer, fixed)
+            gtk_overlay_add_overlay(overlay, area)
             gtk_container_add(widget as *mut GtkContainer, overlay)
             gtk_widget_set_hexpand(area, 1)
             gtk_widget_set_vexpand(area, 1)
@@ -4148,8 +4135,12 @@ func host_render(host : *mut GtkHost) : bool {
 func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
     unsafe {
         var hp = host
-        var full = hp.present_full || hp.repair_present || !hp.bgra_ready
-        if(!full && hp.present_damage.size() == 0u32) { return 1 }
+        // GTK3/Wayland may give us a cleared back buffer for every draw.
+        // Partial damage is still tracked for stats, but the visible window is
+        // always presented as a complete frame so pointer motion cannot clear
+        // everything outside a tiny damage rectangle.
+        var full = true
+        cairo_reset_clip(cr)
         var present_start = clock()
         hp.last_full_present = full
         var converted : u64 = 0u64
@@ -4760,7 +4751,7 @@ public func pss_kb() : u64 {
 public func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
-        var caps=HostCaps{partial_present:true,vsync:true,multi_window:hp.multi_window,ime:hp.ime_bridge.is_available(),
+        var caps=HostCaps{partial_present:false,vsync:true,multi_window:hp.multi_window,ime:hp.ime_bridge.is_available(),
             clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:hp.a11y.active}
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
@@ -4931,6 +4922,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
                 hp.focused = focused
                 if(focused) { hp.ctx.focus_window(hp.primary); hp.ime_bridge.focus_in() } else { hp.ime_bridge.focus_out() }
                 gtk_host_drain_ime(hp)
+                if(focused) { hp.force_full_present = true }
                 hp.state.dirty = true
                 host_queue_draw(hp)
             }
@@ -4951,9 +4943,10 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         var overlay = gtk_overlay_new()
         var fixed = gtk_fixed_new()
         if(overlay != null && fixed != null) {
-            gtk_container_add(overlay as *mut GtkContainer, area)
-            gtk_overlay_add_overlay(overlay, fixed)
-            gtk_overlay_set_overlay_pass_through(overlay, fixed, 1)
+            // Accessibility mirror below, live drawing area above. The
+            // mirror stays mapped/focusable but can never cover the frame.
+            gtk_container_add(overlay as *mut GtkContainer, fixed)
+            gtk_overlay_add_overlay(overlay, area)
             gtk_container_add(handle as *mut GtkContainer, overlay)
             gtk_widget_set_hexpand(area, 1)
             gtk_widget_set_vexpand(area, 1)
@@ -4981,6 +4974,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     }
     host.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.state.font_set)
     win.show()
+    win.focus()
     if(plan.click_after_ms > 0u32) { unsafe { var _c = window::raw::g_timeout_add(plan.click_after_ms, gtk_click_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.key_after_ms > 0u32) { unsafe { var _k = window::raw::g_timeout_add(plan.key_after_ms, gtk_key_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.key2_after_ms > 0u32) { unsafe { var _k2 = window::raw::g_timeout_add(plan.key2_after_ms, gtk_key2_timer as *mut void, &raw mut host as *mut void) } }

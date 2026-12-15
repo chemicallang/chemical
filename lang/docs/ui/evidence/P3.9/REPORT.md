@@ -100,3 +100,12 @@ Failing any condition (subpixel offsets, virtualized list enter/leave, animated 
 - Correctness is checked against full renders byte-for-byte for tiles, scroll blit, and partial present.
 - `HostCaps.partial_present` was only flipped because the GTK host now really converts/presents only damaged pixels and the real-window partial/full captures are identical.
 - The remaining limitation (conservative scroll blit) is documented in `HOST.md` and the packet stubs instead of being overstated.
+
+## P3.9b correction (2026-12-16)
+
+The GTK partial-present claim above is superseded. GTK3/Wayland can start a
+whole-widget draw with a cleared/replaced target; painting only `present_damage`
+left the rest of the window blank after pointer motion. `GtkHost` and
+`GtkPresenter` now convert and present the complete frame, set
+`HostCaps.partial_present = false`, and keep damage only for raster tile replay
+and scroll blit. See `evidence/P3.9b/REPORT.md` and `packets/P3.9b.json`.

@@ -106,15 +106,15 @@ func contract_smoke() : bool {
     var p=GtkPresenter.new(&raw mut buf,2.0f)
     var hi=p.info()
     if(hi.backend.equals_with_len("gtk3",4u)!=true){return fail("contract-backend")}
-    if(!hi.caps.partial_present){return fail("contract-partial")}
+    if(hi.caps.partial_present){return fail("contract-partial-claim")}
     var d=p.desc_value();var acq=p.acquire(d);if(acq is Result.Err){return fail("contract-acquire")};var Ok(s)=acq else return false
     unsafe{s.data[0]=1u8;s.data[1]=2u8;s.data[2]=3u8;s.data[3]=255u8}
     var dmg=vector<Rect>();dmg.push(Rect.new(0.0f,0.0f,1.0f,1.0f));var pr=p.present(dmg.as_span())
     if(pr is Result.Err||p.present_count()!=1u64||p.damage_count()!=1u32){return fail("contract-present")}
     if(p.full_present_count()!=1u64||p.partial_present_count()!=0u64||p.converted_pixels()!=32u64){return fail("contract-first-full")}
     var dmg2=vector<Rect>();dmg2.push(Rect.new(0.0f,0.0f,2.0f,1.0f));var pr2=p.present(dmg2.as_span())
-    if(pr2 is Result.Err||p.partial_present_count()!=1u64||p.full_present_count()!=1u64){return fail("contract-partial-count")}
-    if(p.converted_pixels()!=2u64||p.painted_pixels()!=2u64||p.last_full_present()){return fail("contract-partial-pixels")}
+    if(pr2 is Result.Err||p.partial_present_count()!=0u64||p.full_present_count()!=2u64){return fail("contract-second-full")}
+    if(p.converted_pixels()!=32u64||p.painted_pixels()!=32u64||!p.last_full_present()){return fail("contract-full-pixels")}
     var rr=p.resize(16u32,8u32,1.0f);if(rr is Result.Err){return fail("contract-resize")}
     p.request_frame();if(p.frame_request_count()!=1u64){return fail("contract-frame")}
     p.close();p.close();if(!p.is_closed()){return fail("contract-close")}
@@ -330,8 +330,13 @@ func native_text_input() : bool {
     if(r is Result.Err){return fail("native-text-run")}
     if(!app.text.to_view().equals_with_len("A",1u)){return fail("native-text-edit")}
     var st=ui_native::gtk_last_host_stats()
-    if(st.partial_presents==0u32){return fail("native-text-damage")}
-    unsafe { printf("gtk native-text PASS text=%s partial=%d\n", app.text.data(), st.partial_presents as int) }
+    // GTK3/Wayland gives a full draw target for pointer/input invalidations and
+    // does not guarantee a preserved back buffer. A damage-only paint would
+    // leave the rest of the window blank, so the host must present the whole
+    // 300x180 frame.
+    if(st.full_presents==0u32){return fail("native-text-full")}
+    if(st.pixels_painted < (300u64*180u64)){return fail("native-text-damage")}
+    unsafe { printf("gtk native-text PASS text=%s full=%d painted=%llu\n", app.text.data(), st.full_presents as int, st.pixels_painted) }
     return true
 }
 
@@ -378,13 +383,14 @@ func partial_present_equivalence() : bool {
     var pr=fs::read(&pp.as_path()); var fr=fs::read(&fp.as_path())
     if(pr is Result.Err||fr is Result.Err){return fail("partial-png")}
     var Ok(pd)=pr else return false; var Ok(fd)=fr else return false
-    if(!same_bytes(pd.as_span(),fd.as_span())){return fail("partial-equivalence")}
-    if(partial_stats.partial_presents==0u32){return fail("partial-zero")}
-    if(full_stats.partial_presents!=0u32){return fail("full-partial-zero")}
-    if(full_stats.full_presents==0u32){return fail("full-zero")}
-    if(partial_stats.pixels_painted==0u64||full_stats.pixels_painted==0u64){return fail("partial-pixels")}
-    unsafe { printf("gtk partial-present PASS partial_presents=%d full_presents=%d partial_px=%llu full_px=%llu\n",
-        partial_stats.partial_presents as int, full_stats.full_presents as int,
+    if(!same_bytes(pd.as_span(),fd.as_span())){return fail("present-equivalence")}
+    // Both paths must fully cover the 320x240 surface. The natural path is no
+    // longer damage-only: GTK can hand a full target for any input invalidation.
+    if(partial_stats.full_presents==0u32){return fail("present-natural-full")}
+    if(full_stats.full_presents==0u32){return fail("present-forced-full")}
+    if(partial_stats.pixels_painted < (320u64*240u64)||full_stats.pixels_painted < (320u64*240u64)){return fail("present-pixels")}
+    unsafe { printf("gtk present-equivalence PASS natural_full=%d forced_full=%d natural_px=%llu forced_px=%llu\n",
+        partial_stats.full_presents as int, full_stats.full_presents as int,
         partial_stats.pixels_painted, full_stats.pixels_painted) }
     return true
 }
@@ -1170,7 +1176,7 @@ func dw_probe_start(data : *mut void) : int {
         var _op = ui_native::gtk_host_extra_present_offscreen(host, 0u32)
         g_dw_damage_ok = _scr && _op &&
             ui_native::gtk_host_extra_renders(host, 0u32) >= 2u32 &&
-            ui_native::gtk_host_extra_partial_presents(host, 0u32) > 0u32
+            ui_native::gtk_host_extra_full_presents(host, 0u32) > 0u32
         g_dw_extra_btn = ui_native::gtk_host_extra_activate_test_id(host, 0u32, string_view("tw-extra-btn"))
         g_dw_extra_text = ui_native::gtk_host_extra_activate_test_id(host, 0u32, string_view("tw-text"))
         var _d = ui_native::gtk_host_extra_ime_inject(host, 0u32, 0xFE51, 0u32)

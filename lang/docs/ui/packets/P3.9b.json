@@ -1,0 +1,28 @@
+{
+  "packet": "P3.9b",
+  "name": "GTK full-frame present correctness",
+  "state": "done",
+  "notes": "Corrects the live GTK3/Wayland blank-window regression. host_queue_draw invalidates the whole drawing area, but host_present used only present_damage; GTK may clear/replace the full target, so pointer motion left the rest of the window unpainted. host_present and host_extra_present now always convert/paint the full frame and reset the Cairo clip; the accessibility mirror is stacked below the drawing area; startup focus/full-present is explicit. HostCaps.partial_present is false for GtkHost and GtkPresenter, tests require full 300x180/320x240 paint after input, and the presenter contract expects full frames. Damage raster/tile/scroll paths remain. TCC/LLVM gtk, a11y, contract, multiwindow, settings/dashboard/chat/media/kit PASS.",
+  "commands": [
+    {"id":"gtk-tcc","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-llvm","run":"scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"a11y-tcc","run":"scripts/ui-test.sh --tcc --filter a11y","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"contract-tcc","run":"scripts/ui-test.sh --tcc --filter contract","artifacts":["lang/libs/ui_native/src/presenter.ch"]},
+    {"id":"contract-llvm","run":"scripts/ui-test.sh --llvm --filter contract","artifacts":["lang/libs/ui_native/src/presenter.ch"]},
+    {"id":"multiwindow-tcc","run":"scripts/ui-test.sh --tcc --filter multiwindow","artifacts":["lang/libs/ui_native/src/gtk.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_native/src/presenter.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/evidence/P3.9b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.9b",
+    "required": true,
+    "files": ["REPORT.md", "logs/gtk-tcc.log", "logs/gtk-llvm.log", "logs/a11y-tcc.log", "logs/contract-tcc.log", "logs/contract-llvm.log", "logs/multiwindow-tcc.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": ["No GTK partial present claim until a preserved back buffer is implemented"]
+}

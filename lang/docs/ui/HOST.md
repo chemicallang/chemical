@@ -425,19 +425,21 @@ that actually changed. Damage is coalesced, and raster repaints only damaged
 64×64 tiles: each tile is cleared to transparent and every command is replayed
 with that tile as an absolute device clip, so alpha compositing and rounded/
 clipped edges crossing a tile seam are byte-identical to a full render.
-`GtkHost.present` converts only the damaged rects from RGBA8 to Cairo ARGB32
-and paints them through a `cairo_clip`; the first frame, an OS expose repair,
-and a too-fragmented change use the full-present fallback.
+`GtkHost.present` converts the complete RGBA8 frame to Cairo ARGB32 and paints
+the complete target with `cairo_reset_clip` on every draw. GTK3/Wayland may
+hand the callback a full or cleared target after any whole-widget invalidation;
+partial present is therefore not claimed and `HostCaps.partial_present` is
+false. Damage still limits raster replay and drives scroll-blit decisions.
 
 Full damage is forced on resize/DPI, theme change, text-scale change, first
 frame, and any clip/scroll-container geometry change. Idle means no timer and
 no present: the 16 ms timer is scheduled only while an animation is active.
-`HostCaps.partial_present` is **true** for GTK3 (`GtkHost` and the
-`GtkPresenter` contract adapter); the presenter converts only the supplied
-damage rects too and exposes converted/painted pixel counters. `GtkHost`
-exposes last damage count/bounds, converted/painted pixels, and partial vs full
-present counts through `gtk_host_*` accessors and a per-run
-`gtk_last_host_stats()` snapshot.
+`HostCaps.partial_present` is **false** for GTK3 (`GtkHost` and the
+`GtkPresenter` contract adapter). Both present full frames so a pointer-driven
+full-target invalidation cannot blank the rest of the window; damage counters
+remain available for the raster side. `GtkHost` exposes last damage
+count/bounds, converted/painted pixels, and full present counts through
+`gtk_host_*` accessors and a per-run `gtk_last_host_stats()` snapshot.
 
 Scroll optimization is deliberately conservative. A frame is blitted only when
 every command is either unchanged or translated by one **integer** delta under

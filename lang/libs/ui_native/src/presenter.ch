@@ -41,7 +41,7 @@ public struct GtkPresenter {
         return p
     }
     public func info(&self) : HostInfo {
-        var caps=HostCaps{partial_present:true,vsync:true,multi_window:false,ime:false,
+        var caps=HostCaps{partial_present:false,vsync:true,multi_window:false,ime:false,
             clipboard_images:false,drop_files:false,native_menus:true,notifications:true,a11y:false}
         return HostInfo{backend:self.backend_value.copy(),scale:self.scale_value,monitors:1u32,caps:caps}
     }
@@ -89,21 +89,17 @@ public struct GtkPresenter {
         var i:u32=0u32
         while(i<n){var dr=unsafe(damage.data()[i as size_t]);if(i==0u32){self.last_damage_bounds=dr}else{self.last_damage_bounds=self.last_damage_bounds.union(dr)};i=i+1u32}
         if(n>64u32){self.last_damage_count=64u32;self.damage_dropped=n-64u32}else{self.damage_dropped=0u32}
-        var full=!self.bgra_ready || n==0u32
+        // A GTK3/Wayland draw target may not preserve pixels outside the
+        // current damage rectangle. Present a complete frame.
+        var full=true
         var converted:u64=0u64
         var painted:u64=0u64
         if(self.buffer!=null && self.bgra.size()>0u32){
             unsafe{
                 var bp=&raw mut self.buffer[0]
-                if(full){
-                    var fa=vector<Rect>();fa.push(Rect.new(0.0f,0.0f,bp.width as float,bp.height as float))
-                    converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),bp.stride,fa.as_span())
-                    painted=(bp.width as u64)*(bp.height as u64)
-                } else {
-                    converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),bp.stride,damage)
-                    var k:u32=0u32
-                    while(k<n){var dr=unsafe(damage.data()[k as size_t]);painted=painted+(dr.w as u64)*(dr.h as u64);k=k+1u32}
-                }
+                var fa=vector<Rect>();fa.push(Rect.new(0.0f,0.0f,bp.width as float,bp.height as float))
+                converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),bp.stride,fa.as_span())
+                painted=(bp.width as u64)*(bp.height as u64)
             }
         }
         self.bgra_ready=true

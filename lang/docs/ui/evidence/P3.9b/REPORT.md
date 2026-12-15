@@ -1,6 +1,6 @@
 # P3.9b — GTK full-frame present correctness
 
-**State:** done · **Date:** 2026-12-16 · **Base:** `9a84c709c` ·\n**Commit:** uncommitted · **Tag:** none.
+**State:** done · **Date:** 2026-12-16 · **Base:** `9a84c709c` ·\n**Commit:** `553ad998d` · **Tag:** `ui-P3.9b`.
 
 ## Symptom
 

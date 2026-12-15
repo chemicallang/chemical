@@ -1,0 +1,234 @@
+{
+  "packet": "P9.6c",
+  "name": "Chemical-only Vulkan image-quad batch and zero GPU C shims",
+  "state": "done",
+  "notes": "Deletes the 3,029-line vulkan_image.c C shim, its link c entry, and the obsolete 468-line generated C header fullscreen_spv.h. The complete P3.11h RGBA image-quad batch is now Chemical on the shared vulkan_dyn.ch core: R8/RG8/RGB8/RGBA8 source conversion and premultiplied staging upload (r*a/255), device-local RGBA8 sampled image, nearest+linear clamp samplers, two-binding combined-image-sampler descriptor set, image vertex buffer (4 verts/quad, stride 24: position + UV + opacity + filter selector), 32-bit index buffer, committed image SPIR-V pipeline, one vkCmdDrawIndexed with dynamic integer vkCmdSetScissor clip, 1x/2x scale, offscreen RGBA8/BGRA8 readback with BGRA swap, timings and destructor cleanup. Source/skip/scale/clip/overflow/typed-failure behavior and the exact public API/from_display_command helper are preserved; renderer_implemented stays false. vulkan_dyn.ch gains VK_FILTER_LINEAR (1); vulkan_image.ch adds an exact LP64 sizeof/offsetof guard for the image records and the image test asserts it (image-abi-layout) plus R8/RG8/RGB8 source-conversion parity. Public API/behavior is unchanged (GpuImageQuad, GpuImageBatchDesc, GpuImageBatch, GpuImageStatus, GPU_IMAGE_MAX_COUNT, GPU_IMAGE_VERTEX_STRIDE, GPU_IMAGE_SAMPLER_BINDINGS, image_batch_draw, image_batch_capabilities, image_batch_available); shader bytes/hashes stay 1324/0x290c8ae1 and 1064/0xafdd1e22, push 16 bytes, stride 24, two descriptor bindings. Nearest/exact, channel-conversion, bilinear and opacity <=1 per-channel parity, 4096-quad batch, real 660x280 Painter/DisplayList scene (byte-identical committed CPU/GPU PNGs) on RADV RENOIR + llvmpipe; typed count/overflow/source/channel/sampler/descriptor/source-upload/vertex/index/shader/pipeline/draw/readback/loader/device failures. TCC/LLVM/ASAN gpu_image, image_batch and gpu PASS; offscreen/swapchain/window/pipeline/texture/quad/gpu_glyph regressions PASS. ui_gpu/chemical.mod has zero link c entries and lang/libs/ui_gpu has no C/C++/header sources; scripts/ui-gpu-shaders.sh no longer generates or checks fullscreen_spv.h. No new C shim or compiler feature; three UI CPU C shims remain tracked separately.",
+  "commands": [
+    {
+      "id": "shaders-check",
+      "run": "scripts/ui-gpu-shaders.sh --check",
+      "artifacts": [
+        "scripts/ui-gpu-shaders.sh",
+        "lang/libs/ui_gpu/shaders/image.vert",
+        "lang/libs/ui_gpu/shaders/image.frag",
+        "lang/libs/ui_gpu/shaders/image.vert.spv",
+        "lang/libs/ui_gpu/shaders/image.frag.spv",
+        "lang/libs/ui_gpu/shaders/SHA256SUMS",
+        "lang/libs/ui_gpu/src/spirv_embed.ch"
+      ]
+    },
+    {
+      "id": "image-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gpu_image",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch",
+        "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+        "lang/libs/ui_gpu/src/spirv_embed.ch",
+        "lang/libs/ui_gpu/chemical.mod"
+      ]
+    },
+    {
+      "id": "image-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gpu_image",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch",
+        "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+        "lang/libs/ui_gpu/src/spirv_embed.ch"
+      ]
+    },
+    {
+      "id": "image-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter gpu_image",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch",
+        "lang/libs/ui_gpu/src/vulkan_dyn.ch"
+      ]
+    },
+    {
+      "id": "image_batch-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter image_batch",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
+      ]
+    },
+    {
+      "id": "image_batch-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter image_batch",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
+      ]
+    },
+    {
+      "id": "gpu-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
+      ]
+    },
+    {
+      "id": "gpu-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
+      ]
+    },
+    {
+      "id": "gpu-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --no-build --sanitize=address,undefined --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
+      ]
+    },
+    {
+      "id": "reg-tcc",
+      "run": "for f in offscreen swapchain window pipeline texture quad gpu_glyph; do scripts/ui-test.sh --tcc --no-build --filter \"$f\"; done",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
+        "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
+        "lang/libs/ui_gpu/src/vulkan_window.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch",
+        "lang/libs/ui_gpu/src/vulkan_rect.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+      ]
+    },
+    {
+      "id": "reg-llvm",
+      "run": "for f in offscreen swapchain window pipeline texture quad gpu_glyph; do scripts/ui-test.sh --llvm --no-build --filter \"$f\"; done",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_offscreen.ch",
+        "lang/libs/ui_gpu/src/vulkan_swapchain.ch",
+        "lang/libs/ui_gpu/src/vulkan_window.ch",
+        "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
+        "lang/libs/ui_gpu/src/vulkan_texture.ch",
+        "lang/libs/ui_gpu/src/vulkan_rect.ch",
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_image.ch",
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/docs/ui/STATUS.md",
+        "lang/docs/ui/CHEMICAL_ONLY.md"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P9.6c",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.6c/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_image.ch",
+    "lang/libs/ui_gpu/src/vulkan_dyn.ch",
+    "lang/libs/ui_gpu/src/spirv_embed.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/libs/ui_gpu/shaders/SHA256SUMS",
+    "scripts/ui-gpu-shaders.sh",
+    "lang/libs/ui_gpu/shaders/image.vert",
+    "lang/libs/ui_gpu/shaders/image.frag",
+    "lang/libs/ui_gpu/shaders/image.vert.spv",
+    "lang/libs/ui_gpu/shaders/image.frag.spv",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/packets/P3.11.json",
+    "lang/docs/ui/packets/P3.11h.json",
+    "lang/docs/ui/packets/P9.6c.json",
+    "lang/docs/ui/evidence/P9.6c/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.6c",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "logs/shaders-check.log",
+      "logs/image-tcc.log",
+      "logs/image-llvm.log",
+      "logs/image-asan.log",
+      "logs/image_batch-tcc.log",
+      "logs/image_batch-llvm.log",
+      "logs/gpu-tcc.log",
+      "logs/gpu-llvm.log",
+      "logs/gpu-asan.log",
+      "logs/reg-tcc.log",
+      "logs/reg-llvm.log",
+      "logs/lint.log",
+      "logs/api.log",
+      "logs/catalog.log",
+      "logs/docs.log",
+      "logs/verification.log",
+      "p3.11h-image-scene-cpu.png",
+      "p3.11h-image-scene-gpu.png"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "image-init-us",
+      "image-draw-us",
+      "image-readback-us",
+      "image-total-us",
+      "image-bilinear-init-us",
+      "image-bilinear-draw-us",
+      "image-bilinear-readback-us",
+      "image-bilinear-total-us",
+      "image-large-init-us",
+      "image-large-draw-us",
+      "image-large-readback-us",
+      "image-large-total-us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Remaining UI CPU C shims (raster_simd.c, image_simd.c, shaping_ext.c) in P9.7/P9.8",
+    "Rounded rects, borders, lines and paths",
+    "Nine-slice image batches (the pure ImageFit helper is covered; nine-slice commands return None)",
+    "Non-identity image transforms in the display-command helper (caller can still supply the final quad)",
+    "Multiple source images per batch (typed SourceMismatch today)",
+    "Full CPU/GPU golden parity for production scenes",
+    "Device-loss recovery, swapchain resize during OUT_OF_DATE and resource supervision (P3.14)",
+    "GPU benchmarks and CI performance claims (P3.15)",
+    "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
+  ]
+}

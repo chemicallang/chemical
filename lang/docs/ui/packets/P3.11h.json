@@ -2,7 +2,7 @@
   "packet": "P3.11h",
   "name": "Vulkan image-quad batch renderer",
   "state": "review",
-  "notes": "Real header-free Vulkan RGBA image-quad batch renderer in ui_gpu, additive to P3.11a-g. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/image.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed image.vert.spv/image.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. image_batch_draw consumes per-quad logical destination rects plus source-pixel rects, opacity, ImageFilter and a source id, plus exactly one caller-owned straight RGBA8/RGB8/R8/RG8 source. The shim premultiplies the source into an RGBA8 staging upload (r*a/255 per texel), transfers it into a device-local RGBA8 sampled image, creates nearest and linear clamp samplers on the same view plus a two-binding descriptor set, fills a real vertex buffer (4 vertices/quad, stride 24: vec2 position + vec2 UV + vec2 opacity/filter-selector) and a 32-bit index buffer (6 indices/quad), draws with one vkCmdDrawIndexed through committed SPIR-V, applies one integer vkCmdSetScissor clip, and reads the offscreen RGBA8/BGRA8 image back from the GPU. The fragment shader mixes the nearest/linear samples per quad, emits (rgb*opacity, alpha*opacity) from the premultiplied source, and the pipeline blends (ONE, ONE_MINUS_SRC_ALPHA), matching the CPU image path's premultiplied source-over convention. Only one source image is uploaded; drawable quads naming another source return typed SourceMismatch. RGB8/R8/RG8 are expanded exactly to RGBA8 with alpha 255 / straight channels before premultiplication. The test matrix covers deterministic RGBA patterns at 1x/2x with non-power-of-two sizes, a non-zero per-quad source rect (GPU samples a sub-rect while the CPU draws the identical cropped bytes), one device-space clip, per-quad opacity, semi-transparent nearest, bilinear 2x with <=1 per-channel tolerance, empty/zero-size/zero-count/1x1, a 4096-quad one-draw batch, a real 660x280 Painter/DisplayList scene built from a committed real UI image crop with byte-identical CPU/GPU PNGs, capabilities, and typed count/source/channel/sampler/descriptor/source-upload/vertex/index/shader/pipeline/draw/readback/loader/device failures. The `GpuImageQuad.from_display_command` helper reproduces the CPU draw_image ImageFit.Fill/Contain/Cover/None/ScaleDown geometry for identity-transform NineSlice.none commands; nine-slice and non-identity transforms are not covered and return None. Every pixel comes from the Vulkan render target; there is no CPU fallback. GpuProbe.renderer_implemented stays false; P3.11 remains review for rounded rects/borders/lines/paths, full golden parity, nine-slice image batches, device loss, benchmarks, and Windows/macOS.",
+  "notes": "Real header-free Vulkan RGBA image-quad batch renderer in ui_gpu, additive to P3.11a-g. Committed GLSL 450 sources lang/libs/ui_gpu/shaders/image.vert/.frag are compiled by scripts/ui-gpu-shaders.sh with the NDK glslc (--target-env=vulkan1.1 -O), validated with spirv-val, and embedded as committed image.vert.spv/image.frag.spv + the generated fullscreen_spv.h; there is no runtime shader compilation. image_batch_draw consumes per-quad logical destination rects plus source-pixel rects, opacity, ImageFilter and a source id, plus exactly one caller-owned straight RGBA8/RGB8/R8/RG8 source. The shim premultiplies the source into an RGBA8 staging upload (r*a/255 per texel), transfers it into a device-local RGBA8 sampled image, creates nearest and linear clamp samplers on the same view plus a two-binding descriptor set, fills a real vertex buffer (4 vertices/quad, stride 24: vec2 position + vec2 UV + vec2 opacity/filter-selector) and a 32-bit index buffer (6 indices/quad), draws with one vkCmdDrawIndexed through committed SPIR-V, applies one integer vkCmdSetScissor clip, and reads the offscreen RGBA8/BGRA8 image back from the GPU. The fragment shader mixes the nearest/linear samples per quad, emits (rgb*opacity, alpha*opacity) from the premultiplied source, and the pipeline blends (ONE, ONE_MINUS_SRC_ALPHA), matching the CPU image path's premultiplied source-over convention. Only one source image is uploaded; drawable quads naming another source return typed SourceMismatch. RGB8/R8/RG8 are expanded exactly to RGBA8 with alpha 255 / straight channels before premultiplication. The test matrix covers deterministic RGBA patterns at 1x/2x with non-power-of-two sizes, a non-zero per-quad source rect (GPU samples a sub-rect while the CPU draws the identical cropped bytes), one device-space clip, per-quad opacity, semi-transparent nearest, bilinear 2x with <=1 per-channel tolerance, empty/zero-size/zero-count/1x1, a 4096-quad one-draw batch, a real 660x280 Painter/DisplayList scene built from a committed real UI image crop with byte-identical CPU/GPU PNGs, capabilities, and typed count/source/channel/sampler/descriptor/source-upload/vertex/index/shader/pipeline/draw/readback/loader/device failures. The `GpuImageQuad.from_display_command` helper reproduces the CPU draw_image ImageFit.Fill/Contain/Cover/None/ScaleDown geometry for identity-transform NineSlice.none commands; nine-slice and non-identity transforms are not covered and return None. Every pixel comes from the Vulkan render target; there is no CPU fallback. GpuProbe.renderer_implemented stays false; P3.11 remains review for rounded rects/borders/lines/paths, full golden parity, nine-slice image batches, device loss, benchmarks, and Windows/macOS. P9.6c migrated this RGBA image-quad batch path to Chemical on the shared vulkan_dyn.ch core: vulkan_image.c is deleted and its link c removed; the C shim and generated fullscreen_spv.h are gone. Source conversion/premultiplication/staging upload (RGBA8/RGB8/R8/RG8), device-local RGBA8 sampled image, nearest+linear clamp samplers, two-binding descriptor set, image vertex/index buffers (stride 24), committed image SPIR-V pipeline, dynamic scissor, indexed draw, offscreen readback, 1x/2x scale/clip/skip/source-mismatch and typed failures are unchanged in API/behavior. The Chemical path adds the LP64 sizeof/offsetof layout guard for the image records and R8/RG8/RGB8 source-conversion parity tests. P3.11h remains review.",
   "commands": [
     {
       "id": "shaders-check",
@@ -13,8 +13,9 @@
         "lang/libs/ui_gpu/shaders/image.frag",
         "lang/libs/ui_gpu/shaders/image.vert.spv",
         "lang/libs/ui_gpu/shaders/image.frag.spv",
-        "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
-        "lang/libs/ui_gpu/shaders/SHA256SUMS"
+        "lang/libs/ui_gpu/shaders/SHA256SUMS",
+        "lang/libs/ui_gpu/src/vulkan_image.ch",
+        "lang/libs/ui_gpu/src/spirv_embed.ch"
       ]
     },
     {
@@ -23,7 +24,6 @@
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
         "lang/tests/ui/src/main.ch",
-        "lang/libs/ui_gpu/src/vulkan_image.c",
         "lang/libs/ui_gpu/src/vulkan_image.ch",
         "scripts/ui-test.sh"
       ]
@@ -33,7 +33,6 @@
       "run": "scripts/ui-test.sh --llvm --filter gpu_image",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_image.c",
         "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
@@ -42,7 +41,7 @@
       "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gpu_image --sanitize=address,undefined",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_image.c"
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
@@ -50,7 +49,6 @@
       "run": "scripts/ui-test.sh --tcc --no-build --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_image.c",
         "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
@@ -59,7 +57,7 @@
       "run": "scripts/ui-test.sh --llvm --filter gpu",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_image.c"
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
@@ -67,7 +65,8 @@
       "run": "scripts/ui-test.sh --tcc --no-build --filter quad",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.ch"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
@@ -75,7 +74,8 @@
       "run": "scripts/ui-test.sh --llvm --no-build --filter quad",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_rect.ch"
+        "lang/libs/ui_gpu/src/vulkan_rect.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
@@ -83,7 +83,8 @@
       "run": "scripts/ui-test.sh --tcc --no-build --filter gpu_glyph",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
@@ -91,42 +92,46 @@
       "run": "scripts/ui-test.sh --llvm --no-build --filter gpu_glyph",
       "artifacts": [
         "lang/tests/ui/src/gpu.ch",
-        "lang/libs/ui_gpu/src/vulkan_glyph.ch"
+        "lang/libs/ui_gpu/src/vulkan_glyph.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "pipeline-tcc",
       "run": "scripts/ui-test.sh --tcc --no-build --filter pipeline",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch"
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "pipeline-llvm",
       "run": "scripts/ui-test.sh --llvm --no-build --filter pipeline",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch"
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "texture-tcc",
       "run": "scripts/ui-test.sh --tcc --no-build --filter texture",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch"
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "texture-llvm",
       "run": "scripts/ui-test.sh --llvm --no-build --filter texture",
       "artifacts": [
-        "lang/tests/ui/src/gpu.ch"
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "lint",
       "run": "scripts/ui-lint.sh",
       "artifacts": [
-        "lang/libs/ui_gpu/src/vulkan_image.c",
         "lang/libs/ui_gpu/src/vulkan_image.ch",
         "lang/tests/ui/src/gpu.ch"
       ]
@@ -136,14 +141,16 @@
       "run": "scripts/ui-api-index.sh --check",
       "artifacts": [
         "lang/docs/ui/API.md",
-        "lang/docs/ui/ui_api_index.json"
+        "lang/docs/ui/ui_api_index.json",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "catalog",
       "run": "scripts/ui-catalog.sh --check",
       "artifacts": [
-        "lang/docs/ui/catalog.json"
+        "lang/docs/ui/catalog.json",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
@@ -152,25 +159,25 @@
       "artifacts": [
         "lang/docs/ui/API.md",
         "lang/docs/ui/HOST.md",
-        "lang/docs/ui/CI.md"
+        "lang/docs/ui/CI.md",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     },
     {
       "id": "verify",
       "run": "scripts/ui-verify.sh --packet P3.11h",
       "artifacts": [
-        "lang/docs/ui/evidence/P3.11h/REPORT.md"
+        "lang/docs/ui/evidence/P3.11h/REPORT.md",
+        "lang/libs/ui_gpu/src/vulkan_image.ch"
       ]
     }
   ],
   "artifacts": [
-    "lang/libs/ui_gpu/src/vulkan_image.c",
     "lang/libs/ui_gpu/src/vulkan_image.ch",
     "lang/libs/ui_gpu/shaders/image.vert",
     "lang/libs/ui_gpu/shaders/image.frag",
     "lang/libs/ui_gpu/shaders/image.vert.spv",
     "lang/libs/ui_gpu/shaders/image.frag.spv",
-    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",
     "scripts/ui-gpu-shaders.sh",
     "lang/libs/ui_gpu/chemical.mod",
@@ -183,7 +190,9 @@
     "lang/docs/ui/evidence/P3.11h/",
     "lang/docs/ui/evidence/P3.11h/REPORT.md",
     "lang/docs/ui/evidence/P3.11h/p3.11h-image-scene-cpu.png",
-    "lang/docs/ui/evidence/P3.11h/p3.11h-image-scene-gpu.png"
+    "lang/docs/ui/evidence/P3.11h/p3.11h-image-scene-gpu.png",
+    "lang/libs/ui_gpu/src/spirv_embed.ch",
+    "lang/docs/ui/evidence/P9.6c/"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P3.11h",

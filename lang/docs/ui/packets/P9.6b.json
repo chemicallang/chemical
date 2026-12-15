@@ -13,7 +13,6 @@
         "lang/libs/ui_gpu/shaders/glyph.frag",
         "lang/libs/ui_gpu/shaders/glyph.vert.spv",
         "lang/libs/ui_gpu/shaders/glyph.frag.spv",
-        "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
         "lang/libs/ui_gpu/shaders/SHA256SUMS",
         "lang/libs/ui_gpu/src/spirv_embed.ch"
       ]
@@ -116,7 +115,6 @@
     "lang/libs/ui_gpu/src/vulkan_dyn.ch",
     "lang/libs/ui_gpu/src/spirv_embed.ch",
     "lang/libs/ui_gpu/chemical.mod",
-    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",
     "scripts/ui-gpu-shaders.sh",
     "lang/libs/ui_gpu/shaders/glyph.vert",

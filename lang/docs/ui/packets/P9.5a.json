@@ -4,7 +4,7 @@
   "state": "done",
   "notes": "Deletes the 2,166-line vulkan_pipeline.c C shim and its link c entry. The complete P3.11d fullscreen SPIR-V graphics-pipeline path is now Chemical on the shared vulkan_dyn.ch core: committed shader words from the generated src/spirv_embed.ch, two vkCreateShaderModule calls, a pipeline layout with a 16-byte fragment push-constant tint, a one-attachment RGBA8/BGRA8 render pass, graphics pipeline (triangle list, no vertex bindings, static viewport/scissor, raster/multisample/color-blend state), command buffer, vkCmdDraw(3,1,0,0), submit/fence, image->host-buffer copy with BGRA->RGBA swap, timings and destructor cleanup. The shared core gains the pipeline records, structure types, device entry points, a shared physical-device selection helper and an exact LP64 sizeof/offsetof guard. Public API/behavior is unchanged (GpuPipelineDesc/GpuPipelineImage/statuses/pipeline_draw/pipeline_capabilities/pipeline_available); shader bytes/hashes stay 916/0x931e1ed5 and 1108/0xd3f263bc. Real RADV RENOIR + llvmpipe exact quadrants, BGRA8 swap, typed shader/loader/device/argument failures. TCC/LLVM/ASAN pipeline+gpu PASS and offscreen/swapchain/window/quad/glyph/image/texture regressions PASS. renderer_implemented=false; no UI/acceleration claim. scripts/ui-gpu-shaders.sh still validates SPIR-V with spirv-val and now also generates the Chemical shader module; fullscreen_spv.h remains only for the four remaining C shims. No new C shim or compiler feature.",
   "commands": [
-    {"id": "shaders-check", "run": "scripts/ui-gpu-shaders.sh --check", "artifacts": ["scripts/ui-gpu-shaders.sh", "lang/libs/ui_gpu/shaders/fullscreen.vert.spv", "lang/libs/ui_gpu/shaders/fullscreen.frag.spv", "lang/libs/ui_gpu/shaders/fullscreen_spv.h", "lang/libs/ui_gpu/shaders/SHA256SUMS", "lang/libs/ui_gpu/src/spirv_embed.ch"]},
+    {"id": "shaders-check", "run": "scripts/ui-gpu-shaders.sh --check", "artifacts": ["scripts/ui-gpu-shaders.sh", "lang/libs/ui_gpu/shaders/fullscreen.vert.spv", "lang/libs/ui_gpu/shaders/fullscreen.frag.spv", "lang/libs/ui_gpu/shaders/SHA256SUMS", "lang/libs/ui_gpu/src/spirv_embed.ch"]},
     {"id": "pipeline-tcc", "run": "scripts/ui-test.sh --tcc --filter pipeline", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/tests/ui/src/main.ch", "lang/libs/ui_gpu/src/vulkan_pipeline.ch", "lang/libs/ui_gpu/src/spirv_embed.ch", "lang/libs/ui_gpu/src/vulkan_dyn.ch"]},
     {"id": "pipeline-llvm", "run": "scripts/ui-test.sh --llvm --filter pipeline", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/tests/ui/src/main.ch", "lang/libs/ui_gpu/src/vulkan_pipeline.ch", "lang/libs/ui_gpu/src/spirv_embed.ch", "lang/libs/ui_gpu/src/vulkan_dyn.ch"]},
     {"id": "pipeline-asan", "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter pipeline", "artifacts": ["lang/tests/ui/src/gpu.ch", "lang/libs/ui_gpu/src/vulkan_pipeline.ch"]},
@@ -25,7 +25,6 @@
     "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
     "lang/libs/ui_gpu/src/spirv_embed.ch",
     "lang/libs/ui_gpu/chemical.mod",
-    "lang/libs/ui_gpu/shaders/fullscreen_spv.h",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",
     "scripts/ui-gpu-shaders.sh",
     "lang/tests/ui/src/gpu.ch",

@@ -48,25 +48,31 @@ P9.6a;
 nearest/clamp sampler, descriptor set, glyph vertex/index buffers stride 36,
 committed glyph SPIR-V pipeline, dynamic scissor, indexed draw, offscreen
 readback, 1x/2x scale/clip/skip/overflow, typed failures) on the same core in
-P9.6b. `lang/libs/ui_gpu/shaders/fullscreen_spv.h` stays until the last
-image C shim below is migrated because it still includes it. All remaining
-`.c`/`.h` files below are migration debt. A packet is complete only
-when the file is deleted, its `link c` entry is removed, and the existing real
-tests still pass on TCC and LLVM.
+P9.6b;
+`lang/libs/ui_gpu/src/vulkan_image.c` (3,029 lines) →
+`vulkan_image.ch` (RGBA8/RGB8/R8/RG8 source conversion + premultiplied staging
+upload, device-local RGBA8 sampled image, nearest+linear clamp samplers,
+two-binding descriptor set, image vertex/index buffers stride 24, committed
+image SPIR-V pipeline, dynamic scissor, indexed draw, offscreen readback,
+1x/2x scale/clip/skip/source-mismatch/typed failures, `ImageFit` helper) on the
+same core in P9.6c. The generated C header
+`lang/libs/ui_gpu/shaders/fullscreen_spv.h` was deleted in P9.6c; the committed
+shader words live only in the generated Chemical `src/spirv_embed.ch` module.
+**`lang/libs/ui_gpu` now has no C/C++/header shims and no `link c` entries.**
+All remaining `.c`/`.h` files below are migration debt in the CPU UI
+libraries. A packet is complete only when the file is deleted, its `link c`
+entry is removed, and the existing real tests still pass on TCC and LLVM.
 
 | File | Lines | Role | Replacement |
 |---|---:|---|---|
 | `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
 | `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
 | `lang/libs/ui/src/shaping_ext.c` | 128 | optional HarfBuzz/FriBidi `dlopen` bridge | Chemical dynamic-loader + function-pointer bindings |
-| `lang/libs/ui_gpu/src/vulkan_image.c` | 3,029 | RGBA image-quad batch | Chemical Vulkan core |
-| `lang/libs/ui_gpu/shaders/fullscreen_spv.h` | 468 | generated C arrays (only for the one remaining C shim) | generated Chemical `spirv_embed.ch` (already used by the pipeline, texture, rect and glyph paths) |
 
-The remaining Vulkan shim duplicates instance/device/queue/command/render-pass
-setup and a large manual ABI. P9.1/P9.2/P9.3/P9.4 establish the shared Chemical
-Vulkan core (`vulkan_dyn.ch` records, entry points, loader, instance/device
-helpers, memory/format helpers); later packets extend it and move each
-primitive onto it.
+P9.1/P9.2/P9.3/P9.4/P9.5/P9.6 establish the shared Chemical Vulkan core
+(`vulkan_dyn.ch` records, entry points, loader, instance/device helpers,
+memory/format helpers); the GPU package no longer contains any C shim or C
+header dependency.
 
 ## Packet plan
 
@@ -86,13 +92,15 @@ primitive onto it.
    render pass/framebuffer, graphics pipeline, `vkCmdDraw(3)`, submit/fence,
    exact readback, cleanup) and generate `spirv_embed.ch`; remove
    `vulkan_pipeline.c`. **P9.5b (done):** port descriptor sets and texture
-   upload/sampling; remove `vulkan_texture.c`. The C `fullscreen_spv.h` stays
-   until the remaining batch C shims are migrated.
-6. **P9.6 — rect/glyph/image batches.** **P9.6a (done):** port the solid
+   upload/sampling; remove `vulkan_texture.c`.
+6. **P9.6 — rect/glyph/image batches (done).** **P9.6a (done):** port the solid
    rectangle batch (`vulkan_rect.c` → `vulkan_rect.ch`) onto the shared core
    and remove its C shim. **P9.6b (done):** port the R8 glyph-atlas batch
    (`vulkan_glyph.c` → `vulkan_glyph.ch`) onto the shared core and remove its
-   C shim. Image batch remains.
+   C shim. **P9.6c (done):** port the RGBA image-quad batch
+   (`vulkan_image.c` → `vulkan_image.ch`) onto the shared core, remove its C
+   shim and `link c`, and delete the obsolete generated C header
+   `lang/libs/ui_gpu/shaders/fullscreen_spv.h`.
 7. **P9.7 — CPU SIMD/shaping.** Port `raster_simd.c`, `image_simd.c`, and
    `shaping_ext.c`; preserve the measured performance or add a compiler/asm
    feature with tests.

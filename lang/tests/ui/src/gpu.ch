@@ -3355,6 +3355,84 @@ func image_scene_large() : vector<GpuImageQuad> {
     return v
 }
 
+// Source conversion matrix: R8/RG8/RGB8 sources are expanded and premultiplied
+// into the RGBA8 upload. The CPU reference uploads the identical expanded
+// straight RGBA bytes, so nearest 1:1 draws compare the two paths directly.
+func image_channel_conversion() : bool {
+    var ok = true
+    var w : u32 = 12u32
+    var h : u32 = 12u32
+    var channels : u32 = 1u32
+    while(channels <= 3u32) {
+        var src = vector<u8>()
+        src.resize((w as usize) * (h as usize) * (channels as usize))
+        var expanded = vector<u8>()
+        expanded.resize((w as usize) * (h as usize) * 4u)
+        var sp = src.mutable_data()
+        var ep = expanded.mutable_data()
+        var y = 0u32
+        while(y < h) {
+            var x = 0u32
+            while(x < w) {
+                var so = ((y * w + x) * channels) as size_t
+                var eo = ((y * w + x) * 4u32) as size_t
+                var v0 = ((x * 17u32 + y * 5u32 + 23u32) & 255u32) as u8
+                var v1 = ((x * 7u32 + y * 13u32 + 41u32) & 255u32) as u8
+                var r : u8 = v0
+                var g : u8 = v0
+                var b : u8 = v0
+                var a : u8 = 255u8
+                if(channels == 2u32) {
+                    a = v1
+                    unsafe { sp[so] = v0; sp[so + 1u] = a }
+                } else if(channels == 3u32) {
+                    g = v1
+                    b = ((x * 3u32 + y * 11u32 + 67u32) & 255u32) as u8
+                    unsafe { sp[so] = r; sp[so + 1u] = g; sp[so + 2u] = b }
+                } else {
+                    unsafe { sp[so] = v0 }
+                }
+                unsafe {
+                    ep[eo] = r; ep[eo + 1u] = g; ep[eo + 2u] = b; ep[eo + 3u] = a
+                }
+                x = x + 1u32
+            }
+            y = y + 1u32
+        }
+        var ref_opt = image_register(expanded.as_span(), w, h)
+        if(ref_opt is Option.None) { return false }
+        var Some(ref_handle) = ref_opt else return false
+        var quads = vector<GpuImageQuad>()
+        quads.push(GpuImageQuad.make(Rect.new(0.0f, 0.0f, w as float, h as float),
+                                     Rect.new(0.0f, 0.0f, w as float, h as float),
+                                     1.0f, ImageFilter.Nearest, 0u32))
+        var desc = GpuImageBatchDesc.make(w, h)
+        desc.clear = Color.rgba(20u8, 30u8, 40u8, 255u8)
+        desc.source_width = w
+        desc.source_height = h
+        desc.source_channels = channels
+        var cpu = image_cpu_reference(ref_handle, w, h, 1.0f, desc.clear,
+                                      quads.as_span(), Rect.zero(), false)
+        var tol : u32 = 0u32
+        if(channels == 2u32) { tol = 1u32 }
+        var exact = channels != 2u32
+        var label : *char = "ch-r8-hw"
+        if(channels == 2u32) { label = "ch-rg8-hw" }
+        if(channels == 3u32) { label = "ch-rgb8-hw" }
+        ok = image_run_selection(label, &desc, src.as_span(), quads.as_span(),
+                                 &cpu, GpuPipelineSelection.Hardware,
+                                 tol, exact) && ok
+        var label_sw : *char = "ch-r8-sw"
+        if(channels == 2u32) { label_sw = "ch-rg8-sw" }
+        if(channels == 3u32) { label_sw = "ch-rgb8-sw" }
+        ok = image_run_selection(label_sw, &desc, src.as_span(), quads.as_span(),
+                                 &cpu, GpuPipelineSelection.Software,
+                                 tol, exact) && ok
+        channels = channels + 1u32
+    }
+    return ok
+}
+
 func image_typed_failures() : bool {
     var ok = true
     var source = image_synth_rgba(16u32, 16u32, 255u8)
@@ -3690,6 +3768,7 @@ func image_production_scene() : bool {
 
 public func image_real() : bool {
     var ok = true
+    ok = chk("image-abi-layout", ui_gpu::vulkan_image_layout_ok()) && ok
 
     // Opaque block pattern, 1:1 nearest: by design byte-exact.
     var blocks = image_synth_rgba(32u32, 32u32, 255u8)
@@ -3737,6 +3816,9 @@ public func image_real() : bool {
     ok = image_run_selection("npot2-sw", &npot_desc, npot.as_span(),
                              npot_quads.as_span(), &npot_cpu,
                              GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // R8/RG8/RGB8 source expansion/premultiplication.
+    ok = image_channel_conversion() && ok
 
     // Non-zero source rect: GPU samples (8,6,24,18) of a 40x30 upload; the CPU
     // draws the identical cropped bytes 1:1 at (4,4). This exercises per-quad

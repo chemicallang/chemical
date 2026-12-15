@@ -1,7 +1,7 @@
 # P3.9c — HiDPI GTK input coordinates and hover cursor
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `c55e73107` ·
-**Commit:** uncommitted (parent review) · **Tag:** not created.
+**Commit:** `f58a37fbe` · **Tag:** `ui-P3.9c`.
 
 ## Symptom
 

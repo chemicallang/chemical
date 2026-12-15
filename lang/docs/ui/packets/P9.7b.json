@@ -1,0 +1,29 @@
+{
+  "packet": "P9.7b",
+  "name": "Chemical-only image blit/sampling and gradient kernels",
+  "state": "done",
+  "notes": "Deletes the 222-line image_simd.c C shim and port its nearest/bilinear image blits and two-stop linear gradient to Chemical image_ops.ch (426 lines). Preserves validation, opacity/NaN handling, channel expansion, premultiplied blend, opaque memcpy fast path, 8192-column precompute/generic fallback, gradient LUT and return counts. Removes @extern declarations from raster.ch and image_simd.c from ui/chemical.mod. Adds a 9000-column bilinear fallback test. TCC/LLVM/ASAN images, raster and effects PASS. raster_simd.c remains the only UI C shim.",
+  "commands": [
+    {"id":"images-tcc","run":"scripts/ui-test.sh --tcc --filter images","artifacts":["lang/tests/ui/src/images.ch","lang/libs/ui/src/image_ops.ch"]},
+    {"id":"images-llvm","run":"scripts/ui-test.sh --llvm --filter images","artifacts":["lang/tests/ui/src/images.ch","lang/libs/ui/src/image_ops.ch"]},
+    {"id":"raster-tcc","run":"scripts/ui-test.sh --tcc --no-build --filter raster","artifacts":["lang/libs/ui/src/image_ops.ch","lang/libs/ui/src/raster.ch"]},
+    {"id":"raster-llvm","run":"scripts/ui-test.sh --llvm --no-build --filter raster","artifacts":["lang/libs/ui/src/image_ops.ch","lang/libs/ui/src/raster.ch"]},
+    {"id":"effects-tcc","run":"scripts/ui-test.sh --tcc --no-build --filter effects","artifacts":["lang/libs/ui/src/image_ops.ch"]},
+    {"id":"effects-llvm","run":"scripts/ui-test.sh --llvm --no-build --filter effects","artifacts":["lang/libs/ui/src/image_ops.ch"]},
+    {"id":"images-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter images","artifacts":["lang/libs/ui/src/image_ops.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/image_ops.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/chemical.mod",
+    "lang/tests/ui/src/images.ch",
+    "lang/docs/ui/evidence/P9.7b/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.7b",
+    "required": true,
+    "files": ["REPORT.md", "environment.txt", "logs/images-tcc.log", "logs/images-llvm.log", "logs/raster-tcc.log", "logs/raster-llvm.log", "logs/effects-tcc.log", "logs/effects-llvm.log", "logs/images-asan.log", "logs/verification.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": ["raster_simd.c (P9.7c)", "P9.8 C-only audit gate"]
+}

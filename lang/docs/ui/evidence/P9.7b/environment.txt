@@ -1,0 +1,6 @@
+Date: 2026-12-15
+Repo: Chemical (main)
+Host: Linux 7.0.0-48-generic x86_64
+Vulkan runtime: libvulkan.so.1.4.341, Mesa 26.0.8 (RADV RENOIR + llvmpipe)
+Shaping: HarfBuzz 12.3.2, FriBidi 1.0.16 (P9.7a)
+Migration scope: image_simd.c -> image_ops.ch; raster_simd.c remains

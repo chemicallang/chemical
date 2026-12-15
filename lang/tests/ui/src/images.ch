@@ -182,6 +182,50 @@ func make_large(path_text:string_view) : bool {
     while(y<1080){var x:int=0;while(x<1920){var o=((y*1920+x)*4) as size_t;var r:u8=220u8;var g:u8=30u8;var b:u8=30u8;if(x>=960){r=30u8;g=210u8;b=40u8};if(y>=540){r=30u8;g=40u8;b=220u8;if(x>=960){r=240u8;g=200u8;b=30u8}};px[o]=r;px[o+1u]=g;px[o+2u]=b;px[o+3u]=255u8;x=x+1};y=y+1}
     var p=path::PathBuf.from(path_text);var w=ui_test_core::write_png(&img,p.as_view());return w is Result.Ok
 }
+// P9.7b: spans wider than 8192 columns take the generic float fallback instead
+// of the bounded precompute arrays. Verify the fallback samples and bounds.
+func wide_bilinear_checks() : bool {
+    var dimg = image::Image.new_rgba(9000, 1)
+    if(dimg is Result.Err) { return fail("wide-create") }
+    var Ok(im) = dimg else return fail("wide-create")
+    var px = im.pixels_mut()
+    var x : int = 0
+    while(x < 9000) {
+        var o = (x * 4) as size_t
+        px[o] = ((x * 7) % 251) as u8
+        px[o + 1u] = ((x * 13 + 5) % 251) as u8
+        px[o + 2u] = ((x * 29 + 11) % 251) as u8
+        px[o + 3u] = 255u8
+        x = x + 1
+    }
+    var st = ui_internal::image_store_ptr()
+    if(st == null) { return fail("wide-store") }
+    var put = unsafe((*st).put(im, 12345u64, "wide-bench"))
+    if(put is Option.None) { return fail("wide-put") }
+    var Some(h) = put else return fail("wide-put")
+    var ds = DisplayState.new(4u32)
+    ds.list.viewport = Size.new(9000.0f, 1.0f)
+    var theme = Theme.light()
+    var p = new_painter(&raw mut ds.list, &raw mut theme, Size.new(9000.0f, 1.0f))
+    p.image_ex(h, Rect.new(0.0f, 0.0f, 9000.0f, 1.0f), ImageFit.Fill, ImageFilter.Bilinear, NineSlice.none())
+    var b = ColorBuffer.new(9000u32, 1u32)
+    var r = Rasterizer.new(&raw mut b)
+    var rs = r.render(&ds.list)
+    if(rs.pixels != 9000u64) { return fail("wide-count") }
+    var probes = [0u32, 5000u32, 8999u32]
+    var i : u32 = 0u32
+    while(i < 3u32) {
+        var pxo = probes[i]
+        var got = raster_pixel(&b, pxo, 0u32)
+        var er = ((pxo as int * 7) % 251) as u8
+        var eg = ((pxo as int * 13 + 5) % 251) as u8
+        var eb = ((pxo as int * 29 + 11) % 251) as u8
+        if(got.r != er || got.g != eg || got.b != eb || got.a != 255u8) { return fail("wide-pixel") }
+        i = i + 1u32
+    }
+    ui_internal::image_store_release(h)
+    return true
+}
 func perf_image() : bool {
     if(!make_large("/tmp/p28_1080.png")){return fail("large-source")}
     ui_internal::image_store_reset();var s=ui_images::image("/tmp/p28_1080.png");var r=ready(s);if(r is Option.None){return fail("large-decode")};var Some(h)=r else return false
@@ -211,6 +255,7 @@ public func run_image_tests() : bool {
     var s=ui_images::image(src_path());var r=ready(s);if(r is Option.None){return fail("render-source")};var Some(h)=r else return false
     if(!render_checks(h)){return false}
     if(!simd_checks(h)){return false}
+    if(!wide_bilinear_checks()){return false}
     if(!sheets(h)){return false}
     if(is_release()){if(!perf_image()){return false}}
     ui_images::release(h)

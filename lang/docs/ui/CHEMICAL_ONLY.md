@@ -62,15 +62,16 @@ shader words live only in the generated Chemical `src/spirv_embed.ch` module.
 `lang/libs/ui/src/shaping_ext.c` (128 lines) →
 `shaping_ext.ch` (Chemical `@extern` `dlopen`/`dlsym`/`dlclose` loader,
 `@repr("C")` HarfBuzz/FriBidi records, unsafe function-pointer state, exact
-return codes and cleanup) in P9.7a. **`lang/libs/ui` has no shaping C bridge
-and only the two CPU SIMD hot loops left as `.c` migration debt.** A packet is
+return codes and cleanup) in P9.7a; `lang/libs/ui/src/image_simd.c` (222 lines)
+→ `image_ops.ch` (Chemical nearest/bilinear blits and two-stop gradient) in
+P9.7b. **`lang/libs/ui` has no shaping or image C bridge and only the CPU
+raster hot loop left as `.c` migration debt.** A packet is
 complete only when the file is deleted, its `link c` entry is removed, and the
 existing real tests still pass on TCC and LLVM.
 
 | File | Lines | Role | Replacement |
 |---|---:|---|---|
 | `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
-| `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
 
 P9.1/P9.2/P9.3/P9.4/P9.5/P9.6 establish the shared Chemical Vulkan core
 (`vulkan_dyn.ch` records, entry points, loader, instance/device helpers,

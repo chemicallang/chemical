@@ -4,8 +4,8 @@ using std::Result;
 using std::Unit;
 using std::vector;
 
-// P1.9b: in-tree C hot loops (raster_simd.c). The Chemical wrapper validates
-// the buffer, stride and clip; the C side also checks bounds defensively.
+// P1.9b: remaining in-tree C raster hot loops (raster_simd.c). P9.7b moved the
+// image blit/bilinear/gradient loops to Chemical in image_ops.ch.
 @extern @no_mangle
 func ui_raster_clear(pixels : *mut u8, bytes : size_t)
 @extern @no_mangle
@@ -24,9 +24,6 @@ func ui_raster_clear_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 :
 func ui_raster_blit_offset(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, dx : i32, dy : i32)
 @extern @no_mangle
 func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32) : u64
-@extern func ui_image_blit_nearest(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
-@extern func ui_image_blit_bilinear(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *mut u8, sw : u32, sh : u32, sstride : u32, ch : u32, opaque : u8, sx : float, sy : float, swidth : float, sheight : float, dx : float, dy : float, dwidth : float, dheight : float, x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float) : i32
-@extern func ui_gradient_linear2(dst : *mut u8, dw : u32, dh : u32, dstride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, sx : float, sy : float, ex : float, ey : float, r0 : u8, g0 : u8, b0 : u8, r1 : u8, g1 : u8, b1 : u8, opacity : float) : i32
 
 public namespace ui_internal {
 

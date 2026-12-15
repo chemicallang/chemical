@@ -292,7 +292,11 @@ if [ "$SELF_TEST" = "1" ]; then
             exit 1
         fi
     done
-    echo "ui-verify: self-test PASS (bad red, good green, $(ls "$ROOT"/lang/docs/ui/packets/P*.json | wc -l | tr -d ' ') manifests valid)"
+    if ! "$ROOT/scripts/ui-chemical-only.sh" >&2; then
+        echo "ui-verify: self-test FAIL: Chemical-only UI gate failed" >&2
+        exit 1
+    fi
+    echo "ui-verify: self-test PASS (bad red, good green, $(ls "$ROOT"/lang/docs/ui/packets/P*.json | wc -l | tr -d ' ') manifests valid, Chemical-only gate)"
     if [ "$JSON" = "1" ]; then
         printf '{"self_test":"pass","bad_packet":"reject","good_packet":"accept","status":"pass"}\n' >&3
     fi

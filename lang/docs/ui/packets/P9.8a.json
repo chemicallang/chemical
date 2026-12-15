@@ -1,0 +1,27 @@
+{
+  "packet": "P9.8a",
+  "name": "Chemical-only UI source audit gate",
+  "state": "done",
+  "notes": "Adds scripts/ui-chemical-only.sh to fail on non-Chemical source files or link c entries across lang/libs/ui*, lang/tests/ui, and lang/examples (excluding build dirs and the explicitly printed lang/tests/ui_probe research-probe exclusion). Self-test proves clean pass plus .c/link-c/.js rejection. Hooks into ui-verify.sh --self-test and the UI CI contracts job; docs --full inherits it. Current scan: 18 UI source trees, 0 forbidden files, 0 link c entries. GLSL shader source migration remains P9.8b.",
+  "commands": [
+    {"id":"gate","run":"scripts/ui-chemical-only.sh","artifacts":["scripts/ui-chemical-only.sh"]},
+    {"id":"gate-selftest","run":"scripts/ui-chemical-only.sh --self-test","artifacts":["scripts/ui-chemical-only.sh"]},
+    {"id":"verify-selftest","run":"scripts/ui-verify.sh --self-test","artifacts":["scripts/ui-verify.sh","lang/docs/ui/evidence/P9.8a/REPORT.md"]},
+    {"id":"ci-check","run":"scripts/ui-ci-check.sh --check","artifacts":[".github/workflows/ui.yml"]}
+  ],
+  "artifacts": [
+    "scripts/ui-chemical-only.sh",
+    "scripts/ui-verify.sh",
+    ".github/workflows/ui.yml",
+    "AGENTS.md",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/evidence/P9.8a/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.8a",
+    "required": true,
+    "files": ["REPORT.md", "logs/gate.log", "logs/gate-selftest.log", "logs/verify.log", "logs/ci.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": ["P9.8b shader-source migration and extended gate"]
+}

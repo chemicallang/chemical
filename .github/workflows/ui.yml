@@ -68,6 +68,8 @@ jobs:
         run: ./scripts/ui-ci-check.sh --self-test
       - name: Self-test harness (bad packet red, good packet green)
         run: ./scripts/ui-verify.sh --self-test
+      - name: Chemical-only UI source audit
+        run: ./scripts/ui-chemical-only.sh
       - name: API index matches frozen baseline
         run: ./scripts/ui-api-index.sh --check
       - name: Verify P0.3a manifest/evidence

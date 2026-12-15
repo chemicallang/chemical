@@ -1,0 +1,3 @@
+ui-verify: STATUS.json matches STATUS.md (159 entries)
+ui-chemical-only: PASS (18 UI source tree(s), 0 forbidden source files, 0 link c entries; research probes lang/tests/ui_probe excluded)
+ui-verify: self-test PASS (bad red, good green, 144 manifests valid, Chemical-only gate)

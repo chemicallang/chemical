@@ -9,8 +9,6 @@
       "run": "scripts/ui-gpu-shaders.sh --check",
       "artifacts": [
         "scripts/ui-gpu-shaders.sh",
-        "lang/libs/ui_gpu/shaders/fullscreen.vert",
-        "lang/libs/ui_gpu/shaders/fullscreen.frag",
         "lang/libs/ui_gpu/shaders/fullscreen.vert.spv",
         "lang/libs/ui_gpu/shaders/fullscreen.frag.spv",
         "lang/libs/ui_gpu/shaders/SHA256SUMS"
@@ -98,8 +96,6 @@
   ],
   "artifacts": [
     "lang/libs/ui_gpu/src/vulkan_pipeline.ch",
-    "lang/libs/ui_gpu/shaders/fullscreen.vert",
-    "lang/libs/ui_gpu/shaders/fullscreen.frag",
     "lang/libs/ui_gpu/shaders/fullscreen.vert.spv",
     "lang/libs/ui_gpu/shaders/fullscreen.frag.spv",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",

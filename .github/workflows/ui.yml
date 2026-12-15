@@ -24,6 +24,7 @@ on:
     paths:
       - 'lang/docs/ui/**'
       - 'lang/libs/ui*/**'
+      - 'lang/tools/ui_shader_gen/**'
       - 'lang/tests/ui/**'
       - 'lang/tests/ui_bench/**'
       - 'scripts/ui-*.sh'
@@ -33,6 +34,7 @@ on:
     paths:
       - 'lang/docs/ui/**'
       - 'lang/libs/ui*/**'
+      - 'lang/tools/ui_shader_gen/**'
       - 'lang/tests/ui/**'
       - 'lang/tests/ui_bench/**'
       - 'scripts/ui-*.sh'
@@ -70,6 +72,8 @@ jobs:
         run: ./scripts/ui-verify.sh --self-test
       - name: Chemical-only UI source audit
         run: ./scripts/ui-chemical-only.sh
+      - name: Committed UI shaders match Chemical generator and hashes
+        run: ./scripts/ui-gpu-shaders.sh --check
       - name: API index matches frozen baseline
         run: ./scripts/ui-api-index.sh --check
       - name: Verify P0.3a manifest/evidence

@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Chemical-only UI audit gate (P9.8).
+# Chemical-only UI audit gate (P9.8 / P9.8b).
 #
 #   scripts/ui-chemical-only.sh              # scan this repository
-#   scripts/ui-chemical-only.sh --self-test  # bad C/link-c fixture must fail
+#   scripts/ui-chemical-only.sh --self-test  # bad C/link-c/shader fixture must fail
 #   scripts/ui-chemical-only.sh --help
 #
-# First-party UI libraries and tests must be Chemical only. C/C++/Rust/JS/TS
-# source shims and `link c` entries in UI modules are rejected. Research probes
-# under lang/tests/ui_probe are explicitly excluded: they are throwaway compiler
+# First-party UI libraries, tests and examples must be Chemical only. No
+# non-Chemical implementation source remains: C/C++/Rust/JS/TS shims,
+# shader-language sources (.glsl/.vert/.frag/.hlsl/.wgsl/.msl/.metal, ...), and
+# `link c` entries in UI modules are rejected. Generated `.spv` GPU binaries
+# are explicitly allowed (the ui_gpu shaders are built by the Chemical SPIR-V
+# generator in lang/tools/ui_shader_gen). Research probes under
+# lang/tests/ui_probe are explicitly excluded: they are throwaway compiler
 # capability experiments, not library/test implementation.
 set -euo pipefail
 
@@ -18,7 +22,7 @@ while [ $# -gt 0 ]; do
         --self-test) MODE="self-test" ;;
         --help|-h)
             echo "Usage: scripts/ui-chemical-only.sh [--self-test]"
-            echo "Rejects non-Chemical UI library/test source files and link c entries."
+            echo "Rejects non-Chemical UI source (C/C++/Rust/JS/TS/shader languages) and link c entries; generated .spv stays allowed."
             exit 0
             ;;
         *) echo "ui-chemical-only: unknown argument '$1'" >&2; exit 2 ;;
@@ -56,7 +60,10 @@ scan_root() {
                     -name '*.java' -o -name '*.kt' -o -name '*.swift' -o -name '*.cs' -o \
                     -name '*.rb' -o -name '*.py' -o -name '*.js' -o -name '*.mjs' -o \
                     -name '*.cjs' -o -name '*.ts' -o -name '*.tsx' -o -name '*.jsx' -o \
-                    -name '*.lua' -o -name '*.zig' -o -name '*.nim' -o -name '*.d' \
+                    -name '*.lua' -o -name '*.zig' -o -name '*.nim' -o -name '*.d' -o \
+                    -name '*.glsl' -o -name '*.vert' -o -name '*.frag' -o -name '*.geom' -o \
+                    -name '*.tesc' -o -name '*.tese' -o -name '*.comp' -o -name '*.hlsl' -o \
+                    -name '*.wgsl' -o -name '*.msl' -o -name '*.metal' -o -name '*.shader' \
                 \) -print 2>/dev/null | sort
         )
 
@@ -77,7 +84,7 @@ scan_root() {
         echo "ui-chemical-only: FAIL ($forbidden forbidden source file(s), $links link c entr$([ "$links" -eq 1 ] && echo y || echo ies))" >&2
         rc=1
     else
-        echo "ui-chemical-only: PASS ($scanned UI source tree(s), 0 forbidden source files, 0 link c entries; research probes lang/tests/ui_probe excluded)"
+        echo "ui-chemical-only: PASS ($scanned UI source tree(s), 0 forbidden source files, 0 link c entries; Chemical-only, generated .spv allowed; research probes lang/tests/ui_probe excluded)"
     fi
     return "$rc"
 }
@@ -111,7 +118,25 @@ if [ "$MODE" = "self-test" ]; then
         echo "ui-chemical-only: self-test FAIL: .js fixture was accepted" >&2
         exit 1
     fi
-    echo "ui-chemical-only: self-test PASS (clean accepted, .c rejected, link c rejected, .js rejected)"
+    rm "$tmp/lang/tests/ui/bad.js"
+    printf 'void main() { gl_Position = vec4(0.0); }\n' > "$tmp/lang/libs/ui/src/bad.vert"
+    if scan_root "$tmp" >/dev/null 2>&1; then
+        echo "ui-chemical-only: self-test FAIL: .vert fixture was accepted" >&2
+        exit 1
+    fi
+    rm "$tmp/lang/libs/ui/src/bad.vert"
+    printf '#version 450\nvoid main() {}\n' > "$tmp/lang/libs/ui/src/bad.glsl"
+    if scan_root "$tmp" >/dev/null 2>&1; then
+        echo "ui-chemical-only: self-test FAIL: .glsl fixture was accepted" >&2
+        exit 1
+    fi
+    rm "$tmp/lang/libs/ui/src/bad.glsl"
+    printf 'generated spi\x72v binary placeholder' > "$tmp/lang/libs/ui/src/generated.spv"
+    if ! scan_root "$tmp" >/dev/null 2>&1; then
+        echo "ui-chemical-only: self-test FAIL: generated .spv fixture was rejected" >&2
+        exit 1
+    fi
+    echo "ui-chemical-only: self-test PASS (clean accepted, generated .spv accepted, .c rejected, link c rejected, .js rejected, .vert rejected, .glsl rejected)"
     exit 0
 fi
 

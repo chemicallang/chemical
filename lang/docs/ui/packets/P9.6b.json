@@ -9,8 +9,6 @@
       "run": "scripts/ui-gpu-shaders.sh --check",
       "artifacts": [
         "scripts/ui-gpu-shaders.sh",
-        "lang/libs/ui_gpu/shaders/glyph.vert",
-        "lang/libs/ui_gpu/shaders/glyph.frag",
         "lang/libs/ui_gpu/shaders/glyph.vert.spv",
         "lang/libs/ui_gpu/shaders/glyph.frag.spv",
         "lang/libs/ui_gpu/shaders/SHA256SUMS",
@@ -117,8 +115,6 @@
     "lang/libs/ui_gpu/chemical.mod",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",
     "scripts/ui-gpu-shaders.sh",
-    "lang/libs/ui_gpu/shaders/glyph.vert",
-    "lang/libs/ui_gpu/shaders/glyph.frag",
     "lang/libs/ui_gpu/shaders/glyph.vert.spv",
     "lang/libs/ui_gpu/shaders/glyph.frag.spv",
     "lang/tests/ui/src/gpu.ch",

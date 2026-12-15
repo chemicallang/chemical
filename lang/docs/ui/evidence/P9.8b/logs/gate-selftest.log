@@ -1,0 +1,1 @@
+ui-chemical-only: self-test PASS (clean accepted, generated .spv accepted, .c rejected, link c rejected, .js rejected, .vert rejected, .glsl rejected)

@@ -1,0 +1,22 @@
+ui-gpu-shaders: generator compiler: /home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler
+ui_shader_gen: wrote fullscreen.vert.spv bytes=916 sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5
+ui_shader_gen: wrote fullscreen.frag.spv bytes=1108 sha256=9758258e0832a84ac04ae377075d7b018467ff9647587691cea7ceec7c2566c7 fnv1a=0xd3f263bc
+ui_shader_gen: wrote textured.vert.spv bytes=916 sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5
+ui_shader_gen: wrote textured.frag.spv bytes=476 sha256=99d1a014c5306de966a67bcf7efac9993dfe6b8063def527c1dd0d3ce2d54c10 fnv1a=0xb5d9dcd9
+ui_shader_gen: wrote rect.vert.spv bytes=1104 sha256=58b9e48c14f4e2fc57d3c2feb2cb702e7c7de7980ca21a6a0bf6e67c80d5b60c fnv1a=0x14ecb52c
+ui_shader_gen: wrote rect.frag.spv bytes=312 sha256=b577f9f6579a45871c0657aa68742e78fff4d20b63a657410f814bae9ef287e8 fnv1a=0xa7d9b0f9
+ui_shader_gen: wrote glyph.vert.spv bytes=1336 sha256=4a9574bbd57141b584b9204323900e2884fba8941aa1348fbf7bbdbc64fdc388 fnv1a=0x37ef99c1
+ui_shader_gen: wrote glyph.frag.spv bytes=960 sha256=b4cff63255f48469eea767e6a6ba82b2f238348e4e455ab337c6aa08239e7c36 fnv1a=0xc07c58a9
+ui_shader_gen: wrote image.vert.spv bytes=1324 sha256=5dddd6c8fae47edb781c9fad8b97934aaa8c4871575281b3abb4ca3d15a82fd8 fnv1a=0x290c8ae1
+ui_shader_gen: wrote image.frag.spv bytes=1064 sha256=6da8104b732d69ab2527b03c4a9600e52e58abe73a86106122701db2c36adf05 fnv1a=0xafdd1e22
+ui-gpu-shaders: updated 10 shaders + SHA256SUMS + spirv_embed.ch
+fullscreen.vert.spv sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+fullscreen.frag.spv sha256=9758258e0832a84ac04ae377075d7b018467ff9647587691cea7ceec7c2566c7 fnv1a=0xd3f263bc bytes=1108
+textured.vert.spv sha256=1b15a50cf013dd74b1b4ff5c14349afdd3cac5ac995fc7d49df9a7d6cda9924e fnv1a=0x931e1ed5 bytes=916
+textured.frag.spv sha256=99d1a014c5306de966a67bcf7efac9993dfe6b8063def527c1dd0d3ce2d54c10 fnv1a=0xb5d9dcd9 bytes=476
+rect.vert.spv sha256=58b9e48c14f4e2fc57d3c2feb2cb702e7c7de7980ca21a6a0bf6e67c80d5b60c fnv1a=0x14ecb52c bytes=1104
+rect.frag.spv sha256=b577f9f6579a45871c0657aa68742e78fff4d20b63a657410f814bae9ef287e8 fnv1a=0xa7d9b0f9 bytes=312
+glyph.vert.spv sha256=4a9574bbd57141b584b9204323900e2884fba8941aa1348fbf7bbdbc64fdc388 fnv1a=0x37ef99c1 bytes=1336
+glyph.frag.spv sha256=b4cff63255f48469eea767e6a6ba82b2f238348e4e455ab337c6aa08239e7c36 fnv1a=0xc07c58a9 bytes=960
+image.vert.spv sha256=5dddd6c8fae47edb781c9fad8b97934aaa8c4871575281b3abb4ca3d15a82fd8 fnv1a=0x290c8ae1 bytes=1324
+image.frag.spv sha256=6da8104b732d69ab2527b03c4a9600e52e58abe73a86106122701db2c36adf05 fnv1a=0xafdd1e22 bytes=1064

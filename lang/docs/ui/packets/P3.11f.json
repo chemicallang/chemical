@@ -9,8 +9,6 @@
       "run": "scripts/ui-gpu-shaders.sh --check",
       "artifacts": [
         "scripts/ui-gpu-shaders.sh",
-        "lang/libs/ui_gpu/shaders/rect.vert",
-        "lang/libs/ui_gpu/shaders/rect.frag",
         "lang/libs/ui_gpu/shaders/rect.vert.spv",
         "lang/libs/ui_gpu/shaders/rect.frag.spv",
         "lang/libs/ui_gpu/shaders/SHA256SUMS"
@@ -128,8 +126,6 @@
   ],
   "artifacts": [
     "lang/libs/ui_gpu/src/vulkan_rect.ch",
-    "lang/libs/ui_gpu/shaders/rect.vert",
-    "lang/libs/ui_gpu/shaders/rect.frag",
     "lang/libs/ui_gpu/shaders/rect.vert.spv",
     "lang/libs/ui_gpu/shaders/rect.frag.spv",
     "lang/libs/ui_gpu/shaders/SHA256SUMS",
@@ -145,8 +141,6 @@
     "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-cpu.png",
     "lang/docs/ui/evidence/P3.11f/p3.11f-rect-scene-gpu.png",
     "lang/libs/ui_gpu/src/vulkan_glyph.ch",
-    "lang/libs/ui_gpu/shaders/glyph.vert",
-    "lang/libs/ui_gpu/shaders/glyph.frag",
     "lang/libs/ui_gpu/shaders/glyph.vert.spv",
     "lang/libs/ui_gpu/shaders/glyph.frag.spv",
     "lang/docs/ui/evidence/P3.11g/"

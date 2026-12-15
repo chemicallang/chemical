@@ -551,9 +551,11 @@ present. The `4×4` capability run is separate from the renderer-neutral probe.
 #### P3.11d graphics pipeline (SPIR-V shader modules + draw)
 
 `ui_gpu` ships a real graphics-pipeline path for tests and diagnostics. The
-committed SPIR-V modules under `lang/libs/ui_gpu/shaders/` are compiled from
-GLSL 450 source by `scripts/ui-gpu-shaders.sh` (NDK `glslc`) and embedded into
-the library; there is no runtime shader compilation. The shim creates a
+committed SPIR-V modules under `lang/libs/ui_gpu/shaders/` are built by the
+Chemical-only SPIR-V generator in `lang/tools/ui_shader_gen` via
+`scripts/ui-gpu-shaders.sh` (no GLSL source and no `glslc`) and embedded into
+the generated Chemical `src/spirv_embed.ch` module; there is no runtime shader
+compilation. The shim creates a
 `vkShaderModule` for the fullscreen-triangle vertex shader and the
 four-quadrant fragment shader, a pipeline layout with a 16-byte fragment
 push-constant tint, a one-attachment RGBA8/BGRA8 render pass, and a graphics
@@ -660,10 +662,10 @@ clip rectangle and a target extent. The shim premultiplies each color by
 (position + premultiplied RGBA; stride 24) and a 32-bit index buffer (six
 indices per rectangle), draws them with one `vkCmdDrawIndexed`, sets the clip as
 an integer `vkCmdSetScissor` rectangle, and reads the rendered offscreen
-RGBA8/BGRA8 image back from the GPU. The committed `rect.vert`/`rect.frag` GLSL
-450 sources compile to SPIR-V through `scripts/ui-gpu-shaders.sh`. Blending is
-premultiplied `(ONE, ONE_MINUS_SRC_ALPHA)`, matching the CPU `Rasterizer`'s
-source-over convention.
+RGBA8/BGRA8 image back from the GPU. The committed rect SPIR-V modules are
+built by the Chemical-only SPIR-V generator in `lang/tools/ui_shader_gen` via
+`scripts/ui-gpu-shaders.sh`. Blending is premultiplied `(ONE, ONE_MINUS_SRC_ALPHA)`,
+matching the CPU `Rasterizer`'s source-over convention.
 
 ```chemical
 public namespace ui_gpu {
@@ -716,8 +718,9 @@ sampler and descriptor set, builds a vertex buffer (four vertices per glyph:
 device position + UV + straight RGBA + opacity; stride 36) and a 32-bit index
 buffer (six indices per glyph), draws with one `vkCmdDrawIndexed`, applies one
 device-space clip with `vkCmdSetScissor`, and reads the offscreen RGBA8/BGRA8
-image back from the GPU. Committed `glyph.vert`/`glyph.frag` GLSL 450 sources
-compile to SPIR-V via `scripts/ui-gpu-shaders.sh`.
+image back from the GPU. The committed glyph SPIR-V modules are built by the
+Chemical-only SPIR-V generator in `lang/tools/ui_shader_gen` via
+`scripts/ui-gpu-shaders.sh`.
 
 The fragment shader samples the R8 coverage and emits
 `(tint * alpha, alpha)` where `alpha = color.a * opacity * coverage`; the

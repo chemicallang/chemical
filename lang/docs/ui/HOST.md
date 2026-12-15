@@ -299,11 +299,13 @@ stays `false`; this is not the UI renderer.
 #### P3.11d graphics pipeline (SPIR-V modules + draw)
 
 P3.11d adds a real graphics pipeline on top of the offscreen primitive. The
-committed GLSL 450 sources live in `lang/libs/ui_gpu/shaders/fullscreen.vert`
-and `fullscreen.frag`; `scripts/ui-gpu-shaders.sh` compiles them with the NDK
-`glslc` (`--target-env=vulkan1.1 -O`), validates with `spirv-val`, and generates
-the embedded `fullscreen_spv.h`. The `.spv` binaries are committed, so there is
-no runtime shader compilation and no Vulkan development package is needed.
+shader modules are built by the Chemical-only SPIR-V generator in
+`lang/tools/ui_shader_gen` (named builder/assembler, no GLSL source and no
+`glslc`); `scripts/ui-gpu-shaders.sh` runs that generator to produce the
+committed `.spv` binaries, `SHA256SUMS`, and the generated Chemical module
+`lang/libs/ui_gpu/src/spirv_embed.ch` (words + byte/FNV-1a constants), and
+validates with optional `spirv-val`. There is no runtime shader compilation and
+no Vulkan development package is needed.
 
 `ui_gpu::pipeline_draw` creates two real `VkShaderModule`s from the embedded
 bytes, a pipeline layout with a 16-byte fragment-stage push-constant tint, a
@@ -334,12 +336,12 @@ and llvmpipe (LLVM 21.1.8) marked software. The AMD device is reported as
 #### P3.11e UI frame texture upload + sample + readback/present
 
 P3.11e uploads an exact CPU RGBA8 UI frame into a device-local Vulkan sampled
-image and draws it through a textured fullscreen pipeline. The GLSL sources are
-`lang/libs/ui_gpu/shaders/textured.vert` / `textured.frag`; the committed
-`.spv` files are produced by the same `scripts/ui-gpu-shaders.sh` toolchain and
-embedded through `fullscreen_spv.h`. The fragment stage samples a
-combined-image-sampler with a nearest/clamp sampler and writes the sampled color
-to the attachment; there is no CPU copy and no synthetic pixel.
+image and draws it through a textured fullscreen pipeline. The textured shader
+pair is defined in the Chemical generator (`lang/tools/ui_shader_gen`); the
+committed `.spv` files are produced by `scripts/ui-gpu-shaders.sh` and embedded
+through the generated Chemical `spirv_embed.ch` module. The fragment stage
+samples a combined-image-sampler with a nearest/clamp sampler and writes the
+sampled color to the attachment; there is no CPU copy and no synthetic pixel.
 
 `ui_gpu::texture_sample(&GpuTextureDesc, &[u8])` copies the caller's bytes into a
 host-visible staging buffer, calls `vkCmdCopyBufferToImage`, transitions the

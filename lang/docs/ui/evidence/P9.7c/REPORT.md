@@ -1,7 +1,7 @@
 # P9.7c — Chemical-only CPU raster hot loops
 
-**State:** done (working tree, parent review; no commit/tag/push) ·
-**Date:** 2026-12-15 · **Base:** `7d82fcba7` · **Host:** Linux x86-64
+**State:** done · **Date:** 2026-12-15 · **Base:** `7d82fcba7` ·
+**Commit:** `ce6255faf` · **Tag:** `ui-P9.7c` · **Host:** Linux x86-64
 (AMD Ryzen 5 7430U, 12 threads; shared/loaded).
 
 ## What changed

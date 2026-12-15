@@ -96,3 +96,16 @@ TCC release is functional only (no timing gate): solid **11,161 µs**, AA
 - TCC has no SSE2 path and is functional only.
 - Text/image/icon/path/gradient/shadow commands remain counted no-ops.
 - P1.10 was not started.
+
+## P9.7c follow-up note (2026-12-15)
+
+`lang/libs/ui/src/raster_simd.c` (the analytic fast/general helper described
+above) was deleted in P9.7c and its `link c` removed. The same validation,
+analytic coverage formulas, integer blend arithmetic and fast paths now live
+in Chemical `lang/libs/ui/src/raster_ops.ch`; the torture goldens and
+`simd_scalar`/`fast_parity`/new `span_parity` comparisons pass on TCC and LLVM.
+Release_fast micro measurements on the shared host are within host noise of
+the former C helper (LLVM: solid 1.023×, AA opaque 1.021×, AA alpha 1.002×,
+full alpha 1.021×, borders 1.002×; TCC: solid 1.006×, AA opaque 1.031×,
+AA alpha 1.054×, full alpha 1.026×, borders 1.043×). See
+`lang/docs/ui/evidence/P9.7c/REPORT.md`.

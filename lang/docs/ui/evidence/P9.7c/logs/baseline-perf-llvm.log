@@ -1,0 +1,15 @@
+solid10k_us p50=1616 p95=2004
+aa10k_us p50=5536 p95=5647
+borders1k_us p50=2417 p95=2570
+clearfill1080p_us p50=359 p95=378
+damage200x120_us p50=2 p95=7
+solid10k_us p50=1039 p95=1482
+aa10k_us p50=5532 p95=5645
+borders1k_us p50=2333 p95=2523
+clearfill1080p_us p50=335 p95=361
+damage200x120_us p50=2 p95=17
+solid10k_us p50=1083 p95=1485
+aa10k_us p50=5512 p95=5570
+borders1k_us p50=2413 p95=2596
+clearfill1080p_us p50=330 p95=358
+damage200x120_us p50=2 p95=7

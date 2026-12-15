@@ -2,7 +2,6 @@ library ui
 
 source "src"
 
-link c "src/raster_simd.c"
 link "m" if linux or freebsd
 
 import std

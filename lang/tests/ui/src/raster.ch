@@ -15,6 +15,10 @@ using ui_internal::raster_save_png;
 using ui_internal::raster_pixel;
 using ui_internal::raster_fill;
 using ui_internal::raster_copy;
+using ui_internal::raster_clear;
+using ui_internal::raster_clear_cpu;
+using ui_internal::raster_set_pixel;
+using ui_internal::glyph_blit_page_region;
 
 public namespace raster_tests {
 func close(a : float, b : float) : bool { var d=a-b; if(d<0.0f){d=0.0f-d}; return d <= 0.5f }
@@ -228,6 +232,154 @@ func perf_raster() : bool {
     }
     return true
 }
+// P9.7c: pins the Chemical raster ops (SWAR span tails/alignment, opacity
+// clamps, analytic fast/general rounded paths) byte-for-byte against the
+// Chemical scalar path, and checks odd-width fill/clear/copy directly.
+func span_parity() : bool {
+    var w=97u32; var h=61u32
+    var ds=DisplayState.new(512u32); var theme=Theme.light()
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    p.rect(Rect.new(0.0f,0.0f,w as float,h as float),Color.rgba(24u8,32u8,48u8,255u8))
+    var ai=0u32
+    while(ai<8u32) {
+        var a:u8=200u8
+        if(ai==0u32){a=0u8} else if(ai==1u32){a=1u8} else if(ai==2u32){a=77u8}
+        else if(ai==3u32){a=180u8} else if(ai==4u32){a=254u8} else if(ai==5u32){a=255u8}
+        else if(ai==6u32){a=128u8}
+        var x=0u32
+        while(x<w) {
+            var width=(ai+x)%13u32+1u32
+            var y=(x+ai*3u32)%(h-4u32)+1u32
+            var height=(width%5u32)+1u32
+            p.rect(Rect.new(x as float,y as float,width as float,height as float),
+                Color.rgba((ai*31u32+17u32) as u8,(x*7u32) as u8,(ai*53u32) as u8,a))
+            x=x+17u32
+        }
+        ai=ai+1u32
+    }
+    var ops=[0.0f,0.25f,0.5f,1.0f,1.5f,-1.0f]
+    var oi=0u32
+    while(oi<6u32) {
+        { var g=p.push_opacity(ops[oi as size_t])
+          p.rect(Rect.new(3.0f,5.0f,83.0f,11.0f),Color.rgba(220u8,70u8,30u8,201u8))
+          p.rounded_rect(Rect.new(5.0f,12.0f,51.0f,20.0f),3.5f,Color.rgba(60u8,190u8,120u8,170u8)) }
+        oi=oi+1u32
+    }
+    { var z=0.0f; var nan=z/z; var g=p.push_opacity(nan)
+      p.rect(Rect.new(1.0f,1.0f,90.0f,30.0f),Color.rgba(255u8,255u8,255u8,255u8)) }
+    p.rounded_rect(Rect.new(1.0f,2.0f,93.0f,55.0f),1.5f,Color.rgba(200u8,80u8,40u8,180u8))
+    p.border(Rect.new(11.0f,7.0f,61.0f,41.0f),7.0f,2.5f,Color.rgba(255u8,255u8,255u8,210u8))
+    p.rounded_rect(Rect.new(24.0f,12.0f,40.0f,24.0f),8.0f,Color.rgba(40u8,120u8,220u8,190u8))
+    p.border(Rect.new(30.0f,16.0f,28.0f,16.0f),4.0f,2.0f,Color.rgba(240u8,240u8,240u8,200u8))
+    var a=ColorBuffer.new(w,h); var sa=Rasterizer.new(&raw mut a).render(&ds.list)
+    var b=ColorBuffer.new(w,h); var sb=Rasterizer.new_scalar(&raw mut b).render(&ds.list)
+    if(sa.drawn!=sb.drawn||sa.skipped!=sb.skipped){return fail("span-stats")}
+    if(!same_buffer(&a,&b)){return fail("span-parity")}
+    var f=ColorBuffer.new(17u32,5u32)
+    raster_fill(&raw mut f,Color.rgba(11u8,22u8,33u8,44u8))
+    var y=0u32
+    while(y<5u32){var x=0u32
+        while(x<17u32){var c=raster_pixel(&f,x,y)
+            if(c.r!=11u8||c.g!=22u8||c.b!=33u8||c.a!=44u8){return fail("fill-odd")}
+            x=x+1u32}
+        y=y+1u32}
+    raster_clear(&raw mut f)
+    if(raster_pixel(&f,3u32,2u32).a!=0u8){return fail("clear-odd")}
+    raster_fill(&raw mut f,Color.rgba(1u8,2u8,3u8,255u8))
+    raster_clear_cpu(&raw mut f)
+    if(raster_pixel(&f,16u32,4u32).a!=0u8){return fail("clear-cpu")}
+    raster_fill(&raw mut f,Color.rgba(9u8,8u8,7u8,6u8))
+    var src=ColorBuffer.new(11u32,4u32)
+    raster_fill(&raw mut src,Color.rgba(100u8,110u8,120u8,130u8))
+    raster_copy(&raw mut f,&src,1u32,1u32,7u32,2u32,3u32,1u32)
+    if(raster_pixel(&f,3u32,1u32).r!=100u8||raster_pixel(&f,9u32,2u32).a!=130u8){return fail("copy-odd")}
+    if(raster_pixel(&f,2u32,1u32).r!=9u8||raster_pixel(&f,10u32,2u32).r!=9u8){return fail("copy-bounds")}
+    return true
+}
+
+func am_clamp_u8(v:u32) : u8 { if(v>255u32){return 255u8}; return v as u8 }
+func am_div255(c:u32) : u8 { var n=c+128u32; return ((n+(n>>8u32))>>8u32) as u8 }
+func am_clamp_opacity(v:float) : float {
+    if(v!=v||v<0.0f){return 0.0f}
+    if(v>1.0f){return 1.0f}
+    return v
+}
+func am_expected(dst:*mut ColorBuffer,page:&[u8],pw:u32,ph:u32,sx:u32,sy:u32,sw:u32,sh:u32,
+                 dx:i32,dy:i32,color:Color,opacity:float) {
+    unsafe {
+    var dw=dst.width; var dh=dst.height
+    if(sw==0u32||sh==0u32||sx>=pw||sy>=ph){return}
+    var cw=sw; var ch=sh
+    if(sx+cw>pw){cw=pw-sx}
+    if(sy+ch>ph){ch=ph-sy}
+    var oq=(am_clamp_opacity(opacity)*255.0f+0.5f) as u32
+    var y=0u32
+    while(y<dh){var x=0u32
+        while(x<dw){
+            var lx=(x as i32)-dx; var ly=(y as i32)-dy
+            if(lx>=0i32 && ly>=0i32 && lx<(cw as i32) && ly<(ch as i32)){
+                var mi=((sy+(ly as u32)) as size_t)*(pw as size_t)+((sx+(lx as u32)) as size_t)
+                var cov=page.data()[mi]
+                if(cov!=0u8){
+                    var sa=((color.a as u32)*(cov as u32))/255u32
+                    sa=(sa*oq)/255u32
+                    var sr=((color.r as u32)*sa)/255u32
+                    var sg=((color.g as u32)*sa)/255u32
+                    var sb=((color.b as u32)*sa)/255u32
+                    var ia=255u32-sa
+                    var old=raster_pixel(unsafe(&*dst),x,y)
+                    raster_set_pixel(dst,x,y,Color.rgba(
+                        am_clamp_u8(sr+(am_div255((old.r as u32)*ia) as u32)),
+                        am_clamp_u8(sg+(am_div255((old.g as u32)*ia) as u32)),
+                        am_clamp_u8(sb+(am_div255((old.b as u32)*ia) as u32)),
+                        am_clamp_u8(sa+(am_div255((old.a as u32)*ia) as u32))))
+                }
+            }
+            x=x+1u32}
+        y=y+1u32}
+    }
+}
+func mask_case(dst:*mut ColorBuffer,ref:*mut ColorBuffer,page:&[u8],
+               sx:u32,sy:u32,sw:u32,sh:u32,dx:i32,dy:i32,color:Color,opacity:float) : bool {
+    glyph_blit_page_region(page,8u32,8u32,sx,sy,sw,sh,dx,dy,dst,color,opacity)
+    am_expected(ref,page,8u32,8u32,sx,sy,sw,sh,dx,dy,color,opacity)
+    return same_buffer(unsafe(&*dst),unsafe(&*ref))
+}
+func alpha_mask_checks() : bool {
+    var page=vector<u8>(); page.resize(64u32)
+    var y=0u32
+    while(y<8u32){var x=0u32
+        while(x<8u32){
+            var v=((x*29u32+y*53u32)%255u32)+1u32
+            if((x+y)%5u32==0u32){v=0u32}
+            if(x==7u32&&y==7u32){v=255u32}
+            unsafe { page.get_ptr((y*8u32+x) as size_t)[0]=v as u8 }
+            x=x+1u32}
+        y=y+1u32}
+    var dst=ColorBuffer.new(24u32,20u32)
+    var ref=ColorBuffer.new(24u32,20u32)
+    y=0u32
+    while(y<20u32){var x=0u32
+        while(x<24u32){
+            var c=Color.rgba(((x*7u32+y*3u32)%256u32) as u8,((x*5u32+y*11u32)%256u32) as u8,
+                             ((x*13u32+y*17u32)%256u32) as u8,255u8)
+            raster_set_pixel(&raw mut dst,x,y,c)
+            raster_set_pixel(&raw mut ref,x,y,c)
+            x=x+1u32}
+        y=y+1u32}
+    var pg=page.as_span()
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,0i32,0i32,Color.rgba(200u8,80u8,40u8,180u8),1.0f)){return fail("mask-case1")}
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,6i32,5i32,Color.rgba(200u8,80u8,40u8,180u8),1.0f)){return fail("mask-case2")}
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,-3i32,-2i32,Color.rgba(40u8,200u8,90u8,255u8),0.5f)){return fail("mask-case3")}
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,16i32,12i32,Color.rgba(255u8,0u8,128u8,128u8),1.5f)){return fail("mask-case4")}
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,2i32,2i32,Color.rgba(10u8,20u8,30u8,200u8),-1.0f)){return fail("mask-case5")}
+    var z=0.0f; var nan=z/z
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,2i32,2i32,Color.rgba(10u8,20u8,30u8,200u8),nan)){return fail("mask-case6")}
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,2u32,1u32,4u32,5u32,10i32,10i32,Color.rgba(70u8,60u8,50u8,220u8),0.75f)){return fail("mask-case7")}
+    if(!mask_case(&raw mut dst,&raw mut ref,pg,0u32,0u32,8u32,8u32,4i32,3i32,Color.rgba(255u8,255u8,255u8,255u8),1.0f)){return fail("mask-case8")}
+    return true
+}
+
 func run_raster() : bool {
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
     if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
@@ -236,6 +388,8 @@ func run_raster() : bool {
     if(!fuzz()){return false}
     if(!simd_scalar()){return false}
     if(!fast_parity()){return false}
+    if(!span_parity()){return false}
+    if(!alpha_mask_checks()){return false}
     if(!clip_seam()){return false}
     if(!tile_seams()){return false}
     if(!damage_tiles()){return false}

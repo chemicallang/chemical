@@ -2,7 +2,7 @@
   "packet": "P1.9c",
   "name": "Analytic AA coverage",
   "state": "done",
-  "notes": "Approved replacement of 16x16 rounded supersampling with analytic rounded-box SDF/linear coverage in C and Chemical scalar paths. Goldens regenerated and inspected; old/new hashes in evidence/P1.9c/REPORT.md. LLVM release 5 runs: solid median 0.949/1.446ms PASS, AA 4.467/4.769ms PASS <=6ms (2.5ms target still documented miss), clear+fill 0.333/0.541ms PASS, damage 0.001/0.006ms PASS. TCC functional; C/SSE2 vs scalar pixels identical; fuzz/clip/seam/tile/clamp/ASAN/UBSAN and P1.6/P1.7/view/style/display/contract green. P1.10 not started.",
+  "notes": "Approved replacement of 16x16 rounded supersampling with analytic rounded-box SDF/linear coverage in C and Chemical scalar paths. Goldens regenerated and inspected; old/new hashes in evidence/P1.9c/REPORT.md. LLVM release 5 runs: solid median 0.949/1.446ms PASS, AA 4.467/4.769ms PASS <=6ms (2.5ms target still documented miss), clear+fill 0.333/0.541ms PASS, damage 0.001/0.006ms PASS. TCC functional; C/SSE2 vs scalar pixels identical; fuzz/clip/seam/tile/clamp/ASAN/UBSAN and P1.6/P1.7/view/style/display/contract green. P1.10 not started. P9.7c ports the analytic rounded/border helper to Chemical raster_ops.ch (zero UI C shims) with release parity; see evidence/P9.7c/.",
   "commands": [
     {
       "id": "raster-tcc",
@@ -49,7 +49,7 @@
     }
   ],
   "artifacts": [
-    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui/src/raster_ops.ch",
     "lang/libs/ui/src/raster.ch",
     "lang/libs/ui/chemical.mod",
     "compiler/Codegen.cpp",

@@ -1,0 +1,3 @@
+chart chart_light_1x.png got=f0b158268790f711
+kit FAIL chart-golden
+ui-test: FAIL (exit 1)

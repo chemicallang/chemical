@@ -1,0 +1,9 @@
+interleaved 5-run pooled frame samples (microseconds, release_fast LLVM)
+scenario         base_p50  chem_p50   ratio  base_p95  chem_p95  base_p99  chem_p99  counters_identical
+static-1k            3342      2938   0.879      3626      3401      3788      3608  True
+list-100k            2054      1844   0.898      2212      1962      2342      2300  True
+components-1k       12964     12290   0.948     13595     12757     14932     13916  True
+media-grid           2194      1854   0.845      2403      2036      2512      2893  True
+chat-10k              892       784   0.878       958       871       972       916  True
+chart-10k            1494      1337   0.895      1737      1485      1851      1937  True
+empty                 208       157   0.755       291       207       291       207  True

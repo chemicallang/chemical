@@ -1,0 +1,7 @@
+Date: 2026-12-15
+Repo: Chemical (main), base 7d82fcba708f36ff25915ba896ce786e9b3fdf46 + uncommitted P9.7c working tree
+Host: Linux 7.0.0-48-generic x86_64 (Ubuntu), AMD Ryzen 5 7430U (12 threads)
+Compilers: cmake-build-debug/Compiler (LLVM/Clang, Chemical v0.6.0), cmake-build-debug/TCCCompiler (C/TinyCC, Chemical v0.6.0), both rebuilt before baseline/after measurement
+Migration scope: lang/libs/ui/src/raster_simd.c (724 lines) -> lang/libs/ui/src/raster_ops.ch
+UI C shims remaining: 0; UI link c entries remaining: 0 (link "m" if linux or freebsd retained for floorf)
+Measurements: release_fast dedicated probe (solid_opaque/aa_opaque/aa_alpha/full_alpha/borders1k) and ui_bench scenes; baseline/chemical binaries interleaved on the same loaded shared host; all timing logs record raw runs

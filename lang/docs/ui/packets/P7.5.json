@@ -2,77 +2,116 @@
   "packet": "P7.5",
   "name": "Performance hardening: raster, text shaping cache, display/paint traversal",
   "state": "review",
-  "notes": "Profiled the real headless pipeline with gprof (generated C, -pg; perf is blocked by perf_event_paranoid=4 and valgrind is absent) and stage timings. Fixed four measured hot paths: (1) the R8 alpha-mask blit rebuilt a 256x256x4 (256 KiB) lookup table on every colour/opacity change, dominating text/icon scenes; it now keeps a 1.25 KiB per-coverage table and blends per pixel with identical integer arithmetic; (2) rounded-rect borders ran the scalar Chemical per-pixel SDF loop; a byte-identical C helper now splits the ring into solid spans plus one radial corner table (pinned by a new fast-parity test), and the rounded-rect fill uses the same partition; (3) the single-entry text shaping cache thrashed on alternating runs; it is now a bounded 64-entry/1 MiB LRU with a metrics-only lookup that avoids cloning glyph/line vectors during layout; (4) headless canvas painting resolved every child by ordinal via layout_child_at (O(n^2) on wide parents); it now walks the sibling chain directly. Bench scenes (LLVM release_fast, interleaved 3-run medians on the same host) improved 5.1x static-1k, 5.8x components-1k, 3.7x list-100k, 15.5x media-grid, 1.5x chart-10k, 10.6x chat-10k. The BSS footprint dropped 260 KiB from removing the alpha table. Gates not met: static-1k p50 (~6 ms vs 3 ms; p99 ~6.7-8.9 ms vs 6 ms), components-1k (~18.5-21 ms vs 3/6 ms), GTK PSS ~82-94 MB vs the 12/24 MB gate. list-100k is at the 4/8 ms budget within run variance (p50 3.4-4.2 ms, p99 4.1-7.5 ms) but is not declared a hard pass. No budget, golden, or test was lowered; no commit was made.",
+  "notes": "Profiled the real headless pipeline with gprof (generated C, -pg; perf is blocked by perf_event_paranoid=4 and valgrind is absent) and stage timings. Fixed four measured hot paths: (1) the R8 alpha-mask blit rebuilt a 256x256x4 (256 KiB) lookup table on every colour/opacity change, dominating text/icon scenes; it now keeps a 1.25 KiB per-coverage table and blends per pixel with identical integer arithmetic; (2) rounded-rect borders ran the scalar Chemical per-pixel SDF loop; a byte-identical C helper now splits the ring into solid spans plus one radial corner table (pinned by a new fast-parity test), and the rounded-rect fill uses the same partition; (3) the single-entry text shaping cache thrashed on alternating runs; it is now a bounded 64-entry/1 MiB LRU with a metrics-only lookup that avoids cloning glyph/line vectors during layout; (4) headless canvas painting resolved every child by ordinal via layout_child_at (O(n^2) on wide parents); it now walks the sibling chain directly. Bench scenes (LLVM release_fast, interleaved 3-run medians on the same host) improved 5.1x static-1k, 5.8x components-1k, 3.7x list-100k, 15.5x media-grid, 1.5x chart-10k, 10.6x chat-10k. The BSS footprint dropped 260 KiB from removing the alpha table. Gates not met: static-1k p50 (~6 ms vs 3 ms; p99 ~6.7-8.9 ms vs 6 ms), components-1k (~18.5-21 ms vs 3/6 ms), GTK PSS ~82-94 MB vs the 12/24 MB gate. list-100k is at the 4/8 ms budget within run variance (p50 3.4-4.2 ms, p99 4.1-7.5 ms) but is not declared a hard pass. No budget, golden, or test was lowered; no commit was made. P9.7c migrated the raster_simd.c alpha table/rounded fast paths/solid spans to Chemical raster_ops.ch (zero UI C shims/link c); bench counter gate remains 14/14 and interleaved release parity is in evidence/P9.7c/.",
   "commands": [
     {
       "id": "bench-ab-llvm",
       "run": "python3 /tmp/opencode/ab.py",
-      "artifacts": ["lang/docs/ui/evidence/P7.5/logs/ab-llvm.txt"]
+      "artifacts": [
+        "lang/docs/ui/evidence/P7.5/logs/ab-llvm.txt"
+      ]
     },
     {
       "id": "bench-ab-tcc",
       "run": "python3 /tmp/opencode/ab_tcc.py",
-      "artifacts": ["lang/docs/ui/evidence/P7.5/logs/ab-tcc.txt"]
+      "artifacts": [
+        "lang/docs/ui/evidence/P7.5/logs/ab-tcc.txt"
+      ]
     },
     {
       "id": "bench-release-both",
       "run": "scripts/ui-bench.sh --all --both --mode release_fast --compare --report",
-      "artifacts": ["lang/tests/ui_bench/src/main.ch", "lang/tests/ui_bench/results.schema.json"]
+      "artifacts": [
+        "lang/tests/ui_bench/src/main.ch",
+        "lang/tests/ui_bench/results.schema.json"
+      ]
     },
     {
       "id": "raster-tcc",
       "run": "scripts/ui-test.sh --tcc --filter raster",
-      "artifacts": ["lang/libs/ui/src/raster.ch", "lang/libs/ui/src/raster_simd.c", "lang/tests/ui/src/raster.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/raster.ch",
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/tests/ui/src/raster.ch"
+      ]
     },
     {
       "id": "raster-llvm",
       "run": "scripts/ui-test.sh --llvm --filter raster",
-      "artifacts": ["lang/libs/ui/src/raster.ch", "lang/libs/ui/src/raster_simd.c", "lang/tests/ui/src/raster.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/raster.ch",
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/tests/ui/src/raster.ch"
+      ]
     },
     {
       "id": "shaping-tcc",
       "run": "scripts/ui-test.sh --tcc --filter shaping",
-      "artifacts": ["lang/libs/ui/src/text.ch", "lang/libs/ui/src/text_shape.ch", "lang/tests/ui/src/shaping.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/text.ch",
+        "lang/libs/ui/src/text_shape.ch",
+        "lang/tests/ui/src/shaping.ch"
+      ]
     },
     {
       "id": "shaping-llvm",
       "run": "scripts/ui-test.sh --llvm --filter shaping",
-      "artifacts": ["lang/libs/ui/src/text.ch", "lang/libs/ui/src/text_shape.ch", "lang/tests/ui/src/shaping.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/text.ch",
+        "lang/libs/ui/src/text_shape.ch",
+        "lang/tests/ui/src/shaping.ch"
+      ]
     },
     {
       "id": "kit-tcc",
       "run": "scripts/ui-test.sh --tcc --filter kit",
-      "artifacts": ["lang/libs/ui/src/app.ch", "lang/libs/ui/src/text_shape.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/app.ch",
+        "lang/libs/ui/src/text_shape.ch"
+      ]
     },
     {
       "id": "kit-llvm",
       "run": "scripts/ui-test.sh --llvm --filter kit",
-      "artifacts": ["lang/libs/ui/src/app.ch", "lang/libs/ui/src/text_shape.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/app.ch",
+        "lang/libs/ui/src/text_shape.ch"
+      ]
     },
     {
       "id": "media-tcc",
       "run": "scripts/ui-test.sh --tcc --filter media",
-      "artifacts": ["lang/libs/ui/src/raster_simd.c"]
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
     },
     {
       "id": "media-llvm",
       "run": "scripts/ui-test.sh --llvm --filter media",
-      "artifacts": ["lang/libs/ui/src/raster_simd.c"]
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
     },
     {
       "id": "table-tcc",
       "run": "scripts/ui-test.sh --tcc --filter table",
-      "artifacts": ["lang/libs/ui/src/text_shape.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/text_shape.ch"
+      ]
     },
     {
       "id": "table-llvm",
       "run": "scripts/ui-test.sh --llvm --filter table",
-      "artifacts": ["lang/libs/ui/src/text_shape.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/text_shape.ch"
+      ]
     },
     {
       "id": "effects-tcc",
       "run": "scripts/ui-test.sh --tcc --filter effects",
-      "artifacts": ["lang/libs/ui/src/raster_simd.c"]
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
     },
     {
       "id": "gtk-tcc",
@@ -107,33 +146,45 @@
     {
       "id": "api-index",
       "run": "scripts/ui-api-index.sh --check",
-      "artifacts": ["lang/docs/ui/API.md", "lang/docs/ui/ui_api_index.json"]
+      "artifacts": [
+        "lang/docs/ui/API.md",
+        "lang/docs/ui/ui_api_index.json"
+      ]
     },
     {
       "id": "catalog-check",
       "run": "scripts/ui-catalog.sh --check",
-      "artifacts": ["lang/docs/ui/catalog.json"]
+      "artifacts": [
+        "lang/docs/ui/catalog.json"
+      ]
     },
     {
       "id": "theme-check",
       "run": "scripts/ui-gen-theme.sh --check",
-      "artifacts": ["lang/libs/ui/src/theme.ch"]
+      "artifacts": [
+        "lang/libs/ui/src/theme.ch"
+      ]
     },
     {
       "id": "docs-check",
       "run": "scripts/ui-docs-check.sh",
-      "artifacts": ["lang/docs/ui/"]
+      "artifacts": [
+        "lang/docs/ui/"
+      ]
     },
     {
       "id": "verify",
       "run": "scripts/ui-verify.sh --self-test",
-      "artifacts": ["lang/docs/ui/packets/P7.5.json", "lang/docs/ui/evidence/P7.5/REPORT.md"]
+      "artifacts": [
+        "lang/docs/ui/packets/P7.5.json",
+        "lang/docs/ui/evidence/P7.5/REPORT.md"
+      ]
     }
   ],
   "artifacts": [
     "lang/libs/ui/src/app.ch",
     "lang/libs/ui/src/raster.ch",
-    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui/src/raster_ops.ch",
     "lang/libs/ui/src/text.ch",
     "lang/libs/ui/src/text_shape.ch",
     "lang/tests/ui/src/raster.ch",
@@ -187,7 +238,12 @@
     ]
   },
   "benchmarks": {
-    "keys": ["frame_us", "build_us", "layout_us", "paint_us"],
+    "keys": [
+      "frame_us",
+      "build_us",
+      "layout_us",
+      "paint_us"
+    ],
     "compare": false
   },
   "stubs": [

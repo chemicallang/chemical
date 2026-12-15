@@ -4,26 +4,8 @@ using std::Result;
 using std::Unit;
 using std::vector;
 
-// P1.9b: remaining in-tree C raster hot loops (raster_simd.c). P9.7b moved the
-// image blit/bilinear/gradient loops to Chemical in image_ops.ch.
-@extern @no_mangle
-func ui_raster_clear(pixels : *mut u8, bytes : size_t)
-@extern @no_mangle
-func ui_raster_fill(pixels : *mut u8, w : u32, h : u32, stride : u32, r : u8, g : u8, b : u8, a : u8)
-@extern @no_mangle
-func ui_raster_blend_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, r : u8, g : u8, b : u8, a : u8, opacity : float)
-@extern @no_mangle
-func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, rx : float, ry : float, rw : float, rh : float, radius : float, r : u8, g : u8, b : u8, a : u8, opacity : float)
-@extern @no_mangle
-func ui_raster_rounded_border(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, rx : float, ry : float, rw : float, rh : float, radius : float, border_width : float, r : u8, g : u8, b : u8, a : u8, opacity : float)
-@extern @no_mangle
-func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, sx : u32, sy : u32, cw : u32, ch : u32, dx : u32, dy : u32)
-@extern @no_mangle
-func ui_raster_clear_rect(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32)
-@extern @no_mangle
-func ui_raster_blit_offset(pixels : *mut u8, w : u32, h : u32, stride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32, dx : i32, dy : i32)
-@extern @no_mangle
-func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8, sw : u32, sh : u32, sstride : u32, x0 : u32, y0 : u32, x1 : u32, y1 : u32) : u64
+// P9.7c: the CPU raster hot loops are Chemical in raster_ops.ch (P9.7b moved
+// image blit/bilinear/gradient loops to image_ops.ch).
 
 public namespace ui_internal {
 

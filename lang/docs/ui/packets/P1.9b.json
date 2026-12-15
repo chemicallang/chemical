@@ -2,7 +2,7 @@
   "packet": "P1.9b",
   "name": "C SIMD raster spans",
   "state": "done",
-  "notes": "C SIMD helper landed and optimized release link-c compilation. AA gate was left blocked at 35.636ms; resolved by P1.9c analytic coverage (4.467ms median). Solid/clear/damage green; historical blocker retained in evidence/P1.9b/BLOCKER.md.",
+  "notes": "C SIMD helper landed and optimized release link-c compilation. AA gate was left blocked at 35.636ms; resolved by P1.9c analytic coverage (4.467ms median). Solid/clear/damage green; historical blocker retained in evidence/P1.9b/BLOCKER.md. P9.7c migrated the C raster helper to Chemical raster_ops.ch (raster_simd.c and link c deleted) with release parity; see evidence/P9.7c/.",
   "commands": [
     {
       "id": "raster-tcc",
@@ -49,7 +49,7 @@
     }
   ],
   "artifacts": [
-    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui/src/raster_ops.ch",
     "lang/libs/ui/src/raster.ch",
     "lang/libs/ui/chemical.mod",
     "compiler/Codegen.cpp",

@@ -1,0 +1,228 @@
+{
+  "packet": "P9.7c",
+  "name": "Chemical-only CPU raster hot loops",
+  "state": "done",
+  "notes": "Deletes the 724-line raster_simd.c C shim, removes its link c entry and all obsolete @extern ui_raster_* declarations (raster.ch + glyph.ch), and ports clear, fill, solid blend, R8 alpha-mask blend with cached 256x4 source/inverse-alpha tables, analytic rounded rect/border fast+general paths, copy, clear-rect, scroll blit offset and RGBA->BGRA present to Chemical raster_ops.ch. Uses pure Chemical 32-bit little-endian word stores, aligned 64-bit SWAR alpha spans, raw-pointer corner tables, exact opacity/NaN/div255/validation/memmove semantics; no inline asm/compiler feature and no C shim remains. Adds span/fill/copy and alpha-mask cache parity tests. TCC/LLVM/ASAN raster/images/effects/patterns/damage + TCC kit/settings/dashboard/chat/media/golden PASS; LLVM kit pre-existing chart-golden drift identical to P9.7a baseline. Release_fast micro parity measured (LLVM 1.002-1.023x, TCC 1.006-1.054x) and interleaved real scene benchmarks 0.755-0.948x LLVM / 0.797-0.995x TCC (non-empty 0.845-0.948x / 0.896-0.995x) with 14/14 counter gate PASS; no budgets/goldens lowered.",
+  "commands": [
+    {
+      "id": "raster-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter raster",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/libs/ui/src/raster.ch",
+        "lang/tests/ui/src/raster.ch"
+      ]
+    },
+    {
+      "id": "raster-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter raster",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/libs/ui/src/raster.ch",
+        "lang/tests/ui/src/raster.ch"
+      ]
+    },
+    {
+      "id": "images-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter images",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/libs/ui/src/image_ops.ch"
+      ]
+    },
+    {
+      "id": "images-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter images",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/libs/ui/src/image_ops.ch"
+      ]
+    },
+    {
+      "id": "effects-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter effects",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "effects-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter effects",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "patterns-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter patterns",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "patterns-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter patterns",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "damage-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter damage",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/tests/ui/src/damage.ch"
+      ]
+    },
+    {
+      "id": "damage-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter damage",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch",
+        "lang/tests/ui/src/damage.ch"
+      ]
+    },
+    {
+      "id": "kit-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter kit",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "settings-dashboard-chat-media-golden",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter settings/dashboard/chat/media/golden (and --llvm)",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "asan-raster-images-effects-patterns-damage",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --sanitize=address,undefined --filter raster; ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --no-build --filter images/effects/patterns/damage",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "bench-release-both",
+      "run": "scripts/ui-bench.sh --all --both --mode release_fast --compare",
+      "artifacts": [
+        "lang/tests/ui_bench/chemical.mod",
+        "lang/docs/ui/evidence/P9.7c/logs/bench-release-after.log"
+      ]
+    },
+    {
+      "id": "bench-micro-llvm",
+      "run": "python3 /tmp/opencode/p97c_bench.py micro-llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.7c/logs/bench-micro-llvm.txt"
+      ]
+    },
+    {
+      "id": "bench-micro-tcc",
+      "run": "python3 /tmp/opencode/p97c_bench.py micro-tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.7c/logs/bench-micro-tcc.txt"
+      ]
+    },
+    {
+      "id": "bench-scenes-llvm",
+      "run": "python3 /tmp/opencode/p97c_bench.py scenes-llvm",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.7c/logs/bench-scenes-llvm.txt"
+      ]
+    },
+    {
+      "id": "bench-scenes-tcc",
+      "run": "python3 /tmp/opencode/p97c_bench.py scenes-tcc",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.7c/logs/bench-scenes-tcc.txt"
+      ]
+    },
+    {
+      "id": "lint-api-catalog-docs",
+      "run": "scripts/ui-lint.sh; scripts/ui-api-index.sh --check; scripts/ui-catalog.sh --check; scripts/ui-docs-check.sh --full",
+      "artifacts": [
+        "lang/libs/ui/src/raster_ops.ch"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P9.7c",
+      "artifacts": [
+        "lang/docs/ui/evidence/P9.7c/REPORT.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/raster_ops.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui/src/glyph.ch",
+    "lang/libs/ui/chemical.mod",
+    "lang/tests/ui/src/raster.ch",
+    "lang/docs/ui/evidence/P9.7c/",
+    "lang/docs/ui/CHEMICAL_ONLY.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P1.9c/REPORT.md",
+    "lang/docs/ui/evidence/P7.5/REPORT.md"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P9.7c",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "logs/api.log",
+      "logs/baseline-bench-release.log",
+      "logs/baseline-perf-llvm.log",
+      "logs/baseline-perf-tcc.log",
+      "logs/bench-micro-llvm.txt",
+      "logs/bench-micro-tcc.txt",
+      "logs/bench-release-after.log",
+      "logs/bench-scenes-llvm.txt",
+      "logs/bench-scenes-tcc.txt",
+      "logs/catalog.log",
+      "logs/chat-llvm.log",
+      "logs/chat-tcc.log",
+      "logs/damage-asan.log",
+      "logs/damage-llvm.log",
+      "logs/damage-tcc.log",
+      "logs/dashboard-llvm.log",
+      "logs/dashboard-tcc.log",
+      "logs/docs.log",
+      "logs/effects-asan.log",
+      "logs/effects-llvm.log",
+      "logs/effects-tcc.log",
+      "logs/golden-llvm.log",
+      "logs/golden-tcc.log",
+      "logs/images-asan.log",
+      "logs/images-llvm.log",
+      "logs/images-tcc.log",
+      "logs/kit-llvm.log",
+      "logs/kit-tcc.log",
+      "logs/lint.log",
+      "logs/media-llvm.log",
+      "logs/media-tcc.log",
+      "logs/patterns-asan.log",
+      "logs/patterns-llvm.log",
+      "logs/patterns-tcc.log",
+      "logs/raster-asan.log",
+      "logs/raster-llvm.log",
+      "logs/raster-tcc.log",
+      "logs/settings-llvm.log",
+      "logs/settings-tcc.log",
+      "logs/verification.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "frame_us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "P9.8 C-only audit gate (automated gate still todo)",
+    "P3.11 remains review (unchanged)"
+  ]
+}

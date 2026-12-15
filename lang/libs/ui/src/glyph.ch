@@ -8,12 +8,6 @@ using std::span;
 using std::vector;
 using std::string_view;
 
-@extern @no_mangle
-func ui_raster_blend_alpha_mask(pixels : *mut u8, dw : u32, dh : u32, stride : u32,
-                                mask : *u8, mw : u32, mh : u32, mx : u32, my : u32,
-                                pw : u32, ph : u32, dx : i32, dy : i32,
-                                r : u8, g : u8, b : u8, a : u8, opacity : float)
-
 public namespace ui_internal {
 
 @direct_init

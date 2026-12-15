@@ -18,7 +18,7 @@
       "run": "scripts/ui-test.sh --tcc --filter atlas",
       "artifacts": [
         "lang/libs/ui/src/glyph.ch",
-        "lang/libs/ui/src/raster_simd.c",
+        "lang/libs/ui/src/raster_ops.ch",
         "lang/tests/ui/src/atlas.ch"
       ]
     },
@@ -64,7 +64,7 @@
       "run": "scripts/ui-test.sh --llvm --sanitize=address --filter atlas",
       "artifacts": [
         "lang/libs/ui/src/glyph.ch",
-        "lang/libs/ui/src/raster_simd.c"
+        "lang/libs/ui/src/raster_ops.ch"
       ]
     },
     {
@@ -149,7 +149,7 @@
     "lang/libs/font/src/ttf.ch",
     "lang/libs/font/src/types.ch",
     "lang/libs/ui/src/glyph.ch",
-    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui/src/raster_ops.ch",
     "lang/tests/ui/src/glyph.ch",
     "lang/tests/ui/src/atlas.ch",
     "lang/tests/ui/src/main.ch",

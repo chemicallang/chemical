@@ -64,14 +64,16 @@ shader words live only in the generated Chemical `src/spirv_embed.ch` module.
 `@repr("C")` HarfBuzz/FriBidi records, unsafe function-pointer state, exact
 return codes and cleanup) in P9.7a; `lang/libs/ui/src/image_simd.c` (222 lines)
 → `image_ops.ch` (Chemical nearest/bilinear blits and two-stop gradient) in
-P9.7b. **`lang/libs/ui` has no shaping or image C bridge and only the CPU
-raster hot loop left as `.c` migration debt.** A packet is
-complete only when the file is deleted, its `link c` entry is removed, and the
-existing real tests still pass on TCC and LLVM.
+P9.7b; `lang/libs/ui/src/raster_simd.c` (724 lines) → `raster_ops.ch`
+(Chemical clear/fill/blend/alpha-mask/rounded coverage/copy/scroll/present
+kernels, little-endian word stores and aligned 64-bit SWAR spans, byte-exact
+analytic fast/general paths) in P9.7c. **`lang/libs/ui` has no C/C++/header
+source shims and no `link c` entries.** A packet is complete only when the
+file is deleted, its `link c` entry is removed, and the existing real tests
+still pass on TCC and LLVM.
 
-| File | Lines | Role | Replacement |
-|---|---:|---|---|
-| `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
+No UI C/C++/header shim remains after P9.7c. The only UI link line is the
+system math library (`link "m" if linux or freebsd`) used for `floorf`.
 
 P9.1/P9.2/P9.3/P9.4/P9.5/P9.6 establish the shared Chemical Vulkan core
 (`vulkan_dyn.ch` records, entry points, loader, instance/device helpers,
@@ -105,16 +107,22 @@ header dependency.
    (`vulkan_image.c` → `vulkan_image.ch`) onto the shared core, remove its C
    shim and `link c`, and delete the obsolete generated C header
    `lang/libs/ui_gpu/shaders/fullscreen_spv.h`.
-7. **P9.7 — CPU SIMD/shaping.** **P9.7a (done):** port the optional
+7. **P9.7 — CPU SIMD/shaping (done).** **P9.7a (done):** port the optional
    HarfBuzz/FriBidi runtime bridge (`shaping_ext.c` → `shaping_ext.ch`) to
    Chemical, remove its `link c`, and keep the real shaping/bidi/fallback/text
-   tests green on TCC, LLVM and ASAN. `raster_simd.c` and `image_simd.c` remain
-   CPU SIMD migration debt; preserve the measured performance or add a
-   compiler/asm feature with tests.
+   tests green on TCC, LLVM and ASAN. **P9.7b (done):** port the image
+   blit/bilinear/gradient kernels (`image_simd.c` → `image_ops.ch`).
+   **P9.7c (done):** port the CPU raster hot loops (`raster_simd.c` →
+   `raster_ops.ch`), remove its `link c`, and keep `lang/libs/ui` free of all
+   C guest shims, `link c` entries, and C/C++/header sources. Performance was
+   measured against the former C helper in release_fast: pure Chemical word
+   stores/SWAR borrows and rounded fast/general paths matched the C baseline
+   within host noise on LLVM/TCC, so no inline-asm or compiler feature was
+   required; benchmark counters are unchanged.
 8. **P9.8 — audit gate.** Add a check that fails on new `.c`/`.h` files under
-   the UI libraries or new `link c` entries, remove all remaining C links,
-   rerun the full TCC/LLVM UI suites, goldens, and benchmarks, and record the
-   evidence.
+   the UI libraries or new `link c` entries, rerun the full TCC/LLVM UI suites,
+   goldens, and benchmarks, and record the evidence. (P9.7c leaves zero UI C
+   shims and zero `link c` entries; the automated gate is still P9.8.)
 
 ## Non-C artifacts that remain explicit
 

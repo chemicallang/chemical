@@ -422,3 +422,13 @@ gprof /tmp/bench_pg gmon.out | head -40
 CHEMICAL_UI_ASSETS_DEV=1 DISPLAY=:0 /tmp/ui_settings-tcc --ui-renderer=cpu &
 grep -E '^(Rss|Pss|Private_Dirty):' /proc/$!/smaps_rollup
 ```
+
+## P9.7c follow-up note (2026-12-15)
+
+The raster hot-loop fixes in §2.1/§2.2 (`ui_alpha_src`/`ui_alpha_ia` 1.25 KiB
+cache, rounded-border/fill fast paths, direct opaque stores) were migrated
+unchanged from `raster_simd.c` to Chemical `lang/libs/ui/src/raster_ops.ch` in
+P9.7c; `raster_simd.c` and its `link c` line are gone. The bench counter gate
+is still 14/14 PASS and interleaved release_fast scene medians are 0.85–0.95×
+the former C-helper baseline on LLVM and 0.90–0.99× on TCC (see
+`lang/docs/ui/evidence/P9.7c/REPORT.md`). No budget was changed.

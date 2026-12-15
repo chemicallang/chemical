@@ -1,0 +1,15 @@
+ui-bench: 7 scenes valid: chart-10k, chat-10k, components-1k, empty, list-100k, media-grid, static-1k
+ui-bench: chart-10k      release_fast-tcc-linux-x86_64            p50=18839us p95=23395us p99=23878us
+ui-bench: chat-10k       release_fast-tcc-linux-x86_64            p50=16054us p95=16238us p99=16433us
+ui-bench: components-1k  release_fast-tcc-linux-x86_64            p50=119612us p95=126918us p99=126918us
+ui-bench: empty          release_fast-tcc-linux-x86_64            p50=2537us p95=2537us p99=2537us
+ui-bench: list-100k      release_fast-tcc-linux-x86_64            p50=33987us p95=36257us p99=36802us
+ui-bench: media-grid     release_fast-tcc-linux-x86_64            p50=33845us p95=34843us p99=34852us
+ui-bench: static-1k      release_fast-tcc-linux-x86_64            p50=37746us p95=39284us p99=39684us
+ui-bench: chart-10k      release_fast-llvm-linux-x86_64           p50=1958us p95=2579us p99=2713us
+ui-bench: chat-10k       release_fast-llvm-linux-x86_64           p50=1094us p95=1471us p99=1623us
+ui-bench: components-1k  release_fast-llvm-linux-x86_64           p50=16299us p95=16707us p99=16707us
+ui-bench: empty          release_fast-llvm-linux-x86_64           p50=415us p95=415us p99=415us
+ui-bench: list-100k      release_fast-llvm-linux-x86_64           p50=2713us p95=4104us p99=4365us
+ui-bench: media-grid     release_fast-llvm-linux-x86_64           p50=2787us p95=4680us p99=5058us
+ui-bench: static-1k      release_fast-llvm-linux-x86_64           p50=4811us p95=6047us p99=6229us

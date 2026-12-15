@@ -1,0 +1,7 @@
+interleaved runs per side: 3 (release_fast TCC; each sample = 10 renders, internal p50 of 5 samples in microseconds)
+scenario          baseline_p50  chemical_p50   ratio  baseline_runs  chemical_runs
+solid_opaque            115674        116383   1.006  [131411, 111757, 115674]  [119030, 116383, 104510]
+aa_opaque               382854        394565   1.031  [432694, 371012, 382854]  [398712, 394565, 351965]
+aa_alpha                559303        589323   1.054  [594951, 547342, 559303]  [589323, 590352, 525837]
+full_alpha              380620        390651   1.026  [409073, 375828, 380620]  [406550, 390651, 360019]
+borders1k               208593        217504   1.043  [226635, 208593, 201829]  [228313, 217504, 201783]

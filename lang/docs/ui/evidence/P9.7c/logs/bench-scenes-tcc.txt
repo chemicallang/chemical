@@ -1,0 +1,9 @@
+interleaved 5-run pooled frame samples (microseconds, release_fast TCC)
+scenario         base_p50  chem_p50   ratio  base_p95  chem_p95  base_p99  chem_p99  counters_identical
+static-1k           32934     31309   0.951     33540     32802     33874     33131  True
+list-100k           28168     25242   0.896     29154     26277     29462     27025  True
+components-1k      107260    103427   0.964    109112    107358    113265    107660  True
+media-grid          29350     26745   0.911     29812     27128     30063     27516  True
+chat-10k            14058     12617   0.898     14748     13173     14942     13201  True
+chart-10k           17549     17470   0.995     18599     18974     19167     19703  True
+empty                2419      1927   0.797      2477      2153      2477      2153  True

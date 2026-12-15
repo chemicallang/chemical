@@ -114,7 +114,7 @@
   "artifacts": [
     "lang/libs/ui/src/display.ch",
     "lang/libs/ui/src/raster.ch",
-    "lang/libs/ui/src/raster_simd.c",
+    "lang/libs/ui/src/raster_ops.ch",
     "lang/libs/ui_native/src/gtk.ch",
     "lang/libs/ui_native/src/presenter.ch",
     "lang/tests/ui/src/damage.ch",

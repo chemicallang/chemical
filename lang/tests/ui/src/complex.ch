@@ -77,6 +77,16 @@ func check_bidi() : bool {
     if(bidi_caret_visual("Hello مرحبا / שלום",0u32,false)<0){return fail("bidi-caret")}
     var ltr=shaper_report(Theme.light().text(TextRole.Body),"Hello",0u32)
     if(!ltr.supported){return fail("bidi-ltr")}
+    // Pure-Latin reorder is identity; pure-Hebrew is reversed visual order.
+    // These exact FriBidi log2vis outputs pin the runtime bridge ABI/behavior.
+    var lat=bidi_reorder("abc",false)
+    if(!lat.available || lat.visual.size()!=3u){return fail("bidi-latin-size")}
+    if(unsafe(lat.visual.get_ptr(0)[0])!=97u32 || unsafe(lat.visual.get_ptr(1)[0])!=98u32 || unsafe(lat.visual.get_ptr(2)[0])!=99u32){return fail("bidi-latin-visual")}
+    if(unsafe(lat.logical_to_visual.get_ptr(2)[0])!=2i32 || unsafe(lat.levels.get_ptr(0)[0])!=0u8){return fail("bidi-latin-map")}
+    var heb=bidi_reorder("אבג",false)
+    if(!heb.available || heb.visual.size()!=3u){return fail("bidi-hebrew-size")}
+    if(unsafe(heb.visual.get_ptr(0)[0])!=1490u32 || unsafe(heb.visual.get_ptr(1)[0])!=1489u32 || unsafe(heb.visual.get_ptr(2)[0])!=1488u32){return fail("bidi-hebrew-visual")}
+    if(unsafe(heb.logical_to_visual.get_ptr(0)[0])!=2i32 || unsafe(heb.visual_to_logical.get_ptr(0)[0])!=2i32 || unsafe(heb.levels.get_ptr(0)[0])!=1u8){return fail("bidi-hebrew-map")}
     // FriBidi maps are total and bounded.
     var i:size_t=0u; while(i<r.logical_to_visual.size()){var v=unsafe(r.logical_to_visual.get_ptr(i)[0]);if(v<0 || v>=r.codepoints.size() as i32){return fail("bidi-map")};i=i+1u}
     unsafe{printf("complex bidi visual=%u levels=%u\n",r.visual.size() as int,r.levels.size() as int)}

@@ -59,15 +59,18 @@ same core in P9.6c. The generated C header
 `lang/libs/ui_gpu/shaders/fullscreen_spv.h` was deleted in P9.6c; the committed
 shader words live only in the generated Chemical `src/spirv_embed.ch` module.
 **`lang/libs/ui_gpu` now has no C/C++/header shims and no `link c` entries.**
-All remaining `.c`/`.h` files below are migration debt in the CPU UI
-libraries. A packet is complete only when the file is deleted, its `link c`
-entry is removed, and the existing real tests still pass on TCC and LLVM.
+`lang/libs/ui/src/shaping_ext.c` (128 lines) →
+`shaping_ext.ch` (Chemical `@extern` `dlopen`/`dlsym`/`dlclose` loader,
+`@repr("C")` HarfBuzz/FriBidi records, unsafe function-pointer state, exact
+return codes and cleanup) in P9.7a. **`lang/libs/ui` has no shaping C bridge
+and only the two CPU SIMD hot loops left as `.c` migration debt.** A packet is
+complete only when the file is deleted, its `link c` entry is removed, and the
+existing real tests still pass on TCC and LLVM.
 
 | File | Lines | Role | Replacement |
 |---|---:|---|---|
 | `lang/libs/ui/src/raster_simd.c` | 724 | CPU raster hot loops | Chemical raster loops, then targeted inline asm only if a measured budget requires it |
 | `lang/libs/ui/src/image_simd.c` | 222 | nearest/bilinear image blits | Chemical image loops |
-| `lang/libs/ui/src/shaping_ext.c` | 128 | optional HarfBuzz/FriBidi `dlopen` bridge | Chemical dynamic-loader + function-pointer bindings |
 
 P9.1/P9.2/P9.3/P9.4/P9.5/P9.6 establish the shared Chemical Vulkan core
 (`vulkan_dyn.ch` records, entry points, loader, instance/device helpers,
@@ -101,9 +104,12 @@ header dependency.
    (`vulkan_image.c` → `vulkan_image.ch`) onto the shared core, remove its C
    shim and `link c`, and delete the obsolete generated C header
    `lang/libs/ui_gpu/shaders/fullscreen_spv.h`.
-7. **P9.7 — CPU SIMD/shaping.** Port `raster_simd.c`, `image_simd.c`, and
-   `shaping_ext.c`; preserve the measured performance or add a compiler/asm
-   feature with tests.
+7. **P9.7 — CPU SIMD/shaping.** **P9.7a (done):** port the optional
+   HarfBuzz/FriBidi runtime bridge (`shaping_ext.c` → `shaping_ext.ch`) to
+   Chemical, remove its `link c`, and keep the real shaping/bidi/fallback/text
+   tests green on TCC, LLVM and ASAN. `raster_simd.c` and `image_simd.c` remain
+   CPU SIMD migration debt; preserve the measured performance or add a
+   compiler/asm feature with tests.
 8. **P9.8 — audit gate.** Add a check that fails on new `.c`/`.h` files under
    the UI libraries or new `link c` entries, remove all remaining C links,
    rerun the full TCC/LLVM UI suites, goldens, and benchmarks, and record the

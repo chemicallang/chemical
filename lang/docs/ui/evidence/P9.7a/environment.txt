@@ -1,0 +1,16 @@
+2026-12-15T06:49:51Z
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+model name	: AMD Ryzen 5 7430U with Radeon Graphics
+libfribidi0:amd64 1.0.16-5
+libharfbuzz0b:amd64 12.3.2-2
+lrwxrwxrwx 1 root root 19 Dec 15  2025 /usr/lib/x86_64-linux-gnu/libfribidi.so.0 -> libfribidi.so.0.4.0
+lrwxrwxrwx 1 root root 24 Feb 19  2026 /usr/lib/x86_64-linux-gnu/libharfbuzz.so.0 -> libharfbuzz.so.0.61232.0
+/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0
+/usr/lib/x86_64-linux-gnu/libfribidi.so.0.4.0
+b330ca2b82b22fbce5e1a15dabfeffdd97e9976c3a3e48a2696628bfd34526d5  /usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0
+c122a34c3e9cab264c9a07b21b75f16443a646cc8db4e84ac91e800daa7e03ce  /usr/lib/x86_64-linux-gnu/libfribidi.so.0.4.0
+075e71be4c58beda172ecb574a799308f04c3d054c6a5b7434954d3b0f1b28d8  lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf
+504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e  /usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf
+436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7  /usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf
+79a470365ccb210fa3c7d8d8ff2e005ef9d983cfd067f735a0caf7e15070ca9f  /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+acb6440a713d880a13a21b468ba7cd43f5a2b2934972e51be791c880730777b8  /usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf

@@ -1,0 +1,3 @@
+ui glyph PASS
+glyph A pts=20 contours=2 bitmap=16x17 coverage=120 partial=75 eacute-contours=3
+ui-test: PASS (tcc, filter=glyph)

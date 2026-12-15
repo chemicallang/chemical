@@ -90,14 +90,9 @@ public func shaper_report(styles : TextStyle, text : string_view, script : u32) 
     return ShaperReport{kind:ShaperKind.Builtin,unsupported_features:shaper_features(styles),
         unsupported_script:unsupported_script,used_fallback:false,supported:(unsupported_script==0u32 && shaper_features(styles)==0u32)}
 }
-@extern func ui_hb_available() : int
 // Test-only: force the runtime bridge unavailable without unloading it so the
 // deterministic Auto→Builtin fallback can be exercised on a host that has
 // HarfBuzz. Never called by production code.
-@extern func ui_hb_test_force_unavailable(on : int)
-@extern func ui_hb_shape(font_data : *u8, font_len : u32, face_index : u32, cps : *u32, count : u32, scale_q : i32, direction : i32, script : u32, feature_bits : u32, gids : *u32, adv : *i32, dx : *i32, dy : *i32, clusters : *u32, out_count : *u32) : i32
-@extern func ui_ext_fribidi_available() : int
-@extern func ui_ext_fribidi_reorder(cps : *u32, count : u32, base_dir : i32, visual : *u32, l2v : *i32, v2l : *i32, levels : *u8) : i32
 
 public func harfbuzz_available() : bool { unsafe { return ui_hb_available()!=0 } }
 public func harfbuzz_test_force_unavailable(on : bool) {
@@ -126,7 +121,7 @@ public func bidi_reorder(text : string_view, base_rtl : bool) : BidiResult {
     if(cps.size()==0u){return BidiResult{available:fribidi_available(),base_rtl:base_rtl,codepoints:cps,visual:vis,logical_to_visual:l2v,visual_to_logical:v2l,levels:lv}}
     var bd:i32=0i32; if(base_rtl){bd=1i32}
     var r=0i32
-    unsafe { r=ui_ext_fribidi_reorder(cps.data(),cps.size() as u32,bd,vis.data(),l2v.data(),v2l.data(),lv.data()) }
+    unsafe { r=ui_ext_fribidi_reorder(cps.data(),cps.size() as u32,bd,vis.mutable_data(),l2v.mutable_data(),v2l.mutable_data(),lv.mutable_data()) }
     return BidiResult{available:r==0,base_rtl:base_rtl,codepoints:cps,visual:vis,logical_to_visual:l2v,visual_to_logical:v2l,levels:lv}
 }
 
@@ -353,7 +348,7 @@ func harfbuzz_shape_auto(ctx : &TextContext, text : string_view, style : TextSty
             var direction:i32=4i32
             if(shaper_auto_rtl(r.script)){direction=5i32}
             else if(c.direction==Direction.Rtl){direction=5i32}
-            var rc=ui_hb_shape(p0.font.data_view().data(),p0.font.data_size() as u32,p0.font.face_index_value() as u32,cps.data()+r.start,n as u32,(style.size*64.0f) as i32,direction,r.script,shaper_features(style),gids.data(),adv.data(),dx.data(),dy.data(),cl.data(),&raw mut oc)
+            var rc=ui_hb_shape(p0.font.data_view().data(),p0.font.data_size() as u32,p0.font.face_index_value() as u32,cps.data()+r.start,n as u32,(style.size*64.0f) as i32,direction,r.script,shaper_features(style),gids.mutable_data(),adv.mutable_data(),dx.mutable_data(),dy.mutable_data(),cl.mutable_data(),&raw mut oc)
             if(rc==0) {
                 any_success=true
                 var k:size_t=0u
@@ -414,7 +409,7 @@ func harfbuzz_shape(ctx : &TextContext, text : string_view, style : TextStyle, c
         var scr=shaper_script_of(cps.get_ptr(run_start)[0])
         if(scr==1u32 || scr==3u32){direction=5i32}
         else if(c.direction==Direction.Ltr){direction=4i32}else if(c.direction==Direction.Rtl){direction=5i32}
-        var rc=ui_hb_shape(p0.font.data_view().data(),p0.font.data_size() as u32,p0.font.face_index_value() as u32,cps.data()+run_start,n as u32,(style.size*64.0f) as i32,direction,hb_script_tag(scr),shaper_features(style),gids.data(),adv.data(),dx.data(),dy.data(),cl.data(),&raw mut oc)
+        var rc=ui_hb_shape(p0.font.data_view().data(),p0.font.data_size() as u32,p0.font.face_index_value() as u32,cps.data()+run_start,n as u32,(style.size*64.0f) as i32,direction,hb_script_tag(scr),shaper_features(style),gids.mutable_data(),adv.mutable_data(),dx.mutable_data(),dy.mutable_data(),cl.mutable_data(),&raw mut oc)
         if(rc!=0){gids.release();adv.release();dx.release();dy.release();cl.release();return Result.Err<TextShapeResult,UiError>(UiError.make(ErrorCode.Unsupported,"HarfBuzz shape failed"))}
         var gi:size_t=0u
         while(gi<oc as size_t) {

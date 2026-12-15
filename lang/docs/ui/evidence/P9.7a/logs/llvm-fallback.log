@@ -1,0 +1,4 @@
+ui fallback PASS
+fallback order stable keys=Noto Sans|/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf|89c3c497f618fdaa0b2d1e98fef93582f28c71debd2c4a8cdf41f190ced2909d faces=377
+fallback cjk unsupported=Noto Sans CJK JP
+ui-test: PASS (llvm, filter=fallback)

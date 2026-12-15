@@ -13,6 +13,8 @@ func set_for() : Result<TextFontSet,UiError> {
 func style() : TextStyle { return Theme.light().text(TextRole.Body) }
 func constraints() : TextConstraints { return TextConstraints{max_width:0.0f,max_lines:0u16,wrap:WrapMode.NoWrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr} }
 func check_caps() : bool {
+    if(!ui_internal::shaping_ext_layout_ok()){return fail("shaping-ext-layout")}
+    if(!ui_internal::shaping_ext_null_args_ok()){return fail("shaping-ext-null-args")}
     var b=shaper_make(ShaperKind.Builtin)
     if(!b.caps.kerning || b.caps.ligatures || b.caps.complex_scripts || b.caps.features || b.caps.bidi){return fail("builtin-caps")}
     if(!shaper_backend_available(ShaperKind.Builtin) || shaper_backend_available(ShaperKind.DirectWrite) || shaper_backend_available(ShaperKind.CoreText)){return fail("availability")}
@@ -267,7 +269,9 @@ func check_auto_fallback() : bool {
     var st=style(); var c=constraints()
     var samples : [2]string_view = ["Hello مرحبا שלום नमस्ते 世界","مرحبا"]
     var ok=true
+    var hb_was=harfbuzz_available()
     harfbuzz_test_force_unavailable(true)
+    if(harfbuzz_available()){return fail("auto-fallback-force-flag")}
     var i:size_t=0u
     while(i<2u) {
         var a=shaper_shape(&actx,samples[i],st,c,0u32); var b=shaper_shape(&bctx,samples[i],st,c,0u32)
@@ -282,7 +286,9 @@ func check_auto_fallback() : bool {
     }
     harfbuzz_test_force_unavailable(false)
     if(!ok){return fail("auto-fallback-determinism")}
-    unsafe{printf("shaper auto fallback forced_unavailable matched builtin samples=2\n")}
+    // The force switch must not unload an already loaded handle.
+    if(hb_was && !harfbuzz_available()){return fail("auto-fallback-unload")}
+    unsafe{printf("shaper auto fallback forced_unavailable matched builtin samples=2 hb_reloaded=%d\n",harfbuzz_available() as int)}
     set.close()
     return true
 }

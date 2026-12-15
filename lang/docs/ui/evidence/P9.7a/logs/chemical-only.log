@@ -1,0 +1,29 @@
+$ test ! -e lang/libs/ui/src/shaping_ext.c
+shaping_ext.c absent
+$ find lang/libs/ui/src -maxdepth 1 -name "*.c" -printf "%f\\n" | sort
+image_simd.c
+raster_simd.c
+$ grep -n "link c" lang/libs/ui/chemical.mod
+5:link c "src/raster_simd.c"
+6:link c "src/image_simd.c"
+$ grep -n "shaping_ext.c" lang/libs/ui/chemical.mod lang/libs/ui/src/* lang/tests/ui/src/* || true
+lang/libs/ui/src/shaping_ext.ch:3:// This file replaces the former `shaping_ext.c`. It never includes HarfBuzz or
+$ grep -n "@extern.*ui_hb\|@extern.*ui_ext_fribidi" lang/libs/ui/src/*.ch || true
+$ grep -n "shaping_ext.ch" lang/tests/ui/build/ui-test-build.log || true
+$ git diff --stat
+ lang/docs/ui/CHEMICAL_ONLY.md   |  20 +++--
+ lang/docs/ui/STATUS.json        |   2 +-
+ lang/docs/ui/STATUS.md          |  12 +--
+ lang/docs/ui/packets/P2.5c.json |  53 ++++++++++--
+ lang/docs/ui/packets/P2.5d.json | 187 ++++++++++++++++++++++++++++++++++------
+ lang/docs/ui/packets/P2.6a.json | 110 +++++++++++++++++++----
+ lang/docs/ui/packets/P2.6b.json |  90 ++++++++++++++++---
+ lang/libs/ui/chemical.mod       |   1 -
+ lang/libs/ui/src/shaper.ch      |  11 +--
+ lang/libs/ui/src/shaping_ext.c  | 128 ---------------------------
+ lang/tests/ui/src/complex.ch    |  10 +++
+ lang/tests/ui/src/shaper.ch     |   8 +-
+ 12 files changed, 419 insertions(+), 213 deletions(-)
+$ grep "compiling c" lang/tests/ui/build/ui-test-build.log
+[lab] compiling c 'ui_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/raster_simd.c'
+[lab] compiling c 'ui_cfile_1' at path '/home/wakaztahir/work/Chemical/chemical/lang/libs/ui/src/image_simd.c'

@@ -12,11 +12,28 @@ may contain layout/widget/text logic.
 
 ## 1. Units and coordinates
 
-- Layout, hit testing, style, events: **logical points** (`float`).
+- Layout, hit testing, style, events: **logical points** (`float`). App-facing
+  `UiEvent.local_x/local_y`, semantic bounds, debug input coordinates and
+  `HitResult.bounds` are logical.
 - Surfaces, rasterization, OS input: **physical pixels** (`i32`).
 - Exactly one conversion boundary: `physical = floor(logical * scale)` (and
   `scale = physical / logical` from the OS). Input divides/rounds at the same
   boundary. Never mix units in one API.
+- Display hit records store both logical `rect` and device `device_rect`
+  (the root transform carries the scale). `headless_hit_current` /
+  `headless_hit_focusable_current` convert the incoming logical point to device
+  space (`point * frame.scale`, invalid scale treated as 1) before
+  `ui_internal::hit_test`; `HitResult.device_bounds` stays device-space while
+  `UiEvent.local_x/local_y` stays logical. Native hosts divide OS device input
+  once in `map_window_event`; semantic/a11y/debug centers inject logical
+  coordinates and never pre-multiply by scale.
+- `HitRecord`/`HitResult` carry the resolved hover `Cursor`. `PaintProps.cursor`
+  comes from `Style.cursor` (default Arrow); explicit non-Arrow style cursors
+  win. Otherwise the display resolves role defaults: TextField,
+  MultilineTextField, SearchBox, Combobox, Spinbutton → IBeam; Slider →
+  ResizeEW; Button, Checkbox, Radio, Switch, Link, MenuItem, Tab, Option,
+  Listbox, text-input controls and interactive/command targets → Hand; disabled
+  and non-interactive targets → Arrow. Hit-testing a miss yields Arrow.
 - Rect convention: half-open `[x, x+w) × [y, y+h)`; pixel centres at +0.5.
 - `Viewport.size` is logical; `Surface.width/height` physical; `stride` bytes.
 
@@ -399,6 +416,30 @@ key presses additionally become `TextInput` (`EVENT_CHAR`, `event.length == 1`)
 on Linux, matching Windows. Escape clears focus (headless semantics) rather
 than quitting.
 
+**Linux GTK3 HiDPI input and cursor (P3.9c):** GTK device event coordinates are
+divided by the host scale once in `map_window_event` to produce logical
+`UiEvent.local_x/local_y`; `headless_hit_current` /
+`headless_hit_focusable_current` then multiply the logical point by
+`state.frame.scale` before device-space `hit_test` (scale `<= 0` or NaN → 1).
+For a scale-2 host, a control at logical (320,220)-(480,280) has device bounds
+(640,440)-(960,560); a GDK click at device (800,500) maps to logical (400,250)
+and hits at device (800,500). App sliders and callbacks continue to receive the
+logical (400,250). The a11y activation, extra-window activation, extra scroll
+and debug input paths now pass logical coordinates at the same boundary (debug
+inspector picking still uses device pixels). The GTK event-mask constants and
+GdkEventButton/Motion/Scroll field padding match GTK3/GDK headers, so real
+signal callbacks read the correct `x`/`y`/`state`/`delta` fields.
+
+On real primary pointer motion (and extra-window motion through the same
+handler) the GTK host resolves the cursor from `HitResult.cursor` and applies it
+through the real GDK cursor API (`gdk_cursor_new_from_name` +
+`gdk_window_set_cursor`) on the drawing area and toplevel windows. Leave-notify
+and no-hit motion reset to Arrow; the last applied kind is tracked per
+window/extra to skip redundant GDK updates. The live test dispatches real
+GdkEventMotion events through GTK's main event path and observes the resulting
+`gdk_window_get_cursor` objects for TextField (IBeam), Button (Hand), no-hit and
+leave (Arrow).
+
 **Linux GTK3 IME routing (P3.5):** the window adapter exposes a synchronous raw
 key callback (`window::Window.on_raw_key`, `*mut GdkEventKey`) that runs before
 normalization. The GTK host passes that pointer to
@@ -664,10 +705,11 @@ Rules:
   `Semantics.states.checked`.
 - A GtkButton/GtkCheckButton `clicked` signal calls
   `gtk_host_activate_semantic(host, node)`. That function injects a press/release
-  at the node center into the existing host event queue, so the normal
+  at the logical node center into the existing host event queue, so the normal
   hit-test/focus/command dispatch runs; no app callback or command is fabricated.
-  (The injected raw coordinate is compensated for the host's physical/logical
-  event mapping; the tested 2× Wayland session dispatches the real command.)
+  (The logical semantic center is converted to device space once at the hit
+  boundary, inside `headless_dispatch_event`; the tested 2× Wayland session
+  dispatches the real command.)
 - `gtk_a11y_clear` destroys mirror children and the fixed overlay while the
   window still exists (before the normal GTK destroy path), so repeated rebuilds
   do not leak widgets and shutdown does not double-destroy.

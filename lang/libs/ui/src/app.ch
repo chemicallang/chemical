@@ -853,13 +853,25 @@ public func headless_event_key_payload(ev : &UiEvent) : KeyPayload {
     return KeyPayload { code : KeyCode.Unknown, repeat : false, text : Option.None<string_view>() }
 }
 
+// UiEvent.local_x/local_y and all app-facing coordinates are logical points.
+// Display hit records live in device pixels (the root transform carries the
+// host scale), so the one logical -> device conversion for hit testing happens
+// here, at the boundary.
+@retained
+public func headless_hit_point_to_device(state : &HeadlessState, p : Point) : Point {
+    var s = state.frame.scale
+    if(s <= 0.0f || s != s) { s = 1.0f }
+    return Point { x : p.x * s, y : p.y * s }
+}
 @retained
 public func headless_hit_current(state : &HeadlessState, p : Point) : Option<HitResult> {
-    return ui_internal::hit_test(&state.display, &state.layout, p)
+    var dp = headless_hit_point_to_device(state, p)
+    return ui_internal::hit_test(&state.display, &state.layout, dp)
 }
 @retained
 public func headless_hit_focusable_current(state : &HeadlessState, p : Point) : Option<HitResult> {
-    return ui_internal::hit_test_focusable(&state.display, &state.layout, p)
+    var dp = headless_hit_point_to_device(state, p)
+    return ui_internal::hit_test_focusable(&state.display, &state.layout, dp)
 }
 @retained
 func headless_focus_trap_scope(state : &HeadlessState, current : Option<Key>) : Option<NodeId> {

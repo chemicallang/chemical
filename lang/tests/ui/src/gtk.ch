@@ -83,6 +83,308 @@ func mapping() : bool {
     return true
 }
 
+// P3.9c: HiDPI native input regression. The button is deliberately away from
+// the origin so a logical/device-space hit mismatch misses it entirely.
+public struct ScaleClickApp {
+    var clicks : u32
+    var commands : u32
+    var focus_count : u32
+    var last_click_x : float
+    var last_click_y : float
+}
+impl Application for ScaleClickApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).padding(Insets { left : 320.0f, top : 220.0f, right : 0.0f, bottom : 0.0f }))
+        var btn=b.row(key("scale_btn"),Style.new().width(Dim.Px(160.0f)).height(Dim.Px(60.0f)).background(ColorToken.Primary).radius(Radius.MD))
+        b.focusable(btn,0i32); b.command(btn,CommandId.make(501u32)); b.test_id(btn,"scale-btn")
+        var sem=ui_internal::semantics_empty(); sem.role=Role.Button; sem.label="Scale"; sem.states.focusable=true; sem.actions.press=true; sem.actions.focus=true
+        b.semantics(btn,sem); b.child(root,btn)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        if(ev.kind==EventKind.Focus){self.focus_count=self.focus_count+1u32}
+        if(ev.kind==EventKind.Click){self.clicks=self.clicks+1u32;self.last_click_x=ev.local_x;self.last_click_y=ev.local_y}
+        if(ev.kind==EventKind.Command){switch(ev.payload){Command(p)=>{if(p.id.raw()==501u32){self.commands=self.commands+1u32}}default=>{}}}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+public struct ScaleTextApp {
+    var text : string
+    var focus_count : u32
+}
+impl Application for ScaleTextApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).padding(Insets { left : 320.0f, top : 220.0f, right : 0.0f, bottom : 0.0f }))
+        var n=text_input(b,key("scale_text"),TextInputProps.make("Name",self.text.to_view(),CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Type here","","","","",32u32,false,false,false,false,false,false,false,"scale-text"))
+        b.child(root,n)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var k=text_input_edit_key(key("scale_text"))
+        if(ev.kind==EventKind.Focus){self.focus_count=self.focus_count+1u32;var _=ctx.begin_edit(k,self.text.to_view(),false,false,32u32)}
+        var st=ctx.text_state(k)
+        if(st is Option.Some){var Some(v)=st else return Result.Ok<Unit,UiError>(Unit{});self.text=string(v.text)}
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+func scale_click_case(scale : float) : bool {
+    if(!have_display()) { unsafe { printf("gtk scale-click BLOCKED no display\n") }; return true }
+    if(scale <= 0.0f) { return false }
+    var app=ScaleClickApp{clicks:0u32,commands:0u32,focus_count:0u32,last_click_x:0.0f,last_click_y:0.0f}
+    var opts=Options.make(); opts.width=520; opts.height=320; opts.headless=false; opts.fixed_time=true; opts.scale=scale
+    // Logical button center is (400,250). Plan coordinates are GDK device pixels.
+    var dx=(400.0f*scale) as int
+    var dy=(250.0f*scale) as int
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:200u32, click_x:dx, click_y:dy, direct_click:false,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:900u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    var gdk_click=ui_native::gtk_click_gdk_ok()
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("scale-click-run")}
+    if(app.focus_count==0u32){return fail("scale-click-focus")}
+    if(app.clicks!=1u32 || app.commands!=1u32){return fail("scale-click-command")}
+    // App logic must keep logical coordinates, not device pixels.
+    if(app.last_click_x < 385.0f || app.last_click_x > 415.0f || app.last_click_y < 235.0f || app.last_click_y > 265.0f){return fail("scale-click-local")}
+    var gdk_path : *char = "fallback"
+    if(gdk_click){gdk_path="simulated"}
+    unsafe { printf("gtk scale-click PASS scale=%.1f device=%d,%d local=%.1f,%.1f clicks=%d focus=%d gdk=%s\n",
+        scale as double, dx, dy, app.last_click_x as double, app.last_click_y as double,
+        app.clicks as int, app.focus_count as int, gdk_path) }
+    return true
+}
+
+func scale_text_case() : bool {
+    if(!have_display()) { unsafe { printf("gtk scale-text BLOCKED no display\n") }; return true }
+    var app=ScaleTextApp{text:string(),focus_count:0u32}
+    var opts=Options.make(); opts.width=520; opts.height=320; opts.headless=false; opts.fixed_time=true; opts.scale=2.0f
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:200u32, click_x:720, click_y:526, direct_click:false,
+        key_after_ms:520u32, key_keyval:0x41, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:1050u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("scale-text-run")}
+    if(app.focus_count==0u32){return fail("scale-text-focus")}
+    if(!app.text.to_view().equals_with_len("A",1u)){return fail("scale-text-edit")}
+    unsafe { printf("gtk scale-text PASS scale=2.0 device=720,526 focus=%d text=%s\n", app.focus_count as int, app.text.data()) }
+    return true
+}
+
+func cursor_at_key(ls : &ui_internal::LayoutState, ds : &ui_internal::DisplayState, k : Key) : Option<Cursor> {
+    var rr = ui_internal::layout_rect_for_key(ls, k)
+    if(rr is Option.Some) {
+        var Some(rect) = rr else return Option.None<Cursor>()
+        var h = ui_internal::hit_test(ds, ls, Point { x : rect.x + rect.w * 0.5f, y : rect.y + rect.h * 0.5f })
+        if(h is Option.Some) {
+            var Some(hv) = h else return Option.None<Cursor>()
+            return Option.Some<Cursor>(hv.cursor)
+        }
+    }
+    return Option.None<Cursor>()
+}
+
+func cursor_resolution_unit() : bool {
+    var b = ui_internal::new_view_builder(128u32, 400.0f, 300.0f)
+    var root = ui_internal::view_root(&b)
+    b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var roles : [5]Role = [Role.Button, Role.TextField, Role.Slider, Role.Button, Role.Button]
+    var keys : [5]Key = [key("cur_btn"), key("cur_text"), key("cur_slider"), key("cur_disabled"), key("cur_wait")]
+    var i : size_t = 0u
+    while(i < 5u) {
+        var st = Style.new().width(Dim.Px(120.0f)).height(Dim.Px(30.0f)).background(ColorToken.Primary)
+        if(i == 4u) { st = st.cursor(Cursor.Wait) }
+        var n = b.row(keys[i], st)
+        b.focusable(n, 0i32)
+        if(i == 3u) { b.disabled(n, true) }
+        var sem = ui_internal::semantics_empty()
+        sem.role = roles[i]; sem.label = "cursor"; sem.actions.press = true; sem.actions.focus = true
+        b.semantics(n, sem)
+        b.child(root, n)
+        i = i + 1u
+    }
+    var focus_row = b.row(key("cur_focus"), Style.new().width(Dim.Px(120.0f)).height(Dim.Px(30.0f)).background(ColorToken.Secondary))
+    b.focusable(focus_row, 0i32); b.child(root, focus_row)
+    var sc = b.scroll(key("cur_scroll"), Style.new().width(Dim.Px(120.0f)).height(Dim.Px(30.0f)), Axis.Vertical)
+    b.child(root, sc)
+    var content = b.column(key("cur_scroll_content"), Style.new().width(Dim.Px(120.0f)).height(Dim.Px(120.0f)))
+    b.child(sc, content)
+
+    var theme = Theme.light()
+    var lc = ui_internal::new_layout_context(ui_internal::empty_text_context(), 400.0f, 300.0f)
+    var ls = ui_internal::new_layout_state(128u32)
+    var _lr = ui_internal::layout_run(&mut ls, &b, &lc, &theme)
+    var ds = ui_internal::DisplayState.new(256u32)
+    var _db = ui_internal::display_build(&mut ds, &b, &ls, &theme, &lc.text, Size.new(400.0f, 300.0f))
+
+    var hb = cursor_at_key(&ls, &ds, key("cur_btn"))
+    if(hb is Option.None) { return fail("cursor-button-none") }
+    var Some(cb) = hb else return false
+    if(cb != Cursor.Hand) { return fail("cursor-button-hand") }
+    var ht = cursor_at_key(&ls, &ds, key("cur_text"))
+    if(ht is Option.None) { return fail("cursor-text-none") }
+    var Some(ct) = ht else return false
+    if(ct != Cursor.IBeam) { return fail("cursor-text-ibeam") }
+    var hs = cursor_at_key(&ls, &ds, key("cur_slider"))
+    if(hs is Option.None) { return fail("cursor-slider-none") }
+    var Some(cs) = hs else return false
+    if(cs != Cursor.ResizeEW) { return fail("cursor-slider-resize") }
+    var hd = cursor_at_key(&ls, &ds, key("cur_disabled"))
+    if(hd is Option.None) { return fail("cursor-disabled-none") }
+    var Some(cd) = hd else return false
+    if(cd != Cursor.Arrow) { return fail("cursor-disabled-arrow") }
+    var hw = cursor_at_key(&ls, &ds, key("cur_wait"))
+    if(hw is Option.None) { return fail("cursor-wait-none") }
+    var Some(cw) = hw else return false
+    if(cw != Cursor.Wait) { return fail("cursor-explicit-wins") }
+    var hf = cursor_at_key(&ls, &ds, key("cur_focus"))
+    if(hf is Option.None) { return fail("cursor-focus-none") }
+    var Some(cf) = hf else return false
+    if(cf != Cursor.Hand) { return fail("cursor-interactive-hand") }
+    var hsc = cursor_at_key(&ls, &ds, key("cur_scroll"))
+    if(hsc is Option.None) { return fail("cursor-scroll-none") }
+    var Some(csc) = hsc else return false
+    if(csc != Cursor.Arrow) { return fail("cursor-scroll-arrow") }
+    var nh = ui_internal::hit_test(&ds, &ls, Point { x : 399.0f, y : 299.0f })
+    if(nh.is_some()) { return fail("cursor-nohit-present") }
+    if(ui_internal::hit_cursor(nh) != Cursor.Arrow) { return fail("cursor-nohit-arrow") }
+    return true
+}
+
+public struct GtkCursorApp {
+    var frames : u32
+}
+impl Application for GtkCursorApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).padding(Insets { left : 300.0f, top : 160.0f, right : 0.0f, bottom : 0.0f }))
+        var btn=button(b,key("cursor_btn"),ButtonProps.make("Go",CommandId.make(601u32),ButtonVariant.Primary,ControlSize.Md,0u32,false,false,"cursor-btn"))
+        b.child(root,btn)
+        var ti=text_input(b,key("cursor_text"),TextInputProps.make("Name","",CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Type here","","","","",32u32,false,false,false,false,false,false,false,"cursor-text"))
+        b.child(root,ti)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { self.frames=self.frames+1u32; return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+@thread_local @never_destructed var g_cursor_step : u32 = 0u32
+@thread_local @never_destructed var g_cursor_text : Cursor = Cursor.Arrow
+@thread_local @never_destructed var g_cursor_leave : Cursor = Cursor.Arrow
+@thread_local @never_destructed var g_cursor_button : Cursor = Cursor.Arrow
+@thread_local @never_destructed var g_cursor_nohit : Cursor = Cursor.Arrow
+@thread_local @never_destructed var g_cursor_text_gdk : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed var g_cursor_leave_gdk : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed var g_cursor_button_gdk : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed var g_cursor_nohit_gdk : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed var g_cursor_done : bool = false
+@thread_local @never_destructed var g_cursor_err : bool = false
+
+@retained
+func cursor_probe_tick(data : *mut void) : int {
+    unsafe {
+        var host = ui_native::gtk_host_current()
+        if(host == null) { g_cursor_err = true; return 0 }
+        if(ui_native::gtk_host_renders(host) == 0u32) {
+            var _r = window::raw::g_timeout_add(50u32, cursor_probe_tick as *mut void, null)
+            return 0
+        }
+        ui_native::gtk_host_pump_events()
+        if(g_cursor_step == 0u32) {
+            // TextField row center logical (360,245) at host scale 2 -> device (720,490).
+            if(!ui_native::gtk_host_put_motion(host, 720.0f, 490.0f)) { g_cursor_err = true; return 0 }
+            g_cursor_step = 1u32
+            var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
+        } else if(g_cursor_step == 1u32) {
+            g_cursor_text = ui_native::gtk_host_cursor_value(host)
+            g_cursor_text_gdk = ui_native::gtk_host_gdk_cursor(host)
+            // Button center logical (330,180) at host scale 2 -> device (660,360).
+            if(!ui_native::gtk_host_put_motion(host, 660.0f, 360.0f)) { g_cursor_err = true; return 0 }
+            g_cursor_step = 2u32
+            var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
+        } else if(g_cursor_step == 2u32) {
+            g_cursor_button = ui_native::gtk_host_cursor_value(host)
+            g_cursor_button_gdk = ui_native::gtk_host_gdk_cursor(host)
+            // No-hit point logical (10,10) -> device (20,20).
+            if(!ui_native::gtk_host_put_motion(host, 20.0f, 20.0f)) { g_cursor_err = true; return 0 }
+            g_cursor_step = 3u32
+            var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
+        } else if(g_cursor_step == 3u32) {
+            g_cursor_nohit = ui_native::gtk_host_cursor_value(host)
+            g_cursor_nohit_gdk = ui_native::gtk_host_gdk_cursor(host)
+            // Return to the TextField, then exercise leave-notify reset.
+            if(!ui_native::gtk_host_put_motion(host, 720.0f, 490.0f)) { g_cursor_err = true; return 0 }
+            g_cursor_step = 4u32
+            var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
+        } else if(g_cursor_step == 4u32) {
+            var _l = ui_native::gtk_host_put_leave(host)
+            g_cursor_step = 5u32
+            var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
+        } else if(g_cursor_step == 5u32) {
+            g_cursor_leave = ui_native::gtk_host_cursor_value(host)
+            g_cursor_leave_gdk = ui_native::gtk_host_gdk_cursor(host)
+            g_cursor_done = true
+            g_cursor_step = 6u32
+        }
+    }
+    return 0
+}
+
+func cursor_real_gtk() : bool {
+    if(!have_display()) { unsafe { printf("gtk cursor-real BLOCKED no display\n") }; return true }
+    unsafe {
+        g_cursor_step=0u32; g_cursor_text=Cursor.Arrow; g_cursor_leave=Cursor.Arrow
+        g_cursor_button=Cursor.Arrow; g_cursor_nohit=Cursor.Arrow
+        g_cursor_text_gdk=null; g_cursor_leave_gdk=null; g_cursor_button_gdk=null; g_cursor_nohit_gdk=null
+        g_cursor_done=false; g_cursor_err=false
+    }
+    var app=GtkCursorApp{frames:0u32}
+    var opts=Options.make(); opts.width=560; opts.height=320; opts.headless=false; opts.fixed_time=true; opts.scale=2.0f
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:2400u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    unsafe { var _p=window::raw::g_timeout_add(120u32, cursor_probe_tick as *mut void, null) }
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("cursor-real-run")}
+    if(g_cursor_err || !g_cursor_done){return fail("cursor-real-probe")}
+    if(g_cursor_text!=Cursor.IBeam){return fail("cursor-real-text")}
+    if(g_cursor_leave!=Cursor.Arrow){return fail("cursor-real-leave")}
+    if(g_cursor_button!=Cursor.Hand){return fail("cursor-real-button")}
+    if(g_cursor_nohit!=Cursor.Arrow){return fail("cursor-real-nohit")}
+    if(g_cursor_text_gdk==null || g_cursor_leave_gdk==null || g_cursor_button_gdk==null || g_cursor_nohit_gdk==null){return fail("cursor-real-gdk-null")}
+    if(g_cursor_text_gdk==g_cursor_button_gdk){return fail("cursor-real-gdk-change")}
+    unsafe { printf("gtk cursor-real PASS text=ibeam leave=arrow button=hand nohit=arrow gdk_text=%p gdk_button=%p\n",
+        g_cursor_text_gdk, g_cursor_button_gdk) }
+    return true
+}
+
 func have_display() : bool {
     var d=environment::get("DISPLAY")
     if(d.is_some()) { switch(d) { Some(v) => { if(v.size() > 0u) { return true } } None() => { } } }
@@ -1316,6 +1618,11 @@ public func run_multiwindow() : bool {
 
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
+    if(!cursor_resolution_unit()){return false}
+    if(!scale_click_case(2.0f)){return false}
+    if(!scale_click_case(1.0f)){return false}
+    if(!scale_text_case()){return false}
+    if(!cursor_real_gtk()){return false}
     if(!contract_smoke()){return false}
     if(!ime_bridge_smoke()){return false}
     if(!clipboard_smoke()){return false}

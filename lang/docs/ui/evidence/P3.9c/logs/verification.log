@@ -1,0 +1,19 @@
+=== ui-lint.sh ===
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+=== ui-api-index.sh --check ===
+ui-api-index: 579 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.thJZ4i.json
+ui-api-index: --check OK (index matches baseline)
+=== ui-catalog.sh --check ===
+ui-catalog: 73 components, 78 files, OK
+=== ui-docs-check.sh ===
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+ui-docs-check: PASS
+=== ui-chemical-only.sh ===
+ui-chemical-only: PASS (18 UI source tree(s), 0 forbidden source files, 0 link c entries; Chemical-only, generated .spv allowed; research probes lang/tests/ui_probe excluded)
+=== ui-verify.sh --packet P3.9c ===
+PASS P3.9c (done)
+ui-verify: PASS P3.9c
+=== ui-verify.sh --self-test ===
+ui-verify: STATUS.json matches STATUS.md (164 entries)
+ui-chemical-only: PASS (18 UI source tree(s), 0 forbidden source files, 0 link c entries; Chemical-only, generated .spv allowed; research probes lang/tests/ui_probe excluded)
+ui-verify: self-test PASS (bad red, good green, 149 manifests valid, Chemical-only gate)

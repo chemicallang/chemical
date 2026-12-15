@@ -20,6 +20,7 @@ public struct HitResult {
     var tab_index : i32
     var order : u32
     var index : u32
+    var cursor : Cursor
 }
 
 func record_at(st : &DisplayState, i : size_t) : HitRecord {
@@ -61,8 +62,16 @@ func make_hit(rec : HitRecord) : HitResult {
         device_bounds : rec.device_rect, focusable : rec.focusable,
         interactive : rec.interactive, disabled : rec.disabled,
         scrollable : rec.scrollable, tab_index : rec.tab_index,
-        order : rec.order, index : rec.node.index()
+        order : rec.order, index : rec.node.index(), cursor : rec.cursor
     }
+}
+
+public func hit_cursor(o : Option<HitResult>) : Cursor {
+    switch(o) {
+        Some(h) => { return h.cursor }
+        None() => { }
+    }
+    return Cursor.Arrow
 }
 
 public func hit_test(st : &DisplayState, layout : &LayoutState, p : Point) : Option<HitResult> {

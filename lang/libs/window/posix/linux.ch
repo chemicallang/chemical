@@ -94,7 +94,8 @@ public struct GdkEventButton {
     var pad0 : int
     var window : *mut GdkWindow
     var send_event : i8
-    var pad1 : int
+    var pad1 : u8
+    var pad2 : u16
     var time : DWORD
     var x : double
     var y : double
@@ -112,7 +113,8 @@ public struct GdkEventMotion {
     var pad0 : int
     var window : *mut GdkWindow
     var send_event : i8
-    var pad1 : int
+    var pad1 : u8
+    var pad2 : u16
     var time : DWORD
     var x : double
     var y : double
@@ -130,7 +132,8 @@ public struct GdkEventScroll {
     var pad0 : int
     var window : *mut GdkWindow
     var send_event : i8
-    var pad1 : int
+    var pad1 : u8
+    var pad2 : u16
     var time : DWORD
     var x : double
     var y : double
@@ -152,13 +155,15 @@ const GTK_WIN_POS_CENTER = 1
 const TRUE = 1
 const FALSE = 0
 
-// event masks (gtk_widget_add_events)
-public comptime const GDK_KEY_PRESS_MASK : int = 1 << 0
-public comptime const GDK_KEY_RELEASE_MASK : int = 1 << 1
-public comptime const GDK_POINTER_MOTION_MASK : int = 1 << 6
+// event masks (gtk_widget_add_events), matching gdk/gdktypes.h
+public comptime const GDK_KEY_PRESS_MASK : int = 1 << 10
+public comptime const GDK_KEY_RELEASE_MASK : int = 1 << 11
+public comptime const GDK_POINTER_MOTION_MASK : int = 1 << 2
 public comptime const GDK_BUTTON_PRESS_MASK : int = 1 << 8
 public comptime const GDK_BUTTON_RELEASE_MASK : int = 1 << 9
-public comptime const GDK_SCROLL_MASK : int = 1 << 12
+public comptime const GDK_SCROLL_MASK : int = 1 << 21
+public comptime const GDK_ENTER_NOTIFY_MASK : int = 1 << 12
+public comptime const GDK_LEAVE_NOTIFY_MASK : int = 1 << 13
 
 // geometry hints
 public comptime const GDK_HINT_MIN_SIZE : int = 2 // 1 << 1
@@ -771,7 +776,8 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
         unsafe { gtk_widget_add_events(
             w.widget,
             GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK | GDK_POINTER_MOTION_MASK |
-            GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_SCROLL_MASK
+            GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_SCROLL_MASK |
+            GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK
         ) }
 
         // min/max constraints

@@ -1,0 +1,71 @@
+{
+  "packet": "P3.9c",
+  "name": "HiDPI GTK input coordinates and hover cursor",
+  "state": "done",
+  "notes": "Fixes native GTK input at real HiDPI scale=2. GTK device coords are converted to logical UiEvent.local_x/local_y in map_window_event; display hit records are device-space; headless_hit_current/headless_hit_focusable_current now convert the logical point to device using state.frame.scale (invalid scale -> 1) at the boundary, preserving logical app coords. Audited a11y/extra/scroll/debug hit paths to pass logical coords (inspector picking stays device). Corrected GTK event-mask constants and GdkEventButton/Motion/Scroll padding to match GDK3 C ABI so real GTK signal callbacks read correct fields. PaintProps/HitRecord/HitResult carry resolved cursor: explicit non-Arrow Style.cursor wins; role defaults map TextField/MultilineTextField/SearchBox/Combobox/Spinbutton -> IBeam, Slider -> ResizeEW, Button/Checkbox/Radio/Switch/Link/MenuItem/Tab/Option/Listbox/interactive command/interactive -> Hand, disabled/noninteractive/miss -> Arrow. GTK applies the hit cursor on real primary/extra PointerMove through gdk_cursor_new_from_name + gdk_window_set_cursor on area+toplevel, resets Arrow on leave and no-hit, and tracks last applied kind per window. New native GTK scale=2 test clicks a button at logical x>=320,y>=220 using device (800,500) through the plan path (gdk_test_simulate_button attempted; Wayland fallback dispatches a real GdkEventButton via gtk_main_do_event at same device coords); scale=1 remains correct; scale=2 text field focuses and receives key 'A'; cursor unit + real GDK cursor object test (IBeam/Hand/Arrow/leave). Baseline failed scale-click-focus; all focused suites, app smoke, LLVM ASAN gtk, lint/API/catalog/docs/verify/chemical-only pass.",
+  "commands": [
+    {"id":"gtk-tcc","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui/src/app.ch","lang/libs/ui/src/display.ch","lang/libs/ui/src/input.ch","lang/libs/ui_native/src/gtk.ch","lang/libs/window/posix/linux.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-llvm","run":"scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/libs/ui/src/app.ch","lang/libs/ui/src/display.ch","lang/libs/ui/src/input.ch","lang/libs/ui_native/src/gtk.ch","lang/libs/window/posix/linux.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-llvm-asan","run":"ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter gtk --sanitize=address,undefined","artifacts":["lang/libs/ui/src/app.ch","lang/libs/ui/src/display.ch","lang/libs/ui/src/input.ch","lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"a11y-tcc","run":"scripts/ui-test.sh --tcc --filter a11y","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"contract-tcc","run":"scripts/ui-test.sh --tcc --filter contract","artifacts":["lang/libs/ui_native/src/presenter.ch"]},
+    {"id":"contract-llvm","run":"scripts/ui-test.sh --llvm --filter contract","artifacts":["lang/libs/ui_native/src/presenter.ch"]},
+    {"id":"multiwindow-tcc","run":"scripts/ui-test.sh --tcc --filter multiwindow","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"multiwindow-llvm","run":"scripts/ui-test.sh --llvm --filter multiwindow","artifacts":["lang/libs/ui_native/src/gtk.ch"]},
+    {"id":"headless-tcc","run":"scripts/ui-test.sh --tcc --filter headless","artifacts":["lang/libs/ui/src/app.ch","lang/libs/ui/src/display.ch"]},
+    {"id":"input-tcc","run":"scripts/ui-test.sh --tcc --filter input","artifacts":["lang/libs/ui/src/input.ch"]},
+    {"id":"windows-tcc","run":"scripts/ui-test.sh --tcc --filter windows","artifacts":["lang/libs/window/posix/linux.ch"]},
+    {"id":"settings-tcc","run":"scripts/ui-test.sh --tcc --filter settings","artifacts":["lang/libs/ui_kit/src/component.ch"]},
+    {"id":"dashboard-tcc","run":"scripts/ui-test.sh --tcc --filter dashboard","artifacts":["lang/libs/ui_charts/src/charts.ch"]},
+    {"id":"chat-tcc","run":"scripts/ui-test.sh --tcc --filter chat","artifacts":["lang/libs/ui_patterns/src/patterns.ch"]},
+    {"id":"media-tcc","run":"scripts/ui-test.sh --tcc --filter media","artifacts":["lang/libs/ui_images/src/images.ch"]},
+    {"id":"lint","run":"scripts/ui-lint.sh","artifacts":["scripts/ui-lint.sh"]},
+    {"id":"api-index","run":"scripts/ui-api-index.sh --check","artifacts":["lang/docs/ui/API.md","lang/docs/ui/ui_api_index.json"]},
+    {"id":"catalog-check","run":"scripts/ui-catalog.sh --check","artifacts":["lang/docs/ui/catalog.json"]},
+    {"id":"docs-check","run":"scripts/ui-docs-check.sh","artifacts":["lang/docs/ui/HOST.md"]},
+    {"id":"chemical-only","run":"scripts/ui-chemical-only.sh","artifacts":["scripts/ui-chemical-only.sh"]},
+    {"id":"verify","run":"scripts/ui-verify.sh --packet P3.9c","artifacts":["lang/docs/ui/packets/P3.9c.json"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/input.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/window/posix/linux.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/docs/ui/HOST.md",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/evidence/P3.9c/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.9c",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/gtk-tcc-before.log",
+      "logs/gtk-tcc.log",
+      "logs/gtk-llvm.log",
+      "logs/gtk-llvm-asan.log",
+      "logs/a11y-tcc.log",
+      "logs/contract-tcc.log",
+      "logs/contract-llvm.log",
+      "logs/multiwindow-tcc.log",
+      "logs/multiwindow-llvm.log",
+      "logs/headless-tcc.log",
+      "logs/input-tcc.log",
+      "logs/windows-tcc.log",
+      "logs/settings-tcc.log",
+      "logs/dashboard-tcc.log",
+      "logs/chat-tcc.log",
+      "logs/media-tcc.log",
+      "logs/verification.log"
+    ]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "No hardware/compositor pointer claim: gdk_test_simulate_button/key return false under this Wayland session; plan fallback uses real GdkEventButton via gtk_main_do_event at the same device coordinates",
+    "Cursor proof checks real GDK cursor objects and GTK motion signal dispatch with synthetic GdkEventMotion; no visual compositor cursor warp or screenshot cursor claim",
+    "Extra-window hover cursor uses the same helper/leave path but the automated cursor probe covers the primary window"
+  ]
+}

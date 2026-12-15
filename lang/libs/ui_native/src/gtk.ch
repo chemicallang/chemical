@@ -16,6 +16,7 @@ public namespace ui_native {
 public type GtkWidget = window::GtkWidget
 public type GtkWindow = window::GtkWindow
 public type GdkWindow = window::GdkWindow
+public type GdkCursor = window::GdkCursor
 @no_init @extern public struct GtkContainer {}
 @no_init @extern public struct AtkObject {}
 @no_init @extern public struct GList {}
@@ -67,6 +68,11 @@ public type GdkWindow = window::GdkWindow
 @extern public unsafe func gtk_window_resize(window : *mut GtkWidget, width : int, height : int)
 @extern public unsafe func gdk_test_simulate_button(window : *mut GdkWindow, x : int, y : int, button : u32, modifiers : u32, button_action : int) : int
 @extern public unsafe func gdk_test_simulate_key(window : *mut GdkWindow, x : int, y : int, keyval : u32, modifiers : u32, key_action : int) : int
+@extern public unsafe func gtk_main_do_event(event : *mut void)
+@extern public unsafe func gtk_events_pending() : int
+@extern public unsafe func gtk_main_iteration_do(blocking : int) : int
+@extern public unsafe func gdk_seat_get_pointer(seat : *mut void) : *mut void
+@extern public unsafe func gdk_window_get_cursor(window : *mut GdkWindow) : *mut GdkCursor
 // P3.5 system IME injection. A bare stack GdkEventKey has no GdkEventPrivate,
 // so a real engine (ibus) sees no device and either ignores the key or
 // dereferences heap it does not own. Allocate through GDK, attach the seat
@@ -97,10 +103,12 @@ public type GdkWindow = window::GdkWindow
 // GTK3 has no gtk_widget_get_allocated_width on some very old builds; the
 // runtime here is GTK 3.24 and exports both symbols.
 comptime const CAIRO_FORMAT_ARGB32 : int = 0
+comptime const GDK_MOTION_NOTIFY : int = 3
 comptime const GDK_BUTTON_PRESS : int = 4
 comptime const GDK_BUTTON_RELEASE : int = 7
 comptime const GDK_KEY_PRESS : int = 8
 comptime const GDK_KEY_RELEASE : int = 9
+comptime const GDK_LEAVE_NOTIFY : int = 11
 comptime const GDK_KEY_ESCAPE : int = 0xFF1B
 comptime const GDK_KEY_TAB : int = 0xFF09
 comptime const GDK_KEY_SPACE : int = 0x20
@@ -171,10 +179,13 @@ var g_gtk_plan : GtkTestPlan
 @thread_local @never_destructed
 var g_gtk_host : *mut void = null
 
-// GDK key simulation result for the last plan-driven key. Tests report whether
-// the key was delivered by GDK or injected through the host event path.
+// GDK key/button simulation results for plan-driven input. Tests report whether
+// the event was delivered by GDK or injected through the host event path.
 @thread_local @never_destructed
 var g_gtk_key_gdk_ok : bool = false
+@thread_local @never_destructed
+var g_gtk_click_gdk_ok : bool = false
+public func gtk_click_gdk_ok() : bool { unsafe { return g_gtk_click_gdk_ok } }
 
 // P3.9 test-only control: force the full-present fallback so a real GTK run can
 // be compared byte-for-byte with the damage-only present path.
@@ -863,8 +874,10 @@ func host_activate_extra_at(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cx : fl
     unsafe {
         if(hp == null || ew == null || !ew.state_ready) { return }
         host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
-        var dx = cx * hp.scale
-        var dy = cy * hp.scale
+        // Semantic bounds are logical; headless_dispatch_event converts the
+        // local point to device space for hit testing.
+        var dx = cx
+        var dy = cy
         var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
         var down = headless_event_base(EventKind.Press, dx, dy, mods)
         down.window = ew.id
@@ -1437,6 +1450,26 @@ func gtk_debug_scale_point(hp : *mut GtkHost, lx : float, ly : float,
         *out_y = y
     }
 }
+@retained
+func gtk_debug_logical_point(hp : *mut GtkHost, lx : float, ly : float,
+                             out_x : &mut float, out_y : &mut float) {
+    unsafe {
+        var s = hp.scale
+        if(s <= 0.0f || s != s) { s = 1.0f }
+        var x = lx
+        var y = ly
+        var maxx = (hp.width as float - 1.0f) / s
+        var maxy = (hp.height as float - 1.0f) / s
+        if(maxx < 0.0f) { maxx = 0.0f }
+        if(maxy < 0.0f) { maxy = 0.0f }
+        if(x < 0.0f) { x = 0.0f }
+        if(y < 0.0f) { y = 0.0f }
+        if(x > maxx) { x = maxx }
+        if(y > maxy) { y = maxy }
+        *out_x = x
+        *out_y = y
+    }
+}
 
 // P5.5: real pointer pick shared by the native GTK event path and debug
 // input. Coordinates are device pixels (the same space GTK and damage use).
@@ -1616,15 +1649,21 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
             if(!has_point) { return ui_debug::IR_NOT_FOUND }
         }
         if(has_target && !has_point) { return ui_debug::IR_NOT_FOUND }
+        // Inspector pick works in device pixels; dispatch works in logical
+        // points (UiEvent.local_x/local_y), and headless_dispatch_event converts
+        // the hit point to device space using the host scale.
+        var dx : float = 0.0f
+        var dy : float = 0.0f
+        if(has_point) { gtk_debug_scale_point(hp, lx, ly, &mut dx, &mut dy) }
         var x : float = 0.0f
         var y : float = 0.0f
-        if(has_point) { gtk_debug_scale_point(hp, lx, ly, &mut x, &mut y) }
+        if(has_point) { gtk_debug_logical_point(hp, lx, ly, &mut x, &mut y) }
 
         // P5.5: a pick-mode click selects the live semantics node and is
         // consumed (the app sees no click). Release is consumed so no half
         // gesture reaches the normal path.
         if(cmd.kind == ui_debug::IC_CLICK || cmd.kind == ui_debug::IC_PRESS || cmd.kind == ui_debug::IC_DOUBLE_CLICK) {
-            if(gtk_inspector_pick_device(hp, x, y)) { return ui_debug::IR_APPLIED }
+            if(gtk_inspector_pick_device(hp, dx, dy)) { return ui_debug::IR_APPLIED }
         }
         if(cmd.kind == ui_debug::IC_RELEASE && hp.inspector.enabled && hp.inspector.pick) {
             return ui_debug::IR_APPLIED
@@ -1663,7 +1702,7 @@ func gtk_debug_apply_input(hp : *mut GtkHost, cmd : &ui_debug::DebugInputCmd) : 
         } else if(cmd.kind == ui_debug::IC_DRAG) {
             var ex : float = 0.0f
             var ey : float = 0.0f
-            gtk_debug_scale_point(hp, cmd.ex, cmd.ey, &mut ex, &mut ey)
+            gtk_debug_logical_point(hp, cmd.ex, cmd.ey, &mut ex, &mut ey)
             var ts = hp.state.last_click_ms + 500.0
             if(ts < hp.state.frame.now_ms) { ts = hp.state.frame.now_ms }
             var r = gtk_debug_send_pointer(hp, EventKind.Press, x, y, cmd.button, 1u8,
@@ -2060,6 +2099,10 @@ public struct GtkExtraWindow {
     // Per-window active edit model. The model currently bound to UiCtx belongs
     // to the focused window; switching saves it here and loads the target.
     var edit_slot : HostEditSlot
+    // P3.9c: last cursor actually applied to the GDK area window.
+    var cursor_applied : bool
+    var cursor_kind : int
+    var cursor_value : Cursor
 }
 
 // ---------------------------------------------------------------------------
@@ -2162,6 +2205,10 @@ public struct GtkHost {
     var clock_ms : double
     var clock_paused : bool
     var clock_rate : double
+    // P3.9c: last cursor actually applied to the primary GDK area window.
+    var cursor_applied : bool
+    var cursor_kind : int
+    var cursor_value : Cursor
 }
 
 @retained
@@ -2193,6 +2240,93 @@ func cursor_window_kind(c : Cursor) : int {
         Cursor.NotAllowed=>{return window::CURSOR_NO}
     }
     return window::CURSOR_ARROW
+}
+func cursor_gdk_name(c : Cursor) : *char {
+    switch(c) {
+        Cursor.IBeam=>{return "text"}
+        Cursor.Wait=>{return "wait"}
+        Cursor.Crosshair=>{return "crosshair"}
+        Cursor.Hand=>{return "hand2"}
+        Cursor.Move=>{return "move"}
+        Cursor.ResizeNS=>{return "ns-resize"}
+        Cursor.ResizeEW=>{return "ew-resize"}
+        Cursor.ResizeNESW=>{return "nesw-resize"}
+        Cursor.ResizeNWSE=>{return "nwse-resize"}
+        Cursor.NotAllowed=>{return "no"}
+        default=>{return "default"}
+    }
+}
+// Apply a cursor to both the drawing area and its toplevel GdkWindows through
+// the real GDK cursor API. Tracking the last applied kind avoids redundant GDK
+// calls during pointer motion with an unchanged hit target.
+@retained
+func host_apply_cursor_windows(area : *mut GtkWidget, top : *mut GtkWidget, c : Cursor) : bool {
+    unsafe {
+        var gdkwin = window::gtk_widget_get_window(area)
+        if(gdkwin == null) { gdkwin = window::gtk_widget_get_window(top) }
+        if(gdkwin == null) { return false }
+        var display = window::gdk_display_get_default()
+        if(display == null) { return false }
+        var cursor = window::gdk_cursor_new_from_name(display, cursor_gdk_name(c))
+        if(cursor == null) { return false }
+        window::gdk_window_set_cursor(gdkwin, cursor)
+        var topwin = window::gtk_widget_get_window(top)
+        if(topwin != null && topwin != gdkwin) { window::gdk_window_set_cursor(topwin, cursor) }
+        g_object_unref(cursor as *mut void)
+        return true
+    }
+}
+@retained
+func host_apply_cursor_primary(hp : *mut GtkHost, c : Cursor) {
+    unsafe {
+        if(hp == null) { return }
+        var kind = cursor_window_kind(c)
+        if(hp.cursor_applied && hp.cursor_kind == kind) { return }
+        if(!host_apply_cursor_windows(hp.area, hp.handle, c)) { return }
+        hp.cursor_applied = true
+        hp.cursor_kind = kind
+        hp.cursor_value = c
+    }
+}
+@retained
+func host_apply_cursor_extra(ew : *mut GtkExtraWindow, c : Cursor) {
+    unsafe {
+        if(ew == null) { return }
+        var kind = cursor_window_kind(c)
+        if(ew.cursor_applied && ew.cursor_kind == kind) { return }
+        if(!host_apply_cursor_windows(ew.area, ew.widget, c)) { return }
+        ew.cursor_applied = true
+        ew.cursor_kind = kind
+        ew.cursor_value = c
+    }
+}
+@retained
+func host_update_pointer_cursor(hp : *mut GtkHost, window_id : WindowId, local_x : float, local_y : float) {
+    unsafe {
+        if(hp == null) { return }
+        var st = host_window_state(hp, window_id)
+        if(st == null) { return }
+        var hit = headless_hit_current(unsafe(&*st), Point { x : local_x, y : local_y })
+        var c = ui_internal::hit_cursor(hit)
+        if(window_id.equals_window(hp.primary)) {
+            host_apply_cursor_primary(hp, c)
+        } else {
+            var ew = host_extra_for(hp, window_id)
+            if(ew != null) { host_apply_cursor_extra(ew, c) }
+        }
+    }
+}
+@retained
+func host_reset_pointer_cursor(hp : *mut GtkHost, window_id : WindowId) {
+    unsafe {
+        if(hp == null) { return }
+        if(window_id.equals_window(hp.primary)) {
+            host_apply_cursor_primary(hp, Cursor.Arrow)
+        } else {
+            var ew = host_extra_for(hp, window_id)
+            if(ew != null) { host_apply_cursor_extra(ew, Cursor.Arrow) }
+        }
+    }
 }
 func host_options() : Options {
     return Options.make()
@@ -2756,6 +2890,9 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         ew.a11y_focus_sync = false
         ew.ime_bridge = GtkImeBridge.empty()
         ew.edit_slot = HostEditSlot { value : edit_empty_model(), active : false, key : zeroed<Key>() }
+        ew.cursor_applied = false
+        ew.cursor_kind = window::CURSOR_ARROW
+        ew.cursor_value = Cursor.Arrow
         ew.state_ready = false
         var title = hp.ctx.window_title(id)
         var title_set = false
@@ -2804,11 +2941,12 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
             gtk_widget_set_vexpand(area, 1)
         }
         gtk_widget_set_can_focus(area, 1)
-        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK)
+        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK | window::GDK_ENTER_NOTIFY_MASK | window::GDK_LEAVE_NOTIFY_MASK)
         var _draw = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_extra_draw_cb as *mut void, ew as *mut void, null, 0)
         var _bp = window::g_signal_connect_data(area as *mut void, "button-press-event\0" as *char, gtk_extra_press_cb as *mut void, ew as *mut void, null, 0)
         var _br = window::g_signal_connect_data(area as *mut void, "button-release-event\0" as *char, gtk_extra_release_cb as *mut void, ew as *mut void, null, 0)
         var _mm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_extra_motion_cb as *mut void, ew as *mut void, null, 0)
+        var _lv = window::g_signal_connect_data(area as *mut void, "leave-notify-event\0" as *char, gtk_extra_leave_cb as *mut void, ew as *mut void, null, 0)
         var _sc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_extra_scroll_cb as *mut void, ew as *mut void, null, 0)
         var _kp = window::g_signal_connect_data(area as *mut void, "key-press-event\0" as *char, gtk_extra_key_press_cb as *mut void, ew as *mut void, null, 0)
         var _kr = window::g_signal_connect_data(area as *mut void, "key-release-event\0" as *char, gtk_extra_key_release_cb as *mut void, ew as *mut void, null, 0)
@@ -3030,6 +3168,15 @@ public func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::Gd
         ev.y = pt.y as int
         ev.button = window::MOUSE_LEFT
         gtk_host_event_window(hp, &ev, ew.id, false)
+        return 0
+    }
+}
+@retained
+public func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    unsafe {
+        var ew = data as *mut GtkExtraWindow
+        if(ew == null || ew.host == null) { return 0 }
+        host_reset_pointer_cursor(ew.host as *mut GtkHost, ew.id)
         return 0
     }
 }
@@ -3511,8 +3658,8 @@ public func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test
             var n = ui_internal::semantics_node_at(&ew.a11y.tree, i as u32)
             if(n.test_id.equals_with_len(test_id.data(), test_id.size())) {
                 host_bind_ctx_window(hp, &raw mut ew.state, ew.id)
-                var cx = (n.bounds.x + n.bounds.w * 0.5f) * hp.scale
-                var cy = (n.bounds.y + n.bounds.h * 0.5f) * hp.scale
+                var cx = n.bounds.x + n.bounds.w * 0.5f
+                var cy = n.bounds.y + n.bounds.h * 0.5f
                 var e = headless_event_base(EventKind.Scroll, cx, cy,
                     Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
                 e.window = ew.id
@@ -3811,12 +3958,11 @@ public func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
             if(rec.node.index() == node_id.index()) {
                 var cx = rec.bounds.x + rec.bounds.w * 0.5f
                 var cy = rec.bounds.y + rec.bounds.h * 0.5f
-                // Dispatch at the semantic center through the same headless
-                // event path. Display hit records are device-space, so apply
-                // the host scale before dispatching (we bypass map_window_event
-                // here because the center is already a semantic coordinate).
-                var dx = cx * hp.scale
-                var dy = cy * hp.scale
+                // Dispatch at the logical semantic center through the same
+                // headless event path; headless_dispatch_event converts the
+                // local point to device space for hit testing.
+                var dx = cx
+                var dy = cy
                 var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
                 var down = headless_event_base(EventKind.Press, dx, dy, mods)
                 down.pointer_button = 1u8
@@ -4499,6 +4645,9 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
         if(mapped.is_some()) {
             var e = option_event(mapped, UiEvent { window : zeroed<WindowId>(), key : zeroed<Key>(), kind : EventKind.Frame, payload : Payload.None(), modifiers : Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }, local_x : 0.0f, local_y : 0.0f, timestamp_ms : 0.0, frame : 0u64, pointer_button : 0u8, scroll_dx : 0.0f, scroll_dy : 0.0f, key_code : KeyCode.Unknown, key_repeat : false, text_value : "" })
             e.window = window_id
+            if(e.kind == EventKind.PointerMove) {
+                host_update_pointer_cursor(hp, window_id, e.local_x, e.local_y)
+            }
             gtk_debug_record_ui(hp, &e)
             hp.pending.push(e)
             var st = host_window_state(hp, window_id)
@@ -4572,6 +4721,15 @@ public func gtk_area_motion(widget : *mut GtkWidget, event : *mut window::GdkEve
     }
 }
 @retained
+public func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    unsafe {
+        var host = data as *mut GtkHost
+        if(host == null) { return 0 }
+        host_reset_pointer_cursor(host, host.primary)
+        return 0
+    }
+}
+@retained
 public func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
     unsafe {
         var host = data as *mut GtkHost
@@ -4633,8 +4791,19 @@ public func gtk_click_timer(data : *mut void) : int {
                 var t1 = gdk_test_simulate_button(top, hp.plan.click_x, hp.plan.click_y, 1u32, 0u32, GDK_BUTTON_PRESS)
                 var t2 = gdk_test_simulate_button(top, hp.plan.click_x, hp.plan.click_y, 1u32, 0u32, GDK_BUTTON_RELEASE)
             }
-            if(r1 == 0) { gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y) }
-        } else { gtk_host_inject_click(hp, hp.plan.click_x, hp.plan.click_y) }
+            g_gtk_click_gdk_ok = r1 != 0
+            if(r1 == 0) {
+                // GDK test simulation is unavailable under Wayland. Fall
+                // through the same real GTK button signal path with a real
+                // GdkEventButton at the same device coordinates.
+                var _p = gtk_host_put_button(hp, hp.plan.click_x as float, hp.plan.click_y as float, true)
+                var _r = gtk_host_put_button(hp, hp.plan.click_x as float, hp.plan.click_y as float, false)
+            }
+        } else {
+            g_gtk_click_gdk_ok = false
+            var _p = gtk_host_put_button(hp, hp.plan.click_x as float, hp.plan.click_y as float, true)
+            var _r = gtk_host_put_button(hp, hp.plan.click_x as float, hp.plan.click_y as float, false)
+        }
         host_queue_draw(hp)
         return 0
     }
@@ -4759,7 +4928,144 @@ public func gtk_host_info(host : *mut GtkHost) : HostInfo {
 public func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
     unsafe {
         var hp=host
+        if(hp==null){return}
+        if(hp.area!=null){host_apply_cursor_primary(hp,c);return}
         if(hp.win!=null){var w=unsafe(&mut *hp.win);w.set_cursor(cursor_window_kind(c))}
+    }
+}
+// P3.9c observability: the cursor actually applied through the GDK cursor API
+// and the live cursor object GDK reports on the area window.
+public func gtk_host_cursor_value(host : *mut GtkHost) : Cursor {
+    unsafe { if(host==null){return Cursor.Arrow}; return host.cursor_value }
+}
+public func gtk_host_gdk_cursor(host : *mut GtkHost) : *mut GdkCursor {
+    unsafe {
+        if(host==null || host.area==null){return null}
+        var gdkwin = window::gtk_widget_get_window(host.area)
+        if(gdkwin==null){return null}
+        return gdk_window_get_cursor(gdkwin)
+    }
+}
+// Dispatch a real GdkEventMotion through GTK's main event path. Used by the
+// live cursor test because GDK3 has no gdk_test_simulate_motion. Coordinates
+// are device pixels of the drawing area; the production motion signal handler
+// does the logical conversion and cursor resolution.
+@retained
+public func gtk_host_put_motion(host : *mut GtkHost, x : float, y : float) : bool {
+    unsafe {
+        var hp = host
+        if(hp==null || hp.area==null){return false}
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        if(gdkwin==null){gdkwin=window::gtk_widget_get_window(hp.handle)}
+        if(gdkwin==null){return false}
+        var ev = gdk_event_new(GDK_MOTION_NOTIFY)
+        if(ev==null){return false}
+        var disp = window::gdk_display_get_default()
+        if(disp!=null){
+            var seat = gdk_display_get_default_seat(disp)
+            if(seat!=null){
+                var dev = gdk_seat_get_pointer(seat)
+                if(dev!=null){gdk_event_set_device(ev,dev)}
+            }
+        }
+        var m = ev as *mut window::GdkEventMotion
+        m.window = gdkwin
+        var _ref = g_object_ref(gdkwin as *mut void)
+        m.type_ = GDK_MOTION_NOTIFY
+        m.send_event = 1i8
+        m.time = 0u32
+        m.x = x as double
+        m.y = y as double
+        m.state = 0u32
+        m.is_hint = 0i16
+        m.x_root = x as double
+        m.y_root = y as double
+        // GTK3 has no gdk_test_simulate_motion. Dispatch the real
+        // GdkEventMotion through GTK's main event path so the production
+        // motion-notify handler and cursor path see it synchronously.
+        gtk_main_do_event(ev)
+        gdk_event_free(ev)
+        return true
+    }
+}
+// Drain pending GDK/GTK events without blocking. The live cursor test uses
+// this after gtk_host_put_motion/leave so the real signal path runs before it
+// inspects the resulting GDK cursor.
+public func gtk_host_pump_events() {
+    unsafe {
+        var n : u32 = 0u32
+        while(n < 128u32) {
+            var did = gtk_main_iteration_do(0)
+            if(did == 0 && gtk_events_pending() == 0) { break }
+            n = n + 1u32
+        }
+    }
+}
+@retained
+public func gtk_host_put_button(host : *mut GtkHost, x : float, y : float, press : bool) : bool {
+    unsafe {
+        var hp = host
+        if(hp==null || hp.area==null){return false}
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        if(gdkwin==null){gdkwin=window::gtk_widget_get_window(hp.handle)}
+        if(gdkwin==null){return false}
+        var ev = gdk_event_new(GDK_BUTTON_PRESS)
+        if(ev==null){return false}
+        var b = ev as *mut window::GdkEventButton
+        b.window = gdkwin
+        var _ref = g_object_ref(gdkwin as *mut void)
+        if(press) { b.type_ = GDK_BUTTON_PRESS } else { b.type_ = GDK_BUTTON_RELEASE }
+        b.send_event = 1i8
+        b.time = 0u32
+        b.x = x as double
+        b.y = y as double
+        b.axes = null
+        b.state = 0u32
+        b.button = 1u32
+        b.x_root = x as double
+        b.y_root = y as double
+        var disp = window::gdk_display_get_default()
+        if(disp!=null){
+            var seat = gdk_display_get_default_seat(disp)
+            if(seat!=null){
+                var dev = gdk_seat_get_pointer(seat)
+                if(dev!=null){gdk_event_set_device(ev,dev)}
+            }
+        }
+        gtk_main_do_event(ev)
+        gdk_event_free(ev)
+        return true
+    }
+}
+@retained
+public func gtk_host_put_leave(host : *mut GtkHost) : bool {
+    unsafe {
+        var hp = host
+        if(hp==null || hp.area==null){return false}
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        if(gdkwin==null){gdkwin=window::gtk_widget_get_window(hp.handle)}
+        if(gdkwin==null){return false}
+        var ev = gdk_event_new(GDK_LEAVE_NOTIFY)
+        if(ev==null){return false}
+        var disp = window::gdk_display_get_default()
+        if(disp!=null){
+            var seat = gdk_display_get_default_seat(disp)
+            if(seat!=null){
+                var dev = gdk_seat_get_pointer(seat)
+                if(dev!=null){gdk_event_set_device(ev,dev)}
+            }
+        }
+        var m = ev as *mut window::GdkEventMotion
+        m.window = gdkwin
+        var _ref = g_object_ref(gdkwin as *mut void)
+        m.type_ = GDK_LEAVE_NOTIFY
+        m.send_event = 1i8
+        m.time = 0u32
+        m.x = 0.0
+        m.y = 0.0
+        gtk_main_do_event(ev)
+        gdk_event_free(ev)
+        return true
     }
 }
 public func gtk_host_clipboard_set(host : *mut GtkHost, text : string_view) : bool {
@@ -4886,7 +5192,8 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         tearing_down : false, sync_scheduled : false, sync_timer_id : 0u32,
         ctx_edit_window : primary_id,
         primary_edit_slot : HostEditSlot { value : edit_empty_model(), active : false, key : zeroed<Key>() },
-        clock_ms : 0.0, clock_paused : false, clock_rate : 1.0
+        clock_ms : 0.0, clock_paused : false, clock_rate : 1.0,
+        cursor_applied : false, cursor_kind : window::CURSOR_ARROW, cursor_value : Cursor.Arrow
     }
     gtk_debug_start(&raw mut host, options.debug_port)
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
@@ -4966,10 +5273,11 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
             gtk_widget_set_vexpand(area, 1)
         }
         var _ = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_draw_cb as *mut void, &raw mut host as *mut void, null, 0)
-        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK)
+        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK | window::GDK_ENTER_NOTIFY_MASK | window::GDK_LEAVE_NOTIFY_MASK)
         var _abp = window::g_signal_connect_data(area as *mut void, "button-press-event\0" as *char, gtk_area_press as *mut void, &raw mut host as *mut void, null, 0)
         var _abr = window::g_signal_connect_data(area as *mut void, "button-release-event\0" as *char, gtk_area_release as *mut void, &raw mut host as *mut void, null, 0)
         var _amm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_area_motion as *mut void, &raw mut host as *mut void, null, 0)
+        var _alv = window::g_signal_connect_data(area as *mut void, "leave-notify-event\0" as *char, gtk_area_leave as *mut void, &raw mut host as *mut void, null, 0)
         var _asc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_area_scroll as *mut void, &raw mut host as *mut void, null, 0)
     }
     host.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.state.font_set)

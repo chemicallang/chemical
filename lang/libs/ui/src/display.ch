@@ -172,6 +172,7 @@ public struct PaintProps {
     var text_overflow : TextOverflow
     var text_align : TextAlign
     var direction : Direction
+    var cursor : Cursor
 }
 func display_empty_paint() : PaintProps {
     return PaintProps {
@@ -181,7 +182,8 @@ func display_empty_paint() : PaintProps {
         radius : 0.0f, shadow : Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } },
         opacity : 1.0f, overflow : Overflow.Visible, z : 0i32,
         text : layout_text_style_default(), wrap : WrapMode.NoWrap, max_lines : 0u16,
-        text_overflow : TextOverflow.Clip, text_align : TextAlign.Start, direction : Direction.Auto
+        text_overflow : TextOverflow.Clip, text_align : TextAlign.Start, direction : Direction.Auto,
+        cursor : Cursor.Arrow
     }
 }
 func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : PaintProps {
@@ -192,7 +194,8 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
         border_width : r.border_width, border_color : r.border_color,
         radius : r.radius, shadow : r.shadow, opacity : r.opacity,
         overflow : r.overflow, z : r.z, text : r.text,
-        wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction
+        wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction,
+        cursor : r.cursor
     }
     st.last_style_id = style_id; st.last_paint = p; st.has_paint = true
     return p
@@ -216,6 +219,7 @@ public struct HitRecord {
     var disabled : bool
     var scrollable : bool
     var parent : u32
+    var cursor : Cursor
 }
 
 @direct_init
@@ -1262,6 +1266,25 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     }
 }
 
+// P3.9c: explicit non-Arrow style cursors win. Otherwise the effective hit
+// cursor comes from the control's semantic role / interactivity; disabled and
+// non-interactive hit targets keep the default Arrow.
+func display_hit_cursor(style_cursor : Cursor, role : Role, text_input : bool,
+                        interactive : bool, disabled : bool, has_command : bool) : Cursor {
+    if(style_cursor != Cursor.Arrow) { return style_cursor }
+    if(disabled || !interactive) { return Cursor.Arrow }
+    switch(role) {
+        Role.TextField, Role.MultilineTextField, Role.SearchBox, Role.Combobox, Role.Spinbutton => { return Cursor.IBeam }
+        Role.Slider => { return Cursor.ResizeEW }
+        Role.Button, Role.Checkbox, Role.Radio, Role.Switch, Role.Link, Role.MenuItem,
+        Role.Tab, Role.Option, Role.Listbox => { return Cursor.Hand }
+        default => { }
+    }
+    if(text_input) { return Cursor.IBeam }
+    if(has_command || interactive) { return Cursor.Hand }
+    return Cursor.Arrow
+}
+
 func display_option_key(o : Option<Key>, fallback : Key) : Key {
     if(o is Option.Some) { var Some(v)=o else return fallback; return v }
     return fallback
@@ -1361,6 +1384,8 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         var meta_disabled = false
         var meta_tab_index = 0i32
         var meta_has_command = false
+        var meta_role = Role.Unknown
+        var meta_text_input = false
         if((n.id.index() as size_t) < b.node_count_value + 1u32) {
             var vn0 = b.node_base + (n.id.index() - 1u32)
             if(vn0.meta_index != VIEW_NONE && (vn0.meta_index as size_t) < b.metas.size()) {
@@ -1369,7 +1394,11 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 meta_has_command = m0.has_command
                 meta_tab_index = m0.tab_index
                 meta_disabled = m0.disabled
-                if(m0.has_semantics) { meta_disabled = meta_disabled || m0.semantics.states.disabled }
+                meta_text_input = m0.control.text_input
+                if(m0.has_semantics) {
+                    meta_role = m0.semantics.role
+                    meta_disabled = meta_disabled || m0.semantics.states.disabled
+                }
             }
         }
         meta_interactive = meta_focusable || meta_has_command
@@ -1384,7 +1413,8 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 z : n.z_index, order : state.hits.size() as u32, tab_index : meta_tab_index,
                 focusable : meta_focusable, interactive : meta_interactive,
                 disabled : meta_disabled, scrollable : n.kind == ViewKind.Scroll,
-                parent : n.parent
+                parent : n.parent,
+                cursor : display_hit_cursor(rs.cursor, meta_role, meta_text_input, meta_interactive, meta_disabled, meta_has_command)
             })
         }
         if(has_node_transform) {

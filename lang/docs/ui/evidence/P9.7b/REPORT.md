@@ -1,7 +1,7 @@
 # P9.7b — Chemical-only image blit/sampling and gradient kernels
 
 **State:** done · **Date:** 2026-12-15 · **Base:** `59de9ee9b` ·
-**Commit:** uncommitted (parent review) · **Tag:** none.
+**Commit:** `d18caeea4` · **Tag:** `ui-P9.7b`.
 
 ## What changed
 

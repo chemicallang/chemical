@@ -1,7 +1,7 @@
 # P9.8b — Chemical-only SPIR-V shader generator
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `c3c61d24d` ·
-**Commit:** — (uncommitted).
+**Commit:** `c91656507` · **Tag:** `ui-P9.8b`.
 
 ## Outcome
 

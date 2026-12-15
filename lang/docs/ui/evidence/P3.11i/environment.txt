@@ -1,0 +1,37 @@
+P3.11i environment
+Tue Dec 15 12:58:02 PM UTC 2026
+
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
+VERSION_ID="26.04"
+VERSION="26.04.1 LTS (Resolute Raccoon)"
+VERSION_CODENAME=resolute
+ID=ubuntu
+
+CPU: AMD Ryzen 5 7430U with Radeon Graphics (12 threads)
+
+Vulkan loader:
+libvulkan1:amd64 1.4.341.0-1
+
+Mesa:
+mesa-vulkan-drivers:amd64 26.0.8-1ubuntu0.3
+
+Vulkan devices observed by the P3.11i tests:
+device='AMD Radeon Graphics (RADV RENOIR)'
+device='llvmpipe (LLVM 21.1.8, 256 bits)'
+
+Shader words (unchanged from P9.8b; reused by the scene compositor):
+rect.vert.spv   bytes=1104 fnv1a=0x14ecb52c
+rect.frag.spv   bytes=312  fnv1a=0xa7d9b0f9
+glyph.vert.spv  bytes=1336 fnv1a=0x37ef99c1
+glyph.frag.spv  bytes=960  fnv1a=0xc07c58a9
+image.vert.spv  bytes=1324 fnv1a=0x290c8ae1
+image.frag.spv  bytes=1064 fnv1a=0xafdd1e22
+
+Scene evidence PNGs (production 420x220 ViewBuilder/layout/DisplayList scene):
+p3.11i-scene-cpu.png  bytes=369913 sha256=a44da4932b7204f9be811980c4ba07c71d35de417c91e7374d50acdb54bf5cd9
+p3.11i-scene-gpu.png  bytes=369913 sha256=b897170aa53f9085c2e2964cab02e56e78e52b9aa22e10ce58661c0fcb179ef9
+Not byte-identical: hardware GPU readback vs CPU differs in 3,489 channels, max per-channel delta 1
+(software llvmpipe differs in 2,489 channels, max 1); no exact claim is made.

@@ -1,0 +1,5 @@
+PASS P3.11i (review)
+ui-verify: PASS P3.11i
+ui-verify: STATUS.json matches STATUS.md (162 entries)
+ui-chemical-only: PASS (18 UI source tree(s), 0 forbidden source files, 0 link c entries; Chemical-only, generated .spv allowed; research probes lang/tests/ui_probe excluded)
+ui-verify: self-test PASS (bad red, good green, 147 manifests valid, Chemical-only gate)

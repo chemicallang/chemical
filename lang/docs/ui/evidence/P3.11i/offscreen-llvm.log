@@ -1,0 +1,9 @@
+ui offscreen PASSgpu offscreen layout=1
+gpu offscreen auto status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 memtype=0 pixels=64000 bytes=256000 init=36160us render=571us readback=2431us total=39163us msg=''
+gpu offscreen rgba8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 memtype=0 pixels=851 bytes=3404 init=16293us render=246us readback=39us total=16580us msg=''
+gpu offscreen bgra8 status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=2 queue_family=0 queues=1/5 memtype=0 pixels=527 bytes=2108 init=16664us render=384us readback=296us total=17346us msg=''
+gpu offscreen software status=0 device='llvmpipe (LLVM 21.1.8, 256 bits)' software=1 format=1 queue_family=0 queues=1/1 memtype=0 pixels=128 bytes=512 init=30048us render=166us readback=2us total=30219us msg=''
+gpu offscreen capability status=0 device='AMD Radeon Graphics (RADV RENOIR)' software=0 format=1 queue_family=0 queues=1/5 memtype=0 pixels=16 bytes=64 init=17587us render=527us readback=17us total=18133us msg=''
+gpu offscreen bad-loader status=1 device='' software=0 format=0 queue_family=0 queues=0/0 memtype=0 pixels=0 bytes=64 init=0us render=0us readback=0us total=26us msg='requested Vulkan loader path could not be loaded'
+gpu offscreen oversize status=17 device='' software=0 format=0 queue_family=0 queues=0/0 memtype=0 pixels=0 bytes=0 init=0us render=0us readback=0us total=0us msg='image exceeds the supported 16384x16384 bound'
+ui-test: PASS (llvm, filter=offscreen)

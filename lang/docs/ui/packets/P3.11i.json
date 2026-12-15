@@ -1,0 +1,311 @@
+{
+  "packet": "P3.11i",
+  "name": "Vulkan scene compositor (single-pass rect + glyph + image)",
+  "state": "review",
+  "notes": "Real Chemical-only Vulkan scene compositor in lang/libs/ui_gpu/src/vulkan_scene.ch, additive to P3.11a-h and built on the shared vulkan_dyn.ch core. A caller supplies one ordered scene of typed rect/glyph/image ops plus one caller-owned R8 atlas page and one caller-owned source image. GpuSceneOp carries dst, src/UV, color/opacity/filter, page/source id, and an optional device-space clip; GpuSceneDesc carries target extent, 1x/2x scale, clear color, selection/device, target RGBA8/BGRA8 format, atlas/page extent, source extent/channels, and injectable typed failure flags. scene_draw creates ONE logical device/queue, ONE offscreen target image, ONE CLEAR render pass and ONE command buffer. It uploads the atlas page and image source once (staging -> device-local R8/RGBA8 sampled images), creates one shared sampler/descriptor set per sampled pipeline, reuses the committed rect/glyph/image SPIR-V words and pipeline styles from vulkan_rect.ch/vulkan_glyph.ch/vulkan_image.ch (hashes unchanged: rect 1104/0x14ecb52c + 312/0xa7d9b0f9, glyph 1336/0x37ef99c1 + 960/0xc07c58a9, image 1324/0x290c8ae1 + 1064/0xafdd1e22), appends 4 vertices/6 32-bit indices per drawable op, records each op in scene order with its own dynamic vkCmdSetScissor clip into that same render pass, submits once, and reads the single target back once with a BGRA8->RGBA8 swap. There is no CPU compositing, no per-op frame, no fabricated draw, and every returned pixel comes from the Vulkan target. Typed statuses cover target/count/overflow, InvalidClip, PageMismatch/AtlasInvalid/AtlasUploadFailed, SourceMismatch/SourceInvalid/SourceUploadFailed, SamplerFailed/DescriptorFailed, vertex/index/shader/pipeline/layout/draw/readback/fence/submit, loader/device/queue/memory/image/render-pass/framebuffer failures; the destructor cleans every created handle on every failure path. Unsupported primitives remain explicit: rounded rects, borders, lines, paths, gradients, shadows, nine-slice, multiple atlas pages/source images, text shaping and non-identity transforms are not fabricated. Tests in lang/tests/ui/src/gpu.ch compare against the real CPU Rasterizer/ColorBuffer over equivalent DisplayList sequences on RADV RENOIR and llvmpipe: synthetic overlapping rect -> image -> glyph order (with reversed-order proof that order matters), per-op clips, alpha/opacity, 1x/2x, RGBA8/BGRA8, non-zero source-pixel UV rect (exact diff=0), bilinear <=1, opaque rect-only exact diff=0, 1x1 exact, empty scene clear-only, skip/empty-clip counts, a 4096-rect one-pass scene exact diff=0, a real 420x220 ViewBuilder/layout/DisplayList production scene with background/panel rects + 59 shaped glyph ops + a real 300x80 UI-image crop (3,489 differing hardware channels, max delta 1; software 2,489/max1, committed CPU/GPU PNGs honestly not byte-identical), capability draw, and typed failures. P3.11d-g/P9.6a-c remain Chemical-only; P3.11i uses no new C/C++/shader source and adds no new shader hashes. GpuProbe.renderer_implemented stays false and no acceleration claim is made. P3.11 remains review for rounded/border/path/line/gradient/shadow GPU primitives, full corpus parity, device loss/resize supervision, benchmarks, and Windows/macOS.",
+  "commands": [
+    {
+      "id": "shaders-check",
+      "run": "scripts/ui-gpu-shaders.sh --check",
+      "artifacts": [
+        "scripts/ui-gpu-shaders.sh",
+        "lang/libs/ui_gpu/shaders/SHA256SUMS",
+        "lang/libs/ui_gpu/src/spirv_embed.ch",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    },
+    {
+      "id": "scene-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter scene",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_scene.ch",
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch",
+        "scripts/ui-test.sh"
+      ]
+    },
+    {
+      "id": "scene-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter scene",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_scene.ch",
+        "lang/tests/ui/src/gpu.ch",
+        "lang/tests/ui/src/main.ch"
+      ]
+    },
+    {
+      "id": "scene-asan",
+      "run": "ASAN_OPTIONS=detect_leaks=0 scripts/ui-test.sh --llvm --filter scene --sanitize=address,undefined",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_scene.ch",
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "gpu-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    },
+    {
+      "id": "gpu-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    },
+    {
+      "id": "pipeline-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter pipeline",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "pipeline-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter pipeline",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "texture-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "texture-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter texture",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "quad-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter quad",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "quad-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter quad",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "glyph-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "glyph-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter gpu_glyph",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "image-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter gpu_image",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "image-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter gpu_image",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "offscreen-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter offscreen",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "offscreen-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter offscreen",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "swapchain-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter swapchain",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "swapchain-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter swapchain",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "window-tcc",
+      "run": "scripts/ui-test.sh --tcc --no-build --filter window",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "window-llvm",
+      "run": "scripts/ui-test.sh --llvm --no-build --filter window",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "chemical-only",
+      "run": "scripts/ui-chemical-only.sh",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_scene.ch",
+        "lang/libs/ui_gpu/chemical.mod"
+      ]
+    },
+    {
+      "id": "lint",
+      "run": "scripts/ui-lint.sh",
+      "artifacts": [
+        "lang/libs/ui_gpu/src/vulkan_scene.ch",
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "api",
+      "run": "scripts/ui-api-index.sh --check",
+      "artifacts": [
+        "lang/docs/ui/ui_api_index.json",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    },
+    {
+      "id": "catalog",
+      "run": "scripts/ui-catalog.sh --check",
+      "artifacts": [
+        "lang/docs/ui/catalog.json",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    },
+    {
+      "id": "docs",
+      "run": "scripts/ui-docs-check.sh",
+      "artifacts": [
+        "lang/docs/ui/README.md",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    },
+    {
+      "id": "verify",
+      "run": "scripts/ui-verify.sh --packet P3.11i",
+      "artifacts": [
+        "lang/docs/ui/evidence/P3.11i/REPORT.md",
+        "lang/libs/ui_gpu/src/vulkan_scene.ch"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/libs/ui_gpu/src/vulkan_scene.ch",
+    "lang/libs/ui_gpu/chemical.mod",
+    "lang/libs/ui_gpu/src/spirv_embed.ch",
+    "lang/tests/ui/src/gpu.ch",
+    "lang/tests/ui/src/main.ch",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json",
+    "lang/docs/ui/packets/P3.11.json",
+    "lang/docs/ui/packets/P3.11d.json",
+    "lang/docs/ui/packets/P3.11e.json",
+    "lang/docs/ui/packets/P3.11f.json",
+    "lang/docs/ui/packets/P3.11g.json",
+    "lang/docs/ui/packets/P9.6a.json",
+    "lang/docs/ui/packets/P9.6b.json",
+    "lang/docs/ui/packets/P9.6c.json",
+    "lang/docs/ui/packets/P3.11i.json",
+    "lang/docs/ui/evidence/P3.11i/",
+    "lang/docs/ui/evidence/P3.11i/REPORT.md",
+    "lang/docs/ui/evidence/P3.11i/environment.txt",
+    "lang/docs/ui/evidence/P3.11i/shaders-check.log",
+    "lang/docs/ui/evidence/P3.11i/scene-tcc.log",
+    "lang/docs/ui/evidence/P3.11i/scene-llvm.log",
+    "lang/docs/ui/evidence/P3.11i/scene-asan.log",
+    "lang/docs/ui/evidence/P3.11i/p3.11i-scene-cpu.png",
+    "lang/docs/ui/evidence/P3.11i/p3.11i-scene-gpu.png",
+    "lang/docs/ui/evidence/P3.11i/verification.log"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P3.11i",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "environment.txt",
+      "shaders-check.log",
+      "scene-tcc.log",
+      "scene-llvm.log",
+      "scene-asan.log",
+      "gpu-tcc.log",
+      "gpu-llvm.log",
+      "pipeline-tcc.log",
+      "pipeline-llvm.log",
+      "texture-tcc.log",
+      "texture-llvm.log",
+      "quad-tcc.log",
+      "quad-llvm.log",
+      "gpu_glyph-tcc.log",
+      "gpu_glyph-llvm.log",
+      "gpu_image-tcc.log",
+      "gpu_image-llvm.log",
+      "offscreen-tcc.log",
+      "offscreen-llvm.log",
+      "swapchain-tcc.log",
+      "swapchain-llvm.log",
+      "window-tcc.log",
+      "window-llvm.log",
+      "verification.log",
+      "p3.11i-scene-cpu.png",
+      "p3.11i-scene-gpu.png"
+    ]
+  },
+  "benchmarks": {
+    "keys": [
+      "scene-order-init-us",
+      "scene-order-draw-us",
+      "scene-order-readback-us",
+      "scene-order-total-us",
+      "scene-production-init-us",
+      "scene-production-draw-us",
+      "scene-production-readback-us",
+      "scene-production-total-us",
+      "scene-large-init-us",
+      "scene-large-draw-us",
+      "scene-large-readback-us",
+      "scene-large-total-us"
+    ],
+    "compare": false
+  },
+  "stubs": [
+    "Rounded rects, borders, lines, paths, gradients and shadows (explicitly unsupported in the scene op set)",
+    "Multiple atlas pages or multiple source images per scene (typed PageMismatch / SourceMismatch)",
+    "Nine-slice images and non-identity transforms in the scene op set",
+    "Text shaping/layout (the caller supplies already-shaped glyph ops/UVs)",
+    "Acceleration claim / production UI display-list frame path (GpuProbe.renderer_implemented stays false)",
+    "Full CPU/GPU golden parity for arbitrary production scenes",
+    "Device-loss recovery, resize supervision and resource pooling (P3.14)",
+    "GPU benchmarks and CI performance claims (P3.15)",
+    "Windows Win32 WSI and macOS Metal backend (P3.3/P3.4/P3.12)"
+  ]
+}

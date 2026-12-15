@@ -4252,6 +4252,1051 @@ public func texture_real() : bool {
     return ok
 }
 
+// ── P3.11i real Vulkan scene compositor ────────────────────────────────────
+
+union SceneTestF32Bits {
+    var f : float
+    var u : u32
+}
+
+func scene_test_nan() : float {
+    var b = zeroed:unsafe<SceneTestF32Bits>()
+    unsafe { b.u = 0x7FC00000u32 }
+    return unsafe(b.f)
+}
+
+func scene_test_rect_eq(a : Rect, b : Rect) : bool {
+    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h
+}
+
+func scene_test_handle_nonzero(h : ImageHandle) : bool {
+    return h.index() != 0u32 || h.generation() != 0u32
+}
+
+func scene_clone_desc(src : &GpuSceneDesc) : GpuSceneDesc {
+    var d = GpuSceneDesc.make(src.width, src.height)
+    d.scale = src.scale
+    d.clear = src.clear
+    d.selection = src.selection
+    d.device_index = src.device_index
+    d.allow_software = src.allow_software
+    d.format = src.format
+    d.atlas_page = src.atlas_page
+    d.atlas_width = src.atlas_width
+    d.atlas_height = src.atlas_height
+    d.source_id = src.source_id
+    d.source_width = src.source_width
+    d.source_height = src.source_height
+    d.source_channels = src.source_channels
+    d.inject_bad_vertex_buffer = src.inject_bad_vertex_buffer
+    d.inject_bad_index_buffer = src.inject_bad_index_buffer
+    d.inject_bad_shader = src.inject_bad_shader
+    d.inject_bad_pipeline = src.inject_bad_pipeline
+    d.inject_bad_draw = src.inject_bad_draw
+    d.inject_bad_readback = src.inject_bad_readback
+    d.inject_bad_sampler = src.inject_bad_sampler
+    d.inject_bad_descriptor = src.inject_bad_descriptor
+    d.inject_bad_atlas_upload = src.inject_bad_atlas_upload
+    d.inject_bad_source_upload = src.inject_bad_source_upload
+    d.loader_path = src.loader_path.copy()
+    return d
+}
+
+func scene_round_u32(v : float) : u32 {
+    if(v <= 0.0f) { return 0u32 }
+    return (v + 0.5f) as u32
+}
+
+func scene_entry_from_op(op : &GpuSceneOp, pw : u32, ph : u32) : ui_internal::GlyphAtlasEntry {
+    var w = scene_round_u32((op.u1 - op.u0) * (pw as float))
+    var h = scene_round_u32((op.v1 - op.v0) * (ph as float))
+    var x = scene_round_u32(op.u0 * (pw as float))
+    var y = scene_round_u32(op.v0 * (ph as float))
+    return ui_internal::GlyphAtlasEntry {
+        font_hash : 0u64, glyph_id : 0u16, size_q : 0u32, subpixel_q : 0u8,
+        page : op.page, x : x, y : y, width : w, height : h,
+        bearing_x : 0.0f, bearing_y : 0.0f, advance : 0.0f,
+        placeholder : false, outline_kind : 1u8
+    }
+}
+
+func scene_text_command(gs : u32, clip : Rect, has_clip : bool,
+                        tr : Transform2D) : ui_internal::DisplayCommand {
+    return ui_internal::DisplayCommand {
+        kind : ui_internal::DisplayCommandKind.Text, rect : Rect.zero(),
+        p0 : Point.zero(), p1 : Point.zero(), radius : 0.0f, width : 0.0f,
+        opacity : 1.0f, color : Color.rgba(255u8, 255u8, 255u8, 255u8),
+        transform : tr, clip : clip, has_clip : has_clip, text : "",
+        text_style : quad_default_text_style(), baseline : 0.0f, layer : 0u8,
+        z : 0i32, path_index : 0u32, has_path_gradient : false,
+        text_transformed : true, stroke_cap : 0u8, stroke_join : 0u8,
+        gradient_index : 0u32, image : ImageHandle.zero(),
+        image_fit : ImageFit.Fill, image_filter : ImageFilter.Nearest,
+        nine_slice : NineSlice.none(), icon : IconId.zero(),
+        glyph_start : gs, glyph_count : 1u32
+    }
+}
+
+// Real CPU reference: one DisplayList in scene order, rasterized by the real
+// Rasterizer/ColorBuffer. Rects/images use scaled device-space commands;
+// glyphs use the real atlas page and a Scale(scale) text transform so 1x/2x
+// sampling matches the GPU vertex/UV mapping. `crop_handle` handles one image
+// op whose src rect names a registered source-pixel crop.
+func scene_cpu_reference(ops : &[GpuSceneOp], atlas : *mut ui_internal::GlyphAtlas,
+                         image_handle : ImageHandle, crop_handle : ImageHandle,
+                         crop_src : Rect, source_w : u32, source_h : u32,
+                         pw : u32, ph : u32, w : u32, h : u32,
+                         scale : float, clear : Color) : ui_internal::ColorBuffer {
+    var buf = ui_internal::ColorBuffer.new(w, h)
+    ui_internal::raster_fill(&raw mut buf, clear)
+    var ds = ui_internal::DisplayState.new((ops.size() as u32) + 8u32)
+    var tr = Transform2D.scale(scale, scale)
+    var i : size_t = 0u
+    while(i < ops.size()) {
+        var op = unsafe(ops.data()[i])
+        if(op.kind == GpuSceneOpKind.Rect) {
+            var dst = Rect.new(op.dst.x * scale, op.dst.y * scale,
+                               op.dst.w * scale, op.dst.h * scale)
+            ds.list.commands.push(quad_rect_command(dst, op.color, op.opacity,
+                                                    Transform2D.identity(),
+                                                    op.clip, op.has_clip))
+        } else if(op.kind == GpuSceneOpKind.Image) {
+            var handle = image_handle
+            if(scene_test_handle_nonzero(crop_handle) &&
+               scene_test_rect_eq(op.src, crop_src)) {
+                handle = crop_handle
+            }
+            var dst = Rect.new(op.dst.x * scale, op.dst.y * scale,
+                               op.dst.w * scale, op.dst.h * scale)
+            ds.list.commands.push(image_command(handle, dst, ImageFit.Fill,
+                                                op.filter, op.opacity,
+                                                op.clip, op.has_clip))
+        } else if(op.kind == GpuSceneOpKind.Glyph) {
+            var entry = scene_entry_from_op(&op, pw, ph)
+            var gs = ds.list.glyphs.size() as u32
+            ds.list.glyphs.push(ui_internal::GlyphQuad {
+                entry : entry, x : op.dst.x, y : op.dst.y, color : op.color,
+                opacity : op.opacity, u0 : op.u0, v0 : op.v0, u1 : op.u1,
+                v1 : op.v1, outcome : 1u8, span : 0u32, link : string_view(""),
+                decoration : 0u8, background : Color.rgba(0u8, 0u8, 0u8, 0u8),
+                baseline : 0.0f, line_top : 0.0f, line_height : 0.0f,
+                font_size : 0.0f, pen_x : 0.0f, advance : 0.0f
+            })
+            ds.list.commands.push(scene_text_command(gs, op.clip, op.has_clip, tr))
+        }
+        i = i + 1u
+    }
+    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas)
+    var _stats = raster.render_tile(&ds.list,
+        Rect.new(0.0f, 0.0f, w as float, h as float), false)
+    return buf
+}
+
+func scene_print(label : *char, img : &GpuSceneResult, diff : u32, chans : u32,
+                 over : u32, maxd : u32) {
+    var sw : int = 0
+    if(img.software) { sw = 1 }
+    unsafe {
+        printf("gpu scene %s status=%d device='%s' software=%d format=%d extent=%ux%u scale=%.2f ops=%u[r=%u,g=%u,i=%u] prep=%u sub=%u skip=%u clip=%u clipOps=%u rectDrawn=%u glyphDrawn=%u imageDrawn=%u verts=%u idx=%u draws=%u pipelines=%u descSets=%u bindings=%u atlas=%u/%ux%u/%uB src=%u/%ux%u/%uch in=%u up=%u spv=r%u/%08x+r%u/%08x g%u/%08x+g%u/%08x i%u/%08x+i%u/%08x push=%u init=%lluus draw=%lluus readback=%lluus total=%lluus diff=%u chans=%u over=%u max=%u msg='%s'\n",
+               label, img.status as int, img.device_name.data(), sw,
+               img.format as int, img.width as int, img.height as int,
+               img.scale, img.ops_total as int, img.rect_ops as int,
+               img.glyph_ops as int, img.image_ops as int,
+               img.ops_prepared as int, img.ops_submitted as int,
+               img.ops_skipped as int, img.ops_clipped as int,
+               img.ops_with_clip as int, img.rect_submitted as int,
+               img.glyph_submitted as int, img.image_submitted as int,
+               img.vertex_count as int, img.index_count as int,
+               img.draw_calls as int, img.pipeline_count as int,
+               img.descriptor_sets as int, img.sampler_bindings as int,
+               img.atlas_page as int, img.atlas_width as int,
+               img.atlas_height as int, img.atlas_bytes_uploaded as int,
+               img.source_id as int, img.source_width as int,
+               img.source_height as int, img.source_channels as int,
+               img.source_bytes_input as int, img.source_bytes_uploaded as int,
+               img.rect_vert_bytes as int, img.rect_vert_hash,
+               img.rect_frag_bytes as int, img.rect_frag_hash,
+               img.glyph_vert_bytes as int, img.glyph_vert_hash,
+               img.glyph_frag_bytes as int, img.glyph_frag_hash,
+               img.image_vert_bytes as int, img.image_vert_hash,
+               img.image_frag_bytes as int, img.image_frag_hash,
+               img.pipeline_layout_push_bytes as int,
+               img.init_micros, img.draw_micros, img.readback_micros,
+               img.total_micros, diff as int, chans as int, over as int,
+               maxd as int, img.message.data())
+        fflush(null)
+    }
+}
+
+func scene_parity(name : *char, gpu : &GpuSceneResult,
+                  cpu : &ui_internal::ColorBuffer, tolerance : u32,
+                  exact : bool) : bool {
+    var bytes = cpu.pixels.as_span()
+    var diff = gpu.differing_bytes(bytes)
+    var chans = gpu.differing_channels(bytes)
+    var over = gpu.channels_over_tolerance(bytes, tolerance)
+    var maxd = gpu.max_channel_delta(bytes)
+    scene_print(name, gpu, diff, chans, over, maxd)
+    if(diff != 0u32 && diff != 0xFFFFFFFFu32) {
+        var gb = gpu.pixels.as_span()
+        var cb = cpu.pixels.as_span()
+        var n : size_t = 0u
+        var lim = cb.size()
+        if(gb.size() < lim) { lim = gb.size() }
+        while(n < lim) {
+            if(unsafe(gb.data()[n]) != unsafe(cb.data()[n])) { break }
+            n = n + 1u
+        }
+        if(n < lim) {
+            var px = (n / 4u) as u32
+            var ch = (n % 4u) as u32
+            var gx = px % cpu.width
+            var gy = px / cpu.width
+            var gc = gpu.rgba_at(gx, gy)
+            var cc = ui_internal::raster_pixel(cpu, gx, gy)
+            unsafe {
+                printf("gpu scene %s first-diff byte=%u pixel=%u,%u ch=%u gpu=%u,%u,%u,%u cpu=%u,%u,%u,%u\n",
+                       name, n as int, gx as int, gy as int, ch as int,
+                       gc.r as int, gc.g as int, gc.b as int, gc.a as int,
+                       cc.r as int, cc.g as int, cc.b as int, cc.a as int)
+            }
+        }
+        if(over > 0u32) {
+            var best : u32 = 0u32
+            var bx : u32 = 0u32
+            var by : u32 = 0u32
+            var bch : u32 = 0u32
+            var yy = 0u32
+            while(yy < cpu.height) {
+                var xx = 0u32
+                while(xx < cpu.width) {
+                    var gp = gpu.rgba_at(xx, yy)
+                    var cp = ui_internal::raster_pixel(cpu, xx, yy)
+                    var vals_g = [gp.r, gp.g, gp.b, gp.a]
+                    var vals_c = [cp.r, cp.g, cp.b, cp.a]
+                    var k = 0u32
+                    while(k < 4u32) {
+                        var a = vals_g[k] as i32
+                        var b = vals_c[k] as i32
+                        var d = a - b
+                        if(d < 0i32) { d = 0i32 - d }
+                        var du = d as u32
+                        if(du > best) { best = du; bx = xx; by = yy; bch = k }
+                        k = k + 1u32
+                    }
+                    xx = xx + 1u32
+                }
+                yy = yy + 1u32
+            }
+            var gp = gpu.rgba_at(bx, by)
+            var cp = ui_internal::raster_pixel(cpu, bx, by)
+            unsafe {
+                printf("gpu scene %s max-diff=%u pixel=%u,%u ch=%u gpu=%u,%u,%u,%u cpu=%u,%u,%u,%u\n",
+                       name, best as int, bx as int, by as int, bch as int,
+                       gp.r as int, gp.g as int, gp.b as int, gp.a as int,
+                       cp.r as int, cp.g as int, cp.b as int, cp.a as int)
+            }
+        }
+    }
+    var ok = true
+    ok = chk(name, gpu.ok()) && ok
+    if(!gpu.ok()) { return false }
+    ok = chk("scene-extent", gpu.width == cpu.width && gpu.height == cpu.height) && ok
+    ok = chk("scene-bytes", gpu.bytes == cpu.width * cpu.height * 4u32 &&
+                            gpu.pixels.size() == (gpu.bytes as usize)) && ok
+    ok = chk("scene-rect-shader", gpu.rect_vert_bytes == QUAD_VERT_BYTES &&
+                                   gpu.rect_frag_bytes == QUAD_FRAG_BYTES &&
+                                   gpu.rect_vert_hash == QUAD_VERT_FNV &&
+                                   gpu.rect_frag_hash == QUAD_FRAG_FNV) && ok
+    ok = chk("scene-glyph-shader", gpu.glyph_vert_bytes == GLYPH_VERT_BYTES &&
+                                    gpu.glyph_frag_bytes == GLYPH_FRAG_BYTES &&
+                                    gpu.glyph_vert_hash == GLYPH_VERT_FNV &&
+                                    gpu.glyph_frag_hash == GLYPH_FRAG_FNV) && ok
+    ok = chk("scene-image-shader", gpu.image_vert_bytes == IMAGE_VERT_BYTES &&
+                                    gpu.image_frag_bytes == IMAGE_FRAG_BYTES &&
+                                    gpu.image_vert_hash == IMAGE_VERT_FNV &&
+                                    gpu.image_frag_hash == IMAGE_FRAG_FNV) && ok
+    ok = chk("scene-layout", gpu.pipeline_layout_push_bytes == 16u32) && ok
+    ok = chk("scene-timing", gpu.total_micros >= gpu.init_micros) && ok
+    if(exact) {
+        ok = chk("scene-exact", diff == 0u32) && ok
+    } else {
+        ok = chk("scene-tolerance", tolerance <= 1u32 && over == 0u32 &&
+                                     maxd <= tolerance) && ok
+    }
+    return ok
+}
+
+func scene_run_selection(label : *char, base : &GpuSceneDesc,
+                         atlas_pixels : &[u8], source : &[u8],
+                         ops : &[GpuSceneOp], cpu : &ui_internal::ColorBuffer,
+                         selection : GpuPipelineSelection, tolerance : u32,
+                         exact : bool) : bool {
+    var desc = scene_clone_desc(base)
+    desc.selection = selection
+    var img = scene_draw(&desc, atlas_pixels, source, ops)
+    if(img.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene %s BLOCKED no Vulkan device\n", label) }
+        return true
+    }
+    return scene_parity(label, &img, cpu, tolerance, exact)
+}
+
+func scene_save_png(img : &GpuSceneResult, path_text : string_view) {
+    if(!img.ok()) { return }
+    var made = image::Image.new_rgba(img.width as int, img.height as int)
+    if(made is Result.Err) { return }
+    var Ok(im) = made else return
+    var dst = im.pixels_mut()
+    if(dst.size() < img.pixels.size()) { return }
+    unsafe { memcpy(dst.data() as *mut void, img.pixels.data() as *mut void, img.pixels.size()) }
+    var p = path::PathBuf.from(path_text)
+    var _saved = im.save(&p.as_path())
+}
+
+func scene_glyph_op_entry(e : &ui_internal::GlyphAtlasEntry, x : float, y : float,
+                          color : Color, opacity : float, pw : u32, ph : u32) : GpuSceneOp {
+    var psw = pw as float
+    var psh = ph as float
+    return GpuSceneOp.glyph(
+        Rect.new(x, y, e.width as float, e.height as float), color,
+        (e.x as float) / psw, (e.y as float) / psh,
+        ((e.x + e.width) as float) / psw,
+        ((e.y + e.height) as float) / psh, opacity, e.page)
+}
+
+func scene_synthetic_matrix() : bool {
+    var ok = true
+    var font_result = font::Font.from_path(&path::PathBuf.from(glyph_asset_font()).as_path())
+    if(font_result is Result.Err) {
+        unsafe { printf("gpu scene synthetic BLOCKED missing LiberationSans\n") }
+        return true
+    }
+    var Ok(font_value) = font_result else return false
+    var atlas = ui_internal::GlyphAtlas.new(1u32, 1024u32)
+    var gid_a = font_value.glyph(0x41u32)
+    if(gid_a is Result.Err) { unsafe { printf("gpu scene synthetic FAIL glyph A\n") }; return false }
+    var Ok(ga) = gid_a else return false
+    var ea_res = ui_internal::glyph_atlas_get(&raw mut atlas, &font_value, 0x51u64, ga, 32.0f, 0u8)
+    if(ea_res is Result.Err) { unsafe { printf("gpu scene synthetic FAIL atlas A\n") }; return false }
+    var Ok(entry_a) = ea_res else return false
+    var gid_g = font_value.glyph(0x67u32)
+    if(gid_g is Result.Err) { unsafe { printf("gpu scene synthetic FAIL glyph g\n") }; return false }
+    var Ok(gg) = gid_g else return false
+    var eg_res = ui_internal::glyph_atlas_get(&raw mut atlas, &font_value, 0x51u64, gg, 24.0f, 0u8)
+    if(eg_res is Result.Err) { unsafe { printf("gpu scene synthetic FAIL atlas g\n") }; return false }
+    var Ok(entry_g) = eg_res else return false
+    var page_size = atlas.page_pixel_size()
+    var pv = atlas.page_view(0u32)
+    if(pv is Option.None) { unsafe { printf("gpu scene synthetic FAIL no atlas page\n") }; return false }
+    var Some(page) = pv else return false
+    if(page_size < 64u32) { return false }
+
+    // Main synthetic source (opaque RGBA).
+    var source = image_synth_rgba(32u32, 24u32, 255u8)
+    var handle_opt = image_register(source.as_span(), 32u32, 24u32)
+    if(handle_opt is Option.None) { return false }
+    var Some(handle) = handle_opt else return false
+
+    // Ordered overlapping rect -> image -> glyph (and later swapped order).
+    var ops = vector<GpuSceneOp>()
+    ops.push(GpuSceneOp.rect(Rect.new(4.0f, 4.0f, 48.0f, 36.0f),
+                             Color.rgba(52u8, 96u8, 168u8, 255u8)))
+    ops.push(GpuSceneOp.image(Rect.new(14.0f, 8.0f, 32.0f, 24.0f),
+                              Rect.new(0.0f, 0.0f, 32.0f, 24.0f),
+                              1.0f, ImageFilter.Nearest, 0u32))
+    ops.push(scene_glyph_op_entry(&entry_a, 34.0f, 20.0f,
+                                  Color.rgba(250u8, 236u8, 120u8, 255u8),
+                                  1.0f, page_size, page_size))
+
+    var base = GpuSceneDesc.make(64u32, 48u32)
+    base.clear = Color.rgba(18u8, 22u8, 30u8, 255u8)
+    base.atlas_page = 0u32
+    base.atlas_width = page_size
+    base.atlas_height = page_size
+    base.source_id = 0u32
+    base.source_width = 32u32
+    base.source_height = 24u32
+    base.source_channels = 4u32
+
+    var cpu = scene_cpu_reference(ops.as_span(), &raw mut atlas, handle,
+                                  ImageHandle.zero(), Rect.zero(),
+                                  32u32, 24u32, page_size, page_size,
+                                  64u32, 48u32, 1.0f, base.clear)
+    ok = scene_run_selection("synthetic-order-hw", &base, page, source.as_span(),
+                             ops.as_span(), &cpu, GpuPipelineSelection.Hardware,
+                             1u32, false) && ok
+    ok = scene_run_selection("synthetic-order-sw", &base, page, source.as_span(),
+                             ops.as_span(), &cpu, GpuPipelineSelection.Software,
+                             1u32, false) && ok
+
+    // Reversed order must match the reversed CPU sequence and differ from the
+    // forward scene (proves draw order is preserved, not just set membership).
+    var rev = vector<GpuSceneOp>()
+    rev.push(unsafe(ops.get_ptr(2u)[0]))
+    rev.push(unsafe(ops.get_ptr(1u)[0]))
+    rev.push(unsafe(ops.get_ptr(0u)[0]))
+    var rev_cpu = scene_cpu_reference(rev.as_span(), &raw mut atlas, handle,
+                                      ImageHandle.zero(), Rect.zero(),
+                                      32u32, 24u32, page_size, page_size,
+                                      64u32, 48u32, 1.0f, base.clear)
+    var rev_hw = scene_draw(&base, page, source.as_span(), rev.as_span())
+    ok = scene_parity("synthetic-reversed", &rev_hw, &rev_cpu, 1u32, false) && ok
+    var fwd_hw = scene_draw(&base, page, source.as_span(), ops.as_span())
+    ok = chk("scene-order-matters", fwd_hw.ok() && rev_hw.ok() &&
+                                    fwd_hw.differing_bytes(rev_hw.pixels.as_span()) != 0u32 &&
+                                    fwd_hw.differing_bytes(rev_hw.pixels.as_span()) != 0xFFFFFFFFu32) && ok
+
+    // Alpha/opacity + per-op clips on rect and glyph, BGRA8 target. Each
+    // translucent op sits over the opaque background in its own region so the
+    // CPU integer div-255 vs GPU float parity stays within one UNORM step.
+    var alpha_ops = vector<GpuSceneOp>()
+    alpha_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 64.0f, 48.0f),
+                                   Color.rgba(40u8, 54u8, 72u8, 255u8)))
+    var clip_rect = Rect.new(8.0f, 6.0f, 14.0f, 10.0f)
+    var r_clip = GpuSceneOp.rect(Rect.new(4.0f, 4.0f, 24.0f, 16.0f),
+                                 Color.rgba(232u8, 84u8, 64u8, 160u8), 0.5f)
+    r_clip.with_clip(clip_rect)
+    alpha_ops.push(r_clip)
+    var g_clip = scene_glyph_op_entry(&entry_g, 10.0f, 26.0f,
+                                      Color.rgba(246u8, 226u8, 90u8, 255u8),
+                                      1.0f, page_size, page_size)
+    g_clip.with_clip(Rect.new(8.0f, 24.0f, 28.0f, 20.0f))
+    alpha_ops.push(g_clip)
+    alpha_ops.push(GpuSceneOp.image(Rect.new(32.0f, 0.0f, 32.0f, 24.0f),
+                                    Rect.new(0.0f, 0.0f, 32.0f, 24.0f),
+                                    0.5f, ImageFilter.Nearest, 0u32))
+    var alpha_cpu = scene_cpu_reference(alpha_ops.as_span(), &raw mut atlas,
+                                        handle, ImageHandle.zero(), Rect.zero(),
+                                        32u32, 24u32, page_size, page_size,
+                                        64u32, 48u32, 1.0f, base.clear)
+    ok = scene_run_selection("synthetic-alpha-clip-hw", &base, page, source.as_span(),
+                             alpha_ops.as_span(), &alpha_cpu,
+                             GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = scene_run_selection("synthetic-alpha-clip-sw", &base, page, source.as_span(),
+                             alpha_ops.as_span(), &alpha_cpu,
+                             GpuPipelineSelection.Software, 1u32, false) && ok
+    var bgra = scene_clone_desc(&base)
+    bgra.format = GpuPipelineFormat.Bgra8Unorm
+    var bgra_hw = scene_draw(&bgra, page, source.as_span(), alpha_ops.as_span())
+    ok = scene_parity("synthetic-bgra8", &bgra_hw, &alpha_cpu, 1u32, false) && ok
+
+    // 2x scale of the same logical scene: target doubles to 128x96.
+    var scale2 = scene_clone_desc(&base)
+    scale2.width = 128u32
+    scale2.height = 96u32
+    scale2.scale = 2.0f
+    var s2_cpu = scene_cpu_reference(alpha_ops.as_span(), &raw mut atlas,
+                                     handle, ImageHandle.zero(), Rect.zero(),
+                                     32u32, 24u32, page_size, page_size,
+                                     128u32, 96u32, 2.0f, base.clear)
+    ok = scene_run_selection("synthetic-2x-hw", &scale2, page, source.as_span(),
+                             alpha_ops.as_span(), &s2_cpu,
+                             GpuPipelineSelection.Hardware, 1u32, false) && ok
+    ok = scene_run_selection("synthetic-2x-sw", &scale2, page, source.as_span(),
+                             alpha_ops.as_span(), &s2_cpu,
+                             GpuPipelineSelection.Software, 1u32, false) && ok
+
+    // Non-zero source-pixel UV rect: GPU samples (8,6,24,18) from a 40x30 source
+    // while the CPU draws the identical cropped bytes from its own handle.
+    var crop_src_bytes = image_synth_rgba(40u32, 30u32, 255u8)
+    var crop_rect = Rect.new(8.0f, 6.0f, 24.0f, 18.0f)
+    var crop_bytes = image_crop_rgba(crop_src_bytes.as_span(), 40u32, 8u32, 6u32, 24u32, 18u32)
+    var crop_handle_opt = image_register(crop_bytes.as_span(), 24u32, 18u32)
+    if(crop_handle_opt is Option.None) { return false }
+    var Some(crop_handle) = crop_handle_opt else return false
+    var crop_ops = vector<GpuSceneOp>()
+    crop_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 32.0f, 26.0f),
+                                  Color.rgba(12u8, 16u8, 24u8, 255u8)))
+    crop_ops.push(GpuSceneOp.image(Rect.new(4.0f, 4.0f, 24.0f, 18.0f),
+                                   crop_rect, 1.0f, ImageFilter.Nearest, 0u32))
+    var crop_desc = GpuSceneDesc.make(32u32, 26u32)
+    crop_desc.clear = Color.rgba(12u8, 16u8, 24u8, 255u8)
+    crop_desc.source_id = 0u32
+    crop_desc.source_width = 40u32
+    crop_desc.source_height = 30u32
+    crop_desc.source_channels = 4u32
+    var crop_cpu = scene_cpu_reference(crop_ops.as_span(), &raw mut atlas,
+                                       handle, crop_handle, crop_rect,
+                                       40u32, 30u32, page_size, page_size,
+                                       32u32, 26u32, 1.0f, crop_desc.clear)
+    ok = scene_run_selection("synthetic-uv-crop-hw", &crop_desc, page,
+                             crop_src_bytes.as_span(), crop_ops.as_span(),
+                             &crop_cpu, GpuPipelineSelection.Hardware,
+                             0u32, true) && ok
+    ok = scene_run_selection("synthetic-uv-crop-sw", &crop_desc, page,
+                             crop_src_bytes.as_span(), crop_ops.as_span(),
+                             &crop_cpu, GpuPipelineSelection.Software,
+                             0u32, true) && ok
+
+    // Bilinear opaque image+rect order (no glyph): exact same CPU image path
+    // is tolerance <=1, not an exact claim.
+    var smooth_src = image_smooth_rgba(17u32, 13u32, 255u8)
+    var smooth_opt = image_register(smooth_src.as_span(), 17u32, 13u32)
+    if(smooth_opt is Option.None) { return false }
+    var Some(smooth_handle) = smooth_opt else return false
+    var bilinear_ops = vector<GpuSceneOp>()
+    bilinear_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 34.0f, 26.0f),
+                                      Color.rgba(20u8, 24u8, 32u8, 255u8)))
+    bilinear_ops.push(GpuSceneOp.image(Rect.new(0.0f, 0.0f, 34.0f, 26.0f),
+                                       Rect.new(0.0f, 0.0f, 17.0f, 13.0f),
+                                       1.0f, ImageFilter.Bilinear, 0u32))
+    var bilinear_desc = GpuSceneDesc.make(68u32, 52u32)
+    bilinear_desc.clear = Color.rgba(20u8, 24u8, 32u8, 255u8)
+    bilinear_desc.source_id = 0u32
+    bilinear_desc.source_width = 17u32
+    bilinear_desc.source_height = 13u32
+    bilinear_desc.source_channels = 4u32
+    bilinear_desc.scale = 2.0f
+    var bilinear_cpu = scene_cpu_reference(bilinear_ops.as_span(), &raw mut atlas,
+                                           smooth_handle, ImageHandle.zero(),
+                                           Rect.zero(), 17u32, 13u32,
+                                           page_size, page_size,
+                                           68u32, 52u32, 2.0f, bilinear_desc.clear)
+    ok = scene_run_selection("synthetic-bilinear-hw", &bilinear_desc, page,
+                             smooth_src.as_span(), bilinear_ops.as_span(),
+                             &bilinear_cpu, GpuPipelineSelection.Hardware,
+                             1u32, false) && ok
+    ok = scene_run_selection("synthetic-bilinear-sw", &bilinear_desc, page,
+                             smooth_src.as_span(), bilinear_ops.as_span(),
+                             &bilinear_cpu, GpuPipelineSelection.Software,
+                             1u32, false) && ok
+
+    // Rect-only opaque overlapping order is exact.
+    var exact_ops = vector<GpuSceneOp>()
+    exact_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 32.0f, 24.0f),
+                                   Color.rgba(30u8, 40u8, 50u8, 255u8)))
+    exact_ops.push(GpuSceneOp.rect(Rect.new(6.0f, 4.0f, 18.0f, 14.0f),
+                                   Color.rgba(210u8, 64u8, 72u8, 255u8)))
+    exact_ops.push(GpuSceneOp.rect(Rect.new(14.0f, 10.0f, 14.0f, 10.0f),
+                                   Color.rgba(64u8, 196u8, 110u8, 255u8)))
+    var exact_desc = GpuSceneDesc.make(32u32, 24u32)
+    exact_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    var exact_cpu = scene_cpu_reference(exact_ops.as_span(), &raw mut atlas,
+                                        ImageHandle.zero(), ImageHandle.zero(),
+                                        Rect.zero(), 1u32, 1u32, page_size,
+                                        page_size, 32u32, 24u32, 1.0f,
+                                        exact_desc.clear)
+    var empty_bytes = vector<u8>()
+    ok = scene_run_selection("synthetic-opaque-rect-hw", &exact_desc,
+                             empty_bytes.as_span(), empty_bytes.as_span(),
+                             exact_ops.as_span(), &exact_cpu,
+                             GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = scene_run_selection("synthetic-opaque-rect-sw", &exact_desc,
+                             empty_bytes.as_span(), empty_bytes.as_span(),
+                             exact_ops.as_span(), &exact_cpu,
+                             GpuPipelineSelection.Software, 0u32, true) && ok
+    return ok
+}
+
+func scene_save_production_png(cpu : &ui_internal::ColorBuffer,
+                               gpu : &GpuSceneResult) {
+    var build_dir = path::PathBuf.from("lang/tests/ui/build")
+    var _mk = fs::create_dir_all(&build_dir.as_path())
+    var cpu_png = path::PathBuf.from("lang/tests/ui/build/p3.11i-scene-cpu.png")
+    var saved = ui_internal::raster_save_png(cpu, &cpu_png.as_path())
+    var _ok_saved = saved
+    scene_save_png(gpu, "lang/tests/ui/build/p3.11i-scene-gpu.png")
+}
+
+func scene_production_state(crop_handle : ImageHandle) : ui_internal::DisplayState {
+    var set = ui_internal::text_font_set_new()
+    var _f = ui_internal::text_font_set_add_path(&raw mut set, glyph_asset_font())
+    var ctx = ui_internal::text_context_from_set(&raw mut set)
+    var b = ui_internal::new_view_builder(96u32, 420.0f, 220.0f)
+    var root = ui_internal::view_root(&b)
+    b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var page = b.column(key("p311i_page"), Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.MD).gap(Space.SM).background(ColorToken.Surface))
+    b.child(root, page)
+    var title = b.text(key("p311i_title"), "GPU scene compositor",
+                       Style.new().height(Dim.Px(30.0f)).text(TextRole.H2).foreground(ColorToken.OnSurface))
+    b.child(page, title)
+    var body = b.text(key("p311i_body"), "One render pass: rects + glyphs + image",
+                      Style.new().height(Dim.Px(20.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted))
+    b.child(page, body)
+    var panel = b.row(key("p311i_panel"), Style.new().width(Dim.Fill()).height(Dim.Px(20.0f)).gap(Space.SM).background(ColorToken.SurfaceRaised))
+    b.child(page, panel)
+    var lc = ui_internal::new_layout_context(ctx, 420.0f, 220.0f)
+    var ls = ui_internal::new_layout_state(96u32)
+    var _l = ui_internal::layout_run(&mut ls, &b, &lc, &Theme.light())
+    var ds = ui_internal::DisplayState.new(96u32)
+    var _n = ui_internal::display_build(&mut ds, &b, &ls, &Theme.light(), &lc.text, Size.new(420.0f, 220.0f))
+    var theme = Theme.light()
+    var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme, Size.new(420.0f, 220.0f))
+    p.image_ex(crop_handle, Rect.new(24.0f, 132.0f, 300.0f, 80.0f),
+               ImageFit.Fill, ImageFilter.Nearest, NineSlice.none())
+    return ds
+}
+
+func scene_production_scene() : bool {
+    var ok = true
+    var state = ui_images::image("lang/tests/ui/fixtures/images/images_light_1x.png")
+    if(state is ImageState.Failed) {
+        unsafe { printf("gpu scene production FAIL load real image\n") }
+        return false
+    }
+    var Ready(handle) = state else return false
+    var info = ui_internal::image_store_info(handle)
+    if(!info.valid || info.width != 600u32 || info.height != 80u32 ||
+       info.channels != 4u32) {
+        unsafe { printf("gpu scene production FAIL image info %ux%u ch=%u\n",
+                        info.width as int, info.height as int, info.channels as int) }
+        return false
+    }
+    var real = vector<u8>()
+    real.resize((info.width as usize) * (info.height as usize) * (info.channels as usize))
+    unsafe { memcpy(real.mutable_data() as *mut void, info.pixels as *mut void, real.size()) }
+    var crop = image_crop_rgba(real.as_span(), info.width, 0u32, 0u32, 300u32, 80u32)
+    var crop_opt = image_register(crop.as_span(), 300u32, 80u32)
+    if(crop_opt is Option.None) {
+        unsafe { printf("gpu scene production FAIL register real crop\n") }
+        return false
+    }
+    var Some(crop_handle) = crop_opt else return false
+    var crop_info = ui_internal::image_store_info(crop_handle)
+    if(!crop_info.valid || crop_info.width != 300u32 || crop_info.height != 80u32) {
+        return false
+    }
+
+    var ds = scene_production_state(crop_handle)
+    var page_index = 0u32
+    var gi : size_t = 0u
+    unsafe {
+        while(gi < ds.list.glyphs.size()) {
+            var q = ds.list.glyphs.get_ptr(gi)[0]
+            if(q.entry.page != page_index) {
+                unsafe { printf("gpu scene production BLOCKED multi-page atlas\n") }
+                return true
+            }
+            gi = gi + 1u
+        }
+    }
+    var page_size = ds.atlas.page_pixel_size()
+    var pv = ds.atlas.page_view(page_index)
+    if(pv is Option.None) {
+        unsafe { printf("gpu scene production BLOCKED missing atlas page\n") }
+        return true
+    }
+    var Some(page) = pv else return false
+
+    var cpu = ui_internal::ColorBuffer.new(420u32, 220u32)
+    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut cpu, &raw mut ds.atlas)
+    var stats = raster.render(&ds.list)
+    if(stats.drawn == 0u32) {
+        unsafe { printf("gpu scene production FAIL cpu drew=0\n") }
+        return false
+    }
+
+    var ops = vector<GpuSceneOp>()
+    var display_commands = 0u32
+    var unsupported = 0u32
+    var ci : size_t = 0u
+    unsafe {
+        while(ci < ds.list.commands.size()) {
+            var c = ds.list.commands.get_ptr(ci)[0]
+            display_commands = display_commands + 1u32
+            if(c.kind == ui_internal::DisplayCommandKind.Rect) {
+                var op = GpuSceneOp.rect(c.rect, c.color, c.opacity)
+                if(c.has_clip) { op.with_clip(c.clip) }
+                ops.push(op)
+            } else if(c.kind == ui_internal::DisplayCommandKind.Image) {
+                var q = GpuImageQuad.from_display_command(&c, crop_info, 0u32)
+                if(q is Option.None) {
+                    unsafe { printf("gpu scene production FAIL unsupported image cmd\n") }
+                    return false
+                }
+                var Some(qq) = q else return false
+                var op = GpuSceneOp.image_quad(&qq)
+                if(c.has_clip) { op.with_clip(c.clip) }
+                ops.push(op)
+            } else if(c.kind == ui_internal::DisplayCommandKind.Text) {
+                var start = c.glyph_start
+                var end = c.glyph_start + c.glyph_count
+                if(end > ds.list.glyphs.size() as u32) { end = ds.list.glyphs.size() as u32 }
+                var gj = start
+                while(gj < end) {
+                    var q = ds.list.glyphs.get_ptr(gj as size_t)[0]
+                    var op = GpuSceneOp.glyph_quad(&q)
+                    if(c.has_clip) { op.with_clip(c.clip) }
+                    ops.push(op)
+                    gj = gj + 1u32
+                }
+            } else if(c.kind == ui_internal::DisplayCommandKind.ClipPush ||
+                      c.kind == ui_internal::DisplayCommandKind.ClipPop) {
+                // Structural clip brackets are ignored by Rasterizer.draw_command;
+                // each drawable command already carries its own clip/has_clip.
+            } else {
+                unsupported = unsupported + 1u32
+            }
+            ci = ci + 1u
+        }
+    }
+    if(unsupported != 0u32 || ops.size() == 0u) {
+        unsafe { printf("gpu scene production FAIL unsupported=%u ops=%u cmds=%u\n",
+                        unsupported as int, ops.size() as int, display_commands as int) }
+        return false
+    }
+
+    var desc = GpuSceneDesc.make(420u32, 220u32)
+    desc.clear = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    desc.atlas_page = page_index
+    desc.atlas_width = page_size
+    desc.atlas_height = page_size
+    desc.source_id = 0u32
+    desc.source_width = crop_info.width
+    desc.source_height = crop_info.height
+    desc.source_channels = crop_info.channels
+
+    var hw = scene_clone_desc(&desc)
+    hw.selection = GpuPipelineSelection.Hardware
+    var hw_img = scene_draw(&hw, page, crop.as_span(), ops.as_span())
+    if(hw_img.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene production hardware BLOCKED no hardware device\n") }
+    } else {
+        ok = scene_parity("production-hw", &hw_img, &cpu, 1u32, false) && ok
+        if(hw_img.ok()) {
+            ok = chk("scene-production-distinct", hw_img.distinct_color_count() >= 8u32) && ok
+            scene_save_production_png(&cpu, &hw_img)
+        }
+    }
+    var sw = scene_clone_desc(&desc)
+    sw.selection = GpuPipelineSelection.Software
+    var sw_img = scene_draw(&sw, page, crop.as_span(), ops.as_span())
+    if(sw_img.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene production software BLOCKED no software device\n") }
+    } else {
+        ok = scene_parity("production-sw", &sw_img, &cpu, 1u32, false) && ok
+        if(sw_img.ok()) {
+            var build_dir = path::PathBuf.from("lang/tests/ui/build")
+            var _mk = fs::create_dir_all(&build_dir.as_path())
+            scene_save_png(&sw_img, "lang/tests/ui/build/p3.11i-scene-gpu-sw.png")
+        }
+    }
+    return ok
+}
+
+func scene_edge_cases() : bool {
+    var ok = true
+
+    // Empty scene: no ops, no atlas/source required, clear only, no pipelines.
+    var empty_ops = vector<GpuSceneOp>()
+    var empty_bytes = vector<u8>()
+    var empty_desc = GpuSceneDesc.make(16u32, 12u32)
+    empty_desc.clear = Color.rgba(17u8, 34u8, 51u8, 255u8)
+    var empty_img = scene_draw(&empty_desc, empty_bytes.as_span(),
+                               empty_bytes.as_span(), empty_ops.as_span())
+    ok = chk("scene-empty-ok", empty_img.ok()) && ok
+    ok = chk("scene-empty-counts", empty_img.ops_total == 0u32 &&
+                                   empty_img.ops_prepared == 0u32 &&
+                                   empty_img.draw_calls == 0u32 &&
+                                   empty_img.pipeline_count == 0u32 &&
+                                   empty_img.descriptor_sets == 0u32 &&
+                                   empty_img.atlas_bytes_uploaded == 0u32 &&
+                                   empty_img.source_bytes_uploaded == 0u32) && ok
+    ok = chk("scene-empty-clear", empty_img.all_pixels_equal(empty_desc.clear)) && ok
+    var empty_sw = scene_clone_desc(&empty_desc)
+    empty_sw.selection = GpuPipelineSelection.Software
+    var empty_sw_img = scene_draw(&empty_sw, empty_bytes.as_span(),
+                                  empty_bytes.as_span(), empty_ops.as_span())
+    ok = chk("scene-empty-sw", empty_sw_img.ok() &&
+                               empty_sw_img.draw_calls == 0u32 &&
+                               empty_sw_img.all_pixels_equal(empty_desc.clear)) && ok
+
+    // 1x1 target with a single opaque rect.
+    var one_ops = vector<GpuSceneOp>()
+    one_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 1.0f, 1.0f),
+                                 Color.rgba(123u8, 45u8, 67u8, 255u8)))
+    var one_desc = GpuSceneDesc.make(1u32, 1u32)
+    one_desc.clear = Color.rgba(9u8, 9u8, 9u8, 255u8)
+    var one_cpu = scene_cpu_reference(one_ops.as_span(), null,
+                                      ImageHandle.zero(), ImageHandle.zero(),
+                                      Rect.zero(), 1u32, 1u32, 1u32, 1u32,
+                                      1u32, 1u32, 1.0f, one_desc.clear)
+    ok = scene_run_selection("one-hw", &one_desc, empty_bytes.as_span(),
+                             empty_bytes.as_span(), one_ops.as_span(),
+                             &one_cpu, GpuPipelineSelection.Hardware, 0u32, true) && ok
+    ok = scene_run_selection("one-sw", &one_desc, empty_bytes.as_span(),
+                             empty_bytes.as_span(), one_ops.as_span(),
+                             &one_cpu, GpuPipelineSelection.Software, 0u32, true) && ok
+
+    // Zero-size/zero-opacity skipped; empty clip skips draw but stays Ok.
+    var skip_ops = vector<GpuSceneOp>()
+    skip_ops.push(GpuSceneOp.rect(Rect.new(2.0f, 2.0f, 0.0f, 8.0f),
+                                  Color.rgba(255u8, 0u8, 0u8, 255u8)))
+    skip_ops.push(GpuSceneOp.rect(Rect.new(2.0f, 2.0f, 8.0f, 8.0f),
+                                  Color.rgba(0u8, 255u8, 0u8, 0u8)))
+    var kept_clip = GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 16.0f, 16.0f),
+                                    Color.rgba(0u8, 0u8, 255u8, 255u8))
+    kept_clip.with_clip(Rect.new(40.0f, 40.0f, 8.0f, 8.0f))
+    skip_ops.push(kept_clip)
+    var skip_desc = GpuSceneDesc.make(16u32, 16u32)
+    skip_desc.clear = Color.rgba(3u8, 4u8, 5u8, 255u8)
+    var skip_img = scene_draw(&skip_desc, empty_bytes.as_span(),
+                              empty_bytes.as_span(), skip_ops.as_span())
+    ok = chk("scene-skip-ok", skip_img.ok()) && ok
+    ok = chk("scene-skip-counts", skip_img.ops_total == 3u32 &&
+                                  skip_img.ops_skipped == 2u32 &&
+                                  skip_img.ops_prepared == 1u32 &&
+                                  skip_img.ops_clipped == 1u32 &&
+                                  skip_img.ops_submitted == 0u32 &&
+                                  skip_img.draw_calls == 0u32 &&
+                                  skip_img.all_pixels_equal(skip_desc.clear)) && ok
+
+    // 4096-rect opaque scene in one render pass / one command buffer.
+    var large = vector<GpuSceneOp>()
+    large.reserve(4096u)
+    var y = 0u32
+    while(y < 64u32) {
+        var x = 0u32
+        while(x < 64u32) {
+            var idx = y * 64u32 + x
+            var r = ((idx * 7u32 + 13u32) & 255u32) as u8
+            var g = ((idx * 13u32 + 29u32) & 255u32) as u8
+            var b = ((idx * 29u32 + 71u32) & 255u32) as u8
+            large.push(GpuSceneOp.rect(
+                Rect.new(x as float * 2.0f, y as float * 2.0f, 2.0f, 2.0f),
+                Color.rgba(r, g, b, 255u8)))
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
+    var large_desc = GpuSceneDesc.make(128u32, 128u32)
+    large_desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    var large_cpu = scene_cpu_reference(large.as_span(), null,
+                                        ImageHandle.zero(), ImageHandle.zero(),
+                                        Rect.zero(), 1u32, 1u32, 1u32, 1u32,
+                                        128u32, 128u32, 1.0f, large_desc.clear)
+    var large_hw_desc = scene_clone_desc(&large_desc)
+    large_hw_desc.selection = GpuPipelineSelection.Hardware
+    var large_hw = scene_draw(&large_hw_desc, empty_bytes.as_span(),
+                              empty_bytes.as_span(), large.as_span())
+    if(large_hw.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene large BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("scene-large-one-pass", large_hw.ok() &&
+                                         large_hw.ops_prepared == 4096u32 &&
+                                         large_hw.draw_calls == 4096u32 &&
+                                         large_hw.pipeline_count == 1u32 &&
+                                         large_hw.vertex_count == 16384u32 &&
+                                         large_hw.index_count == 24576u32) && ok
+        ok = scene_parity("large-hw", &large_hw, &large_cpu, 0u32, true) && ok
+    }
+    var large_sw_desc = scene_clone_desc(&large_desc)
+    large_sw_desc.selection = GpuPipelineSelection.Software
+    var large_sw = scene_draw(&large_sw_desc, empty_bytes.as_span(),
+                              empty_bytes.as_span(), large.as_span())
+    if(large_sw.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene large-sw BLOCKED no software device\n") }
+    } else {
+        ok = scene_parity("large-sw", &large_sw, &large_cpu, 0u32, true) && ok
+    }
+    return ok
+}
+
+func scene_typed_failures() : bool {
+    var ok = true
+    var page = vector<u8>()
+    page.resize(8u32 * 8u32)
+    var pi : size_t = 0u
+    while(pi < page.size()) { unsafe { page.get_ptr(pi)[0] = 255u8 }; pi = pi + 1u }
+    var source = vector<u8>()
+    source.resize(8u32 * 8u32 * 4u32)
+    var si : size_t = 0u
+    while(si < source.size()) {
+        unsafe {
+            source.get_ptr(si)[0] = 40u8
+            source.get_ptr(si + 1u)[0] = 80u8
+            source.get_ptr(si + 2u)[0] = 120u8
+            source.get_ptr(si + 3u)[0] = 255u8
+        }
+        si = si + 4u
+    }
+    var base_desc = GpuSceneDesc.make(16u32, 16u32)
+    base_desc.atlas_page = 0u32
+    base_desc.atlas_width = 8u32
+    base_desc.atlas_height = 8u32
+    base_desc.source_id = 0u32
+    base_desc.source_width = 8u32
+    base_desc.source_height = 8u32
+    base_desc.source_channels = 4u32
+    var base_ops = vector<GpuSceneOp>()
+    base_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 16.0f, 16.0f),
+                                  Color.rgba(30u8, 40u8, 50u8, 255u8)))
+    base_ops.push(GpuSceneOp.glyph(Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                   Color.rgba(240u8, 220u8, 80u8, 255u8),
+                                   0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0u32))
+    base_ops.push(GpuSceneOp.image(Rect.new(8.0f, 8.0f, 8.0f, 8.0f),
+                                   Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                   1.0f, ImageFilter.Nearest, 0u32))
+
+    var too_many_ops = vector<GpuSceneOp>()
+    too_many_ops.reserve((GPU_SCENE_MAX_COUNT as usize) + 1u)
+    var tmi = 0u32
+    while(tmi <= GPU_SCENE_MAX_COUNT) {
+        too_many_ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 1.0f, 1.0f),
+                                          Color.rgba(255u8, 0u8, 0u8, 255u8)))
+        tmi = tmi + 1u32
+    }
+    var tm = scene_draw(&base_desc, page.as_span(), source.as_span(),
+                        too_many_ops.as_span())
+    ok = chk("scene-count-too-large", tm.status == GpuSceneStatus.CountTooLarge &&
+                                      tm.pixels.size() == 0u) && ok
+
+    var zero_w = GpuSceneDesc.make(0u32, 16u32)
+    var zw = scene_draw(&zero_w, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-zero-width", zw.status == GpuSceneStatus.InvalidArgument &&
+                                zw.pixels.size() == 0u) && ok
+    var huge = GpuSceneDesc.make(20000u32, 16u32)
+    var hg = scene_draw(&huge, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-huge-target", hg.status == GpuSceneStatus.InvalidArgument &&
+                                  hg.pixels.size() == 0u) && ok
+    var overflow = GpuSceneDesc.make(65536u32, 65536u32)
+    var of = scene_draw(&overflow, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-overflow", of.status == GpuSceneStatus.Overflow &&
+                               of.pixels.size() == 0u) && ok
+
+    // Invalid clip (NaN coordinate) is a typed failure.
+    var clip_ops = vector<GpuSceneOp>()
+    var bad_clip_op = GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                      Color.rgba(200u8, 30u8, 30u8, 255u8))
+    bad_clip_op.clip = Rect { x : scene_test_nan(), y : 0.0f, w : 8.0f, h : 8.0f }
+    bad_clip_op.has_clip = true
+    clip_ops.push(bad_clip_op)
+    var bad_clip = scene_draw(&base_desc, page.as_span(), source.as_span(),
+                              clip_ops.as_span())
+    ok = chk("scene-invalid-clip", bad_clip.status == GpuSceneStatus.InvalidClip &&
+                                   bad_clip.pixels.size() == 0u) && ok
+
+    // Page/source/atlas typed failures.
+    var page_ops = vector<GpuSceneOp>()
+    page_ops.push(GpuSceneOp.glyph(Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                   Color.rgba(255u8, 255u8, 255u8, 255u8),
+                                   0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1u32))
+    var pm = scene_draw(&base_desc, page.as_span(), source.as_span(), page_ops.as_span())
+    ok = chk("scene-page-mismatch", pm.status == GpuSceneStatus.PageMismatch &&
+                                    pm.pixels.size() == 0u) && ok
+
+    var bad_atlas_desc = scene_clone_desc(&base_desc)
+    bad_atlas_desc.atlas_width = 0u32
+    var ba = scene_draw(&bad_atlas_desc, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-atlas-invalid", ba.status == GpuSceneStatus.AtlasInvalid &&
+                                    ba.pixels.size() == 0u) && ok
+    var bad_atlas_bytes = vector<u8>()
+    bad_atlas_bytes.resize(7u32)
+    var bab = scene_draw(&base_desc, bad_atlas_bytes.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-atlas-bytes", bab.status == GpuSceneStatus.AtlasInvalid &&
+                                  bab.pixels.size() == 0u) && ok
+
+    var src_ops = vector<GpuSceneOp>()
+    src_ops.push(GpuSceneOp.image(Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                  Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
+                                  1.0f, ImageFilter.Nearest, 1u32))
+    var sm = scene_draw(&base_desc, page.as_span(), source.as_span(), src_ops.as_span())
+    ok = chk("scene-source-mismatch", sm.status == GpuSceneStatus.SourceMismatch &&
+                                      sm.pixels.size() == 0u) && ok
+    var bad_src_desc = scene_clone_desc(&base_desc)
+    bad_src_desc.source_channels = 5u32
+    var bs = scene_draw(&bad_src_desc, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-source-channels", bs.status == GpuSceneStatus.SourceInvalid &&
+                                      bs.pixels.size() == 0u) && ok
+    var bad_src_bytes = vector<u8>()
+    bad_src_bytes.resize(3u32)
+    var bsb = scene_draw(&base_desc, page.as_span(), bad_src_bytes.as_span(), base_ops.as_span())
+    ok = chk("scene-source-bytes", bsb.status == GpuSceneStatus.SourceInvalid &&
+                                   bsb.pixels.size() == 0u) && ok
+
+    // Injected loader/device/resource/pipeline failures.
+    var bad_loader = scene_clone_desc(&base_desc)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/libvulkan.so.1")
+    var bl = scene_draw(&bad_loader, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-loader", bl.status == GpuSceneStatus.LoaderUnavailable &&
+                                 bl.pixels.size() == 0u) && ok
+    var missing = scene_clone_desc(&base_desc)
+    missing.selection = GpuPipelineSelection.Index
+    missing.device_index = 99u32
+    var md = scene_draw(&missing, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-missing-device", md.status == GpuSceneStatus.NoDevice &&
+                                     md.pixels.size() == 0u) && ok
+
+    var bad_atlas_up = scene_clone_desc(&base_desc)
+    bad_atlas_up.inject_bad_atlas_upload = true
+    var bau = scene_draw(&bad_atlas_up, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-atlas-upload", bau.status == GpuSceneStatus.AtlasUploadFailed &&
+                                   bau.pixels.size() == 0u) && ok
+    var bad_src_up = scene_clone_desc(&base_desc)
+    bad_src_up.inject_bad_source_upload = true
+    var bsu = scene_draw(&bad_src_up, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-source-upload", bsu.status == GpuSceneStatus.SourceUploadFailed &&
+                                    bsu.pixels.size() == 0u) && ok
+
+    var bad_vertex = scene_clone_desc(&base_desc)
+    bad_vertex.inject_bad_vertex_buffer = true
+    var bv = scene_draw(&bad_vertex, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-vertex-buffer", bv.status == GpuSceneStatus.VertexBufferFailed &&
+                                        bv.pixels.size() == 0u) && ok
+    var bad_index = scene_clone_desc(&base_desc)
+    bad_index.inject_bad_index_buffer = true
+    var bi = scene_draw(&bad_index, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-index-buffer", bi.status == GpuSceneStatus.IndexBufferFailed &&
+                                       bi.pixels.size() == 0u) && ok
+    var bad_shader = scene_clone_desc(&base_desc)
+    bad_shader.inject_bad_shader = true
+    var bsh = scene_draw(&bad_shader, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-shader", (bsh.status == GpuSceneStatus.ShaderModuleFailed ||
+                                  bsh.status == GpuSceneStatus.ShaderInvalid) &&
+                                 bsh.pixels.size() == 0u) && ok
+    var bad_pipeline = scene_clone_desc(&base_desc)
+    bad_pipeline.inject_bad_pipeline = true
+    var bp = scene_draw(&bad_pipeline, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-pipeline", bp.status == GpuSceneStatus.PipelineFailed &&
+                                   bp.pixels.size() == 0u) && ok
+    var bad_draw = scene_clone_desc(&base_desc)
+    bad_draw.inject_bad_draw = true
+    var bd = scene_draw(&bad_draw, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-draw", bd.status == GpuSceneStatus.DrawFailed &&
+                               bd.pixels.size() == 0u) && ok
+    var bad_readback = scene_clone_desc(&base_desc)
+    bad_readback.inject_bad_readback = true
+    var br = scene_draw(&bad_readback, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-readback", br.status == GpuSceneStatus.ReadbackFailed &&
+                                   br.pixels.size() == 0u) && ok
+    var bad_sampler = scene_clone_desc(&base_desc)
+    bad_sampler.inject_bad_sampler = true
+    var bsa = scene_draw(&bad_sampler, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-sampler", bsa.status == GpuSceneStatus.SamplerFailed &&
+                                  bsa.pixels.size() == 0u) && ok
+    var bad_descriptor = scene_clone_desc(&base_desc)
+    bad_descriptor.inject_bad_descriptor = true
+    var bde = scene_draw(&bad_descriptor, page.as_span(), source.as_span(), base_ops.as_span())
+    ok = chk("scene-bad-descriptor", bde.status == GpuSceneStatus.DescriptorFailed &&
+                                     bde.pixels.size() == 0u) && ok
+    return ok
+}
+
+public func scene_real() : bool {
+    var ok = true
+    ok = chk("scene-abi-layout", ui_gpu::vulkan_scene_layout_ok()) && ok
+    ok = scene_synthetic_matrix() && ok
+    ok = scene_production_scene() && ok
+    ok = scene_edge_cases() && ok
+    var cap = scene_capabilities(GpuPipelineSelection.Auto, false)
+    if(cap.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene capability BLOCKED no hardware device\n") }
+    } else {
+        ok = chk("scene-capability", cap.ok() && cap.width == 16u32 &&
+                                     cap.height == 16u32 &&
+                                     cap.pipeline_count == 3u32 &&
+                                     cap.draw_calls == 3u32) && ok
+        ok = chk("scene-capability-colors",
+                 cap.pixel_matches(4u32, 8u32, Color.rgba(240u8, 20u8, 30u8, 255u8)) &&
+                 cap.pixel_matches(12u32, 8u32, Color.rgba(40u8, 230u8, 70u8, 255u8))) && ok
+        ok = chk("scene-available", scene_available(GpuPipelineSelection.Auto, false)) && ok
+    }
+    ok = scene_typed_failures() && ok
+    ok = chk("scene-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = policy_matrix() && ok
@@ -4267,6 +5312,7 @@ public func run() : bool {
     ok = quad_real() && ok
     ok = glyph_real() && ok
     ok = image_real() && ok
+    ok = scene_real() && ok
     return ok
 }
 

@@ -1,7 +1,7 @@
 # P9.7a — Chemical-only HarfBuzz/FriBidi shaping bridge
 
 **State:** done · **Date:** 2026-12-15 ·
-**Base:** `c1be02ce3` · **Commit:** none (parent reviews).
+**Base:** `c1be02ce3` · **Commit:** `b99e0b0cd` · **Tag:** `ui-P9.7a`.
 
 ## What changed
 

@@ -188,6 +188,31 @@ func raster_round_cov(px : u32, py : u32, r : Rect, radius : float) : u8 {
     return (cov * 255.0f) as u8
 }
 
+// Clip rects are authored in layout/logical space. Apply the linear part of
+// the command transform only (device scale / rotation), never the content
+// translation, mirroring display_clip_xf. Paint commands were previously
+// intersecting raw logical clips against device pixels, cutting off clipped
+// content (scroll views, tables, cards) at half width on 2x hosts.
+func raster_clip_xf(r : Rect, t : Transform2D) : Rect {
+    var x0 = t.m[0] * r.x
+    var y0 = t.m[3] * r.y
+    var x1 = t.m[0] * r.x2()
+    var y1 = t.m[3] * r.y2()
+    if(t.m[1] != 0.0f || t.m[2] != 0.0f) {
+        var lin = t; lin.m[4] = 0.0f; lin.m[5] = 0.0f
+        var rr = display_transform_rect(lin, r)
+        return rr
+    }
+    if(x1 < x0) { var tx = x0; x0 = x1; x1 = tx }
+    if(y1 < y0) { var ty = y0; y0 = y1; y1 = ty }
+    if(!finite32(x0) || !finite32(y0) || !finite32(x1) || !finite32(y1)) { return Rect.zero() }
+    return Rect.from_ltrb(x0, y0, x1, y1)
+}
+func raster_command_clip(c : DisplayCommand, base : Rect) : Rect {
+    if(!c.has_clip) { return base }
+    return display_rect_intersect(base, raster_clip_xf(c.clip, c.transform), true)
+}
+
 func raster_rect_xf(r : Rect, t : Transform2D) : Option<Rect> {
     if(t.m[1] != 0.0f || t.m[2] != 0.0f) { return Option.None<Rect>() }
     var x0 = t.m[0] * r.x + t.m[4]
@@ -650,7 +675,7 @@ public struct Rasterizer {
             var p0=tr.transform_point(Point.new(c.rect.x,c.rect.y));var p1=tr.transform_point(Point.new(c.rect.x2(),c.rect.y));var p2=tr.transform_point(Point.new(c.rect.x,c.rect.y2()));var p3=tr.transform_point(Point.new(c.rect.x2(),c.rect.y2()))
             minx=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));maxx=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));miny=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));maxy=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
         }
-        var clip=self.clip;if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var clip=raster_command_clip(c,self.clip)
         var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
         if(x0>=x1||y0>=y1){return true}
         var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
@@ -735,7 +760,7 @@ public struct Rasterizer {
         var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
         var p0=tr.transform_point(Point.new(c.rect.x,c.rect.y));var p1=tr.transform_point(Point.new(c.rect.x2(),c.rect.y));var p2=tr.transform_point(Point.new(c.rect.x,c.rect.y2()));var p3=tr.transform_point(Point.new(c.rect.x2(),c.rect.y2()))
         var minx=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var maxx=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));var miny=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var maxy=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
-        var clip=self.clip;if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var clip=raster_command_clip(c,self.clip)
         var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
         if(x0>=x1||y0>=y1){return true}
         var inner_rect=Rect.zero();var has_inner=c.kind==DisplayCommandKind.Border
@@ -790,7 +815,7 @@ public struct Rasterizer {
         }
         var p0=tr.transform_point(Point.new(minx,miny));var p1=tr.transform_point(Point.new(maxx,miny));var p2=tr.transform_point(Point.new(minx,maxy));var p3=tr.transform_point(Point.new(maxx,maxy))
         var bx0=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var bx1=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));var by0=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var by1=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))
-        var clip=self.clip;if(c.has_clip){clip=display_rect_intersect(clip,c.clip,true)}
+        var clip=raster_command_clip(c,self.clip)
         var x0=glyph_floor(max32(bx0,clip.x)) as u32;var y0=glyph_floor(max32(by0,clip.y)) as u32;var x1=glyph_ceil(min32(bx1,clip.x2())) as u32;var y1=glyph_ceil(min32(by1,clip.y2())) as u32
         if(x0>=x1||y0>=y1){return true}
         var sigma=blur;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
@@ -884,7 +909,7 @@ public struct Rasterizer {
         unsafe {
         if(flat==null || !flat.valid || flat.points.size()==0u32){return true}
         var tr=c.transform; var clip=self.clip
-        if(c.has_clip){var cc=raster_rect_xf(c.clip,tr);if(cc is Option.Some){var Some(cr)=cc else return false;clip=display_rect_intersect(clip,cr,true)}}
+        if(c.has_clip){clip=display_rect_intersect(clip,raster_clip_xf(c.clip,tr),true)}
         var minx=1000000.0f;var miny=1000000.0f;var maxx=-1000000.0f;var maxy=-1000000.0f;var i:size_t=0u
         while(i<flat.points.size()){var p=tr.transform_point(flat.points.get_ptr(i)[0]);flat.points.get_ptr(i)[0]=p;if(p.x<minx){minx=p.x};if(p.x>maxx){maxx=p.x};if(p.y<miny){miny=p.y};if(p.y>maxy){maxy=p.y};i=i+1u}
         var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
@@ -940,6 +965,14 @@ public struct Rasterizer {
     func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
         if(c.kind == DisplayCommandKind.ClipPush) { return }
         if(c.kind == DisplayCommandKind.ClipPop) { return }
+        if(c.kind == DisplayCommandKind.Canvas) { return }
+        if(c.kind == DisplayCommandKind.Line) {
+            var flat=PathFlatten{points:vector<Point>(),ends:vector<u32>(),bounds:Rect.zero(),valid:true}
+            flat.points.push(Point.new(c.p0.x,c.p0.y));flat.points.push(Point.new(c.p1.x,c.p1.y));flat.ends.push(1u32)
+            var stroke=raster_stroke_flat(&flat,c.width,1u8,1u8)
+            if(self.draw_path_flat(&raw mut stroke,c,false)){self.stats.drawn=self.stats.drawn+1u32}else{self.stats.skipped=self.stats.skipped+1u32}
+            return
+        }
         if(c.kind == DisplayCommandKind.LayerPush) {
             if(self.opacity_count < 16u8) {
                 self.opacity_stack[self.opacity_count as size_t] = self.opacity
@@ -989,8 +1022,7 @@ public struct Rasterizer {
         var xf = raster_rect_xf(c.rect, c.transform)
         if(xf is Option.None) { self.stats.skipped = self.stats.skipped + 1u32; return }
         var Some(tr) = xf else return
-        var clip = self.clip
-        if(c.has_clip) { clip = display_rect_intersect(clip, c.clip, true) }
+        var clip = raster_command_clip(c, self.clip)
         var r = raster_rect_bounds(self.buffer, tr, clip, true)
         if(r.w <= 0.0f || r.h <= 0.0f) { self.stats.clipped = self.stats.clipped + 1u32; return }
         if(c.kind == DisplayCommandKind.Rect) {
@@ -1047,10 +1079,6 @@ public struct Rasterizer {
                 }
             }
             self.stats.drawn = self.stats.drawn + 1u32
-        } else if(c.kind == DisplayCommandKind.Line) {
-            // P1.9 torture uses horizontal/vertical borders; draw an axis-aligned
-            // thin capsule approximation, skip diagonal lines.
-            self.stats.skipped = self.stats.skipped + 1u32
         }
     }
 }

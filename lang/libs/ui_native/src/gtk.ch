@@ -113,6 +113,8 @@ comptime const GDK_KEY_ESCAPE : int = 0xFF1B
 comptime const GDK_KEY_TAB : int = 0xFF09
 comptime const GDK_KEY_SPACE : int = 0x20
 comptime const GDK_KEY_RETURN : int = 0xFF0D
+comptime const GDK_SCROLL : int = 31
+comptime const GDK_SCROLL_SMOOTH : int = 4
 
 // ATK role values (atk/atkobject.h). AT-SPI exposes a different role enum;
 // those names are what the probe checks.
@@ -147,6 +149,7 @@ public type GtkViewFn = (app : *mut void, frame : *FrameInfo, b : *mut ViewBuild
 public type GtkUpdateFn = (app : *mut void, ev : *UiEvent, ctx : *mut UiCtx) => Result<Unit,UiError>
 public type GtkDispatchFn = (app : *mut void, state : *mut HeadlessState, ctx : *mut UiCtx, ev : *UiEvent) => Result<Unit,UiError>
 public type GtkCloseFn = (app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx) => CloseAction
+public type GtkCanvasPaintFn = (app : *mut void, state : *mut HeadlessState, scale : float, ui_before : u32) => Option<UiError>
 
 // ---------------------------------------------------------------------------
 // Optional test driver. The host never schedules a periodic frame pump.
@@ -186,6 +189,9 @@ var g_gtk_key_gdk_ok : bool = false
 @thread_local @never_destructed
 var g_gtk_click_gdk_ok : bool = false
 public func gtk_click_gdk_ok() : bool { unsafe { return g_gtk_click_gdk_ok } }
+@thread_local @never_destructed
+var g_gtk_scroll_gdk_ok : bool = false
+public func gtk_scroll_gdk_ok() : bool { unsafe { return g_gtk_scroll_gdk_ok } }
 
 // P3.9 test-only control: force the full-present fallback so a real GTK run can
 // be compared byte-for-byte with the damage-only present path.
@@ -319,7 +325,7 @@ public func map_window_event(ev : &window::Event, scale : float) : Option<UiEven
         scroll_dx : 0.0f, scroll_dy : 0.0f,
         key_code : KeyCode.Unknown, key_repeat : false, text_value : ""
     }
-    if(kind == EventKind.Scroll) { out.scroll_dy = ev.y as float }
+    if(kind == EventKind.Scroll) { out.scroll_dx = ev.scroll_dx as float; out.scroll_dy = ev.scroll_dy as float }
     if(kind == EventKind.KeyDown || kind == EventKind.KeyUp) { out.key_code = key_from_gdk(ev.key) }
     return Option.Some<UiEvent>(out)
 }
@@ -353,6 +359,12 @@ func <A> app_close_wrapper(app : *mut void, frame : *FrameInfo, ctx : *mut UiCtx
     unsafe {
         var ar : &mut A = unsafe(&mut *(app as *mut A))
         return ar.on_close(unsafe(&*frame), unsafe(&mut *ctx))
+    }
+}
+func <A> app_canvas_paint_wrapper(app : *mut void, state : *mut HeadlessState, scale : float, ui_before : u32) : Option<UiError> where A : Application {
+    unsafe {
+        var ar : &A = unsafe(&*(app as *mut A))
+        return headless_paint_and_splice(ar, unsafe(&mut *state), scale, ui_before)
     }
 }
 // ---------------------------------------------------------------------------
@@ -2116,6 +2128,7 @@ public struct GtkHost {
     var update_fn : GtkUpdateFn
     var dispatch_fn : GtkDispatchFn
     var close_fn : GtkCloseFn
+    var canvas_paint_fn : GtkCanvasPaintFn
     var win : *mut window::Window
     var area : *mut GtkWidget
     var handle : *mut GtkWidget
@@ -2730,6 +2743,17 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
         gtk_extra_a11y_sync(hp, ew)
         var _commands = ui_internal::display_build(&mut st.display, &st.builder, &st.layout, &st.theme, &st.layout_ctx.text, Size.new(w as float, h as float))
         hp.ctx.render_edit_overlay(&raw mut st.display, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
+        var ui_before_cmds = st.display.list.commands.size() as u32
+        var paint_err = hp.canvas_paint_fn(hp.app, st, hp.scale, ui_before_cmds)
+        if(paint_err.is_some()) {
+            st.last_error = paint_err
+            host_extra_error_view(hp, ew)
+            var _ls2 = ui_internal::layout_run(&mut st.layout, &st.builder, &st.layout_ctx, &st.theme)
+            var _c2 = ui_internal::display_build(&mut st.display, &st.builder, &st.layout, &st.theme, &st.layout_ctx.text, Size.new(w as float, h as float))
+            hp.ctx.render_edit_overlay(&raw mut st.display, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
+            st.display.canvas_ranges.clear()
+            st.display.canvas_paint_keys.clear()
+        }
         var force_full = ew.force_full || !ew.bgra_ready
         var dn = ui_internal::damage_update(&st.display, &mut ew.damage,
             Size.new(w as float, h as float), st.frame.theme,
@@ -3186,14 +3210,17 @@ public func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut window::Gd
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || event == null || ew.host == null) { return 0 }
+        g_gtk_scroll_gdk_ok = true
         var hp = ew.host as *mut GtkHost
         var pt = host_extra_map_point(hp, ew, event.x, event.y)
         var ev = window::Event.make()
         ev.kind = window::EVENT_MOUSE_WHEEL
         ev.x = pt.x as int
-        ev.y = (event.delta_y * 100.0) as int
+        ev.y = pt.y as int
+        ev.scroll_dx = (event.delta_x * 100.0) as int
+        ev.scroll_dy = (event.delta_y * 100.0) as int
         gtk_host_event_window(hp, &ev, ew.id, false)
-        return 0
+        return 1
     }
 }
 
@@ -4145,6 +4172,17 @@ func host_render(host : *mut GtkHost) : bool {
         }
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
+        var ui_before_cmds = hp.state.display.list.commands.size() as u32
+        var paint_err = hp.canvas_paint_fn(hp.app, &raw mut hp.state, hp.scale, ui_before_cmds)
+        if(paint_err.is_some()) {
+            hp.state.last_error = paint_err
+            host_error_view(hp)
+            var _ls2 = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
+            var _c2 = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
+            hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
+            hp.state.display.canvas_ranges.clear()
+            hp.state.display.canvas_paint_keys.clear()
+        }
         // The live inspector is composited over a freshly rasterised underlay.
         // Force the full path while it is enabled so old overlay pixels cannot
         // ghost outside the damaged region; the overlay cost stays bounded by
@@ -4734,8 +4772,9 @@ public func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEve
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
-        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = event.x as int; ev.y = (event.delta_y * 100.0) as int
-        gtk_host_event(host, &ev); return 0
+        g_gtk_scroll_gdk_ok = true
+        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = event.x as int; ev.y = event.y as int; ev.scroll_dx = (event.delta_x * 100.0) as int; ev.scroll_dy = (event.delta_y * 100.0) as int
+        gtk_host_event(host, &ev); return 1
     }
 }
 
@@ -4810,12 +4849,14 @@ public func gtk_click_timer(data : *mut void) : int {
 }
 
 @retained
-func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
+func gtk_host_inject_key_mods(host : *mut GtkHost, keyval : int, shift : bool, ctrl : bool, alt : bool) {
     unsafe {
         var hp = host
         var gdkwin = window::gtk_widget_get_window(hp.area)
         var mods : u32 = 0u32
-        if(shift) { mods = 1u32 }
+        if(shift) { mods = mods | 1u32 }
+        if(ctrl) { mods = mods | 4u32 }
+        if(alt) { mods = mods | 8u32 }
         var delivered = false
         if(gdkwin != null) {
             var r1 = gdk_test_simulate_key(gdkwin, 10, 10, keyval as u32, mods, GDK_KEY_PRESS)
@@ -4828,8 +4869,10 @@ func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
             down.kind = window::EVENT_KEY_DOWN
             down.key = keyval
             if(shift) { down.modifiers |= window::MOD_SHIFT }
+            if(ctrl) { down.modifiers |= window::MOD_CTRL }
+            if(alt) { down.modifiers |= window::MOD_ALT }
             gtk_host_event(hp, &down)
-            if(keyval >= 32 && keyval < 127) {
+            if(keyval >= 32 && keyval < 127 && !ctrl && !alt) {
                 var ch = window::Event.make()
                 ch.kind = window::EVENT_CHAR
                 ch.key_char = keyval as uchar
@@ -4840,9 +4883,150 @@ func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
             up.kind = window::EVENT_KEY_UP
             up.key = keyval
             if(shift) { up.modifiers |= window::MOD_SHIFT }
+            if(ctrl) { up.modifiers |= window::MOD_CTRL }
+            if(alt) { up.modifiers |= window::MOD_ALT }
             gtk_host_event(hp, &up)
         }
         host_queue_draw(hp)
+    }
+}
+@retained
+func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
+    gtk_host_inject_key_mods(host, keyval, shift, false, false)
+}
+// P10.1 public scripted-input helpers: dispatch through the real GTK/GDK
+// signal path at device coordinates so app tests exercise the production
+// press/release, motion, key and scroll handlers (not a side door).
+// Test-only deterministic flush: drain real input pending on this host,
+// rebuild/paint the frame synchronously so a scripted follow-up event hits the
+// updated view (e.g. a clear button that appeared after typing).
+@retained
+public func gtk_host_test_flush(host : *mut GtkHost) : void {
+    unsafe {
+        if(host == null){return}
+        host_dispatch_pending(host)
+        if(host.state.dirty){var _=host_render(host)}
+    }
+}
+@retained
+public func gtk_host_test_click(host : *mut GtkHost, x : float, y : float) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.area == null) { return false }
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        var ok = false
+        if(gdkwin != null) {
+            var r1 = gdk_test_simulate_button(gdkwin, x as int, y as int, 1u32, 0u32, GDK_BUTTON_PRESS)
+            var r2 = gdk_test_simulate_button(gdkwin, x as int, y as int, 1u32, 0u32, GDK_BUTTON_RELEASE)
+            if(r1 != 0) { ok = true; g_gtk_click_gdk_ok = true }
+        }
+        if(!ok) {
+            g_gtk_click_gdk_ok = false
+            var p = gtk_host_put_button(hp, x, y, true)
+            var r = gtk_host_put_button(hp, x, y, false)
+            ok = p && r
+        }
+        host_queue_draw(hp)
+        return ok
+    }
+}
+@retained
+public func gtk_host_test_key(host : *mut GtkHost, keyval : int, shift : bool, ctrl : bool, alt : bool) : bool {
+    unsafe {
+        if(host == null || host.area == null) { return false }
+        gtk_host_inject_key_mods(host, keyval, shift, ctrl, alt)
+        return true
+    }
+}
+@retained
+public func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : float, dy : float) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.area == null) { return false }
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        if(gdkwin == null) { return false }
+        g_gtk_scroll_gdk_ok = false
+        var ev = gdk_event_new(GDK_SCROLL)
+        if(ev == null) { return false }
+        var disp = window::gdk_display_get_default()
+        if(disp != null) {
+            var seat = gdk_display_get_default_seat(disp)
+            if(seat != null) {
+                var dev = gdk_seat_get_pointer(seat)
+                if(dev != null) { gdk_event_set_device(ev, dev) }
+            }
+        }
+        var s = ev as *mut window::GdkEventScroll
+        s.window = gdkwin
+        var _ref = g_object_ref(gdkwin as *mut void)
+        s.type_ = GDK_SCROLL
+        s.send_event = 1i8
+        s.time = 0u32
+        s.x = x as double
+        s.y = y as double
+        s.state = 0u32
+        s.direction = GDK_SCROLL_SMOOTH
+        s.x_root = x as double
+        s.y_root = y as double
+        s.delta_x = 0.0
+        s.delta_y = (dy / 100.0) as double
+        gtk_main_do_event(ev)
+        gdk_event_free(ev)
+        host_queue_draw(hp)
+        return true
+    }
+}
+
+func host_test_device_rect_for_key(hp : *mut GtkHost, k : Key) : Rect {
+    unsafe {
+        if(hp == null) { return Rect.zero() }
+        var i : size_t = 0u
+        while(i < hp.state.display.hits.size()) {
+            var rec = hp.state.display.hits.get_ptr(i)[0]
+            if(rec.key.equals_key(k)) { return rec.device_rect }
+            i = i + 1u
+        }
+        // Non-interactive nodes have no hit record; fall back to layout-space rect.
+        var r = ui_internal::layout_rect_for_key(&hp.state.layout, k)
+        var lr = Rect.zero()
+        switch(r) { Some(v) => { lr = v } None() => { return Rect.zero() } }
+        if(lr.w <= 0.0f || lr.h <= 0.0f) { return Rect.zero() }
+        var s = hp.scale
+        if(s <= 0.0f || s != s) { s = 1.0f }
+        return Rect.new(lr.x * s, lr.y * s, lr.w * s, lr.h * s)
+    }
+}
+public func gtk_host_test_click_key(host : *mut GtkHost, k : Key) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.area == null) { return false }
+        var rr = host_test_device_rect_for_key(hp, k)
+        if(rr.w <= 0.0f || rr.h <= 0.0f) { return false }
+        return gtk_host_test_click(hp, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f)
+    }
+}
+public func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.area == null) { return false }
+        var rr = host_test_device_rect_for_key(hp, k)
+        if(rr.w <= 0.0f || rr.h <= 0.0f) { return false }
+        return gtk_host_put_motion(hp, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f)
+    }
+}
+public func gtk_host_test_scroll_center(host : *mut GtkHost, dx : float, dy : float) : bool {
+    unsafe {
+        if(host == null || host.area == null) { return false }
+        var hp = host
+        return gtk_host_test_scroll(hp, (hp.width as float) * 0.5f, (hp.height as float) * 0.5f, dy)
+    }
+}
+public func gtk_host_test_center_pixel(host : *mut GtkHost) : Color {
+    unsafe {
+        if(host == null) { return Color.rgba(0u8,0u8,0u8,0u8) }
+        var hp = host
+        if(hp.width == 0u32 || hp.height == 0u32) { return Color.rgba(0u8,0u8,0u8,0u8) }
+        return ui_internal::raster_pixel(&hp.state.buffer, hp.width / 2u32, hp.height / 2u32)
     }
 }
 
@@ -5152,6 +5336,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     var host = GtkHost {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
         update_fn : app_update_wrapper<A>, dispatch_fn : app_dispatch_wrapper<A>, close_fn : app_close_wrapper<A>,
+        canvas_paint_fn : app_canvas_paint_wrapper<A>,
         win : &raw mut win, area : null, handle : null,
         options : options, plan : plan,
         first_path : copy_view(plan.first_png), click_path : copy_view(plan.click_png), resize_path : copy_view(plan.resize_png),

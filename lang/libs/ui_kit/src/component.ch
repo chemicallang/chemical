@@ -526,6 +526,17 @@ public func text_input_begin(ctx : &mut UiCtx, key : Key, props : TextInputProps
     if(st is Option.Some) { ctx.set_edit_options(ek,props.secure,props.read_only,props.max_length); return Result.Ok<Unit,UiError>(Unit{}) }
     return ctx.begin_edit(ek,props.value,props.secure,props.read_only,props.max_length)
 }
+func hide_text_node_semantics(b : &mut ViewBuilder, n : NodeId) {
+    var hs=ui_internal::semantics_empty();hs.states.hidden=true;b.semantics(n,hs)
+}
+// P10.1: layout reserves a text line box, while the CPU glyph pass applies the
+// shaped baseline on top of the layout baseline. Keep component text visually
+// centered in its fixed-height line box by compensating the extra ascent.
+// Each role/lift pair is exercised by the kit/forms/overlay goldens.
+@retained
+public func kit_lift_text(b : &mut ViewBuilder, n : NodeId, px : float) {
+    if(px > 0.0f && n.is_valid()) { b.transform(n, Transform2D.translate(0.0f, 0.0f - px)) }
+}
 func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : u32, role : Role, secure : bool, submit_enter : bool, submit_ctrl_enter : bool, force_invalid : bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var bad=props.invalid || force_invalid || props.error.size()>0u
@@ -548,7 +559,7 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*22.0f)*ts)).wrap(WrapMode.Wrap) }
     else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis) }
     var edit_key=text_input_edit_key(key)
-    var v=b.text(edit_key,"",vstyle)
+    var bare_field=props.label.size()==0u
     if(rows>1u32) {
         var lines=b.column(key_of("lines",key.id()),Style.new().width(Dim.Fill()).gap(Space.None))
         var start:size_t=0u;var li:u32=0u
@@ -556,14 +567,14 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
             var e=start;while(e<shown.size() && unsafe(shown.data()[e])!=10u8){e=e+1u}
             var line=shown.subview(start,e)
             var lk=edit_key;if(li>0u32){lk=key_of("line",(key.id()<<8u64)|(li as u64))}
-            var ln=b.text(lk,line,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(value_color).wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis));b.child(lines,ln)
+            var ln=b.text(lk,line,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(value_color).wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis));hide_text_node_semantics(b,ln);if(bare_field){kit_lift_text(b,ln,10.5f*ts)};b.child(lines,ln)
             if(e>=shown.size()){break};start=e+1u;li=li+1u
         }
         b.child(row,lines)
-    } else { v=b.text(edit_key,shown,vstyle);b.child(row,v) }
-    if(props.suffix.size()>0u) { var sf=b.text(key_of("suffix",key.id()),props.suffix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,sf) }
+    } else { var v=b.text(edit_key,shown,vstyle);hide_text_node_semantics(b,v);if(bare_field){kit_lift_text(b,v,10.5f*ts)};b.child(row,v) }
+    if(props.suffix.size()>0u) { var sf=b.text(key_of("suffix",key.id()),props.suffix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));if(bare_field){kit_lift_text(b,sf,10.5f*ts)};b.child(row,sf) }
     if(props.clearable && props.value.size()>0u && !props.read_only && !props.disabled) {
-        var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)
+        var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));if(bare_field){kit_lift_text(b,ct,9.8f*ts)};b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)
     }
     b.child(root,row)
     var desc_node=zeroed<NodeId>()
@@ -572,7 +583,7 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     else if(props.hint.size()>0u) { var hi=b.text(key_of("hint",key.id()),props.hint,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(root,hi);desc_node=hi }
     b.focusable(row,0i32);if(props.disabled){b.disabled(row,true)};if(props.command.is_valid()){b.command(row,props.command)}
     b.control_meta(row,text_input_meta(submit_enter,submit_ctrl_enter));control_states(b,row)
-    var sem=kit_sem(role,props.label);sem.description=props.hint;sem.error=props.error;sem.value=shown;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;sem.states.required=props.required;sem.states.invalid=bad;sem.secure=secure;sem.actions.focus=true;sem.actions.set_value=true
+    var sem=kit_sem(role,props.label);if(props.label.size()==0u && props.placeholder.size()>0u){sem.label=props.placeholder};sem.description=props.hint;sem.error=props.error;sem.value=shown;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;sem.states.required=props.required;sem.states.invalid=bad;sem.secure=secure;sem.actions.focus=true;sem.actions.set_value=true
     if(label_node.is_valid()){sem.labelled_by=Option.Some<NodeId>(label_node)}
     if(desc_node.is_valid()){sem.described_by=Option.Some<NodeId>(desc_node)}
     b.semantics(row,sem)
@@ -837,12 +848,12 @@ func overlay_anchor(a : NodeId) : Option<NodeId> { if(a.is_valid()){return Optio
 func menu_item_row(b : &mut ViewBuilder, key : Key, item : MenuItemProps, selected : bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var bg=ColorToken.Transparent;if(selected){bg=ColorToken.Selection}
-    var fg=ColorToken.OnSurface;if(item.danger){fg=ColorToken.Danger}
-    var n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).radius(Radius.SM))
+    var fg=ColorToken.OnSurface;if(item.danger){fg=ColorToken.Danger};if(selected && b.frame_data.theme==ThemeMode.HighContrast){fg=ColorToken.OnPrimary}
+    var n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).foreground(fg).radius(Radius.SM))
     if(item.icon!=0u32){var ic=icon(b,key_of("mi_icon",key.id()),IconProps.make(IconId.make(item.icon),"",Space.SM,fg));b.child(n,ic)}
-    if(item.checked){var ck=b.text(key_of("mi_check",key.id()),"✓",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Primary));b.child(n,ck)}
-    var lab=b.text(key_of("mi_label",key.id()),item.label,Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(fg));b.child(n,lab)
-    if(item.shortcut.size()>0u){var sh=b.text(key_of("mi_shortcut",key.id()),item.shortcut,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,sh)}
+    if(item.checked){var ck=b.text(key_of("mi_check",key.id()),"✓",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Primary));kit_lift_text(b,ck,8.8f*ts);b.child(n,ck)}
+    var lab=b.text(key_of("mi_label",key.id()),item.label,Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(fg));kit_lift_text(b,lab,10.5f*ts);b.child(n,lab)
+    if(item.shortcut.size()>0u){var sh=b.text(key_of("mi_shortcut",key.id()),item.shortcut,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));kit_lift_text(b,sh,7.8f*ts);b.child(n,sh)}
     b.focusable(n,0i32);if(item.disabled){b.disabled(n,true)};if(item.command.is_valid()){b.command(n,item.command)}
     b.control_meta(n,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));control_states(b,n)
     var sem=kit_sem(Role.MenuItem,item.label);sem.description=item.shortcut;sem.states.disabled=item.disabled;sem.states.checked=item.checked;sem.states.selected=selected;sem.actions.press=true;sem.actions.focus=true;b.semantics(n,sem)
@@ -876,14 +887,28 @@ public func tooltip(b : &mut ViewBuilder, key : Key, props : TooltipProps) : Nod
     if(!props.visible || props.text.size()==0u){return zeroed<NodeId>()}
     var ov=b.overlay(key,OverlayLayer.Tooltip,overlay_anchor(props.anchor));b.style(ov,Style.new().max_width(props.max_width).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).radius(Radius.SM).shadow(Elevation.Medium).padding_all(Space.XS))
     b.overlay_options(ov,props.placement,props.gap,true,true,false)
-    var t=b.text(key_of("tooltip_text",key.id()),props.text,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(ov,t)
+    var t=b.text(key_of("tooltip_text",key.id()),props.text,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurface));kit_lift_text(b,t,7.8f);b.child(ov,t)
     b.semantics(ov,kit_sem(Role.Tooltip,props.text))
     if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
     return ov
 }
+func palette_fold(c : u8) : u8 { if(c>=65u8 && c<=90u8){return c+32u8};return c }
 public func palette_matches(label : string_view, query : string_view) : bool {
     if(query.size()==0u){return true}
-    return label.contains(&query)
+    if(query.size()>label.size()){return false}
+    unsafe {
+        var i:size_t=0u
+        while(i+query.size()<=label.size()){
+            var j:size_t=0u
+            while(j<query.size()){
+                if(palette_fold(label.data()[i+j] as u8)!=palette_fold(query.data()[j] as u8)){break}
+                j=j+1u
+            }
+            if(j==query.size()){return true}
+            i=i+1u
+        }
+    }
+    return false
 }
 public func command_palette(b : &mut ViewBuilder, key : Key, props : CommandPaletteProps) : NodeId {
     if(!props.open){return zeroed<NodeId>()}
@@ -895,12 +920,12 @@ public func command_palette(b : &mut ViewBuilder, key : Key, props : CommandPale
     while(i<props.commands.size()){
         var c=props.commands[i]
         if(palette_matches(c.label,props.query)){
-            if(c.group.size()>0u && !c.group.equals(&last_group)){var gh=b.text(key_of("palette_group",(key.id()<<8u64)|(i as u64)),c.group,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(ov,gh);last_group=c.group}
+            if(c.group.size()>0u && !c.group.equals(&last_group)){var gh=b.text(key_of("palette_group",(key.id()<<8u64)|(i as u64)),c.group,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));kit_lift_text(b,gh,7.8f);b.child(ov,gh);last_group=c.group}
             var n=menu_item_row(b,key_of("palette_item",(key.id()<<8u64)|(i as u64)),MenuItemProps.make(c.label,c.command,c.shortcut,c.icon,false,c.disabled,false,c.test_id),sel==props.selected);b.child(ov,n);shown=shown+1u32;sel=sel+1u32
         }
         i=i+1u
     }
-    if(shown==0u32){var empty=b.text(key_of("palette_empty",key.id()),"No commands",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(ov,empty)}
+    if(shown==0u32){var empty=b.text(key_of("palette_empty",key.id()),"No commands",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));kit_lift_text(b,empty,9.5f);b.child(ov,empty)}
     if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
     return ov
 }
@@ -1090,7 +1115,7 @@ public func sidebar(b : &mut ViewBuilder, key : Key, props : SidebarProps) : Sid
         var sc=b.scroll(key_of("sidebar_scroll",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(root,sc)
         content=b.column(key_of("sidebar_sections",key.id()),Style.new().width(Dim.Fill()).gap(Space.XS));b.child(sc,content)
     }
-    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var shh=18.0f*ts;if(ts>1.5f){shh=24.0f*ts};var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(shh)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(content,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).radius(Radius.SM));if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,ColorToken.OnSurface));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(content,row);j=j+1u};i=i+1u}
+    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var shh=18.0f*ts;if(ts>1.5f){shh=24.0f*ts};var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(shh)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(content,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){row_fg=ColorToken.OnPrimary};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).foreground(row_fg).radius(Radius.SM));if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,row_fg));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var lb_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){lb_fg=ColorToken.OnPrimary};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(lb_fg).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var badge_fg=ColorToken.OnSurfaceMuted;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){badge_fg=ColorToken.OnPrimary};var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(badge_fg));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(content,row);j=j+1u};i=i+1u}
     if(props.test_id.size()>0u){b.test_id(root,props.test_id)};b.semantics(root,kit_sem(Role.Navigation,"Sidebar"));return SidebarHandle{root:root,content:root,toggle:toggle}
 }
 public struct ShellProps { var title:string_view;var sidebar_collapsed:bool;var show_aside:bool;var test_id:string_view
@@ -1340,8 +1365,11 @@ public func <S : ItemSource> virtual_list_view(b : &mut ViewBuilder, key : Key, 
         }
     }
     else {var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);first=v[0];last=v[1]}
+    var shift=0.0f
+    if(props.variable){if(extent_index_valid(props.extent_index,total)){shift=0.0f-partial}else{var acc2=0.0f;var fi:u32=0u32;while(fi<first){acc2=acc2+source.extent(fi as size_t);fi=fi+1u32};shift=acc2-props.offset_y}}
+    else{shift=(first as float)*props.row_height-props.offset_y}
     var content=n
-    if(props.variable && partial>0.0f){content=b.column(key_of("virtual_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(n,content);b.transform(content,Transform2D.translate(0.0f,0.0f-partial))}
+    if(shift!=0.0f){content=b.column(key_of("virtual_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(n,content);b.transform(content,Transform2D.translate(0.0f,shift))}
     var i:u32=first;while(i<=last && i<total){var row=source.item(b,i as size_t);b.child(content,row);i=i+1u32}
     b.semantics(n,kit_sem(Role.List,"Virtual list"));if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n
 }
@@ -1525,17 +1553,24 @@ public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, s
     // 1% width that would collapse every unpinned cell.
     var scroll_dim : Dim = Dim.Fill();if(scroll_all_px){scroll_dim=Dim.Px(scroll_w)}
     var shift=props.offset_x;if(shift<0.0f){shift=0.0f}
-    var header=b.row(key_of("table_header",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.header_height)).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}))
+    // P10.1: a small non-zero radius takes the rasterizer's border path so the
+    // header frame is visible (radius-0 borders were dropped) while staying
+    // visually square inside the table card.
+    var header=b.row(key_of("table_header",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.header_height)).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.XS))
     var hp=zeroed<NodeId>();var hscroll=zeroed<NodeId>();var hcontent=zeroed<NodeId>()
     if(pin_count>0u){hp=b.row(key_of("table_header_pinned",key.id()),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));hscroll=b.row(key_of("table_header_scroll",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));hcontent=b.row(key_of("table_header_content",key.id()),Style.new().width(scroll_dim).height(Dim.Px(props.header_height)))}
     var i:size_t=0u
     while(i<props.columns.size()){
-        var c=props.columns[i];var h_bg=ColorToken.Transparent;if(c.pinned){h_bg=ColorToken.SurfaceSunken}
-        var h=b.row(key_of("table_col",(key.id()<<16u64)|(i as u64)),Style.new().width(c.width).height(Dim.Px(props.header_height)).padding_all(Space.XS).align_items(Align.Center).background(h_bg))
+        var c=props.columns[i];var h_bg=ColorToken.Transparent
+        var h=b.row(key_of("table_col",(key.id()<<16u64)|(i as u64)),Style.new().width(c.width).height(Dim.Px(props.header_height)).padding_all(Space.XS).gap(Space.None).justify(Justify.SpaceBetween).align_items(Align.Center).background(h_bg))
         var label=c.title;var sortc=props.sort_column
-        if(c.id.equals(&sortc)){if(props.sort_desc){label="▼ "}else{label="▲ "};var lab=string();lab.append_view(&label);lab.append_view(&c.title);var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),lab.to_view(),Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(h,t)}else{var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),c.title,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(h,t)}
+        if(c.id.equals(&sortc)){if(props.sort_desc){label="▼ "}else{label="▲ "};var lab=string();lab.append_view(&label);lab.append_view(&c.title);var t_ts=b.frame_data.text_scale;if(t_ts<=0.0f){t_ts=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),lab.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));kit_lift_text(b,t,9.5f*t_ts);b.child(h,t)}else{var t_ts2=b.frame_data.text_scale;if(t_ts2<=0.0f){t_ts2=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),c.title,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));kit_lift_text(b,t,9.5f*t_ts2);b.child(h,t)}
         if(c.sortable){b.focusable(h,0i32);b.command(h,CommandId.make(props.command_base.raw()+i as u32));b.semantics(h,control_sem(Role.ColumnHeader,c.title,false,false,c.id.equals(&sortc)))}else{b.semantics(h,kit_sem(Role.ColumnHeader,c.title))}
-        var hw=props.resize_handle_width;if(hw<2.0f){hw=2.0f};var rz_bg=ColorToken.Border;if(props.resize_column==i as u32){rz_bg=ColorToken.Primary};var rz=b.row(table_resize_handle_key(key,i as u32),Style.new().width(Dim.Px(hw)).height(Dim.Fill()).background(rz_bg));b.focusable(rz,0i32);b.command(rz,table_resize_command(props.command_base,i as u32));b.semantics(rz,kit_sem(Role.Separator,"Resize column"));b.child(h,rz)
+        var hw=props.resize_handle_width;if(hw<2.0f){hw=2.0f};var rz_active=props.resize_column==i as u32;var rz_bg=ColorToken.Border;if(rz_active){rz_bg=ColorToken.Primary}
+        var rz=b.row(table_resize_handle_key(key,i as u32),Style.new().width(Dim.Px(hw)).height(Dim.Fill()).align_items(Align.Center).justify(Justify.Center).background(ColorToken.Transparent))
+        var rz_line_w=1.0f;if(rz_active){rz_line_w=2.0f}
+        var rz_line=b.row(key_of("table_resize_line",(key.id()<<16u64)|(i as u64)),Style.new().width(Dim.Px(rz_line_w)).height(Dim.Fill()).background(rz_bg));b.child(rz,rz_line)
+        b.focusable(rz,0i32);b.command(rz,table_resize_command(props.command_base,i as u32));b.semantics(rz,kit_sem(Role.Separator,"Resize column"));b.child(h,rz)
         if(pin_count>0u){if(i<pin_count){b.child(hp,h)}else{b.child(hcontent,h)}}else{b.child(header,h)}
         i=i+1u
     }
@@ -1544,16 +1579,17 @@ public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, s
     var first_row:u32=0u32;var last_row:u32=0u32;var partial:float=0.0f
     if(use_index){var vv=extent_index_window(props.extent_index,props.offset_y,props.viewport_height,props.overscan);first_row=vv[0];last_row=vv[1];partial=props.offset_y-extent_index_prefix(props.extent_index,first_row)}
     if(!use_index){var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);first_row=v[0];last_row=v[1]}
-    var body=b.column(key_of("table_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)))
-    if(use_index){b.style(body,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)).clip(true).overflow(Overflow.Clip))}
+    var body=b.column(key_of("table_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)).clip(true).overflow(Overflow.Clip))
     var body_content=body
-    if(use_index && partial>0.0f){body_content=b.column(key_of("table_body_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(body,body_content);b.transform(body_content,Transform2D.translate(0.0f,0.0f-partial))}
+    var body_shift=0.0f
+    if(use_index){body_shift=0.0f-partial}else{body_shift=(first_row as float)*props.row_height-props.offset_y}
+    if(body_shift!=0.0f){body_content=b.column(key_of("table_body_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(body,body_content);b.transform(body_content,Transform2D.translate(0.0f,body_shift))}
     var r=first_row;while(r<=last_row && r<total){var row_h=props.row_height
         if(use_index){row_h=extent_index_height(props.extent_index,r,props.row_height)}
         var row_sel=table_row_selected(&props,selection,r);var row_bg=ColorToken.Surface;if(row_sel){row_bg=ColorToken.Selection};var rid=(key.id()<<32u64)|(r as u64);var row=b.row(key_of("table_row",rid),Style.new().width(Dim.Fill()).height(Dim.Px(row_h)).background(row_bg))
         var rp=zeroed<NodeId>();var rscroll=zeroed<NodeId>();var rcontent=zeroed<NodeId>()
         if(pin_count>0u){rp=b.row(key_of("table_row_pinned",rid),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));rscroll=b.row(key_of("table_row_scroll",rid),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));rcontent=b.row(key_of("table_row_content",rid),Style.new().width(scroll_dim).height(Dim.Px(row_h)))}
-        var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cell=source.cell(b,r as size_t,c.id);var c_bg=ColorToken.Transparent;if(c.pinned){c_bg=ColorToken.SurfaceSunken};var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),Style.new().width(c.width).height(Dim.Px(row_h)).padding_all(Space.XS).align_items(Align.Center).background(c_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
+        var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cell=source.cell(b,r as size_t,c.id);var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),Style.new().width(c.width).height(Dim.Px(row_h)).padding_all(Space.XS).align_items(Align.Center).background(row_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
         if(pin_count>0u){b.child(rscroll,rcontent);b.child(row,rp);b.child(row,rscroll);if(shift>0.0f){b.transform(rcontent,Transform2D.translate(0.0f-shift,0.0f))}}
         b.focusable(row,0i32);b.command(row,table_row_command(props.command_base,r));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var rs=control_sem(Role.Row,"Row",false,false,row_sel);rs.states.selected=row_sel;b.semantics(row,rs);b.child(body_content,row);r=r+1u}
     if(props.error.size()>0u){var er=b.text(key_of("table_error",key.id()),props.error,Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.Danger));b.child(body,er)}else if(props.loading){var ld=b.text(key_of("table_loading",key.id()),"Loading…",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,ld)}else if(total==0u32){var empty=b.text(key_of("table_empty",key.id()),"No rows",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,empty)}
@@ -1573,7 +1609,7 @@ public struct TreeProps {
     @make func make(command_base:CommandId,row_height:float=28.0f,viewport_height:float=320.0f,offset_y:float=0.0f,selected:u32=0u32,overscan:u32=2u32,selection:SelectionMode=SelectionMode.Single,test_id:string_view="") : TreeProps { return TreeProps{command_base:command_base,row_height:row_height,viewport_height:viewport_height,offset_y:offset_y,selected:selected,overscan:overscan,selection:selection,test_id:test_id} }
 }
 public func <S : TreeSource> tree_view(b : &mut ViewBuilder, key : Key, source : &S, props : TreeProps) : NodeId {
-    var total=source.count() as u32;var n=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)));var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);var i=v[0];while(i<=v[1] && i<total){var row=source.item(b,i as size_t);if(i==props.selected){b.style(row,Style.new().background(ColorToken.Selection))};b.child(n,row);b.focusable(row,0i32);b.command(row,CommandId.make(props.command_base.raw()+i));b.control_meta(row,ControlMeta.make(ControlKind.Tree,0.0f,0.0f,0.0f,0.0f,true));var ts=control_sem(Role.TreeItem,"Tree item",false,false,i==props.selected);ts.level=source.depth(i as size_t) as u8;ts.states.expanded=source.expanded(i as size_t);b.semantics(row,ts);i=i+1u};b.semantics(n,kit_sem(Role.Tree,"Tree"));if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n
+    var total=source.count() as u32;var n=b.column(key,Style.new().width(Dim.Fill()).height(Dim.Px(props.viewport_height)).clip(true).overflow(Overflow.Clip));var v=visible_fixed(total,props.row_height,props.offset_y,props.viewport_height,props.overscan);var content=n;var shift=(v[0] as float)*props.row_height-props.offset_y;if(shift!=0.0f){content=b.column(key_of("tree_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.None));b.child(n,content);b.transform(content,Transform2D.translate(0.0f,shift))};var i=v[0];while(i<=v[1] && i<total){var row=source.item(b,i as size_t);if(i==props.selected){b.style(row,Style.new().background(ColorToken.Selection))};b.child(content,row);b.focusable(row,0i32);b.command(row,CommandId.make(props.command_base.raw()+i));b.control_meta(row,ControlMeta.make(ControlKind.Tree,0.0f,0.0f,0.0f,0.0f,true));var ts=control_sem(Role.TreeItem,"Tree item",false,false,i==props.selected);ts.level=source.depth(i as size_t) as u8;ts.states.expanded=source.expanded(i as size_t);b.semantics(row,ts);i=i+1u};b.semantics(n,kit_sem(Role.Tree,"Tree"));if(props.test_id.size()>0u){b.test_id(n,props.test_id)};return n
 }
 // P4.10 feedback and status components. All visuals are token-backed; motion
 // is opt-in and disabled by the frame's reduced-motion flag.

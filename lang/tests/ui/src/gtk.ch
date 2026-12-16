@@ -312,15 +312,15 @@ func cursor_probe_tick(data : *mut void) : int {
         }
         ui_native::gtk_host_pump_events()
         if(g_cursor_step == 0u32) {
-            // TextField row center logical (360,245) at host scale 2 -> device (720,490).
-            if(!ui_native::gtk_host_put_motion(host, 720.0f, 490.0f)) { g_cursor_err = true; return 0 }
+            // Resolve the live TextField center instead of hard-coding layout
+            // coordinates, so component spacing changes cannot stale this probe.
+            if(!ui_native::gtk_host_test_hover_key(host, key("cursor_text"))) { g_cursor_err = true; return 0 }
             g_cursor_step = 1u32
             var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
         } else if(g_cursor_step == 1u32) {
             g_cursor_text = ui_native::gtk_host_cursor_value(host)
             g_cursor_text_gdk = ui_native::gtk_host_gdk_cursor(host)
-            // Button center logical (330,180) at host scale 2 -> device (660,360).
-            if(!ui_native::gtk_host_put_motion(host, 660.0f, 360.0f)) { g_cursor_err = true; return 0 }
+            if(!ui_native::gtk_host_test_hover_key(host, key("cursor_btn"))) { g_cursor_err = true; return 0 }
             g_cursor_step = 2u32
             var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
         } else if(g_cursor_step == 2u32) {
@@ -334,7 +334,7 @@ func cursor_probe_tick(data : *mut void) : int {
             g_cursor_nohit = ui_native::gtk_host_cursor_value(host)
             g_cursor_nohit_gdk = ui_native::gtk_host_gdk_cursor(host)
             // Return to the TextField, then exercise leave-notify reset.
-            if(!ui_native::gtk_host_put_motion(host, 720.0f, 490.0f)) { g_cursor_err = true; return 0 }
+            if(!ui_native::gtk_host_test_hover_key(host, key("cursor_text"))) { g_cursor_err = true; return 0 }
             g_cursor_step = 4u32
             var _r = window::raw::g_timeout_add(220u32, cursor_probe_tick as *mut void, null)
         } else if(g_cursor_step == 4u32) {
@@ -1616,6 +1616,284 @@ public func run_multiwindow() : bool {
     return multiwindow_distinct()
 }
 
+@direct_init
+struct DashEv {
+    var kind : u8
+    var x : float
+    var y : float
+    var keyval : int
+    var shift : bool
+    var ctrl : bool
+    var alt : bool
+    var dy : float
+}
+@thread_local @never_destructed
+var g_dash_evs : [64]DashEv = zeroed<[64]DashEv>()
+@thread_local @never_destructed
+var g_dash_keys : [64]Key = zeroed<[64]Key>()
+@thread_local @never_destructed
+var g_dash_ev_n : u32 = 0u32
+@thread_local @never_destructed
+var g_dash_app : *mut void = null
+@thread_local @never_destructed
+var g_dash_cur_a : Cursor = Cursor.Arrow
+@thread_local @never_destructed
+var g_dash_cur_b : Cursor = Cursor.Arrow
+@thread_local @never_destructed
+var g_dash_gdk_a : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed
+var g_dash_gdk_b : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed
+var g_dash_pal_seen : bool = false
+@thread_local @never_destructed
+var g_dash_pal_final : bool = false
+@thread_local @never_destructed
+var g_dash_fired : u32 = 0u32
+@thread_local @never_destructed
+var g_dash_ok : bool = true
+@thread_local @never_destructed
+var g_dash_blue : u32 = 0u32
+func dash_reset_events() {
+    unsafe {
+        g_dash_ev_n=0u32;g_dash_app=null;g_dash_cur_a=Cursor.Arrow;g_dash_cur_b=Cursor.Arrow
+        g_dash_gdk_a=null;g_dash_gdk_b=null;g_dash_pal_seen=false;g_dash_pal_final=false;g_dash_fired=0u32;g_dash_ok=true;g_dash_blue=0u32
+    }
+}
+func dash_sched(after_ms:u32,kind:u8,x:float,y:float,keyval:int,shift:bool,ctrl:bool,alt:bool,dy:float) {
+    unsafe {
+        var i=g_dash_ev_n;if(i>=64u32){g_dash_ok=false;return};g_dash_ev_n=i+1u32
+        g_dash_evs[i as size_t]=DashEv{kind:kind,x:x,y:y,keyval:keyval,shift:shift,ctrl:ctrl,alt:alt,dy:dy}
+        var _=window::raw::g_timeout_add(after_ms,dash_ev_cb as *mut void,&raw mut g_dash_evs[i as size_t] as *mut void)
+    }
+}
+func dash_sched_key(after_ms:u32,kind:u8,k:Key,dy:float) {
+    unsafe {
+        var i=g_dash_ev_n;if(i>=64u32){g_dash_ok=false;return}
+        g_dash_keys[i as size_t]=k
+        g_dash_ev_n=i+1u32
+        g_dash_evs[i as size_t]=DashEv{kind:kind,x:0.0f,y:0.0f,keyval:i as int,shift:false,ctrl:false,alt:false,dy:dy}
+        var _=window::raw::g_timeout_add(after_ms,dash_ev_cb as *mut void,&raw mut g_dash_evs[i as size_t] as *mut void)
+    }
+}
+@retained
+func dash_ev_cb(data:*mut void) : int {
+    unsafe {
+        if(data==null){return 0}
+        var p=data as *mut DashEv
+        var host=ui_native::gtk_host_current();if(host==null){return 0}
+        var k=p[0].kind
+        g_dash_fired=g_dash_fired+1u32
+        if(k==0u8){var okt=ui_native::gtk_host_test_click(host,p[0].x,p[0].y);if(!okt){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==1u8){var okt=ui_native::gtk_host_test_key(host,p[0].keyval,p[0].shift,p[0].ctrl,p[0].alt);if(!okt){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==2u8){var okt=ui_native::gtk_host_test_scroll(host,p[0].x,p[0].y,p[0].dy);if(!okt){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==3u8){var _=ui_native::gtk_host_put_motion(host,p[0].x,p[0].y);ui_native::gtk_host_test_flush(host)}
+        else if(k==4u8){g_dash_cur_a=ui_native::gtk_host_cursor_value(host);g_dash_gdk_a=ui_native::gtk_host_gdk_cursor(host)}
+        else if(k==5u8){g_dash_cur_b=ui_native::gtk_host_cursor_value(host);g_dash_gdk_b=ui_native::gtk_host_gdk_cursor(host)}
+        else if(k==6u8){if(g_dash_app!=null){var ap : &ui_dashboard::DashboardApp = unsafe(&*(g_dash_app as *mut ui_dashboard::DashboardApp));g_dash_pal_seen=ap.palette_open}}
+        else if(k==7u8){if(g_dash_app!=null){var ap2 : &ui_dashboard::DashboardApp = unsafe(&*(g_dash_app as *mut ui_dashboard::DashboardApp));g_dash_pal_final=ap2.palette_open}}
+        else if(k==8u8){ui_native::gtk_host_test_flush(host);var c=ui_native::gtk_host_test_center_pixel(host);if(c.r<=120u8 && c.g<=160u8 && c.b>=180u8){g_dash_blue=1u32}else{g_dash_blue=0u32}}
+        else if(k==10u8){var ki=p[0].keyval as u32;var ck=g_dash_keys[ki as size_t];var okc=ui_native::gtk_host_test_click_key(host,ck);if(!okc){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==11u8){var hi=p[0].keyval as u32;var hk=g_dash_keys[hi as size_t];var okh=ui_native::gtk_host_test_hover_key(host,hk);if(!okh){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==12u8){var oks=ui_native::gtk_host_test_scroll_center(host,0.0f,p[0].dy);if(!oks){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        return 0
+    }
+}
+@retained
+func dash_test_plan(quit_ms:u32) : ui_native::GtkTestPlan {
+    return ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:quit_ms, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    }
+}
+func dash_native_opts() : Options {
+    // HiDPI interaction smoke: a 720x500 logical window at 2x fits a 1080p desktop.
+    var o=Options.make();o.width=720;o.height=500;o.headless=false;o.fixed_time=true;o.scale=2.0f;o.theme=ThemeMode.Light;return o
+}
+func dash_native_full_opts() : Options {
+    // Full-page table/pin/scroll tests need the 1440x900 layout height visible
+    // on this desktop; P3.7.5 core input scaling covers scale=2 independently.
+    var o=Options.make();o.width=1440;o.height=900;o.headless=false;o.fixed_time=true;o.scale=1.0f;o.theme=ThemeMode.Light;return o
+}
+func dash_native_click_releases() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-click BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make();app.data_state=ui_dashboard::STATE_ERROR
+    ui_native::set_gtk_test_plan(dash_test_plan(3300u32))
+    dash_sched_key(500u32,10u8,key_of("sidebar_item",(key_of("dashboard_sidebar",8u64).id()<<16u64)|1u64),0.0f)
+    dash_sched_key(900u32,10u8,key_of("seg",(key_of("dashboard_range",9u64).id()<<8u64)|1u64),0.0f)
+    dash_sched_key(1300u32,10u8,key_of("dashboard_export",11u64),0.0f)
+    dash_sched_key(1700u32,10u8,key_of("dashboard_refresh",10u64),0.0f)
+    dash_sched_key(2100u32,10u8,key_of("dashboard_custom",12u64),0.0f)
+    var r=run_with(&mut app,dash_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-click-run")}
+    if(app.page!=1u8){return fail("dash-click-nav")}
+    if(app.range!=1u8){return fail("dash-click-range")}
+    if(app.export_note.size()==0u){return fail("dash-click-export")}
+    if(app.data_state!=ui_dashboard::STATE_READY){return fail("dash-click-refresh")}
+    if(!app.custom_active || !app.custom_open){return fail("dash-click-custom")}
+    if(app.command_count<5u32){return fail("dash-click-commands")}
+    unsafe{printf("gtk dashboard-click PASS nav=releases range=7d export=ok refresh=ready custom=open cmds=%d\n",app.command_count as int)}
+    return true
+}
+func dash_native_table() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-table BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make();app.page=1u8
+    var tkey=key_of("table",key_of("dashboard_full_table",72u64).id())
+    ui_native::set_gtk_test_plan(dash_test_plan(2800u32))
+    dash_sched_key(500u32,10u8,key_of("table_col",(tkey.id()<<16u64)|1u64),0.0f)
+    dash_sched_key(900u32,10u8,key_of("table_row",(tkey.id()<<32u64)|1u64),0.0f)
+    dash_sched(1300u32,12u8,0.0f,0.0f,0,false,false,false,420.0f)
+    dash_sched_key(1700u32,10u8,key_of("selected_pin",key_of("dashboard_full_table",72u64).id()+1000u64),0.0f)
+    var r=run_with(&mut app,dash_native_full_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-table-run")}
+    if(app.table_sort_col!=1u8){return fail("dash-table-sort")}
+    if(app.table_selected!=1u32){return fail("dash-table-select")}
+    if(!app.has_pinned){return fail("dash-table-pin")}
+    unsafe{printf("gtk dashboard-table PASS sort=service selected=1 pinned=1 cmds=%d\n",app.command_count as int)}
+    return true
+}
+func dash_native_search() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-search BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make()
+    var sk=key_of("dashboard_search",5u64)
+    var ck=key_of("clear",sk.id())
+    ui_native::set_gtk_test_plan(dash_test_plan(2800u32))
+    dash_sched_key(500u32,10u8,sk,0.0f)
+    dash_sched(800u32,1u8,0.0f,0.0f,97,false,false,false,0.0f)
+    dash_sched(1050u32,1u8,0.0f,0.0f,112,false,false,false,0.0f)
+    dash_sched(1300u32,1u8,0.0f,0.0f,105,false,false,false,0.0f)
+    dash_sched_key(1800u32,10u8,ck,0.0f)
+    var r=run_with(&mut app,dash_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-search-run")}
+    if(app.search_query.size()!=0u){unsafe{printf("gtk dashboard-search text='%s' fired=%u cmds=%u\n",app.search_query.data(),g_dash_fired as int,app.command_count)};return fail("dash-search-clear")}
+    if(app.order.size()!=100000u){return fail("dash-search-order")}
+    if(app.palette_open){return fail("dash-search-palette")}
+    dash_reset_events();ui_internal::style_store_reset();var app2=ui_dashboard::DashboardApp.make()
+    ui_native::set_gtk_test_plan(dash_test_plan(2100u32))
+    dash_sched_key(500u32,10u8,sk,0.0f)
+    dash_sched(800u32,1u8,0.0f,0.0f,97,false,false,false,0.0f)
+    dash_sched(1050u32,1u8,0.0f,0.0f,112,false,false,false,0.0f)
+    dash_sched(1300u32,1u8,0.0f,0.0f,105,false,false,false,0.0f)
+    var r2=run_with(&mut app2,dash_native_opts());ui_native::clear_gtk_test_plan()
+    if(r2 is Result.Err || !g_dash_ok){return fail("dash-search2-run")}
+    if(!app2.search_query.to_view().equals_with_len("api",3u)){unsafe{printf("gtk dashboard-search query='%s'\n",app2.search_query.data())};return fail("dash-search-query")}
+    if(app2.order.size()>=100000u){return fail("dash-search-filter")}
+    if(app2.palette_open){return fail("dash-search-palette2")}
+    unsafe{printf("gtk dashboard-search PASS query=api rows=%d clear=ok\n",app2.order.size() as int)}
+    return true
+}
+func dash_native_scroll() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-scroll BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make();app.page=1u8
+    ui_native::set_gtk_test_plan(dash_test_plan(1900u32))
+    dash_sched(500u32,12u8,0.0f,0.0f,0,false,false,false,-100.0f)
+    dash_sched(900u32,12u8,0.0f,0.0f,0,false,false,false,-100.0f)
+    var r=run_with(&mut app,dash_native_full_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-scroll-run")}
+    if(!ui_native::gtk_scroll_gdk_ok()){return fail("dash-scroll-path")}
+    if(app.table_offset<199.0f || app.table_offset>201.0f){unsafe{printf("gtk dashboard-scroll offset=%.1f\n",app.table_offset as double)};return fail("dash-scroll-offset")}
+    unsafe{printf("gtk dashboard-scroll PASS offset=%.1f gdk=%d\n",app.table_offset as double,ui_native::gtk_scroll_gdk_ok() as int)}
+    return true
+}
+func dash_native_cursor() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-cursor BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make()
+    ui_native::set_gtk_test_plan(dash_test_plan(2000u32))
+    dash_sched_key(500u32,11u8,key_of("dashboard_search",5u64),0.0f)
+    dash_sched(800u32,4u8,0.0f,0.0f,0,false,false,false,0.0f)
+    dash_sched_key(1100u32,11u8,key_of("dashboard_refresh",10u64),0.0f)
+    dash_sched(1400u32,5u8,0.0f,0.0f,0,false,false,false,0.0f)
+    var r=run_with(&mut app,dash_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-cursor-run")}
+    if(g_dash_cur_a!=Cursor.IBeam){return fail("dash-cursor-field")}
+    if(g_dash_cur_b!=Cursor.Hand){return fail("dash-cursor-button")}
+    if(g_dash_gdk_a==null || g_dash_gdk_b==null || g_dash_gdk_a==g_dash_gdk_b){return fail("dash-cursor-gdk")}
+    unsafe{printf("gtk dashboard-cursor PASS field=ibeam button=hand gdk=%p/%p\n",g_dash_gdk_a,g_dash_gdk_b)}
+    return true
+}
+func dash_native_keys() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-keys BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make();unsafe{g_dash_app=&raw mut app as *mut void}
+    ui_native::set_gtk_test_plan(dash_test_plan(2000u32))
+    dash_sched(500u32,1u8,0.0f,0.0f,107,false,true,false,0.0f)
+    dash_sched(850u32,6u8,0.0f,0.0f,0,false,false,false,0.0f)
+    dash_sched(1150u32,1u8,0.0f,0.0f,0xFF1B,false,false,false,0.0f)
+    dash_sched(1500u32,7u8,0.0f,0.0f,0,false,false,false,0.0f)
+    var r=run_with(&mut app,dash_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-keys-run")}
+    if(!g_dash_pal_seen){return fail("dash-keys-open")}
+    if(g_dash_pal_final){return fail("dash-keys-escape")}
+    unsafe{printf("gtk dashboard-keys PASS ctrl+k=open escape=close\n")}
+    return true
+}
+func dash_native_palette() : bool {
+    if(!have_display()){unsafe{printf("gtk dashboard-palette BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=ui_dashboard::DashboardApp.make()
+    var item_key=key_of("palette_item",(key_of("dashboard_palette",6u64).id()<<8u64)|1u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(2900u32))
+    dash_sched(500u32,1u8,0.0f,0.0f,107,false,true,false,0.0f)
+    dash_sched(800u32,1u8,0.0f,0.0f,114,false,false,false,0.0f)
+    dash_sched(1050u32,1u8,0.0f,0.0f,101,false,false,false,0.0f)
+    dash_sched(1300u32,1u8,0.0f,0.0f,108,false,false,false,0.0f)
+    dash_sched_key(1900u32,10u8,item_key,0.0f)
+    var r=run_with(&mut app,dash_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("dash-palette-run")}
+    if(!app.palette_query.to_view().equals_with_len("rel",3u)){unsafe{printf("gtk dashboard-palette q='%s'\n",app.palette_query.data())};return fail("dash-palette-query")}
+    if(app.page!=1u8){return fail("dash-palette-item-page")}
+    if(app.palette_open){return fail("dash-palette-close")}
+    unsafe{printf("gtk dashboard-palette PASS query=rel item=releases page=%d\n",app.page as int)}
+    return true
+}
+public struct GtkCanvasProbeApp {}
+impl Application for GtkCanvasProbeApp {
+    public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self,frame:&FrameInfo,b:&mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var cv=b.canvas(key("probe_canvas"),Style.new().width(Dim.Fill()).height(Dim.Fill()),CanvasId.zero());b.child(root,cv)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self,ev:&UiEvent,ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self,frame:&FrameInfo,canvas:CanvasPaint,p:&mut Painter) : Result<Unit,UiError> {
+        var tg=p.push_transform(Transform2D.scale(canvas.scale,canvas.scale))
+        p.rect(canvas.bounds,Color.rgba(37u8,99u8,235u8,255u8));return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func gtk_native_canvas_probe() : bool {
+    if(!have_display()){unsafe{printf("gtk canvas-probe BLOCKED no display\n")};return true}
+    dash_reset_events();ui_internal::style_store_reset()
+    var app=GtkCanvasProbeApp{}
+    var o=Options.make();o.width=240;o.height=160;o.headless=false;o.fixed_time=true;o.scale=2.0f;o.theme=ThemeMode.Light
+    ui_native::set_gtk_test_plan(dash_test_plan(1200u32))
+    dash_sched(450u32,8u8,0.0f,0.0f,0,false,false,false,0.0f)
+    var r=run_with(&mut app,o);ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_dash_ok){return fail("canvas-probe-run")}
+    if(g_dash_blue!=1u32){return fail("canvas-probe-pixel")}
+    unsafe{printf("gtk canvas-probe PASS native canvas paint visible at scale=2\n")}
+    return true
+}
+func dashboard_native_tests() : bool {
+    if(!dash_native_click_releases()){return false}
+    if(!dash_native_table()){return false}
+    if(!dash_native_search()){return false}
+    if(!dash_native_scroll()){return false}
+    if(!dash_native_cursor()){return false}
+    if(!dash_native_keys()){return false}
+    if(!dash_native_palette()){return false}
+    if(!gtk_native_canvas_probe()){return false}
+    return true
+}
+
 func run_gtk_tests() : bool {
     if(!mapping()){return false}
     if(!cursor_resolution_unit()){return false}
@@ -1623,6 +1901,7 @@ func run_gtk_tests() : bool {
     if(!scale_click_case(1.0f)){return false}
     if(!scale_text_case()){return false}
     if(!cursor_real_gtk()){return false}
+    if(!dashboard_native_tests()){return false}
     if(!contract_smoke()){return false}
     if(!ime_bridge_smoke()){return false}
     if(!clipboard_smoke()){return false}

@@ -642,7 +642,9 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
             if(w.event_cb != null) {
                 var ev = Event.make()
                 ev.kind = EVENT_MOUSE_WHEEL
-                ev.y = ((wp as DWORD) >> 16) as int // wheel delta
+                ev.x = (lp & 0xFFFF) as int
+                ev.y = ((lp as DWORD) >> 16) as int
+                ev.scroll_dy = ((wp as DWORD) >> 16) as int // wheel delta
                 ev.modifiers = current_modifiers()
                 w.event_cb(w.user_data, &raw mut ev)
             }

@@ -758,6 +758,8 @@ func layout_place_stack(state : &mut LayoutState, index : u32, ctx : &LayoutCont
             if(!layout_excluded(cp.kind, cp.spec.position)) {
                 var w = layout_dim_value(state, cur, cp.spec.width, content.w, cp.intrinsic_width)
                 var h = layout_dim_value(state, cur, cp.spec.height, content.h, cp.intrinsic_height)
+                switch(cp.spec.width) { Fill() => { w = content.w } Percent(pv) => { if(content.w > 0.0f) { w = content.w * layout_finite(state, cur, pv, 21u32) } } default => { } }
+                switch(cp.spec.height) { Fill() => { h = content.h } Percent(pv) => { if(content.h > 0.0f) { h = content.h * layout_finite(state, cur, pv, 21u32) } } default => { } }
                 if(cp.spec.min_width > 0.0f && w < cp.spec.min_width) { w = cp.spec.min_width }
                 if(cp.spec.max_width > 0.0f && w > cp.spec.max_width) { w = cp.spec.max_width }
                 cp.rect = Rect.new(content.x, content.y, w, h)
@@ -881,6 +883,8 @@ func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutCon
                 only_child = cur
                 var w = layout_dim_value(state, cur, cp.spec.width, content.w, cp.intrinsic_width)
                 var h = layout_dim_value(state, cur, cp.spec.height, content.h, cp.intrinsic_height)
+                switch(cp.spec.width) { Fill() => { w = content.w } Percent(pv) => { if(content.w > 0.0f) { w = content.w * layout_finite(state, cur, pv, 21u32) } } default => { } }
+                switch(cp.spec.height) { Fill() => { h = content.h } Percent(pv) => { if(content.h > 0.0f) { h = content.h * layout_finite(state, cur, pv, 21u32) } } default => { } }
                 if(cp.spec.min_width > 0.0f && w < cp.spec.min_width) { w = cp.spec.min_width }
                 if(cp.spec.max_width > 0.0f && w > cp.spec.max_width) { w = cp.spec.max_width }
                 cp.rect = Rect.new(content.x, content.y, w, h)

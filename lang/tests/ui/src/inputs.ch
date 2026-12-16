@@ -7,6 +7,10 @@ using std::Unit;
 using std::vector;
 
 public namespace text_input_tests {
+func key_has_transform(b:&ViewBuilder,k:Key) : bool {
+    switch(ui_internal::view_node_for_key(b,k)){Some(n)=>{return ui_internal::view_has_transform(b,n)}None()=>{}}
+    return false
+}
 func ifail(name : *char) : bool { unsafe { printf("inputs FAIL %s\n", name) }; return false }
 func same(a:string_view,b:string_view) : bool {
     if(a.size()!=b.size()){return false}
@@ -143,6 +147,18 @@ func input_builder_checks() : bool {
     if(number_clamp(-1.0f,0.0f,100.0f,5.0f)!=0.0f){return ifail("number-min")}
     if(number_clamp(42.0f,0.0f,100.0f,5.0f)!=40.0f){return ifail("number-step")}
     if(number_clamp(105.0f,0.0f,100.0f,5.0f)!=100.0f){return ifail("number-max")}
+    // P10.1: a label-less search field uses its placeholder as the accessible
+    // name and centers its value text with a transform rather than clipping.
+    var sb=ui_internal::new_view_builder(128u32,280.0f,80.0f);var sroot=ui_internal::view_root(&sb)
+    var sk=key_of("bare_search",21u64)
+    var sp=TextInputProps.make("","",CommandId.make(0u32),CommandId.make(1u32),CommandId.make(2u32),"Search releases","","","","",0u32,false,false,false,false,false,false,false,"bare_search")
+    var sn=search_field(&mut sb,sk,sp);sb.child(sroot,sn)
+    var skn=ui_internal::view_node_for_key(&sb,sk);var Some(sknode)=skn else return ifail("bare-search-node")
+    var sv=ui_internal::view_semantics(&sb,sknode);var Some(ssem)=sv else return ifail("bare-search-sem")
+    if(ssem.role!=Role.SearchBox||!same(ssem.label,"Search releases")||!ssem.actions.focus||!ssem.actions.set_value){return ifail("bare-search-a11y")}
+    var vk=text_input_edit_key(sk)
+    if(!key_has_transform(&sb,vk)){return ifail("bare-search-lift")}
+    if(ui_internal::view_node_for_key(&sb,key_of("clear",sk.id())) is Option.Some){return ifail("bare-search-clear-hidden")}
     return true
 }
 func typing_checks() : bool {

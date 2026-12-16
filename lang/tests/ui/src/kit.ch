@@ -242,17 +242,17 @@ impl Application for KitApp {
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func expected_gallery_hash(name:string_view) : u64 {
-    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x4f7e63769d063ce0u64}
-    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xab4361b4f9adbeacu64}
-    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0x982e42c7e23ddcb7u64}
-    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xe5a47c597fbecb89u64}
-    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0x8f9a25de1b35f214u64}
-    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0xb8b3fa40f09cec44u64}
-    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0x7f79bd3414d1852au64}
-    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0xc7b73b4b9a5d183eu64}
-    if(name.equals_with_len("gallery_hc_1x.png",17u)){return 0x23a161f9b1329bd2u64}
-    if(name.equals_with_len("gallery_hc_2x.png",17u)){return 0xd414ca8eb73a25beu64}
-    if(name.equals_with_len("gallery_hc_compact_1x.png",25u)){return 0x4686732e76a27fcfu64}
+    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x99a1355ed35e54ddu64}
+    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xfd7b99c78384e1a1u64}
+    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0x4d19a7cf6daf1e01u64}
+    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0x199c0abde3c2c12au64}
+    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0xca3d5534cf14ce29u64}
+    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0x29d7086a500d9435u64}
+    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0xca6382db54e9915cu64}
+    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0x6756e8aac9f256b5u64}
+    if(name.equals_with_len("gallery_hc_1x.png",17u)){return 0x15882579841350ecu64}
+    if(name.equals_with_len("gallery_hc_2x.png",17u)){return 0x1e4399192519e8d1u64}
+    if(name.equals_with_len("gallery_hc_compact_1x.png",25u)){return 0x930219b681bf8909u64}
     return 0u64
 }
 
@@ -552,21 +552,21 @@ impl Application for SheetGalleryApp {
 }
 func expected_modal_hash(name:string_view) : u64 {
     if(name.equals_with_len("dialog_light_1x.png",19u)){return 0x5d35fd913f2b455fu64}
-    if(name.equals_with_len("dialog_light_2x.png",19u)){return 0xb4500e3b9021d5d3u64}
+    if(name.equals_with_len("dialog_light_2x.png",19u)){return 0xec888615c55f2195u64}
     if(name.equals_with_len("dialog_dark_1x.png",18u)){return 0x8cd5c0860b16eeb6u64}
-    if(name.equals_with_len("dialog_dark_2x.png",18u)){return 0x5cdac1bf9f540115u64}
+    if(name.equals_with_len("dialog_dark_2x.png",18u)){return 0x9948cae948bd6cb2u64}
     if(name.equals_with_len("dialog_light_compact_1x.png",27u)){return 0xd29a69546a3a44c7u64}
-    if(name.equals_with_len("dialog_light_compact_2x.png",27u)){return 0x926f600e65c09a13u64}
+    if(name.equals_with_len("dialog_light_compact_2x.png",27u)){return 0xbddcb985da1a8135u64}
     if(name.equals_with_len("dialog_dark_compact_1x.png",26u)){return 0xcd97900791b6d3f6u64}
-    if(name.equals_with_len("dialog_dark_compact_2x.png",26u)){return 0x22488518229af045u64}
+    if(name.equals_with_len("dialog_dark_compact_2x.png",26u)){return 0xd95b56ae2fb54162u64}
     if(name.equals_with_len("sheet_light_1x.png",18u)){return 0x0e0b19b03c034fabu64}
-    if(name.equals_with_len("sheet_light_2x.png",18u)){return 0x03c246b44fdcb8c1u64}
+    if(name.equals_with_len("sheet_light_2x.png",18u)){return 0x5bfd781c9955f463u64}
     if(name.equals_with_len("sheet_dark_1x.png",17u)){return 0x5777f96f22060705u64}
-    if(name.equals_with_len("sheet_dark_2x.png",17u)){return 0xe0fe11372330633eu64}
+    if(name.equals_with_len("sheet_dark_2x.png",17u)){return 0xff435a8c000bba03u64}
     if(name.equals_with_len("sheet_light_compact_1x.png",26u)){return 0xe996a3974ce2e079u64}
-    if(name.equals_with_len("sheet_light_compact_2x.png",26u)){return 0x765709aef402cdc8u64}
+    if(name.equals_with_len("sheet_light_compact_2x.png",26u)){return 0x79a994ad06eb049eu64}
     if(name.equals_with_len("sheet_dark_compact_1x.png",25u)){return 0x3a1f01b21339ea31u64}
-    if(name.equals_with_len("sheet_dark_compact_2x.png",25u)){return 0xdd3d6e831a23dff3u64}
+    if(name.equals_with_len("sheet_dark_compact_2x.png",25u)){return 0xa7df063556fbcc2eu64}
     return 0u64
 }
 func render_modal_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool,sheet_mode:bool) : bool {
@@ -626,29 +626,29 @@ impl Application for NavGalleryApp {
 }
 func expected_nav_hash(name:string_view) : u64 {
     if(name.equals_with_len("nav_640_light_1x.png",20u)){return 0x73717c58fc283c07u64}
-    if(name.equals_with_len("nav_640_light_2x.png",20u)){return 0x6b25adef82c7d2bfu64}
+    if(name.equals_with_len("nav_640_light_2x.png",20u)){return 0xc96764e86cdb9f6bu64}
     if(name.equals_with_len("nav_640_dark_1x.png",19u)){return 0x9af4ba845fcbd202u64}
-    if(name.equals_with_len("nav_640_dark_2x.png",19u)){return 0x739fa26c88e1c640u64}
+    if(name.equals_with_len("nav_640_dark_2x.png",19u)){return 0x5658e2a1f6f4f668u64}
     if(name.equals_with_len("nav_640_light_compact_1x.png",28u)){return 0x9d19d8cc6f6202fbu64}
-    if(name.equals_with_len("nav_640_light_compact_2x.png",28u)){return 0x680c67c1e3122bc1u64}
+    if(name.equals_with_len("nav_640_light_compact_2x.png",28u)){return 0x199c63836c91113du64}
     if(name.equals_with_len("nav_640_dark_compact_1x.png",27u)){return 0xef8b11342c45ca40u64}
-    if(name.equals_with_len("nav_640_dark_compact_2x.png",27u)){return 0xf319553282027aebu64}
+    if(name.equals_with_len("nav_640_dark_compact_2x.png",27u)){return 0x933dc3bca27a9f6bu64}
     if(name.equals_with_len("nav_1024_light_1x.png",21u)){return 0x5680db4068026ad7u64}
-    if(name.equals_with_len("nav_1024_light_2x.png",21u)){return 0x9e31b793a03857d3u64}
+    if(name.equals_with_len("nav_1024_light_2x.png",21u)){return 0x057e1f6a58b0bb23u64}
     if(name.equals_with_len("nav_1024_dark_1x.png",20u)){return 0x5caba113f875fe71u64}
-    if(name.equals_with_len("nav_1024_dark_2x.png",20u)){return 0xef5fdfacb2ab53d4u64}
+    if(name.equals_with_len("nav_1024_dark_2x.png",20u)){return 0x3678f812f7001ee4u64}
     if(name.equals_with_len("nav_1024_light_compact_1x.png",29u)){return 0x5646378d192ee923u64}
-    if(name.equals_with_len("nav_1024_light_compact_2x.png",29u)){return 0x7e17be3e9a529a61u64}
+    if(name.equals_with_len("nav_1024_light_compact_2x.png",29u)){return 0xd164c2d68435e075u64}
     if(name.equals_with_len("nav_1024_dark_compact_1x.png",28u)){return 0xb06b5d786fba2d2fu64}
-    if(name.equals_with_len("nav_1024_dark_compact_2x.png",28u)){return 0x2ea955cfa4cee66fu64}
+    if(name.equals_with_len("nav_1024_dark_compact_2x.png",28u)){return 0xf9b04e0b4aca3cafu64}
     if(name.equals_with_len("nav_1440_light_1x.png",21u)){return 0x2ad613593a0d99d3u64}
-    if(name.equals_with_len("nav_1440_light_2x.png",21u)){return 0x475fcfeaff716a6fu64}
+    if(name.equals_with_len("nav_1440_light_2x.png",21u)){return 0x1e4bd2d94f54fe57u64}
     if(name.equals_with_len("nav_1440_dark_1x.png",20u)){return 0xe9cdd7a4710760f9u64}
-    if(name.equals_with_len("nav_1440_dark_2x.png",20u)){return 0xd736dbb7fd0721ccu64}
+    if(name.equals_with_len("nav_1440_dark_2x.png",20u)){return 0xb567d416408c96c4u64}
     if(name.equals_with_len("nav_1440_light_compact_1x.png",29u)){return 0x8fc9409de653b7b3u64}
-    if(name.equals_with_len("nav_1440_light_compact_2x.png",29u)){return 0xf9b6817e48d93fa1u64}
+    if(name.equals_with_len("nav_1440_light_compact_2x.png",29u)){return 0x0e65c32a987adb95u64}
     if(name.equals_with_len("nav_1440_dark_compact_1x.png",28u)){return 0xadfb942c34794d5fu64}
-    if(name.equals_with_len("nav_1440_dark_compact_2x.png",28u)){return 0xadb94f9fb0d6f30bu64}
+    if(name.equals_with_len("nav_1440_dark_compact_2x.png",28u)){return 0xc5ae5ba4e1f71cf3u64}
     return 0u64
 }
 func render_nav_gallery(name:string_view,width:i32,dark:bool,compact:bool,scale:float,update:bool) : bool {
@@ -687,14 +687,14 @@ impl Application for TableGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
 func expected_table_hash(name:string_view) : u64 {
-    if(name.equals_with_len("table_light_1x.png",18u)){return 0x8fec309a39ccada1u64}
-    if(name.equals_with_len("table_light_2x.png",18u)){return 0xa8e6a0dd584047a8u64}
-    if(name.equals_with_len("table_light_compact_1x.png",26u)){return 0xd9e76896e6651d59u64}
-    if(name.equals_with_len("table_light_compact_2x.png",26u)){return 0x036940f948e2f4bbu64}
-    if(name.equals_with_len("table_dark_1x.png",17u)){return 0xa7084ba1bac2a8b3u64}
-    if(name.equals_with_len("table_dark_2x.png",17u)){return 0x907b4d6cf86ec227u64}
-    if(name.equals_with_len("table_dark_compact_1x.png",25u)){return 0x29c1f87e5a006e48u64}
-    if(name.equals_with_len("table_dark_compact_2x.png",25u)){return 0x7c7a6633fd81d17eu64}
+    if(name.equals_with_len("table_light_1x.png",18u)){return 0x50156b8e80085f1eu64}
+    if(name.equals_with_len("table_light_2x.png",18u)){return 0x75a8c26f28ec7036u64}
+    if(name.equals_with_len("table_light_compact_1x.png",26u)){return 0x6965a6f9a8466669u64}
+    if(name.equals_with_len("table_light_compact_2x.png",26u)){return 0xc2d7053d8819aff2u64}
+    if(name.equals_with_len("table_dark_1x.png",17u)){return 0xb64942a06a77fd1eu64}
+    if(name.equals_with_len("table_dark_2x.png",17u)){return 0xe4d5fa665e47b791u64}
+    if(name.equals_with_len("table_dark_compact_1x.png",25u)){return 0xc0a2a19800984a1eu64}
+    if(name.equals_with_len("table_dark_compact_2x.png",25u)){return 0x97206eed6de58c9bu64}
     return 0u64
 }
 func render_table_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
@@ -722,14 +722,14 @@ impl Application for TreeGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
 func expected_tree_hash(name:string_view) : u64 {
-    if(name.equals_with_len("tree_light_1x.png",17u)){return 0xaf478d944aafb33au64}
-    if(name.equals_with_len("tree_light_2x.png",17u)){return 0xa23f8d32494cea6au64}
-    if(name.equals_with_len("tree_light_compact_1x.png",25u)){return 0xaf478d944aafb33au64}
-    if(name.equals_with_len("tree_light_compact_2x.png",25u)){return 0xa23f8d32494cea6au64}
-    if(name.equals_with_len("tree_dark_1x.png",16u)){return 0x440ba344dc868a80u64}
-    if(name.equals_with_len("tree_dark_2x.png",16u)){return 0x7d136fe04ee494c9u64}
-    if(name.equals_with_len("tree_dark_compact_1x.png",24u)){return 0x440ba344dc868a80u64}
-    if(name.equals_with_len("tree_dark_compact_2x.png",24u)){return 0x7d136fe04ee494c9u64}
+    if(name.equals_with_len("tree_light_1x.png",17u)){return 0x72c46879f367bb31u64}
+    if(name.equals_with_len("tree_light_2x.png",17u)){return 0x265be8bb2d71bda3u64}
+    if(name.equals_with_len("tree_light_compact_1x.png",25u)){return 0x72c46879f367bb31u64}
+    if(name.equals_with_len("tree_light_compact_2x.png",25u)){return 0x265be8bb2d71bda3u64}
+    if(name.equals_with_len("tree_dark_1x.png",16u)){return 0x334de37a487e3412u64}
+    if(name.equals_with_len("tree_dark_2x.png",16u)){return 0x2cbfbe8d8f1ae945u64}
+    if(name.equals_with_len("tree_dark_compact_1x.png",24u)){return 0x334de37a487e3412u64}
+    if(name.equals_with_len("tree_dark_compact_2x.png",24u)){return 0x2cbfbe8d8f1ae945u64}
     return 0u64
 }
 func render_tree_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
@@ -849,34 +849,34 @@ impl Application for ChartGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
 func expected_chart_hash_llvm(name:string_view) : u64 {
-    if(name.equals_with_len("chart_light_1x.png",18u)){return 0x86064255228cc7c7u64}
-    if(name.equals_with_len("chart_light_2x.png",18u)){return 0xa7fdc38e7f1af3dfu64}
-    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x414c138d1943202fu64}
-    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x9d0413692f0292e6u64}
-    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0xf126f2f37b6b7cd3u64}
-    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0xbbbb429407b783e4u64}
-    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x40236024269ca2c7u64}
-    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x4e45f8e503f817dfu64}
-    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x80dd5c916507602fu64}
-    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x50327ee42086c2e6u64}
-    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0x0cdce590c995bcd3u64}
-    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0xd2e763ff5b3803e4u64}
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xec6d41b48cef906cu64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0xe2bb826a8559a75du64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x5fb52d4a48898dabu64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x394257f3f44a69ffu64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0x8d1ab977cf1cc1c9u64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x2e23bd39cd90e0ddu64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x32b2fd09af7f706cu64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0xbbe0485591222f5du64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x1ee2af2fc196edabu64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x46ef84a385c031ffu64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xd873d21fa43d61c9u64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x87668ef0151ce0ddu64}
     return 0u64
 }
 func expected_chart_hash(name:string_view) : u64 {
     var llvm=false;comptime if(intrinsics::get_backend_name() == "LLVM") { llvm=true };if(llvm){return expected_chart_hash_llvm(name)}
-    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xf0b158268790f711u64}
-    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x8b3eb61e2a0891bfu64}
-    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x0860b18d8a2884edu64}
-    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x52825c64fefbe83bu64}
-    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0x8ee3fa49a971d09au64}
-    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x4eda8b28626d02d6u64}
-    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x49fe065b3ab40111u64}
-    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0xe0b8b09d71b3b5bfu64}
-    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x11454b5e548c0eedu64}
-    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x175fac7e30d6d03bu64}
-    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xc11d0d5a26b9f09au64}
-    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0xa9a7ea48714a82d6u64}
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xec6d41b48cef906cu64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0xe2bb826a8559a75du64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x5fb52d4a48898dabu64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x394257f3f44a69ffu64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0x8d1ab977cf1cc1c9u64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x2e23bd39cd90e0ddu64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x32b2fd09af7f706cu64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0xbbe0485591222f5du64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x1ee2af2fc196edabu64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x46ef84a385c031ffu64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xd873d21fa43d61c9u64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x87668ef0151ce0ddu64}
     return 0u64
 }
 func render_chart_gallery(name:string_view,dark:bool,hc:bool,compact:bool,scale:float,update:bool) : bool {

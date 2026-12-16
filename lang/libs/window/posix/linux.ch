@@ -670,7 +670,12 @@ func linux_on_scroll(widget : *mut GtkWidget, event : *mut GdkEventScroll, data 
             ev.kind = EVENT_MOUSE_WHEEL
             ev.x = event.x as int
             ev.y = event.y as int
-            ev.y = (event.delta_y * 100.0) as int // wheel delta (approx.)
+            ev.scroll_dx = (event.delta_x * 100.0) as int
+            ev.scroll_dy = (event.delta_y * 100.0) as int
+            ev.modifiers = 0
+            if((event.state & 0x1u32) != 0u32) { ev.modifiers |= MOD_SHIFT }
+            if((event.state & 0x4u32) != 0u32) { ev.modifiers |= MOD_CTRL }
+            if((event.state & 0x8u32) != 0u32) { ev.modifiers |= MOD_ALT }
             ctx.event_cb(ctx.user_data, &raw mut ev)
         }
         return 0

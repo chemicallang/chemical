@@ -1368,8 +1368,13 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
                 var pf = headless_fault_take(6u8)
                 if(pf.is_some()) { return pf }
                 var painter = ui_internal::new_painter(&raw mut state.display.list, &raw mut state.theme, Size.new(state.viewport.size.width, state.viewport.size.height))
-                var cp = CanvasPaint { node : id, key : unsafe(n.key), id : cv, bounds : rect, scale : scale }
+                var nk = unsafe(n.key)
+                var cp = CanvasPaint { node : id, key : nk, id : cv, bounds : rect, scale : scale }
+                var cmd_start = state.display.list.commands.size() as u32
                 var pr = app.paint(&state.frame, cp, &mut painter)
+                state.display.canvas_ranges.push(cmd_start)
+                state.display.canvas_ranges.push(state.display.list.commands.size() as u32)
+                state.display.canvas_paint_keys.push(nk.id())
                 if(pr is Result.Err) {
                     return Option.Some<UiError>(headless_result_error(pr, UiError.make(ErrorCode.Internal, "paint result corrupt")))
                 }
@@ -1391,6 +1396,26 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
 @retained
 public func <A> headless_paint_canvases(app : &A, state : &mut HeadlessState, scale : float) : Option<UiError> where A : Application {
     return headless_paint_node(app, state, ui_internal::layout_root(&state.layout), scale)
+}
+
+// Paint every Canvas node and splice those commands into the UI display list
+// at the Canvas markers emitted by display_build. Shared by the headless loop,
+// the native GTK hosts (primary + extras) and UiHarness so every renderer draws
+// canvas content (charts/visualizers) beneath later UI chrome and overlays.
+@retained
+public func <A> headless_paint_and_splice(app : &A, state : &mut HeadlessState, scale : float, ui_before : u32) : Option<UiError> where A : Application {
+    state.display.canvas_ranges.clear()
+    state.display.canvas_paint_keys.clear()
+    var err = headless_paint_canvases(app, state, scale)
+    if(err.is_some()) {
+        state.display.canvas_ranges.clear()
+        state.display.canvas_paint_keys.clear()
+        return err
+    }
+    if(state.display.canvas_markers > 0u32 || state.display.canvas_ranges.size() > 0u32) {
+        ui_internal::display_splice_canvas(&mut state.display, ui_before)
+    }
+    return Option.None<UiError>()
 }
 
 @retained
@@ -1884,15 +1909,19 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         var pstart = std::chrono::Instant.now()
         var _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
         ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
-        var paint_err = headless_paint_canvases(app, &mut state, scale)
+        var ui_before_cmds = state.display.list.commands.size() as u32
+        var paint_err = headless_paint_and_splice(app, &mut state, scale, ui_before_cmds)
         if(paint_err.is_some()) {
             headless_set_error(&mut state, headless_option_error(paint_err, UiError.make(ErrorCode.Internal, "paint fault corrupt")))
             headless_build_error_card(&mut state)
             var prec = ui_internal::reconcile(&mut state.retained, &state.builder)
             if(prec is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
-            layout_stats = ui_internal::layout_run(&mut state.layout, &state.builder, &state.layout_ctx, &state.theme)
+            layout_stats = ui_internal::layout_run(&mut state.layout, &mut state.builder, &mut state.layout_ctx, &state.theme)
             _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
             ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
+            ui_before_cmds = state.display.list.commands.size() as u32
+            state.display.canvas_ranges.clear()
+            state.display.canvas_paint_keys.clear()
         }
         var paint_us = pstart.elapsed().as_micros() as double
         if(state.focus_key.is_some()) {

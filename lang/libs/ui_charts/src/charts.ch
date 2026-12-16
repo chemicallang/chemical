@@ -82,6 +82,18 @@ func chart_mix(a : Color, b : Color, t : float) : Color {
     return Color.rgba(chart_byte(a.r as float+(b.r as float-a.r as float)*x),chart_byte(a.g as float+(b.g as float-a.g as float)*x),chart_byte(a.b as float+(b.b as float-a.b as float)*x),255u8)
 }
 func chart_tick(v : float) : string { var s=string();s.append_float(v,1);return s }
+// Readable axis labels: compact thousands/millions for large values, integer
+// ticks for wide spans and fixed decimals only for narrow spans. This keeps
+// default chart axes short enough to avoid colliding with each other.
+func chart_axis_label(v : float, span : float) : string {
+    var s=string()
+    var av=v;if(av<0.0f){av=0.0f-av}
+    if(av>=1000000.0f || span>=1000000.0f){s.append_float(v/1000000.0f,1);s.append('M');return s}
+    if(av>=10000.0f || span>=10000.0f){s.append_float(v/1000.0f,1);s.append('K');return s}
+    if(span>=10.0f){var iv=0i32;if(v>=0.0f){iv=(v+0.5f) as i32}else{iv=(v-0.5f) as i32};s.append_integer(iv as int);return s}
+    if(span>=1.0f){s.append_float(v,1);return s}
+    s.append_float(v,2);return s
+}
 func chart_min(a : float, b : float) : float { if(a<b){return a};return b }
 func chart_max(a : float, b : float) : float { if(a>b){return a};return b }
 func chart_finite(v : float) : bool { if(v!=v){return false};if(v-v!=0.0f){return false};return true }
@@ -176,6 +188,10 @@ func chart_sem(c : &Chart, desc : string_view) : Semantics {
     var s=kit_sem(Role.Canvas,c.title);s.description=desc;s.states.focusable=true;s.actions.focus=true;s.selected_index=c.selected;return s
 }
 
+@retained
+func chart_lift_text(b : &mut ViewBuilder, n : NodeId, px : float) {
+    if(px > 0.0f && n.is_valid()) { b.transform(n, Transform2D.translate(0.0f, 0.0f - px)) }
+}
 public func chart_ticks(c : &Chart) : [5]float {
     var d=chart_domain(c);var out:[5]float=zeroed:unsafe<[5]float>();var i:u32=0u32
     while(i<5u32){out[i as size_t]=d.x+d.w*(i as float)/4.0f;i=i+1u32};return out
@@ -183,11 +199,12 @@ public func chart_ticks(c : &Chart) : [5]float {
 public func chart_tick_label(v : float) : string { return chart_tick(v) }
 public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
     unsafe {
-    var root=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XS))
-    if(c.title.size()>0u){var t=b.text(key_of("chart_title",key.id()),c.title,Style.new().text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,t)}
-    if(c.state==ChartState.Loading){var t=b.text(key_of("chart_loading",key.id()),"Loading chart…",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(root,t)}
-    else if(c.state==ChartState.Empty){var t=b.text(key_of("chart_empty",key.id()),"No data",Style.new().text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(root,t)}
-    else if(c.state==ChartState.Error){var t=b.text(key_of("chart_error",key.id()),c.error_text,Style.new().text(TextRole.Body).foreground(ColorToken.Danger));b.child(root,t)}
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var root=b.column(key,Style.new().width(Dim.Fill()).gap(Space.SM))
+    if(c.title.size()>0u){var t=b.text(key_of("chart_title",key.id()),c.title,Style.new().height(Dim.Px(26.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));chart_lift_text(b,t,6.8f*ts);b.child(root,t)}
+    if(c.state==ChartState.Loading){var t=b.text(key_of("chart_loading",key.id()),"Loading chart…",Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,t,9.5f*ts);b.child(root,t)}
+    else if(c.state==ChartState.Empty){var t=b.text(key_of("chart_empty",key.id()),"No data",Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,t,9.5f*ts);b.child(root,t)}
+    else if(c.state==ChartState.Error){var t=b.text(key_of("chart_error",key.id()),c.error_text,Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.Body).foreground(ColorToken.Danger));chart_lift_text(b,t,9.5f*ts);b.child(root,t)}
     else {
         var legend_n=c.series.size()
         if(legend_n==0u && (c.kind==ChartKind.Pie || c.kind==ChartKind.Donut)){legend_n=c.labels.size()}
@@ -198,7 +215,7 @@ public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
                 var lab=string_view("")
                 var col=chart_token(si)
                 if(c.series.size()>0u){var se=unsafe(c.series.get_ptr(si));lab=se.label;col=se.color}else if(si<c.labels.size()){lab=unsafe(c.labels.get_ptr(si)[0])}
-                var item=b.row(key_of("chart_legend_item",(key.id()<<8u64)|(si as u64)),Style.new().gap(Space.XXS).align_items(Align.Center));var dot=b.row(key_of("chart_legend_dot",(key.id()<<8u64)|(si as u64)),Style.new().width(Dim.Px(8.0f)).height(Dim.Px(8.0f)).radius(Radius.Full).background(col));b.child(item,dot);var lt=b.text(key_of("chart_legend_label",(key.id()<<8u64)|(si as u64)),lab,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(item,lt);b.child(lg,item);si=si+1u
+                var item=b.row(key_of("chart_legend_item",(key.id()<<8u64)|(si as u64)),Style.new().height(Dim.Px(22.0f*ts)).gap(Space.XXS).align_items(Align.Center));var dot=b.row(key_of("chart_legend_dot",(key.id()<<8u64)|(si as u64)),Style.new().width(Dim.Px(8.0f)).height(Dim.Px(8.0f)).radius(Radius.Full).background(col));b.child(item,dot);var lt=b.text(key_of("chart_legend_label",(key.id()<<8u64)|(si as u64)),lab,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,lt,6.8f*ts);b.child(item,lt);b.child(lg,item);si=si+1u
             }
             b.child(root,lg)
         }
@@ -206,24 +223,39 @@ public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
             var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(c.height)),CanvasId.zero());b.child(root,cv)
             if(c.animated && !b.frame_data.reduced_motion){b.animate_spec(cv,AnimProperty.Opacity,1.0f,AnimationSpec{duration:Duration{ms:400.0f},easing:Easing.EaseOut,delay:Duration{ms:0.0f},repeat:0u32,alternate:false})}
         } else {
-            var frame=b.row(key_of("chart_axes",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(c.height)).gap(Space.XXS))
-            var d=chart_domain(c);var ycol=b.column(key_of("chart_yaxis",key.id()),Style.new().width(Dim.Px(38.0f)).height(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.End))
-            var yi:u32=0u32;while(yi<=4u32){var yv=d.y2()-d.h*(yi as float)/4.0f;var yl=chart_tick_label(yv);var yt=b.text(key_of("chart_ytick",(key.id()<<8u64)|(yi as u64)),yl.to_view(),Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(ycol,yt);yi=yi+1u32}
+            var ax_h=22.0f*ts
+            var yw=46.0f*ts
+            var canvas_h=c.height-ax_h-2.0f;if(canvas_h<24.0f){canvas_h=24.0f}
+            var d=chart_domain(c)
+            var frame=b.row(key_of("chart_axes",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(c.height)).gap(Space.SM))
+            var ycol_h=canvas_h-8.0f+ax_h
+            var ycol_y=4.0f-ax_h*0.5f
+            var ycol=b.column(key_of("chart_yaxis",key.id()),Style.new().width(Dim.Px(yw)).height(Dim.Px(ycol_h)).justify(Justify.SpaceBetween).align_items(Align.End))
+            b.transform(ycol,Transform2D.translate(0.0f,ycol_y))
+            var yi:u32=0u32;while(yi<=4u32){var yv=d.y2()-d.h*(yi as float)/4.0f;var yl=chart_axis_label(yv,d.h);var yt=b.text(key_of("chart_ytick",(key.id()<<8u64)|(yi as u64)),yl.to_view(),Style.new().height(Dim.Px(ax_h)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,yt,6.8f*ts);b.child(ycol,yt);yi=yi+1u32}
             var right=b.column(key_of("chart_plotcol",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).gap(Space.XXS))
-            var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(c.height-20.0f)),CanvasId.zero());b.child(right,cv)
-            var xrow=b.row(key_of("chart_xaxis",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(18.0f)).justify(Justify.SpaceBetween).align_items(Align.Center))
-            var xi:u32=0u32;while(xi<=4u32){var xv=d.x+d.w*(xi as float)/4.0f;var xl=chart_tick_label(xv);var xt=b.text(key_of("chart_xtick",(key.id()<<8u64)|(xi as u64)),xl.to_view(),Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(xrow,xt);xi=xi+1u32}
+            var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(canvas_h)),CanvasId.zero());b.child(right,cv)
+            var bar_cells=c.kind==ChartKind.Bar && c.labels.size()>0u32 && c.labels.size()<=8u32
+            var xrow=b.row(key_of("chart_xaxis",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(ax_h)).padding(Insets{left:4.0f,top:0.0f,right:4.0f,bottom:0.0f}).justify(Justify.SpaceBetween).align_items(Align.Start))
+            if(bar_cells){
+                var n=c.labels.size();var stride=1u32;if(n>5u32 && b.frame_data.viewport.size.width<1200.0f){stride=2u32};var xi:u32=0u32
+                while(xi<n){var cellrow=b.row(key_of("chart_xcell",(key.id()<<8u64)|(xi as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(ax_h)).align_items(Align.Start).justify(Justify.Center));if((xi%stride)==0u32){var lab=unsafe(c.labels.get_ptr(xi as size_t)[0]);var xt=b.text(key_of("chart_xtick",(key.id()<<8u64)|(xi as u64)),lab,Style.new().height(Dim.Px(ax_h)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,xt,6.8f*ts);b.child(cellrow,xt)};b.child(xrow,cellrow);xi=xi+1u32}
+            } else if(c.kind==ChartKind.Bar && c.labels.size()>0u32){
+                var n2=c.labels.size();var xi3:u32=0u32
+                while(xi3<5u32){var idx:u32=(xi3*(n2-1u32))/4u32;var lab2=unsafe(c.labels.get_ptr(idx as size_t)[0]);var xt3=b.text(key_of("chart_xtick",(key.id()<<8u64)|(xi3 as u64)),lab2,Style.new().height(Dim.Px(ax_h)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,xt3,6.8f*ts);b.child(xrow,xt3);xi3=xi3+1u32}
+            } else {
+                var xi2:u32=0u32;while(xi2<=4u32){var xv=d.x+d.w*(xi2 as float)/4.0f;var xl=chart_axis_label(xv,d.w);var xt2=b.text(key_of("chart_xtick",(key.id()<<8u64)|(xi2 as u64)),xl.to_view(),Style.new().height(Dim.Px(ax_h)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));chart_lift_text(b,xt2,6.8f*ts);b.child(xrow,xt2);xi2=xi2+1u32}
+            }
             b.child(right,xrow);b.child(frame,ycol);b.child(frame,right);b.child(root,frame)
             if(c.animated && !b.frame_data.reduced_motion){b.animate_spec(cv,AnimProperty.Opacity,1.0f,AnimationSpec{duration:Duration{ms:400.0f},easing:Easing.EaseOut,delay:Duration{ms:0.0f},repeat:0u32,alternate:false})}
         }
-        if(c.show_tooltip && c.selected>=0i32){var tip=chart_tooltip(c);if(tip.size()>0u){var tt=b.text(key_of("chart_tooltip",key.id()),tip.to_view(),Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(root,tt)}}
+        if(c.show_tooltip && c.selected>=0i32){var tip=chart_tooltip(c);if(tip.size()>0u){var tt=b.text(key_of("chart_tooltip",key.id()),tip.to_view(),Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurface));chart_lift_text(b,tt,7.8f*ts);b.child(root,tt)}}
     }
     b.focusable(root,0i32);if(c.selection_command.is_valid()){b.command(root,c.selection_command)}
     var desc=chart_summary(c);b.semantics(root,chart_sem(c,desc.to_view()));if(c.test_id.size()>0u){b.test_id(root,c.test_id)}
     return root
 
     }}
-
 public func chart_paint(c : &Chart, canvas : CanvasPaint, p : &mut Painter) {
     if(c.state!=ChartState.Ready){return}
     var r=canvas.bounds;if(r.w<=0.0f || r.h<=0.0f){return}

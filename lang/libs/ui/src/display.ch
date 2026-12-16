@@ -86,7 +86,7 @@ public struct GlyphQuad {
 
 public enum DisplayCommandKind {
     Rect, RoundedRect, Border, Line, Path, Gradient, Shadow, Image, Icon, Text,
-    ClipPush, ClipPop, LayerPush, LayerPop, TransformPush, TransformPop
+    ClipPush, ClipPop, LayerPush, LayerPop, TransformPush, TransformPop, Canvas
 }
 
 @direct_init
@@ -237,6 +237,10 @@ public struct DisplayState {
     var anim : AnimationState
     var anim_now : double
     var anim_reduced : bool
+    var canvas_markers : u32
+    var canvas_ranges : vector<u32>
+    var canvas_marker_keys : vector<u64>
+    var canvas_paint_keys : vector<u64>
     public func new(capacity : u32) : DisplayState {
         var l = DisplayList { commands : vector<DisplayCommand>(), paths : vector<Path>(),
             gradients : vector<Gradient>(), glyphs : vector<GlyphQuad>(), viewport : Size.zero(),
@@ -246,7 +250,7 @@ public struct DisplayState {
             last_paint : display_empty_paint(), has_paint : false,
             focus_key : Option.None<Key>(), hover_key : Option.None<Key>(),
             hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32),
-            pressed_key : Option.None<Key>(), theme_mode : ThemeMode.Light, anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false }
+            pressed_key : Option.None<Key>(), theme_mode : ThemeMode.Light, anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false, canvas_markers : 0u32, canvas_ranges : vector<u32>(), canvas_marker_keys : vector<u64>(), canvas_paint_keys : vector<u64>() }
     }
 }
 
@@ -299,7 +303,8 @@ func display_command_bounds(c : DisplayCommand, viewport : Size) : Option<Rect> 
         if(r.w <= 0.0f) { r = Rect.new(r.x, r.y, 1.0f, max32(1.0f, c.baseline - r.y)) }
     } else if(c.kind == DisplayCommandKind.ClipPush || c.kind == DisplayCommandKind.ClipPop ||
               c.kind == DisplayCommandKind.LayerPush || c.kind == DisplayCommandKind.LayerPop ||
-              c.kind == DisplayCommandKind.TransformPush || c.kind == DisplayCommandKind.TransformPop) {
+              c.kind == DisplayCommandKind.TransformPush || c.kind == DisplayCommandKind.TransformPop ||
+              c.kind == DisplayCommandKind.Canvas) {
         return Option.None<Rect>()
     }
     if(r.w <= 0.0f || r.h <= 0.0f) { return Option.None<Rect>() }
@@ -903,6 +908,7 @@ func display_kind_name(k : DisplayCommandKind) : string_view {
         DisplayCommandKind.LayerPop => return "layerpop"
         DisplayCommandKind.TransformPush => return "transformpush"
         DisplayCommandKind.TransformPop => return "transformpop"
+        DisplayCommandKind.Canvas => return "canvas"
     }
     return "unknown"
 }
@@ -1005,6 +1011,23 @@ func display_clip_xf(t : Transform2D, r : Rect) : Rect {
     return display_transform_rect(lin, r)
 }
 
+// Corrected clip space for display_build commands. display_build tracks clips
+// in device space (so translated ancestors move their own clips with them);
+// non-text raster paths apply only the linear part of the command transform to
+// the stored clip, so invert that linear part here. Painter commands keep
+// their local-space clip and are unaffected.
+func display_space_clip(t : Transform2D, clip_dev : Rect) : Rect {
+    if(!clip_dev.is_finite() || clip_dev.w <= 0.0f || clip_dev.h <= 0.0f) { return clip_dev }
+    var det = t.m[0] * t.m[3] - t.m[1] * t.m[2]
+    if(absf32(det) < 0.000001f) { return clip_dev }
+    var inv = Transform2D.identity()
+    inv.m[0] = t.m[3] / det
+    inv.m[1] = (0.0f - t.m[1]) / det
+    inv.m[2] = (0.0f - t.m[2]) / det
+    inv.m[3] = t.m[0] / det
+    return display_transform_rect(inv, clip_dev)
+}
+
 func display_clamp_opacity(v : float) : float {
     if(v != v || v < 0.0f) { return 0.0f }
     if(v > 1.0f) { return 1.0f }
@@ -1095,8 +1118,6 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
         line_i = line_i + 1u
     }
     var count = state.list.glyphs.size() as u32 - glyph_start
-    var dev_clip = clip
-    if(has_clip) { dev_clip = display_clip_xf(tr, clip) }
     var cmd = display_empty_command(DisplayCommandKind.Text)
     var cmd_w = shape.metrics.width
     if(cmd_w <= 0.0f) { cmd_w = 1.0f }
@@ -1106,7 +1127,7 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     cmd.baseline = origin.y
     cmd.text = text; cmd.text_style = style; cmd.color = color; cmd.opacity = opacity
     var ctr=Transform2D.identity();if(rotated){ctr=tr};cmd.transform=ctr; cmd.text_transformed = rotated
-    cmd.clip = dev_clip; cmd.has_clip = has_clip
+    cmd.clip = clip; cmd.has_clip = has_clip
     cmd.glyph_start = glyph_start; cmd.glyph_count = count
     display_emit(&raw mut state.list, cmd)
     shape.close()
@@ -1223,9 +1244,8 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         li=li+1u
     }
     var count=state.list.glyphs.size() as u32-glyph_start
-    var dev_clip=clip; if(has_clip){dev_clip=display_clip_xf(tr,clip)}
     var paint_tr=Transform2D.identity(); if(rotated){paint_tr=tr}
-    var paint_clip=clip; if(!rotated){paint_clip=dev_clip}
+    var paint_clip=clip; if(rotated && has_clip){paint_clip=display_space_clip(paint_tr,clip)}
     // Backgrounds paint behind the text command; decorations paint above it.
     var pi:size_t=0u
     while(pi<groups.size()) {
@@ -1239,7 +1259,7 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
     cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
     cmd.baseline=origin.y; cmd.text=n.text; cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
-    var ctr2=Transform2D.identity();if(rotated){ctr2=tr};cmd.transform=ctr2; cmd.text_transformed=rotated; cmd.clip=dev_clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
+    var ctr2=Transform2D.identity();if(rotated){ctr2=tr};cmd.transform=ctr2; cmd.text_transformed=rotated; cmd.clip=clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
     display_emit(&raw mut state.list,cmd)
     pi=0u
     while(pi<groups.size()) {
@@ -1350,31 +1370,31 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 i=i+1u
             }
         }
+        // Clips are tracked in device space so a translated ancestor moves
+        // clips defined inside it (e.g. virtualized table rows with their own
+        // horizontal scroll clip) while an ancestor's own clip stays fixed.
         var clip = parent_clip
         var has_clip = has_parent_clip
         if(n.has_clip) {
-            var c = n.clip
+            var c = display_transform_rect(tr, n.clip)
             if(has_clip) { c = display_rect_intersect(c, parent_clip, true) }
             clip = c; has_clip = true
         }
         if(n.spec.overflow == Overflow.Clip) {
-            var c = n.rect
+            var c = display_transform_rect(tr, n.rect)
             if(has_clip) { c = display_rect_intersect(c, clip, true) }
             clip = c; has_clip = true
         }
         var visible = n.rect.is_finite() && n.rect.w > 0.0f && n.rect.h > 0.0f
         if(has_clip && !overlay_root) {
-            // P6.6b: compare in one space. On a HiDPI host the root transform
-            // carries the device scale while `clip` is layout-space; mixing the
-            // two made every below-the-fold control "invisible" and removed it
-            // from the hit/focus ring even after scrolling.
-            var vis_clip = display_clip_xf(tr, clip)
             var trr = display_transform_rect(tr, n.rect)
             // A corner-only test hides large nodes that straddle a small clip
             // (charts, table bodies): neither rect's corners fall inside the
             // other even though the rects overlap. Use real intersection.
-            if(!trr.intersects(vis_clip)) { visible = false }
+            if(!trr.intersects(clip)) { visible = false }
         }
+        var command_clip = clip
+        if(has_clip) { command_clip = display_space_clip(tr, clip) }
         if(!visible) {
             // Overlay nodes still get a chance to escape a clipped ancestor.
             if(!n.is_overlay) { return }
@@ -1405,11 +1425,9 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         if(meta_disabled) { opacity = display_clamp_opacity(opacity * theme.disabled_opacity()) }
         if(meta_focusable || meta_has_command || n.kind == ViewKind.Scroll) {
             var dev_rect = display_transform_rect(tr, n.rect)
-            var dev_clip = Rect.zero()
-            if(has_clip) { dev_clip = display_clip_xf(tr, clip) }
             state.hits.push(HitRecord {
                 node : n.id, key : n.key, rect : n.rect, device_rect : dev_rect,
-                transform : tr, clip : clip, device_clip : dev_clip, has_clip : has_clip,
+                transform : tr, clip : clip, device_clip : clip, has_clip : has_clip,
                 z : n.z_index, order : state.hits.size() as u32, tab_index : meta_tab_index,
                 focusable : meta_focusable, interactive : meta_interactive,
                 disabled : meta_disabled, scrollable : n.kind == ViewKind.Scroll,
@@ -1419,12 +1437,12 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         }
         if(has_node_transform) {
             var cptr = display_empty_command(DisplayCommandKind.TransformPush)
-            cptr.transform = tr; cptr.opacity = opacity; cptr.clip = clip; cptr.has_clip = has_clip
+            cptr.transform = tr; cptr.opacity = opacity; cptr.clip = command_clip; cptr.has_clip = has_clip
             display_emit(&raw mut state.list, cptr)
         }
         if(has_clip) {
             var cp = display_empty_command(DisplayCommandKind.ClipPush)
-            cp.clip = clip; cp.has_clip = true; cp.transform = tr
+            cp.clip = command_clip; cp.has_clip = true; cp.transform = tr
             display_emit(&raw mut state.list, cp)
         }
         if(opacity < 1.0f) {
@@ -1441,7 +1459,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         if(rs.shadow.blur > 0.0f || rs.shadow.spread > 0.0f || rs.shadow.color.a > 0u8) {
             var sc = display_empty_command(DisplayCommandKind.Shadow)
             sc.rect = n.rect; sc.radius = rs.radius; sc.color = rs.shadow.color
-            sc.transform = tr; sc.clip = clip; sc.has_clip = has_clip
+            sc.transform = tr; sc.clip = command_clip; sc.has_clip = has_clip
             sc.p0 = Point { x : rs.shadow.x, y : rs.shadow.y }
             sc.p1 = Point { x : rs.shadow.blur, y : rs.shadow.spread }
             display_emit(&raw mut state.list, sc)
@@ -1451,13 +1469,13 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             if(rs.radius > 0.0f) { bk = DisplayCommandKind.RoundedRect }
             var bc = display_empty_command(bk)
             bc.rect = n.rect; bc.radius = rs.radius; bc.color = rs.background
-            bc.transform = tr; bc.clip = clip; bc.has_clip = has_clip
+            bc.transform = tr; bc.clip = command_clip; bc.has_clip = has_clip
             display_emit(&raw mut state.list, bc)
         }
         if(rs.border_width > 0.0f && rs.border_color.a > 0u8) {
             var bo = display_empty_command(DisplayCommandKind.Border)
             bo.rect = n.rect; bo.radius = rs.radius; bo.width = rs.border_width
-            bo.color = rs.border_color; bo.transform = tr; bo.clip = clip; bo.has_clip = has_clip
+            bo.color = rs.border_color; bo.transform = tr; bo.clip = command_clip; bo.has_clip = has_clip
             display_emit(&raw mut state.list, bo)
         }
         if(n.kind == ViewKind.RichText) {
@@ -1470,7 +1488,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             var ik = DisplayCommandKind.Image
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }
             var ic = display_empty_command(ik)
-            ic.rect = n.rect; ic.transform = tr; ic.clip = clip; ic.has_clip = has_clip
+            ic.rect = n.rect; ic.transform = tr; ic.clip = command_clip; ic.has_clip = has_clip
             if(n.kind == ViewKind.Icon) { ic.color = rs.foreground }
             if((n.id.index() as size_t) < b.node_count_value + 1u32) {
                 var vn = b.node_base + (n.id.index() - 1u32)
@@ -1489,6 +1507,15 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 ic.path_index=idx; ic.width=2.0f
             }
             display_emit(&raw mut state.list, ic)
+        }
+        if(n.kind == ViewKind.Canvas) {
+            var cm = display_empty_command(DisplayCommandKind.Canvas)
+            cm.rect = n.rect; cm.transform = tr; cm.clip = command_clip; cm.has_clip = has_clip; cm.opacity = opacity
+            cm.path_index = state.canvas_markers
+            state.canvas_markers = state.canvas_markers + 1u32
+            var nk = unsafe(n.key)
+            state.canvas_marker_keys.push(nk.id())
+            display_emit(&raw mut state.list, cm)
         }
         // Normal children first.
         var cur = n.first_child
@@ -1532,7 +1559,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             var frc = theme.color(token)
             var fcmd = display_empty_command(DisplayCommandKind.Border)
             fcmd.rect = fr; fcmd.radius = rs.radius; fcmd.width = fw
-            fcmd.color = frc; fcmd.transform = tr; fcmd.clip = clip; fcmd.has_clip = has_clip
+            fcmd.color = frc; fcmd.transform = tr; fcmd.clip = command_clip; fcmd.has_clip = has_clip
             display_emit(&raw mut state.list, fcmd)
         }
         }
@@ -1549,6 +1576,56 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         }
         if(has_node_transform) {
             display_emit(&raw mut state.list, display_empty_command(DisplayCommandKind.TransformPop))
+        }
+    }
+}
+
+// P10.1: canvas paint appends its commands after display_build. Splice those
+// commands at the Canvas marker positions recorded during the tree walk so
+// overlays/dialogs/menus and later siblings paint above charts. Paint ranges
+// are matched by node key (not only traversal ordinal) because hidden/clipped
+// canvases and overlay canvases can be visited in a different order by the
+// paint walk than the display walk.
+public func display_splice_canvas(st : &mut DisplayState, ui_before : u32) {
+    unsafe {
+        var rlen = st.canvas_ranges.size()
+        var marker_n = st.canvas_marker_keys.size()
+        var paint_n = st.canvas_paint_keys.size()
+        var total = st.list.commands.size()
+        if(marker_n == 0u32 && rlen == 0u32) { return }
+        var merged = vector<DisplayCommand>()
+        merged.reserve(total as size_t)
+        var mi:u32=0u32
+        while(mi<ui_before && mi<total) {
+            var mc = st.list.commands.get_ptr(mi as size_t)[0]
+            if(mc.kind == DisplayCommandKind.Canvas) {
+                var ord = mc.path_index
+                if(ord < marker_n) {
+                    var mkey = st.canvas_marker_keys.get_ptr(ord as size_t)[0]
+                    var pi:u32=0u32
+                    while(pi<paint_n) {
+                        if(st.canvas_paint_keys.get_ptr(pi as size_t)[0] == mkey) {
+                            if((pi*2u32+1u32) < rlen as u32) {
+                                var rs = st.canvas_ranges.get_ptr((pi*2u32) as size_t)[0]
+                                var rr = st.canvas_ranges.get_ptr((pi*2u32+1u32) as size_t)[0]
+                                var ci = rs
+                                while(ci < rr && ci < total) { merged.push(st.list.commands.get_ptr(ci as size_t)[0]); ci=ci+1u32 }
+                            }
+                            break
+                        }
+                        pi=pi+1u32
+                    }
+                }
+            } else {
+                merged.push(mc)
+            }
+            mi=mi+1u32
+        }
+        st.list.commands.clear()
+        var mj:size_t=0u
+        while(mj<merged.size()) {
+            st.list.commands.push(merged.get_ptr(mj)[0])
+            mj=mj+1u
         }
     }
 }
@@ -1607,6 +1684,8 @@ public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &La
     st.list.text_arena.reset()
     st.hits.clear()
     st.list.viewport = viewport
+    st.canvas_markers = 0u32
+    st.canvas_marker_keys.clear()
     display_build_node(st, b, layout, theme, textctx, layout.result.root_index,
         Transform2D.identity(), Rect.new(0.0f,0.0f,viewport.width,viewport.height), true, false)
     st.anim.prune()

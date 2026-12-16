@@ -311,11 +311,59 @@ impl Application for PickersGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 
+
+func near_center(a:Rect,b:Rect) : bool {
+    var ca=a.x+a.w*0.5f;var cb=b.x+b.w*0.5f;var d=ca-cb;if(d<0.0f){d=0.0f-d};return d<=0.75f
+}
+func node_has_transform(b : &ViewBuilder, k : Key) : bool {
+    switch(ui_internal::view_node_for_key(b,k)) { Some(n) => { return ui_internal::view_has_transform(b,n) } None() => {} }
+    return false
+}
+func layout_center_checks() : bool {
+    var b=ui_internal::new_view_builder(2048u32,420.0f,560.0f);var root=ui_internal::view_root(&b)
+    var k=key_of("pickers_layout_cal",41u64)
+    var n=calendar(&mut b,k,calendar_props(D(2026i32,12u8,1u8),D(2026i32,12u8,4u8),unset_date(),unset_date(),5000u32));b.child(root,n)
+    var rk=key_of("pickers_layout_range",42u64)
+    var rp=DateRangePickerProps.make("Date range",D(2026i32,11u8,1u8),D(2026i32,11u8,30u8),D(2026i32,11u8,18u8),D(2026i32,11u8,1u8),true,unset_date(),unset_date(),CommandId.make(8000u32),CommandId.make(9000u32),CommandId.make(9001u32),CommandId.make(9002u32),CommandId.make(9003u32),CommandId.make(9004u32),true,false,false,"")
+    var r=date_range_picker(&mut b,rk,rp);b.child(root,r)
+    var fs=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("layout-font")}
+    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),420.0f,560.0f)
+    var ls=ui_internal::new_layout_state(2048u32)
+    var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light());fs.close()
+    // Calendar month title and weekday captions are centered in their rows.
+    var oh=ui_internal::layout_rect_for_key(&ls,key_of("cal_header",k.id()));var Some(hdr)=oh else return pfail("layout-cal-header")
+    var ot=ui_internal::layout_rect_for_key(&ls,key_of("cal_title",k.id()));var Some(title)=ot else return pfail("layout-cal-title")
+    if(title.x<hdr.x-0.75f||title.x2()>hdr.x2()+0.75f){return pfail("layout-cal-title-bounds")}
+    if(!near_center(title,hdr)){return pfail("layout-cal-title-center")}
+    if(!node_has_transform(&b,key_of("cal_title",k.id()))){return pfail("layout-cal-title-lift")}
+    var wi:u32=0u32;while(wi<7u32){
+        var wk=key_of("cal_wd",(k.id()<<8u64)|(wi as u64));var wt=key_of("cal_wd_text",wk.id())
+        var oc=ui_internal::layout_rect_for_key(&ls,wk);var Some(cell)=oc else return pfail("layout-cal-wd-cell")
+        var ow=ui_internal::layout_rect_for_key(&ls,wt);var Some(wr)=ow else return pfail("layout-cal-wd-text")
+        if(!near_center(wr,cell)){return pfail("layout-cal-wd-center")}
+        if(!node_has_transform(&b,wt)){return pfail("layout-cal-wd-lift")}
+        wi=wi+1u32
+    }
+    var dk=calendar_day_text_key(k,5u32)
+    if(!node_has_transform(&b,dk)){return pfail("layout-cal-day-lift")}
+    // Range picker month title sits centered between the previous/next buttons.
+    var onav=ui_internal::layout_rect_for_key(&ls,key_of("dr_nav",rk.id()));var Some(nav)=onav else return pfail("layout-dr-nav")
+    var om=ui_internal::layout_rect_for_key(&ls,key_of("dr_month",rk.id()));var Some(month)=om else return pfail("layout-dr-month")
+    if(month.x<nav.x||month.x2()>nav.x2()||month.y<nav.y||month.y2()>nav.y2()){return pfail("layout-dr-month-bounds")}
+    if(!near_center(month,nav)){return pfail("layout-dr-month-center")}
+    if(!node_has_transform(&b,key_of("dr_month",rk.id()))){return pfail("layout-dr-month-lift")}
+    var op=ui_internal::layout_rect_for_key(&ls,key_of("dr_prev",(rk.id()<<8u64)|4u64));var Some(prev)=op else return pfail("layout-dr-prev")
+    var on=ui_internal::layout_rect_for_key(&ls,key_of("dr_next",(rk.id()<<8u64)|5u64));var Some(next)=on else return pfail("layout-dr-next")
+    if(prev.x+prev.w>month.x+0.5f||next.x<month.x2()-0.5f){return pfail("layout-dr-nav-overlap")}
+    return true
+}
+
 func expected_pickers_hash(name:string_view) : u64 {
-    if(name.equals_with_len("pickers_light_1x.png",20u)){return 0xc63abddd8d27cf7au64}
-    if(name.equals_with_len("pickers_dark_1x.png",19u)){return 0x16659be823225ffu64}
-    if(name.equals_with_len("pickers_light_compact_1x.png",28u)){return 0x7233372d217b04d0u64}
-    if(name.equals_with_len("pickers_light_text200_1x.png",28u)){return 0x2e3b2cb046304964u64}
+    if(name.equals_with_len("pickers_light_1x.png",20u)){return 0x4050b52f66d8d095u64}
+    if(name.equals_with_len("pickers_dark_1x.png",19u)){return 0xfda6368e43bf557fu64}
+    if(name.equals_with_len("pickers_light_compact_1x.png",28u)){return 0x3d641c2b702d76fau64}
+    if(name.equals_with_len("pickers_light_text200_1x.png",28u)){return 0x6780561cacc5da92u64}
     return 0u64
 }
 func render_pickers(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {
@@ -402,6 +450,7 @@ public func run() : bool {
     if(!color_checks()){return false}
     if(!keyboard_checks()){return false}
     if(!bounds_checks()){return false}
+    if(!layout_center_checks()){return false}
     if(!gallery()){return false}
     return true
 }

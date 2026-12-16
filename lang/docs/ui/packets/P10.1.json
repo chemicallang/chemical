@@ -1,0 +1,43 @@
+{
+  "packet": "P10.1",
+  "name": "Dashboard demo readiness and shared layout fixes",
+  "state": "done",
+  "notes": "P10.1 makes the live Dashboard example demo-ready after P3.9c input fixes: native GTK interaction tests cover Releases/range/Refresh/Export/Custom, table sort/select/pin, search typing/clear, real GDK scroll, cursor changes, Ctrl+K/Escape and palette activation, and canvas pixels at scale 2. Shared fixes: canvas paint/splice for headless/GTK/extras/UiHarness; device-space clip conversion in raster; Fill/Percent stack/scroll layout; window scroll deltas on Linux/Windows; chart axis labels/layout; component/picker text vertical alignment; table header and percentage columns; date-range month navigation/clear. Dashboard layout/search/header/KPIs/charts/table/200% states polished and screenshots regenerated; shared kit/picker/pattern/design/eval goldens refreshed. TCC/LLVM dashboard+gtk and full TCC suites pass.",
+  "commands": [
+    {"id":"dashboard-tcc","run":"scripts/ui-test.sh --tcc --filter dashboard","artifacts":["lang/examples/ui_dashboard/src/dashboard.ch","lang/tests/ui/src/dashboard.ch"]},
+    {"id":"dashboard-llvm","run":"scripts/ui-test.sh --llvm --filter dashboard","artifacts":["lang/examples/ui_dashboard/src/dashboard.ch","lang/tests/ui/src/dashboard.ch"]},
+    {"id":"gtk-tcc","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-llvm","run":"scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"tour-tcc","run":"scripts/ui-test.sh --tcc --filter dashboard_tour","artifacts":["lang/examples/ui_dashboard/screenshots"]},
+    {"id":"full-tcc","run":"scripts/ui-test.sh --tcc --filter '*'","artifacts":["lang/tests/ui/src/golden_hashes.ch"]}
+  ],
+  "artifacts": [
+    "lang/examples/ui_dashboard/src/dashboard.ch",
+    "lang/examples/ui_dashboard/screenshots",
+    "lang/libs/ui/src/app.ch",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui_charts/src/charts.ch",
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/libs/ui_kit/src/pickers.ch",
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui_test/src/harness.ch",
+    "lang/libs/window/posix/linux.ch",
+    "lang/libs/window/src/types.ch",
+    "lang/libs/window/win/win.ch",
+    "lang/tests/ui/src/dashboard.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/docs/ui/evidence/P10.1/"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P10.1",
+    "required": true,
+    "files": ["REPORT.md", "logs/dashboard-tcc.log", "logs/dashboard-llvm.log", "logs/gtk-tcc.log", "logs/gtk-llvm.log", "logs/dashboard-tour-tcc.log", "logs/full-tcc.log", "logs/verification.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "Hardware/compositor pointer delivery is exercised by synthetic real GTK events, not a physical pointer warp",
+    "Dashboard native table/pin tests use scale 1 to fit a 900px logical page on the 1080p desktop"
+  ]
+}

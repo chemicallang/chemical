@@ -402,6 +402,11 @@ public struct UiHarness<'a, A : Application> {
             return Result.Err<FrameStats, UiError>(UiError.make(ErrorCode.Layout, "layout produced warnings"))
         }
         var _commands = ui_internal::display_build(&mut self.state.display, &self.state.builder, &self.state.layout, &self.state.theme, &self.state.layout_ctx.text, Size.new(self.physical_w as float, self.physical_h as float))
+        var ui_before_cmds = self.state.display.list.commands.size() as u32
+        var paint_err = headless_paint_and_splice(self.app_value, &mut self.state, self.scale, ui_before_cmds)
+        if(paint_err.is_some()) {
+            return Result.Err<FrameStats, UiError>(headless_option_error(paint_err, UiError.make(ErrorCode.Internal, "paint result corrupt")))
+        }
         // The display list changed; the rasterized buffer no longer reflects it.
         self.state.buffer_ready = false
         ui_internal::semantics_build_into(&mut self.tree, &self.state.builder, &self.state.layout, &self.state.theme, self.viewport.size, self.state.focus_key)

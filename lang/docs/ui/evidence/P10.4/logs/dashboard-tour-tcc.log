@@ -1,0 +1,2 @@
+ui dashboard PASS
+ui-test: PASS (tcc, filter=dashboard_tour)

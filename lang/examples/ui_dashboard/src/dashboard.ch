@@ -337,8 +337,8 @@ func input_props(label:string_view,value:string_view,placeholder:string_view,hin
 }
 func panel(b:&mut ViewBuilder,key:Key,title:string_view,subtitle:string_view) : NodeId {
     var c=b.column(key,Style.new().width(Dim.Fill()).padding_all(Space.LG).gap(Space.MD).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.LG))
-    if(title.size()>0u){var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var t=b.text(key_of("panel_title",key.id()),title,Style.new().text(TextRole.H3).foreground(ColorToken.OnSurface));dash_lift_text(b,t,16.0f*ts);b.child(c,t)}
-    if(subtitle.size()>0u){var ts2=b.frame_data.text_scale;if(ts2<=0.0f){ts2=1.0f};var s=b.text(key_of("panel_sub",key.id()),subtitle,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));dash_lift_text(b,s,9.5f*ts2);b.child(c,s)}
+    if(title.size()>0u){var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var t=b.text(key_of("panel_title",key.id()),title,Style.new().text(TextRole.H3).foreground(ColorToken.OnSurface));b.child(c,t)}
+    if(subtitle.size()>0u){var ts2=b.frame_data.text_scale;if(ts2<=0.0f){ts2=1.0f};var s=b.text(key_of("panel_sub",key.id()),subtitle,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(c,s)}
     return c
 }
 func kpi_card(b:&mut ViewBuilder,parent:NodeId,key:Key,label:string_view,value:string_view,delta:string_view,tone:StatDeltaTone) {
@@ -366,7 +366,7 @@ func table_card(b:&mut ViewBuilder,parent:NodeId,key:Key,app:&DashboardApp,viewp
     cols.push(DataColumn.make("release","Release",Dim.Px(w0),TextAlign.Start,true,true));cols.push(DataColumn.make("service","Service",Dim.Percent(p1),TextAlign.Start,true,false));cols.push(DataColumn.make("status","Status",Dim.Percent(p2),TextAlign.Start,true,false));cols.push(DataColumn.make("duration","Latency",Dim.Percent(p3),TextAlign.End,true,false))
     var ov=3u32;if(b.frame_data.scale>1.0f){ov=0u32};var rc=TABLE_NO_ROW;if(app.table_resize.active){rc=app.table_resize.column};var tp=TableProps.make(cols.as_span(),CommandId.make(CMD_TABLE_BASE),app.table_row_h(),app.table_header_h(),viewport,app.table_offset,0.0f,app.table_selected,ov,SelectionMode.Multiple,app.sort_column_id(),app.table_sort_desc,"",false,false,"","dashboard_table",app.table_selection.anchor,8.0f,rc)
     var tv=table_view_selected(b,key_of("table",key.id()),&src,tp,&app.table_selection);b.style(tv,Style.new().clip(true).overflow(Overflow.Clip));b.child(c,tv)
-    if(show_detail){var sk=key.id()+1000u64;var selected_text=app.selected_release();var sel=panel(b,key_of("selected",sk),"Selected release",selected_text.to_view());var det=b.row(key_of("selected_row",sk),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Center));var id=app.current_row();var svc=service_name(id);var st=status_name(id);var line=string();line.append_view("Service ");line.append_view(&svc);line.append_view(" · ");line.append_view(&st);line.append_view(" · ");line.append_uinteger(row_requests(id) as ubigint);line.append_view(" requests");var dt=b.text(key_of("selected_text",sk),line.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface));dash_lift_text(b,dt,10.5f*ts);b.child(det,dt);var pin=string_view("Pin release");if(app.has_pinned && app.pinned_release==id){pin=string_view("Unpin release")};var pb=dash_button(b,key_of("selected_pin",sk),ButtonProps.make(pin,CommandId.make(CMD_PIN),ButtonVariant.Secondary,ControlSize.Sm));b.child(det,pb);b.child(sel,det);b.child(c,sel)}
+    if(show_detail){var sk=key.id()+1000u64;var selected_text=app.selected_release();var sel=panel(b,key_of("selected",sk),"Selected release",selected_text.to_view());var det=b.row(key_of("selected_row",sk),Style.new().width(Dim.Fill()).gap(Space.MD).align_items(Align.Center));var id=app.current_row();var svc=service_name(id);var st=status_name(id);var line=string();line.append_view("Service ");line.append_view(&svc);line.append_view(" · ");line.append_view(&st);line.append_view(" · ");line.append_uinteger(row_requests(id) as ubigint);line.append_view(" requests");var dt=b.text(key_of("selected_text",sk),line.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface));b.child(det,dt);var pin=string_view("Pin release");if(app.has_pinned && app.pinned_release==id){pin=string_view("Unpin release")};var pb=dash_button(b,key_of("selected_pin",sk),ButtonProps.make(pin,CommandId.make(CMD_PIN),ButtonVariant.Secondary,ControlSize.Sm));b.child(det,pb);b.child(sel,det);b.child(c,sel)}
     b.child(parent,c)
 }
 
@@ -376,31 +376,16 @@ func content_width(bp:Breakpoint,viewport_w:float) : float {
     var pad=16.0f;if(bp==Breakpoint.Sm){pad=12.0f};var w=viewport_w-navw-pad*2.0f;if(w<220.0f){w=220.0f};return w
 }
 @retained
-func dash_lift_text(b:&mut ViewBuilder,n:NodeId,px:float) { if(px>0.0f && n.is_valid()){ b.transform(n,Transform2D.translate(0.0f,0.0f-px)) } }
-@retained
-func dash_lift_key(b:&mut ViewBuilder,k:Key,px:float) {
-    if(px<=0.0f){return}
-    switch(ui_internal::view_node_for_key(b,k)){Some(n)=>{dash_lift_text(b,n,px)}None()=>{}}
-}
-@retained
-func dash_button(b:&mut ViewBuilder,key:Key,props:ButtonProps) : NodeId {
-    var n=button(b,key,props)
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    dash_lift_key(b,key_of("btn_label",key.id()),10.2f*ts)
-    return n
-}
+func dash_button(b:&mut ViewBuilder,key:Key,props:ButtonProps) : NodeId { return button(b,key,props) }
 @retained
 func dash_segmented(b:&mut ViewBuilder,key:Key,props:SegmentedControlProps) : NodeId {
-    var n=segmented_control(b,key,props)
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var i:size_t=0u;while(i<props.options.size()){dash_lift_key(b,key_of("seg_t",(key.id()<<8u64)|(i as u64)),10.2f*ts);i=i+1u}
-    return n
+    return segmented_control(b,key,props)
 }
 @retained
 func dash_badge(b:&mut ViewBuilder,key:Key,props:BadgeProps) : NodeId {
     var n=badge(b,key,props)
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    dash_lift_key(b,key_of("badge_label",key.id()),8.0f*ts)
+    
     return n
 }
 func dashboard_search_field(b:&mut ViewBuilder,key:Key,query:string_view) : NodeId {
@@ -418,10 +403,10 @@ func (app:&DashboardApp) header_view(b:&mut ViewBuilder,parent:NodeId,bp:Breakpo
     var hw0=content_width(bp,b.frame_data.viewport.size.width)
     var title_gap=Space.XS;if(app.text_scale>=1.5f){title_gap=Space.LG}
     var title_col=b.column(key("dashboard_title_col"),Style.new().width(Dim.Fill()).max_width(hw0).gap(title_gap))
-    var title=b.text(key("dashboard_title"),"Analytics",Style.new().height(Dim.Px(48.0f*app.text_scale)).text(TextRole.H1).foreground(ColorToken.OnSurface));dash_lift_text(b,title,21.0f*app.text_scale);b.child(title_col,title)
+    var title=b.text(key("dashboard_title"),"Analytics",Style.new().height(Dim.Px(48.0f*app.text_scale)).text(TextRole.H1).foreground(ColorToken.OnSurface));b.child(title_col,title)
     var subst=Style.new().width(Dim.Fill()).max_width(hw0).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap)
     if(app.text_scale<=1.25f){subst=subst.height(Dim.Px(22.0f*app.text_scale))}
-    var sub=b.text(key("dashboard_sub"),"Release health and request telemetry from deterministic local demo data.",subst);dash_lift_text(b,sub,8.5f*app.text_scale);b.child(title_col,sub)
+    var sub=b.text(key("dashboard_sub"),"Release health and request telemetry from deterministic local demo data.",subst);b.child(title_col,sub)
     var badge_node=dash_badge(b,key("dashboard_badge"),BadgeProps.make("Demo data",BadgeTone.Neutral))
     if(sm){b.child(title_col,badge_node);b.child(title_row,title_col)}else{b.child(title_row,title_col);b.child(title_row,badge_node)};b.child(head,title_row)
     var ranges=vector<string_view>();ranges.push("24h");ranges.push("7 days");ranges.push("30 days")
@@ -506,16 +491,16 @@ func (app:&DashboardApp) state_view(b:&mut ViewBuilder,parent:NodeId,bp:Breakpoi
         var s1=skeleton(b,key("dashboard_skeleton_1"),SkeletonProps.make(sw,72.0f,Radius.MD,"",false));b.child(skrow,s1);var s2=skeleton(b,key("dashboard_skeleton_2"),SkeletonProps.make(sw,72.0f,Radius.MD,"",false));b.child(skrow,s2);var s3=skeleton(b,key("dashboard_skeleton_3"),SkeletonProps.make(sw,72.0f,Radius.MD,"",false));b.child(skrow,s3);b.child(body,skrow)
     } else if(app.data_state==STATE_EMPTY){
         var ec=b.column(key("dashboard_empty"),Style.new().width(Dim.Fill()).gap(Space.SM))
-        var r0=b.row(key("dashboard_empty_icon_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var ic=b.text(key_of("empty_icon",key("dashboard_empty").id()),"○",Style.new().height(Dim.Px(36.0f*ts)).text(TextRole.H2).foreground(ColorToken.OnSurfaceFaint));dash_lift_text(b,ic,7.0f*ts);b.child(r0,ic);b.child(ec,r0)
-        var r1=b.row(key("dashboard_empty_title_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var title=b.text(key_of("empty_title",key("dashboard_empty").id()),"No releases match this view",Style.new().height(Dim.Px(28.0f*ts)).text(TextRole.H4).foreground(ColorToken.OnSurface));dash_lift_text(b,title,10.0f*ts);b.child(r1,title);b.child(ec,r1)
-        var r2=b.row(key("dashboard_empty_body_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var eb=b.text(key_of("empty_body",key("dashboard_empty").id()),"Clear the search to restore the demo release stream.",Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));dash_lift_text(b,eb,10.5f*ts);b.child(r2,eb);b.child(ec,r2)
+        var r0=b.row(key("dashboard_empty_icon_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var ic=b.text(key_of("empty_icon",key("dashboard_empty").id()),"○",Style.new().height(Dim.Px(36.0f*ts)).text(TextRole.H2).foreground(ColorToken.OnSurfaceFaint));b.child(r0,ic);b.child(ec,r0)
+        var r1=b.row(key("dashboard_empty_title_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var title=b.text(key_of("empty_title",key("dashboard_empty").id()),"No releases match this view",Style.new().height(Dim.Px(28.0f*ts)).text(TextRole.H4).foreground(ColorToken.OnSurface));b.child(r1,title);b.child(ec,r1)
+        var r2=b.row(key("dashboard_empty_body_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var eb=b.text(key_of("empty_body",key("dashboard_empty").id()),"Clear the search to restore the demo release stream.",Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(r2,eb);b.child(ec,r2)
         var r3=b.row(key("dashboard_empty_action_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var ab=dash_button(b,key("dashboard_empty_action"),ButtonProps.make("Clear search",CommandId.make(CMD_SEARCH_CLEAR),ButtonVariant.Primary,ControlSize.Md));b.child(r3,ab);b.child(ec,r3)
         b.semantics(ec,kit_sem(Role.Status,"No releases match this view"));b.test_id(ec,"dashboard_empty");b.child(body,ec)
     } else {
         var errc=b.column(key("dashboard_error"),Style.new().width(Dim.Fill()).gap(Space.SM))
-        var r0=b.row(key("dashboard_error_icon_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var eic=b.text(key_of("error_icon",key("dashboard_error").id()),"!",Style.new().height(Dim.Px(36.0f*ts)).text(TextRole.H2).foreground(ColorToken.Danger));dash_lift_text(b,eic,7.0f*ts);b.child(r0,eic);b.child(errc,r0)
-        var r1=b.row(key("dashboard_error_title_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var et=b.text(key_of("error_title",key("dashboard_error").id()),"Demo telemetry unavailable",Style.new().height(Dim.Px(28.0f*ts)).text(TextRole.H4).foreground(ColorToken.OnSurface));dash_lift_text(b,et,10.0f*ts);b.child(r1,et);b.child(errc,r1)
-        var r2=b.row(key("dashboard_error_body_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var ed=b.text(key_of("error_body",key("dashboard_error").id()),"The local demo source returned an error. No network request was made.",Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));dash_lift_text(b,ed,10.5f*ts);b.child(r2,ed);b.child(errc,r2)
+        var r0=b.row(key("dashboard_error_icon_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var eic=b.text(key_of("error_icon",key("dashboard_error").id()),"!",Style.new().height(Dim.Px(36.0f*ts)).text(TextRole.H2).foreground(ColorToken.Danger));b.child(r0,eic);b.child(errc,r0)
+        var r1=b.row(key("dashboard_error_title_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var et=b.text(key_of("error_title",key("dashboard_error").id()),"Demo telemetry unavailable",Style.new().height(Dim.Px(28.0f*ts)).text(TextRole.H4).foreground(ColorToken.OnSurface));b.child(r1,et);b.child(errc,r1)
+        var r2=b.row(key("dashboard_error_body_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var ed=b.text(key_of("error_body",key("dashboard_error").id()),"The local demo source returned an error. No network request was made.",Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(r2,ed);b.child(errc,r2)
         var r3=b.row(key("dashboard_error_retry_row"),Style.new().width(Dim.Fill()).justify(Justify.Center));var rb=dash_button(b,key("dashboard_error_retry"),ButtonProps.make("Retry",CommandId.make(CMD_REFRESH),ButtonVariant.Danger,ControlSize.Md));b.child(r3,rb);b.child(errc,r3)
         var esem=kit_sem(Role.Alert,"Demo telemetry unavailable");esem.description="The local demo source returned an error. No network request was made.";esem.states.live=2u8;b.semantics(errc,esem);b.test_id(errc,"dashboard_error");b.child(body,errc)
     }
@@ -589,9 +574,9 @@ impl Application for DashboardApp {
         var nav_w=220.0f;if(bp==Breakpoint.Sm){nav_w=168.0f}else if(bp==Breakpoint.Md){nav_w=196.0f}else if(bp==Breakpoint.Xl){nav_w=240.0f}
         var sbk=key_of("dashboard_sidebar",8u64)
         var sb=sidebar(b,sbk,SidebarProps.make(self.sidebar_collapsed,secs.as_span(),CommandId.make(CMD_TOGGLE_SIDEBAR),nav_w,"dashboard_sidebar","Pulse"));b.child(body,sb.root)
-        var sbid=sbk.id();var sbt=b.frame_data.text_scale;if(sbt<=0.0f){sbt=1.0f}
-        dash_lift_key(b,key_of("sidebar_toggle_text",sbid),14.0f*sbt)
-        var si:u64=0u64;while(si<2u64){var ik=key_of("sidebar_item",(sbid<<16u64)|si);dash_lift_key(b,key_of("sidebar_label",ik.id()),12.0f*sbt);si=si+1u64}
+        var sbid=sbk.id()
+        
+        var si:u64=0u64;while(si<2u64){var ik=key_of("sidebar_item",(sbid<<16u64)|si);si=si+1u64}
         var pad=Space.LG;if(bp==Breakpoint.Sm){pad=Space.MD}
         // P6.6b: on HiDPI/narrow viewports the header alone fills the window;
         // scroll the whole main column so every control (charts, table rows)

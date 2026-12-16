@@ -225,10 +225,6 @@ public func calendar_key_date_clamped(current : UiDate, code : KeyCode, min_date
 
 // P10.1: fixed-height picker rows use the same layout-line/metric lift as the
 // kit so labels and month/day cells stay visually centered.
-@retained
-func pickers_lift_text(b : &mut ViewBuilder, n : NodeId, px : float) {
-    if(px > 0.0f && n.is_valid()) { b.transform(n, Transform2D.translate(0.0f, 0.0f - px)) }
-}
 func pickers_center_text_row(b : &mut ViewBuilder, key : Key, height : float, ts : float, child : NodeId) : NodeId {
     var row = b.row(key, Style.new().width(Dim.Fill()).height(Dim.Px(height * ts)).align_items(Align.Center).justify(Justify.Center))
     b.child(row, child)
@@ -239,8 +235,6 @@ func pickers_button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : Node
     var n = button(b, key, props)
     var ts = b.frame_data.text_scale
     if(ts <= 0.0f) { ts = 1.0f }
-    var lbl_k = key_of("btn_label", key.id())
-    switch(ui_internal::view_node_for_key(b, lbl_k)) { Some(t) => { pickers_lift_text(b, t, 10.2f * ts) } None() => {} }
     return n
 }
 // ---------------------------------------------------------------------------
@@ -272,7 +266,7 @@ func calendar_text_style(ts : float, tone : ColorToken) : Style {
 func calendar_nav_cell(b : &mut ViewBuilder, key : Key, label : string_view, text : string_view, command : CommandId, disabled : bool, ts : float) : NodeId {
     var n = b.row(key, Style.new().width(Dim.Px(34.0f * ts)).height(Dim.Px(32.0f * ts)).align_items(Align.Center).justify(Justify.Center).background(ColorToken.Secondary).radius(Radius.SM))
     var t = b.text(key_of("nav_text", key.id()), text, Style.new().height(Dim.Px(22.0f * ts)).text(TextRole.Label).foreground(ColorToken.OnSecondary))
-    pickers_lift_text(b, t, 8.8f * ts)
+    
     b.child(n, t)
     if(!disabled) { b.focusable(n, 0i32) } else { b.disabled(n, true) }
     if(command.is_valid() && !disabled) { b.command(n, command) }
@@ -294,7 +288,7 @@ func calendar_day_cell(b : &mut ViewBuilder, key : Key, index : u32, d : UiDate,
     var label = string()
     label.append_uinteger(d.day as ubigint)
     var t = b.text(key_of("cal_day_text", key.id()), label.to_view(), Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(fg).text_align(TextAlign.Center))
-    pickers_lift_text(b, t, 7.8f * ts)
+    
     b.child(n, t)
     if(enabled) { b.focusable(n, 0i32) } else { b.disabled(n, true) }
     if(command.is_valid() && enabled) { b.command(n, command) }
@@ -328,7 +322,7 @@ func calendar_grid(b : &mut ViewBuilder, key : Key, props : &CalendarProps,
         var cell = b.row(wk, Style.new().height(Dim.Px(22.0f * ts)).width(Dim.Fill()).align_items(Align.Center).justify(Justify.Center))
         var wn = weekday_name(wi as u8)
         var wt = b.text(key_of("cal_wd_text", wk.id()), wn, calendar_text_style(ts, ColorToken.OnSurfaceMuted))
-        pickers_lift_text(b, wt, 7.8f * ts)
+        
         b.child(cell, wt)
         b.grid_cell(cell, wi as u16, 0u16, 1u16, 1u16)
         b.semantics(cell, kit_sem(Role.Label, wn))
@@ -368,7 +362,7 @@ public func calendar(b : &mut ViewBuilder, key : Key, props : CalendarProps) : N
     b.child(header, prev)
     var month_title = date_month_title(&props.month)
     var title = b.text(key_of("cal_title", key.id()), month_title.to_view(), Style.new().height(Dim.Px(26.0f * ts)).text(TextRole.Label).foreground(ColorToken.OnSurface))
-    pickers_lift_text(b, title, 6.8f * ts)
+    
     var title_row = pickers_center_text_row(b, key_of("cal_title_row", key.id()), 34.0f, ts, title)
     b.child(header, title_row)
     var next = calendar_nav_cell(b, key_of("cal_next", (key.id() << 8u64) | 2u64), "Next month", ">", props.next_command, props.disabled, ts)
@@ -376,7 +370,7 @@ public func calendar(b : &mut ViewBuilder, key : Key, props : CalendarProps) : N
     b.child(root, header)
     var bad = props.invalid || !props.month.valid()
     if(bad) {
-        var err = b.text(key_of("cal_error", key.id()), "Invalid calendar month", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));pickers_lift_text(b, err, 7.8f * ts)
+        var err = b.text(key_of("cal_error", key.id()), "Invalid calendar month", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));
         b.child(root, err)
     } else {
         var grid = calendar_grid(b, key, &props, UiDate.make(0i32, 0u8, 0u8), UiDate.make(0i32, 0u8, 0u8), false)
@@ -419,7 +413,7 @@ public func calendar(b : &mut ViewBuilder, key : Key, props : CalendarProps) : N
 }
 func picker_label(b : &mut ViewBuilder, key : Key, label : string_view, ts : float) : NodeId {
     var n = b.text(key_of("picker_label", key.id()), label, Style.new().height(Dim.Px(24.0f * ts)).text(TextRole.Label).foreground(ColorToken.OnSurface))
-    pickers_lift_text(b, n, 8.8f * ts)
+    
     return n
 }
 func picker_field(b : &mut ViewBuilder, key : Key, value_text : string_view, placeholder : string_view, command : CommandId, invalid : bool, disabled : bool, ts : float) : NodeId {
@@ -430,7 +424,7 @@ func picker_field(b : &mut ViewBuilder, key : Key, value_text : string_view, pla
     var tone = ColorToken.OnSurface
     if(shown.size() == 0u) { shown = placeholder; tone = ColorToken.OnSurfaceFaint }
     var t = b.text(key_of("picker_value", key.id()), shown, Style.new().height(Dim.Px(22.0f * ts)).width(Dim.Fill()).text(TextRole.Body).foreground(tone).max_lines(1u16).text_overflow(TextOverflow.Ellipsis))
-    pickers_lift_text(b, t, 10.5f * ts)
+    
     b.child(n, t)
     if(!disabled) { b.focusable(n, 0i32) } else { b.disabled(n, true) }
     if(command.is_valid() && !disabled) { b.command(n, command) }
@@ -454,7 +448,7 @@ public func date_picker(b : &mut ViewBuilder, key : Key, props : DatePickerProps
     var field = picker_field(b, key_of("dp_field", key.id()), value_text, "Select date", props.open_command, props.invalid, props.disabled, ts)
     b.child(root, field)
     if(props.invalid) {
-        var err = b.text(key_of("dp_error", key.id()), "Enter a valid date", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));pickers_lift_text(b, err, 7.8f * ts)
+        var err = b.text(key_of("dp_error", key.id()), "Enter a valid date", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));
         b.child(root, err)
     }
     if(props.open && !props.disabled) {
@@ -511,7 +505,7 @@ public func date_range_picker(b : &mut ViewBuilder, key : Key, props : DateRange
     if(props.label.size() > 0u) { b.child(title_col, picker_label(b, key, props.label, ts)) }
     var range_text = date_range_text(&props.start, &props.end)
     var rt = b.text(key_of("dr_value", key.id()), range_text.to_view(), Style.new().height(Dim.Px(22.0f * ts)).text(TextRole.Body).foreground(ColorToken.OnSurface))
-    pickers_lift_text(b, rt, 10.5f * ts)
+    
     b.child(title_col, rt)
     b.child(header, title_col)
     if(!props.open) {
@@ -520,7 +514,7 @@ public func date_range_picker(b : &mut ViewBuilder, key : Key, props : DateRange
     }
     b.child(root, header)
     if(order_bad) {
-        var err = b.text(key_of("dr_error", key.id()), "End date must be on or after start date", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));pickers_lift_text(b, err, 7.8f * ts)
+        var err = b.text(key_of("dr_error", key.id()), "End date must be on or after start date", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));
         b.child(root, err)
     }
     if(props.open && !props.disabled) {
@@ -531,7 +525,7 @@ public func date_range_picker(b : &mut ViewBuilder, key : Key, props : DateRange
         b.child(nav, prev)
         var month_title = date_month_title(&props.month)
         var mt = b.text(key_of("dr_month", key.id()), month_title.to_view(), Style.new().height(Dim.Px(26.0f * ts)).text(TextRole.Label).foreground(ColorToken.OnSurface))
-        pickers_lift_text(b, mt, 6.8f * ts)
+        
         var mt_row = pickers_center_text_row(b, key_of("dr_month_row", key.id()), 34.0f, ts, mt)
         b.child(nav, mt_row)
         var next = calendar_nav_cell(b, key_of("dr_next", (key.id() << 8u64) | 5u64), "Next month", ">", props.next_command, props.disabled, ts)
@@ -655,7 +649,7 @@ func time_picker_cell(b : &mut ViewBuilder, key : Key, label : string_view, sele
     if(selected) { bg = ColorToken.Primary; fg = ColorToken.OnPrimary }
     var n = b.row(key, Style.new().height(Dim.Px(30.0f * ts)).width(Dim.Fill()).align_items(Align.Center).justify(Justify.Center).background(bg).radius(Radius.SM))
     var t = b.text(key_of("tp_cell_text", key.id()), label, Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(fg).text_align(TextAlign.Center))
-    pickers_lift_text(b, t, 7.8f * ts)
+    
     b.child(n, t)
     if(enabled) { b.focusable(n, 0i32) } else { b.disabled(n, true) }
     if(command.is_valid() && enabled) { b.command(n, command) }
@@ -673,10 +667,10 @@ public func time_picker(b : &mut ViewBuilder, key : Key, props : TimePickerProps
     b.child(root, field)
     var off = time_offset_text(props.offset_minutes)
     var ot = b.text(key_of("tp_offset", key.id()), off.to_view(), Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted))
-    pickers_lift_text(b, ot, 7.8f * ts)
+    
     b.child(root, ot)
     if(bad) {
-        var err = b.text(key_of("tp_error", key.id()), "Enter a valid time (minute must match the step)", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));pickers_lift_text(b, err, 7.8f * ts)
+        var err = b.text(key_of("tp_error", key.id()), "Enter a valid time (minute must match the step)", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));
         b.child(root, err)
     }
     if(props.open && !props.disabled) {
@@ -684,7 +678,7 @@ public func time_picker(b : &mut ViewBuilder, key : Key, props : TimePickerProps
         var pop = popover(b, key_of("tp_popover", key.id()), pp)
         if(pop.is_valid()) {
             var sh = b.text(key_of("tp_hours_label", key.id()), "Hour", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted))
-            pickers_lift_text(b, sh, 7.8f * ts)
+            
             b.child(pop, sh)
             var hcols = vector<GridTrack>()
             var hc : u32 = 0u32
@@ -713,7 +707,7 @@ public func time_picker(b : &mut ViewBuilder, key : Key, props : TimePickerProps
             }
             b.child(pop, hg)
             var sm = b.text(key_of("tp_minutes_label", key.id()), "Minute", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted))
-            pickers_lift_text(b, sm, 7.8f * ts)
+            
             b.child(pop, sm)
             var mcount = 60u32 / (props.minute_step as u32)
             var mcols = vector<GridTrack>()
@@ -930,10 +924,10 @@ public func color_picker(b : &mut ViewBuilder, key : Key, props : ColorPickerPro
     var field = text_input(b, key_of("cp_input", key.id()), inp)
     b.child(root, field)
     var hint = b.text(key_of("cp_hint", key.id()), "Custom color: #RRGGBB or rgb(r, g, b)", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted))
-    pickers_lift_text(b, hint, 7.8f * ts)
+    
     b.child(root, hint)
     if(bad) {
-        var err = b.text(key_of("cp_error", key.id()), "Enter a valid hex or rgb color", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));pickers_lift_text(b, err, 7.8f * ts)
+        var err = b.text(key_of("cp_error", key.id()), "Enter a valid hex or rgb color", Style.new().height(Dim.Px(20.0f * ts)).text(TextRole.Caption).foreground(ColorToken.Danger));
         b.child(root, err)
     }
     var sem = kit_sem(Role.Group, props.label)

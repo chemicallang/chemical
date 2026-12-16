@@ -1,0 +1,22 @@
+ui dashboard PASS
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1024x768 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 640x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=7 errors=0 warnings=7
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=8 errors=0 warnings=8
+dashboard audit 1440x900 scale=1.000000 findings=61 errors=0 warnings=61
+dashboard audit 640x1000 scale=1.000000 findings=61 errors=0 warnings=61
+dashboard audit 1440x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1024x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 640x1000 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard audit 1440x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 1440x900 scale=1.000000 findings=22 errors=0 warnings=22
+dashboard audit 900x900 scale=1.000000 findings=11 errors=0 warnings=11
+dashboard audit 900x900 scale=1.000000 findings=12 errors=0 warnings=12
+dashboard_chart_10k_us p50=1988 p95=2038 p99=2045
+dashboard audit 1440x900 scale=2.000000 findings=4 errors=0 warnings=4
+dashboard audit 640x1000 scale=2.000000 findings=4 errors=0 warnings=4
+dashboard audit 1440x900 scale=2.000000 findings=1 errors=0 warnings=1
+ui-test: PASS (tcc, filter=dashboard)

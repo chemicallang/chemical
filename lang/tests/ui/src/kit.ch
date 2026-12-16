@@ -877,34 +877,34 @@ impl Application for ChartGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
 func expected_chart_hash_llvm(name:string_view) : u64 {
-    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xae65b641a8f2d83du64}
-    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x8e57e28bef5f3ceeu64}
-    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x815164328c99d2aau64}
-    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0xff72774b4ebfff9cu64}
-    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0xc18932f03e62056cu64}
-    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0xa10f026a5a0539c6u64}
-    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0xa5804aaf7c5c9c3du64}
-    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x405018235537c4eeu64}
-    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x6dda7993055750aau64}
-    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0xa3e77b77549b679cu64}
-    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xae9ee1c2629da56cu64}
-    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x03035d462ef0b9c6u64}
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0x02aee0ceec9575ecu64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x5216b97ab1572697u64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x12546ba1ff16c979u64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0xbd1d002dfbc8362bu64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0x654eeecf3e2cdff6u64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x5bd58ac09aac3774u64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x00d5b472d463f5ecu64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x8fae0c437e484a97u64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0xea33fd24cc97e179u64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x628ed3db7762762bu64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0x51feefc76dee5ff6u64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x5aacfcb99462b774u64}
     return 0u64
 }
 func expected_chart_hash(name:string_view) : u64 {
     var llvm=false;comptime if(intrinsics::get_backend_name() == "LLVM") { llvm=true };if(llvm){return expected_chart_hash_llvm(name)}
-    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xae65b641a8f2d83du64}
-    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x8e57e28bef5f3ceeu64}
-    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x815164328c99d2aau64}
-    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0xff72774b4ebfff9cu64}
-    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0xc18932f03e62056cu64}
-    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0xa10f026a5a0539c6u64}
-    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0xa5804aaf7c5c9c3du64}
-    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x405018235537c4eeu64}
-    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x6dda7993055750aau64}
-    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0xa3e77b77549b679cu64}
-    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xae9ee1c2629da56cu64}
-    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x03035d462ef0b9c6u64}
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0x02aee0ceec9575ecu64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x5216b97ab1572697u64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0x12546ba1ff16c979u64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0xbd1d002dfbc8362bu64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0x654eeecf3e2cdff6u64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x5bd58ac09aac3774u64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x00d5b472d463f5ecu64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x8fae0c437e484a97u64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0xea33fd24cc97e179u64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0x628ed3db7762762bu64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0x51feefc76dee5ff6u64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x5aacfcb99462b774u64}
     return 0u64
 }
 func render_chart_gallery(name:string_view,dark:bool,hc:bool,compact:bool,scale:float,update:bool) : bool {

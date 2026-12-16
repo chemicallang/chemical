@@ -1,0 +1,2 @@
+ui patterns PASS
+ui-test: PASS (tcc, filter=patterns)

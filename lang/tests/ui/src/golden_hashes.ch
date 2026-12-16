@@ -17,24 +17,24 @@ public func screenshot_expected_hash(path : string_view) : u64 {
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/loading_light.png",51u)){return 0xe3f238c07c389bd0u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/messages_10000.png",52u)){return 0x4613b7724d2fea5au64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/thread_split.png",50u)){return 0x66c4b084f03271e6u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/compact_200.png",54u)){return 0xff278842355779f9u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/empty_light.png",54u)){return 0xb805036798a52d4bu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/error_light.png",54u)){return 0xfdf7c449afab8a05u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/loading_light.png",56u)){return 0x59bc74dcd1e928afu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_1024.png",56u)){return 0xcb7deed324dcc6a5u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_640.png",55u)){return 0x4db72f5319b62299u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_640_text_200.png",64u)){return 0x9c2fa9e230a4d8efu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_custom_range.png",64u)){return 0x1db047b7b217eaf5u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_dark.png",56u)){return 0xff38eedfbb3d296fu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_high_contrast.png",65u)){return 0xc322b2f87f5d2405u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_light.png",57u)){return 0x96278a297379eb19u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_text_200.png",60u)){return 0x9439e76016da1ebeu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/palette_light.png",56u)){return 0xba8b8c6fd505073cu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_100k.png",56u)){return 0xc4c2f0e35a97c6e8u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_1024.png",56u)){return 0xda4f27712cf08d93u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_640.png",55u)){return 0x0330c176b262f681u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_table.png",57u)){return 0xa58717393d663608u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_text_200.png",60u)){return 0x5ea68ca27ae75286u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/compact_200.png",54u)){return 0x699931431cbfdc85u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/empty_light.png",54u)){return 0xa7091b3e1901b072u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/error_light.png",54u)){return 0x96fd14a7767b7e38u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/loading_light.png",56u)){return 0xc0aa8e0ec3762d6au64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_1024.png",56u)){return 0xac7a42ad8587ab24u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_640.png",55u)){return 0x9100504660df1738u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_640_text_200.png",64u)){return 0x3c53aefd752c7c66u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_custom_range.png",64u)){return 0xcf6c76f922b8b35bu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_dark.png",56u)){return 0xbb004f5b7ceecefdu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_high_contrast.png",65u)){return 0xa4d40f8a1834c9b4u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_light.png",57u)){return 0xfad647daa890cf7cu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_text_200.png",60u)){return 0x9f6e8fe8fde39275u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/palette_light.png",56u)){return 0x5f4aae2dbb65b641u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_100k.png",56u)){return 0xb40d48451d6c0462u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_1024.png",56u)){return 0xe052b9d717f61a51u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_640.png",55u)){return 0x851e4749d06d6f13u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_table.png",57u)){return 0x0cef77ff82778d57u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_text_200.png",60u)){return 0x91ccc03f7bbd6ebeu64}
     if(path.equals_with_len("lang/examples/ui_media/screenshots/compact_200.png",50u)){return 0x65381bc2e6e98925u64}
     if(path.equals_with_len("lang/examples/ui_media/screenshots/context_menu.png",51u)){return 0x19aff41ffa117733u64}
     if(path.equals_with_len("lang/examples/ui_media/screenshots/empty_light.png",50u)){return 0xe2ac4a0dbabd531du64}

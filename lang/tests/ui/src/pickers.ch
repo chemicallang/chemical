@@ -336,23 +336,23 @@ func layout_center_checks() : bool {
     var ot=ui_internal::layout_rect_for_key(&ls,key_of("cal_title",k.id()));var Some(title)=ot else return pfail("layout-cal-title")
     if(title.x<hdr.x-0.75f||title.x2()>hdr.x2()+0.75f){return pfail("layout-cal-title-bounds")}
     if(!near_center(title,hdr)){return pfail("layout-cal-title-center")}
-    if(!node_has_transform(&b,key_of("cal_title",k.id()))){return pfail("layout-cal-title-lift")}
+    if(node_has_transform(&b,key_of("cal_title",k.id()))){return pfail("layout-cal-title-unexpected-lift")}
     var wi:u32=0u32;while(wi<7u32){
         var wk=key_of("cal_wd",(k.id()<<8u64)|(wi as u64));var wt=key_of("cal_wd_text",wk.id())
         var oc=ui_internal::layout_rect_for_key(&ls,wk);var Some(cell)=oc else return pfail("layout-cal-wd-cell")
         var ow=ui_internal::layout_rect_for_key(&ls,wt);var Some(wr)=ow else return pfail("layout-cal-wd-text")
         if(!near_center(wr,cell)){return pfail("layout-cal-wd-center")}
-        if(!node_has_transform(&b,wt)){return pfail("layout-cal-wd-lift")}
+        if(node_has_transform(&b,wt)){return pfail("layout-cal-wd-unexpected-lift")}
         wi=wi+1u32
     }
     var dk=calendar_day_text_key(k,5u32)
-    if(!node_has_transform(&b,dk)){return pfail("layout-cal-day-lift")}
+    if(node_has_transform(&b,dk)){return pfail("layout-cal-day-unexpected-lift")}
     // Range picker month title sits centered between the previous/next buttons.
     var onav=ui_internal::layout_rect_for_key(&ls,key_of("dr_nav",rk.id()));var Some(nav)=onav else return pfail("layout-dr-nav")
     var om=ui_internal::layout_rect_for_key(&ls,key_of("dr_month",rk.id()));var Some(month)=om else return pfail("layout-dr-month")
     if(month.x<nav.x||month.x2()>nav.x2()||month.y<nav.y||month.y2()>nav.y2()){return pfail("layout-dr-month-bounds")}
     if(!near_center(month,nav)){return pfail("layout-dr-month-center")}
-    if(!node_has_transform(&b,key_of("dr_month",rk.id()))){return pfail("layout-dr-month-lift")}
+    if(node_has_transform(&b,key_of("dr_month",rk.id()))){return pfail("layout-dr-month-unexpected-lift")}
     var op=ui_internal::layout_rect_for_key(&ls,key_of("dr_prev",(rk.id()<<8u64)|4u64));var Some(prev)=op else return pfail("layout-dr-prev")
     var on=ui_internal::layout_rect_for_key(&ls,key_of("dr_next",(rk.id()<<8u64)|5u64));var Some(next)=on else return pfail("layout-dr-next")
     if(prev.x+prev.w>month.x+0.5f||next.x<month.x2()-0.5f){return pfail("layout-dr-nav-overlap")}
@@ -360,10 +360,10 @@ func layout_center_checks() : bool {
 }
 
 func expected_pickers_hash(name:string_view) : u64 {
-    if(name.equals_with_len("pickers_light_1x.png",20u)){return 0x8f97030f7cdeadf3u64}
-    if(name.equals_with_len("pickers_dark_1x.png",19u)){return 0xd0e4528994b171c9u64}
-    if(name.equals_with_len("pickers_light_compact_1x.png",28u)){return 0xa210820296a40615u64}
-    if(name.equals_with_len("pickers_light_text200_1x.png",28u)){return 0x013aa90173b6df65u64}
+    if(name.equals_with_len("pickers_light_1x.png",20u)){return 0x795f9040e49b848fu64}
+    if(name.equals_with_len("pickers_dark_1x.png",19u)){return 0xae6b670ebbad31fcu64}
+    if(name.equals_with_len("pickers_light_compact_1x.png",28u)){return 0x2aced63af88de4f5u64}
+    if(name.equals_with_len("pickers_light_text200_1x.png",28u)){return 0xf2bfb27b2f07783au64}
     return 0u64
 }
 func render_pickers(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {

@@ -1,0 +1,42 @@
+{
+  "packet": "P10.4",
+  "name": "Remove residual manual lifts from Dashboard, charts and pickers",
+  "state": "done",
+  "notes": "P10.2 corrected the shared text baseline but residual P10.1 lift transforms remained in Dashboard, charts and pickers, pushing titles/buttons/picker labels upward into clipping in the live Dashboard. Removes all remaining lift helpers/calls, updates picker assertions to expect baseline-aligned text without synthetic lifts, refreshes affected pickers/forms/patterns/kit/Dashboard fixtures and screenshots plus golden hashes/corpus/gallery. TCC and LLVM dashboard, dashboard_tour, pickers, charts, kit, forms, patterns pass; live rebuilt Dashboard verified clean.",
+  "commands": [
+    {"id":"dashboard-tcc","run":"scripts/ui-test.sh --tcc --filter dashboard","artifacts":["lang/examples/ui_dashboard/src/dashboard.ch"]},
+    {"id":"dashboard-llvm","run":"scripts/ui-test.sh --llvm --filter dashboard","artifacts":["lang/examples/ui_dashboard/src/dashboard.ch"]},
+    {"id":"dashboard-tour","run":"scripts/ui-test.sh --tcc --filter dashboard_tour","artifacts":["lang/examples/ui_dashboard/screenshots"]},
+    {"id":"pickers-tcc","run":"scripts/ui-test.sh --tcc --filter pickers","artifacts":["lang/libs/ui_kit/src/pickers.ch","lang/tests/ui/src/pickers.ch"]},
+    {"id":"charts-tcc","run":"scripts/ui-test.sh --tcc --filter charts","artifacts":["lang/libs/ui_charts/src/charts.ch","lang/tests/ui/src/charts.ch"]},
+    {"id":"kit-tcc","run":"scripts/ui-test.sh --tcc --filter kit","artifacts":["lang/tests/ui/src/kit.ch"]}
+  ],
+  "artifacts": [
+    "lang/examples/ui_dashboard/src/dashboard.ch",
+    "lang/examples/ui_dashboard/screenshots",
+    "lang/libs/ui_charts/src/charts.ch",
+    "lang/libs/ui_kit/src/pickers.ch",
+    "lang/tests/ui/src/pickers.ch",
+    "lang/tests/ui/src/forms.ch",
+    "lang/tests/ui/src/patterns.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/src/golden_hashes.ch",
+    "lang/tests/ui/fixtures",
+    "lang/tests/ui_goldens/corpus.json",
+    "lang/tests/ui_goldens/corpus_report.md",
+    "lang/docs/ui/goldens",
+    "lang/docs/ui/evidence/P10.4/",
+    "lang/docs/ui/packets/P10.4.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P10.4",
+    "required": true,
+    "files": ["REPORT.md", "logs/dashboard-tcc.log", "logs/dashboard-llvm.log", "logs/dashboard-tour-tcc.log", "logs/dashboard-tour-llvm.log", "logs/pickers-tcc.log", "logs/pickers-llvm.log", "logs/charts-tcc.log", "logs/charts-llvm.log", "logs/kit-tcc.log", "logs/kit-llvm.log", "logs/forms-tcc.log", "logs/forms-llvm.log", "logs/patterns-tcc.log", "logs/patterns-llvm.log", "logs/verification.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "Full * suite was not rerun after the earlier desktop interruption; all affected filters verified individually on TCC and LLVM"
+  ]
+}

@@ -752,13 +752,65 @@ impl Application for ImeGtkApp {
         return Result.Ok<NodeId,UiError>(root)
     }
     public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
-        var k=text_input_edit_key(key("ime_gtk"))
-        var st=ctx.text_state(k)
-        if(st is Option.Some){var Some(v)=st else return Result.Ok<Unit,UiError>(Unit{});self.text=string(v.text)}
+        // Real examples sync cached text only on text/key events; an IME
+        // commit must therefore notify them with a TextInput, not a Frame.
+        if(ev.kind == EventKind.TextInput || ev.kind == EventKind.KeyDown) {
+            var k=text_input_edit_key(key("ime_gtk"))
+            var st=ctx.text_state(k)
+            if(st is Option.Some){var Some(v)=st else return Result.Ok<Unit,UiError>(Unit{});self.text=string(v.text)}
+        }
         return Result.Ok<Unit,UiError>(Unit{})
     }
     public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+// P10.5 regression app: controlled field + prototype text update. Typing must
+// update the mirror in place (no rebuild churn) and live GTK frames must be
+// complete presents, never stale partial damage.
+@direct_init
+public struct A11yTextApp { var text : string }
+impl Application for A11yTextApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        var k=key("a11y_field")
+        ctx.focus(k)
+        return ctx.begin_edit(text_input_edit_key(k),"",false,false,64u32)
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface).padding_all(Space.MD))
+        var n=text_input(b,key("a11y_field"),TextInputProps.make("Field",self.text.to_view(),CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Type here","","","","",64u32,false,false,false,false,false,false,false,"a11y-field"))
+        b.child(root,n)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        if(ev.kind == EventKind.TextInput || ev.kind == EventKind.KeyDown) {
+            var k=text_input_edit_key(key("a11y_field"))
+            var st=ctx.text_state(k)
+            if(st is Option.Some){var Some(v)=st else return Result.Ok<Unit,UiError>(Unit{});self.text=string(v.text)}
+        }
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func a11y_text_stability() : bool {
+    if(!have_display()){unsafe{printf("gtk a11y-text BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=A11yTextApp{text:string()}
+    ui_native::set_gtk_test_plan(dash_test_plan(1000u32))
+    set_sched(250u32,1u8,0.0f,0.0f,97,false,false,false,0.0f)
+    set_sched(400u32,1u8,0.0f,0.0f,98,false,false,false,0.0f)
+    set_sched(550u32,1u8,0.0f,0.0f,99,false,false,false,0.0f)
+    var o=Options.make();o.width=520;o.height=260;o.headless=false;o.fixed_time=true;o.scale=1.0f;o.theme=ThemeMode.Light
+    var r=run_with(&mut app,o);ui_native::clear_gtk_test_plan()
+    if(r is Result.Err||!g_set_ok){return fail("a11y-text-run")}
+    if(!app.text.to_view().equals_with_len("abc",3u)){return fail("a11y-text-sync")}
+    if(ui_native::gtk_last_a11y_rebuilds()>1u32){unsafe{printf("gtk a11y rebuilds=%u\n",ui_native::gtk_last_a11y_rebuilds() as int)};return fail("a11y-text-rebuild")}
+    var hs=ui_native::gtk_last_host_stats()
+    if(hs.partial_presents!=0u32||hs.full_presents==0u32){return fail("a11y-text-full-present")}
+    unsafe{printf("gtk a11y-text PASS text=abc a11y_rebuilds=%u partial=0 full=%u\n",ui_native::gtk_last_a11y_rebuilds() as int,hs.full_presents as int)}
+    return true
 }
 
 func ime_copy_engine(host : *mut ui_native::GtkHost) {
@@ -2435,6 +2487,7 @@ func run_gtk_tests() : bool {
     if(!cursor_real_gtk()){return false}
     if(!dashboard_native_tests()){return false}
     if(!settings_native_tests()){return false}
+    if(!a11y_text_stability()){return false}
     if(!chat_native_interactions()){return false}
     if(!media_native_tests()){return false}
     if(!contract_smoke()){return false}

@@ -801,7 +801,7 @@ public struct Rasterizer {
         unsafe {
         var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
         var spread=c.p1.y;var blur=c.p1.x;var rect=c.rect
-        var ext=spread+blur*2.0f
+        var ext=spread+blur*3.0f
         var minx=rect.x+c.p0.x-ext;var miny=rect.y+c.p0.y-ext;var maxx=rect.x2()+c.p0.x+ext;var maxy=rect.y2()+c.p0.y+ext
         var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
         var ox=glyph_floor(minx) as i32;var oy=glyph_floor(miny) as i32

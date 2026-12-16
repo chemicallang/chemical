@@ -907,9 +907,9 @@
       "owner": "chat_tour",
       "page": "command_palette",
       "path": "lang/examples/ui_chat/screenshots/command_palette.png",
-      "pixel_sha256": "e64748ca1fa7b65fa3b51871b4bd25924619a2a0418fd578ed1cc0781af1c65a",
+      "pixel_sha256": "95f5999aeb340007112dbbad0795d2706f27b6b5cff6efc310e0b20393f8beb1",
       "scene": "command_palette",
-      "sha256": "fd2f7cce80670597d6977d481f511ccfe426c2314e3d1e95933394813102c2c7",
+      "sha256": "26ef732d3be8853c956f401f1884dd98eaae778aa5022d51d24f0e0ceab65bd4",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -1584,9 +1584,9 @@
       "owner": "dashboard_tour",
       "page": "palette_light",
       "path": "lang/examples/ui_dashboard/screenshots/palette_light.png",
-      "pixel_sha256": "41507f2f7cb3b73e38c17c136c5becea84b6dbd62a9b886c5d294e1afecfd6f8",
+      "pixel_sha256": "cea3d146d5a10cc252fac5b9b39e6be647cc52a73a4ca1cc567c59f88682d224",
       "scene": "palette_light",
-      "sha256": "65a017734c8f34ba920903837fd2b637e1c24566a266109c1fe1457593f29fb0",
+      "sha256": "513477449a162586aa1a7dc8d3b64a4fddd004ef007f7da9a492d23c88e304e9",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -1774,9 +1774,9 @@
       "owner": "media_tour",
       "page": "context_menu",
       "path": "lang/examples/ui_media/screenshots/context_menu.png",
-      "pixel_sha256": "78adc5afeaa550f0e74d97699a6f4dfd14ceced9dac70ce654ca8dc0d8e5c380",
+      "pixel_sha256": "20d8a1b34f2e76061ba8cf60029af81094ccdbcd07eca036d42fd79ed047d675",
       "scene": "context_menu",
-      "sha256": "f0d89f2e4e5ebef1d3c6d3f37e549553810da7fa08f55db03b18183f3e2ab559",
+      "sha256": "b960527f6907feea2be26a392fd8760c6fe086204adb25166e134e20c6fbdd96",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -2233,9 +2233,9 @@
       "owner": "settings_tour",
       "page": "palette_light",
       "path": "lang/examples/ui_settings/screenshots/palette_light.png",
-      "pixel_sha256": "54d99d202d674e2d2c1b3a36ef36101729141b2a12805d72c898f7a266b4d4f1",
+      "pixel_sha256": "b6bd1aabe704655584e5cf1724874e69846ba5d460eae38521af1049c4a229fb",
       "scene": "palette_light",
-      "sha256": "20cc08a47fd8caad92d0d8e143ff08fba2baeb23f0a1a8ab63d4e227a71dafab",
+      "sha256": "c17cd314b66ad96e99c442986f32c121098e6a8fcc55acda600b4581d5e12207",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -2477,9 +2477,9 @@
       "owner": "settings_tour",
       "page": "security_dialog",
       "path": "lang/examples/ui_settings/screenshots/security_dialog.png",
-      "pixel_sha256": "3de4298f311dad243104a47e299a8702b7ddbb67613e25ee52ca5c2b2d9db8aa",
+      "pixel_sha256": "33d9504a761d58dcd93b1a82ec0a9522bca2f7ae9a112347230d42a47f6623f0",
       "scene": "security_dialog",
-      "sha256": "df68f9cfa470986a06581e496cecba6e95e3d3fc12dab23463277454702b0da9",
+      "sha256": "d3721dad61dcccdfc0dd2686fab238f12611013e8ba15cc76b115672b675de59",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -2504,9 +2504,9 @@
       "owner": "settings_tour",
       "page": "security_dialog_text_200",
       "path": "lang/examples/ui_settings/screenshots/security_dialog_text_200.png",
-      "pixel_sha256": "df66347402fa68fd80800849b75269683276c133540931b443ac84214abcdc2a",
+      "pixel_sha256": "ab5c69d6244ede78ee8815b617c66df8b5ece7ba2b4e421424f08ffda40f1748",
       "scene": "security_dialog_text_200",
-      "sha256": "8e5bee2b7853f586ba176f114afeab4f946403b9e56afb30b2e00aeacdbc8ae2",
+      "sha256": "7d94bff0497cd464835d4b4bcf2b9a4683b58041b0adcddefdcb4dffeda077c7",
       "spec": "PageSpec",
       "states": [
         "text200"
@@ -2791,7 +2791,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 49495,
+      "bytes": 49606,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -2801,9 +2801,9 @@
       "owner": "design_tests",
       "page": "chat_dark",
       "path": "lang/tests/ui/fixtures/design/chat_dark.png",
-      "pixel_sha256": "7e8cdccf5200c76d63e715a9945389729549eb63958b309662356ff798e7fe97",
+      "pixel_sha256": "5ba46a137c0219df48ee3fcfec455de65671f7f927c8f1341c76af07fad6db49",
       "scene": "chat_dark",
-      "sha256": "5b290f4b9140cca95c97b0fc56d47365c14bd41945533c356d77e3c7cd6b5441",
+      "sha256": "d63d0f8b72b6094b4008ec9329dea6c10c475232b310b86d66673b1bcf2daf1b",
       "spec": "ComponentSpec",
       "states": [
         "dark"
@@ -2845,7 +2845,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 48064,
+      "bytes": 48183,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -2855,9 +2855,9 @@
       "owner": "design_tests",
       "page": "chat_light",
       "path": "lang/tests/ui/fixtures/design/chat_light.png",
-      "pixel_sha256": "d76f9e388ae8b7fd110ae74c6fde51fabffd93be31c0e6ba8234d43a47268998",
+      "pixel_sha256": "c090978611955934f047f7e11fba7624ab4d5e51328a547cf3ccd69eef532530",
       "scene": "chat_light",
-      "sha256": "abde74b8d0f011dd14bcc213b1905a9a23e5c11fd0441c1df16af83e7ce936c4",
+      "sha256": "205d7bc8216159ac66744b6f99fd3ea04994a5c6434be4a15eece7d95e84903f",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -2872,7 +2872,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 47823,
+      "bytes": 47968,
       "components": [],
       "density": "compact",
       "dpi_scale": 1.0,
@@ -2882,9 +2882,9 @@
       "owner": "design_tests",
       "page": "chat_light_compact",
       "path": "lang/tests/ui/fixtures/design/chat_light_compact.png",
-      "pixel_sha256": "925af96da9482a2d52115aabea97ca066ebf161a9a77e4006f94976c075be56d",
+      "pixel_sha256": "c066d76b2d6c7c2698a705a0a7ad31f1b9ae051064a3ff3f74cde59388e73678",
       "scene": "chat_light_compact",
-      "sha256": "72c07beabfea8d6e7925dbaa68be5585388726eea82caf17537d748887e132d1",
+      "sha256": "2d5a32b3ca786b3a2d7c6306ef532c1e22b21a378ca0762ba4a5e7228e1e81d8",
       "spec": "ComponentSpec",
       "states": [
         "compact"
@@ -2899,7 +2899,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 69256,
+      "bytes": 69588,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -2909,9 +2909,9 @@
       "owner": "design_tests",
       "page": "dashboard_dark",
       "path": "lang/tests/ui/fixtures/design/dashboard_dark.png",
-      "pixel_sha256": "6b4761aae3748449da508f04fdbde340f1f0ecbf272163a73f0d54f0ca873b4c",
+      "pixel_sha256": "547ac48ed79ea3c309359683e2e15ee4fc2dcb2491b40fd909d33c83e7a22b90",
       "scene": "dashboard_dark",
-      "sha256": "9d785358767df09ca691b5e3ab204d57ba4134a23c760c763d7c7a858c5e87c1",
+      "sha256": "1028c23e1d4bbada52c60400ec9168be6fa81ded383fc751c049df3bcd151a12",
       "spec": "ComponentSpec",
       "states": [
         "dark"
@@ -2926,7 +2926,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 57471,
+      "bytes": 57568,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -2936,9 +2936,9 @@
       "owner": "design_tests",
       "page": "dashboard_high_contrast",
       "path": "lang/tests/ui/fixtures/design/dashboard_high_contrast.png",
-      "pixel_sha256": "8d06fff269ad80d454968f2d7d937c249126388a7417171129f07757795d05a3",
+      "pixel_sha256": "f0dd5f99252c1dbb2fa2f6dff76c648cec4831bf415f6e0e11cf3314b3a81a99",
       "scene": "dashboard_high_contrast",
-      "sha256": "3a10db26820da1c574f157196b0c9f2b7e9bf7dfbfaab2d7cdd8b59a87591814",
+      "sha256": "78aee891969419f74fe3807878733a5852609b350863f3c9848a227a54165348",
       "spec": "ComponentSpec",
       "states": [
         "high-contrast"
@@ -2953,7 +2953,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 66560,
+      "bytes": 66857,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -2963,9 +2963,9 @@
       "owner": "design_tests",
       "page": "dashboard_light",
       "path": "lang/tests/ui/fixtures/design/dashboard_light.png",
-      "pixel_sha256": "ebd957d6f8c0fa3a3242ed409d3e60aa76103c42e5ae65b7322d27090da12fac",
+      "pixel_sha256": "cb6c2822bc1ab3f40c1ff4d8bc2a27ae7f8f89a5a67eae983e0fb7d2d770f5e9",
       "scene": "dashboard_light",
-      "sha256": "da59b96bc061520631614f533bf008ecac0134ba22fc77ad3ce39eff58758e1a",
+      "sha256": "85681b21214b8e732af174cb53c9b71cd4689d7b6c63beb55c97c00568a75efd",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -2980,7 +2980,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 66711,
+      "bytes": 67182,
       "components": [],
       "density": "compact",
       "dpi_scale": 1.0,
@@ -2990,9 +2990,9 @@
       "owner": "design_tests",
       "page": "dashboard_light_compact",
       "path": "lang/tests/ui/fixtures/design/dashboard_light_compact.png",
-      "pixel_sha256": "0126b35b75349d04033744553beba55c812c059042265e1233ae751157416813",
+      "pixel_sha256": "78e24ed936ee11cfe69b39bed6f3684cd0e973bdb9b5b3ab769f3e96ad9c6f92",
       "scene": "dashboard_light_compact",
-      "sha256": "7ee2a2603b29a44d87196bb0faa7fda11efca3351ac74f4ef62ad52f03c5a202",
+      "sha256": "66177257ea02620143b6de240c3a3115ec77af212d7161c95f317150389e6bf9",
       "spec": "ComponentSpec",
       "states": [
         "compact"
@@ -3007,7 +3007,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 55905,
+      "bytes": 56163,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -3017,9 +3017,9 @@
       "owner": "design_tests",
       "page": "settings_dark",
       "path": "lang/tests/ui/fixtures/design/settings_dark.png",
-      "pixel_sha256": "877a0b6b8a5a6f88442cd656e198b9a156b5b41641649523a59110c7ac11f2e3",
+      "pixel_sha256": "ffa4db389dabcf7b9119b282b26ce7558498bf871880a69e4c7a16c69886c902",
       "scene": "settings_dark",
-      "sha256": "900471be0ab548f588e8790cd99606113fb77719a5ba07d924d28db4a91b387a",
+      "sha256": "bfe8220b244a15ef71b992ef46a3416219306d1944adc77ef8c4ba61bdc5ed21",
       "spec": "ComponentSpec",
       "states": [
         "dark"
@@ -3061,7 +3061,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 53813,
+      "bytes": 54126,
       "components": [],
       "density": "comfortable",
       "dpi_scale": 1.0,
@@ -3071,9 +3071,9 @@
       "owner": "design_tests",
       "page": "settings_light",
       "path": "lang/tests/ui/fixtures/design/settings_light.png",
-      "pixel_sha256": "28838953bc0be28df2135dee53771c85137b667ec78da425d3447d4c0a72b586",
+      "pixel_sha256": "a13dd635582080dff7decdbd2768a46de0684410768910a8870a5ad9db0da9c0",
       "scene": "settings_light",
-      "sha256": "4453f3d41d6be4b17dcd49bf2215f3a7fed0285af211f800090ddb00aab3a4a8",
+      "sha256": "693e27d8a68f198c15527c7be0aa248499429ab36f3d2e433c05eb24250e8912",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -3088,7 +3088,7 @@
     {
       "app": null,
       "backend": "headless-cpu",
-      "bytes": 53311,
+      "bytes": 53806,
       "components": [],
       "density": "compact",
       "dpi_scale": 1.0,
@@ -3098,9 +3098,9 @@
       "owner": "design_tests",
       "page": "settings_light_compact",
       "path": "lang/tests/ui/fixtures/design/settings_light_compact.png",
-      "pixel_sha256": "71a34c8a0120fad0cba6418affd223fa8f5442a95fca43c513633d366c9c1303",
+      "pixel_sha256": "5ea111a43cd0421e689a14ed3272892868360e0942d1a40455630c12b89fbdca",
       "scene": "settings_light_compact",
-      "sha256": "9fe20c0a331c8eb4f8248c23b44aabf995f24e305100896f9a88487ed2a0032a",
+      "sha256": "597b1e81dc9348df55308480b5f083775c3cc2d74d9dcfd1300285c568991f46",
       "spec": "ComponentSpec",
       "states": [
         "compact"
@@ -3287,9 +3287,9 @@
       "owner": "effects_tests",
       "page": "effects_dark_1x",
       "path": "lang/tests/ui/fixtures/effects/effects_dark_1x.png",
-      "pixel_sha256": "286af63eea989f66a334d6de190d397dd4ec92a0273b1cc2f047c57b83624457",
+      "pixel_sha256": "5256d7a1b73b6e2e9b97c614b069393013ab369d6b496f173c3ec1ac597b3478",
       "scene": "effects_dark_1x",
-      "sha256": "1d6184e7c39c48b1c2078c9bb1ecf3e00a6ed175e23c8af45eedc8fb0bd40d45",
+      "sha256": "cf70355f52a0db3d993f8d81d824d2ffdf7d06d8f929d23d35f2d4554fbb8700",
       "spec": "ComponentSpec",
       "states": [
         "dark"
@@ -3314,9 +3314,9 @@
       "owner": "effects_tests",
       "page": "effects_dark_2x",
       "path": "lang/tests/ui/fixtures/effects/effects_dark_2x.png",
-      "pixel_sha256": "f76a327ebf461ded09b9727d83a55d8a1b26742b1259d922318e991203d1d9e2",
+      "pixel_sha256": "415d097dcaaa688cf31fe1d680b613f254cbec81be246df443b815f028f6e3b5",
       "scene": "effects_dark_2x",
-      "sha256": "6726180cdfb511a4a9e37ebf688dc15eff67f9d23aed6c99c19f9e6401fb6587",
+      "sha256": "35b845e4d46a6169f3403fde15693b31f2ddf9a02bf4160e08cd7e4d02dfa3d1",
       "spec": "ComponentSpec",
       "states": [
         "dark"
@@ -3341,9 +3341,9 @@
       "owner": "effects_tests",
       "page": "effects_light_1x",
       "path": "lang/tests/ui/fixtures/effects/effects_light_1x.png",
-      "pixel_sha256": "c535033f4f822dc0a0bc48b01264d8d256c51966012898658fdb09932605f296",
+      "pixel_sha256": "70c4c1ba776ba43a654f341ae944dae3a0ce7263563416df87fd274b06939e04",
       "scene": "effects_light_1x",
-      "sha256": "b3ca3fe1b3226668be3fd7fb7b4505f00ba433ee35f1e0c3a3aedda2e3e0c17f",
+      "sha256": "2cd1d52618adb360e8158e7c4040f8de54351872241d2abe0bb66d736cb1bbba",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -3368,9 +3368,9 @@
       "owner": "effects_tests",
       "page": "effects_light_2x",
       "path": "lang/tests/ui/fixtures/effects/effects_light_2x.png",
-      "pixel_sha256": "607fc88e6ae0aa50a6e3ef2439c41d99ca66fd580c49c5b28d48107d57a6e0fb",
+      "pixel_sha256": "a6a6a553e9904bfee724a10090f48a15601be041bdac3aec907396d7f487be2f",
       "scene": "effects_light_2x",
-      "sha256": "d018e7195bd7ad8eb77b320a4b3bf22d9be723b4d8a534dc00e657313e2189d7",
+      "sha256": "803c37a3cc04202798c2e52228d9d9e341cd67ff2cd8fdee1241c8a6ea7ca790",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -4697,9 +4697,9 @@
       "owner": "kit_tests",
       "page": "dialog_dark_1x",
       "path": "lang/tests/ui/fixtures/kit/dialog_dark_1x.png",
-      "pixel_sha256": "6c2d3a15c70d5e52cf5549e152a17d5e15a647fa05d87a542045b7bdb6a86572",
+      "pixel_sha256": "08e97edfbe748e79b74498f72080a4db416606e72246690d8259771392571b51",
       "scene": "dialog_dark_1x",
-      "sha256": "38e6e1a492098fb4dc8b4cb5c364cb6210a4f2d7cf8e93c8ae9a612ba07672d6",
+      "sha256": "ced74e3077b5af8f966c124f9819ed6dbc9c6b1e6d1e88d13fab3dd8e001666c",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -4732,9 +4732,9 @@
       "owner": "kit_tests",
       "page": "dialog_dark_2x",
       "path": "lang/tests/ui/fixtures/kit/dialog_dark_2x.png",
-      "pixel_sha256": "22686c7c4ed1157495c8b787f2c41e0b2f7e618e5152b135ea8c9391ba7ed6f5",
+      "pixel_sha256": "e5dec423ded6355be269dbde7c2277a4f0c923a7bccbdc81b74719328ff3d6da",
       "scene": "dialog_dark_2x",
-      "sha256": "8b7ae7c10d5aa9e03695848b9761d9423b56814c1f6854390a61792a2c98f685",
+      "sha256": "6db4d156b31268b17e7c5b36e00a921a739ef829be2fcfe92bb4b15f878e5f0a",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -4767,9 +4767,9 @@
       "owner": "kit_tests",
       "page": "dialog_dark_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/dialog_dark_compact_1x.png",
-      "pixel_sha256": "5e914a4d72ae11ed2ce94607d5b3ff716237752701805df07f89f2be4613c497",
+      "pixel_sha256": "0fe6e74e3e948b2261d2d7de84173e88c4ac456917e8a7dce66842f7581e211c",
       "scene": "dialog_dark_compact_1x",
-      "sha256": "bd718f0c2f3d23c4793fb75bd93d90fb325075d801a4f086a9274fbe2d36fcf2",
+      "sha256": "69981483d109e378021d8b2392c86d50932d32c7c4a763ffc57a377bac726e17",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -4803,9 +4803,9 @@
       "owner": "kit_tests",
       "page": "dialog_dark_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/dialog_dark_compact_2x.png",
-      "pixel_sha256": "f9e46252e2cc7fac036890c4daf5c6d85715711dd8e6e57906508553351f97b1",
+      "pixel_sha256": "5c410ea1c94b2c5b02df17b5893205ed4d543c316e546263723e087e57caa85e",
       "scene": "dialog_dark_compact_2x",
-      "sha256": "89b81cc8ed30663a6d52dc1394972e1f618e230533be05e5fcbcfabd1de476fe",
+      "sha256": "420ebf498a4a5f4ef169294a845c2d4e08f5e92a93dacdc501849263a4d2298f",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -4839,9 +4839,9 @@
       "owner": "kit_tests",
       "page": "dialog_light_1x",
       "path": "lang/tests/ui/fixtures/kit/dialog_light_1x.png",
-      "pixel_sha256": "c9be1d0f8572e8db27df829ae812e040352af60174df19718a84938fa3a5d5cc",
+      "pixel_sha256": "155a669711085b4d33457c5b1cc94e0c9d9789312df4b200449b337113e283e1",
       "scene": "dialog_light_1x",
-      "sha256": "8eff956c266113df01513ccceae218424a3e94a30e35bcf989eedc40a9a12c6d",
+      "sha256": "26cc20ec6f7e6938c129165500cafb640c3d7d3fa2f3d19d6f18b3416cbf409d",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -4874,9 +4874,9 @@
       "owner": "kit_tests",
       "page": "dialog_light_2x",
       "path": "lang/tests/ui/fixtures/kit/dialog_light_2x.png",
-      "pixel_sha256": "9ac45e0107ff2904f2f475efde4fd8ec87603d0a2753ddef966511d4cb913e06",
+      "pixel_sha256": "1085a5b4f3e03a04b68a258e8cff93d254f6b07b921cd8403acff5731088cba7",
       "scene": "dialog_light_2x",
-      "sha256": "9b6f0028c9b82d0e51f86db4693ebb533233c603e912f9b7860190c0df4a532a",
+      "sha256": "33e849963cc66bb1773abb67e39fd3bbb7c8fd9bb60ff6b8180c4faa7d903098",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -4909,9 +4909,9 @@
       "owner": "kit_tests",
       "page": "dialog_light_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/dialog_light_compact_1x.png",
-      "pixel_sha256": "dc23e514349a70cade527fd72906a24ac85cc72f6979beacb17debedd706bac4",
+      "pixel_sha256": "ecc150a153f5fcef09ba497e10bf9f45382917386ed2f64ec770c25721526b12",
       "scene": "dialog_light_compact_1x",
-      "sha256": "ae28700639ebace2c573e8f2b45c0294596981e9b1acebf06aacf474d3648ca4",
+      "sha256": "97886feb025e7b73f548f438089e91aa59a51259b8cd0acfca43f91f2d33cfca",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -4944,9 +4944,9 @@
       "owner": "kit_tests",
       "page": "dialog_light_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/dialog_light_compact_2x.png",
-      "pixel_sha256": "6331c1aa88dde5183dc35fb3acc05477b1980c8ca2bbdca0e34e11df0bc38d3b",
+      "pixel_sha256": "4013785008a6708a12243d6ef5fc953bfe9e5ccf7b92a6f315d27bf057cbed72",
       "scene": "dialog_light_compact_2x",
-      "sha256": "c8253de5f73eccd595deb4eec9fd9e388cea2db0dfd6693aaba385a6d140503a",
+      "sha256": "0fbc008fba98d88c17201640ffa4af56ff9e93da774ca27a8be09e4367cf47fb",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -5308,9 +5308,9 @@
       "owner": "kit_tests",
       "page": "gallery_dark_1x",
       "path": "lang/tests/ui/fixtures/kit/gallery_dark_1x.png",
-      "pixel_sha256": "6ccf01fe764d1ae61036bdd1329f9068d92cc39572ce23f0a36ab2a4ed4ee8eb",
+      "pixel_sha256": "f6bd66c0c0bb98ee6d3dfbf19536fd47f3b06d8babb293f62e9d6ab1b00bbf37",
       "scene": "gallery_dark_1x",
-      "sha256": "d28ec4b345397244ecb9f9a3cf88de28e8858a98fa2c9467d433b6ab6afaadff",
+      "sha256": "34a0e60ca66ff039151f993764684b5222b1db6c391aae071433a24293855277",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -5366,9 +5366,9 @@
       "owner": "kit_tests",
       "page": "gallery_dark_2x",
       "path": "lang/tests/ui/fixtures/kit/gallery_dark_2x.png",
-      "pixel_sha256": "dfe7a8672696b1488a4121b5509aa489cad192b22c905fd379c10813119d786a",
+      "pixel_sha256": "8e157c7cc0a89ce8b66385ceb0b7f6f36b36c3472491795093ea67ea8fd859f7",
       "scene": "gallery_dark_2x",
-      "sha256": "bbeedd2d61c3010e6f46e3f22aeb2a8b30ec56c81bb9750ea294843a9e942aea",
+      "sha256": "f89d8318ad5e5abb3e29ed526143a6eac0fe9f553b92132ddae78b5f565bf808",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -5424,9 +5424,9 @@
       "owner": "kit_tests",
       "page": "gallery_dark_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/gallery_dark_compact_1x.png",
-      "pixel_sha256": "c40c3dafd6653a5247d6da0b7592240e890a6bb4e35ee8442692355a344d8569",
+      "pixel_sha256": "c50c4e8ce902a67c6616ef71e8209556ba111783e67ae5f43a47cee1d474126c",
       "scene": "gallery_dark_compact_1x",
-      "sha256": "98e9ab591bb453bc48a1c95564461c8c5c7077faeb2c426f755f0819d5961332",
+      "sha256": "16a81655467b1d8189ba8424068fcc8be9441cec499c5d794e0e8f1e38bc20cc",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -5483,9 +5483,9 @@
       "owner": "kit_tests",
       "page": "gallery_dark_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/gallery_dark_compact_2x.png",
-      "pixel_sha256": "ba63edac6843f2e65f1728d247929aafb269a972b5b1a76b40b83eca4b1ba13c",
+      "pixel_sha256": "4873b554d58c198c50a3b79379ca5094ebd44003f1f25fc7922c151e102363a2",
       "scene": "gallery_dark_compact_2x",
-      "sha256": "c935e7a7b2d004c4d12b3c169b76bf23bbe608d63687de5bd55f2af7de9ba6bf",
+      "sha256": "4204a9b4323b6a5e6bb5c588b71f3d31f652ade23774109e5e07f010e3083e18",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -5716,9 +5716,9 @@
       "owner": "kit_tests",
       "page": "gallery_light_1x",
       "path": "lang/tests/ui/fixtures/kit/gallery_light_1x.png",
-      "pixel_sha256": "e11d7c049833c777ff122ed5c5bf650056759f9d6e3869d9d1f970c5b70593b2",
+      "pixel_sha256": "e16f0476cbf4a220776286dc1e6a6a3c96de15210e30661e07fd404e4945e0d5",
       "scene": "gallery_light_1x",
-      "sha256": "ddfb91d3129174b1da836696e04c529d2f33b9fcc9fa949c145b3dd6438be70d",
+      "sha256": "8e45e05335668bc94ef34b9b37378d230ea7d54b6f8247717770411014ae396a",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -5774,9 +5774,9 @@
       "owner": "kit_tests",
       "page": "gallery_light_2x",
       "path": "lang/tests/ui/fixtures/kit/gallery_light_2x.png",
-      "pixel_sha256": "bb5c9a55a976a94c248b57b618aad210ad31487ca6e21dabaab68326067615bd",
+      "pixel_sha256": "e98d9184f90dc80fa76b48a070fc5dd5ae2b07bea08dc9bb74afc149233c221d",
       "scene": "gallery_light_2x",
-      "sha256": "763297217dacc93e1059b7ac8b10c172947ad0910a364eb9cc48c998acf3508f",
+      "sha256": "4440a4afd7853fc86c3a3263ad53706a9ebe3cd406882fa3f3b4c4a2caf882a8",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -5832,9 +5832,9 @@
       "owner": "kit_tests",
       "page": "gallery_light_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/gallery_light_compact_1x.png",
-      "pixel_sha256": "61f0092be4d32ec26c5a4e6412f5e642c4c1a065717c375662bfa05115667dfb",
+      "pixel_sha256": "c6c8d48db663566e63b3f41c543496cee92153e45d3d6e9f16cb3adf5b904e8c",
       "scene": "gallery_light_compact_1x",
-      "sha256": "256cb121e87a3a9d4bd8e0e5a85985f537f90baeffd935013c488d92666e66bf",
+      "sha256": "f230c6e7b22147c128771a983b6613c47e6780418ea1599f74ee313c6ecbca89",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -5890,9 +5890,9 @@
       "owner": "kit_tests",
       "page": "gallery_light_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/gallery_light_compact_2x.png",
-      "pixel_sha256": "15e1141a20d4e74c112c019b0db35f409e31af94aca4f966c940abe34e6d5998",
+      "pixel_sha256": "6b4dbe6f8c6d188cffa492fa900cec5818add41893fb38f7a939df230b382701",
       "scene": "gallery_light_compact_2x",
-      "sha256": "e45ee4f29cec851c27d5298be2403ab4acd055d69b2e427402b436901a457fe3",
+      "sha256": "24e940a6243af414730b10d59332c109b1ed8ae74e764683405b5fe7f38ceda5",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -5927,9 +5927,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_dark_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_dark_1x.png",
-      "pixel_sha256": "f2a2770c21e062ceb5c6edea65a50bfc2ec6fbad9bddadff050215d7d4f4f04b",
+      "pixel_sha256": "eb2f1d4c0d15d1c77d318cd389377a4bfa7ef36e2d574aa5b646ba4e2bf3c0e6",
       "scene": "nav_1024_dark_1x",
-      "sha256": "aa9b8fea2a740c8b9d972ea2f7bd969edfc6c58ffa439ec3b37842ec73bf5f62",
+      "sha256": "0af382fe2cc376feb9414cd029bef6668767991bf819fdc3e4bfc996515a1f58",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -5964,9 +5964,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_dark_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_dark_2x.png",
-      "pixel_sha256": "80555416ef632a0ab4766b01d3262c58ab4f27bef83303e84bf02be867f0bb93",
+      "pixel_sha256": "9198cde3e05327686a1f49d15f551509eb64fdda79e5f769bad9a0e27bc232b6",
       "scene": "nav_1024_dark_2x",
-      "sha256": "2d7fbbebfcc99b6ca6f07594fb6eb9d9861a47e2700738fe21f0731d069cdeba",
+      "sha256": "3625515521efe1caf33a6c9bf411f6263e60878e5a91a13237349bf5ce2c26ba",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6001,9 +6001,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_dark_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_dark_compact_1x.png",
-      "pixel_sha256": "46e3502cdb16d83e404b6b4f00f095b095a91d975f12dd891a7c0ef463baa338",
+      "pixel_sha256": "5d586b01ec43210f29cfff81e2fdd758e2f85a69b395653106ba11e4762a4bfa",
       "scene": "nav_1024_dark_compact_1x",
-      "sha256": "3aaf7d4f5a70eb8d07df724009e314a8bc1a96e9f77c31c19c089375d0201898",
+      "sha256": "166df300548d1be4b40f7b2833ac1d0218e6a41b9da20d1b92653002c7db60df",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6039,9 +6039,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_dark_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_dark_compact_2x.png",
-      "pixel_sha256": "71a35dc967d7ca5009e3f6cb51fc11206a29c6b5fc0a1f9ffdc7fb6488ed3565",
+      "pixel_sha256": "06419e2f43a1feec0c2d0dfd96069d503ec7f3f7011fe64c7f893244b66def70",
       "scene": "nav_1024_dark_compact_2x",
-      "sha256": "98ca5319eb7b3df20f3780d2f504c93d6ee9243586e7147c630ca40fe6d6aed5",
+      "sha256": "4362786700d8a9c659889a6207a4598af5cebac8be79df8ba99dfb22763ab88c",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6077,9 +6077,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_light_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_light_1x.png",
-      "pixel_sha256": "816a3e3ceb3ef0ba57d5fb9beea78211a79dee42ee8a479e2c00f019112b298b",
+      "pixel_sha256": "6be00ee72779f9a9de73703632071ff561eb30e6a0fec9ca642452e00d55dae9",
       "scene": "nav_1024_light_1x",
-      "sha256": "3064b422f03b5538d25d88fdb013df6898c27000fc379230951cba08d8c420ef",
+      "sha256": "b0570c717338d22c49902a1a0bcc28806481379a47e41d8b6333d42ff26892a9",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6114,9 +6114,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_light_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_light_2x.png",
-      "pixel_sha256": "3d869c6614ceb3e78dab090b5f745c4475e8c7b8654f2b454e739f176194f6c1",
+      "pixel_sha256": "673f5ccb204f06bf6a5097c83d5e2e73c0e8107e15d0d02b80bd3e3d4d919e43",
       "scene": "nav_1024_light_2x",
-      "sha256": "dbf8e01a59a176a71e82c118134973f051230e7f3eb0638944bfe973372060c0",
+      "sha256": "b1c07b8fe58d1186f51353c45ee07b7303f240836ded725024bea4b0b37062a9",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6151,9 +6151,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_light_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_light_compact_1x.png",
-      "pixel_sha256": "e05c85c7a02d542036471724821d8e76a83a45614be8000520d3802ee5110573",
+      "pixel_sha256": "4ee84777965cd2457bfe918ea5ea3a5123499801436785afafc8ed80a28cf564",
       "scene": "nav_1024_light_compact_1x",
-      "sha256": "aa070f26b9a80711fb75aeded87d021a6a8f4f80805868ffaf9db2e3c10c8e06",
+      "sha256": "0a6b28d659146039a944cec84d2895a3443111a6fbdc64e3a98a2880c6f751bc",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -6188,9 +6188,9 @@
       "owner": "kit_tests",
       "page": "nav_1024_light_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1024_light_compact_2x.png",
-      "pixel_sha256": "5661f384dcd7ee656d2640c3a4aea841a2d71a92a5e96c98a1b98b3e070763dd",
+      "pixel_sha256": "9e72ac99eb2690d0fdc7c19d2db6cfc197679e1804aec96b247e46b3f19a4e96",
       "scene": "nav_1024_light_compact_2x",
-      "sha256": "e375234f6c42fbc3e20232b7fede916cc92e4821920e4e9f66a9d2f5c2bf6215",
+      "sha256": "4fd9acdd05ec8178419eecaa20e2f6c2a11a29d0af4df3323829d989a32ae23f",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -6225,9 +6225,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_dark_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_dark_1x.png",
-      "pixel_sha256": "a420a6573285ea54871dc0090eaff93533ee3459709af71a03c7b232072df46a",
+      "pixel_sha256": "a224ec31fa343b8ab591e9d14c02d8cd41d8dbe7d6bf77393ee248c0296a2f8b",
       "scene": "nav_1440_dark_1x",
-      "sha256": "02be95e902bf7b31826433504822bebb9c06145db05255db6c46fd6465e0d1df",
+      "sha256": "63cb1ec39fda1dc1ee35a7e280419eea072b40eaceb6daedca24ed451671e78f",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6262,9 +6262,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_dark_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_dark_2x.png",
-      "pixel_sha256": "6e3eda2e796b2091bc5a9b65b20db28035b1290fc2c36aa7078de5992cdd6616",
+      "pixel_sha256": "de5f1cdbb90d1e04b66809d2cdd60072810d016156fd2785f2e6391947bfb3ce",
       "scene": "nav_1440_dark_2x",
-      "sha256": "ce3915c801a72a8d9160fc9e7ae927feff936b0a024b2dac5ac5540a29684bec",
+      "sha256": "a4c2677297675c9ae2b75e73c9380f8705939c879250f2286f6a979d03b1f941",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6299,9 +6299,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_dark_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_dark_compact_1x.png",
-      "pixel_sha256": "961bf2c147d46c5ad672f5c39d3cd05a5480c0b24463e59f3ff867a9245b1219",
+      "pixel_sha256": "b6cabe8c1b9b4f31e3d23f3f1d7323d92f798d96fc221e3be7472b10dfd23245",
       "scene": "nav_1440_dark_compact_1x",
-      "sha256": "c01bee1ddf33540a43a6a7a951fefd952b0245663e68b1a5e45a3474ef4bc10e",
+      "sha256": "a8976e092a646f7993cbab680bfb9faf5366d32126340a310eb6f9d377a19013",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6337,9 +6337,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_dark_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_dark_compact_2x.png",
-      "pixel_sha256": "6527eeefad9357b367d06d7ee415e1e1936f330f61e374e61965b824348b7fa4",
+      "pixel_sha256": "4ff3e34a335495587e5a6c856d9917a6680d6eddeb2947f39edd6369ab5f5c9f",
       "scene": "nav_1440_dark_compact_2x",
-      "sha256": "908ac2e052625e2657e4c20d40098c5bad30d8c83c087ca0ba98893c69a62101",
+      "sha256": "e20ac868d14918f706356b439adbb985e478cb07562c3a561515d75c5c5f11b6",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6375,9 +6375,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_light_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_light_1x.png",
-      "pixel_sha256": "b418fcc7bd2293b71a24c536e3369dcd90a88d27c579c41c96fb1e691eea1b65",
+      "pixel_sha256": "8daed302009bbba1e1154f14ea4d0bd95fc4eed3fdc0242cb75fc1874905a2c1",
       "scene": "nav_1440_light_1x",
-      "sha256": "259dc5fb744cf39dbb65a9f351da35738498d95b83b9b83be269309ab6dc1771",
+      "sha256": "cf92700f1ddba84f2a293364d2067b949f0af266f8da2d3fdd453e742b853edd",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6412,9 +6412,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_light_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_light_2x.png",
-      "pixel_sha256": "89b4b77118965356667e8d12be1e944b4c28a48830ba512e47b87ea5e1fa6466",
+      "pixel_sha256": "b30a6f4f5b69a3622a0121cfd6f3930284ea3c81eb447e483f5798bcbcddf119",
       "scene": "nav_1440_light_2x",
-      "sha256": "8e26b99c847559864549ef851775cfb8daf02a7910fd2eac0ff27729728485af",
+      "sha256": "ad5787ad364c8d7bc7c291e9729e841ed45c1206807eb18059a32bb0e34eb4fd",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6449,9 +6449,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_light_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_light_compact_1x.png",
-      "pixel_sha256": "c52bc43807637b40f635aa630029f102c2cba296c57f2659ddd8b1908fe1de61",
+      "pixel_sha256": "85aa38356c659566be852c41098c0caeb5862310748b56289353354348df0112",
       "scene": "nav_1440_light_compact_1x",
-      "sha256": "8457c71857e33feeb3f183644dac3c392fd4dba7c7b716c0786cf4062feab727",
+      "sha256": "48b2832962f0da3f25de4c88d082519ce0fc73716579695a47dcf9bcf5caea24",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -6486,9 +6486,9 @@
       "owner": "kit_tests",
       "page": "nav_1440_light_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_1440_light_compact_2x.png",
-      "pixel_sha256": "090e6bfe3b56b40128ac2d125e90663a4d669b6702eabf65edc75a5b67bbdbe5",
+      "pixel_sha256": "12a4e51cba981d019ec2041016a06476d5c536bdb5605389cd352975d83bdc7e",
       "scene": "nav_1440_light_compact_2x",
-      "sha256": "b996f44bd3d26f3d432874149434e4bce1f50aa0b44371b84c76323d555a0778",
+      "sha256": "c4a7b20fa3b5010b40cc58d28bdf5aa9d8bfa88abef9ba40042a9a03ec005624",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -6523,9 +6523,9 @@
       "owner": "kit_tests",
       "page": "nav_640_dark_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_dark_1x.png",
-      "pixel_sha256": "5c4a31d738825ec39104ac03cee45e9761528ddbef0d48b761815fe2359239ce",
+      "pixel_sha256": "9e79eb708c02460d1a0b3a46b3116146eee9520e44f2303514d5b850c98974a3",
       "scene": "nav_640_dark_1x",
-      "sha256": "8a0742f2aee206cbccca89c9922a8bc3caa7e06537ae1dba23a9a13f30f2be5b",
+      "sha256": "f268e25913a9fbc43b31045172eac2550207be9b49c38bb9497a34151c7a5a8a",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6560,9 +6560,9 @@
       "owner": "kit_tests",
       "page": "nav_640_dark_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_dark_2x.png",
-      "pixel_sha256": "925cc4cac120729508cf2f346e2cb1df551d83b6c65af24bf347d9c504a52895",
+      "pixel_sha256": "39e6fc0aec369668622dd600e20f5f54f5ed00280bdc4fa0ad47c0f2919f6022",
       "scene": "nav_640_dark_2x",
-      "sha256": "8c45d09ea622a32430b51cdc2462f64ea54abee1e69e77facfc3cb1c3732da94",
+      "sha256": "4c309f5c16d34a11199758a6658ae9521ca21c113d2837cd4cc45198a8194885",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6597,9 +6597,9 @@
       "owner": "kit_tests",
       "page": "nav_640_dark_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_dark_compact_1x.png",
-      "pixel_sha256": "60a039f6376e80c0311dcc8807fbc0888e2c200ae8bf94242a107b41e30fd572",
+      "pixel_sha256": "b529b4d6e1fed659acf222a89cf02ea3727324dccc33cf74f0114ac17251b4f0",
       "scene": "nav_640_dark_compact_1x",
-      "sha256": "292ef29d97d7b96a6bb60a0967c965ad55066b88da76312ba6ec93cfdf99fa2c",
+      "sha256": "a4b1fa90a8ddd5a390aa13b7b4b54992dc0488b8f1f5dedd43b6255f1eadd414",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6635,9 +6635,9 @@
       "owner": "kit_tests",
       "page": "nav_640_dark_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_dark_compact_2x.png",
-      "pixel_sha256": "67a22d38999d91deae3ee7b2d914e9f255a27905bbb0145186ef0c8bb292d100",
+      "pixel_sha256": "92372518c2e643a8c1b29b25d1ec714f648025eb24fc82074328bfeb3f897627",
       "scene": "nav_640_dark_compact_2x",
-      "sha256": "714bedaa898f3a6ebfbf588e4f313f3acde2e9aa994d68edf95a9c619ec8554a",
+      "sha256": "20b9351bacebcd614561c80284b8752ab3665c5dbfbf023feaaa5fcdd91afd44",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6673,9 +6673,9 @@
       "owner": "kit_tests",
       "page": "nav_640_light_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_light_1x.png",
-      "pixel_sha256": "f2425a2c94c5c057104792c228cdbc40040f9e0523e7f7ec765b94bae49014ca",
+      "pixel_sha256": "b400b7182f3ac43203360719193b27c0b753eb62a49cb8edff4a471180ff999e",
       "scene": "nav_640_light_1x",
-      "sha256": "d5141d7780e833ee10f717bdf0d470db6d451afddc62770489c2e19136ddb357",
+      "sha256": "66f0ca68fbed53ca9fb496fc0459c688a34dbfdead98008804c6de212d48b839",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6710,9 +6710,9 @@
       "owner": "kit_tests",
       "page": "nav_640_light_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_light_2x.png",
-      "pixel_sha256": "ed61a8db1da3716a96049784eca0a5ebc4bddd9c011299c0eca5e77e49f5d45a",
+      "pixel_sha256": "53e631b5943a1a41971af56e413240282ba1b184b6e539b1bc3fcfd275fb10e6",
       "scene": "nav_640_light_2x",
-      "sha256": "b8ce66edc09805db810e420c854f6c9839bf844efad25f75313bf8eb20c3f5e7",
+      "sha256": "b41f37b010f724d24f59f6995db0abfdaf79c47919ec414142dfa6d8722d526a",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6747,9 +6747,9 @@
       "owner": "kit_tests",
       "page": "nav_640_light_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_light_compact_1x.png",
-      "pixel_sha256": "8b3d185e4f9abd6cf75522f063de7ff5af50aa3c9f71c526229d543fc0fc6e97",
+      "pixel_sha256": "2f64e95597b29267746ea1fe5fbdf68937ec9bd228bdcdf94f5a49c5f0946714",
       "scene": "nav_640_light_compact_1x",
-      "sha256": "7ef866a7b02d3f5371c1be35c9fc32f76974a9b83c846d40484fa736421f575f",
+      "sha256": "1b86c4e71099f3be9bc37550c0ce8a7638c97f6e2f5d265c582893a51e83d09e",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -6784,9 +6784,9 @@
       "owner": "kit_tests",
       "page": "nav_640_light_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/nav_640_light_compact_2x.png",
-      "pixel_sha256": "0f83607d7afa7c105073b82ef93d848d46313f328466eca475865778983e8f53",
+      "pixel_sha256": "90c83f6c4935188e8a6c8889bf4cd81b8298779d038abfa1f44e6659e86cbc15",
       "scene": "nav_640_light_compact_2x",
-      "sha256": "ed5278ad17145263dd9617883044175dd9921fb017e8ff720cb5b84975f857dd",
+      "sha256": "2888af1ef830d8867d2924fca1262a727504782f34229395a10e8e84689b3356",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -6819,9 +6819,9 @@
       "owner": "kit_tests",
       "page": "sheet_dark_1x",
       "path": "lang/tests/ui/fixtures/kit/sheet_dark_1x.png",
-      "pixel_sha256": "0b92b32f593e130548c259ece9c80bc0e84aa6d803c7780ad95df28bcb5480a4",
+      "pixel_sha256": "22d17b5f3ddabfc3ec801e810587086a0e2bef1c04284d23941b9203bd37e4b9",
       "scene": "sheet_dark_1x",
-      "sha256": "5d0fc11984c8706449d53950d54f6b62c47488fc36178a1cf3f60814ff31d814",
+      "sha256": "99fa8c0f73a870c9741b2e0d153ffe4328e34ba6b158a8be26d0b0a0e27522ce",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6854,9 +6854,9 @@
       "owner": "kit_tests",
       "page": "sheet_dark_2x",
       "path": "lang/tests/ui/fixtures/kit/sheet_dark_2x.png",
-      "pixel_sha256": "b7372d49231618315fd101eebe3bc0cff4e6c11a6684f7c7e80800216eb12515",
+      "pixel_sha256": "f56296ed61c8f1979bf9a323986f81a67bb66a03f730f33c39a80d36a787c77a",
       "scene": "sheet_dark_2x",
-      "sha256": "cfec76308b7dc677751862342a6adf57641b244194d4dd4be65d2b6a685a39ed",
+      "sha256": "d340bc5b53fd442a06f38005703a2712371e949d4e9b37f8313db4c9a82b88ac",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -6889,9 +6889,9 @@
       "owner": "kit_tests",
       "page": "sheet_dark_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/sheet_dark_compact_1x.png",
-      "pixel_sha256": "abd1be95634f7e5800437dd2710342131d6f0c68221853b1d67979bd24e6bc0a",
+      "pixel_sha256": "8c5e0edd9088389c71ecff43fc2ab6322118d3f7c9a6ac42807a85401cf197af",
       "scene": "sheet_dark_compact_1x",
-      "sha256": "56d41e5133443f44a80234f33b9d82044d366eddf273e70a174696be427d2c90",
+      "sha256": "8a7685cbd60a5e0ae90d2352f73be5ddf0d88a3b70a12c5b96c1bf0673d59aaf",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6925,9 +6925,9 @@
       "owner": "kit_tests",
       "page": "sheet_dark_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/sheet_dark_compact_2x.png",
-      "pixel_sha256": "9f34c6f231859d139a23d96ea758406d6acbf0b3b1a19003541e1664c5f1231e",
+      "pixel_sha256": "d95a2a9a77379193cfc120457f57e3ada876567080c03f7ea077fde4b861f506",
       "scene": "sheet_dark_compact_2x",
-      "sha256": "d82c834cda7c8dc669d79eaf73c05000e9ae91fe14d729e064a5a331dba77790",
+      "sha256": "bcc9274a35cfb14b2f1454bd0f42b046a34358bc752880ccf13e52caa308b78e",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -6961,9 +6961,9 @@
       "owner": "kit_tests",
       "page": "sheet_light_1x",
       "path": "lang/tests/ui/fixtures/kit/sheet_light_1x.png",
-      "pixel_sha256": "f5d69da0adbdd1575c3390374b99e852d6ea5213924d8ccf43ac3e76217bb137",
+      "pixel_sha256": "bb38eaeef52977e661fc6596cb4910f275ab0228bba1a4987e7a2c7b3d354902",
       "scene": "sheet_light_1x",
-      "sha256": "ebb5b9251e5871ae745e9ddf7eed7fe60b1495b9c823aa804ea9b03c88437014",
+      "sha256": "776622bc40786f56a2c5057253989ef9cd89b2af2108d1489f46af11639e0c4a",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -6996,9 +6996,9 @@
       "owner": "kit_tests",
       "page": "sheet_light_2x",
       "path": "lang/tests/ui/fixtures/kit/sheet_light_2x.png",
-      "pixel_sha256": "71a9e01c01066d96c239a82fcae298d41732ee1e77d535adf2070d4c30af790e",
+      "pixel_sha256": "cd9302f03cea9ddc2af9534ed5c638ad5a8427ab7a64ec14c32d899f2e444377",
       "scene": "sheet_light_2x",
-      "sha256": "304cf4f0f069beacc70b51d215c66663e88f82dbb7382d0c21068c709f903c26",
+      "sha256": "91e489178d45cba669b1b9d61d6ad285c0806c0c9346df9564173792010015f9",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -7031,9 +7031,9 @@
       "owner": "kit_tests",
       "page": "sheet_light_compact_1x",
       "path": "lang/tests/ui/fixtures/kit/sheet_light_compact_1x.png",
-      "pixel_sha256": "b6d132fb7ca7ee266d9df7f05bd6c504dfe3ec6b21b5a49e9241ba140b0c4689",
+      "pixel_sha256": "0f0edba75d062d700bf00cddf20d5c02c76729487b62c5dd43f89486b13b657b",
       "scene": "sheet_light_compact_1x",
-      "sha256": "987ff2b8a58f42ba7428c105a3e5a783c1cf02b039c7843a9761c2d506122dd6",
+      "sha256": "0fe6464d6cf96915f537df105966416160814613895257c234976ce782ca287a",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -7066,9 +7066,9 @@
       "owner": "kit_tests",
       "page": "sheet_light_compact_2x",
       "path": "lang/tests/ui/fixtures/kit/sheet_light_compact_2x.png",
-      "pixel_sha256": "de0169380bb787b2acb2ad5230d318d17e822f2517701c52317d20e55f851469",
+      "pixel_sha256": "81277737749f1245307e9f183c6d09f9dee5892cc2a1a4433e6f8ae2b948b031",
       "scene": "sheet_light_compact_2x",
-      "sha256": "376a93360a155c98b468f03470d6a522fe989310a4dd93f0bac7444bfed5a71d",
+      "sha256": "309ae24bc22db89cfab61d54298cabad9e179b58c4f6132cf88b8590f2c73f14",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -7569,9 +7569,9 @@
       "owner": "patterns_tests",
       "page": "auth_dark_1x",
       "path": "lang/tests/ui/fixtures/patterns/auth_dark_1x.png",
-      "pixel_sha256": "15a41340c8fd73a7ac391fe928a6c7137edb71fd2eb10f22371dae6bd286b03b",
+      "pixel_sha256": "c63d6addf8025160b8b70dec6500bad7ad8793e6c3f74884cb11ddb672d4721a",
       "scene": "auth_dark_1x",
-      "sha256": "d4a92e5af322991fa1af23920d3017a5a9bcceb4ba69bfdc956bcde8191d6503",
+      "sha256": "e1dc3ffcd4f443d04abad769dd256de9cbefb722a8bec7774315704001e11bd2",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -7596,9 +7596,9 @@
       "owner": "patterns_tests",
       "page": "auth_light_1x",
       "path": "lang/tests/ui/fixtures/patterns/auth_light_1x.png",
-      "pixel_sha256": "4ecfad6c6d2814f785fab4329f00ec9517e527f0d4e12f44ea6f0429a25ca1b3",
+      "pixel_sha256": "277d2e5e6c8e47bfd78df8fc5cb9867635c820f789e5edba6a03868f9a75b7e4",
       "scene": "auth_light_1x",
-      "sha256": "fe1681ebd0fce9a250950753bdda505b09ab8bc8ec22328743a73692220376e9",
+      "sha256": "d967f2ade951d062f4cf0408ac1b1c8ecf095dca1f61631e1b5ae19d24add0c0",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -7623,9 +7623,9 @@
       "owner": "patterns_tests",
       "page": "auth_light_compact_1x",
       "path": "lang/tests/ui/fixtures/patterns/auth_light_compact_1x.png",
-      "pixel_sha256": "e9e27b5fe0f4798dd02d91085cb4886381d9edf703df4dd8d29d7194ffd73392",
+      "pixel_sha256": "3fe75cae5ca2a9ea3d617d9a873d72974c374aa93f84c123bd082dcb5646b295",
       "scene": "auth_light_compact_1x",
-      "sha256": "770ee7651e1abff06e8948eae75ef6decb5d612d14417551ecba1d372d641483",
+      "sha256": "b3f495c92e6f446c3e9645fcaa93c6dd2c32e4d3d28e74ae412b9a154e3191ea",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -7650,9 +7650,9 @@
       "owner": "patterns_tests",
       "page": "auth_light_text200_1x",
       "path": "lang/tests/ui/fixtures/patterns/auth_light_text200_1x.png",
-      "pixel_sha256": "0c41ee57e0533347455ee422a736132b2a901d60f25b5616e935377eb9ff44e1",
+      "pixel_sha256": "0e75d63941462b34f5694f5c04e18bd70c95075ea5d8df8c3a75a74d3dce7ba5",
       "scene": "auth_light_text200_1x",
-      "sha256": "dc1265ac13100a6ed5c4a5cd68e1f928ed361513cceacc25d7d5bedbc3d4850c",
+      "sha256": "0987f40194f180729aff85614d4bfc6f3977ba43015c6be3187fbd091fea109f",
       "spec": "PageSpec",
       "states": [
         "text200"
@@ -7785,9 +7785,9 @@
       "owner": "patterns_tests",
       "page": "dashboard_dark_1x",
       "path": "lang/tests/ui/fixtures/patterns/dashboard_dark_1x.png",
-      "pixel_sha256": "159ed6bc29d988db2977a8ab0db97861f7268d53ec17f91976f9b6af28bdf875",
+      "pixel_sha256": "21913ee1658664160276e4c62a50fdb1862cbd51686302dc9f3b2b15f95f1d5b",
       "scene": "dashboard_dark_1x",
-      "sha256": "366f1580b69a47006819733fa2cead053cf22d984c9e6557017ed60510364f88",
+      "sha256": "3b35bfffe72ffb91e8c863453fa313f12a386cd4b3e7310309b81fc72d529229",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -7812,9 +7812,9 @@
       "owner": "patterns_tests",
       "page": "dashboard_light_1x",
       "path": "lang/tests/ui/fixtures/patterns/dashboard_light_1x.png",
-      "pixel_sha256": "2ade6848d9512509e0bef4e4c88dd26d7d4abd3e62985388f9cd9de2a0251b3a",
+      "pixel_sha256": "7c8d3b976bef3c1edc9ed5d1d4b809559678ff0baec296077af7702b04b54182",
       "scene": "dashboard_light_1x",
-      "sha256": "2f1484a42d3eabd795411a577aa9d825f7896d3e47d538f75f0fb18a8d4c5ee3",
+      "sha256": "9e5497281de06677d506b711f087b636f3245bb24c78e3942a59c538e699ea4f",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -7839,9 +7839,9 @@
       "owner": "patterns_tests",
       "page": "dashboard_light_compact_1x",
       "path": "lang/tests/ui/fixtures/patterns/dashboard_light_compact_1x.png",
-      "pixel_sha256": "35b7e084c6963df927a5d2e277455230b1de0bfd6a30f07a723caf5ddc0915bd",
+      "pixel_sha256": "f22c70995650bae961ae43274cef29a04a6a6a10b0248d20476657b817581eaa",
       "scene": "dashboard_light_compact_1x",
-      "sha256": "3cbc9a40fb6d68bc96d560f71eb026c9e15c667dfbd96b4813be7aa5b6863a3a",
+      "sha256": "7c9bfcdf0757291c1a5f0716d30cdae5cf7978f22612c0eca482612440a0cbdf",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -7866,9 +7866,9 @@
       "owner": "patterns_tests",
       "page": "dashboard_light_text200_1x",
       "path": "lang/tests/ui/fixtures/patterns/dashboard_light_text200_1x.png",
-      "pixel_sha256": "875ff2415fd7afe90bda9d2aff8b931feace41408426a850134a43c21338c537",
+      "pixel_sha256": "510c0b109df66a4def33242d4bbadc00150364ff06b017ba7bd12d6788cd12de",
       "scene": "dashboard_light_text200_1x",
-      "sha256": "c12209e0c529a0f785d48289c3be36d5adf52f99518bd3ffa84d67313a8d9566",
+      "sha256": "c500f91f962e2db9327c05879f50d7ea5a348fd180f5edb7237eca7f48b12033",
       "spec": "PageSpec",
       "states": [
         "text200"
@@ -8001,9 +8001,9 @@
       "owner": "patterns_tests",
       "page": "master_detail_dark_1x",
       "path": "lang/tests/ui/fixtures/patterns/master_detail_dark_1x.png",
-      "pixel_sha256": "642b2ef4d5080e3a67935fa367c0300cf6308c72d9ebdd3892de9075fa9084d2",
+      "pixel_sha256": "ac971d84d7c97df267ff9da8041ba9c6a04e853a0d97c4d3cc0a9cbf2c0e2f97",
       "scene": "master_detail_dark_1x",
-      "sha256": "3dedfd716356141c302ed71721ac10136eef0dcd966b574e31a2a05ae33adeb9",
+      "sha256": "5c053c289240a207f16a16cda7492e3b528f8c7bd81e67d61d0fa36fc8a06476",
       "spec": "PageSpec",
       "states": [
         "dark"
@@ -8028,9 +8028,9 @@
       "owner": "patterns_tests",
       "page": "master_detail_light_1x",
       "path": "lang/tests/ui/fixtures/patterns/master_detail_light_1x.png",
-      "pixel_sha256": "1e344ec420cb30350332c021d2c9feabc97570a2b55a91c86b1a534b1d4eed97",
+      "pixel_sha256": "9f56589832fd0e3c3b31ae7a052dd3a55a867630cf7665a156876c9131b87afd",
       "scene": "master_detail_light_1x",
-      "sha256": "fc7237ed0a57de08925c9ef0d8b778e95e8cddb3a764cf3c4674800f81fdc9fd",
+      "sha256": "07ddc7db1234b791ea7e2ed44042e84629cc03f876e68a2fccd1b5508b8943b9",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -8055,9 +8055,9 @@
       "owner": "patterns_tests",
       "page": "master_detail_light_compact_1x",
       "path": "lang/tests/ui/fixtures/patterns/master_detail_light_compact_1x.png",
-      "pixel_sha256": "694a2d085e1a8695d786dc1aaf4a324d9df0efa56ab8e19d34f861637849b58a",
+      "pixel_sha256": "cc706dbecebf323d04ff0a45d00a781b96018dbc55834591d793d4379d638b38",
       "scene": "master_detail_light_compact_1x",
-      "sha256": "95c013a4ae1c04b6fa1dbe769510816ad132a6e971715de03d86031a7c6fdc1b",
+      "sha256": "53e26fe1d806b26eeb957b34e11d807aeb50bdbdaa71c314c33fe496c2d3dea9",
       "spec": "PageSpec",
       "states": [
         "compact"
@@ -8082,9 +8082,9 @@
       "owner": "patterns_tests",
       "page": "master_detail_light_text200_1x",
       "path": "lang/tests/ui/fixtures/patterns/master_detail_light_text200_1x.png",
-      "pixel_sha256": "c09d124435c1ea9cfe74893d6ea116a3a482ca0004111d917e60773c8d7d39db",
+      "pixel_sha256": "a3e533d774aaf4ec32affb7a07104c61b039014aaedc47b7af9810b77bf54c45",
       "scene": "master_detail_light_text200_1x",
-      "sha256": "0befa4df4110acf9765d48d83d6b7d84d536fac4c0ff9da6c022586e80b3c325",
+      "sha256": "eb4dcd17be56693b741f2576e29821d92f2e0f145b35d86dbbd63fc64a224fcd",
       "spec": "PageSpec",
       "states": [
         "text200"
@@ -8331,9 +8331,9 @@
       "owner": "pickers_tests",
       "page": "pickers_dark_1x",
       "path": "lang/tests/ui/fixtures/pickers/pickers_dark_1x.png",
-      "pixel_sha256": "ba49b1cfc51df49fa5f1eb543404038dc52f6efad8479e8e0a0db9bdcb583d74",
+      "pixel_sha256": "cf17d9f36db34e6cda8bf2922322b78869881d17277aaa81ffa6a3efc2eea53d",
       "scene": "pickers_dark_1x",
-      "sha256": "2ab204f95a30fb14a7e23f31802f9cc5b9e800923077f185c8e17a63887ed8a4",
+      "sha256": "c1935f824c28b8c52d621e9f495463a01eba0a7410a9f662cdc45adaa2ec272b",
       "spec": "ComponentSpec",
       "states": [
         "dark"
@@ -8364,9 +8364,9 @@
       "owner": "pickers_tests",
       "page": "pickers_light_1x",
       "path": "lang/tests/ui/fixtures/pickers/pickers_light_1x.png",
-      "pixel_sha256": "7539dd15f0839d2fbe1ea3f4e354124e9057eff6d6f89fb7618af309c36694cf",
+      "pixel_sha256": "e930546973f7b835db66cc71b161adf60f497ef47711f114cd44a1f22b4d6656",
       "scene": "pickers_light_1x",
-      "sha256": "bb765f17be6b7e0933a16b6392c0b946e00dab0b00af751b71b4139c679bbc61",
+      "sha256": "450c5bbddfa173b20bd1da089c29b47f58031a9fb8c1ee442c8522acb337de14",
       "spec": "ComponentSpec",
       "states": [
         "default"
@@ -8397,9 +8397,9 @@
       "owner": "pickers_tests",
       "page": "pickers_light_compact_1x",
       "path": "lang/tests/ui/fixtures/pickers/pickers_light_compact_1x.png",
-      "pixel_sha256": "783f6ed4a4338281ad683bd18b4893f6da79b3ec6739b8f1dcce829829ed19fd",
+      "pixel_sha256": "a125934bec861e1a98e189ba5c4c2e436deb57f92f9acadd9b8f69a1c366418e",
       "scene": "pickers_light_compact_1x",
-      "sha256": "9be76a5d4a156f52cf67f63f5423444a19550d5a821987b8fb5d704bcddc26ae",
+      "sha256": "c291830d621edb6c359c5024c7d1a1745faa9cbd0f55a993e41a0609309c4d60",
       "spec": "ComponentSpec",
       "states": [
         "compact"
@@ -8430,9 +8430,9 @@
       "owner": "pickers_tests",
       "page": "pickers_light_text200_1x",
       "path": "lang/tests/ui/fixtures/pickers/pickers_light_text200_1x.png",
-      "pixel_sha256": "d9190b07d53c3aabb0064c73195283027c63db2b846b836f6d999e0937beaed0",
+      "pixel_sha256": "f917ade2c897779c412eee3e871a25d4a1beaff356abead7da64d64e036a84f7",
       "scene": "pickers_light_text200_1x",
-      "sha256": "caa58d4034a04ebc48ce16ba9297c7b5a465f77f38129adad879ac8d5050bbbf",
+      "sha256": "df29edf3f106181f8e1dbfe43ad10ffdb7e48258123c7a9dbd7dcdf73a728131",
       "spec": "ComponentSpec",
       "states": [
         "text200"

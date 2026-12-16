@@ -1,0 +1,46 @@
+{
+  "packet": "P10.5",
+  "name": "Live GTK typing, scroll, redraw, mirror and popup shadow fixes",
+  "state": "done",
+  "notes": "Fixes live GTK failures: a11y mirror rebuilts/focus stealing and swallowed keys, IME commit sync now emits empty TextInput, IM consumed-without-event falls back to normal key/char, a11y mirror updates in place with structural signature and capped natural size (fixes oversized Media/Dashboard windows), GTK live frames always raster/present full frames (fixes stale scroll/popup/focus artifacts), and shadow mask extent 3x blur fixes hard rectangular popup shadow. Adds a11y_text native regression and tightens IME app sync test. Refreshes affected goldens/screenshots. TCC+LLVM targeted suites pass; all four rebuilt live apps verified.",
+  "commands": [
+    {"id":"gtk-tcc","run":"scripts/ui-test.sh --tcc --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"gtk-llvm","run":"scripts/ui-test.sh --llvm --filter gtk","artifacts":["lang/libs/ui_native/src/gtk.ch","lang/tests/ui/src/gtk.ch"]},
+    {"id":"raster-tcc","run":"scripts/ui-test.sh --tcc --filter raster","artifacts":["lang/libs/ui/src/raster.ch"]},
+    {"id":"apps-tcc","run":"scripts/ui-test.sh --tcc --filter settings","artifacts":["lang/examples/ui_settings/src/settings.ch"]}
+  ],
+  "artifacts": [
+    "lang/libs/ui_native/src/gtk.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/golden_hashes.ch",
+    "lang/tests/ui/src/design_hashes.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/src/patterns.ch",
+    "lang/tests/ui/src/pickers.ch",
+    "scripts/ui-test.sh",
+    "lang/examples/ui_chat/screenshots",
+    "lang/examples/ui_dashboard/screenshots",
+    "lang/examples/ui_media/screenshots",
+    "lang/examples/ui_settings/screenshots",
+    "lang/tests/ui/fixtures",
+    "lang/tests/ui_goldens/corpus.json",
+    "lang/tests/ui_goldens/corpus_report.md",
+    "lang/docs/ui/goldens",
+    "lang/docs/ui/evidence/P10.5/",
+    "lang/docs/ui/packets/P10.5.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P10.5",
+    "required": true,
+    "files": ["REPORT.md", "logs/gtk-tcc.log", "logs/gtk-llvm.log", "logs/raster-tcc.log", "logs/raster-llvm.log", "logs/settings-tcc.log", "logs/settings-llvm.log", "logs/chat-tcc.log", "logs/chat-llvm.log", "logs/media-tcc.log", "logs/media-llvm.log", "logs/dashboard-tcc.log", "logs/dashboard-llvm.log", "logs/verification.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "Full * suite not rerun after the earlier desktop interruption; all affected filters verified individually on TCC and LLVM",
+    "Live checks used xdg-desktop-portal pointer/keyboard/wheel input, not hardware pointer warping"
+  ]
+}

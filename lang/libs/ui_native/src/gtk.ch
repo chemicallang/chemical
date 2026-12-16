@@ -35,6 +35,13 @@ public type GdkCursor = window::GdkCursor
 @extern public unsafe func gtk_overlay_set_overlay_pass_through(overlay : *mut GtkWidget, child : *mut GtkWidget, pass_through : int)
 @extern public unsafe func gtk_fixed_new() : *mut GtkWidget
 @extern public unsafe func gtk_fixed_put(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
+@extern public unsafe func gtk_fixed_move(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
+@extern public unsafe func gtk_scrolled_window_new(hadjustment : *mut void, vadjustment : *mut void) : *mut GtkWidget
+@extern public unsafe func gtk_scrolled_window_set_policy(scrolled : *mut GtkWidget, hpolicy : int, vpolicy : int)
+@extern public unsafe func gtk_scrolled_window_set_max_content_width(scrolled : *mut GtkWidget, width : int)
+@extern public unsafe func gtk_scrolled_window_set_max_content_height(scrolled : *mut GtkWidget, height : int)
+@extern public unsafe func gtk_label_set_text(widget : *mut GtkWidget, text : *char)
+@extern public unsafe func gtk_button_set_label(widget : *mut GtkWidget, label : *char)
 @extern public unsafe func gtk_widget_set_opacity(widget : *mut GtkWidget, opacity : double)
 @extern public unsafe func gtk_widget_set_can_focus(widget : *mut GtkWidget, can_focus : int)
 @extern public unsafe func gtk_widget_set_events(widget : *mut GtkWidget, events : int)
@@ -54,6 +61,7 @@ public type GdkCursor = window::GdkCursor
 @extern public unsafe func gtk_toggle_button_set_active(widget : *mut GtkWidget, active : int)
 @extern public unsafe func gtk_entry_new() : *mut GtkWidget
 @extern public unsafe func gtk_entry_set_text(widget : *mut GtkWidget, text : *char)
+@extern public unsafe func gtk_entry_get_text(widget : *mut GtkWidget) : *char
 @extern public unsafe func gtk_editable_set_editable(widget : *mut GtkWidget, editable : int)
 @extern public unsafe func atk_object_set_name(obj : *mut AtkObject, name : *char)
 @extern public unsafe func atk_object_set_description(obj : *mut AtkObject, description : *char)
@@ -215,6 +223,9 @@ public struct GtkHostStats {
 @thread_local @never_destructed
 var g_gtk_last_stats : GtkHostStats = zeroed<GtkHostStats>()
 public func gtk_last_host_stats() : GtkHostStats { unsafe { return g_gtk_last_stats } }
+@thread_local @never_destructed
+var g_gtk_a11y_rebuilds : u32 = 0u32
+public func gtk_last_a11y_rebuilds() : u32 { unsafe { return g_gtk_a11y_rebuilds } }
 
 // Per-key printable text storage. UiEvent.text_value is a borrowed view, so the
 // host keeps the bytes alive until the pending queue is drained.
@@ -387,6 +398,7 @@ public struct GtkA11yWidget {
     var key : Key
     var focusable : bool
     var focused : bool
+    var disabled : bool
 }
 
 @direct_init
@@ -493,6 +505,21 @@ func a11y_kind(n : &ui_internal::SemanticsNode) : int {
     return A11Y_SKIP
 }
 
+// P10.5: nodes that the mirror actually keeps, matching the creation loop's
+// skip rules exactly. -1 means skipped.
+func a11y_mirror_kind_of(n : &ui_internal::SemanticsNode) : int {
+    var kind = a11y_kind(n)
+    if(kind == A11Y_SKIP) {
+        if(n.focusable) { return A11Y_LABEL }
+        return -1
+    }
+    if(kind == A11Y_LABEL && a11y_text(n).size() == 0u && !n.focusable &&
+       n.semantics.role != Role.ProgressBar && n.semantics.role != Role.Separator) {
+        return -1
+    }
+    return kind
+}
+
 func a11y_atk_role(role : Role, kind : int) : int {
     if(kind == A11Y_BUTTON) {
         switch(role) {
@@ -523,35 +550,20 @@ func a11y_atk_role(role : Role, kind : int) : int {
 
 @retained
 func a11y_signature(tree : &ui_internal::SemanticsTree) : string {
+    // Structural identity only. Labels, values, bounds, focus and scroll
+    // clipping are updated in place on existing GTK widgets; rebuilding the
+    // whole mirror on every keystroke/scroll damaged focus and stalled input.
     var out = string()
     out.append_integer(tree.nodes.size() as int); out.append('|')
     var i : size_t = 0u
     while(i < tree.nodes.size()) {
         var n = ui_internal::semantics_node_at(tree, i as u32)
-        // NodeId generations change every view rebuild; the cross-frame key is
-        // the stable identity here.
-        out.append_integer(n.key.id() as int); out.append(',')
-        out.append_integer(n.key.tag() as int); out.append(',')
-        out.append_view(ui_internal::semantics_role_name(n.semantics.role)); out.append(',')
-        out.append_integer((n.bounds.x * 100.0f) as int); out.append(',')
-        out.append_integer((n.bounds.y * 100.0f) as int); out.append(',')
-        out.append_integer((n.bounds.w * 100.0f) as int); out.append(',')
-        out.append_integer((n.bounds.h * 100.0f) as int); out.append(',')
-        out.append_view(&n.semantics.label); out.append(',')
-        out.append_view(&n.semantics.value); out.append(',')
-        out.append_view(&n.semantics.description); out.append(',')
-        out.append_view(&n.semantics.alt); out.append(',')
-        out.append_view(&n.semantics.placeholder); out.append(',')
-        out.append_view(&n.semantics.error); out.append(',')
-        out.append_view(&n.test_id); out.append(',')
-        out.append(a11y_flag(n.focusable))
-        out.append(a11y_flag(n.semantics.states.disabled)); out.append(a11y_flag(n.semantics.states.checked))
-        out.append(a11y_flag(n.semantics.states.selected))
-        // Focus is intentionally not part of the structural signature: moving
-        // focus must update the live ATK object in place, not destroy/recreate
-        // the mirror (which floods Orca with dead-object events).
-        out.append(a11y_flag(n.clipped))
-        out.append_integer(n.semantics.level as int); out.append(';')
+        var kind = a11y_mirror_kind_of(&n)
+        if(kind >= 0) {
+            out.append_integer(kind); out.append(',')
+            out.append_view(ui_internal::semantics_role_name(n.semantics.role)); out.append(',')
+            out.append(a11y_flag(n.focusable && !n.semantics.states.disabled)); out.append(';')
+        }
         i = i + 1u
     }
     return out
@@ -607,6 +619,9 @@ public func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
 // focus traversal/activation from double-handling Tab/Space/Enter.
 @retained
 public func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+    // The pressed key still reaches the toplevel window handler through GTK's
+    // event chain; consume it here so the zero-opacity mirror GtkEntry/Button
+    // cannot mutate its own shadow text or trigger its default action.
     return 1
 }
 
@@ -696,6 +711,82 @@ func gtk_a11y_apply_focus(hp : *mut GtkHost) {
     }
 }
 
+// P10.5: update labels, values, bounds and semantic identity on the existing
+// mirror widgets. Structural signature stays stable across text/bounds/scroll
+// changes, so focus and ATK objects survive keystrokes and scrolling.
+@retained
+func gtk_a11y_update_existing(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null || hp.a11y.fixed == null) { return }
+        var wi : size_t = 0u
+        var i : size_t = 0u
+        while(i < hp.a11y.tree.nodes.size() && wi < hp.a11y.widgets.size()) {
+            var n = ui_internal::semantics_node_at(&hp.a11y.tree, i as u32)
+            i = i + 1u
+            var kind = a11y_mirror_kind_of(&n)
+            if(kind < 0) { continue }
+            var rp = hp.a11y.widgets.get_ptr(wi)
+            var old_focusable = rp[0].focusable
+            var old_disabled = rp[0].disabled
+            var old_bounds = rp[0].bounds
+            var widget = rp[0].widget
+            rp[0].node = n.id
+            rp[0].bounds = n.bounds
+            rp[0].role = n.semantics.role
+            rp[0].key = n.key
+            var focusable = n.focusable && !n.semantics.states.disabled
+            rp[0].focusable = focusable
+            rp[0].disabled = n.semantics.states.disabled
+            if(widget != null) {
+                var label = a11y_copy(a11y_name(&n))
+                var is_button = kind == A11Y_BUTTON || kind == A11Y_CHECK || (kind == A11Y_LABEL && n.focusable)
+                var value = a11y_copy(n.semantics.value)
+                var need_label = true
+                if(kind == A11Y_ENTRY) {
+                    var cur = gtk_entry_get_text(widget)
+                    if(cur != null) {
+                        var cv = unsafe(string_view.make_no_len(cur))
+                        if(cv.equals_with_len(value.data(), value.size())) { need_label = false }
+                    }
+                } else {
+                    var acc0 = gtk_widget_get_accessible(widget)
+                    if(acc0 != null) {
+                        var cur = atk_object_get_name(acc0)
+                        if(cur != null) {
+                            var cv = unsafe(string_view.make_no_len(cur))
+                            if(cv.equals_with_len(label.data(), label.size())) { need_label = false }
+                        }
+                    }
+                }
+                if(need_label) {
+                    if(is_button) { gtk_button_set_label(widget, label.data()) }
+                    else if(kind == A11Y_ENTRY) { gtk_entry_set_text(widget, value.data()) }
+                    else { gtk_label_set_text(widget, label.data()) }
+                    var acc = gtk_widget_get_accessible(widget)
+                    if(acc != null) {
+                        atk_object_set_name(acc, label.data())
+                        var desc = a11y_copy(a11y_description(&n))
+                        if(desc.size() > 0u) { atk_object_set_description(acc, desc.data()) }
+                    }
+                }
+                if(focusable != old_focusable) { gtk_widget_set_can_focus(widget, focusable as int) }
+                if(n.semantics.states.disabled != old_disabled) {
+                    if(n.semantics.states.disabled) { gtk_widget_set_sensitive(widget, 0) }
+                    else { gtk_widget_set_sensitive(widget, 1) }
+                }
+                if(old_bounds.x != n.bounds.x || old_bounds.y != n.bounds.y ||
+                   old_bounds.w != n.bounds.w || old_bounds.h != n.bounds.h) {
+                    var bx = a11y_clamp(n.bounds.x, 0, hp.width as int)
+                    var by = a11y_clamp(n.bounds.y, 0, hp.height as int)
+                    gtk_widget_set_size_request(widget, a11y_clamp_size(n.bounds.w), a11y_clamp_size(n.bounds.h))
+                    gtk_fixed_move(hp.a11y.fixed, widget, bx, by)
+                }
+            }
+            wi = wi + 1u
+        }
+    }
+}
+
 @retained
 func gtk_a11y_sync(host : *mut GtkHost) {
     unsafe {
@@ -703,10 +794,12 @@ func gtk_a11y_sync(host : *mut GtkHost) {
         if(hp == null || hp.a11y.fixed == null) { return }
         var sig = a11y_signature(&hp.a11y.tree)
         if(hp.a11y.active && sig.equals(&hp.a11y.signature)) {
+            gtk_a11y_update_existing(hp)
             gtk_a11y_update_focus(hp)
             gtk_a11y_apply_focus(hp)
             return
         }
+        unsafe { g_gtk_a11y_rebuilds = g_gtk_a11y_rebuilds + 1u32 }
         hp.a11y.signature.clear()
         hp.a11y.signature.append_view(sig.to_view())
         hp.a11y_focus_sync = true
@@ -804,7 +897,7 @@ func gtk_a11y_sync(host : *mut GtkHost) {
             }
             hp.a11y.widgets.push(GtkA11yWidget { node : n.id, widget : widget, bounds : n.bounds,
                 role : n.semantics.role, key : n.key, focusable : focusable,
-                focused : n.semantics.states.focused })
+                focused : n.semantics.states.focused, disabled : n.semantics.states.disabled })
             hp.a11y.mirrored = hp.a11y.mirrored + 1u32
         }
         hp.a11y.active = hp.a11y.mirrored > 0u32
@@ -1088,7 +1181,7 @@ func gtk_extra_a11y_sync(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
             }
             ew.a11y.widgets.push(GtkA11yWidget { node : n.id, widget : widget, bounds : n.bounds,
                 role : n.semantics.role, key : n.key, focusable : focusable,
-                focused : n.semantics.states.focused })
+                focused : n.semantics.states.focused, disabled : n.semantics.states.disabled })
             ew.a11y.mirrored = ew.a11y.mirrored + 1u32
         }
         ew.a11y.active = ew.a11y.mirrored > 0u32
@@ -3377,7 +3470,7 @@ func gtk_extra_drain_ime(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
         }
         if(changed) {
             if(hp.ctx.ime_is_active()) {
-                var ne = headless_event_base(EventKind.Frame, 0.0f, 0.0f, Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+                var ne = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
                 ne.window = ew.id
                 hp.pending.push(ne)
             }
@@ -4187,7 +4280,7 @@ func host_render(host : *mut GtkHost) : bool {
         // Force the full path while it is enabled so old overlay pixels cannot
         // ghost outside the damaged region; the overlay cost stays bounded by
         // the inspector layers themselves.
-        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready || inspector_on || highlight_on
+        var force_full = true
         var dn = ui_internal::damage_update(&hp.state.display, &mut hp.damage,
             Size.new(hp.width as float, hp.height as float), hp.state.frame.theme,
             hp.state.frame.text_scale, force_full)
@@ -4521,11 +4614,11 @@ public func gtk_host_drain_ime(host : *mut GtkHost) {
             hp.ime_bridge.set_cursor(cr)
         }
         if(changed) {
-            // IME mutations happen outside the normal event path. Notify the app
-            // once via a neutral event so it can read ctx.text_state and refresh
-            // its cached text; this does not touch the edit model or insert text.
+            // IME mutations happen outside the normal event path. Notify the
+            // app with an empty TextInput so its normal controlled-field sync
+            // runs (cached text updates) without inserting a second copy.
             if(hp.ctx.ime_is_active()) {
-                var ne = headless_event_base(EventKind.Frame, 0.0f, 0.0f, Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
+                var ne = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
                 hp.pending.push(ne)
             }
             hp.state.dirty = true; host_queue_draw(hp)
@@ -4547,10 +4640,16 @@ public func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) :
             var Some(cr) = cand else return false
             hp.ime_bridge.set_cursor(cr)
         }
+        var events_before = hp.ime_bridge.event_count()
         var consumed = hp.ime_bridge.filter_key(raw)
         gtk_host_drain_ime(hp)
-        if(consumed) { hp.ime_filtered = hp.ime_filtered + 1u32 }
-        return consumed
+        // A healthy IM engine either emits preedit/commit signals or leaves the
+        // key to normal dispatch. Some desktop configurations return true with
+        // no bridge events for ordinary Latin keys; falling through preserves
+        // typing instead of silently dropping every character.
+        var ime_changed = hp.ime_bridge.event_count() != events_before || hp.ime_bridge.is_active() || hp.ime_bridge.has_commit()
+        if(consumed && ime_changed) { hp.ime_filtered = hp.ime_filtered + 1u32; return true }
+        return false
     }
 }
 
@@ -5434,23 +5533,36 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     unsafe {
         var overlay = gtk_overlay_new()
         var fixed = gtk_fixed_new()
-        if(overlay != null && fixed != null) {
+        var a11y_holder = gtk_scrolled_window_new(null, null)
+        if(overlay != null && fixed != null && a11y_holder != null) {
             // Accessibility mirror below, live drawing area above. The
             // mirror stays mapped/focusable but can never cover the frame.
-            gtk_container_add(overlay as *mut GtkContainer, fixed)
+            // Keep its oversized GtkFixed child inside a NEVER-policy scrolled
+            // window with capped natural size so off-screen/document nodes
+            // cannot force the toplevel window taller/wider than requested.
+            gtk_scrolled_window_set_policy(a11y_holder, 1, 1)
+            gtk_scrolled_window_set_max_content_width(a11y_holder, logical_w as int)
+            gtk_scrolled_window_set_max_content_height(a11y_holder, logical_h as int)
+            gtk_widget_set_size_request(a11y_holder, logical_w as int, logical_h as int)
+            gtk_container_add(a11y_holder as *mut GtkContainer, fixed)
+            gtk_container_add(overlay as *mut GtkContainer, a11y_holder)
             gtk_overlay_add_overlay(overlay, area)
             gtk_container_add(handle as *mut GtkContainer, overlay)
             gtk_widget_set_hexpand(area, 1)
             gtk_widget_set_vexpand(area, 1)
+            gtk_widget_set_hexpand(a11y_holder, 1)
+            gtk_widget_set_vexpand(a11y_holder, 1)
             gtk_widget_set_hexpand(fixed, 1)
             gtk_widget_set_vexpand(fixed, 1)
             gtk_widget_set_halign(fixed, GTK_ALIGN_FILL)
             gtk_widget_set_valign(fixed, GTK_ALIGN_FILL)
             gtk_widget_set_size_request(fixed, logical_w as int, logical_h as int)
+            gtk_widget_set_opacity(a11y_holder, 0.0)
             gtk_widget_set_opacity(fixed, 0.0)
             host.a11y.overlay = overlay
             host.a11y.fixed = fixed
         } else {
+            if(a11y_holder != null) { gtk_widget_destroy(a11y_holder) }
             if(fixed != null) { gtk_widget_destroy(fixed) }
             if(overlay != null) { gtk_widget_destroy(overlay) }
             gtk_container_add(handle as *mut GtkContainer, area)
@@ -5466,6 +5578,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         var _asc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_area_scroll as *mut void, &raw mut host as *mut void, null, 0)
     }
     host.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.state.font_set)
+    unsafe { g_gtk_a11y_rebuilds = 0u32 }
     win.show()
     win.focus()
     if(plan.click_after_ms > 0u32) { unsafe { var _c = window::raw::g_timeout_add(plan.click_after_ms, gtk_click_timer as *mut void, &raw mut host as *mut void) } }

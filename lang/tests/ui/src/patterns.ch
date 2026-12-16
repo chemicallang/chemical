@@ -438,26 +438,26 @@ func pattern_name(kind:u8) : string_view { if(kind==KIND_DASHBOARD){return "dash
 func pattern_width(kind:u8) : i32 { if(kind==KIND_AUTH){return 1000};return 1200 }
 func pattern_height(kind:u8) : i32 { if(kind==KIND_DASHBOARD){return 980}else if(kind==KIND_SETTINGS){return 1240}else if(kind==KIND_AUTH){return 900}else if(kind==KIND_CHAT){return 980}else if(kind==KIND_MASTER){return 900}else if(kind==KIND_TABLE){return 900}else{return 1600} }
 func expected_pattern_hash(name:string_view) : u64 {
-    if(name.equals_with_len("dashboard_light_1x.png",22u)){return 0xdc16374d3b8605c9u64}
-    if(name.equals_with_len("dashboard_dark_1x.png",21u)){return 0xa3ed9f112376d8e4u64}
-    if(name.equals_with_len("dashboard_light_compact_1x.png",30u)){return 0x5eabb1a1f8596367u64}
-    if(name.equals_with_len("dashboard_light_text200_1x.png",30u)){return 0xf9fed44aaa8410e3u64}
+    if(name.equals_with_len("dashboard_light_1x.png",22u)){return 0x7cc8344cdacee5f9u64}
+    if(name.equals_with_len("dashboard_dark_1x.png",21u)){return 0x1d9846e5905a1befu64}
+    if(name.equals_with_len("dashboard_light_compact_1x.png",30u)){return 0xdd1586e7a48bd6a8u64}
+    if(name.equals_with_len("dashboard_light_text200_1x.png",30u)){return 0x09cf95bcf16b8613u64}
     if(name.equals_with_len("settings_light_1x.png",21u)){return 0x1b561ef17c3a4c0fu64}
     if(name.equals_with_len("settings_dark_1x.png",20u)){return 0x53d30fbf88911963u64}
     if(name.equals_with_len("settings_light_compact_1x.png",29u)){return 0x6e8c08cbdd0a7b03u64}
     if(name.equals_with_len("settings_light_text200_1x.png",29u)){return 0xa8e0bd8e25707db0u64}
-    if(name.equals_with_len("auth_light_1x.png",17u)){return 0x94addb94a102facdu64}
-    if(name.equals_with_len("auth_dark_1x.png",16u)){return 0xed0704d11b72a00cu64}
-    if(name.equals_with_len("auth_light_compact_1x.png",25u)){return 0x0c7f0fe64575e275u64}
-    if(name.equals_with_len("auth_light_text200_1x.png",25u)){return 0x9332a92d606d1700u64}
+    if(name.equals_with_len("auth_light_1x.png",17u)){return 0x004ba56e81471dddu64}
+    if(name.equals_with_len("auth_dark_1x.png",16u)){return 0xb839d163b560326cu64}
+    if(name.equals_with_len("auth_light_compact_1x.png",25u)){return 0x9cd3ea74fd8fbf65u64}
+    if(name.equals_with_len("auth_light_text200_1x.png",25u)){return 0xbbd03cbc281da000u64}
     if(name.equals_with_len("chat_light_1x.png",17u)){return 0xc83fddf6ef1f5914u64}
     if(name.equals_with_len("chat_dark_1x.png",16u)){return 0x445936b763d43930u64}
     if(name.equals_with_len("chat_light_compact_1x.png",25u)){return 0x4dc0ead9de8c0810u64}
     if(name.equals_with_len("chat_light_text200_1x.png",25u)){return 0x10bf7bf0a6b7fa4eu64}
-    if(name.equals_with_len("master_detail_light_1x.png",26u)){return 0xe9cfaab86ec80755u64}
-    if(name.equals_with_len("master_detail_dark_1x.png",25u)){return 0xdb6fb83de135dde9u64}
-    if(name.equals_with_len("master_detail_light_compact_1x.png",34u)){return 0x2694863b9c478a16u64}
-    if(name.equals_with_len("master_detail_light_text200_1x.png",34u)){return 0x89f3cc6004274833u64}
+    if(name.equals_with_len("master_detail_light_1x.png",26u)){return 0x7eed1d4d4701ae51u64}
+    if(name.equals_with_len("master_detail_dark_1x.png",25u)){return 0xbeb69d00c9b57835u64}
+    if(name.equals_with_len("master_detail_light_compact_1x.png",34u)){return 0x35118a7b2a572ab6u64}
+    if(name.equals_with_len("master_detail_light_text200_1x.png",34u)){return 0xbe5baeecee8cfd77u64}
     if(name.equals_with_len("data_table_light_1x.png",23u)){return 0x75e43438ce1152f2u64}
     if(name.equals_with_len("data_table_dark_1x.png",22u)){return 0x3774b7d71f487a96u64}
     if(name.equals_with_len("data_table_light_compact_1x.png",31u)){return 0x9448928cdb98951au64}

@@ -1,7 +1,7 @@
 # P10.2 — Settings demo readiness and shared text/picker fixes
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `f18b99b1c` ·
-**Commit:** uncommitted · **Tag:** none.
+**Commit:** `c2bb1e10d` · **Tag:** `ui-P10.2`.
 
 ## Scope
 

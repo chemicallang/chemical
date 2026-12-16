@@ -1,7 +1,7 @@
 # P10.1 — Dashboard demo readiness and shared layout/interaction fixes
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `4c64c1f62` ·
-**Commit:** uncommitted · **Tag:** none.
+**Commit:** `ddb6f9a38` · **Tag:** `ui-P10.1`.
 
 ## Scope
 

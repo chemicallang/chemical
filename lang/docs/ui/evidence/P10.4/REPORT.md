@@ -1,7 +1,7 @@
 # P10.4 — Remove residual manual text lifts after baseline fix
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `abc42ed1f` ·
-**Commit:** uncommitted · **Tag:** none.
+**Commit:** `98e2b6885` · **Tag:** `ui-P10.4`.
 
 ## Root cause
 

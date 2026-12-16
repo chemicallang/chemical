@@ -1,7 +1,7 @@
 # P10.3 — Chat and Media demo readiness
 
 **State:** done · **Date:** 2026-12-16 · **Base:** `45378858c` ·
-**Commit:** uncommitted · **Tag:** none.
+**Commit:** `a869aa2f3` · **Tag:** `ui-P10.3`.
 
 This packet combines the planned Chat and Media demo-readiness passes because
 they share the same two search/header root causes and test-harness changes.

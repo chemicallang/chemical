@@ -308,6 +308,9 @@ func shaper_checks() : bool {
 }
 
 func complex_checks() : bool {
+    // Complex PNG scenes must not inherit style-store pressure from earlier
+    // suites in a full `*` run (standalone runs start with an empty store).
+    style_store_reset()
     return complex_tests::run_complex_tests()
 }
 

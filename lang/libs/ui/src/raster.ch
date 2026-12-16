@@ -449,14 +449,26 @@ public struct Rasterizer {
                 var q = list.glyphs.get_ptr(i as size_t)
                 var gx0 = q.x; var gy0 = q.y
                 var gx1 = gx0 + q.entry.width as float; var gy1 = gy0 + q.entry.height as float
-                var ix0 = max32(gx0, clip.x); var iy0 = max32(gy0, clip.y)
-                var ix1 = min32(gx1, clip.x2()); var iy1 = min32(gy1, clip.y2())
+                // P10.2: snap the visible glyph region to whole destination
+                // pixels. Truncating fractional clip spans to u32 dropped an
+                // entire glyph row when a damage tile cut through its top row
+                // (full renders kept it, partial tile renders lost it).
+                var gxi = glyph_floor(gx0); var gyi = glyph_floor(gy0)
+                var ix0 = glyph_floor(max32(gx0, clip.x)); var iy0 = glyph_floor(max32(gy0, clip.y))
+                var ix1 = glyph_ceil(min32(gx1, clip.x2())); var iy1 = glyph_ceil(min32(gy1, clip.y2()))
                 if(ix1 > ix0 && iy1 > iy0) {
-                    var sx = (ix0 - gx0) as u32; var sy = (iy0 - gy0) as u32
+                    var sx = (ix0 - gxi) as u32; var sy = (iy0 - gyi) as u32
                     var sw = (ix1 - ix0) as u32; var sh = (iy1 - iy0) as u32
-                    glyph_atlas_blit_region(self.atlas, &q.entry, sx, sy, sw, sh,
-                        ix0 as i32, iy0 as i32, self.buffer, q.color, q.opacity * self.opacity)
-                    self.stats.pixels = self.stats.pixels + (sw as u64) * (sh as u64)
+                    var ew = q.entry.width as u32; var eh = q.entry.height as u32
+                    if(sx < ew && sy < eh) {
+                        if(sx + sw > ew) { sw = ew - sx }
+                        if(sy + sh > eh) { sh = eh - sy }
+                        if(sw > 0u32 && sh > 0u32) {
+                            glyph_atlas_blit_region(self.atlas, &q.entry, sx, sy, sw, sh,
+                                ix0 as i32, iy0 as i32, self.buffer, q.color, q.opacity * self.opacity)
+                            self.stats.pixels = self.stats.pixels + (sw as u64) * (sh as u64)
+                        }
+                    }
                 }
             }
             i = i + 1u32

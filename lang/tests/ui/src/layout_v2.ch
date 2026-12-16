@@ -262,7 +262,36 @@ func property_grid() : bool {
     }
     return true
 }
+// P10.2: wrapped Fill text must reserve its real line count, including inside
+// a row whose Fill child only gets the space left by fixed siblings.
+func wrapped_fill_case() : bool {
+    var b=new_view_builder(64u32,200.0f,200.0f);var root=view_root(&b)
+    var col=b.column(key("col"),Style.new().width(Dim.Px(120.0f)).gap(Space.XXS));b.child(root,col)
+    var t=b.text(key("t"),"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu",Style.new().width(Dim.Fill()).text(TextRole.Body).wrap(WrapMode.Wrap));b.child(col,t)
+    var after=b.row(key("after"),Style.new().width(Dim.Px(10.0f)).height(Dim.Px(10.0f)));b.child(col,after)
+    var theme=Theme.light();var ctx=new_layout_context(empty_text_context(),200.0f,200.0f);var st=new_layout_state(64u32)
+    var _=layout_run(&mut st,&b,&ctx,&theme)
+    var tr=get_rect(&st,t);var ar=get_rect(&st,after)
+    if(tr.h <= 20.5f){return fail("fill-wrap-height")}
+    if(!close(tr.w,120.0f)){return fail("fill-wrap-width")}
+    if(!close(ar.y,tr.y+tr.h+2.0f)){return fail("fill-wrap-follow")}
+    // Row with fixed siblings: the Fill text wraps at the remaining width and
+    // its height drives the row height.
+    var b2=new_view_builder(64u32,200.0f,200.0f);var r2=view_root(&b2)
+    var row=b2.row(key("row"),Style.new().width(Dim.Px(140.0f)).gap(Space.SM).align_items(Align.Start));b2.child(r2,row)
+    var left=b2.row(key("left"),Style.new().width(Dim.Px(30.0f)).height(Dim.Px(20.0f)).background(ColorToken.Primary));b2.child(row,left)
+    var mid=b2.text(key("mid"),"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu",Style.new().width(Dim.Fill()).text(TextRole.Body).wrap(WrapMode.Wrap));b2.child(row,mid)
+    var right=b2.row(key("right"),Style.new().width(Dim.Px(20.0f)).height(Dim.Px(20.0f)).background(ColorToken.Secondary));b2.child(row,right)
+    var t2=Theme.light();var c2=new_layout_context(empty_text_context(),200.0f,200.0f);var s2=new_layout_state(64u32)
+    var _2=layout_run(&mut s2,&b2,&c2,&t2)
+    var rr=get_rect(&s2,row);var mr=get_rect(&s2,mid);var lr=get_rect(&s2,left);var rightr=get_rect(&s2,right)
+    if(!close(mr.w,74.0f) || mr.h <= 20.5f){return fail("row-fill-wrap")}
+    if(!close(mr.x,lr.x+lr.w+8.0f) || !close(rightr.x,mr.x+mr.w+8.0f)){return fail("row-fill-flow")}
+    if(rr.h+0.5f < mr.h || rightr.x+rightr.w > rr.x+rr.w+0.5f){return fail("row-fill-height")}
+    return true
+}
 public func run_layout_v2() : bool {
+    if(!wrapped_fill_case()) { return false }
     if(!wrap_case()) { return false }
     if(!grid_case()) { return false }
     if(!grid_auto_span()) { return false }

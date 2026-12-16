@@ -1054,8 +1054,12 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     var scale = display_text_scale(tr)
     var rotated = absf32(tr.m[1]) > 0.0001f || absf32(tr.m[2]) > 0.0001f
     var px_size = size * scale
-    var origin = tr.transform_point(Point.new(rect.x, baseline))
-    if(rotated) { scale = 1.0f; px_size = size; origin = Point.new(rect.x, baseline) }
+    // Layout already stores the real first baseline; display shapes the text
+    // from its box top and adds line.baseline once. Using `baseline` here
+    // applied first_baseline twice and pushed every run (and its caret/overlay)
+    // about one ascent below its layout box.
+    var origin = tr.transform_point(Point.new(rect.x, rect.y))
+    if(rotated) { scale = 1.0f; px_size = size; origin = Point.new(rect.x, rect.y) }
     var shaped_style = style
     shaped_style.size = px_size
     var constraints = TextConstraints { max_width : 0.0f, max_lines : max_lines,
@@ -1121,10 +1125,10 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     var cmd = display_empty_command(DisplayCommandKind.Text)
     var cmd_w = shape.metrics.width
     if(cmd_w <= 0.0f) { cmd_w = 1.0f }
-    cmd.rect = Rect.new(origin.x, origin.y - px_size, cmd_w, shape.metrics.height)
+    cmd.rect = Rect.new(origin.x, origin.y, cmd_w, shape.metrics.height)
     cmd.p0 = Point.new(origin.x, origin.y)
     cmd.p1 = Point.new(origin.x + shape.metrics.width, origin.y + shape.metrics.height)
-    cmd.baseline = origin.y
+    cmd.baseline = origin.y + shape.metrics.first_baseline
     cmd.text = text; cmd.text_style = style; cmd.color = color; cmd.opacity = opacity
     var ctr=Transform2D.identity();if(rotated){ctr=tr};cmd.transform=ctr; cmd.text_transformed = rotated
     cmd.clip = clip; cmd.has_clip = has_clip
@@ -1171,8 +1175,8 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     var scale=display_text_scale(tr)
     var rotated=absf32(tr.m[1])>0.0001f || absf32(tr.m[2])>0.0001f
     var px_size=size*scale
-    var origin=tr.transform_point(Point.new(n.rect.x,n.baseline))
-    if(rotated){scale=1.0f;px_size=size;origin=Point.new(n.rect.x,n.baseline)}
+    var origin=tr.transform_point(Point.new(n.rect.x,n.rect.y))
+    if(rotated){scale=1.0f;px_size=size;origin=Point.new(n.rect.x,n.rect.y)}
     // Per-span sizes are authored in logical px; scale them with the device
     // transform exactly like the paragraph size. A zero size inherits px_size.
     if(scale != 1.0f) {
@@ -1256,9 +1260,9 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         pi=pi+1u
     }
     var cmd=display_empty_command(DisplayCommandKind.Text)
-    cmd.rect=Rect.new(origin.x,origin.y-px_size,shape.metrics.width,shape.metrics.height)
+    cmd.rect=Rect.new(origin.x,origin.y,shape.metrics.width,shape.metrics.height)
     cmd.p0=Point.new(origin.x,origin.y); cmd.p1=Point.new(origin.x+shape.metrics.width,origin.y+shape.metrics.height)
-    cmd.baseline=origin.y; cmd.text=n.text; cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
+    cmd.baseline=origin.y+shape.metrics.first_baseline; cmd.text=n.text; cmd.text_style=rs.text; cmd.color=rs.foreground; cmd.opacity=opacity
     var ctr2=Transform2D.identity();if(rotated){ctr2=tr};cmd.transform=ctr2; cmd.text_transformed=rotated; cmd.clip=clip; cmd.has_clip=has_clip; cmd.glyph_start=glyph_start; cmd.glyph_count=count
     display_emit(&raw mut state.list,cmd)
     pi=0u

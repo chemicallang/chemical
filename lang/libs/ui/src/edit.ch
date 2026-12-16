@@ -397,7 +397,7 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
             var in_sel=false
             if(g.cluster>=sel.start && g.cluster<sel.end){in_sel=true}
             if(in_sel) {
-                var rr=Rect.new(n.rect.x+x,n.baseline+line.baseline-box,w,box)
+                var rr=Rect.new(n.rect.x+x,n.rect.y+line.baseline-box,w,box)
                 var c=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
                 c.rect=rr;c.color=Color{r:sel_color.r,g:sel_color.g,b:sel_color.b,a:96u8};c.opacity=1.0f
                 c.transform=Transform2D.identity();c.has_clip=false
@@ -406,7 +406,7 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
             if(edit.comp_active) {
                 var r0=edit.comp_replace.start; var r1=edit.comp_replace.end
                 if(g.cluster>=r0 && g.cluster<r1) {
-                    var ur=Rect.new(n.rect.x+x,n.baseline+line.baseline+2.0f,w,1.5f)
+                    var ur=Rect.new(n.rect.x+x,n.rect.y+line.baseline+2.0f,w,1.5f)
                     var uc=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
                     uc.rect=ur;uc.color=theme.color(ColorToken.Primary);uc.opacity=1.0f
                     uc.transform=Transform2D.identity();uc.has_clip=false
@@ -418,7 +418,7 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
         if(caret_target>=0 && caret_x<0.0f){caret_x=x}
         if(caret_x>=0.0f && caret_visible) {
             var cc=theme.color(ColorToken.FocusRing)
-            var cr=Rect.new(n.rect.x+caret_x,n.baseline+line.baseline-box,1.5f,box)
+            var cr=Rect.new(n.rect.x+caret_x,n.rect.y+line.baseline-box,1.5f,box)
             var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
             cmd.rect=cr;cmd.color=cc;cmd.opacity=1.0f;cmd.transform=Transform2D.identity();cmd.has_clip=false
             ui_internal::display_emit(&raw mut state.list,cmd)

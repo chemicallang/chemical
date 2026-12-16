@@ -238,16 +238,16 @@ impl Application for FormsGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
 func expected_forms_hash(name:string_view) : u64 {
-    if(name.equals_with_len("forms_light_1x.png",18u)){return 0x917bd61cff9eb780u64}
-    if(name.equals_with_len("forms_light_2x.png",18u)){return 0xefa91efd59bb1ab5u64}
-    if(name.equals_with_len("forms_dark_1x.png",17u)){return 0xc850d80049736b83u64}
-    if(name.equals_with_len("forms_dark_2x.png",17u)){return 0xa356d8c96de1fc88u64}
-    if(name.equals_with_len("forms_light_compact_1x.png",26u)){return 0x592f45b02cd09c8u64}
-    if(name.equals_with_len("forms_light_compact_2x.png",26u)){return 0xb4f0e1e1366e6d85u64}
-    if(name.equals_with_len("forms_dark_compact_1x.png",25u)){return 0x90bcd24720faa68bu64}
-    if(name.equals_with_len("forms_dark_compact_2x.png",25u)){return 0x1847089376a60c8u64}
-    if(name.equals_with_len("forms_light_text200_1x.png",26u)){return 0xfdfaeca3dd951e60u64}
-    if(name.equals_with_len("forms_dark_text200_1x.png",25u)){return 0x0adb239a05f4d30eu64}
+    if(name.equals_with_len("forms_light_1x.png",18u)){return 0x77dff8c47e4847c7u64}
+    if(name.equals_with_len("forms_light_2x.png",18u)){return 0x5cb760a8edddbbd1u64}
+    if(name.equals_with_len("forms_dark_1x.png",17u)){return 0x9abe54499f6c4ac4u64}
+    if(name.equals_with_len("forms_dark_2x.png",17u)){return 0xb58b36852c5329f0u64}
+    if(name.equals_with_len("forms_light_compact_1x.png",26u)){return 0xd39a8ef4bda8394fu64}
+    if(name.equals_with_len("forms_light_compact_2x.png",26u)){return 0xc141818119cbebc1u64}
+    if(name.equals_with_len("forms_dark_compact_1x.png",25u)){return 0x45776e44f63f79dcu64}
+    if(name.equals_with_len("forms_dark_compact_2x.png",25u)){return 0xcab46f94b4a4e460u64}
+    if(name.equals_with_len("forms_light_text200_1x.png",26u)){return 0xabbaae1090fc4e05u64}
+    if(name.equals_with_len("forms_dark_text200_1x.png",25u)){return 0x6e93718480f668dcu64}
     return 0u64
 }
 func render_forms_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {

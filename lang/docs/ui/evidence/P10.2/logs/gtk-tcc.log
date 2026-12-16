@@ -1,0 +1,36 @@
+ui gtk PASS
+gtk scale-click PASS scale=2.0 device=800,500 local=400.0,250.0 clicks=1 focus=1 gdk=fallback
+gtk scale-click PASS scale=1.0 device=400,250 local=400.0,250.0 clicks=1 focus=1 gdk=fallback
+gtk scale-text PASS scale=2.0 device=720,526 focus=1 text=A
+gtk cursor-real PASS text=ibeam leave=arrow button=hand nohit=arrow gdk_text=0x145212b0 gdk_button=0x145712d0
+gtk dashboard-click PASS nav=releases range=7d export=ok refresh=ready custom=open cmds=5
+gtk dashboard-table PASS sort=service selected=1 pinned=1 cmds=3
+gtk dashboard-search PASS query=api rows=12500 clear=ok
+gtk dashboard-scroll PASS offset=200.0 gdk=1
+gtk dashboard-cursor PASS field=ibeam button=hand gdk=0x183fe890/0x18d9f350
+gtk dashboard-keys PASS ctrl+k=open escape=close
+gtk dashboard-palette PASS query=rel item=releases page=1
+gtk canvas-probe PASS native canvas paint visible at scale=2
+gtk settings-nav PASS scale=2 pages=2/3/0 cmds=4
+gtk settings-search PASS scale=2 typed=api clear=empty retype=s cursor=ibeam/hand
+gtk settings-palette PASS ctrl+k=open escape=close query=sec item=security
+gtk settings-appearance PASS scale=1 theme=dark/light density=compact/comfortable scale=125-200-100 reduced accent=teal
+gtk settings-profile PASS scale=1 invalid->valid save/typed/discard
+gtk settings-security PASS scale=1 2fa=on revoke=2/3 dialog=open/cancel/escape/confirm
+gtk settings-scroll PASS scale=2 wheel=4 delete-visible gdk=1
+gtk clipboard BLOCKED manager returned different text
+ui_native gtk startup_us=193 pss_kb=250588 frames=4 idle_cpu_ms=229.841 backend=wayland scale=2.00 monitors=1
+gtk real PASS clicks=1 updates=4 size=640x480 resize=420x300
+gtk native-command PASS commands=1 last=101
+gtk native-text PASS text=A full=17 painted=216000
+gtk ime engine=wayland consumed_dead=1 consumed_accept=1 consumed_tab=0 filtered=4 committed=2 preedits=0
+gtk ime direct-commit preedits=0
+gtk ime direct-commit candidate-not-requested
+gtk ime PASS text=áb cursor=0,0,0,0
+gtk system-ime BLOCKED reason=system-ime-not-selected engine= switch_rc=-1 preedits=0 filtered=0 committed=0
+gtk native-key space PASS gdk=fallback key delivery unavailable under this display
+gtk native-key enter PASS gdk=fallback key delivery unavailable under this display
+gtk anim PASS views=8
+gtk present-equivalence PASS natural_full=15 forced_full=15 natural_px=307200 forced_px=307200
+gtk idle-frame PASS renders=1 presents=1
+ui-test: PASS (tcc, filter=gtk)

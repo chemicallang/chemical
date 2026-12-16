@@ -157,7 +157,8 @@ func input_builder_checks() : bool {
     var sv=ui_internal::view_semantics(&sb,sknode);var Some(ssem)=sv else return ifail("bare-search-sem")
     if(ssem.role!=Role.SearchBox||!same(ssem.label,"Search releases")||!ssem.actions.focus||!ssem.actions.set_value){return ifail("bare-search-a11y")}
     var vk=text_input_edit_key(sk)
-    if(!key_has_transform(&sb,vk)){return ifail("bare-search-lift")}
+    // Baseline fix: no synthetic ascent lift transform is needed.
+    if(key_has_transform(&sb,vk)){return ifail("bare-search-unexpected-lift")}
     if(ui_internal::view_node_for_key(&sb,key_of("clear",sk.id())) is Option.Some){return ifail("bare-search-clear-hidden")}
     return true
 }

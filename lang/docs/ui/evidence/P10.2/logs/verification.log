@@ -1,0 +1,23 @@
+== static verification ==
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+ui-api-index: 579 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.ZXE3B9.json
+ui-api-index: --check OK (index matches baseline)
+ui-catalog: 73 components, 78 files, OK
+ui-docs-check: OK (13 files, 330 links, 20 referenced command paths)
+== ui-catalog --check ==
+ui-catalog: 73 components, 78 files, OK
+== ui-api-index --check ==
+ui-api-index: 579 declarations, 0 identical duplicate(s) -> /tmp/ui-api-index.eM2lm5.json
+ui-api-index: --check OK (index matches baseline)
+== ui-lint ==
+ui-lint: pass (0 findings; UI-PANIC-003 31 hits, 31 whitelisted)
+== ui-verify --self-test ==
+ui-verify: STATUS.json matches STATUS.md (166 entries)
+ui-chemical-only: PASS (18 UI source tree(s), 0 forbidden source files, 0 link c entries; Chemical-only, generated .spv allowed; research probes lang/tests/ui_probe excluded)
+ui-verify: self-test PASS (bad red, good green, 151 manifests valid, Chemical-only gate)
+ui-docs-check: PASS
+PASS P10.2 (done)
+ui-verify: PASS P10.2
+ui-verify: STATUS.json matches STATUS.md (166 entries)
+ui-chemical-only: PASS (18 UI source tree(s), 0 forbidden source files, 0 link c entries; Chemical-only, generated .spv allowed; research probes lang/tests/ui_probe excluded)
+ui-verify: self-test PASS (bad red, good green, 151 manifests valid, Chemical-only gate)

@@ -1,0 +1,119 @@
+{
+  "packet": "P10.2",
+  "name": "Settings demo readiness and shared text/layout fixes",
+  "state": "done",
+  "notes": "P10.2 adds native GTK Settings interaction tests (navigation, search type/clear, palette, appearance theme/density/text-scale/reduced/accent, profile validation/save/discard, security 2FA/revoke/dialog, real GDK scroll) and fixes Settings layout/200% reflow. Shared fixes: text display baseline no longer doubled; Fill wrapped text measured at real width; tile glyph clipping snaps to whole pixels; switch/checkbox/radio/input/menu/tooltip/palette/dialog/sidebar/table spacing; edit overlay/layout finite handling. Settings screenshots and shared kit/pattern/design/eval/display/errors/text/shaping/complex goldens regenerated; golden-bearing filters and hash tables refreshed for the real baseline changes. Complex scenes reset the process-global style store so full-suite runs are deterministic. TCC/LLVM settings+gtk, standalone complex/gpu/media, and all golden filters pass; a full TCC '*' run was interrupted by host/desktop kill during GPU scene benchmarks with no test failure observed.",
+  "commands": [
+    {
+      "id": "settings-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch",
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "settings-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter settings",
+      "artifacts": [
+        "lang/examples/ui_settings/src/settings.ch",
+        "lang/tests/ui/src/settings.ch"
+      ]
+    },
+    {
+      "id": "gtk-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "gtk-llvm",
+      "run": "scripts/ui-test.sh --llvm --filter gtk",
+      "artifacts": [
+        "lang/libs/ui_native/src/gtk.ch",
+        "lang/tests/ui/src/gtk.ch"
+      ]
+    },
+    {
+      "id": "complex-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter complex_text",
+      "artifacts": [
+        "lang/tests/ui/src/main.ch",
+        "lang/tests/ui/fixtures/complex"
+      ]
+    },
+    {
+      "id": "gpu-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter gpu",
+      "artifacts": [
+        "lang/tests/ui/src/gpu.ch"
+      ]
+    },
+    {
+      "id": "media-tcc",
+      "run": "scripts/ui-test.sh --tcc --filter media",
+      "artifacts": [
+        "lang/tests/ui/src/media.ch"
+      ]
+    }
+  ],
+  "artifacts": [
+    "lang/examples/ui_settings/src/settings.ch",
+    "lang/examples/ui_settings/README.md",
+    "lang/examples/ui_settings/screenshots",
+    "lang/examples/ui_dashboard/screenshots",
+    "lang/examples/ui_chat/screenshots",
+    "lang/examples/ui_media/screenshots",
+    "lang/libs/ui/src/display.ch",
+    "lang/libs/ui/src/edit.ch",
+    "lang/libs/ui/src/layout.ch",
+    "lang/libs/ui/src/raster.ch",
+    "lang/libs/ui_kit/src/component.ch",
+    "lang/tests/ui/src/settings.ch",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/kit.ch",
+    "lang/tests/ui/src/layout_v2.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/inputs.ch",
+    "lang/tests/ui/src/overlays.ch",
+    "lang/tests/ui/src/table.ch",
+    "lang/tests/ui/src/forms.ch",
+    "lang/tests/ui/src/pickers.ch",
+    "lang/tests/ui/src/patterns.ch",
+    "lang/tests/ui/src/golden_hashes.ch",
+    "lang/tests/ui/src/design_hashes.ch",
+    "lang/tests/ui/fixtures",
+    "lang/docs/ui/goldens",
+    "lang/docs/ui/evidence/P10.2/",
+    "lang/docs/ui/packets/P10.2.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P10.2",
+    "required": true,
+    "files": [
+      "REPORT.md",
+      "logs/settings-tcc.log",
+      "logs/settings-llvm.log",
+      "logs/gtk-tcc.log",
+      "logs/gtk-llvm.log",
+      "logs/complex-tcc.log",
+      "logs/gpu-tcc.log",
+      "logs/media-tcc.log",
+      "logs/verification.log",
+      "logs/golden-refresh.log",
+      "logs/full-tcc-attempt.log"
+    ]
+  },
+  "benchmarks": {
+    "keys": [],
+    "compare": false
+  },
+  "stubs": [
+    "Hardware/compositor pointer delivery is exercised by synthetic real GTK events, not a physical pointer warp",
+    "Full-suite TCC execution is recorded in logs/full-tcc.log; the full suite runs all filters including headless benchmarks"
+  ]
+}

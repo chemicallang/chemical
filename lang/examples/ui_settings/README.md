@@ -60,11 +60,21 @@ confirmation demo and does not modify a remote account.
 |---|---|
 | `screenshots/profile_light.png` | Profile form, light theme, sidebar, search |
 | `screenshots/profile_dark.png` | Same profile in dark theme |
-| `screenshots/appearance_light.png` | Theme, density, text-scale and accent controls |
-| `screenshots/notifications_light.png` | Notification switches |
-| `screenshots/security_dialog.png` | Security page with delete confirmation dialog |
-| `screenshots/security_light.png` | Security page without scrim: 2FA, sessions and danger action |
+| `screenshots/profile_high_contrast.png` | Profile page in high-contrast theme |
+| `screenshots/profile_errors.png` | Profile validation errors |
 | `screenshots/profile_compact_200.png` | Compact profile at 2× raster scale |
+| `screenshots/profile_text_200.png` | Profile page at 200% text scale |
+| `screenshots/profile_640_text_200.png` | Narrow profile page at 200% text scale |
+| `screenshots/appearance_light.png` | Theme, density, text-scale and accent controls |
+| `screenshots/appearance_dark.png` | Appearance page in dark theme |
+| `screenshots/appearance_640_text_200.png` | Narrow appearance page at 200% text |
+| `screenshots/notifications_light.png` | Notification switches |
+| `screenshots/notifications_640_text_200.png` | Narrow notifications page at 200% text |
+| `screenshots/security_dialog.png` | Security page with delete confirmation dialog |
+| `screenshots/security_dialog_text_200.png` | Security confirmation dialog at 200% text |
+| `screenshots/security_light.png` | Security page without scrim: 2FA, sessions and danger action |
+| `screenshots/security_640_text_200.png` | Narrow security page at 200% text |
+| `screenshots/palette_light.png` | Settings command palette |
 
 The compact/200 screenshot is a 2× raster capture (2400×1800) of the compact
 layout. The headless host does not propagate runtime text-scale changes into
@@ -95,4 +105,7 @@ budget was changed or invented; these are measured on the machine in
 
 The settings test covers semantic audit, field input, save, navigation, palette,
 theme/notification/danger shortcuts, dialog confirmation and screenshot
-generation.
+generation. Native GTK tests in `lang/tests/ui/src/gtk.ch` also cover real event
+navigation, search typing/clear, palette, appearance controls, profile
+validation/save/discard, security 2FA/revoke/dialog, hover cursors and real GDK
+scrolling at 1× and 2× scale.

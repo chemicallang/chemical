@@ -95,13 +95,13 @@ func builder_checks() : bool {
     var b=ui_internal::new_view_builder(256u32,420.0f,320.0f);var root=ui_internal::view_root(&b);var items=menu_items();var a=button(&mut b,k_anchor(),ButtonProps.make("A",CommandId.make(1u32)));b.child(root,a);var ov=menu(&mut b,k_menu(),MenuProps.make(a,true,items.as_span(),CommandId.make(2u32),0u32));b.child(root,ov);var first=ui_internal::view_child_at(&b,ov,0u32);var Some(f)=first else return ofail("menu-first");var sem=ui_internal::view_semantics(&b,f);var Some(s)=sem else return ofail("menu-sem");if(s.role!=Role.MenuItem){return ofail("menu-role")}
     if(!tooltip_delay_elapsed(500.0,0.0,500u32)){return ofail("tooltip-delay")};if(tooltip_delay_elapsed(499.0,0.0,500u32)){return ofail("tooltip-early")}
     var first_item=k_menu_item(0u32);var fl=ui_internal::view_node_for_key(&b,key_of("mi_label",first_item.id()));if(fl is Option.None){return ofail("menu-label-node")};var Some(fln)=fl else return false
-    if(!ui_internal::view_has_transform(&b,fln)){return ofail("menu-label-lift")}
+    if(ui_internal::view_has_transform(&b,fln)){return ofail("menu-label-unexpected-lift")}
     var pv=vector<PaletteCommand>();var pk=key_of("palette",5u64);var empty=command_palette(&mut b,pk,CommandPaletteProps.make(true,"zzz",pv.as_span(),zeroed<NodeId>(),0u32));b.child(root,empty);if(!ui_internal::view_dump(&b).contains("No commands")){return ofail("palette-empty")}
     var psk=key_of("palette_search",pk.id());var psn=ui_internal::view_node_for_key(&b,psk);var Some(psnode)=psn else return ofail("palette-search-node")
     var psv=ui_internal::view_semantics(&b,psnode);var Some(psem)=psv else return ofail("palette-search-sem")
     if(psem.role!=Role.TextField||!same(psem.label,"Search commands")){return ofail("palette-search-a11y")}
-    var pvk=text_input_edit_key(psk);if(!key_has_transform(&b,pvk)){return ofail("palette-search-lift")}
-    var pe=ui_internal::view_node_for_key(&b,key_of("palette_empty",pk.id()));if(pe is Option.None){return ofail("palette-empty-node")};var Some(pen)=pe else return false;if(!ui_internal::view_has_transform(&b,pen)){return ofail("palette-empty-lift")}
+    var pvk=text_input_edit_key(psk);if(key_has_transform(&b,pvk)){return ofail("palette-search-unexpected-lift")}
+    var pe=ui_internal::view_node_for_key(&b,key_of("palette_empty",pk.id()));if(pe is Option.None){return ofail("palette-empty-node")};var Some(pen)=pe else return false;if(ui_internal::view_has_transform(&b,pen)){return ofail("palette-empty-unexpected-lift")}
     return true
 }
 func placement_checks() : bool {

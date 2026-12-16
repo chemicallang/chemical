@@ -1854,6 +1854,395 @@ func dash_native_palette() : bool {
     unsafe{printf("gtk dashboard-palette PASS query=rel item=releases page=%d\n",app.page as int)}
     return true
 }
+// P10.2 Settings native interaction harness. The same deterministic scheduler
+// drives real Gdk events through gtk_main_do_event/gdk_test_simulate_button at
+// device resolution. Event kind 20 captures application state mid-run so
+// intermediate transitions (cancel/escape/typed query) are asserted, not just
+// the final frame.
+@direct_init
+struct SetEv {
+    var kind : u8
+    var x : float
+    var y : float
+    var keyval : int
+    var shift : bool
+    var ctrl : bool
+    var alt : bool
+    var dy : float
+}
+@thread_local @never_destructed
+var g_set_evs : [96]SetEv = zeroed<[96]SetEv>()
+@thread_local @never_destructed
+var g_set_keys : [96]Key = zeroed<[96]Key>()
+@thread_local @never_destructed
+var g_set_ev_n : u32 = 0u32
+@thread_local @never_destructed
+var g_set_app : *mut void = null
+@thread_local @never_destructed
+var g_set_ok : bool = true
+@thread_local @never_destructed
+var g_set_cur_a : Cursor = Cursor.Arrow
+@thread_local @never_destructed
+var g_set_cur_b : Cursor = Cursor.Arrow
+@thread_local @never_destructed
+var g_set_gdk_a : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed
+var g_set_gdk_b : *mut ui_native::GdkCursor = null
+@thread_local @never_destructed
+var g_set_snap_page : [8]u8 = zeroed<[8]u8>()
+@thread_local @never_destructed
+var g_set_snap_palette : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_danger_open : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_danger_done : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_theme : [8]u8 = zeroed<[8]u8>()
+@thread_local @never_destructed
+var g_set_snap_compact : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_scale : [8]float = zeroed<[8]float>()
+@thread_local @never_destructed
+var g_set_snap_reduced : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_accent : [8]u8 = zeroed<[8]u8>()
+@thread_local @never_destructed
+var g_set_snap_twofa : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_notif : [8]bool = zeroed<[8]bool>()
+@thread_local @never_destructed
+var g_set_snap_mask : [8]u32 = zeroed<[8]u32>()
+@thread_local @never_destructed
+var g_set_snap_name : [512]char = zeroed<[512]char>()
+@thread_local @never_destructed
+var g_set_snap_email : [512]char = zeroed<[512]char>()
+@thread_local @never_destructed
+var g_set_snap_saved_email : [512]char = zeroed<[512]char>()
+@thread_local @never_destructed
+var g_set_snap_query : [512]char = zeroed<[512]char>()
+@thread_local @never_destructed
+var g_set_snap_status : [512]char = zeroed<[512]char>()
+
+func set_reset() {
+    unsafe {
+        g_set_ev_n=0u32;g_set_app=null;g_set_ok=true;g_set_cur_a=Cursor.Arrow;g_set_cur_b=Cursor.Arrow
+        g_set_gdk_a=null;g_set_gdk_b=null
+    }
+}
+func set_copy(buf:*mut char, slot:u32, src:string_view) {
+    unsafe {
+        var off=(slot*64u32) as size_t
+        var i:size_t=0u
+        while(i<src.size() && i<63u){buf[off+i]=src.data()[i] as char;i=i+1u}
+        buf[off+i]=0 as char
+    }
+}
+func set_text_eq(buf:*mut char, slot:u32, want:string_view):bool {
+    var off=(slot*64u32) as size_t
+    var i:size_t=0u
+    while(i<want.size()){if(unsafe(buf[off+i])!=unsafe(want.data()[i]) as char){return false};i=i+1u}
+    return unsafe(buf[off+i])==0 as char
+}
+func set_sched(after_ms:u32,kind:u8,x:float,y:float,keyval:int,shift:bool,ctrl:bool,alt:bool,dy:float) {
+    unsafe {
+        var i=g_set_ev_n;if(i>=96u32){g_set_ok=false;return};g_set_ev_n=i+1u32
+        g_set_evs[i as size_t]=SetEv{kind:kind,x:x,y:y,keyval:keyval,shift:shift,ctrl:ctrl,alt:alt,dy:dy}
+        var _=window::raw::g_timeout_add(after_ms,set_ev_cb as *mut void,&raw mut g_set_evs[i as size_t] as *mut void)
+    }
+}
+func set_sched_key(after_ms:u32,kind:u8,k:Key) {
+    unsafe {
+        var i=g_set_ev_n;if(i>=96u32){g_set_ok=false;return}
+        g_set_keys[i as size_t]=k
+        g_set_ev_n=i+1u32
+        g_set_evs[i as size_t]=SetEv{kind:kind,x:0.0f,y:0.0f,keyval:i as int,shift:false,ctrl:false,alt:false,dy:0.0f}
+        var _=window::raw::g_timeout_add(after_ms,set_ev_cb as *mut void,&raw mut g_set_evs[i as size_t] as *mut void)
+    }
+}
+func set_sched_snap(after_ms:u32,slot:u32) {
+    set_sched(after_ms,20u8,0.0f,0.0f,slot as int,false,false,false,0.0f)
+}
+func set_sched_scroll_click(after_ms:u32,k:Key,dy:float) {
+    unsafe {
+        var i=g_set_ev_n;if(i>=96u32){g_set_ok=false;return}
+        g_set_keys[i as size_t]=k
+        g_set_ev_n=i+1u32
+        g_set_evs[i as size_t]=SetEv{kind:13u8,x:0.0f,y:0.0f,keyval:i as int,shift:false,ctrl:false,alt:false,dy:dy}
+        var _=window::raw::g_timeout_add(after_ms,set_ev_cb as *mut void,&raw mut g_set_evs[i as size_t] as *mut void)
+    }
+}
+@retained
+func set_ev_cb(data:*mut void) : int {
+    unsafe {
+        if(data==null){return 0}
+        var p=data as *mut SetEv
+        var host=ui_native::gtk_host_current();if(host==null){return 0}
+        var k=p[0].kind
+        if(k==0u8){if(!ui_native::gtk_host_test_click(host,p[0].x,p[0].y)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==1u8){if(!ui_native::gtk_host_test_key(host,p[0].keyval,p[0].shift,p[0].ctrl,p[0].alt)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==2u8){if(!ui_native::gtk_host_test_scroll(host,p[0].x,p[0].y,p[0].dy)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==3u8){var _m=ui_native::gtk_host_put_motion(host,p[0].x,p[0].y);ui_native::gtk_host_test_flush(host)}
+        else if(k==4u8){g_set_cur_a=ui_native::gtk_host_cursor_value(host);g_set_gdk_a=ui_native::gtk_host_gdk_cursor(host)}
+        else if(k==5u8){g_set_cur_b=ui_native::gtk_host_cursor_value(host);g_set_gdk_b=ui_native::gtk_host_gdk_cursor(host)}
+        else if(k==10u8){var idx=p[0].keyval as u32;if(idx>=96u32){g_set_ok=false;return 0};var ck=g_set_keys[idx as size_t];if(!ui_native::gtk_host_test_click_key(host,ck)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==11u8){var idx2=p[0].keyval as u32;if(idx2>=96u32){g_set_ok=false;return 0};var hk=g_set_keys[idx2 as size_t];if(!ui_native::gtk_host_test_hover_key(host,hk)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==12u8){if(!ui_native::gtk_host_test_scroll_center(host,0.0f,p[0].dy)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==13u8){var si=p[0].keyval as u32;if(si>=96u32){g_set_ok=false;return 0};var skk=g_set_keys[si as size_t];var n:u32=0u32;while(n<4u32){if(!ui_native::gtk_host_test_scroll_center(host,0.0f,p[0].dy)){g_set_ok=false};ui_native::gtk_host_test_flush(host);n=n+1u32};if(!ui_native::gtk_host_test_click_key(host,skk)){g_set_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==20u8){
+            if(g_set_app==null){g_set_ok=false;return 0}
+            var slot=p[0].keyval as u32
+            if(slot>=8u32){g_set_ok=false;return 0}
+            var ap : &ui_settings::SettingsApp = &*(g_set_app as *mut ui_settings::SettingsApp)
+            var si=slot as size_t
+            g_set_snap_page[si]=ap.page
+            g_set_snap_palette[si]=ap.palette_open
+            g_set_snap_danger_open[si]=ap.danger_open
+            g_set_snap_danger_done[si]=ap.danger_done
+            var tm:u8=0u8;if(ap.theme_mode==ThemeMode.Dark){tm=1u8}else if(ap.theme_mode==ThemeMode.HighContrast){tm=2u8}
+            g_set_snap_theme[si]=tm
+            g_set_snap_compact[si]=(ap.density==Density.Compact)
+            g_set_snap_scale[si]=ap.text_scale
+            g_set_snap_reduced[si]=ap.reduced
+            g_set_snap_accent[si]=ap.accent
+            g_set_snap_twofa[si]=ap.twofa
+            g_set_snap_notif[si]=ap.notif_product
+            g_set_snap_mask[si]=ap.sessions_mask
+            set_copy(&raw mut g_set_snap_name[0],slot,ap.name.to_view())
+            set_copy(&raw mut g_set_snap_email[0],slot,ap.email.to_view())
+            set_copy(&raw mut g_set_snap_saved_email[0],slot,ap.saved_email.to_view())
+            set_copy(&raw mut g_set_snap_query[0],slot,ap.search_query.to_view())
+            set_copy(&raw mut g_set_snap_status[0],slot,ap.save_status.to_view())
+        }
+        return 0
+    }
+}
+func settings_native_opts(w:i32,h:i32,scale:float) : Options {
+    var o=Options.make();o.width=w;o.height=h;o.headless=false;o.fixed_time=true;o.scale=scale;o.theme=ThemeMode.Light;return o
+}
+func settings_submit_key() : Key { return key_of("submit",(key_of("profile_actions",33u64).id()<<1u64)|1u64) }
+func settings_cancel_key() : Key { return key_of("cancel",(key_of("profile_actions",33u64).id()<<1u64)|0u64) }
+func settings_search_key() : Key { return key_of("settings_search_field",9u64) }
+func settings_clear_key() : Key { return key_of("clear",settings_search_key().id()) }
+func settings_palette_key() : Key { return key("settings_palette") }
+func settings_palette_search_key() : Key { return key_of("palette_search",settings_palette_key().id()) }
+func settings_seg_key(control:Key,index:u64) : Key { return key_of("seg",(control.id()<<8u64)|index) }
+
+func settings_native_nav() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-nav BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make()
+    unsafe{g_set_app=&raw mut app as *mut void}
+    var nb=key_of("settings_sidebar",8u64).id()
+    var k_profile=key_of("sidebar_item",(nb<<16u64)|0u64)
+    var k_app=key_of("sidebar_item",(nb<<16u64)|1u64)
+    var k_notif=key_of("sidebar_item",(nb<<16u64)|2u64)
+    var k_sec=key_of("sidebar_item",(nb<<16u64)|3u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(3000u32))
+    set_sched_key(450u32,10u8,k_app)
+    set_sched_key(750u32,10u8,k_notif)
+    set_sched_snap(1050u32,0u32)
+    set_sched_key(1250u32,10u8,k_sec)
+    set_sched_snap(1550u32,1u32)
+    set_sched_key(1750u32,10u8,k_profile)
+    set_sched_snap(2050u32,2u32)
+    var r=run_with(&mut app,settings_native_opts(720,500,2.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-nav-run")}
+    if(g_set_snap_page[0]!=2u8 || g_set_snap_page[1]!=3u8 || g_set_snap_page[2]!=0u8){return fail("settings-nav-pages")}
+    if(app.page!=0u8 || app.commands!=4u32 || app.last_command!=ui_settings::CMD_NAV_PROFILE){return fail("settings-nav-final")}
+    unsafe{printf("gtk settings-nav PASS scale=2 pages=2/3/0 cmds=%u\n",app.commands)}
+    return true
+}
+func settings_native_search() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-search BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make()
+    unsafe{g_set_app=&raw mut app as *mut void}
+    var sk=settings_search_key()
+    var pk=key_of("settings_palette_button",7u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(4500u32))
+    set_sched_key(450u32,11u8,sk)
+    set_sched(700u32,4u8,0.0f,0.0f,0,false,false,false,0.0f)
+    set_sched_key(900u32,11u8,pk)
+    set_sched(1150u32,5u8,0.0f,0.0f,0,false,false,false,0.0f)
+    set_sched_key(1400u32,10u8,sk)
+    set_sched(1650u32,1u8,0.0f,0.0f,97,false,false,false,0.0f)
+    set_sched(1850u32,1u8,0.0f,0.0f,112,false,false,false,0.0f)
+    set_sched(2050u32,1u8,0.0f,0.0f,105,false,false,false,0.0f)
+    set_sched_snap(2350u32,0u32)
+    set_sched_key(2650u32,10u8,settings_clear_key())
+    set_sched_snap(2950u32,1u32)
+    set_sched_key(3200u32,10u8,sk)
+    set_sched(3450u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    set_sched_snap(3750u32,2u32)
+    var r=run_with(&mut app,settings_native_opts(720,500,2.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-search-run")}
+    if(!set_text_eq(&raw mut g_set_snap_query[0],0u32,string_view("api"))){return fail("settings-search-typed")}
+    if(!set_text_eq(&raw mut g_set_snap_query[0],1u32,string_view(""))){return fail("settings-search-cleared")}
+    if(!set_text_eq(&raw mut g_set_snap_query[0],2u32,string_view("s"))){return fail("settings-search-retyped")}
+    if(!app.search_query.to_view().equals_with_len("s",1u) || app.palette_open){return fail("settings-search-final")}
+    if(g_set_cur_a!=Cursor.IBeam || g_set_cur_b!=Cursor.Hand){return fail("settings-search-cursor")}
+    if(g_set_gdk_a==null || g_set_gdk_b==null || g_set_gdk_a==g_set_gdk_b){return fail("settings-search-gdk-cursor")}
+    unsafe{printf("gtk settings-search PASS scale=2 typed=api clear=empty retype=s cursor=ibeam/hand\n")}
+    return true
+}
+func settings_native_palette() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-palette BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make()
+    unsafe{g_set_app=&raw mut app as *mut void}
+    var pal=settings_palette_key()
+    var item=key_of("palette_item",(pal.id()<<8u64)|3u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(4200u32))
+    set_sched(450u32,1u8,0.0f,0.0f,107,false,true,false,0.0f)
+    set_sched_snap(750u32,0u32)
+    set_sched(1000u32,1u8,0.0f,0.0f,0xFF1B,false,false,false,0.0f)
+    set_sched_snap(1300u32,1u32)
+    set_sched(1550u32,1u8,0.0f,0.0f,107,false,true,false,0.0f)
+    set_sched(1850u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    set_sched(2000u32,1u8,0.0f,0.0f,101,false,false,false,0.0f)
+    set_sched(2150u32,1u8,0.0f,0.0f,99,false,false,false,0.0f)
+    set_sched_snap(2450u32,2u32)
+    set_sched_key(2850u32,10u8,item)
+    set_sched_snap(3200u32,3u32)
+    var r=run_with(&mut app,settings_native_opts(720,500,2.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-palette-run")}
+    if(!g_set_snap_palette[0] || g_set_snap_palette[1]){return fail("settings-palette-escape")}
+    if(!g_set_snap_palette[2] || g_set_snap_palette[3]){return fail("settings-palette-open-state")}
+    if(g_set_snap_page[3]!=3u8 || app.page!=3u8 || app.palette_open){return fail("settings-palette-item")}
+    if(!app.palette_query.to_view().equals_with_len("sec",3u)){return fail("settings-palette-final-query")}
+    unsafe{printf("gtk settings-palette PASS ctrl+k=open escape=close query=sec item=security\n")}
+    return true
+}
+func settings_native_appearance() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-appearance BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make();app.page=1u8
+    unsafe{g_set_app=&raw mut app as *mut void}
+    var tk=key_of("appearance_theme",11u64);var dk=key_of("appearance_density",12u64);var sk=key_of("appearance_scale",13u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(4300u32))
+    set_sched_key(450u32,10u8,settings_seg_key(tk,1u64))
+    set_sched_key(750u32,10u8,settings_seg_key(dk,1u64))
+    set_sched_key(1050u32,10u8,settings_seg_key(sk,1u64))
+    set_sched_key(1350u32,10u8,settings_seg_key(sk,2u64))
+    set_sched_snap(1650u32,0u32)
+    set_sched_key(1950u32,10u8,settings_seg_key(tk,0u64))
+    set_sched_key(2250u32,10u8,settings_seg_key(dk,0u64))
+    set_sched_key(2550u32,10u8,settings_seg_key(sk,0u64))
+    set_sched_key(2850u32,10u8,key_of("appearance_reduced",14u64))
+    set_sched_key(3150u32,10u8,key_of("accent_choice",1u64))
+    set_sched_snap(3450u32,1u32)
+    var r=run_with(&mut app,settings_native_opts(1100,900,1.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-appearance-run")}
+    if(g_set_snap_theme[0]!=1u8 || !g_set_snap_compact[0] || g_set_snap_scale[0]<1.99f){return fail("settings-appearance-mid")}
+    if(g_set_snap_theme[1]!=0u8 || g_set_snap_compact[1] || g_set_snap_scale[1]<0.99f){return fail("settings-appearance-reset")}
+    if(!g_set_snap_reduced[1] || g_set_snap_accent[1]!=1u8){return fail("settings-appearance-switch-accent")}
+    if(app.theme_mode!=ThemeMode.Light || app.density!=Density.Comfortable || app.text_scale<0.99f){return fail("settings-appearance-final")}
+    if(!app.reduced || app.accent!=1u8){return fail("settings-appearance-final2")}
+    unsafe{printf("gtk settings-appearance PASS scale=1 theme=dark/light density=compact/comfortable scale=125-200-100 reduced accent=teal\n")}
+    return true
+}
+func settings_native_profile() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-profile BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make();app.email=string("bad@x")
+    unsafe{g_set_app=&raw mut app as *mut void}
+    ui_native::set_gtk_test_plan(dash_test_plan(4800u32))
+    set_sched_key(450u32,10u8,settings_submit_key())
+    set_sched_snap(750u32,0u32)
+    set_sched_key(1100u32,10u8,key_of("settings_email",2u64))
+    set_sched(1400u32,1u8,0.0f,0.0f,121,false,false,false,0.0f)
+    set_sched(1600u32,1u8,0.0f,0.0f,46,false,false,false,0.0f)
+    set_sched(1800u32,1u8,0.0f,0.0f,99,false,false,false,0.0f)
+    set_sched(2000u32,1u8,0.0f,0.0f,111,false,false,false,0.0f)
+    set_sched(2200u32,1u8,0.0f,0.0f,109,false,false,false,0.0f)
+    set_sched_key(2600u32,10u8,settings_submit_key())
+    set_sched_snap(2900u32,1u32)
+    set_sched_key(3200u32,10u8,key_of("settings_name",1u64))
+    set_sched(3500u32,1u8,0.0f,0.0f,120,false,false,false,0.0f)
+    set_sched_snap(3800u32,2u32)
+    set_sched_key(4100u32,10u8,settings_cancel_key())
+    set_sched_snap(4400u32,3u32)
+    var r=run_with(&mut app,settings_native_opts(1100,1000,1.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-profile-run")}
+    if(!set_text_eq(&raw mut g_set_snap_status[0],0u32,string_view("Fix the highlighted fields before saving."))){return fail("settings-profile-invalid-status")}
+    if(!set_text_eq(&raw mut g_set_snap_saved_email[0],0u32,string_view("ada@example.com"))){return fail("settings-profile-invalid-saved")}
+    if(!set_text_eq(&raw mut g_set_snap_email[0],1u32,string_view("bad@xy.com"))){return fail("settings-profile-typed-email")}
+    if(!set_text_eq(&raw mut g_set_snap_saved_email[0],1u32,string_view("bad@xy.com"))){return fail("settings-profile-saved-email")}
+    if(!set_text_eq(&raw mut g_set_snap_status[0],1u32,string_view("Changes saved locally."))){return fail("settings-profile-saved-status")}
+    if(!set_text_eq(&raw mut g_set_snap_name[0],2u32,string_view("Ada Lovelacex"))){return fail("settings-profile-typed-name")}
+    if(!set_text_eq(&raw mut g_set_snap_name[0],3u32,string_view("Ada Lovelace"))){return fail("settings-profile-discard-name")}
+    if(!set_text_eq(&raw mut g_set_snap_email[0],3u32,string_view("bad@xy.com"))){return fail("settings-profile-discard-email")}
+    if(!set_text_eq(&raw mut g_set_snap_status[0],3u32,string_view("Changes discarded."))){return fail("settings-profile-discard-status")}
+    if(app.name_error.size()!=0u || app.email_error.size()!=0u){return fail("settings-profile-errors-cleared")}
+    unsafe{printf("gtk settings-profile PASS scale=1 invalid->valid save/typed/discard\n")}
+    return true
+}
+func settings_native_security() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-security BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make();app.page=3u8
+    unsafe{g_set_app=&raw mut app as *mut void}
+    var dk=key_of("settings_delete_dialog",36u64)
+    var cancel=key_of("dialog_action",(dk.id()<<8u64)|0u64)
+    var confirm=key_of("dialog_action",(dk.id()<<8u64)|1u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(5600u32))
+    set_sched_key(450u32,10u8,key_of("security_2fa",25u64))
+    set_sched_snap(750u32,0u32)
+    set_sched_key(1000u32,10u8,key_of("session_desktop_revoke",43u64))
+    set_sched_key(1300u32,10u8,key_of("session_phone_revoke",45u64))
+    set_sched_snap(1600u32,1u32)
+    set_sched_key(1900u32,10u8,key_of("security_delete",29u64))
+    set_sched_snap(2200u32,2u32)
+    set_sched_key(2500u32,10u8,cancel)
+    set_sched_snap(2800u32,3u32)
+    set_sched_key(3100u32,10u8,key_of("security_delete",29u64))
+    set_sched_snap(3400u32,4u32)
+    set_sched(3700u32,1u8,0.0f,0.0f,0xFF1B,false,false,false,0.0f)
+    set_sched_snap(4000u32,5u32)
+    set_sched_key(4300u32,10u8,key_of("security_delete",29u64))
+    set_sched_key(4600u32,10u8,confirm)
+    set_sched_snap(4900u32,6u32)
+    var r=run_with(&mut app,settings_native_opts(1100,900,1.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-security-run")}
+    if(!g_set_snap_twofa[0]){return fail("settings-security-2fa")}
+    if(g_set_snap_mask[1]!=2u32){return fail("settings-security-revoke")}
+    if(!g_set_snap_danger_open[2] || g_set_snap_danger_done[2]){return fail("settings-security-open")}
+    if(g_set_snap_danger_open[3] || g_set_snap_danger_done[3]){return fail("settings-security-cancel")}
+    if(!g_set_snap_danger_open[4]){return fail("settings-security-reopen")}
+    if(g_set_snap_danger_open[5] || g_set_snap_danger_done[5]){return fail("settings-security-escape")}
+    if(g_set_snap_danger_open[6] || !g_set_snap_danger_done[6]){return fail("settings-security-confirm")}
+    if(app.twofa!=true || app.sessions_mask!=2u32 || !app.danger_done || app.danger_open){return fail("settings-security-final")}
+    if(!set_text_eq(&raw mut g_set_snap_status[0],6u32,string_view("Deletion request staged. No remote account was modified."))){return fail("settings-security-status")}
+    unsafe{printf("gtk settings-security PASS scale=1 2fa=on revoke=2/3 dialog=open/cancel/escape/confirm\n")}
+    return true
+}
+func settings_native_scroll() : bool {
+    if(!have_display()){unsafe{printf("gtk settings-scroll BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_settings::SettingsApp.make();app.page=3u8
+    unsafe{g_set_app=&raw mut app as *mut void}
+    ui_native::set_gtk_test_plan(dash_test_plan(2200u32))
+    set_sched_scroll_click(600u32,key_of("security_delete",29u64),100.0f)
+    set_sched_snap(1100u32,0u32)
+    var r=run_with(&mut app,settings_native_opts(720,500,2.0f));ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("settings-scroll-run")}
+    if(!ui_native::gtk_scroll_gdk_ok()){return fail("settings-scroll-path")}
+    if(!g_set_snap_danger_open[0] || !app.danger_open){return fail("settings-scroll-lower")}
+    unsafe{printf("gtk settings-scroll PASS scale=2 wheel=4 delete-visible gdk=1\n")}
+    return true
+}
+func settings_native_tests() : bool {
+    if(!settings_native_nav()){return false}
+    if(!settings_native_search()){return false}
+    if(!settings_native_palette()){return false}
+    if(!settings_native_appearance()){return false}
+    if(!settings_native_profile()){return false}
+    if(!settings_native_security()){return false}
+    if(!settings_native_scroll()){return false}
+    ui_internal::style_store_reset()
+    return true
+}
+
 public struct GtkCanvasProbeApp {}
 impl Application for GtkCanvasProbeApp {
     public func on_start(&mut self,frame:&FrameInfo,ctx:&mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
@@ -1902,6 +2291,7 @@ func run_gtk_tests() : bool {
     if(!scale_text_case()){return false}
     if(!cursor_real_gtk()){return false}
     if(!dashboard_native_tests()){return false}
+    if(!settings_native_tests()){return false}
     if(!contract_smoke()){return false}
     if(!ime_bridge_smoke()){return false}
     if(!clipboard_smoke()){return false}

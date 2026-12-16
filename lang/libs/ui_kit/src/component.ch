@@ -415,7 +415,20 @@ public func checkbox(b:&mut ViewBuilder,key:Key,props:CheckboxProps) : NodeId { 
 @direct_init public struct RadioProps { var label:string_view;var selected:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,selected:bool=false,disabled:bool=false,test_id:string_view="") : RadioProps { return RadioProps{label:label,selected:selected,disabled:disabled,command:command,test_id:test_id} } }
 public func radio(b:&mut ViewBuilder,key:Key,props:RadioProps) : NodeId { return selection_row(b,key,props.label,Role.Radio,false,props.selected,props.disabled,props.command,props.test_id) }
 @direct_init public struct SwitchProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : SwitchProps { return SwitchProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
-public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeId { return selection_row(b,key,props.label,Role.Switch,props.checked,false,props.disabled,props.command,props.test_id) }
+public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var n=b.row(key,Style.new().min_width(140.0f*ts).padding(Insets{left:4.0f,top:8.0f,right:4.0f,bottom:8.0f}).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
+    var t=b.text(key_of("label",key.id()),props.label,Style.new().width(Dim.Fill()).max_width(220.0f*ts).text(TextRole.Body).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap).max_lines(2u16).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
+    var track_bg=ColorToken.BorderStrong;if(props.checked){track_bg=ColorToken.Primary}
+    var track_pad=2.0f*ts
+    var tj=Justify.Start;if(props.checked){tj=Justify.End}
+    var track=b.row(key_of("switch_track",key.id()),Style.new().width(Dim.Px(36.0f*ts)).height(Dim.Px(20.0f*ts)).padding(Insets{left:track_pad,top:track_pad,right:track_pad,bottom:track_pad}).align_items(Align.Center).justify(tj).background(track_bg).radius(Radius.Full))
+    var knob_bg=ColorToken.SurfaceRaised;if(props.checked){knob_bg=ColorToken.OnPrimary}
+    var knob=b.row(key_of("switch_knob",key.id()),Style.new().width(Dim.Px(16.0f*ts)).height(Dim.Px(16.0f*ts)).radius(Radius.Full).background(knob_bg));b.child(track,knob);b.child(n,track)
+    b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};if(props.command.is_valid()){b.command(n,props.command)}
+    if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
+    control_states(b,n);b.semantics(n,control_sem(Role.Switch,props.label,props.disabled,props.checked,false));return n
+}
 @direct_init public struct RadioGroupProps { var label:string_view;var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(label:string_view,options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="") : RadioGroupProps { return RadioGroupProps{label:label,options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id} } }
 public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : NodeId {
     var c=b.column(key,Style.new().gap(Space.XS));var i:size_t=0u
@@ -424,14 +437,15 @@ public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : Node
 }
 @direct_init public struct SegmentedControlProps { var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="") : SegmentedControlProps { return SegmentedControlProps{options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id} } }
 public func segmented_control(b:&mut ViewBuilder,key:Key,props:SegmentedControlProps) : NodeId {
-    var r=b.row(key,Style.new().gap(Space.XS));var i:size_t=0u
-    while(i<props.options.size()){var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(i==props.selected as size_t){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).padding_all(Space.XS).background(bg).foreground(fg).radius(Radius.SM));var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
+    var sts=b.frame_data.text_scale;if(sts<=0.0f){sts=1.0f};var seg_gap=Space.XS;if(sts>1.25f){seg_gap=Space.SM}
+    var r=b.row(key,Style.new().gap(seg_gap));var i:size_t=0u
+    while(i<props.options.size()){var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(i==props.selected as size_t){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).min_width(32.0f*ts).padding(Insets{left:4.0f*ts,top:2.0f*ts,right:4.0f*ts,bottom:2.0f*ts}).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM));var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
     if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
 }
 @direct_init public struct ToggleGroupProps { var options:&[string_view];var selected_mask:u32;var multiple:bool;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected_mask:u32,command_base:CommandId,multiple:bool=false,disabled:bool=false,test_id:string_view="") : ToggleGroupProps { return ToggleGroupProps{options:options,selected_mask:selected_mask,multiple:multiple,disabled:disabled,command_base:command_base,test_id:test_id} } }
 public func toggle_group(b:&mut ViewBuilder,key:Key,props:ToggleGroupProps) : NodeId {
     var r=b.row(key,Style.new().gap(Space.XS));var i:size_t=0u
-    while(i<props.options.size()){var bit=(1u32<<(i as u32));var on=(props.selected_mask&bit)!=0u32;var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(on){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("tg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).padding_all(Space.XS).background(bg).foreground(fg).radius(Radius.SM));var t=b.text(key_of("tg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,on,on));b.control_meta(n,ControlMeta.make(ControlKind.ToggleGroup,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
+    while(i<props.options.size()){var bit=(1u32<<(i as u32));var on=(props.selected_mask&bit)!=0u32;var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(on){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("tg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).min_width(32.0f*ts).padding_all(Space.XS).background(bg).foreground(fg).radius(Radius.SM));var t=b.text(key_of("tg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,on,on));b.control_meta(n,ControlMeta.make(ControlKind.ToggleGroup,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
     if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
 }
 @direct_init public struct SliderProps { var label:string_view;var value:float;var min_value:float;var max_value:float;var step:float;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,value:float,min_value:float,max_value:float,step:float,command:CommandId,disabled:bool=false,test_id:string_view="") : SliderProps { return SliderProps{label:label,value:value,min_value:min_value,max_value:max_value,step:step,disabled:disabled,command:command,test_id:test_id} } }
@@ -529,14 +543,6 @@ public func text_input_begin(ctx : &mut UiCtx, key : Key, props : TextInputProps
 func hide_text_node_semantics(b : &mut ViewBuilder, n : NodeId) {
     var hs=ui_internal::semantics_empty();hs.states.hidden=true;b.semantics(n,hs)
 }
-// P10.1: layout reserves a text line box, while the CPU glyph pass applies the
-// shaped baseline on top of the layout baseline. Keep component text visually
-// centered in its fixed-height line box by compensating the extra ascent.
-// Each role/lift pair is exercised by the kit/forms/overlay goldens.
-@retained
-public func kit_lift_text(b : &mut ViewBuilder, n : NodeId, px : float) {
-    if(px > 0.0f && n.is_valid()) { b.transform(n, Transform2D.translate(0.0f, 0.0f - px)) }
-}
 func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : u32, role : Role, secure : bool, submit_enter : bool, submit_ctrl_enter : bool, force_invalid : bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var bad=props.invalid || force_invalid || props.error.size()>0u
@@ -559,7 +565,6 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*22.0f)*ts)).wrap(WrapMode.Wrap) }
     else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis) }
     var edit_key=text_input_edit_key(key)
-    var bare_field=props.label.size()==0u
     if(rows>1u32) {
         var lines=b.column(key_of("lines",key.id()),Style.new().width(Dim.Fill()).gap(Space.None))
         var start:size_t=0u;var li:u32=0u
@@ -567,14 +572,14 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
             var e=start;while(e<shown.size() && unsafe(shown.data()[e])!=10u8){e=e+1u}
             var line=shown.subview(start,e)
             var lk=edit_key;if(li>0u32){lk=key_of("line",(key.id()<<8u64)|(li as u64))}
-            var ln=b.text(lk,line,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(value_color).wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis));hide_text_node_semantics(b,ln);if(bare_field){kit_lift_text(b,ln,10.5f*ts)};b.child(lines,ln)
+            var ln=b.text(lk,line,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(value_color).wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis));hide_text_node_semantics(b,ln);b.child(lines,ln)
             if(e>=shown.size()){break};start=e+1u;li=li+1u
         }
         b.child(row,lines)
-    } else { var v=b.text(edit_key,shown,vstyle);hide_text_node_semantics(b,v);if(bare_field){kit_lift_text(b,v,10.5f*ts)};b.child(row,v) }
-    if(props.suffix.size()>0u) { var sf=b.text(key_of("suffix",key.id()),props.suffix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));if(bare_field){kit_lift_text(b,sf,10.5f*ts)};b.child(row,sf) }
+    } else { var v=b.text(edit_key,shown,vstyle);hide_text_node_semantics(b,v);b.child(row,v) }
+    if(props.suffix.size()>0u) { var sf=b.text(key_of("suffix",key.id()),props.suffix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,sf) }
     if(props.clearable && props.value.size()>0u && !props.read_only && !props.disabled) {
-        var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));if(bare_field){kit_lift_text(b,ct,9.8f*ts)};b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)
+        var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)
     }
     b.child(root,row)
     var desc_node=zeroed<NodeId>()
@@ -851,9 +856,9 @@ func menu_item_row(b : &mut ViewBuilder, key : Key, item : MenuItemProps, select
     var fg=ColorToken.OnSurface;if(item.danger){fg=ColorToken.Danger};if(selected && b.frame_data.theme==ThemeMode.HighContrast){fg=ColorToken.OnPrimary}
     var n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).foreground(fg).radius(Radius.SM))
     if(item.icon!=0u32){var ic=icon(b,key_of("mi_icon",key.id()),IconProps.make(IconId.make(item.icon),"",Space.SM,fg));b.child(n,ic)}
-    if(item.checked){var ck=b.text(key_of("mi_check",key.id()),"✓",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Primary));kit_lift_text(b,ck,8.8f*ts);b.child(n,ck)}
-    var lab=b.text(key_of("mi_label",key.id()),item.label,Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(fg));kit_lift_text(b,lab,10.5f*ts);b.child(n,lab)
-    if(item.shortcut.size()>0u){var sh=b.text(key_of("mi_shortcut",key.id()),item.shortcut,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));kit_lift_text(b,sh,7.8f*ts);b.child(n,sh)}
+    if(item.checked){var ck=b.text(key_of("mi_check",key.id()),"✓",Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Primary));b.child(n,ck)}
+    var lab=b.text(key_of("mi_label",key.id()),item.label,Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(fg));b.child(n,lab)
+    if(item.shortcut.size()>0u){var sh=b.text(key_of("mi_shortcut",key.id()),item.shortcut,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,sh)}
     b.focusable(n,0i32);if(item.disabled){b.disabled(n,true)};if(item.command.is_valid()){b.command(n,item.command)}
     b.control_meta(n,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));control_states(b,n)
     var sem=kit_sem(Role.MenuItem,item.label);sem.description=item.shortcut;sem.states.disabled=item.disabled;sem.states.checked=item.checked;sem.states.selected=selected;sem.actions.press=true;sem.actions.focus=true;b.semantics(n,sem)
@@ -887,7 +892,7 @@ public func tooltip(b : &mut ViewBuilder, key : Key, props : TooltipProps) : Nod
     if(!props.visible || props.text.size()==0u){return zeroed<NodeId>()}
     var ov=b.overlay(key,OverlayLayer.Tooltip,overlay_anchor(props.anchor));b.style(ov,Style.new().max_width(props.max_width).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:ColorToken.BorderStrong}).radius(Radius.SM).shadow(Elevation.Medium).padding_all(Space.XS))
     b.overlay_options(ov,props.placement,props.gap,true,true,false)
-    var t=b.text(key_of("tooltip_text",key.id()),props.text,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurface));kit_lift_text(b,t,7.8f);b.child(ov,t)
+    var t=b.text(key_of("tooltip_text",key.id()),props.text,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(ov,t)
     b.semantics(ov,kit_sem(Role.Tooltip,props.text))
     if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
     return ov
@@ -920,12 +925,12 @@ public func command_palette(b : &mut ViewBuilder, key : Key, props : CommandPale
     while(i<props.commands.size()){
         var c=props.commands[i]
         if(palette_matches(c.label,props.query)){
-            if(c.group.size()>0u && !c.group.equals(&last_group)){var gh=b.text(key_of("palette_group",(key.id()<<8u64)|(i as u64)),c.group,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));kit_lift_text(b,gh,7.8f);b.child(ov,gh);last_group=c.group}
+            if(c.group.size()>0u && !c.group.equals(&last_group)){var gh=b.text(key_of("palette_group",(key.id()<<8u64)|(i as u64)),c.group,Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(ov,gh);last_group=c.group}
             var n=menu_item_row(b,key_of("palette_item",(key.id()<<8u64)|(i as u64)),MenuItemProps.make(c.label,c.command,c.shortcut,c.icon,false,c.disabled,false,c.test_id),sel==props.selected);b.child(ov,n);shown=shown+1u32;sel=sel+1u32
         }
         i=i+1u
     }
-    if(shown==0u32){var empty=b.text(key_of("palette_empty",key.id()),"No commands",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));kit_lift_text(b,empty,9.5f);b.child(ov,empty)}
+    if(shown==0u32){var empty=b.text(key_of("palette_empty",key.id()),"No commands",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(ov,empty)}
     if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
     return ov
 }
@@ -1009,12 +1014,12 @@ func dialog_shell(b : &mut ViewBuilder, key : Key, props : DialogProps, kind : R
     b.style(ov,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(scrim_color).padding_all(Space.LG).align_items(Align.Center).justify(Justify.Center));b.overlay_options(ov,OverlayPlacement.AnchorStart,0.0f,false,false,true)
     var panel_color=ColorToken.BorderStrong;if(props.danger){panel_color=ColorToken.Danger}
     var panel=b.column(key_of("dialog_panel",key.id()),Style.new().width(Dim.Px(props.width)).max_width(props.width).align_self(Align.Center).background(ColorToken.SurfaceOverlay).border(Border{width:1.0f,color:panel_color}).radius(Radius.LG).shadow(Elevation.High).padding_all(Space.LG).gap(Space.SM));b.child(ov,panel)
-    var title_row=b.row(key_of("dialog_title_row",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).align_items(Align.Center).justify(Justify.SpaceBetween));var title=b.text(key_of("dialog_title",key.id()),props.title,Style.new().height(Dim.Px(26.0f*ts)).text(TextRole.H3).foreground(ColorToken.OnSurface));b.child(title_row,title)
+    var title_row=b.row(key_of("dialog_title_row",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(40.0f*ts)).align_items(Align.Center).justify(Justify.SpaceBetween));var title=b.text(key_of("dialog_title",key.id()),props.title,Style.new().height(Dim.Px(30.0f*ts)).text(TextRole.H3).foreground(ColorToken.OnSurface));b.child(title_row,title)
     if(props.close_command.is_valid()){var cb=button(b,key_of("dialog_close",key.id()),ButtonProps.make("Close",props.close_command,ButtonVariant.Ghost,ControlSize.Sm));b.child(title_row,cb)};b.child(panel,title_row)
-    if(props.description.size()>0u){var desc=b.text(key_of("dialog_desc",key.id()),props.description,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(panel,desc)}
+    if(props.description.size()>0u){var desc=b.text(key_of("dialog_desc",key.id()),props.description,Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(panel,desc)}
     var body=b.scroll(key_of("dialog_body",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.body_height)).background(ColorToken.SurfaceSunken).radius(Radius.SM).padding_all(Space.SM),Axis.Vertical);b.child(panel,body)
-    var actions=b.row(key_of("dialog_actions",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(40.0f*ts)).gap(Space.SM).align_items(Align.Center).justify(Justify.End))
-    var i:size_t=0u;while(i<props.actions.size()){var a=props.actions[i];var ab=button(b,key_of("dialog_action",(key.id()<<8u64)|(i as u64)),ButtonProps.make(a.label,a.command,a.variant,ControlSize.Md,0u32,false,a.disabled));b.child(actions,ab);i=i+1u}
+    var actions=b.row(key_of("dialog_actions",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(44.0f*ts)).gap(Space.SM).align_items(Align.Center).justify(Justify.End))
+    var i:size_t=0u;while(i<props.actions.size()){var a=props.actions[i];var ab=button(b,key_of("dialog_action",(key.id()<<8u64)|(i as u64)),ButtonProps.make(a.label,a.command,a.variant,ControlSize.Md,0u32,false,a.disabled,a.test_id));b.child(actions,ab);i=i+1u}
     b.child(panel,actions)
     var ps=kit_sem(kind,props.title);ps.description=props.description;ps.states.modal=props.modal;b.semantics(panel,ps)
     if(props.test_id.size()>0u){b.test_id(ov,props.test_id)}
@@ -1104,9 +1109,13 @@ public func sidebar(b : &mut ViewBuilder, key : Key, props : SidebarProps) : Sid
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var w=props.width;if(props.collapsed){w=52.0f}
     var just=Justify.Start;if(props.collapsed){just=Justify.Center};var toggle_label:string_view="Menu";if(props.collapsed){toggle_label="≡"};var header_mode=props.header_label.size()>0u;if(header_mode){toggle_label=props.header_label;if(props.collapsed){toggle_label="≡"}}
     var root=b.column(key,Style.new().width(Dim.Px(w)).height(Dim.Fill()).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).padding_all(Space.XS).gap(Space.XS))
-    var toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).align_items(Align.Center).justify(just).background(ColorToken.SurfaceSunken).radius(Radius.SM))
-    if(header_mode){toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(44.0f*ts)).align_items(Align.Center).justify(just).background(ColorToken.Transparent).border(Border{width:0.0f,color:ColorToken.Transparent}))}
-    var tr=TextRole.Label;var th=20.0f;if(header_mode){tr=TextRole.H3;th=32.0f};var tt=b.text(key_of("sidebar_toggle_text",key.id()),toggle_label,Style.new().height(Dim.Px(th*ts)).text(tr).foreground(ColorToken.OnSurface));b.child(toggle,tt);b.focusable(toggle,0i32);if(props.toggle_command.is_valid()){b.command(toggle,props.toggle_command)};b.semantics(toggle,control_sem(Role.Button,"Toggle sidebar",false,false,false));b.child(root,toggle)
+    var toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding_all(Space.XS).align_items(Align.Center).justify(just).background(ColorToken.SurfaceSunken).radius(Radius.SM))
+    if(header_mode){toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(44.0f*ts)).padding_all(Space.XS).align_items(Align.Center).justify(just).background(ColorToken.Transparent).border(Border{width:0.0f,color:ColorToken.Transparent}))}
+    var tr=TextRole.Label;var th=20.0f;if(header_mode){tr=TextRole.H3;th=32.0f};var tt=b.text(key_of("sidebar_toggle_text",key.id()),toggle_label,Style.new().height(Dim.Px(th*ts)).text(tr).foreground(ColorToken.OnSurface));b.child(toggle,tt)
+    if(props.toggle_command.is_valid()){b.focusable(toggle,0i32);b.command(toggle,props.toggle_command);b.semantics(toggle,control_sem(Role.Button,"Toggle sidebar",false,false,false))}
+    else if(header_mode){var hs=kit_sem(Role.Heading,toggle_label);hs.level=2u8;b.semantics(toggle,hs)}
+    else{b.semantics(toggle,kit_sem(Role.Text,toggle_label))}
+    b.child(root,toggle)
     // P6.6b: at 200% (or on a HiDPI host) the sections can exceed the sidebar
     // height. Keep the toggle fixed and scroll the section list so every item
     // remains reachable by keyboard and does not overflow the window clip.
@@ -1115,7 +1124,7 @@ public func sidebar(b : &mut ViewBuilder, key : Key, props : SidebarProps) : Sid
         var sc=b.scroll(key_of("sidebar_scroll",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(root,sc)
         content=b.column(key_of("sidebar_sections",key.id()),Style.new().width(Dim.Fill()).gap(Space.XS));b.child(sc,content)
     }
-    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var shh=18.0f*ts;if(ts>1.5f){shh=24.0f*ts};var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(shh)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(content,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){row_fg=ColorToken.OnPrimary};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).foreground(row_fg).radius(Radius.SM));if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,row_fg));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var lb_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){lb_fg=ColorToken.OnPrimary};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(lb_fg).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var badge_fg=ColorToken.OnSurfaceMuted;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){badge_fg=ColorToken.OnPrimary};var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(badge_fg));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(content,row);j=j+1u};i=i+1u}
+    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var shh=18.0f*ts;if(ts>1.5f){shh=24.0f*ts};var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(shh)).padding(Insets{left:4.0f,top:0.0f,right:4.0f,bottom:0.0f}).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(content,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){row_fg=ColorToken.OnPrimary};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).foreground(row_fg).radius(Radius.SM));if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,row_fg));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var lb_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){lb_fg=ColorToken.OnPrimary};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).max_lines(1u16).text(TextRole.Body).foreground(lb_fg).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var badge_fg=ColorToken.OnSurfaceMuted;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){badge_fg=ColorToken.OnPrimary};var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(badge_fg));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(content,row);j=j+1u};i=i+1u}
     if(props.test_id.size()>0u){b.test_id(root,props.test_id)};b.semantics(root,kit_sem(Role.Navigation,"Sidebar"));return SidebarHandle{root:root,content:root,toggle:toggle}
 }
 public struct ShellProps { var title:string_view;var sidebar_collapsed:bool;var show_aside:bool;var test_id:string_view
@@ -1564,7 +1573,7 @@ public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, s
         var c=props.columns[i];var h_bg=ColorToken.Transparent
         var h=b.row(key_of("table_col",(key.id()<<16u64)|(i as u64)),Style.new().width(c.width).height(Dim.Px(props.header_height)).padding_all(Space.XS).gap(Space.None).justify(Justify.SpaceBetween).align_items(Align.Center).background(h_bg))
         var label=c.title;var sortc=props.sort_column
-        if(c.id.equals(&sortc)){if(props.sort_desc){label="▼ "}else{label="▲ "};var lab=string();lab.append_view(&label);lab.append_view(&c.title);var t_ts=b.frame_data.text_scale;if(t_ts<=0.0f){t_ts=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),lab.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));kit_lift_text(b,t,9.5f*t_ts);b.child(h,t)}else{var t_ts2=b.frame_data.text_scale;if(t_ts2<=0.0f){t_ts2=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),c.title,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));kit_lift_text(b,t,9.5f*t_ts2);b.child(h,t)}
+        if(c.id.equals(&sortc)){if(props.sort_desc){label="▼ "}else{label="▲ "};var lab=string();lab.append_view(&label);lab.append_view(&c.title);var t_ts=b.frame_data.text_scale;if(t_ts<=0.0f){t_ts=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),lab.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(h,t)}else{var t_ts2=b.frame_data.text_scale;if(t_ts2<=0.0f){t_ts2=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),c.title,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(h,t)}
         if(c.sortable){b.focusable(h,0i32);b.command(h,CommandId.make(props.command_base.raw()+i as u32));b.semantics(h,control_sem(Role.ColumnHeader,c.title,false,false,c.id.equals(&sortc)))}else{b.semantics(h,kit_sem(Role.ColumnHeader,c.title))}
         var hw=props.resize_handle_width;if(hw<2.0f){hw=2.0f};var rz_active=props.resize_column==i as u32;var rz_bg=ColorToken.Border;if(rz_active){rz_bg=ColorToken.Primary}
         var rz=b.row(table_resize_handle_key(key,i as u32),Style.new().width(Dim.Px(hw)).height(Dim.Fill()).align_items(Align.Center).justify(Justify.Center).background(ColorToken.Transparent))

@@ -395,11 +395,20 @@ func layout_flatten_node(state : &mut LayoutState, b : &ViewBuilder, id : NodeId
     return bi
 }
 
-func layout_measure_text(ctx : &LayoutContext, b : &ViewBuilder, n : *mut LayoutNode, rs : &ResolvedStyle) : TextLayoutMetrics {
+func layout_finite_zero(v : float) : float {
+    if(v != v || v < 0.0f || v > 1000000.0f) { return 0.0f }
+    return v
+}
+func layout_measure_text(ctx : &LayoutContext, b : &ViewBuilder, n : *mut LayoutNode, rs : &ResolvedStyle, avail_w : float) : TextLayoutMetrics {
     unsafe {
         var maxw=0.0f
-        switch(n.spec.width) { Px(v) => { maxw=v } default => { } }
-        if(n.spec.max_width > 0.0f) { maxw=n.spec.max_width }
+        switch(n.spec.width) {
+            Px(v) => { maxw=v }
+            Fill() => { if(avail_w > 0.0f) { maxw=avail_w } }
+            Percent(p) => { if(avail_w > 0.0f) { maxw=avail_w * layout_finite_zero(p) } }
+            Auto() => { }
+        }
+        if(n.spec.max_width > 0.0f && (maxw <= 0.0f || n.spec.max_width < maxw)) { maxw=n.spec.max_width }
         if(n.spec.wrap_mode == WrapMode.NoWrap) { maxw=0.0f }
         var c = TextConstraints {
             max_width : maxw, max_lines : rs.max_lines, wrap : rs.wrap,
@@ -439,13 +448,22 @@ func layout_dim_value(state : &mut LayoutState, node : u32, d : Dim, available :
     return fallback
 }
 
-func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, ctx : &LayoutContext, theme : &Theme) : Size {
+func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, ctx : &LayoutContext, theme : &Theme, avail_w : float) : Size {
     if(index == 0u32 || index as size_t >= state.result.nodes.size()) { return Size.zero() }
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
+        var own_w = 0.0f
+        switch(n.spec.width) {
+            Px(v) => { own_w = layout_finite(state, index, v, 35u32) }
+            Fill() => { if(avail_w > 0.0f) { own_w = avail_w } }
+            Percent(p) => { if(avail_w > 0.0f) { own_w = avail_w * layout_finite(state, index, p, 36u32) } }
+            Auto() => { if(avail_w > 0.0f) { own_w = avail_w } }
+        }
+        var child_avail = own_w - n.spec.padding.left - n.spec.padding.right
+        if(child_avail < 0.0f) { child_avail = 0.0f }
         if(layout_is_text(n.kind)) {
             var rs = style_resolve(Style { id : n.style_id }, theme)
-            var m = layout_measure_text(ctx, b, n, &rs)
+            var m = layout_measure_text(ctx, b, n, &rs, avail_w)
             var tw = m.width
             var th = m.height
             switch(n.spec.width) {
@@ -468,9 +486,10 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             // minus page padding as the conservative content width; the actual
             // placement repeats the same line-breaking calculation.
             var avail = state.result.viewport.width - 2.0f * theme.space(Space.LG)
+            if(avail_w > 0.0f) { avail = avail_w }
             switch(n.spec.width) {
                 Px(v) => { avail = layout_finite(state, index, v, 32u32) }
-                Percent(v) => { avail = state.result.viewport.width * layout_finite(state, index, v, 33u32) }
+                Percent(v) => { var base_w=state.result.viewport.width; if(avail_w>0.0f){base_w=avail_w}; avail = base_w * layout_finite(state, index, v, 33u32) }
                 default => {}
             }
             avail = avail - n.spec.padding.left - n.spec.padding.right
@@ -485,7 +504,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             while(cur != 0u32) {
                 var cp = state.result.nodes.get_ptr(cur as size_t)
                 if(!layout_excluded(cp.kind, cp.spec.position)) {
-                    var cs = layout_intrinsic(state, b, cur, ctx, theme)
+                    var cs = layout_intrinsic(state, b, cur, ctx, theme, avail)
                     var base = cs.width
                     if(line_count > 0u32 && line_w + gap + base > avail) {
                         total_h = total_h + line_h + gap
@@ -518,16 +537,49 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
         var cur = n.first_child
         var row = layout_is_row(n.kind)
         var stack = layout_is_stack(n.kind)
+        if(row) {
+            // A Fill child in a row takes the remaining main-axis width. Measure
+            // fixed siblings first so wrapped Fill text is measured at its real
+            // width (otherwise its reserved height is one line and overlaps).
+            var gaps=layout_finite(state,index,n.spec.gap,6u32)
+            var visible_n=0u32;var fill_n=0u32;var fixed_w=0.0f
+            cur=n.first_child
+            while(cur!=0u32){
+                var cp=state.result.nodes.get_ptr(cur as size_t)
+                if(layout_is_overlay(cp.kind)){var _ovsz=layout_intrinsic(state,b,cur,ctx,theme,child_avail)}
+                if(!layout_excluded(cp.kind,cp.spec.position)){
+                    visible_n=visible_n+1u32
+                    if(cp.spec.width is Dim.Fill){fill_n=fill_n+1u32}
+                    else {var cs0=layout_intrinsic(state,b,cur,ctx,theme,child_avail);fixed_w=fixed_w+cs0.width;if(cs0.height>content_h){content_h=cs0.height}}
+                }
+                cur=cp.next_sibling
+            }
+            var gap_total=0.0f;if(visible_n>1u32){gap_total=gaps*((visible_n-1u32) as float)}
+            var row_auto = false
+            switch(n.spec.width){Auto()=>{row_auto=true}default=>{}}
+            var fill_w=0.0f
+            if(fill_n>0u32 && !row_auto){var rem=child_avail-fixed_w-gap_total;if(rem<0.0f){rem=0.0f};fill_w=rem/(fill_n as float)}
+            cur=n.first_child
+            while(cur!=0u32){
+                var cp=state.result.nodes.get_ptr(cur as size_t)
+                if(!layout_excluded(cp.kind,cp.spec.position) && cp.spec.width is Dim.Fill){
+                    var cs=layout_intrinsic(state,b,cur,ctx,theme,fill_w)
+                    if(row_auto){content_w=content_w+cs.width}
+                    else{content_w=content_w+fill_w}
+                    if(cs.height>content_h){content_h=cs.height}
+                }
+                cur=cp.next_sibling
+            }
+            content_w=content_w+fixed_w+gap_total
+            count=visible_n
+        } else {
         while(cur != 0u32) {
             var cp = state.result.nodes.get_ptr(cur as size_t)
-            if(layout_is_overlay(cp.kind)) { var _ovsz=layout_intrinsic(state,b,cur,ctx,theme) }
+            if(layout_is_overlay(cp.kind)) { var _ovsz=layout_intrinsic(state,b,cur,ctx,theme,child_avail) }
             if(!layout_excluded(cp.kind, cp.spec.position)) {
-                var cs = layout_intrinsic(state, b, cur, ctx, theme)
+                var cs = layout_intrinsic(state, b, cur, ctx, theme, child_avail)
                 if(stack) {
                     if(cs.width > content_w) { content_w = cs.width }
-                    if(cs.height > content_h) { content_h = cs.height }
-                } else if(row) {
-                    content_w = content_w + cs.width
                     if(cs.height > content_h) { content_h = cs.height }
                 } else {
                     content_h = content_h + cs.height
@@ -539,8 +591,8 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
         }
         if(!stack && count > 1u32) {
             var gap = layout_finite(state, index, n.spec.gap, 6u32)
-            if(row) { content_w = content_w + gap * ((count - 1u32) as float) }
-            else { content_h = content_h + gap * ((count - 1u32) as float) }
+            content_h = content_h + gap * ((count - 1u32) as float)
+        }
         }
         var total_w = content_w + n.spec.padding.left + n.spec.padding.right
         var total_h = content_h + n.spec.padding.top + n.spec.padding.bottom
@@ -1302,7 +1354,7 @@ public func layout_run(state : &mut LayoutState, b : &ViewBuilder, ctx : &Layout
     state.result.root_index = layout_flatten_node(state, b, b.root, 0u32, theme)
     if(state.result.root_index == 0u32) { state.valid = false; return LayoutStats { passes : 1u32, visited : 0u32, warnings : state.result.warnings.size() as u32, cached : false } }
     var root = state.result.root_index
-    var measured = layout_intrinsic(state, b, root, ctx, theme)
+    var measured = layout_intrinsic(state, b, root, ctx, theme, w)
     state.result.pass_count = 1u32
     var root_rect = Rect.new(0.0f, 0.0f, w, h)
     var rn = state.result.nodes.get_ptr(root as size_t)

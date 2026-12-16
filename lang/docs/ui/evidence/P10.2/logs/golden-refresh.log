@@ -1,0 +1,37 @@
+== golden/fixture refresh runs ==
+--- design (/tmp/p102_design.log) ---
+design-scene FAIL golden
+ui-test: FAIL (exit 1)
+--- display (/tmp/p102_display.log) ---
+display FAIL scene-mismatch
+ui-test: FAIL (exit 1)
+--- errors (/tmp/p102_errors.log) ---
+ui errors PASS
+ui-test: PASS (tcc, filter=errors)
+--- kit (/tmp/p102_kit2.log) ---
+modal dialog_light_1x.png got=6f26e6310502205b want=5d35fd913f2b455f
+kit FAIL modal-golden
+ui-test: FAIL (exit 1)
+--- forms (/tmp/p102_forms2.log) ---
+ui forms PASS
+ui-test: PASS (tcc, filter=forms)
+--- pickers (/tmp/p102_pickers2.log) ---
+ui pickers PASS
+ui-test: PASS (tcc, filter=pickers)
+--- patterns (/tmp/p102_patterns2.log) ---
+ui patterns PASS
+ui-test: PASS (tcc, filter=patterns)
+--- table (/tmp/p102_table.log) ---
+ui table PASS
+table_100k_scroll_us p50=320117 p95=321001 p99=321001
+variable_table_100k_build_us p50=8033 p95=8541 p99=8541
+variable_table_100k_scroll_us p50=305977 p95=308285 p99=308285
+variable_index_100k_2000_lookups_us p50=2364 p95=2617 p99=2617
+variable_legacy_100k_scan_us p50=846 p95=854 p99=854
+ui-test: PASS (tcc, filter=table)
+--- inputs (/tmp/p102_inputs.log) ---
+ui inputs PASS
+ui-test: PASS (tcc, filter=inputs)
+--- overlays (/tmp/p102_overlays.log) ---
+ui overlays PASS
+ui-test: PASS (tcc, filter=overlays)

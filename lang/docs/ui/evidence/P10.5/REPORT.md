@@ -1,7 +1,7 @@
 # P10.5 — Live GTK input, scroll, redraw and popup shadow fixes
 
 **State:** done · **Date:** 2026-12-17 · **Base:** `e7c0ede78` ·
-**Commit:** uncommitted · **Tag:** none.
+**Commit:** `b1690e94c` · **Tag:** `ui-P10.5`.
 
 ## Root causes fixed
 

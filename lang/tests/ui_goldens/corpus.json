@@ -934,9 +934,9 @@
       "owner": "chat_tour",
       "page": "compact_200",
       "path": "lang/examples/ui_chat/screenshots/compact_200.png",
-      "pixel_sha256": "d215f0cfe424a9107b5805c4f3701ce8a9b258b1aa706476552a3931b0430d41",
+      "pixel_sha256": "ea0b7f72f5dd384dc69b88d52781baff56da056bd209ea337bf8d3d21d78a61a",
       "scene": "compact_200",
-      "sha256": "5296019a883b80a77f22901cb2f57b6f18ccc5286358ae9a3e0eab58e797bb36",
+      "sha256": "3333b33fd7227d2f86a1830540e88fd92d6db52aabb9f05b03179383ebb83449",
       "spec": "PageSpec",
       "states": [
         "compact",
@@ -1746,9 +1746,9 @@
       "owner": "media_tour",
       "page": "compact_200",
       "path": "lang/examples/ui_media/screenshots/compact_200.png",
-      "pixel_sha256": "044244831d549d55c1e8bbcd6c1b5819024c19c3b711743db7eb3228aba77919",
+      "pixel_sha256": "73a14be6048bd1e5da26231ba5d451dd092f0d0f69863f255148b9bb2a2ecb01",
       "scene": "compact_200",
-      "sha256": "0361c0f82b9d02e52026090f338bf628473e1ac1c8688392e8cb3a78fee12aa6",
+      "sha256": "81a51964265996c18efa2a0ac4cf7bd264f64bf06b4d1e8e59733a74b89e751a",
       "spec": "PageSpec",
       "states": [
         "compact",

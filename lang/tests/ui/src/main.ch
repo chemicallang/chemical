@@ -520,6 +520,8 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("safety", 6u)) { return safety_checks() }
     if(filter.equals_with_len("fuzz", 4u)) { return fuzz_checks() }
     if(filter.equals_with_len("gtk", 3u)) { return gtk_checks() }
+    if(filter.equals_with_len("chat_native", 11u)) { return gtk_tests::chat_native_interactions() }
+    if(filter.equals_with_len("media_native", 12u)) { return gtk_tests::media_native_tests() }
     if(filter.equals_with_len("multiwindow", 11u)) { return multiwindow_checks() }
     if(filter.equals_with_len("native", 6u)) { return native_checks() }
     if(filter.equals_with_len("fonts", 5u)) { return font_checks() }
@@ -672,6 +674,10 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui fuzz PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("gtk", 3u)) {
             unsafe { write(1, "ui gtk PASS\n" as *void, 12u) }
+        } else if(filter.equals_with_len("chat_native", 11u)) {
+            unsafe { write(1, "ui chat_native PASS\n" as *void, 20u) }
+        } else if(filter.equals_with_len("media_native", 12u)) {
+            unsafe { write(1, "ui media_native PASS\n" as *void, 21u) }
         } else if(filter.equals_with_len("multiwindow", 11u)) {
             unsafe { write(1, "ui multiwindow PASS\n" as *void, 20u) }
         } else if(filter.equals_with_len("native", 6u)) {

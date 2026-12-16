@@ -1,0 +1,3 @@
+ui chat_native PASS
+gtk chat-native PASS channel=design search=typed+clear send=ping palette=design thread=open scroll=1 cmds=4 cursor=ibeam/hand
+ui-test: PASS (llvm, filter=chat_native)

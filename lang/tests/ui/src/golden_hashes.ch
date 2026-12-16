@@ -5,7 +5,7 @@ using std::string_view;
 
 public func screenshot_expected_hash(path : string_view) : u64 {
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/command_palette.png",53u)){return 0x1679669ca1713deau64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/compact_200.png",49u)){return 0x8e34daf5f077e33bu64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/compact_200.png",49u)){return 0x4d242f60256898a3u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/composer_ime.png",50u)){return 0xebecf36f0c59a266u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_1024.png",55u)){return 0xb40399761ee56af2u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_640.png",54u)){return 0x6f9df8f2139cb8a1u64}
@@ -35,7 +35,7 @@ public func screenshot_expected_hash(path : string_view) : u64 {
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_640.png",55u)){return 0x0330c176b262f681u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_table.png",57u)){return 0xa58717393d663608u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_text_200.png",60u)){return 0x5ea68ca27ae75286u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/compact_200.png",50u)){return 0xe51d0f60a6457cf9u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/compact_200.png",50u)){return 0x65381bc2e6e98925u64}
     if(path.equals_with_len("lang/examples/ui_media/screenshots/context_menu.png",51u)){return 0x19aff41ffa117733u64}
     if(path.equals_with_len("lang/examples/ui_media/screenshots/empty_light.png",50u)){return 0xe2ac4a0dbabd531du64}
     if(path.equals_with_len("lang/examples/ui_media/screenshots/error_light.png",50u)){return 0x1d109949a9478915u64}

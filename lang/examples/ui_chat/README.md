@@ -109,9 +109,14 @@ gaps.
 ./scripts/ui-test.sh --llvm --filter chat
 ./scripts/ui-test.sh --llvm --filter chat --sanitize=address,undefined
 ./scripts/ui-test.sh --tcc --filter chat_tour
+./scripts/ui-test.sh --tcc --filter chat_native
+./scripts/ui-test.sh --llvm --filter chat_native
 ```
 
 The chat tests cover semantic audit at 1440/1024/640 and dark/compact/state
 scenes, channel switching, send + toast, search filtering, palette, thread
 split toggle, context/reaction, leave dialog, keyboard navigation, visible-only
-10k virtualization, loading/empty/error and a 10k message counter.
+10k virtualization, loading/empty/error and a 10k message counter. The native
+GTK checks drive real pointer/key events for channel navigation, search
+type/clear, message send, command palette, thread toggle, wheel scroll and
+hover cursors.

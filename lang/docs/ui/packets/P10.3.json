@@ -1,0 +1,45 @@
+{
+  "packet": "P10.3",
+  "name": "Chat and Media demo readiness",
+  "state": "done",
+  "notes": "Combined planned Chat+Media demo-readiness pass. Adds native GTK filters chat_native and media_native covering real pointer/key/wheel events, search typing/clear, send, palette, thread, transport, context menu, album filters, scroll and hover cursors. Fixes Chat/Media search submission opening the palette instead of focusing, empty controlled search values hiding typed text/Clear, and compact 2x title columns forcing subtitle wraps. Regenerates Chat/Media compact_200 screenshots and golden hashes/corpus/gallery. TCC/LLVM chat, media, tours and native filters pass.",
+  "commands": [
+    {"id":"chat-tcc","run":"scripts/ui-test.sh --tcc --filter chat","artifacts":["lang/examples/ui_chat/src/ui.ch","lang/examples/ui_chat/src/chat.ch","lang/tests/ui/src/chat.ch"]},
+    {"id":"chat-llvm","run":"scripts/ui-test.sh --llvm --filter chat","artifacts":["lang/examples/ui_chat/src/ui.ch","lang/tests/ui/src/chat.ch"]},
+    {"id":"media-tcc","run":"scripts/ui-test.sh --tcc --filter media","artifacts":["lang/examples/ui_media/src/ui.ch","lang/examples/ui_media/src/media.ch","lang/tests/ui/src/media.ch"]},
+    {"id":"media-llvm","run":"scripts/ui-test.sh --llvm --filter media","artifacts":["lang/examples/ui_media/src/ui.ch","lang/tests/ui/src/media.ch"]},
+    {"id":"chat-tour","run":"scripts/ui-test.sh --tcc --filter chat_tour","artifacts":["lang/examples/ui_chat/screenshots"]},
+    {"id":"media-tour","run":"scripts/ui-test.sh --tcc --filter media_tour","artifacts":["lang/examples/ui_media/screenshots"]},
+    {"id":"chat-native","run":"scripts/ui-test.sh --tcc --filter chat_native","artifacts":["lang/tests/ui/src/gtk.ch","lang/tests/ui/src/main.ch","scripts/ui-test.sh"]},
+    {"id":"media-native","run":"scripts/ui-test.sh --tcc --filter media_native","artifacts":["lang/tests/ui/src/gtk.ch","lang/tests/ui/src/main.ch","scripts/ui-test.sh"]}
+  ],
+  "artifacts": [
+    "lang/examples/ui_chat/src/ui.ch",
+    "lang/examples/ui_chat/screenshots/compact_200.png",
+    "lang/examples/ui_chat/README.md",
+    "lang/examples/ui_media/src/ui.ch",
+    "lang/examples/ui_media/screenshots/compact_200.png",
+    "lang/examples/ui_media/README.md",
+    "lang/tests/ui/src/gtk.ch",
+    "lang/tests/ui/src/main.ch",
+    "lang/tests/ui/src/golden_hashes.ch",
+    "lang/tests/ui_goldens/corpus.json",
+    "lang/tests/ui_goldens/corpus_report.md",
+    "lang/docs/ui/goldens",
+    "scripts/ui-test.sh",
+    "lang/docs/ui/evidence/P10.3/",
+    "lang/docs/ui/packets/P10.3.json",
+    "lang/docs/ui/STATUS.md",
+    "lang/docs/ui/STATUS.json"
+  ],
+  "evidence": {
+    "dir": "lang/docs/ui/evidence/P10.3",
+    "required": true,
+    "files": ["REPORT.md", "logs/chat-tcc.log", "logs/chat-llvm.log", "logs/media-tcc.log", "logs/media-llvm.log", "logs/chat-tour-tcc.log", "logs/chat-tour-llvm.log", "logs/media-tour-tcc.log", "logs/media-tour-llvm.log", "logs/chat-native-tcc.log", "logs/chat-native-llvm.log", "logs/media-native-tcc.log", "logs/media-native-llvm.log", "logs/verification.log"]
+  },
+  "benchmarks": {"keys": [], "compare": false},
+  "stubs": [
+    "Hardware/compositor pointer delivery uses real GTK/GDK scripted events, not a physical pointer warp",
+    "Native Chat/Media tests run at scale 1 on a 1440x900 window so the full page fits the 1080p desktop; shared scale-2 GTK tests cover 2x device input"
+  ]
+}

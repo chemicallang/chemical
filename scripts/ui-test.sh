@@ -627,6 +627,8 @@ if [ "$FILTER" = "settings" ] || [ "$FILTER" = "settings_tour" ]; then EXPECT="u
 if [ "$FILTER" = "dashboard" ] || [ "$FILTER" = "dashboard_tour" ]; then EXPECT="ui dashboard PASS"; fi
 if [ "$FILTER" = "chat" ] || [ "$FILTER" = "chat_tour" ]; then EXPECT="ui chat PASS"; fi
 if [ "$FILTER" = "media" ] || [ "$FILTER" = "media_tour" ]; then EXPECT="ui media PASS"; fi
+if [ "$FILTER" = "chat_native" ]; then EXPECT="ui chat_native PASS"; fi
+if [ "$FILTER" = "media_native" ]; then EXPECT="ui media_native PASS"; fi
 if [ "$FILTER" = "uitest" ] || [ "$FILTER" = "harness" ]; then EXPECT="ui uitest PASS"; fi
 if [ "$FILTER" = "eval" ]; then EXPECT="ui eval PASS"; fi
 if [ "$FILTER" = "errors" ] || [ "$FILTER" = "fault" ]; then EXPECT="ui errors PASS"; fi

@@ -109,9 +109,14 @@ the event/update budgets. No damage-only full-frame 8ms claim is made. See
 ./scripts/ui-test.sh --llvm --filter media
 ./scripts/ui-test.sh --llvm --filter media --sanitize=address,undefined
 ./scripts/ui-test.sh --tcc --filter media_tour
+./scripts/ui-test.sh --tcc --filter media_native
+./scripts/ui-test.sh --llvm --filter media_native
 ```
 
 The media tests cover semantic audit at 1440/1024/640 and dark/compact/states,
 album selection, play/pause, next/prev, seek, volume, search filtering,
 context menu/play, keyboard selection, keyboard reorder, visible-only 10k
-virtualization, image cache stats and visualizer paint budget.
+virtualization, image cache stats and visualizer paint budget. The native GTK
+checks drive real pointer/key events for search type/cursors, playlist/albums
+navigation, album play, favorite menu, transport/seek/volume, wheel scroll and
+palette open/close.

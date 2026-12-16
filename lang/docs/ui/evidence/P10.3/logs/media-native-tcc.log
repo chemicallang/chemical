@@ -1,0 +1,4 @@
+ui media_native PASS
+gtk media-search PASS typed=Glass rows=1667 cursor=ibeam/hand
+gtk media-actions PASS playlist=1 favorite=ok album=1 filter=Glass search=clear next=2 seek=10 vol=75 playing=1 scroll=1 palette=open/close cmds=11
+ui-test: PASS (tcc, filter=media_native)

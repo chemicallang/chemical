@@ -2231,6 +2231,149 @@ func settings_native_scroll() : bool {
     unsafe{printf("gtk settings-scroll PASS scale=2 wheel=4 delete-visible gdk=1\n")}
     return true
 }
+func chat_native_opts() : Options {
+    // Full-page Chat interactions use scale 1 so the complete conversation,
+    // composer and sidebar fit on the 1080p desktop; shared GTK tests cover
+    // the 2x device-scale pointer/key path.
+    var o=Options.make();o.width=1440;o.height=900;o.headless=false;o.fixed_time=true;o.scale=1.0f;o.theme=ThemeMode.Light;return o
+}
+func chat_native_interactions() : bool {
+    if(!have_display()){unsafe{printf("gtk chat-native BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_chat::ChatApp.make()
+    var nav=key_of("chat_sidebar",8u64).id()
+    var k_release=key_of("sidebar_item",(nav<<16u64)|2u64)
+    var k_search=key_of("chat_search",5u64)
+    var k_clear=key_of("clear",k_search.id())
+    var k_pal_btn=key_of("chat_palette_button",10u64)
+    var k_composer=key_of("chat_composer",6u64)
+    var k_full=key_of("chat_full_pane",3u64)
+    var k_send=key_of("composer_send",k_full.id())
+    var k_pal=key_of("chat_palette",7u64)
+    var k_pal_item=key_of("palette_item",(k_pal.id()<<8u64)|1u64)
+    var k_thread=key_of("chat_thread_button",11u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(5500u32))
+    set_sched_key(300u32,11u8,k_search)
+    set_sched(450u32,4u8,0.0f,0.0f,0,false,false,false,0.0f)
+    set_sched_key(600u32,11u8,k_pal_btn)
+    set_sched(750u32,5u8,0.0f,0.0f,0,false,false,false,0.0f)
+    set_sched_key(900u32,10u8,k_release)
+    set_sched_key(1200u32,10u8,k_search)
+    set_sched(1400u32,1u8,0.0f,0.0f,114,false,false,false,0.0f)
+    set_sched(1550u32,1u8,0.0f,0.0f,101,false,false,false,0.0f)
+    set_sched(1700u32,1u8,0.0f,0.0f,108,false,false,false,0.0f)
+    set_sched_key(1900u32,10u8,k_clear)
+    set_sched_key(2300u32,10u8,k_composer)
+    set_sched(2500u32,1u8,0.0f,0.0f,112,false,false,false,0.0f)
+    set_sched(2650u32,1u8,0.0f,0.0f,105,false,false,false,0.0f)
+    set_sched(2800u32,1u8,0.0f,0.0f,110,false,false,false,0.0f)
+    set_sched(2950u32,1u8,0.0f,0.0f,103,false,false,false,0.0f)
+    set_sched_key(3150u32,10u8,k_send)
+    set_sched(3400u32,1u8,0.0f,0.0f,107,false,true,false,0.0f)
+    set_sched(3600u32,1u8,0.0f,0.0f,100,false,false,false,0.0f)
+    set_sched(3750u32,1u8,0.0f,0.0f,101,false,false,false,0.0f)
+    set_sched(3900u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    set_sched_key(4100u32,10u8,k_pal_item)
+    set_sched(4400u32,2u8,0.0f,0.0f,0,false,false,false,-200.0f)
+    set_sched_key(4700u32,10u8,k_thread)
+    var r=run_with(&mut app,chat_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("chat-native-run")}
+    if(app.channel!=1u8){return fail("chat-native-channel")}
+    if(app.search_query.size()!=0u || app.order.size()!=ui_chat::MESSAGE_TOTAL){return fail("chat-native-search-clear")}
+    if(app.send_count!=1u32 || !app.composer.to_view().equals_with_len("",0u)){return fail("chat-native-send")}
+    if(!app.last_sent.to_view().equals_with_len("ping",4u) || !app.toast_open){return fail("chat-native-sent-text")}
+    if(app.palette_open || !app.thread_open || app.chat_offset<=0.0f){return fail("chat-native-state")}
+    if(app.command_count<4u32){return fail("chat-native-commands")}
+    if(g_set_cur_a!=Cursor.IBeam || g_set_cur_b!=Cursor.Hand){return fail("chat-native-cursor")}
+    if(g_set_gdk_a==null || g_set_gdk_b==null || g_set_gdk_a==g_set_gdk_b){return fail("chat-native-gdk-cursor")}
+    unsafe{printf("gtk chat-native PASS channel=design search=typed+clear send=ping palette=design thread=open scroll=1 cmds=%u cursor=ibeam/hand\n",app.command_count)}
+    return true
+}
+func media_native_opts() : Options {
+    var o=Options.make();o.width=1440;o.height=900;o.headless=false;o.fixed_time=true;o.scale=1.0f;o.theme=ThemeMode.Light;return o
+}
+func media_native_search() : bool {
+    if(!have_display()){unsafe{printf("gtk media-search BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_media::MediaApp.make()
+    var k_search=key_of("media_search",5u64)
+    var k_play=key_of("media_key",11000u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(2400u32))
+    set_sched_key(300u32,11u8,k_search)
+    set_sched(450u32,4u8,0.0f,0.0f,0,false,false,false,0.0f)
+    set_sched_key(600u32,11u8,k_play)
+    set_sched(750u32,5u8,0.0f,0.0f,0,false,false,false,0.0f)
+    set_sched_key(1000u32,10u8,k_search)
+    set_sched(1300u32,1u8,0.0f,0.0f,71,false,false,false,0.0f)
+    set_sched(1450u32,1u8,0.0f,0.0f,108,false,false,false,0.0f)
+    set_sched(1600u32,1u8,0.0f,0.0f,97,false,false,false,0.0f)
+    set_sched(1750u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    set_sched(1900u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    var r=run_with(&mut app,media_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("media-search-run")}
+    if(!app.search_query.to_view().equals_with_len("Glass",5u)){return fail("media-search-query")}
+    if(app.order.size()>=ui_media::TRACK_TOTAL || app.order.size()==0u){return fail("media-search-filter")}
+    if(g_set_cur_a!=Cursor.IBeam || g_set_cur_b!=Cursor.Hand){return fail("media-search-cursor")}
+    if(g_set_gdk_a==null || g_set_gdk_b==null || g_set_gdk_a==g_set_gdk_b){return fail("media-search-gdk-cursor")}
+    unsafe{printf("gtk media-search PASS typed=Glass rows=%u cursor=ibeam/hand\n",app.order.size() as int)}
+    return true
+}
+func media_native_actions() : bool {
+    if(!have_display()){unsafe{printf("gtk media-actions BLOCKED no display\n")};return true}
+    set_reset();ui_internal::style_store_reset()
+    var app=ui_media::MediaApp.make()
+    var nav=key_of("media_key",2002u64).id()
+    var k_albums=key_of("sidebar_item",(nav<<16u64)|0u64)
+    var k_playlist=key_of("sidebar_item",(nav<<16u64)|1u64)
+    var k_search=key_of("media_search",5u64)
+    var k_clear=key_of("clear",k_search.id())
+    var k_album1=key_of("media_key",1201u64)
+    var k_playpause=key_of("media_key",11000u64)
+    var k_pal_btn=key_of("media_key",11001u64)
+    var k_next=key_of("media_key",11006u64)
+    var k_fwd=key_of("media_key",11003u64)
+    var k_volup=key_of("media_key",11008u64)
+    var k_menu=key_of("media_key",2100u64)
+    var k_fav=key_of("menu_item",(k_menu.id()<<8u64)|2u64)
+    ui_native::set_gtk_test_plan(dash_test_plan(6200u32))
+    set_sched_key(400u32,10u8,k_playlist)
+    set_sched(700u32,1u8,0.0f,0.0f,109,true,true,false,0.0f)
+    set_sched_key(1000u32,10u8,k_fav)
+    set_sched_key(1300u32,10u8,k_albums)
+    set_sched_key(1600u32,10u8,k_search)
+    set_sched(1800u32,1u8,0.0f,0.0f,71,false,false,false,0.0f)
+    set_sched(1950u32,1u8,0.0f,0.0f,108,false,false,false,0.0f)
+    set_sched(2100u32,1u8,0.0f,0.0f,97,false,false,false,0.0f)
+    set_sched(2250u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    set_sched(2400u32,1u8,0.0f,0.0f,115,false,false,false,0.0f)
+    set_sched_key(2650u32,10u8,k_clear)
+    set_sched_key(2900u32,10u8,k_album1)
+    set_sched_key(3200u32,10u8,k_next)
+    set_sched_key(3450u32,10u8,k_fwd)
+    set_sched_key(3700u32,10u8,k_volup)
+    set_sched_key(3950u32,10u8,k_playpause)
+    set_sched_key(4200u32,10u8,k_playpause)
+    set_sched(4500u32,2u8,0.0f,0.0f,0,false,false,false,-200.0f)
+    set_sched(4800u32,1u8,0.0f,0.0f,107,false,true,false,0.0f)
+    set_sched(5050u32,1u8,0.0f,0.0f,0xFF1B,false,false,false,0.0f)
+    // Palette button is verified as a visible hit target after the palette closes.
+    set_sched_key(5350u32,10u8,k_pal_btn)
+    set_sched(5600u32,1u8,0.0f,0.0f,0xFF1B,false,false,false,0.0f)
+    var r=run_with(&mut app,media_native_opts());ui_native::clear_gtk_test_plan()
+    if(r is Result.Err || !g_set_ok){return fail("media-actions-run")}
+    if(app.section!=1u8 || app.album_filter!=1u8){return fail("media-actions-album")}
+    if(app.search_query.size()!=0u || app.order.size()==0u || app.order.size()>=ui_media::TRACK_TOTAL){return fail("media-actions-search-clear")}
+    if(app.current_track!=2u32 || app.position!=10u32 || app.volume!=75u32 || !app.playing){return fail("media-actions-transport")}
+    if(app.context_open || app.palette_open || app.playlist_offset<=0.0f){return fail("media-actions-overlay-scroll")}
+    if(app.command_count<10u32){return fail("media-actions-commands")}
+    unsafe{printf("gtk media-actions PASS playlist=1 favorite=ok album=1 filter=Glass search=clear next=2 seek=10 vol=75 playing=1 scroll=1 palette=open/close cmds=%u\n",app.command_count)}
+    return true
+}
+func media_native_tests() : bool {
+    if(!media_native_search()){return false}
+    if(!media_native_actions()){return false}
+    return true
+}
 func settings_native_tests() : bool {
     if(!settings_native_nav()){return false}
     if(!settings_native_search()){return false}
@@ -2292,6 +2435,8 @@ func run_gtk_tests() : bool {
     if(!cursor_real_gtk()){return false}
     if(!dashboard_native_tests()){return false}
     if(!settings_native_tests()){return false}
+    if(!chat_native_interactions()){return false}
+    if(!media_native_tests()){return false}
     if(!contract_smoke()){return false}
     if(!ime_bridge_smoke()){return false}
     if(!clipboard_smoke()){return false}

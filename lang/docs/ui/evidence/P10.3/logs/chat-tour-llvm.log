@@ -1,0 +1,2 @@
+ui chat PASS
+ui-test: PASS (llvm, filter=chat_tour)

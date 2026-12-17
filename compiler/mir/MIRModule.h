@@ -255,6 +255,12 @@ struct MIRModule {
         out = source_files[id];
         return true;
     }
+    /** Number of interned source files (read under the intern lock). */
+    uint32_t source_file_count() const {
+        std::unique_lock<std::mutex> lock(source_files_mtx_, std::defer_lock);
+        if (!single_threaded()) lock.lock();
+        return static_cast<uint32_t>(source_files.size());
+    }
     /**
      * Inline (anonymous or locally-named) struct types discovered while mapping
      * types. They have no top-level C declaration, so the driver emits one.

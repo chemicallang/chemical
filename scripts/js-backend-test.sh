@@ -62,6 +62,12 @@ if diff -u "$out_root/native.txt" "$out_root/js.txt"; then
     # The source map is decoded, not just checked for existence: every mapping
     # must be in range and one must land on the line that produced the output.
     node scripts/js_backend/sourcemap_check.mjs "$out_root/bundle" main.ch printf | tail -2
+    # Embedded source paths must be relative: an absolute build path makes the
+    # shipped bundle differ between two machines that built the same source.
+    if grep -rqF --include='*.mjs' -- "$root" "$out_root/bundle"; then
+        echo "js-backend-test: the bundle embeds the absolute source root '$root'" >&2
+        exit 1
+    fi
 else
     echo
     echo "FAIL: the JS backend does not reproduce the native output" >&2

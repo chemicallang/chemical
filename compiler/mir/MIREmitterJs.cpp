@@ -719,6 +719,29 @@ void ModuleEmitter::emit_preamble(std::string& out) {
 bool ModuleEmitter::run(std::string& out, std::string* source_map) {
     collect();
 
+    // The directory every source file of this module lives under. Embedded
+    // source paths are emitted relative to it: an absolute build path in a
+    // shipped bundle is a reproducibility leak (two machines building the same
+    // source produce different bytes).
+    std::string source_root;
+    const uint32_t source_file_count = module_.source_file_count();
+    for (uint32_t i = 0; i < source_file_count; ++i) {
+        std::string path;
+        if (!module_.source_file_at(i, path)) continue;
+        if (source_root.empty()) {
+            source_root = std::move(path);
+            continue;
+        }
+        size_t common = 0;
+        const size_t limit = std::min(source_root.size(), path.size());
+        while (common < limit && source_root[common] == path[common]) ++common;
+        source_root.resize(common);
+    }
+    if (!source_root.empty()) {
+        const size_t slash = source_root.rfind('/');
+        source_root.resize(slash == std::string::npos ? 0 : slash + 1);
+    }
+
     // String constants: a `const.string` operates on bytes in the heap, so every
     // interned string constant gets a module-level address.
     for (ConstantId id = 0; id < module_.constants.size(); ++id) {
@@ -728,10 +751,16 @@ bool ModuleEmitter::run(std::string& out, std::string* source_map) {
         // byte array: the same bytes, a fraction of the text. Printable ASCII
         // stays readable; everything else is \xNN, so the literal does not
         // depend on the source encoding.
+        const unsigned char* raw = reinterpret_cast<const unsigned char*>(
+            module_.constants.data.data_at(c.data_offset));
+        uint32_t first = 0;
+        if (!source_root.empty() && c.data_count >= source_root.size() &&
+            std::memcmp(raw, source_root.data(), source_root.size()) == 0) {
+            first = static_cast<uint32_t>(source_root.size());
+        }
         std::string bytes = "rt.cstr_bytes(\"";
-        for (uint32_t i = 0; i < c.data_count; ++i) {
-            const unsigned char b = static_cast<unsigned char>(
-                module_.constants.data.data_at(c.data_offset)[i]);
+        for (uint32_t i = first; i < c.data_count; ++i) {
+            const unsigned char b = raw[i];
             if (b == '"' || b == '\\') {
                 bytes += '\\';
                 bytes += static_cast<char>(b);

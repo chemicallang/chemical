@@ -192,7 +192,8 @@ func build_toc(content : std::string_view, depth : int) : std::string {
     var h2_needle = std::string_view("<h2");
     var h3_needle = std::string_view("<h3");
     var gt_needle = std::string_view(">");
-    var end_needle = std::string_view("</");
+    var h2_close = std::string_view("</h2");
+    var h3_close = std::string_view("</h3");
     var needle_view = h2_needle;
     while(i < content.size()) {
         // find next <h2 or <h3
@@ -217,7 +218,11 @@ func build_toc(content : std::string_view, depth : int) : std::string {
         var gt_r = from_next.find_or_npos(&gt_needle);
         if(gt_r == std::NPOS) break;
         var close_tag = gt_r + next;
-        var end_r = content.skip(close_tag).find_or_npos(&end_needle);
+        // close on the heading's own end tag, not the first "</" (which is
+        // usually "</code>" for a heading that contains inline code)
+        var close_needle = h2_close;
+        if(is_h3) { close_needle = h3_close; }
+        var end_r = content.skip(close_tag).find_or_npos(&close_needle);
         if(end_r == std::NPOS) break;
         var text_end = end_r + close_tag;
         // heading text region (trim whitespace)
@@ -231,21 +236,28 @@ func build_toc(content : std::string_view, depth : int) : std::string {
         }
         if(end > start) {
             var htext = content.subview(start, end);
-            // slug for anchor (must match the JS side slugger)
+            // slug for anchor (must match the JS side slugger, which slugs textContent)
             var slug = std::string();
             var s2 = 0u;
-            var last_dash = false;
+            var pending_dash = false;
             while(s2 < htext.size()) {
                 var ch = htext.at(s2);
-                if((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
+                if(ch == '<') {
+                    // skip an html tag, keeping only the text it wraps
+                    while(s2 < htext.size() && htext.at(s2) != '>') s2++;
+                    pending_dash = slug.size() > 0;
+                } else if(ch == '&') {
+                    // entities (&amp; &#39; ...) are a separator in textContent
+                    while(s2 < htext.size() && htext.at(s2) != ';') s2++;
+                    pending_dash = slug.size() > 0;
+                } else if((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
+                    if(pending_dash) { slug.append('-'); pending_dash = false; }
                     slug.append(ch);
-                    last_dash = false;
                 } else if(ch >= 'A' && ch <= 'Z') {
+                    if(pending_dash) { slug.append('-'); pending_dash = false; }
                     slug.append((ch - 'A' + 'a'));
-                    last_dash = false;
-                } else if(!last_dash && slug.size() > 0) {
-                    slug.append('-');
-                    last_dash = true;
+                } else {
+                    pending_dash = slug.size() > 0;
                 }
                 s2++;
             }

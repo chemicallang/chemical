@@ -25,6 +25,10 @@ mkdir -p "$out_root"
 command -v node >/dev/null 2>&1 || { echo "js-backend-test: node not found" >&2; exit 2; }
 [ -f "$fixture_dir/chemical.mod" ] || { echo "js-backend-test: no fixture at $fixture_dir" >&2; exit 2; }
 
+# The allocator under every emitted program (reuse, alignment, coalescing,
+# double free) before the differential run that exercises it end to end.
+node scripts/js_backend/allocator_check.mjs || exit 1
+
 echo "== native backend =="
 "$compiler" "$fixture_dir/chemical.mod" -o "$out_root/$fixture.exe" > "$out_root/native-build.log" 2>&1 || {
     echo "js-backend-test: native build failed, see $out_root/native-build.log" >&2

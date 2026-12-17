@@ -71,9 +71,11 @@ JS:  const HEAP = new Uint8Array(INITIAL_BYTES);   // grown by replacement
 | `Async*` (4 ops) | **diagnostic**, v1 (own phase, `web-stack-plan.md` §4 Phase 6) |
 | `Atomic*`, `InlineAsm`, `Throw` | **diagnostic**, v1 |
 
-Allocator: bump allocator for allocas (frame-scoped), and `malloc`/`realloc`/`free` implemented over
-the same heap in the runtime shim, because `std` calls them. A free-list is a Phase-5+ optimisation;
-v1 correctness only needs grow-never-free + frame reset. Bounds: every `DV` access goes through a
+Allocator: bump allocator for allocas (frame-scoped), and a first-fit
+`malloc`/`realloc`/`free` over a coalescing free list in the runtime shim, because
+`std` calls them. Freed heap blocks are reused and merged, so a long-lived program
+does not grow without bound; growth past the fixed heap region is later work.
+Bounds: every `DV` access goes through a
 checked helper in development builds (`--web-checks`), and unchecked in production.
 
 ## 4. Value representation

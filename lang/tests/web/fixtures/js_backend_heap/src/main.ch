@@ -1,0 +1,95 @@
+// JS backend: heap reuse and coalescing.
+//
+// The JS runtime's `malloc` is a bump allocator and `free` used to be a no-op,
+// so a long-lived program (an SPA) exhausted its fixed heap no matter how much
+// it freed. This fixture allocates and frees far more than the heap holds, in
+// total, and requires both runs to agree:
+//
+//   1. a reuse loop: 10,000 x 4 KiB allocated and freed (40 MB total) must not
+//      exhaust an 8 MB heap;
+//   2. a live block allocated before the loop still holds its bytes after it;
+//   3. two adjacent blocks freed and then merged into one larger request;
+//   4. `realloc` keeps the first bytes of a block.
+//
+// The native backend is the reference; scripts/js-backend-test.sh diffs the two.
+
+unsafe func fill(p : *mut char, n : int, seed : int) {
+    unsafe {
+        var i : int = 0
+        while(i < n) {
+            p[i] = (i + seed) as char
+            i = i + 1
+        }
+    }
+}
+
+unsafe func check(p : *mut char, n : int, seed : int) : int {
+    unsafe {
+        var i : int = 0
+        while(i < n) {
+            if(p[i] != (i + seed) as char) {
+                return i
+            }
+            i = i + 1
+        }
+        return -1
+    }
+}
+
+public func main() : int {
+    unsafe {
+        // A block that must survive every allocation below.
+        var live = malloc(1024) as *mut char
+        if(live == null) { printf("live allocation failed\n"); return 1 }
+        fill(live, 1024, 7)
+
+        // 1. Reuse: 40 MB of traffic through an 8 MB heap.
+        var round : int = 0
+        while(round < 10000) {
+            var p = malloc(4096) as *mut char
+            if(p == null) { printf("reuse allocation failed at %d\n", round); return 1 }
+            p[0] = round as char
+            p[4095] = (round + 1) as char
+            free(p as *mut void)
+            round = round + 1
+        }
+        printf("reuse_ok=%d\n", round)
+
+        // 2. The live block was not handed out again while it was live.
+        var bad = check(live, 1024, 7)
+        if(bad >= 0) { printf("live block corrupted at %d\n", bad); return 1 }
+        printf("live_ok\n")
+
+        // 3. Coalescing: fill the bump region, free two adjacent 512 KiB
+        // blocks, then request 1 MiB. No single free block and no fresh space
+        // can satisfy it, so only merging the two makes it succeed.
+        var hold = malloc((6656 * 1024) as size_t) as *mut char
+        var a = malloc((512 * 1024) as size_t) as *mut char
+        var b = malloc((512 * 1024) as size_t) as *mut char
+        if(hold == null || a == null || b == null) { printf("coalesce setup failed\n"); return 1 }
+        free(a as *mut void)
+        free(b as *mut void)
+        var big = malloc((1024 * 1024) as size_t) as *mut char
+        if(big == null) { printf("coalesced allocation failed\n"); return 1 }
+        big[0] = 'x'
+        big[(1024 * 1024) - 1] = 'y'
+        printf("coalesce_ok=%d%d\n", big[0] as int, big[(1024 * 1024) - 1] as int)
+        free(big as *mut void)
+        free(hold as *mut void)
+
+        // 4. realloc keeps the leading bytes.
+        var r = malloc(64) as *mut char
+        if(r == null) { printf("realloc setup failed\n"); return 1 }
+        fill(r, 64, 3)
+        r = realloc(r as *mut void, 4096) as *mut char
+        if(r == null) { printf("realloc failed\n"); return 1 }
+        var rbad = check(r, 64, 3)
+        if(rbad >= 0) { printf("realloc lost data at %d\n", rbad); return 1 }
+        printf("realloc_ok\n")
+        free(r as *mut void)
+
+        free(live as *mut void)
+        printf("heap_fixture_done\n")
+    }
+    return 0
+}

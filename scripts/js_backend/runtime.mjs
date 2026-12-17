@@ -10,8 +10,10 @@
 //   [HEAP_START, HEAP_END)     heap   — malloc/realloc, module constants, globals
 //   [FRAME_START, FRAME_END)   frames — per-call storage (alloca place slots)
 // Frames are released at function exit (the emitter brackets every function with
-// frame_mark/frame_release), so a function called in a loop does not leak; heap
-// memory lives until there is a real free list.
+// frame_mark/frame_release), so a function called in a loop does not leak. The
+// heap is a first-fit allocator over a coalescing free list, so freed memory is
+// reused (a long-lived SPA would otherwise exhaust a fixed heap no matter how
+// much it freed).
 
 const HEAP_BYTES = 16 << 20;
 export const HEAP = new Uint8Array(HEAP_BYTES);
@@ -33,19 +35,113 @@ function bump(brk, end, size, align, what) {
 }
 
 // ── heap allocation ─────────────────────────────────────────────────────────
-// std calls malloc/realloc/free; see the note above about `free`.
+// Every heap block is 16-byte aligned and carries a 16-byte header:
+//
+//   block + 0   u32  total block size (header included, a multiple of 16)
+//   block + 4   u32  state: 0 = in use, 1 = free
+//   block + 8   u32  next free block (only meaningful while free)
+//
+// A payload pointer is always `block + HEADER`, so the header is at `p - 16`
+// and a 16-aligned block makes the payload 16-aligned, which satisfies every
+// alignment the MIR layout produces (the largest scalar alignment is 16).
+const HEADER = 16;
+const MIN_BLOCK = 32;
+
+const rd32 = (p) => DV.getUint32(p, true);
+const wr32 = (p, v) => DV.setUint32(p, v, true);
+
+/** Payload address of the first free block, or 0. Sorted by block address so
+ *  freeing can coalesce with both neighbours in one pass. */
+let freeHead = 0;
+
 export function alloc(size, align) {
-  const addr = bump(heapBrk, HEAP_END, size, align, "heap");
-  heapBrk = addr + size;
-  return addr;
+  const a = align > 0 ? align : 1;
+  if (a > 16) {
+    throw new Error("js runtime: heap alignment above 16 is not supported (" + a + ")");
+  }
+  // Reject before rounding: `(need + 15) & ~15` is 32-bit arithmetic and a
+  // size near 2^31 would wrap negative and slip past the exhaustion check.
+  if (size > HEAP_END) throw new Error(`js runtime: heap exhausted (${size} bytes)`);
+  let need = size + HEADER;
+  need = (need + 15) & ~15;
+  if (need < MIN_BLOCK) need = MIN_BLOCK;
+
+  // First fit over the free list.
+  let prev = 0;
+  let cur = freeHead;
+  while (cur) {
+    const curSize = rd32(cur);
+    if (curSize >= need) {
+      const rest = curSize - need;
+      const next = rd32(cur + 8);
+      if (rest >= MIN_BLOCK) {
+        // Split: the caller takes the front, the tail stays free in place of cur.
+        const tail = cur + need;
+        wr32(tail, rest);
+        wr32(tail + 4, 1);
+        wr32(tail + 8, next);
+        wr32(cur, need);
+        if (prev) wr32(prev + 8, tail); else freeHead = tail;
+      } else {
+        // The remainder is too small to split: hand out the whole block.
+        if (prev) wr32(prev + 8, next); else freeHead = next;
+      }
+      wr32(cur + 4, 0);
+      return cur + HEADER;
+    }
+    prev = cur;
+    cur = rd32(cur + 8);
+  }
+
+  // Nothing free fits: extend the bump region.
+  const addr = heapBrk;
+  if (addr + need > HEAP_END) throw new Error(`js runtime: heap exhausted (${size} bytes)`);
+  heapBrk = addr + need;
+  wr32(addr, need);
+  wr32(addr + 4, 0);
+  return addr + HEADER;
 }
 export function malloc(n) { return alloc(n, 8); }
 export function realloc_(p, n) {
+  if (!p) return alloc(n, 8);
+  const block = p - HEADER;
+  const oldCap = rd32(block) - HEADER;
+  if (n <= oldCap) return p;
   const q = alloc(n, 8);
-  if (p) HEAP.copyWithin(q, p, p + n);
+  // Preserve exactly what the old block held. Copying `n` bytes (as the first
+  // version did) read past the old block into whatever followed it.
+  HEAP.copyWithin(q, p, p + oldCap);
+  free_(p);
   return q;
 }
-export function free_(_p) {}
+export function free_(p) {
+  if (!p) return;
+  const block = p - HEADER;
+  if (rd32(block + 4) !== 0) {
+    throw new Error("js runtime: free of a block that is not in use (double free?)");
+  }
+  wr32(block + 4, 1);
+
+  // Insert into the address-ordered free list.
+  let prev = 0;
+  let cur = freeHead;
+  while (cur && cur < block) {
+    prev = cur;
+    cur = rd32(cur + 8);
+  }
+  wr32(block + 8, cur);
+  if (prev) wr32(prev + 8, block); else freeHead = block;
+
+  // Coalesce forward, then backward.
+  if (cur && block + rd32(block) === cur) {
+    wr32(block, rd32(block) + rd32(cur));
+    wr32(block + 8, rd32(cur + 8));
+  }
+  if (prev && prev + rd32(prev) === block) {
+    wr32(prev, rd32(prev) + rd32(block));
+    wr32(prev + 8, rd32(block + 8));
+  }
+}
 
 // ── per-call frames ─────────────────────────────────────────────────────────
 /** Begin a frame; returns the mark `frame_release` restores. */

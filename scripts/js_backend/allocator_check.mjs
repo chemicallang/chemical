@@ -1,0 +1,119 @@
+// Heap allocator check for the JS backend runtime.
+//
+// The differential fixtures prove the emitted programs still behave; this
+// proves the allocator underneath them, which a small fixture cannot reach:
+//
+//   * alignment: every payload satisfies the alignment it asked for;
+//   * reuse: a randomized alloc/free stream stays inside the fixed heap;
+//   * integrity: a live block's bytes are never handed out again, checked
+//     before every free and periodically across the whole live set;
+//   * coalescing: after everything is freed, one large request fits;
+//   * double free: reported instead of silently corrupting the free list.
+//
+// Deterministic (a fixed LCG seed), so a failure is reproducible.
+//
+// Run: node scripts/js_backend/allocator_check.mjs
+import * as rt from "./runtime.mjs";
+
+const HEAP = rt.HEAP;
+let seed = 123456789;
+function rnd() {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed;
+}
+
+const live = [];
+let failures = 0;
+
+function fill(p, n, tag) {
+  for (let i = 0; i < n; i++) HEAP[p + i] = (i * 7 + tag) & 0xff;
+}
+function verify(p, n, tag) {
+  for (let i = 0; i < n; i++) {
+    if (HEAP[p + i] !== ((i * 7 + tag) & 0xff)) {
+      console.error(`FAIL block ${p} size ${n}: byte ${i} changed`);
+      failures++;
+      return;
+    }
+  }
+}
+
+// ── coalescing, before the heap is fragmented ──────────────────────────────
+// Fill the bump region so a 1 MiB request cannot be satisfied by fresh space,
+// then free two adjacent 512 KiB blocks. Only merging them makes it fit.
+{
+  const hold = rt.alloc(6.5 * 1024 * 1024, 16);
+  const a = rt.alloc(512 * 1024, 16);
+  const b = rt.alloc(512 * 1024, 16);
+  if (!hold || !a || !b) { console.error("FAIL coalescing setup"); failures++; }
+  rt.free_(a);
+  rt.free_(b);
+  const merged = rt.alloc(1024 * 1024, 16);
+  if (!merged) { console.error("FAIL two adjacent blocks did not coalesce"); failures++; }
+  rt.free_(merged);
+  rt.free_(hold);
+}
+
+// ── realloc keeps the leading bytes and free(null) is a no-op ─────────────
+{
+  rt.free_(0); // free(null) is a no-op, as in C
+  const p = rt.alloc(100, 8);
+  fill(p, 100, 9);
+  const q = rt.realloc_(p, 4096);
+  for (let i = 0; i < 100; i++) {
+    if (HEAP[q + i] !== ((i * 7 + 9) & 0xff)) { console.error(`FAIL realloc lost byte ${i}`); failures++; break; }
+  }
+  rt.free_(q);
+}
+
+// ── a request larger than the heap is refused, not wrapped ────────────────
+{
+  let threw = false;
+  try { rt.alloc(HEAP.length, 8); } catch { threw = true; }
+  if (!threw) { console.error("FAIL oversized allocation was not refused"); failures++; }
+}
+
+for (let step = 0; step < 200000; step++) {
+  const op = rnd() % 100;
+  if ((op < 55 && live.length < 2000) || live.length === 0) {
+    const align = [1, 1, 2, 4, 8, 8, 16, 16][rnd() % 8];
+    const size = (rnd() % 1024) + 1;
+    const p = rt.alloc(size, align);
+    if (p === 0) { console.error("FAIL null pointer"); failures++; }
+    if (p % align !== 0) { console.error(`FAIL alignment ${align} got ${p}`); failures++; }
+    const tag = rnd() & 0xff;
+    fill(p, size, tag);
+    live.push({ p, size, tag });
+  } else {
+    const idx = rnd() % live.length;
+    const b = live[idx];
+    verify(b.p, b.size, b.tag);
+    rt.free_(b.p);
+    live.splice(idx, 1);
+  }
+  if (step % 5000 === 0 && live.length) {
+    const b = live[rnd() % live.length];
+    verify(b.p, b.size, b.tag);
+  }
+}
+
+// Free everything so the double-free check starts from a clean list.
+for (const b of live) rt.free_(b.p);
+live.length = 0;
+
+// A second free of the same block must be reported.
+let threw = false;
+try {
+  const q = rt.alloc(64, 8);
+  rt.free_(q);
+  rt.free_(q);
+} catch {
+  threw = true;
+}
+if (!threw) { console.error("FAIL double free was not reported"); failures++; }
+
+if (failures) {
+  console.error(`allocator check: FAIL (${failures})`);
+  process.exit(1);
+}
+console.log("allocator check: PASS (200000 operations)");

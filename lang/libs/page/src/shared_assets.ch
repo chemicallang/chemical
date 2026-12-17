@@ -298,6 +298,21 @@ public struct SharedAssets {
     }
 
     // ── Minification (build-time) ────────────────────────────────────────
+    /// Whitespace-minify one gap between recorded units, then mangle the
+    /// `function`/arrow units inside it. A gap holds the runtime and any
+    /// top-level code, and its scope-local names are safe to rename because
+    /// the mangler never touches a declaration outside a function or arrow
+    /// body (renames cannot capture across those scopes).
+    func append_minified_gap(gap : std::string_view, out : &mut std::string, state : &mut MinState) {
+        var minified = std::string()
+        js_emit_minified(gap, &mut minified, state)
+        if(minified.size() == 0) { return }
+        var view = minified.to_view()
+        var mangled = mangle_js(view)
+        var mangled_view = mangled.to_view()
+        out.append_view(&mangled_view)
+    }
+
     /// Minify this bundle's JS and CSS when it is frozen. Off by default: generated
     /// bytes are easier to read while developing, and a bundle is only worth
     /// shrinking when it is going to a browser over a network.
@@ -401,7 +416,7 @@ public struct SharedAssets {
             if(u.length > 0) {
                 if(u.start > cursor) {
                     var gap = unsafe(std::string_view(data + cursor, u.start - cursor))
-                    js_emit_minified(gap, &mut rebuilt, &mut state)
+                    append_minified_gap(gap, &mut rebuilt, &mut state)
                 }
                 var piece = unsafe(std::string_view(data + u.start, u.length))
                 var start = rebuilt.size()
@@ -424,7 +439,7 @@ public struct SharedAssets {
         }
         if(cursor < js_data.size()) {
             var tail = unsafe(std::string_view(data + cursor, js_data.size() - cursor))
-            js_emit_minified(tail, &mut rebuilt, &mut state)
+            append_minified_gap(tail, &mut rebuilt, &mut state)
         }
         if(rebuilt.size() == 0) { return }
         js_data = rebuilt

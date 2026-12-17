@@ -606,3 +606,117 @@ func test_mangle_keeps_setter_and_class_member_names(env : &mut TestEnv) {
         mn_fail(env, string_view("a static method name must never be renamed"), &static_out)
     }
 }
+
+// ---------------------------------------------------------------------------
+// Arrow units: the runtime is written as `window.x = ((v) => { … })`, so an
+// arrow with a parenthesized parameter list and a brace body is mangled by the
+// same rules as a `function` definition.
+// ---------------------------------------------------------------------------
+
+func mn_units(source : string_view) : string {
+    var out = mangle_js(source)
+    return out
+}
+
+@test
+func test_mangle_renames_arrow_params_and_locals(env : &mut TestEnv) {
+    var source = string("window.x=((value)=>{var other=value+value;return other})\n")
+    var out = mn_units(source.to_view())
+    if(out.find_or_npos("((a)=>{var b=a+a;return b})") == NPOS) {
+        mn_fail(env, string_view("an arrow's params and locals must shrink"), &out)
+    }
+}
+
+@test
+func test_mangle_keeps_an_arrow_property_key(env : &mut TestEnv) {
+    var source = string("window.x=((o)=>{var value=1;return o.value+value})\n")
+    var out = mn_units(source.to_view())
+    if(out.find_or_npos("o.value+a") == NPOS) {
+        mn_fail(env, string_view("a property key in an arrow must survive"), &out)
+    }
+}
+
+// A template or regex still refuses the unit, and an expression body or a
+// single-identifier parameter is not a unit at all: bytes unchanged.
+@test
+func test_mangle_arrow_refusals(env : &mut TestEnv) {
+    var template = string("window.x=((name)=>{return `hi ${name}`})\n")
+    if(!mn_equals(&mn_units(template.to_view()), template.to_view())) {
+        mn_fail(env, string_view("an arrow with a template must be refused"), &mn_units(template.to_view()))
+    }
+    var expr = string("window.x=((value)=>value+value)\n")
+    if(!mn_equals(&mn_units(expr.to_view()), expr.to_view())) {
+        mn_fail(env, string_view("an expression-bodied arrow must be left alone"), &mn_units(expr.to_view()))
+    }
+    var single = string("window.x=(value=>{var a=value;return a+value})\n")
+    if(!mn_equals(&mn_units(single.to_view()), single.to_view())) {
+        mn_fail(env, string_view("a single-identifier arrow must be left alone"), &mn_units(single.to_view()))
+    }
+}
+
+// An arrow inside a string is text, not a unit.
+@test
+func test_mangle_ignores_an_arrow_in_a_string(env : &mut TestEnv) {
+    var source = string("window.s=\"((value)=>{var other=value+value})\"\n")
+    var out = mn_units(source.to_view())
+    if(!mn_equals(&out, source.to_view())) {
+        mn_fail(env, string_view("an arrow inside a string must not be touched"), &out)
+    }
+}
+
+// Nested arrows: the outer unit is analysed whole, so every rename is consistent.
+@test
+func test_mangle_nested_arrows_keep_shadowing(env : &mut TestEnv) {
+    var source = string("window.x=((outer)=>{var inner=((outer)=>{var q=outer+outer;return q});return inner(outer)})\n")
+    var out = mn_units(source.to_view())
+    if(out.find_or_npos("inner") != NPOS && out.find_or_npos("outer") != NPOS) {
+        mn_fail(env, string_view("nested arrow bindings must still be renamed"), &out)
+    }
+}
+
+// An arrow inside a default parameter must not be emitted twice: the inner unit
+// is written first, so the outer range (which starts before it) is refused.
+@test
+func test_mangle_arrow_in_default_param_is_not_duplicated(env : &mut TestEnv) {
+    var source = string("window.x=((cb=()=>{})=>{return cb});")
+    var out = mn_units(source.to_view())
+    if(!mn_equals(&out, source.to_view())) {
+        mn_fail(env, string_view("an arrow in a default parameter must not duplicate bytes"), &out)
+    }
+}
+
+// `/` after `)` cannot be classified lexically (`if(a)/re/` vs `(a+b)/2`), so the
+// unit keeps its names instead of rewriting the regex body.
+@test
+func test_mangle_arrow_refuses_ambiguous_regex(env : &mut TestEnv) {
+    var source = string("window.x=((a)=>{if(a)/a/.test(a);return a});")
+    var out = mn_units(source.to_view())
+    if(!mn_equals(&out, source.to_view())) {
+        mn_fail(env, string_view("a regex after ) must refuse the unit"), &out)
+    }
+}
+
+// A class body's field names are not references and `with` resolves names
+// dynamically, so both refuse the unit.
+@test
+func test_mangle_arrow_refuses_class_and_with(env : &mut TestEnv) {
+    var cls = string("window.x=((x)=>{class C{x;m(){return this.x}}return x});")
+    if(!mn_equals(&mn_units(cls.to_view()), cls.to_view())) {
+        mn_fail(env, string_view("a class body must refuse the unit"), &mn_units(cls.to_view()))
+    }
+    var wth = string("window.x=((o)=>{var x=1;with(o){x=2}return x});")
+    if(!mn_equals(&mn_units(wth.to_view()), wth.to_view())) {
+        mn_fail(env, string_view("a with scope must refuse the unit"), &mn_units(wth.to_view()))
+    }
+}
+
+// A block-scoped binding must not capture the same-looking name outside its
+// block: the later `log(a)` is a different (outer) `a`.
+@test
+func test_mangle_block_scoped_binding_does_not_capture(env : &mut TestEnv) {
+    var source = string("window.x=(()=>{{let a=1;log(a)}log(a)});")
+    var out = mn_units(source.to_view())
+    if(!mn_equals(&out, source.to_view())) {
+        mn_fail(env, string_view("a block-scoped name must not be renamed across its block"), &out)
+    }
+}

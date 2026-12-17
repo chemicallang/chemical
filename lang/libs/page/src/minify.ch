@@ -497,8 +497,8 @@ func js_emit_minified(source : std::string_view, out : &mut std::string, state :
     state.last_was_regex = last_was_regex
 }
 
-/// Mangle every `function` definition in `source`, leaving everything else byte
-/// for byte.
+/// Mangle every `function` definition and arrow unit in `source`, leaving
+/// everything else byte for byte.
 ///
 /// The page buffer written by `writeToDirectory` and the per-page chunk are one
 /// text with several definitions in it, while a shared bundle is a table of unit
@@ -511,6 +511,11 @@ public func mangle_js(source : std::string_view) : std::string {
     var copied : ubigint = 0
     var i : ubigint = 0
     var kind : int = 0
+    // Open `(` positions, and the `(` matched by the most recent `)`. An arrow's
+    // parameter list is the latter when `=>` follows a `)`.
+    var parens = std::vector<ubigint>()
+    var last_closed_paren : ubigint = 0
+    var has_closed_paren : bool = false
     while(i < n) {
         var c = source.at(i)
         if(c == '"' || c == '\'') {
@@ -571,6 +576,52 @@ public func mangle_js(source : std::string_view) : std::string {
                 }
             }
             continue
+        }
+        if(c == '(') {
+            unsafe { parens.push_back(i) }
+            kind = 3
+            i = i + 1
+            continue
+        }
+        if(c == ')') {
+            if(parens.size() > 0) {
+                unsafe { last_closed_paren = *parens.get_ptr(parens.size() - 1) }
+                unsafe { parens.pop_back() }
+                has_closed_paren = true
+            }
+            kind = 1
+            i = i + 1
+            continue
+        }
+        if(c == '=' && i + 1 < n && source.at(i + 1) == '>') {
+            // An arrow whose parameter list is parenthesized and whose body is a
+            // brace block is a unit exactly like a `function` definition. A
+            // single-identifier parameter or an expression body is left alone.
+            var back = i
+            while(back > 0 && min_space_char(source.at(back - 1))) { back = back - 1 }
+            if(has_closed_paren && back > 0 && source.at(back - 1) == ')' && last_closed_paren < i) {
+                var j = i + 2
+                while(j < n && min_space_char(source.at(j))) { j = j + 1 }
+                if(j < n && source.at(j) == '{') {
+                    var bend = min_brace_block_end(source, j)
+                    // `last_closed_paren < copied` means an inner unit (an arrow in a
+                    // default parameter) was already emitted; mangling this range
+                    // would emit those bytes twice.
+                    if(bend > j && last_closed_paren >= copied) {
+                        if(last_closed_paren > copied) {
+                            unsafe { out.append_with_len(source.data() + copied, last_closed_paren - copied) }
+                        }
+                        var piece = min_slice(source, last_closed_paren, bend - last_closed_paren)
+                        var mangled = mangle_arrow_locals(piece)
+                        var mangled_view = mangled.to_view()
+                        out.append_view(&mangled_view)
+                        copied = bend
+                        i = bend
+                        kind = 2
+                        continue
+                    }
+                }
+            }
         }
         if(c == '{') { kind = 3 }
         else { kind = min_kind_after_char(kind, c) }
@@ -647,8 +698,16 @@ func min_function_block_end(source : std::string_view, start : ubigint) : ubigin
     }
     while(i < n && source.at(i) == ' ') { i = i + 1 }
     if(i >= n || source.at(i) != '{') { return start }
-    depth = 0
-    kind = 3
+    return min_brace_block_end(source, i)
+}
+
+/// Index just past the `}` matching the `{` at `start`, or `start` when the
+/// block cannot be located unambiguously (an unterminated literal).
+func min_brace_block_end(source : std::string_view, start : ubigint) : ubigint {
+    var n = source.size()
+    var i = start
+    var depth : ubigint = 0
+    var kind : int = 3
     while(i < n) {
         var c = source.at(i)
         if(c == '"' || c == '\'') {
@@ -728,8 +787,10 @@ public func minify_js(source : std::string_view) : std::string {
 // variable). Rather than build a scope model, this pass uses the strongest
 // per-unit rule available:
 //
-//   * only a **function definition unit** is touched — a range `plan_chunks` may
-//     move out, so a renamed name can never be needed from another file;
+//   * only a **function or arrow unit** is touched (a `function` definition, or
+//     an arrow with a parenthesized parameter list and a brace body) — a range
+//     `plan_chunks` may move out, so a renamed name can never be needed from
+//     another file;
 //   * candidates are that unit's parameters and its `var`/`let`/`const` bindings,
 //     so a global component name (referenced from HTML by `$_uc`) is never one;
 //   * a candidate is refused when **any** occurrence of its bytes is a property
@@ -809,6 +870,13 @@ func min_is_keyword(name : std::string_view) : bool {
     if(min_view_eq(name, "protected")) { return true }
     if(min_view_eq(name, "public")) { return true }
     if(min_view_eq(name, "static")) { return true }
+    // Not reserved words, but never safe binding names: strict mode forbids
+    // `eval`/`arguments`, and the others would shadow globals the body may mean.
+    if(min_view_eq(name, "eval")) { return true }
+    if(min_view_eq(name, "arguments")) { return true }
+    if(min_view_eq(name, "undefined")) { return true }
+    if(min_view_eq(name, "NaN")) { return true }
+    if(min_view_eq(name, "Infinity")) { return true }
     return false
 }
 
@@ -835,6 +903,7 @@ func min_contains_regex(src : std::string_view) : bool {
     var n = src.size()
     var i : size_t = 0
     var kind : int = 0
+    var prev_char : char = ' '
     while(i < n) {
         var c = src.at(i)
         if(min_space_char(c)) { i = i + 1; continue }
@@ -864,9 +933,14 @@ func min_contains_regex(src : std::string_view) : bool {
             if(kind != 1) {
                 var r = min_skip_regex(src, i)
                 if(r.ok) { return true }
+            } else if(prev_char == ')') {
+                // `if(a)/re/.test(a)` is a regex but `(a+b)/2` is division: the
+                // token before `/` cannot tell them apart, so keep the names.
+                return true
             }
             i = i + 1
             kind = 3
+            prev_char = '/'
             continue
         }
         if(min_word_char(c)) {
@@ -876,11 +950,13 @@ func min_contains_regex(src : std::string_view) : bool {
             var span = i - start
             var word = unsafe(std::string_view(head, span))
             kind = 1
+            prev_char = src.at(i - 1)
             if(min_prefix_keyword(word)) { kind = 3 }
             continue
         }
-        if(c == '{') { kind = 3; i = i + 1; continue }
+        if(c == '{') { kind = 3; prev_char = c; i = i + 1; continue }
         kind = min_kind_after_char(kind, c)
+        prev_char = c
         i = i + 1
     }
     return false
@@ -958,12 +1034,16 @@ struct MinBinding {
     var length : ubigint = 0
     var slot : ubigint = 0
     var renamed : bool = false
+    // `let`/`const` are block scoped: an occurrence at a shallower brace depth
+    // is a different binding (or a global), so the name must not be renamed.
+    var block_scoped : bool = false
+    var depth : ubigint = 0
 }
 
 /// Queue `[start, start+length)` as a candidate unless the same bytes are already
 /// queued (a name declared in two nested scopes is one candidate, so both
 /// declarations and every use are renamed together — the shadowing is unchanged).
-func min_push_binding(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, length : ubigint) {
+func min_push_binding(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, length : ubigint, block_scoped : bool = false, depth : ubigint = 0) {
     if(length < 2) { return }
     var word = min_slice(src, start, length)
     var i : ubigint = 0
@@ -972,7 +1052,7 @@ func min_push_binding(list : &mut std::vector<MinBinding>, src : std::string_vie
         if(b.length == length && min_bytes_eq(src, b.start, b.length, word)) { return }
         i = i + 1
     }
-    unsafe { list.push_back(MinBinding { start : start, length : length, slot : 0, renamed : false }) }
+    unsafe { list.push_back(MinBinding { start : start, length : length, slot : 0, renamed : false, block_scoped : block_scoped, depth : depth }) }
 }
 
 /// The leading word of one parameter segment is a binding (`...rest` has none, and a
@@ -990,13 +1070,27 @@ func min_push_param(list : &mut std::vector<MinBinding>, src : std::string_view,
 /// Returns a copy of the input when the unit is not a function, contains a
 /// backtick, or made no safe rename.
 public func mangle_js_locals(piece : std::string_view) : std::string {
-    var out = std::string()
-    var n = piece.size()
-    var unchanged = piece
     if(!min_is_function_unit(piece)) {
+        var out = std::string()
+        var unchanged = piece
         out.append_view(&unchanged)
         return out
     }
+    return mangle_bindings(piece)
+}
+
+/// `piece` is an arrow function starting at its parameter list (`(a, b) => { … }`).
+/// The same rules as a `function` unit apply: the body is one flat scope and a
+/// refused piece keeps its bytes.
+func mangle_arrow_locals(piece : std::string_view) : std::string {
+    return mangle_bindings(piece)
+}
+
+/// The parameter/binding analysis shared by `function` and arrow units.
+func mangle_bindings(piece : std::string_view) : std::string {
+    var out = std::string()
+    var n = piece.size()
+    var unchanged = piece
     // A template literal can hold code; this pass does not descend into it.
     if(piece.contains(&std::string_view("`"))) {
         out.append_view(&unchanged)
@@ -1060,6 +1154,7 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
     }
 
     // ── `var`/`let`/`const` bindings anywhere in the body.
+    var scan_depth : ubigint = 0
     i = 0
     while(i < n) {
         var c = piece.at(i)
@@ -1069,10 +1164,19 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             i = s.end
             continue
         }
+        if(c == '{') { scan_depth = scan_depth + 1; i = i + 1; continue }
+        if(c == '}') { if(scan_depth > 0) { scan_depth = scan_depth - 1 }; i = i + 1; continue }
         if(min_word_char(c)) {
             var start = i
             while(i < n && min_word_char(piece.at(i))) { i = i + 1 }
             var word = min_slice(piece, start, i - start)
+            // A class body has field/method names that are not references, and a
+            // `with` scope resolves names dynamically: the flat-scope analysis
+            // cannot rename safely inside either, so the unit keeps its bytes.
+            if(min_view_eq(word, "class") || min_view_eq(word, "with")) {
+                out.append_view(&unchanged)
+                return out
+            }
             var is_decl = min_view_eq(word, "var") || min_view_eq(word, "let") || min_view_eq(word, "const")
             if(is_decl) {
                 var k = i
@@ -1080,7 +1184,8 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
                 if(k < n && min_word_char(piece.at(k)) && !min_digit(piece.at(k))) {
                     var dstart = k
                     while(k < n && min_word_char(piece.at(k))) { k = k + 1 }
-                    min_push_binding(&mut bindings, piece, dstart, k - dstart)
+                    var is_block = min_view_eq(word, "let") || min_view_eq(word, "const")
+                    min_push_binding(&mut bindings, piece, dstart, k - dstart, is_block, scan_depth)
                 }
             }
             continue
@@ -1112,6 +1217,7 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
     var prev2 : char = ' '
     var has_prev : bool = false
     var prev_word : std::string_view = std::string_view()
+    var use_depth : ubigint = 0
     i = 0
     while(i < n) {
         var c = piece.at(i)
@@ -1161,8 +1267,14 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
                     if(shorthand) {
                         unsafe { *usable.get_ptr(k) = 0 }
                     } else if(!after_dot) {
-                        var seen = unsafe(*refs.get_ptr(k))
-                        unsafe { *refs.get_ptr(k) = seen + 1 }
+                        // A block-scoped binding seen at a shallower depth is not
+                        // the same name: the rewrite would capture an outer one.
+                        if(bd.block_scoped && use_depth < bd.depth) {
+                            unsafe { *usable.get_ptr(k) = 0 }
+                        } else {
+                            var seen = unsafe(*refs.get_ptr(k))
+                            unsafe { *refs.get_ptr(k) = seen + 1 }
+                        }
                     }
                 }
                 k = k + 1
@@ -1173,7 +1285,11 @@ public func mangle_js_locals(piece : std::string_view) : std::string {
             prev_word = word
             continue
         }
-        if(!min_space_char(c)) { prev2 = prev; has_prev = true; prev = c; prev_word = std::string_view() }
+        if(!min_space_char(c)) {
+            if(c == '{') { use_depth = use_depth + 1 }
+            else if(c == '}') { if(use_depth > 0) { use_depth = use_depth - 1 } }
+            prev2 = prev; has_prev = true; prev = c; prev_word = std::string_view()
+        }
         i = i + 1
     }
 

@@ -1,7 +1,14 @@
+// Public runtime globals stay `window.$__uni_*` / `window.$_*` (generated code
+// and HTML dispatch look them up by name), but the runtime's own references go
+// through the short `U`/`V` namespaces so the prefixes are not repeated at
+// every call site. `var` is deliberate: head and body are separate classic
+// scripts, and a second `const U` would be a SyntaxError across scripts.
+var U = window.$__uni = window.$__uni || {};
+var V = {};
 // Normalizes one class value to a trimmed string (falsy values contribute
 // nothing instead of the literal "false"/"null").
-window.$__uni_class_part = ((v) => {
-    const x = window.$__uni_value(v);
+U.class_part = ((v) => {
+    const x = U.value(v);
     return (x == null || x === false) ? "" : ("" + x).trim();
 })
 // Merges two class bindings. When either side is a state/computed signal the
@@ -9,21 +16,21 @@ window.$__uni_class_part = ((v) => {
 // merge (previously the values were unwrapped with $__uni_value, freezing the
 // class to its initial value). A falsy later part no longer wipes an earlier
 // one.
-window.$__uni_class_merge = ((a, b) => {
-    if(window.$__uni_is_state(a) || window.$__uni_is_state(b)) {
-        return window.$_ucs(() => {
-            const as = window.$__uni_class_part(a);
-            const bs = window.$__uni_class_part(b);
+U.class_merge = ((a, b) => {
+    if(U.is_state(a) || U.is_state(b)) {
+        return V.ucs(() => {
+            const as = U.class_part(a);
+            const bs = U.class_part(b);
             if(as && bs) return as + " " + bs;
             return as || bs;
         });
     }
-    const as = window.$__uni_class_part(a);
-    const bs = window.$__uni_class_part(b);
+    const as = U.class_part(a);
+    const bs = U.class_part(b);
     if(as && bs) return as + " " + bs;
     return as || bs;
 })
-window.$_um = ((...parts) => {
+V.um = ((...parts) => {
     const out = {};
     for(let i = 0; i < parts.length; i++) {
         const part = parts[i];
@@ -34,9 +41,9 @@ window.$_um = ((...parts) => {
             // Preserve state/signal values so reactive attribute bindings
             // (style, checked, value, ...) survive the merge and hydrate
             // subscribes to them. Unwrapping here froze the binding at mount.
-            const v = window.$__uni_is_state(raw) ? raw : window.$__uni_value(raw);
+            const v = U.is_state(raw) ? raw : U.value(raw);
             if(key === "class" && out[key] != null) {
-                out[key] = window.$__uni_class_merge(out[key], v);
+                out[key] = U.class_merge(out[key], v);
             } else if(v !== undefined) {
                 // An explicit `undefined` (an unset optional prop forwarded as
                 // `onChange={props.onChange}` after a `{...props}` spread)
@@ -53,8 +60,8 @@ window.$_um = ((...parts) => {
 // only, because the declared props are the component's API — it reads them and
 // renders the ones it exposes itself. Filtering here (rather than at each
 // component) keeps the props object intact for `props.x` reads.
-window.$__uni_props_rest = ((props, names) => {
-    const src = window.$__uni_value(props);
+U.props_rest = ((props, names) => {
+    const src = U.value(props);
     if(!src) return {};
     const out = {};
     for(const k in src) {
@@ -67,16 +74,16 @@ window.$__uni_props_rest = ((props, names) => {
 // stable per-instance ids, so the server markup and the first client render
 // carry none (no duplicates, no broken `aria-controls`), and this hands out
 // one id per instance on the effect that follows.
-window.$__uni_uid = (() => {
+U.uid = (() => {
     let n = 0;
     return (prefix) => (prefix || "chx") + "-" + (++n);
 })()
-window.$_ur = {
+V.ur = {
     Fragment: {},
     createElement: (t, p, ...c) => ({ t, p: p || {}, c })
 }
-window.$__uni_register_resource = ((resource) => {
-    const owner = window.$__uni_render_instance;
+U.register_resource = ((resource) => {
+    const owner = U.render_instance;
     if(!owner || !resource) return;
     if(!owner._resources) owner._resources = [];
     owner._resources.push(resource);
@@ -85,19 +92,19 @@ window.$__uni_register_resource = ((resource) => {
 // the component that owns them, so subtree disposal cannot find them. Register
 // the container with the rendering instance so $__uni_dispose can remove it
 // (otherwise a portaled Dialog/Select leaves its container in <body> forever).
-window.$__uni_register_portal = ((container) => {
-    const owner = window.$__uni_render_instance || window.$__uni_current_instance;
+U.register_portal = ((container) => {
+    const owner = U.render_instance || U.current_instance;
     if(!owner || !container) return;
     if(!owner._portals) owner._portals = [];
     owner._portals.push(container);
 })
-window.$_us = ((v) => {
+V.us = ((v) => {
     let val = v;
     const subs = [];
-    const _inst = window.$__uni_current_instance;
+    const _inst = U.current_instance;
     const signal = {
         get value() {
-            if(window.$__uni_current_tracker) window.$__uni_current_tracker(this);
+            if(U.current_tracker) U.current_tracker(this);
             return val;
         },
         set value(n) {
@@ -115,19 +122,19 @@ window.$_us = ((v) => {
             }
             // Layout effects run synchronously before paint (like React useLayoutEffect)
             if(_inst && _inst.layoutEffects && _inst.layoutEffects.length) {
-                window.$__uni_run_effects(_inst, _inst.layoutEffects);
+                U.run_effects(_inst, _inst.layoutEffects);
             }
             // During a batch, defer effect scheduling to batch end
-            if(window.$__uni_batch_depth > 0) {
+            if(U.batch_depth > 0) {
                 if(_inst && !_inst._pendingEffects) {
                     _inst._pendingEffects = true;
-                    window.$__uni_pending_instances.push(_inst);
+                    U.pending_instances.push(_inst);
                 }
             } else if(_inst && !_inst._pendingEffects) {
                 _inst._pendingEffects = true;
                 Promise.resolve().then(() => {
                     _inst._pendingEffects = false;
-                    if(_inst.effects && _inst.effects.length) window.$__uni_run_effects(_inst, _inst.effects);
+                    if(_inst.effects && _inst.effects.length) U.run_effects(_inst, _inst.effects);
                 });
             }
         },
@@ -146,10 +153,10 @@ window.$_us = ((v) => {
             subs.length = 0;
         }
     };
-    window.$__uni_register_resource(signal);
+    U.register_resource(signal);
     return signal;
 })
-window.$_ucs = ((fn) => {
+V.ucs = ((fn) => {
     let cached;
     const subs = [];
     let depUnsubs = [];
@@ -176,7 +183,7 @@ window.$_ucs = ((fn) => {
         for(let i = 0; i < depUnsubs.length; i++) depUnsubs[i]();
         depUnsubs = [];
         const deps = [];
-        window.$__uni_push_ctx({
+        U.push_ctx({
             tracker: (dep) => {
                 if(dep && deps.indexOf(dep) < 0) deps.push(dep);
             },
@@ -197,7 +204,7 @@ window.$_ucs = ((fn) => {
         } catch(e) {
             err = e;
         } finally {
-            window.$__uni_pop_ctx();
+            U.pop_ctx();
         }
         for(let i = 0; i < deps.length; i++) {
             const dep = deps[i];
@@ -218,7 +225,7 @@ window.$_ucs = ((fn) => {
     recompute();
     const signal = {
         get value() {
-            if(window.$__uni_current_tracker) window.$__uni_current_tracker(this);
+            if(U.current_tracker) U.current_tracker(this);
             return cached;
         },
         subscribe(fn) {
@@ -237,8 +244,8 @@ window.$_ucs = ((fn) => {
         subs.length = 0;
         dispose();
     };
-    window.$__uni_register_resource(signal);
-    if(window.$__uni_child_tracker) window.$__uni_child_tracker(signal);
+    U.register_resource(signal);
+    if(U.child_tracker) U.child_tracker(signal);
     return signal;
 })
 // Render context stack. The current instance / boundary / resource owner and
@@ -246,52 +253,52 @@ window.$_ucs = ((fn) => {
 // saved and restored by hand. A stack makes push/pop atomic and re-entrant: a
 // nested mount, dispatch, or effect run cannot leave a stale context behind
 // (each frame captures all five values and restores exactly what it replaced).
-window.$__uni_current_instance = null;
-window.$__uni_current_boundary = null;
-window.$__uni_render_instance = null;
-window.$__uni_current_tracker = null;
-window.$__uni_child_tracker = null;
-window.$__uni_render_stack = [];
+U.current_instance = null;
+U.current_boundary = null;
+U.render_instance = null;
+U.current_tracker = null;
+U.child_tracker = null;
+U.render_stack = [];
 // Pushes a frame capturing the current render context, then applies any
 // overrides (fields left undefined keep their current value). Returns nothing;
 // call $__uni_pop_ctx to restore.
-window.$__uni_push_ctx = ((overrides) => {
-    window.$__uni_render_stack.push({
-        instance: window.$__uni_current_instance,
-        boundary: window.$__uni_current_boundary,
-        renderInstance: window.$__uni_render_instance,
-        tracker: window.$__uni_current_tracker,
-        childTracker: window.$__uni_child_tracker
+U.push_ctx = ((overrides) => {
+    U.render_stack.push({
+        instance: U.current_instance,
+        boundary: U.current_boundary,
+        renderInstance: U.render_instance,
+        tracker: U.current_tracker,
+        childTracker: U.child_tracker
     });
     if(overrides) {
-        if(overrides.instance !== undefined) window.$__uni_current_instance = overrides.instance;
-        if(overrides.boundary !== undefined) window.$__uni_current_boundary = overrides.boundary;
-        if(overrides.renderInstance !== undefined) window.$__uni_render_instance = overrides.renderInstance;
-        if(overrides.tracker !== undefined) window.$__uni_current_tracker = overrides.tracker;
-        if(overrides.childTracker !== undefined) window.$__uni_child_tracker = overrides.childTracker;
+        if(overrides.instance !== undefined) U.current_instance = overrides.instance;
+        if(overrides.boundary !== undefined) U.current_boundary = overrides.boundary;
+        if(overrides.renderInstance !== undefined) U.render_instance = overrides.renderInstance;
+        if(overrides.tracker !== undefined) U.current_tracker = overrides.tracker;
+        if(overrides.childTracker !== undefined) U.child_tracker = overrides.childTracker;
     }
 })
-window.$__uni_pop_ctx = (() => {
-    const frame = window.$__uni_render_stack.pop();
+U.pop_ctx = (() => {
+    const frame = U.render_stack.pop();
     if(!frame) return;
-    window.$__uni_current_instance = frame.instance;
-    window.$__uni_current_boundary = frame.boundary;
-    window.$__uni_render_instance = frame.renderInstance;
-    window.$__uni_current_tracker = frame.tracker;
-    window.$__uni_child_tracker = frame.childTracker;
+    U.current_instance = frame.instance;
+    U.current_boundary = frame.boundary;
+    U.render_instance = frame.renderInstance;
+    U.current_tracker = frame.tracker;
+    U.child_tracker = frame.childTracker;
 })
 // The frame at the top of the stack (the values the enclosing context will be
 // restored to). Used by $__uni_mount to drop the render owner/boundary after a
 // component body runs while keeping current_instance set through hydration.
-window.$__uni_peek_ctx = (() => {
-    return window.$__uni_render_stack.length ? window.$__uni_render_stack[window.$__uni_render_stack.length - 1] : null;
+U.peek_ctx = (() => {
+    return U.render_stack.length ? U.render_stack[U.render_stack.length - 1] : null;
 })
-window.$__uni_ctx = {}
+U.ctx = {}
 // Builds one context-scope entry. Each provider instance gets its own entry
 // (see $_r.createContext) so two providers that share a name do not collide;
 // consumers resolve the nearest provider by walking the instance parent chain.
-window.$__uni_ctx_entry = ((name, defaultValue) => {
-    const sig = window.$_us(defaultValue);
+U.ctx_entry = ((name, defaultValue) => {
+    const sig = V.us(defaultValue);
     const entry = {
         name,
         get value() { return sig.value; },
@@ -311,7 +318,7 @@ window.$__uni_ctx_entry = ((name, defaultValue) => {
 // some children (e.g. ToggleGroup items) as independent top-level boundaries
 // whose only nesting is in the DOM. Linking them to the nearest ancestor
 // instance lets context resolve down the tree even without a mount-stack parent.
-window.$__uni_find_parent_instance = ((host) => {
+U.find_parent_instance = ((host) => {
     let el = host && host.parentElement ? host.parentElement : null;
     while(el) {
         if(el.$__uni_instance) return el.$__uni_instance;
@@ -320,7 +327,7 @@ window.$__uni_find_parent_instance = ((host) => {
     return null;
 })
 // Shallow equality check for memoization and effect deps
-window.$__uni_shallow_equal = ((a, b) => {
+U.shallow_equal = ((a, b) => {
     if(a === b) return true;
     if(!a || !b || a.length !== b.length) return false;
     for(let i = 0; i < a.length; i++) {
@@ -329,13 +336,13 @@ window.$__uni_shallow_equal = ((a, b) => {
     return true;
 })
 // SVG/MathML namespace map
-window.$__uni_ns = {
+U.ns = {
     "svg": "http://www.w3.org/2000/svg",
     "math": "http://www.w3.org/1998/Math/MathML"
 }
-window.$_r = {
+V.r = {
     useEffect: (fn, deps) => {
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(!inst) return;
         if(!inst.effects) inst.effects = [];
         const eff = { fn, deps, lastDeps: null, cleanup: null, depUnsubs: [] };
@@ -350,18 +357,18 @@ window.$_r = {
                 if(d && typeof d.subscribe === "function") {
                     eff.depUnsubs.push(d.subscribe(() => {
                         // During a batch, defer effect scheduling to batch end
-                        if(window.$__uni_batch_depth > 0) {
+                        if(U.batch_depth > 0) {
                             if(!inst._pendingEffects) {
                                 inst._pendingEffects = true;
-                                window.$__uni_pending_instances.push(inst);
+                                U.pending_instances.push(inst);
                             }
                         } else if(!inst._pendingEffects) {
                             inst._pendingEffects = true;
                             Promise.resolve().then(() => {
                                 inst._pendingEffects = false;
                                 // Layout effects run synchronously before regular effects
-                                if(inst.layoutEffects && inst.layoutEffects.length) window.$__uni_run_effects(inst, inst.layoutEffects);
-                                if(inst.effects && inst.effects.length) window.$__uni_run_effects(inst, inst.effects);
+                                if(inst.layoutEffects && inst.layoutEffects.length) U.run_effects(inst, inst.layoutEffects);
+                                if(inst.effects && inst.effects.length) U.run_effects(inst, inst.effects);
                             });
                         }
                     }));
@@ -370,7 +377,7 @@ window.$_r = {
         }
     },
     useLayoutEffect: (fn, deps) => {
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(!inst) return;
         if(!inst.layoutEffects) inst.layoutEffects = [];
         const eff = { fn, deps, lastDeps: null, cleanup: null, depUnsubs: [] };
@@ -385,17 +392,17 @@ window.$_r = {
                 const d = deps[i];
                 if(d && typeof d.subscribe === "function") {
                     eff.depUnsubs.push(d.subscribe(() => {
-                        if(window.$__uni_batch_depth > 0) {
+                        if(U.batch_depth > 0) {
                             if(!inst._pendingEffects) {
                                 inst._pendingEffects = true;
-                                window.$__uni_pending_instances.push(inst);
+                                U.pending_instances.push(inst);
                             }
                         } else if(!inst._pendingEffects) {
                             inst._pendingEffects = true;
                             Promise.resolve().then(() => {
                                 inst._pendingEffects = false;
-                                if(inst.layoutEffects && inst.layoutEffects.length) window.$__uni_run_effects(inst, inst.layoutEffects);
-                                if(inst.effects && inst.effects.length) window.$__uni_run_effects(inst, inst.effects);
+                                if(inst.layoutEffects && inst.layoutEffects.length) U.run_effects(inst, inst.layoutEffects);
+                                if(inst.effects && inst.effects.length) U.run_effects(inst, inst.effects);
                             });
                         }
                     }));
@@ -404,20 +411,20 @@ window.$_r = {
         }
     },
     useState: (initial) => {
-        const s = window.$_us(initial);
+        const s = V.us(initial);
         // React-style functional updater: `setN(v => v + 1)`. Without this the
         // setter stored the function itself as the new state value.
         return [ s, (next) => { s.value = (typeof next === "function") ? next(s.value) : next; } ];
     },
     useRef: (initial) => ({ current: initial }),
     useMemo: (fn, deps) => {
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(!inst) return fn();
         if(!inst._memos) inst._memos = [];
         const idx = inst._memos.length;
         inst._memos.push({ fn, deps, value: undefined, initialized: false });
         const memo = inst._memos[idx];
-        if(!memo.initialized || !window.$__uni_shallow_equal(deps, memo.deps)) {
+        if(!memo.initialized || !U.shallow_equal(deps, memo.deps)) {
             memo.deps = deps ? deps.slice() : null;
             memo.value = fn();
             memo.initialized = true;
@@ -425,13 +432,13 @@ window.$_r = {
         return memo.value;
     },
     useCallback: (fn, deps) => {
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(!inst || !deps) return fn;
         if(!inst._callbacks) inst._callbacks = [];
         const idx = inst._callbacks.length;
         inst._callbacks.push({ fn, deps, cached: fn, initialized: false });
         const cb = inst._callbacks[idx];
-        if(!cb.initialized || !window.$__uni_shallow_equal(deps, cb.deps)) {
+        if(!cb.initialized || !U.shallow_equal(deps, cb.deps)) {
             cb.deps = deps.slice();
             cb.cached = fn;
             cb.initialized = true;
@@ -439,11 +446,11 @@ window.$_r = {
         return cb.cached;
     },
     useUnmount: (fn) => {
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(inst && inst._disposables) inst._disposables.push(fn);
     },
     useReducer: (reducer, initial) => {
-        const state = window.$_us(initial);
+        const state = V.us(initial);
         const dispatch = (action) => { state.value = reducer(state.value, action); };
         return [ state, dispatch ];
     },
@@ -457,40 +464,40 @@ window.$_r = {
     // computed subscribes like any other signal; assigning a signal to `.value`
     // wires the scope to follow it (the provider publishes its state).
     createContext: (name, defaultValue) => {
-        if(!window.$__uni_ctx[name]) {
-            window.$__uni_ctx[name] = window.$__uni_ctx_entry(name, defaultValue);
+        if(!U.ctx[name]) {
+            U.ctx[name] = U.ctx_entry(name, defaultValue);
         }
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(inst) {
             if(!inst._contexts) inst._contexts = {};
-            if(!inst._contexts[name]) inst._contexts[name] = window.$__uni_ctx_entry(name, defaultValue);
+            if(!inst._contexts[name]) inst._contexts[name] = U.ctx_entry(name, defaultValue);
             return inst._contexts[name];
         }
-        return window.$__uni_ctx[name];
+        return U.ctx[name];
     },
     useContext: (name) => {
-        let inst = window.$__uni_current_instance;
+        let inst = U.current_instance;
         while(inst) {
             if(inst._contexts && inst._contexts[name]) return inst._contexts[name];
             inst = inst.parent;
         }
-        if(!window.$__uni_ctx[name]) {
-            window.$__uni_ctx[name] = window.$__uni_ctx_entry(name, undefined);
+        if(!U.ctx[name]) {
+            U.ctx[name] = U.ctx_entry(name, undefined);
         }
-        return window.$__uni_ctx[name];
+        return U.ctx[name];
     },
     createPortal: (children, opts) => ({ t: "__uni_portal", p: opts || {}, c: Array.isArray(children) ? children : [ children ] }),
     useErrorBoundary: (fallback) => {
-        const inst = window.$__uni_current_instance;
+        const inst = U.current_instance;
         if(!inst) return;
         inst.errorFallback = typeof fallback === "function" ? fallback : null;
     }
 }
 // Memoization wrapper: wraps a component factory so it only re-renders
 // when props change (shallow comparison). Usage:
-//   window.$__uni_memo((props) => $_ur.createElement(...), areEqual?)
-window.$__uni_memo = ((factory, areEqual) => {
-    const check = areEqual || window.$__uni_shallow_equal;
+//   U.memo((props) => $_ur.createElement(...), areEqual?)
+U.memo = ((factory, areEqual) => {
+    const check = areEqual || U.shallow_equal;
     const wrapped = (props) => factory(props);
     wrapped.__uni_memo = true;
     wrapped.__uni_are_equal = (prev, next) => {
@@ -508,9 +515,9 @@ window.$__uni_memo = ((factory, areEqual) => {
 })
 // Default fallback UI rendered in place of a universal component whose render
 // threw. Components can supply their own via useErrorBoundary(fallback).
-window.$__uni_default_fallback = ((props, err) => {
+U.default_fallback = ((props, err) => {
     const msg = (err && err.message) ? err.message : "component error";
-    return window.$_ur.createElement("div", {
+    return V.ur.createElement("div", {
         "class": "chx-error-boundary",
         "role": "alert",
         "data-error": "true"
@@ -519,7 +526,7 @@ window.$__uni_default_fallback = ((props, err) => {
 // Renders a component's registered error fallback, or the default UI. The
 // fallback receives the same props the component would have received, plus the
 // caught error.
-window.$__uni_render_fallback = ((inst, props, err) => {
+U.render_fallback = ((inst, props, err) => {
     if(inst && inst.errorFallback) {
         try {
             const out = inst.errorFallback(props, err);
@@ -528,13 +535,13 @@ window.$__uni_render_fallback = ((inst, props, err) => {
             console.error("[universal] error boundary fallback itself failed", e2);
         }
     }
-    return window.$__uni_default_fallback(props, err);
+    return U.default_fallback(props, err);
 })
 // Positions a portaled menu/overlay relative to its trigger using the trigger's
 // current viewport rect. Returns a cleanup that removes the scroll/resize
 // listeners. Used by components that render into document.body via createPortal
 // (Select menu, DropdownMenu, etc.) so they escape overflow/transform clipping.
-window.$__uni_floating = ((trigger, menu, opts = {}) => {
+U.floating = ((trigger, menu, opts = {}) => {
     const gap = opts.gap || 6;
     // Estimate the portaled content's height once it is visible. Falls back to
     // a viewport-relative guess (half the viewport) when it is hidden, so menus
@@ -578,7 +585,7 @@ window.$__uni_floating = ((trigger, menu, opts = {}) => {
 // Tags a portal container so the inert manager can exempt it (and the modal
 // manager can find it). `opts.modal` marks modal overlays (Dialog/Sheet) whose
 // visibility locks the background.
-window.$__uni_tag_portal = ((container, opts = {}) => {
+U.tag_portal = ((container, opts = {}) => {
     container.setAttribute("data-uni-portal", "");
     if(opts && opts.modal) {
         container.setAttribute("data-uni-modal", "");
@@ -589,11 +596,11 @@ window.$__uni_tag_portal = ((container, opts = {}) => {
         // robust: hydration can remount a component and dispose its effects,
         // but the DOM binding and this observer survive.
         if(typeof MutationObserver !== "undefined") {
-            const mo = new MutationObserver(() => window.$__uni_inert_scan());
+            const mo = new MutationObserver(() => U.inert_scan());
             mo.observe(container, { attributes: true, subtree: true, attributeFilter: [ "style" ] });
             container.$__uni_inert_observer = mo;
         }
-        window.$__uni_inert_scan();
+        U.inert_scan();
     }
 })
 // Modal overlay support (WAI-ARIA dialog pattern): while ANY modal portal is
@@ -602,7 +609,7 @@ window.$__uni_tag_portal = ((container, opts = {}) => {
 // (Select menu, DropdownMenu) stay interactive even inside an open modal.
 // Components opt in via createPortal(children, { modal: true }) and call this
 // from an effect keyed on their open state (open -> lock, close -> unlock).
-window.$__uni_inert_scan = (() => {
+U.inert_scan = (() => {
     const scan = () => {
         let active = false;
         const modals = document.querySelectorAll("[data-uni-modal]");
@@ -624,21 +631,21 @@ window.$__uni_inert_scan = (() => {
     };
     return scan;
 })()
-window.$__uni_run_effects = ((inst, effects) => {
+U.run_effects = ((inst, effects) => {
     if(!effects) return;
     // Run effects inside the owning instance's render context so error
     // boundaries resolve to it and any signals/hooks created inside an effect
     // are attributed to (and disposed with) the same instance.
-    window.$__uni_push_ctx({ instance : inst, boundary : inst, renderInstance : inst });
+    U.push_ctx({ instance : inst, boundary : inst, renderInstance : inst });
     for(let i = 0; i < effects.length; i++) {
         const eff = effects[i];
         // Resolve signal deps to their current values for comparison. Comparing
         // the raw deps array (signal objects) against the previous run's values
         // would always report "changed" and over-run every effect.
-        const resolved = eff.deps ? eff.deps.map(window.$__uni_value) : null;
+        const resolved = eff.deps ? eff.deps.map(U.value) : null;
         let changed = !eff.lastDeps;
         if(!changed && resolved) {
-            changed = !window.$__uni_shallow_equal(resolved, eff.lastDeps);
+            changed = !U.shallow_equal(resolved, eff.lastDeps);
         }
         if(changed) {
             if(eff.cleanup) {
@@ -654,23 +661,23 @@ window.$__uni_run_effects = ((inst, effects) => {
             eff.ran = true;
         }
     }
-    window.$__uni_pop_ctx();
+    U.pop_ctx();
 })
-window.$__uni_is_state = ((v) => !!(v && typeof v.subscribe === "function" && "value" in v))
+U.is_state = ((v) => !!(v && typeof v.subscribe === "function" && "value" in v))
 // Development diagnostics toggle. Enabled by default for actionable developer
-// feedback; a production build can set `window.$__uni_prod = true` (or set
-// `window.$__uni_dev = false`) before the runtime loads to get single-shot,
+// feedback; a production build can set `U.prod = true` (or set
+// `U.dev = false`) before the runtime loads to get single-shot,
 // no-metadata warnings instead.
-window.$__uni_dev = window.$__uni_prod ? false : (window.$__uni_dev !== false);
-window.$__uni_dev_assert = ((cond, msg) => {
-    if(window.$__uni_dev && !cond) console.warn("[universal] assertion failed: " + msg);
+U.dev = U.prod ? false : (U.dev !== false);
+U.dev_assert = ((cond, msg) => {
+    if(U.dev && !cond) console.warn("[universal] assertion failed: " + msg);
     return !!cond;
 })
-window.$__uni_warn_hydration = ((msg, expected, got) => {
-    if(window.$__uni_dev) {
-        window.$__uni_hydration_warn_count = (window.$__uni_hydration_warn_count || 0) + 1;
-        if(window.$__uni_hydration_warn_count > 25) {
-            if(window.$__uni_hydration_warn_count === 26) {
+U.warn_hydration = ((msg, expected, got) => {
+    if(U.dev) {
+        U.hydration_warn_count = (U.hydration_warn_count || 0) + 1;
+        if(U.hydration_warn_count > 25) {
+            if(U.hydration_warn_count === 26) {
                 console.warn("[universal] further hydration warnings suppressed (dev build)");
             }
             return;
@@ -681,26 +688,26 @@ window.$__uni_warn_hydration = ((msg, expected, got) => {
     // Hydration mismatches are reported once in production but never crash the
     // page: the runtime self-corrects below. Guarded so a busy page does not
     // spam thousands of duplicate messages or leak expected/got values.
-    if(window.$__uni_hydration_warned) return;
-    window.$__uni_hydration_warned = true;
+    if(U.hydration_warned) return;
+    U.hydration_warned = true;
     console.warn("[universal] hydration mismatch: " + msg);
 })
 // Universal component vnode that references the client component function directly
 // instead of a name + SSR HTML snapshot. This is the Phase 2 hydration boundary:
 // the server-rendered DOM is located and hydrated in place, so no SSR markup is
 // transported through the JavaScript bundle.
-window.$_uc_c = ((comp, props) => ({ t: "__uni_uc", p: { comp, props } }))
-window.$__uni_value = ((v) => window.$__uni_is_state(v) ? v.value : v)
-window.$__uni_html = ((html, count) => ({ __uni_html: html || "", __uni_count: count || 0 }))
+V.uc_c = ((comp, props) => ({ t: "__uni_uc", p: { comp, props } }))
+U.value = ((v) => U.is_state(v) ? v.value : v)
+U.html = ((html, count) => ({ __uni_html: html || "", __uni_count: count || 0 }))
 // Resolves a hydration boundary id to either an element (the legacy
 // `<span data-chx-i>` wrapper) or a comment marker (`<!--u{id}-->`). Comment
 // boundaries are used inside table structure, where a wrapper element is
 // invalid HTML and would be foster-parented by the parser. The marker index is
 // built once; SSR markers are all present before the page JS runs.
-window.$__uni_boundary = ((id) => {
+U.boundary = ((id) => {
     const el = document.getElementById(id);
     if(el) return el;
-    let map = window.$__uni_boundary_map;
+    let map = U.boundary_map;
     if(!map) {
         map = Object.create(null);
         if(typeof document.createTreeWalker === "function") {
@@ -710,12 +717,12 @@ window.$__uni_boundary = ((id) => {
                 if(v && v.charCodeAt(0) === 117 /* 'u' */) map[v] = w.currentNode;
             }
         }
-        window.$__uni_boundary_map = map;
+        U.boundary_map = map;
     }
     return map[id] || null;
 })
-window.$__uni_is_active_editable = ((el) => !!(el && el.isContentEditable && document.activeElement === el))
-window.$__uni_assign_ref = ((el, refValue) => {
+U.is_active_editable = ((el) => !!(el && el.isContentEditable && document.activeElement === el))
+U.assign_ref = ((el, refValue) => {
     if(!el) return;
     if(refValue == null || refValue === false) return;
     if(typeof refValue === "function") {
@@ -730,45 +737,45 @@ window.$__uni_assign_ref = ((el, refValue) => {
         refValue.current = el;
     }
 })
-window.$__uni_inner_html_value = ((v) => {
+U.inner_html_value = ((v) => {
     if(v && typeof v === "object" && v.__html !== undefined) return v.__html == null ? "" : "" + v.__html;
     if(v == null || v === false) return "";
     return "" + v;
 })
-window.$__uni_apply_inner_html = ((el, nextHtml) => {
+U.apply_inner_html = ((el, nextHtml) => {
     if(!el) return;
     if(el.innerHTML !== nextHtml) el.innerHTML = nextHtml;
     el.$__uni_last_inner_html = nextHtml;
 })
-window.$__uni_flush_pending_inner_html = ((el) => {
+U.flush_pending_inner_html = ((el) => {
     if(!el) return;
     const pending = el.$__uni_pending_inner_html;
     if(pending === undefined) return;
     delete el.$__uni_pending_inner_html;
-    window.$__uni_apply_inner_html(el, pending);
+    U.apply_inner_html(el, pending);
 })
-window.$__uni_set_prop = ((el, key, value) => {
+U.set_prop = ((el, key, value) => {
     if(!el) {
-        window.$__uni_error("cannot set property on missing element", "" + key);
+        U.error("cannot set property on missing element", "" + key);
     }
-    const v = window.$__uni_value(value);
+    const v = U.value(value);
     if(key === "children" || key === "key" || key == null) return;
     if(key === "ref") {
         el.$__uni_ref = v;
         return;
     }
     if(key === "dangerouslySetInnerHTML") {
-        const nextHtml = window.$__uni_inner_html_value(v);
+        const nextHtml = U.inner_html_value(v);
         if(el.isContentEditable && !el.$__uni_inner_html_guard) {
             el.$__uni_inner_html_guard = true;
-            el.addEventListener("blur", () => window.$__uni_flush_pending_inner_html(el));
+            el.addEventListener("blur", () => U.flush_pending_inner_html(el));
         }
-        if(window.$__uni_is_active_editable(el)) {
+        if(U.is_active_editable(el)) {
             el.$__uni_pending_inner_html = nextHtml;
             return;
         }
         if(el.$__uni_pending_inner_html !== undefined) delete el.$__uni_pending_inner_html;
-        window.$__uni_apply_inner_html(el, nextHtml);
+        U.apply_inner_html(el, nextHtml);
         return;
     }
     if(key === "className" || key === "class") {
@@ -797,7 +804,7 @@ window.$__uni_set_prop = ((el, key, value) => {
         } else if(typeof v === "object") {
             el.removeAttribute("style");
             for(const sk in v) {
-                const sv = window.$__uni_value(v[sk]);
+                const sv = U.value(v[sk]);
                 if(sv == null || sv === false) continue;
                 // CSS custom properties (`--foo`) are not camelCase JS style
                 // properties: `el.style["--foo"] = v` is a silent no-op. They
@@ -806,7 +813,7 @@ window.$__uni_set_prop = ((el, key, value) => {
                 else el.style[sk] = sv;
             }
         } else {
-            window.$__uni_error("invalid style value", typeof v + " on <" + el.tagName.toLowerCase() + ">");
+            U.error("invalid style value", typeof v + " on <" + el.tagName.toLowerCase() + ">");
         }
         return;
     }
@@ -832,7 +839,7 @@ window.$__uni_set_prop = ((el, key, value) => {
             return;
         }
         if(typeof v !== "function") {
-            window.$__uni_error("event handler must be a function", key + " on <" + el.tagName.toLowerCase() + ">");
+            U.error("event handler must be a function", key + " on <" + el.tagName.toLowerCase() + ">");
         }
         // Wrap handlers so a throwing handler is logged and contained instead
         // of taking down the whole page (error-boundary contract).
@@ -840,7 +847,7 @@ window.$__uni_set_prop = ((el, key, value) => {
         // event handler are coalesced into a single effect flush.
         const wrapped = (e) => {
             try {
-                window.$__uni_batch(() => v(e));
+                U.batch(() => v(e));
             } catch(err) {
                 console.error("[universal] event handler failed:", err);
             }
@@ -892,45 +899,45 @@ window.$__uni_set_prop = ((el, key, value) => {
 // afterwards does not re-apply it). Re-apply it once the children are in place.
 // This only matters for client-rendered selects; SSR/hydration already has the
 // options present.
-window.$__uni_fix_select_value = ((el, props) => {
+U.fix_select_value = ((el, props) => {
     if(!el || !props || props.value === undefined) return;
     if(el.tagName && ("" + el.tagName).toUpperCase() === "SELECT") {
-        window.$__uni_set_prop(el, "value", props.value);
+        U.set_prop(el, "value", props.value);
     }
 })
-window.$__uni_apply_prop = ((el, key, value) => {
-    window.$__uni_set_prop(el, key, value);
+U.apply_prop = ((el, key, value) => {
+    U.set_prop(el, key, value);
     if(!el) return;
     const had = el.$__uni_prop_subs ? el.$__uni_prop_subs[key] : null;
-    if(window.$__uni_is_state(value)) {
+    if(U.is_state(value)) {
         if(!el.$__uni_prop_subs) el.$__uni_prop_subs = {};
         // Replace any previous subscription for this key, so re-applying a
         // reactive prop does not stack subscribers (and a stale element signal
         // binding is dropped when the prop becomes static).
         if(had) { try { had(); } catch(err) {} }
-        el.$__uni_prop_subs[key] = value.subscribe((next) => window.$__uni_set_prop(el, key, next));
+        el.$__uni_prop_subs[key] = value.subscribe((next) => U.set_prop(el, key, next));
     } else if(had) {
         try { had(); } catch(err) {}
         delete el.$__uni_prop_subs[key];
     }
 })
 // Remove and dispose every node in the comment-delimited range (start, end).
-window.$__uni_clear_range = ((start, end) => {
+U.clear_range = ((start, end) => {
     while(start.nextSibling && start.nextSibling !== end) {
         const n = start.nextSibling;
-        window.$__uni_dispose_subtree(n);
+        U.dispose_subtree(n);
         n.remove();
     }
 })
 // True when the element tag is a real DOM element (not a runtime pseudo-node
 // such as "__uni_uc" / "__uni_portal", nor a Fragment/function component).
-window.$__uni_is_element_tag = ((t) => {
+U.is_element_tag = ((t) => {
     return typeof t === "string" && t.charCodeAt(0) !== 95;
 })
 // Key of a vnode. Element and fragment vnodes carry it in `p.key`; component
 // vnodes emitted by JSX (`$_uc_c` -> `{t:"__uni_uc", p:{comp, props}}`) carry
 // it one level deeper, in `p.props.key`.
-window.$__uni_vnode_key = ((v) => {
+U.vnode_key = ((v) => {
     if(!v || typeof v !== "object" || !v.p) return null;
     if(v.p.key != null) return v.p.key;
     if(v.p.props && v.p.props.key != null) return v.p.props.key;
@@ -941,11 +948,11 @@ window.$__uni_vnode_key = ((v) => {
 // element (children) so multi-node keyed items -- fragments and component
 // vnodes whose root is a fragment -- move and are removed as a unit instead of
 // being rebuilt.
-window.$__uni_key_ranges = ((owner) => {
+U.key_ranges = ((owner) => {
     if(!owner.__uni_key_ranges) owner.__uni_key_ranges = new Map();
     return owner.__uni_key_ranges;
 })
-window.$__uni_range_move = ((range, before) => {
+U.range_move = ((range, before) => {
     if(!range || !range.first || !before || before === range.first) return;
     const parent = before.parentNode;
     if(!parent) return;
@@ -957,12 +964,12 @@ window.$__uni_range_move = ((range, before) => {
         n = next;
     }
 })
-window.$__uni_range_remove = ((range) => {
+U.range_remove = ((range) => {
     if(!range || !range.first) return;
     let n = range.first;
     while(n) {
         const next = n.nextSibling;
-        window.$__uni_dispose_subtree(n);
+        U.dispose_subtree(n);
         if(n.parentNode) n.parentNode.removeChild(n);
         if(n === range.last) break;
         n = next;
@@ -972,7 +979,7 @@ window.$__uni_range_remove = ((range) => {
 // factory with equal scalar props. `children`/`key`/`ref` are recreated on every
 // render, so they are excluded. Used to keep a keyed component item's DOM and
 // instance intact across reorders.
-window.$__uni_uc_props_equal = ((ov, nv) => {
+U.uc_props_equal = ((ov, nv) => {
     if(!ov || !nv || ov.t !== "__uni_uc" || nv.t !== "__uni_uc") return false;
     if(ov.p.comp !== nv.p.comp) return false;
     const a = ov.p.props || {};
@@ -991,7 +998,7 @@ window.$__uni_uc_props_equal = ((ov, nv) => {
 // range. Patchable single-element/text items are patched in place; same-item
 // component and fragment vnodes keep their range so the item can simply be
 // moved; anything else is rebuilt within the range.
-window.$__uni_update_keyed_range = ((range, ov, nv) => {
+U.update_keyed_range = ((range, ov, nv) => {
     if(!range || !range.first) return range;
     const single = range.first === range.last;
     if(single) {
@@ -999,26 +1006,26 @@ window.$__uni_update_keyed_range = ((range, ov, nv) => {
         if(ov && nv && ov.t === "__uni_uc" && nv.t === "__uni_uc") {
             // Same component with equal props: keep the DOM and instance so a
             // reorder moves rather than re-mounts it.
-            if(window.$__uni_uc_props_equal(ov, nv)) return range;
-        } else if(dom.nodeType === 1 && nv && window.$__uni_is_element_tag(nv.t)
+            if(U.uc_props_equal(ov, nv)) return range;
+        } else if(dom.nodeType === 1 && nv && U.is_element_tag(nv.t)
                   && dom.tagName.toLowerCase() === ("" + nv.t).toLowerCase()) {
-            window.$__uni_patch_node(dom, ov, nv);
+            U.patch_node(dom, ov, nv);
             return range;
         } else if(dom.nodeType === 3 && (typeof nv === "string" || typeof nv === "number")) {
-            window.$__uni_patch_node(dom, ov, nv);
+            U.patch_node(dom, ov, nv);
             return range;
         }
     } else if(ov && nv && ov.t === "__uni_uc" && nv.t === "__uni_uc"
-              && window.$__uni_uc_props_equal(ov, nv)) {
+              && U.uc_props_equal(ov, nv)) {
         return range;
-    } else if(ov && nv && ov.t === window.$_ur.Fragment && nv.t === window.$_ur.Fragment) {
+    } else if(ov && nv && ov.t === V.ur.Fragment && nv.t === V.ur.Fragment) {
         // Keyed fragment: keep the range so a reorder moves it intact.
         return range;
     }
     // Rebuild the range in place: render the new content before the old range,
     // then drop the old range.
     const parent = range.first.parentNode;
-    const rendered = window.$_urn(nv);
+    const rendered = V.urn(nv);
     let first = null, last = null;
     if(rendered.nodeType === 11) { first = rendered.firstChild; last = rendered.lastChild; }
     else { first = last = rendered; }
@@ -1028,7 +1035,7 @@ window.$__uni_update_keyed_range = ((range, ov, nv) => {
         // No parent (detached list): fall back to returning the old range.
         return range;
     }
-    window.$__uni_range_remove(range);
+    U.range_remove(range);
     return first ? { first, last } : range;
 })
 // Patch one existing DOM node in place to match `newV` instead of destroying and
@@ -1037,7 +1044,7 @@ window.$__uni_update_keyed_range = ((range, ov, nv) => {
 // Falls back to a full rebuild (via $_urn + replaceChild) when the shape is not
 // patchable (different tag, fragment, component vnode, state, primitive change).
 // Returns the node now occupying the old position.
-window.$__uni_patch_node = ((dom, oldV, newV) => {
+U.patch_node = ((dom, oldV, newV) => {
     if(dom && dom.nodeType === 3) {
         if(newV == null || newV === false || newV === true) {
             if(dom.nodeValue !== "") dom.nodeValue = "";
@@ -1048,14 +1055,14 @@ window.$__uni_patch_node = ((dom, oldV, newV) => {
             if(dom.nodeValue !== s) dom.nodeValue = s;
             return dom;
         }
-    } else if(dom && dom.nodeType === 1 && newV && window.$__uni_is_element_tag(newV.t)
+    } else if(dom && dom.nodeType === 1 && newV && U.is_element_tag(newV.t)
             && dom.tagName.toLowerCase() === newV.t.toLowerCase()) {
         const props = newV.p || {};
-        for(const k in props) window.$__uni_apply_prop(dom, k, props[k]);
-        window.$__uni_patch_children(dom, oldV ? oldV.c : null, newV.c || []);
-        window.$__uni_fix_select_value(dom, props);
+        for(const k in props) U.apply_prop(dom, k, props[k]);
+        U.patch_children(dom, oldV ? oldV.c : null, newV.c || []);
+        U.fix_select_value(dom, props);
         if(dom.$__uni_ref !== undefined) {
-            window.$__uni_assign_ref(dom, dom.$__uni_ref);
+            U.assign_ref(dom, dom.$__uni_ref);
             delete dom.$__uni_ref;
         }
         return dom;
@@ -1063,7 +1070,7 @@ window.$__uni_patch_node = ((dom, oldV, newV) => {
     // Unpatchable: rebuild this single node and splice it in.
     const parent = dom ? dom.parentNode : null;
     const before = dom ? dom.previousSibling : null;
-    const rendered = window.$_urn(newV);
+    const rendered = V.urn(newV);
     if(parent && dom) {
         parent.replaceChild(rendered, dom);
         const first = before ? before.nextSibling : parent.firstChild;
@@ -1075,42 +1082,42 @@ window.$__uni_patch_node = ((dom, oldV, newV) => {
 // array. Keyed children are matched by `__uni_vnode_key` (O(n) map build);
 // unkeyed children are patched positionally when the DOM shape is 1:1.
 // Falls back to clearing and re-rendering when the shape cannot be reconciled.
-window.$__uni_patch_children = ((parent, oldChildren, newChildren) => {
+U.patch_children = ((parent, oldChildren, newChildren) => {
     oldChildren = oldChildren || [];
     newChildren = newChildren || [];
     let anyKey = false;
     for(let i = 0; i < newChildren.length; i++) {
-        if(window.$__uni_vnode_key(newChildren[i]) != null) { anyKey = true; break; }
+        if(U.vnode_key(newChildren[i]) != null) { anyKey = true; break; }
     }
     if(anyKey) {
         // Keyed reconciliation over persistent DOM ranges (see
         // $__uni_reconcile_list). Ranges are stored on the parent element so
         // multi-node items (fragments, component vnodes) are moved, not
         // rebuilt, and component instances survive reorders.
-        const ranges = window.$__uni_key_ranges(parent);
+        const ranges = U.key_ranges(parent);
         const oldByKey = new Map();
         for(let i = 0; i < oldChildren.length; i++) {
-            const k = window.$__uni_vnode_key(oldChildren[i]);
+            const k = U.vnode_key(oldChildren[i]);
             if(k != null) oldByKey.set(k, oldChildren[i]);
         }
         let anchor = null;
         const kept = new Set();
         for(let i = 0; i < newChildren.length; i++) {
             const nc = newChildren[i];
-            const nk = window.$__uni_vnode_key(nc);
+            const nk = U.vnode_key(nc);
             const target = anchor ? anchor.nextSibling : parent.firstChild;
             let range = nk != null ? ranges.get(nk) : null;
             if(nk != null && range && oldByKey.has(nk)) {
                 const oc = oldByKey.get(nk);
                 oldByKey.delete(nk);
-                range = window.$__uni_update_keyed_range(range, oc, nc);
+                range = U.update_keyed_range(range, oc, nc);
                 ranges.set(nk, range);
-                if(range.first !== target) window.$__uni_range_move(range, target);
+                if(range.first !== target) U.range_move(range, target);
                 if(range.first && range.first.nodeType === 1) range.first.__uni_vnode_key = nk;
                 kept.add(nk);
                 anchor = range.last;
             } else {
-                const rendered = window.$_urn(nc);
+                const rendered = V.urn(nc);
                 let first = rendered, last = rendered;
                 if(rendered.nodeType === 11) { first = rendered.firstChild; last = rendered.lastChild; }
                 parent.insertBefore(rendered, target);
@@ -1122,7 +1129,7 @@ window.$__uni_patch_children = ((parent, oldChildren, newChildren) => {
         }
         const stale = [];
         ranges.forEach((r, k) => { if(!kept.has(k)) stale.push(k); });
-        for(const k of stale) { window.$__uni_range_remove(ranges.get(k)); ranges.delete(k); }
+        for(const k of stale) { U.range_remove(ranges.get(k)); ranges.delete(k); }
         return;
     }
     // Unkeyed positional reconciliation. When the previous render mapped each
@@ -1137,19 +1144,19 @@ window.$__uni_patch_children = ((parent, oldChildren, newChildren) => {
         let ch = parent.firstChild;
         while(ch) { doms.push(ch); ch = ch.nextSibling; }
         const common = Math.min(doms.length, newChildren.length);
-        for(let i = 0; i < common; i++) window.$__uni_patch_node(doms[i], oldChildren[i], newChildren[i]);
-        for(let i = common; i < newChildren.length; i++) parent.appendChild(window.$_urn(newChildren[i]));
+        for(let i = 0; i < common; i++) U.patch_node(doms[i], oldChildren[i], newChildren[i]);
+        for(let i = common; i < newChildren.length; i++) parent.appendChild(V.urn(newChildren[i]));
         for(let i = common; i < doms.length; i++) {
-            window.$__uni_dispose_subtree(doms[i]);
+            U.dispose_subtree(doms[i]);
             doms[i].remove();
         }
         return;
     }
     while(parent.firstChild) {
-        window.$__uni_dispose_subtree(parent.firstChild);
+        U.dispose_subtree(parent.firstChild);
         parent.removeChild(parent.firstChild);
     }
-    for(let i = 0; i < newChildren.length; i++) parent.appendChild(window.$_urn(newChildren[i]));
+    for(let i = 0; i < newChildren.length; i++) parent.appendChild(V.urn(newChildren[i]));
 })
 // Reconcile a vnode array into the comment-delimited DOM range
 // (start, end). Keyed arrays match old nodes by `__uni_vnode_key` and move them
@@ -1157,16 +1164,16 @@ window.$__uni_patch_children = ((parent, oldChildren, newChildren) => {
 // shape are patched in place, otherwise replaced.
 // Returns the vnode array to track for the next reconcile. Shared by fresh
 // renders ($_urn) and hydration adoption so both use identical semantics.
-window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
+U.reconcile_list = ((start, end, next, oldVnodes) => {
     if(!Array.isArray(next)) {
         if(start.__uni_key_ranges) start.__uni_key_ranges.clear();
-        window.$__uni_clear_range(start, end);
-        start.after(window.$_urn(next));
+        U.clear_range(start, end);
+        start.after(V.urn(next));
         return null;
     }
     let anyKey = false;
     for(let i = 0; i < next.length; i++) {
-        if(window.$__uni_vnode_key(next[i]) != null) { anyKey = true; break; }
+        if(U.vnode_key(next[i]) != null) { anyKey = true; break; }
     }
     if(!anyKey) {
         // Unkeyed: patch positionally when the previous render mapped each vnode
@@ -1178,17 +1185,17 @@ window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
         while(n && n !== end) { doms.push(n); n = n.nextSibling; }
         if(Array.isArray(oldVnodes) && oldVnodes.length === doms.length) {
             const common = Math.min(doms.length, next.length);
-            for(let i = 0; i < common; i++) window.$__uni_patch_node(doms[i], oldVnodes[i], next[i]);
-            for(let i = common; i < next.length; i++) end.parentNode.insertBefore(window.$_urn(next[i]), end);
+            for(let i = 0; i < common; i++) U.patch_node(doms[i], oldVnodes[i], next[i]);
+            for(let i = common; i < next.length; i++) end.parentNode.insertBefore(V.urn(next[i]), end);
             for(let i = common; i < doms.length; i++) {
-                window.$__uni_dispose_subtree(doms[i]);
+                U.dispose_subtree(doms[i]);
                 doms[i].remove();
             }
             return next;
         }
         if(start.__uni_key_ranges) start.__uni_key_ranges.clear();
-        window.$__uni_clear_range(start, end);
-        start.after(window.$_urn(next));
+        U.clear_range(start, end);
+        start.after(V.urn(next));
         return next;
     }
     // Keyed: match by key against persistent DOM ranges (key -> {first,last}).
@@ -1197,11 +1204,11 @@ window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
     // component instances, focus, and input values survive reorders instead of
     // being rebuilt. Ranges are seeded during hydration (see $__uni_hydrate_node)
     // and created here for fresh renders.
-    const ranges = window.$__uni_key_ranges(start);
+    const ranges = U.key_ranges(start);
     const oldByKey = new Map();
     if(Array.isArray(oldVnodes)) {
         for(let i = 0; i < oldVnodes.length; i++) {
-            const k = window.$__uni_vnode_key(oldVnodes[i]);
+            const k = U.vnode_key(oldVnodes[i]);
             if(k != null) oldByKey.set(k, oldVnodes[i]);
         }
         // Seed any missing ranges from the live DOM: computed-slot lists
@@ -1219,7 +1226,7 @@ window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
             }
             if(doms.length === oldVnodes.length) {
                 for(let i = 0; i < oldVnodes.length; i++) {
-                    const k = window.$__uni_vnode_key(oldVnodes[i]);
+                    const k = U.vnode_key(oldVnodes[i]);
                     if(k != null && !ranges.has(k)) ranges.set(k, { first: doms[i], last: doms[i] });
                 }
             }
@@ -1230,20 +1237,20 @@ window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
     const kept = new Set();
     for(let i = 0; i < next.length; i++) {
         const nv = next[i];
-        const nk = window.$__uni_vnode_key(nv);
+        const nk = U.vnode_key(nv);
         const before = anchor.nextSibling ? anchor.nextSibling : end;
         let range = nk != null ? ranges.get(nk) : null;
         if(nk != null && range && oldByKey.has(nk)) {
             const ov = oldByKey.get(nk);
             oldByKey.delete(nk);
-            range = window.$__uni_update_keyed_range(range, ov, nv);
+            range = U.update_keyed_range(range, ov, nv);
             ranges.set(nk, range);
-            if(range.first !== before) window.$__uni_range_move(range, before);
+            if(range.first !== before) U.range_move(range, before);
             if(range.first && range.first.nodeType === 1) range.first.__uni_vnode_key = nk;
             kept.add(nk);
             anchor = range.last;
         } else {
-            const rendered = window.$_urn(nv);
+            const rendered = V.urn(nv);
             let first = rendered, last = rendered;
             if(rendered.nodeType === 11) { first = rendered.firstChild; last = rendered.lastChild; }
             start.parentNode.insertBefore(rendered, before);
@@ -1256,12 +1263,12 @@ window.$__uni_reconcile_list = ((start, end, next, oldVnodes) => {
     }
     const stale = [];
     ranges.forEach((r, k) => { if(!kept.has(k)) stale.push(k); });
-    for(const k of stale) { window.$__uni_range_remove(ranges.get(k)); ranges.delete(k); }
+    for(const k of stale) { U.range_remove(ranges.get(k)); ranges.delete(k); }
     return newVnodes;
 })
-window.$_urn = ((v, parentNs) => {
+V.urn = ((v, parentNs) => {
     if(v == null || v === false || v === true) return document.createTextNode("");
-    if(window.$__uni_is_state(v)) {
+    if(U.is_state(v)) {
         const start = document.createComment("s");
         const end = document.createComment("e");
         const f = document.createDocumentFragment();
@@ -1269,20 +1276,20 @@ window.$_urn = ((v, parentNs) => {
         f.appendChild(end);
         let oldVnodes = null;
         v.subscribe((next) => {
-            if(start.__uni_slot_inst) { window.$__uni_dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
-            window.$__uni_last_mount_instance = null;
-            oldVnodes = window.$__uni_reconcile_list(start, end, next, oldVnodes);
-            if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+            if(start.__uni_slot_inst) { U.dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
+            U.last_mount_instance = null;
+            oldVnodes = U.reconcile_list(start, end, next, oldVnodes);
+            if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
         });
-        window.$__uni_last_mount_instance = null;
-        oldVnodes = window.$__uni_reconcile_list(start, end, v.value, oldVnodes);
-        if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+        U.last_mount_instance = null;
+        oldVnodes = U.reconcile_list(start, end, v.value, oldVnodes);
+        if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
         return f;
     }
     if(v.nodeType) return v;
     if(Array.isArray(v)) {
         const f = document.createDocumentFragment();
-        for(let i = 0; i < v.length; i++) f.appendChild(window.$_urn(v[i], parentNs));
+        for(let i = 0; i < v.length; i++) f.appendChild(V.urn(v[i], parentNs));
         return f;
     }
     if(typeof v === "string" || typeof v === "number") return document.createTextNode("" + v);
@@ -1296,18 +1303,18 @@ window.$_urn = ((v, parentNs) => {
             const { name, props, comp } = v.p;
             const container = document.createElement("div");
             if(comp) {
-                window.$__uni_mount(container, comp, props);
+                U.mount(container, comp, props);
                 const f = document.createDocumentFragment();
                 while(container.firstChild) f.appendChild(container.firstChild);
                 return f;
             }
             // Legacy name-dispatch vnode (no client function reference).
-            window.$__uni_dispatch(name, container, props);
+            U.dispatch(name, container, props);
             return container;
         }
-        if(v.t === window.$_ur.Fragment) {
+        if(v.t === V.ur.Fragment) {
             const f = document.createDocumentFragment();
-            for(let i = 0; i < (v.c || []).length; i++) f.appendChild(window.$_urn(v.c[i], parentNs));
+            for(let i = 0; i < (v.c || []).length; i++) f.appendChild(V.urn(v.c[i], parentNs));
             return f;
         }
         if(v.t === "__uni_outlet") {
@@ -1320,48 +1327,48 @@ window.$_urn = ((v, parentNs) => {
         if(v.t === "__uni_portal") {
             const container = document.createElement("div");
             document.body.appendChild(container);
-            window.$__uni_tag_portal(container, v.p);
-            window.$__uni_register_portal(container);
+            U.tag_portal(container, v.p);
+            U.register_portal(container);
             const children = v.c || [];
-            for(let i = 0; i < children.length; i++) container.appendChild(window.$_urn(children[i]));
+            for(let i = 0; i < children.length; i++) container.appendChild(V.urn(children[i]));
             // Rescan after the children exist: tag_portal's scan ran while the
             // container was still empty, so a modal would never lock the page.
-            window.$__uni_inert_scan();
+            U.inert_scan();
             return container;
         }
         if(typeof v.t === "function") {
             const nextProps = v.p ? { ...v.p } : {};
             if(v.c && v.c.length) nextProps.children = v.c.length === 1 ? v.c[0] : v.c;
-            return window.$_urn(v.t(nextProps), parentNs);
+            return V.urn(v.t(nextProps), parentNs);
         }
         // Inherit the SVG/MathML namespace from the parent when the tag is not
         // itself a namespace root, so `<svg><path/></svg>` creates the `path`
         // in the SVG namespace (otherwise it is an inert HTML element and the
         // icon renders blank).
-        const ns = window.$__uni_ns[v.t] || parentNs || null;
+        const ns = U.ns[v.t] || parentNs || null;
         const e = ns ? document.createElementNS(ns, v.t) : document.createElement(v.t);
         const props = v.p || {};
-        for(const k in props) window.$__uni_apply_prop(e, k, props[k]);
+        for(const k in props) U.apply_prop(e, k, props[k]);
         const children = v.c || [];
-        for(let i = 0; i < children.length; i++) e.appendChild(window.$_urn(children[i], ns));
-        window.$__uni_fix_select_value(e, props);
+        for(let i = 0; i < children.length; i++) e.appendChild(V.urn(children[i], ns));
+        U.fix_select_value(e, props);
         if(e.$__uni_ref !== undefined) {
-            window.$__uni_assign_ref(e, e.$__uni_ref);
+            U.assign_ref(e, e.$__uni_ref);
             delete e.$__uni_ref;
         }
         return e;
     }
     return document.createTextNode("" + v);
 })
-window.$__uni_hydrate_children = ((parent, values) => {
+U.hydrate_children = ((parent, values) => {
     if(!parent) return;
     const list = Array.isArray(values) ? values : [ values ];
     let dom = parent.firstChild;
     for(let i = 0; i < list.length; i++) {
-        dom = window.$__uni_hydrate_node(parent, dom, list[i]);
+        dom = U.hydrate_node(parent, dom, list[i]);
     }
 })
-window.$__uni_hydrate_node = ((parent, dom, v) => {
+U.hydrate_node = ((parent, dom, v) => {
     if(v == null || v === false || v === true) return dom;
     if(Array.isArray(v)) {
         if(dom && dom.nodeType === 8 && dom.nodeValue === "s") {
@@ -1371,29 +1378,29 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
             const end = cur;
             cur = start.nextSibling;
             for(let i = 0; i < v.length; i++) {
-                cur = window.$__uni_hydrate_node(parent, cur, v[i]);
+                cur = U.hydrate_node(parent, cur, v[i]);
             }
             return end ? end.nextSibling : cur;
         }
         let cur = dom;
         if (!cur && parent) {
-            parent.appendChild(window.$_urn(v));
+            parent.appendChild(V.urn(v));
             return null;
         }
         for(let i = 0; i < v.length; i++) {
-            cur = window.$__uni_hydrate_node(parent, cur, v[i]);
+            cur = U.hydrate_node(parent, cur, v[i]);
         }
         return cur;
     }
-    if(window.$__uni_is_state(v)) {
+    if(U.is_state(v)) {
         if(dom && dom.nodeType === 8 && dom.nodeValue === "s") {
             const start = dom;
             let cur = start.nextSibling;
             while(cur && (cur.nodeType !== 8 || cur.nodeValue !== "e")) cur = cur.nextSibling;
             const end = cur;
             v.subscribe((next) => {
-                window.$__uni_clear_range(start, end);
-                start.after(window.$_urn(next));
+                U.clear_range(start, end);
+                start.after(V.urn(next));
             });
             return end ? end.nextSibling : null;
         }
@@ -1408,35 +1415,35 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
         // and placing `end` at dom.nextSibling cut the range short and shifted
         // every following sibling onto the wrong node.
         const stateIsVnode = stateVal && typeof stateVal === "object" && stateVal.t !== undefined;
-        const stateVnodeIsMulti = stateVal && (stateVal.t === "__uni_uc" || stateVal.t === window.$_ur.Fragment || typeof stateVal.t === "function");
+        const stateVnodeIsMulti = stateVal && (stateVal.t === "__uni_uc" || stateVal.t === V.ur.Fragment || typeof stateVal.t === "function");
         if(dom && stateIsVnode && (stateVnodeIsMulti || dom.nodeType === 1)) {
             if(parent) parent.insertBefore(start, dom);
             let after;
             if(stateVal.t === "__uni_uc") {
                 if(stateVal.p.comp) {
-                    after = window.$__uni_mount(dom, stateVal.p.comp, stateVal.p.props, "root");
+                    after = U.mount(dom, stateVal.p.comp, stateVal.p.props, "root");
                     // Record the instance mounted for this slot value so replacing
                     // the slot can dispose it. A portal moves its DOM out of the
                     // range, so clear_range alone cannot reach (and unmount) it.
-                    if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+                    if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
                 } else {
-                    window.$__uni_dispatch(stateVal.p.name, dom, stateVal.p.props, "root");
+                    U.dispatch(stateVal.p.name, dom, stateVal.p.props, "root");
                 }
-            } else if(stateVal.t === window.$_ur.Fragment) {
-                after = window.$__uni_hydrate_node(parent, dom, stateVal.c || []);
+            } else if(stateVal.t === V.ur.Fragment) {
+                after = U.hydrate_node(parent, dom, stateVal.c || []);
             } else if(typeof stateVal.t === "function") {
                 const nextProps = stateVal.p ? { ...stateVal.p } : {};
                 if(stateVal.c && stateVal.c.length) nextProps.children = stateVal.c.length === 1 ? stateVal.c[0] : stateVal.c;
-                after = window.$__uni_hydrate_node(parent, dom, stateVal.t(nextProps));
+                after = U.hydrate_node(parent, dom, stateVal.t(nextProps));
             } else {
                 const props = stateVal.p || {};
-                for(const k in props) window.$__uni_apply_prop(dom, k, props[k]);
-                if(stateVal.c && stateVal.c.length) window.$__uni_hydrate_children(dom, stateVal.c);
+                for(const k in props) U.apply_prop(dom, k, props[k]);
+                if(stateVal.c && stateVal.c.length) U.hydrate_children(dom, stateVal.c);
                 // An element rendered through a reactive slot needs the same ref
                 // handling as the generic element branch, otherwise a `ref`
                 // callback on such an element is never invoked at hydration.
                 if(dom.$__uni_ref !== undefined) {
-                    window.$__uni_assign_ref(dom, dom.$__uni_ref);
+                    U.assign_ref(dom, dom.$__uni_ref);
                     delete dom.$__uni_ref;
                 }
                 after = dom.nextSibling;
@@ -1444,17 +1451,17 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
             if(after === undefined) after = dom.nextSibling;
             if(parent) parent.insertBefore(end, after || null);
             v.subscribe((next) => {
-                if(start.__uni_slot_inst) { window.$__uni_dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
-                window.$__uni_clear_range(start, end);
-                window.$__uni_last_mount_instance = null;
-                start.after(window.$_urn(next));
+                if(start.__uni_slot_inst) { U.dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
+                U.clear_range(start, end);
+                U.last_mount_instance = null;
+                start.after(V.urn(next));
                 // Remember the instance mounted for the NEW value so the next
                 // replacement can dispose it (a portal's DOM is not in the range).
-                if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+                if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
             });
             return end.nextSibling;
         }
-        // Reactive value that is an SSR children blob (`window.$__uni_html`):
+        // Reactive value that is an SSR children blob (`U.html`):
         // adopt the server-rendered nodes in place and wrap them in markers.
         // Fresh-rendering the blob (the generic path below) sets innerHTML from
         // the blob's template text, which replaces the real SSR DOM -- including
@@ -1467,8 +1474,8 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
             while(nblob > 0 && cur) { cur = cur.nextSibling; nblob--; }
             if(parent) parent.insertBefore(end, cur);
             v.subscribe((next) => {
-                window.$__uni_clear_range(start, end);
-                start.after(window.$_urn(next));
+                U.clear_range(start, end);
+                start.after(V.urn(next));
             });
             return end.nextSibling;
         }
@@ -1482,22 +1489,22 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
         // render nothing and must not consume the following sibling's node.
         const firstListItem = (stateVal && stateVal.length > 0) ? stateVal[0] : null;
         const firstItemCanStartWithText = firstListItem && typeof firstListItem === "object"
-            && (firstListItem.t === "__uni_uc" || firstListItem.t === window.$_ur.Fragment || typeof firstListItem.t === "function");
+            && (firstListItem.t === "__uni_uc" || firstListItem.t === V.ur.Fragment || typeof firstListItem.t === "function");
         if(Array.isArray(stateVal) && stateVal.length > 0 && dom && (dom.nodeType === 1 || firstItemCanStartWithText)) {
             if(parent) parent.insertBefore(start, dom);
             let cur = dom;
             const adopted = [];
             // Record each keyed item's adopted DOM range so subsequent client
             // updates can move/patch items by key instead of rebuild.
-            const ranges = window.$__uni_key_ranges(start);
+            const ranges = U.key_ranges(start);
             for(let i = 0; i < stateVal.length; i++) {
                 const nv = stateVal[i];
                 const first = cur;
-                const nk = window.$__uni_vnode_key(nv);
+                const nk = U.vnode_key(nv);
                 if(nk != null && first && first.nodeType === 1) {
                     first.__uni_vnode_key = nk;
                 }
-                cur = window.$__uni_hydrate_node(parent, cur, nv);
+                cur = U.hydrate_node(parent, cur, nv);
                 if(nk != null && first && first.parentNode === parent && cur !== first) {
                     const last = cur ? cur.previousSibling : parent.lastChild;
                     if(last && last !== start) ranges.set(nk, { first, last });
@@ -1507,10 +1514,10 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
             if(parent) parent.insertBefore(end, cur);
             let tracked = adopted;
             v.subscribe((next) => {
-                if(start.__uni_slot_inst) { window.$__uni_dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
-                window.$__uni_last_mount_instance = null;
-                tracked = window.$__uni_reconcile_list(start, end, next, tracked);
-                if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+                if(start.__uni_slot_inst) { U.dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
+                U.last_mount_instance = null;
+                tracked = U.reconcile_list(start, end, next, tracked);
+                if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
             });
             return end.nextSibling;
         }
@@ -1531,25 +1538,25 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
         // keystroke. Scalars keep the clear-and-rebuild path.
         let tracked = Array.isArray(v.value) ? v.value : null;
         v.subscribe((next) => {
-            if(start.__uni_slot_inst) { window.$__uni_dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
+            if(start.__uni_slot_inst) { U.dispose(start.__uni_slot_inst); start.__uni_slot_inst = null; }
             if(Array.isArray(next)) {
-                window.$__uni_last_mount_instance = null;
-                tracked = window.$__uni_reconcile_list(start, end, next, tracked);
-                if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+                U.last_mount_instance = null;
+                tracked = U.reconcile_list(start, end, next, tracked);
+                if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
             } else {
-                window.$__uni_clear_range(start, end);
-                window.$__uni_last_mount_instance = null;
-                start.after(window.$_urn(next));
-                if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+                U.clear_range(start, end);
+                U.last_mount_instance = null;
+                start.after(V.urn(next));
+                if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
             }
         });
         if(!emptyVal) {
-            window.$__uni_last_mount_instance = null;
-            start.after(window.$_urn(v.value));
-            if(window.$__uni_last_mount_instance) start.__uni_slot_inst = window.$__uni_last_mount_instance;
+            U.last_mount_instance = null;
+            start.after(V.urn(v.value));
+            if(U.last_mount_instance) start.__uni_slot_inst = U.last_mount_instance;
             // Remove original SSR node that was replaced by state markers to
             // prevent text/element doubling when hydration re-renders the value.
-            if(dom && dom.parentNode === parent) { window.$__uni_dispose_subtree(dom); dom.remove(); }
+            if(dom && dom.parentNode === parent) { U.dispose_subtree(dom); dom.remove(); }
         }
         return end.nextSibling;
     }
@@ -1586,7 +1593,7 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
                     return dom.nextSibling;
                 }
             }
-            window.$__uni_warn_hydration("text node differs from SSR", nextText, got);
+            U.warn_hydration("text node differs from SSR", nextText, got);
             dom.textContent = nextText;
             return dom.nextSibling;
         }
@@ -1612,21 +1619,21 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
                 // text node when the component's root is a fragment/multi-node
                 // (e.g. <>{a}{b}</>), so do not require it to be an element.
                 if(dom) {
-                    const next = window.$__uni_mount(dom, comp, props, "root");
+                    const next = U.mount(dom, comp, props, "root");
                     return next || dom.nextSibling;
                 }
                 const container = document.createElement("div");
                 if(parent) parent.insertBefore(container, dom);
-                window.$__uni_mount(container, comp, props);
+                U.mount(container, comp, props);
                 return dom;
             }
             if(dom && dom.nodeType === 1) {
-                window.$__uni_dispatch(name, dom, props, "root");
+                U.dispatch(name, dom, props, "root");
                 return dom.nextSibling;
             }
             const container = document.createElement("div");
             if(parent) parent.insertBefore(container, dom);
-            window.$__uni_dispatch(name, container, props);
+            U.dispatch(name, container, props);
             return dom;
         }
         if(v.t === "__uni_portal") {
@@ -1636,31 +1643,31 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
             // content escapes overflow/transform clipping by its ancestors.
             const container = document.createElement("div");
             document.body.appendChild(container);
-            window.$__uni_tag_portal(container, v.p);
-            window.$__uni_register_portal(container);
+            U.tag_portal(container, v.p);
+            U.register_portal(container);
             const children = v.c || [];
             if(!dom) {
-                for(let i = 0; i < children.length; i++) container.appendChild(window.$_urn(children[i]));
-                window.$__uni_inert_scan();
+                for(let i = 0; i < children.length; i++) container.appendChild(V.urn(children[i]));
+                U.inert_scan();
                 return dom;
             }
             const startDom = dom;
             let cur = startDom;
             for(let i = 0; i < children.length; i++) {
-                cur = window.$__uni_hydrate_node(parent, cur, children[i]);
+                cur = U.hydrate_node(parent, cur, children[i]);
             }
             let node = startDom;
             while(node && node !== cur) {
                 const next = node.nextSibling;
-                if(window.$__uni_moving_nodes) window.$__uni_moving_nodes.add(node);
+                if(U.moving_nodes) U.moving_nodes.add(node);
                 container.appendChild(node);
                 node = next;
             }
             // Rescan now that the moved modal content is in place (see $_urn).
-            window.$__uni_inert_scan();
+            U.inert_scan();
             return cur;
         }
-        if(v.t === window.$_ur.Fragment) return window.$__uni_hydrate_node(parent, dom, v.c || []);
+        if(v.t === V.ur.Fragment) return U.hydrate_node(parent, dom, v.c || []);
         if(v.t === "__uni_outlet") {
             // Consume the SSR'd nested-route wrappers at the outlet position so
             // the layout's hydration leaves them in place for the nested router.
@@ -1673,11 +1680,11 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
         if(typeof v.t === "function") {
             const nextProps = v.p ? { ...v.p } : {};
             if(v.c && v.c.length) nextProps.children = v.c.length === 1 ? v.c[0] : v.c;
-            return window.$__uni_hydrate_node(parent, dom, v.t(nextProps));
+            return U.hydrate_node(parent, dom, v.t(nextProps));
         }
             if(!dom || dom.nodeType !== 1) {
                 if(!dom && parent) {
-                    const e = window.$_urn(v);
+                    const e = V.urn(v);
                     parent.appendChild(e);
                 }
                 return dom;
@@ -1685,46 +1692,46 @@ window.$__uni_hydrate_node = ((parent, dom, v) => {
             const e = dom;
         const expectedTag = typeof v.t === "string" ? v.t : null;
         if(expectedTag && e.tagName && e.tagName.toLowerCase() !== expectedTag) {
-            window.$__uni_warn_hydration("element tag differs from SSR (" + expectedTag + " vs " + e.tagName.toLowerCase() + ")", expectedTag, e.tagName.toLowerCase());
+            U.warn_hydration("element tag differs from SSR (" + expectedTag + " vs " + e.tagName.toLowerCase() + ")", expectedTag, e.tagName.toLowerCase());
             // Self-correct: replace the wrong SSR element (and its subtree) with
             // a freshly rendered one so the DOM shape matches the client vnode.
             // Previously the vnode's props/children were applied to the wrong
             // tag, so a rich-text <div> stayed the SSR's "Add item" <button>.
-            const fresh = window.$_urn(v);
+            const fresh = V.urn(v);
             if(e.parentNode) {
                 e.parentNode.replaceChild(fresh, e);
             }
             return fresh ? fresh.nextSibling : null;
         }
         const props = v.p || {};
-        for(const k in props) window.$__uni_apply_prop(e, k, props[k]);
+        for(const k in props) U.apply_prop(e, k, props[k]);
         if(v.c && v.c.length) {
-            window.$__uni_hydrate_children(e, v.c);
+            U.hydrate_children(e, v.c);
         }
-        window.$__uni_fix_select_value(e, props);
+        U.fix_select_value(e, props);
         if(e.$__uni_ref !== undefined) {
-            window.$__uni_assign_ref(e, e.$__uni_ref);
+            U.assign_ref(e, e.$__uni_ref);
             delete e.$__uni_ref;
         }
         return e.nextSibling;
     }
     return dom;
 })
-window.$__uni_mount = ((host, comp, props, mode = "children") => {
+U.mount = ((host, comp, props, mode = "children") => {
     if(!host) {
-        window.$__uni_error("cannot mount universal component without a host");
+        U.error("cannot mount universal component without a host");
     }
     if(typeof comp !== "function") {
-        window.$__uni_error("universal component factory is invalid", typeof comp);
+        U.error("universal component factory is invalid", typeof comp);
     }
     // Set up instance tracking for effects. Prefer the mount-stack parent; when
     // a component is dispatched as an independent top-level boundary (no stack
     // parent), derive the parent from DOM ancestry so context and disposal still
     // follow the rendered tree.
-    const prevInstance = window.$__uni_current_instance;
+    const prevInstance = U.current_instance;
     let parentInstance = prevInstance;
     if(!parentInstance && host && host.parentElement) {
-        parentInstance = window.$__uni_find_parent_instance(host);
+        parentInstance = U.find_parent_instance(host);
     }
     // Ownership-driven remount: if this host already owns an instance (e.g. a
     // re-dispatch of the same boundary), dispose it first so effects and
@@ -1734,7 +1741,7 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
     // Disposing it would clear the parent's state-signal subscribers, freezing the
     // parent's DOM bindings after hydration.
     if(host.$__uni_instance && host.$__uni_instance !== parentInstance) {
-        window.$__uni_dispose(host.$__uni_instance);
+        U.dispose(host.$__uni_instance);
         host.$__uni_instance = null;
     }
     const inst = { parent: parentInstance, children: [], _disposables: [], _resources: [], _contexts: {}, host: host };
@@ -1742,7 +1749,7 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
     if(parentInstance) parentInstance.children.push(inst);
     // Own the render context for the component body: current instance, error
     // boundary, and resource owner all become `inst`, saved atomically.
-    window.$__uni_push_ctx({ instance : inst, boundary : inst, renderInstance : inst });
+    U.push_ctx({ instance : inst, boundary : inst, renderInstance : inst });
     let out;
     try {
         out = comp(props || {});
@@ -1755,20 +1762,20 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
         let boundary = inst;
         while(boundary) {
             if(boundary.errorFallback) {
-                out = window.$__uni_render_fallback(boundary, props, err);
+                out = U.render_fallback(boundary, props, err);
                 break;
             }
             boundary = boundary.parent;
         }
         if(!out) {
-            out = window.$__uni_default_fallback(props, err);
+            out = U.default_fallback(props, err);
         }
     }
     // The body has run: drop render ownership and boundary, but keep
     // current_instance = inst through hydration so child dispatches parent here.
-    const frame = window.$__uni_peek_ctx();
-    window.$__uni_render_instance = frame ? frame.renderInstance : null;
-    window.$__uni_current_boundary = frame ? frame.boundary : null;
+    const frame = U.peek_ctx();
+    U.render_instance = frame ? frame.renderInstance : null;
+    U.current_boundary = frame ? frame.boundary : null;
     // Ref forwarding: if the parent passed a ref prop, forward it to the
     // component's root DOM element after hydration
     const refVal = props && props.ref ? props.ref : null;
@@ -1777,7 +1784,7 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
     if(mode === "root") {
         const parent = host.parentNode;
         if(!parent) {
-            window.$__uni_error("cannot hydrate universal root without a parent element", host.tagName ? host.tagName.toLowerCase() : "unknown");
+            U.error("cannot hydrate universal root without a parent element", host.tagName ? host.tagName.toLowerCase() : "unknown");
         }
         // Comment boundary (table-context components): the component's own root
         // element starts right after the marker. Text-node hosts (fragment /
@@ -1787,8 +1794,8 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
         // Keep current_instance = inst while hydrating the component's own
         // output so nested child components parent to this instance (needed for
         // scoped context and disposal). Restore afterwards.
-        const next = window.$__uni_hydrate_node(parent, startDom, out);
-        window.$__uni_pop_ctx();
+        const next = U.hydrate_node(parent, startDom, out);
+        U.pop_ctx();
         // `startDom` may be a text node when the component's SSR range starts
         // with text (a fragment / multi-node root). Track the first element
         // inside the hydrated range so disposal still works; fall back to the
@@ -1802,19 +1809,19 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
         // Expose the instance on the tracked root element so descendant
         // components resolve their parent via DOM ancestry (context/disposal).
         if(trackedEl && trackedEl.nodeType === 1) trackedEl.$__uni_instance = inst;
-        window.$__uni_track_instance(trackedEl, inst);
+        U.track_instance(trackedEl, inst);
         // Layout effects run synchronously before paint
-        if(inst.layoutEffects && inst.layoutEffects.length) window.$__uni_run_effects(inst, inst.layoutEffects);
-        if(inst.effects && inst.effects.length) window.$__uni_run_effects(inst, inst.effects);
+        if(inst.layoutEffects && inst.layoutEffects.length) U.run_effects(inst, inst.layoutEffects);
+        if(inst.effects && inst.effects.length) U.run_effects(inst, inst.effects);
         // Ref forwarding for root mode
-        if(refVal) window.$__uni_assign_ref(trackedEl, refVal);
-        window.$__uni_last_mount_instance = inst;
+        if(refVal) U.assign_ref(trackedEl, refVal);
+        U.last_mount_instance = inst;
         return next;
     }
-    window.$__uni_hydrate_children(host, [ out ]);
+    U.hydrate_children(host, [ out ]);
     // Restore instance AFTER hydration -- child components dispatched during
     // hydration need $_uni_current_instance set to this inst for parent linking
-    window.$__uni_pop_ctx();
+    U.pop_ctx();
     // Track instance for unmount cleanup via MutationObserver.
     // During SSR hydration, prefer the [data-chx-i] boundary element.
     // During dynamic re-renders (via $_urn), `host` is a temporary container
@@ -1829,18 +1836,18 @@ window.$__uni_mount = ((host, comp, props, mode = "children") => {
         while(child && child.nodeType !== 1) child = child.nextSibling;
         if(child) trackedEl = child;
     }
-    window.$__uni_track_instance(trackedEl, inst);
+    U.track_instance(trackedEl, inst);
     // Layout effects run synchronously before paint
-    if(inst.layoutEffects && inst.layoutEffects.length) window.$__uni_run_effects(inst, inst.layoutEffects);
-    if(inst.effects && inst.effects.length) window.$__uni_run_effects(inst, inst.effects);
+    if(inst.layoutEffects && inst.layoutEffects.length) U.run_effects(inst, inst.layoutEffects);
+    if(inst.effects && inst.effects.length) U.run_effects(inst, inst.effects);
     // Ref forwarding: assign the ref prop to the component's root DOM element
     if(refVal && trackedEl && trackedEl !== host) {
-        window.$__uni_assign_ref(trackedEl, refVal);
+        U.assign_ref(trackedEl, refVal);
     }
-    window.$__uni_last_mount_instance = inst;
+    U.last_mount_instance = inst;
 })
 // Owner tree cleanup: dispose all effects, subscriptions, and child instances
-window.$__uni_dispose = ((inst) => {
+U.dispose = ((inst) => {
     if(!inst) return;
     // Guard against re-entrant/cyclic disposal: removing a portal container
     // disposes the instances inside it, which can point back at `inst`.
@@ -1848,7 +1855,7 @@ window.$__uni_dispose = ((inst) => {
     inst._disposed = true;
     // Dispose children first (depth-first)
     for(let i = 0; i < inst.children.length; i++) {
-        window.$__uni_dispose(inst.children[i]);
+        U.dispose(inst.children[i]);
     }
     inst.children = [];
     // Run cleanup functions for effects
@@ -1898,7 +1905,7 @@ window.$__uni_dispose = ((inst) => {
                 if(container) {
                     if(container.hasAttribute("data-uni-modal")) removedAny = true;
                     if(container.$__uni_inert_observer) { container.$__uni_inert_observer.disconnect(); container.$__uni_inert_observer = null; }
-                    window.$__uni_dispose_deep(container);
+                    U.dispose_deep(container);
                     if(container.parentNode) container.parentNode.removeChild(container);
                 }
             } catch(err) {}
@@ -1908,7 +1915,7 @@ window.$__uni_dispose = ((inst) => {
         // triggers a rescan by itself (the tag-portal observer watched the
         // container that just left the DOM). Recompute so the background does
         // not stay inert after the modal is gone.
-        if(removedAny) window.$__uni_inert_scan();
+        if(removedAny) U.inert_scan();
     }
     // Dispose render-scoped resources (state signals and computeds created by
     // this component). Dropping their subscribers lets the whole graph become
@@ -1923,8 +1930,8 @@ window.$__uni_dispose = ((inst) => {
     }
     // Drop the cleanup-observer registration (keyed on the tracked host, which
     // may be a detached container the MutationObserver can never see).
-    if(inst._has_tracked && window.$__uni_cleanup_observer) {
-        window.$__uni_cleanup_observer.observed.delete(inst._tracked_el);
+    if(inst._has_tracked && U.cleanup_observer) {
+        U.cleanup_observer.observed.delete(inst._tracked_el);
     }
     inst._has_tracked = false;
     inst._tracked_el = null;
@@ -1945,17 +1952,17 @@ window.$__uni_dispose = ((inst) => {
 // the component's root element), so this works for both the `<span data-chx-i>`
 // wrapper and a comment/table boundary. Falls back to the observer map for
 // instances whose host element is no longer reachable.
-window.$__uni_dispose_deep = ((node) => {
-    const observed = window.$__uni_cleanup_observer && window.$__uni_cleanup_observer.observed;
+U.dispose_deep = ((node) => {
+    const observed = U.cleanup_observer && U.cleanup_observer.observed;
     const walk = (el) => {
         if(!el || el.nodeType !== 1) return;
         if(el.$__uni_instance) {
-            window.$__uni_dispose(el.$__uni_instance);
+            U.dispose(el.$__uni_instance);
             el.$__uni_instance = null;
         }
         if(observed) {
             const inst = observed.get(el);
-            if(inst) { window.$__uni_dispose(inst); observed.delete(el); }
+            if(inst) { U.dispose(inst); observed.delete(el); }
         }
         // Release refs held by removed elements: a callback ref is invoked with
         // null (and an object ref's `.current` cleared), matching React.
@@ -1984,32 +1991,32 @@ window.$__uni_dispose_deep = ((node) => {
     };
     walk(node);
 })
-window.$__uni_dispose_subtree = ((node) => {
+U.dispose_subtree = ((node) => {
     if(!node || node.nodeType !== 1) return;
-    window.$__uni_dispose_deep(node);
+    U.dispose_deep(node);
 })
 // MutationObserver to detect DOM removal and clean up owner trees
-window.$__uni_cleanup_observer = (() => {
+U.cleanup_observer = (() => {
     if(typeof MutationObserver === "undefined") return null;
     const observed = new Map();
     // Nodes that are being relocated on purpose (e.g. portal content moved
     // into a body-appended container during hydration). A move shows up as a
     // childList removal, which would otherwise be mistaken for an unmount and
     // dispose the freshly-hydrated owner instance.
-    window.$__uni_moving_nodes = new Set();
+    U.moving_nodes = new Set();
     const observer = new MutationObserver((mutations) => {
         for(let i = 0; i < mutations.length; i++) {
             const removed = mutations[i].removedNodes;
             for(let j = 0; j < removed.length; j++) {
                 const node = removed[j];
                 if(node.nodeType !== 1) continue;
-                if(window.$__uni_moving_nodes.has(node)) {
-                    window.$__uni_moving_nodes.delete(node);
+                if(U.moving_nodes.has(node)) {
+                    U.moving_nodes.delete(node);
                     continue;
                 }
                 // Dispose every component instance in the removed subtree
                 // (wrapper spans and comment/table boundaries alike).
-                window.$__uni_dispose_deep(node);
+                U.dispose_deep(node);
             }
         }
     });
@@ -2021,31 +2028,31 @@ window.$__uni_cleanup_observer = (() => {
     observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
     return { observer, observed };
 })()
-window.$__uni_track_instance = ((host, inst) => {
+U.track_instance = ((host, inst) => {
     // A component with no element in its mount container (portal/fragment-only
     // root) leaves `trackedEl` null; never key the observer map on null.
-    if(host && window.$__uni_cleanup_observer) {
-        window.$__uni_cleanup_observer.observed.set(host, inst);
+    if(host && U.cleanup_observer) {
+        U.cleanup_observer.observed.set(host, inst);
     }
     // Record which host keyed this instance so disposal can drop it even when
     // the host never entered the document (the observer then never sees a
     // removal and the map entry would leak).
     if(inst) { inst._tracked_el = host; inst._has_tracked = true; }
 })
-window.$_uc = ((factory, props) => {
+V.uc = ((factory, props) => {
     if(typeof factory !== "function") {
-        window.$__uni_error("universal factory must be a function", typeof factory);
+        U.error("universal factory must be a function", typeof factory);
     }
-    return window.$_urn(factory(props || {}));
+    return V.urn(factory(props || {}));
 })
 window.$__universal_flush = function() {
-    const q = window.$__uni_hydration_queue;
+    const q = U.hydration_queue;
     for(let i = 0; i < q.length; i++) {
         const obj = q[i];
         const fn = window[obj[0]];
         if(fn) {
             try {
-                window.$__uni_mount(obj[1], fn, obj[2], obj[3])
+                U.mount(obj[1], fn, obj[2], obj[3])
             } catch(err) {
                 console.error("universal hydration failed for component", obj[0], err);
             }
@@ -2056,3 +2063,8 @@ window.$__universal_flush = function() {
         }
     }
 };
+
+// Public aliases: the namespace keys are the public suffixes, so one loop
+// restores every entry point without spelling the long names again.
+for (const k in U) window["$__uni_" + k] = U[k];
+for (const k in V) window["$_" + k] = V[k];

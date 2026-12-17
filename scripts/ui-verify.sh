@@ -182,7 +182,18 @@ def resolve(p):
     return p if os.path.isabs(p) else os.path.join(root, p)
 
 for p in manifest["artifacts"]:
-    if not os.path.exists(resolve(p)):
+    if os.path.exists(resolve(p)):
+        continue
+    # Generated sources/build outputs (e.g. under the git-ignored
+    # lang/compiled/) are not part of a clean checkout; only tracked
+    # artifacts must exist.
+    rel = os.path.relpath(resolve(p), root)
+    ignored = False
+    if not rel.startswith(".."):
+        ignored = subprocess.run(
+            ["git", "-C", root, "check-ignore", "-q", "--", rel],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if not ignored:
         errors.append(f"missing artifact {p}")
 for cmd in manifest["commands"]:
     for p in cmd["artifacts"]:

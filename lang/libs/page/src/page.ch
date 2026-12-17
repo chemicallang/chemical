@@ -187,6 +187,14 @@ public struct HtmlPage {
     // `SharedAssetsHandle` (see shared_assets.ch).
     private var shared : *mut SharedAssets = null
 
+    // A request-time render against a frozen sink: the sink is still consulted
+    // (a component it already holds is not emitted again) but never written,
+    // because a write changes the published content hash and makes every later
+    // request stale. `missing_shared` records that this render needed bytes the
+    // frozen bundle does not have.
+    private var shared_read_only : bool = false
+    private var missing_shared : bool = false
+
     // Which route this page is, for the shared sink's unit graph (see
     // `SharedAssets`): 0 = not part of a site, 1..N = the N-th pre-rendered route,
     // `unit_owner_dynamic()` = a per-request (live/shell) render. A `StaticSite`
@@ -386,6 +394,30 @@ public struct HtmlPage {
         return self.shared != null
     }
 
+    /// Read the attached sink without writing it (see the field comment).
+    public func set_shared_read_only(&mut self, on : bool) {
+        shared_read_only = on
+        if(!on) { missing_shared = false }
+    }
+
+    public func is_shared_read_only(&self) : bool {
+        return shared_read_only
+    }
+
+    /// True when a read-only render needed bytes the frozen sink lacks.
+    public func missing_shared_bytes(&self) : bool {
+        return missing_shared
+    }
+
+    /// Whether a write may go to the sink. A read-only sink refuses (and records
+    /// the miss) so the bytes land on the page instead and the caller can drop
+    /// the render rather than poison the published bundle.
+    func sink_write_allowed(&mut self) : bool {
+        if(shared == null) { return false }
+        if(shared_read_only) { missing_shared = true; return false }
+        return true
+    }
+
     public func begin_local_js(&mut self) {
         local_js_depth = local_js_depth + 1
     }
@@ -416,21 +448,21 @@ public struct HtmlPage {
 
     func runtime_css(&mut self, v : &std::string_view) {
         unsafe {
-            if(shared != null) { shared.css_data.append_view(v) } else { pageCss.append_view(v) }
+            if(sink_write_allowed()) { shared.css_data.append_view(v) } else { pageCss.append_view(v) }
 
         }
     }
 
     func runtime_js(&mut self, v : &std::string_view) {
         unsafe {
-            if(shared != null) { shared.js_data.append_view(v) } else { pageJs.append_view(v) }
+            if(sink_write_allowed()) { shared.js_data.append_view(v) } else { pageJs.append_view(v) }
 
         }
     }
 
     func runtime_head_js(&mut self, v : &std::string_view) {
         unsafe {
-            if(shared != null) { shared.js_data.append_view(v) } else { pageHeadJs.append_view(v) }
+            if(sink_write_allowed()) { shared.js_data.append_view(v) } else { pageHeadJs.append_view(v) }
 
         }
     }
@@ -589,7 +621,7 @@ public struct HtmlPage {
 
     func append_css_raw(&mut self, value : *char, len : size_t) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_with_len(value, len); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_with_len(value, len); return }
             pageCss.append_with_len(value, len);
 
         }
@@ -597,7 +629,7 @@ public struct HtmlPage {
 
     func append_css_view(&mut self, value : &std::string_view) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_with_len(value.data(), value.size()); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_with_len(value.data(), value.size()); return }
             pageCss.append_with_len(value.data(), value.size())
 
         }
@@ -613,7 +645,7 @@ public struct HtmlPage {
 
     func set_css_hash(&mut self, hash : size_t) {
         unsafe {
-            if(shared != null) { shared.done_classes.insert(hash, true); return }
+            if(shared != null) { if(sink_write_allowed()) { shared.done_classes.insert(hash, true) }; return }
             doneClasses.insert(hash, true)
 
         }
@@ -652,7 +684,7 @@ public struct HtmlPage {
 
     func set_component_hash(&mut self, hash : size_t) {
         unsafe {
-            if(shared != null) { shared.done_components.insert(hash, true); return }
+            if(shared != null) { if(sink_write_allowed()) { shared.done_components.insert(hash, true) }; return }
             doneComponents.insert(hash, true)
 
         }
@@ -671,7 +703,7 @@ public struct HtmlPage {
 
     func set_js_hash(&mut self, hash : size_t) {
         unsafe {
-            if(shared != null) { shared.done_js.insert(hash, true); return }
+            if(shared != null) { if(sink_write_allowed()) { shared.done_js.insert(hash, true) }; return }
             doneJs.insert(hash, true)
 
         }
@@ -1048,7 +1080,7 @@ public struct HtmlPage {
 
     func set_random_css_hash(&mut self, hash : size_t) {
         unsafe {
-            if(shared != null) { shared.done_random_classes.insert(hash, true); return }
+            if(shared != null) { if(sink_write_allowed()) { shared.done_random_classes.insert(hash, true) }; return }
             doneRandomClasses.insert(hash, true)
 
         }
@@ -1056,7 +1088,7 @@ public struct HtmlPage {
 
     func append_css_char_ptr(&mut self, value : *char) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_char_ptr(value); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_char_ptr(value); return }
             pageCss.append_char_ptr(value);
 
         }
@@ -1064,7 +1096,7 @@ public struct HtmlPage {
 
     func append_css_char(&mut self, value : char) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append(value); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append(value); return }
             pageCss.append(value)
 
         }
@@ -1072,7 +1104,7 @@ public struct HtmlPage {
 
     func append_css_integer(&mut self, value : bigint) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_integer(value); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_integer(value); return }
             pageCss.append_integer(value)
 
         }
@@ -1080,7 +1112,7 @@ public struct HtmlPage {
 
     func append_css_uinteger(&mut self, value : ubigint) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_uinteger(value); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_uinteger(value); return }
             pageCss.append_uinteger(value)
 
         }
@@ -1088,7 +1120,7 @@ public struct HtmlPage {
 
     func append_css_float(&mut self, value : float) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_float(value, 3); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_float(value, 3); return }
             pageCss.append_float(value, 3)
 
         }
@@ -1096,7 +1128,7 @@ public struct HtmlPage {
 
     func append_css_double(&mut self, value : double) {
         unsafe {
-            if(shared != null && local_css_depth == 0) { shared.css_data.append_double(value, 3); return }
+            if(local_css_depth == 0 && sink_write_allowed()) { shared.css_data.append_double(value, 3); return }
             pageCss.append_double(value, 3)
 
         }
@@ -1105,14 +1137,14 @@ public struct HtmlPage {
     public func append_js(&mut self, value : &std::str) {
         var view = value.to_view()
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_with_len(view.data(), view.size()); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_with_len(view.data(), view.size()); return }
             pageJs.append_with_len(view.data(), view.size());
         }
     }
 
     func append_js_raw(&mut self, value : *char, len : size_t) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_with_len(value, len); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_with_len(value, len); return }
             pageJs.append_with_len(value, len);
 
         }
@@ -1164,7 +1196,7 @@ public struct HtmlPage {
 
     func append_js_char_ptr(&mut self, value : *char) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_char_ptr(value); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_char_ptr(value); return }
             pageJs.append_char_ptr(value);
 
         }
@@ -1176,7 +1208,7 @@ public struct HtmlPage {
     func append_js_escaped_char_ptr(&mut self, value : *char) {
         unsafe {
             const view = unsafe(std::string_view(value, unsafe(strlen(value))))
-            if(shared != null && local_js_depth == 0) { appendJsEscaped(&mut shared.js_data, &view); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { appendJsEscaped(&mut shared.js_data, &view); return }
             appendJsEscaped(&mut pageJs, &view)
 
         }
@@ -1185,7 +1217,7 @@ public struct HtmlPage {
     func append_js_escaped(&mut self, value : *char, len : size_t) {
         unsafe {
             const view = unsafe(std::string_view(value, len))
-            if(shared != null && local_js_depth == 0) { appendJsEscaped(&mut shared.js_data, &view); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { appendJsEscaped(&mut shared.js_data, &view); return }
             appendJsEscaped(&mut pageJs, &view)
 
         }
@@ -1193,7 +1225,7 @@ public struct HtmlPage {
 
     func append_js_char(&mut self, value : char) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append(value); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append(value); return }
             pageJs.append(value)
 
         }
@@ -1201,7 +1233,7 @@ public struct HtmlPage {
 
     func append_js_integer(&mut self, value : bigint) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_integer(value); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_integer(value); return }
             pageJs.append_integer(value)
 
         }
@@ -1209,7 +1241,7 @@ public struct HtmlPage {
 
     func append_js_uinteger(&mut self, value : ubigint) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_uinteger(value); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_uinteger(value); return }
             pageJs.append_uinteger(value)
 
         }
@@ -1217,7 +1249,7 @@ public struct HtmlPage {
 
     func append_js_float(&mut self, value : float) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_float(value, 3); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_float(value, 3); return }
             pageJs.append_float(value, 3)
 
         }
@@ -1225,7 +1257,7 @@ public struct HtmlPage {
 
     func append_js_double(&mut self, value : double) {
         unsafe {
-            if(shared != null && local_js_depth == 0) { shared.js_data.append_double(value, 3); return }
+            if(local_js_depth == 0 && sink_write_allowed()) { shared.js_data.append_double(value, 3); return }
             pageJs.append_double(value, 3)
 
         }
@@ -1309,7 +1341,10 @@ public struct HtmlPage {
     func move_js_range(&mut self, fromStart : ubigint, fromEnd : ubigint, index : ubigint) {
         unsafe {
             // Same reasoning as get_js_pos: move inside the buffer the bytes are in.
-            if (self.shared != null) { move_js_range_in(&mut self.shared.js_data, fromStart, fromEnd, index); return; }
+            if (self.shared != null) {
+                if(self.shared_read_only) { self.missing_shared = true; return; }
+                move_js_range_in(&mut self.shared.js_data, fromStart, fromEnd, index); return;
+            }
             move_js_range_in(&mut self.pageJs, fromStart, fromEnd, index);
 
         }
@@ -1601,7 +1636,7 @@ public struct HtmlPage {
             if(router_runtime_emitted) { return }
             router_runtime_emitted = true
             var rr = router_runtime_js()
-            if(shared != null) {
+            if(sink_write_allowed()) {
                 shared.css_data.append_view(std::string_view(".chx-route[data-uni-route-active=\"false\"]{display:none !important;}"))
                 shared.js_data.append_view(&rr)
             } else {

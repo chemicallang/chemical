@@ -1149,6 +1149,10 @@ public struct StaticSite {
         }
         var shared = assets.get_mut()
         page.attach_shared_ref(shared)
+        // Once the site is frozen, a request render may only read the bundle: a
+        // write would change its published content hash, so every later request
+        // would be refused (the warm pass runs before the freeze and still writes).
+        page.set_shared_read_only(shared.is_frozen())
         // A per-request render dispatches its components from the shared bundle, so
         // whatever it uses must stay there (never moved into one static route's
         // chunk). The token says so from the moment the page renders.
@@ -1196,9 +1200,11 @@ public struct StaticSite {
         var head_view = head_tags.to_view()
         var empty_src = std::string_view("")
         var html = page.toStringWithAssets(head_view, empty_src)
-        if(shared.is_stale()) {
+        if(page.missing_shared_bytes() || shared.is_stale()) {
             // The page needed a component the bundle does not contain. Say so, and
             // name the fix, instead of serving HTML whose hydration cannot run.
+            // A read-only render never writes the sink, so a refused route cannot
+            // poison later requests.
             dynamic_error.append_view("dynamic route needs components the frozen bundle does not contain; render the route once before build()")
             out.clear()
             return out

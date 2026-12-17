@@ -6,32 +6,58 @@
 // agree. The emitter emits calls into this module, never raw DataView code, so
 // the access rules (and the arithmetic semantics) live in one place.
 //
-// Memory regions:
-//   [HEAP_START, HEAP_END)     heap   — malloc/realloc, module constants, globals
-//   [FRAME_START, FRAME_END)   frames — per-call storage (alloca place slots)
-// Frames are released at function exit (the emitter brackets every function with
-// frame_mark/frame_release), so a function called in a loop does not leak. The
-// heap is a first-fit allocator over a coalescing free list, so freed memory is
-// reused (a long-lived SPA would otherwise exhaust a fixed heap no matter how
-// much it freed).
+// Memory regions, in one shared address space:
+//   [HEAP_START, heapBrk)     heap   — malloc/realloc, module constants, globals
+//   [frameBrk, frameTop)      frames — per-call storage (alloca place slots)
+// The heap grows up from the bottom and frames grow down from the top, so the
+// heap may use every byte the live frames do not. Frames are released at
+// function exit (the emitter brackets every function with frame_mark/
+// frame_release), so a function called in a loop does not leak. The heap is a
+// first-fit allocator over a coalescing free list, so freed memory is reused (a
+// long-lived SPA would otherwise exhaust the heap no matter how much it freed).
+//
+// The backing Uint8Array grows by replacement: `HEAP` is a live binding and the
+// addresses are byte offsets, so copying the old bytes into a larger array keeps
+// every pointer and every frame valid. Frames grow downward because a growth can
+// happen inside a call with live frames, whose addresses may already be held:
+// they must never move. Once the heap outgrows the frame region it jumps above
+// it (`frameTop` stays fixed), and later frames keep growing down from there.
 
-const HEAP_BYTES = 16 << 20;
-export const HEAP = new Uint8Array(HEAP_BYTES);
-const DV = new DataView(HEAP.buffer);
+const INITIAL_HEAP_BYTES = 16 << 20;
+const MAX_HEAP_BYTES = 256 << 20;
+export let HEAP = new Uint8Array(INITIAL_HEAP_BYTES);
+let DV = new DataView(HEAP.buffer);
 
 const HEAP_START = 1024; // 0 stays the null pointer
-const HEAP_END = HEAP_BYTES >>> 1;
-const FRAME_START = (HEAP_BYTES >>> 1) + 64;
-const FRAME_END = HEAP_BYTES;
 
 let heapBrk = HEAP_START;
-let frameBrk = FRAME_START;
+/** Fixed top of the frame region; frames grow down from it. */
+const frameTop = INITIAL_HEAP_BYTES;
+let frameBrk = frameTop;
+/** Once the heap jumps above the frames, this is the floor frames cannot cross
+ *  (it is the heap's bump address at the jump, so frames never touch a heap
+ *  block that was already handed out). */
+let frameFloor = HEAP_START;
+let heapJumped = false;
 
-function bump(brk, end, size, align, what) {
-  const a = align > 0 ? align : 1;
-  const addr = (brk + a - 1) & ~(a - 1);
-  if (addr + size > end) throw new Error(`js runtime: ${what} exhausted (${size} bytes)`);
-  return addr;
+/** Grow the backing array, preserving every offset. */
+function grow() {
+  const oldLen = HEAP.length;
+  if (oldLen >= MAX_HEAP_BYTES) {
+    throw new Error(`js runtime: heap exhausted (maximum ${MAX_HEAP_BYTES} bytes)`);
+  }
+  const newLen = Math.min(oldLen * 2, MAX_HEAP_BYTES);
+  const next = new Uint8Array(newLen);
+  next.set(HEAP);
+  HEAP = next;
+  DV = new DataView(next.buffer);
+  // The frame region sits above the heap's bump region; move the heap past it
+  // once, so the newly added space is usable while the frames stay put.
+  if (!heapJumped) {
+    frameFloor = heapBrk;
+    heapBrk = frameTop;
+    heapJumped = true;
+  }
 }
 
 // ── heap allocation ─────────────────────────────────────────────────────────
@@ -61,7 +87,10 @@ export function alloc(size, align) {
   }
   // Reject before rounding: `(need + 15) & ~15` is 32-bit arithmetic and a
   // size near 2^31 would wrap negative and slip past the exhaustion check.
-  if (size > HEAP_END) throw new Error(`js runtime: heap exhausted (${size} bytes)`);
+  // The cap is below 2^31, so an accepted size cannot wrap.
+  if (size > MAX_HEAP_BYTES) {
+    throw new Error(`js runtime: heap exhausted (${size} bytes, maximum ${MAX_HEAP_BYTES})`);
+  }
   let need = size + HEADER;
   need = (need + 15) & ~15;
   if (need < MIN_BLOCK) need = MIN_BLOCK;
@@ -93,13 +122,19 @@ export function alloc(size, align) {
     cur = rd32(cur + 8);
   }
 
-  // Nothing free fits: extend the bump region.
-  const addr = heapBrk;
-  if (addr + need > HEAP_END) throw new Error(`js runtime: heap exhausted (${size} bytes)`);
-  heapBrk = addr + need;
-  wr32(addr, need);
-  wr32(addr + 4, 0);
-  return addr + HEADER;
+  // Nothing free fits: extend the bump region, growing the backing array if
+  // the frame region (or the end of the array) is in the way.
+  for (;;) {
+    const addr = heapBrk;
+    const limit = heapJumped ? HEAP.length : frameBrk;
+    if (addr + need <= limit) {
+      heapBrk = addr + need;
+      wr32(addr, need);
+      wr32(addr + 4, 0);
+      return addr + HEADER;
+    }
+    grow();
+  }
 }
 export function malloc(n) { return alloc(n, 8); }
 export function realloc_(p, n) {
@@ -147,10 +182,13 @@ export function free_(p) {
 /** Begin a frame; returns the mark `frame_release` restores. */
 export function frame_mark() { return frameBrk; }
 export function frame_release(mark) { frameBrk = mark; }
-/** Allocate zeroed storage for one `alloca` place. */
+/** Allocate zeroed storage for one `alloca` place, from the top downward. */
 export function frame_alloc(size, align) {
-  const addr = bump(frameBrk, FRAME_END, size, align, "frame");
-  frameBrk = addr + size;
+  const a = align > 0 ? align : 1;
+  const addr = (frameBrk - size) & ~(a - 1);
+  const floor = heapJumped ? frameFloor : heapBrk;
+  if (addr < floor) throw new Error(`js runtime: frame exhausted (${size} bytes)`);
+  frameBrk = addr;
   HEAP.fill(0, addr, addr + size);
   return addr;
 }
@@ -1169,7 +1207,10 @@ export const rt = {
   isspace, isdigit, isalpha, isalnum, isxdigit, isupper, islower, isprint,
   isgraph, iscntrl, ispunct, toupper, tolower, abs, labs, llabs,
   strtol, strtoll, strtoul, strtoull, atoi, strtod, atof,
-  printf, putchar, abort, exit, trap, indirect, fns, HEAP,
+  printf, putchar, abort, exit, trap, indirect, fns,
+  // A getter, not a snapshot: `HEAP` is reassigned when the array grows, and
+  // emitted code reads `rt.HEAP` at call time.
+  get HEAP() { return HEAP; },
   register_fns, dom, promise_put, promise_get,
 };
 /** Resolve a MIR function address (a symbol id) to the emitted function. */

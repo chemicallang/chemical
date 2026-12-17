@@ -15,7 +15,8 @@
 // Run: node scripts/js_backend/allocator_check.mjs
 import * as rt from "./runtime.mjs";
 
-const HEAP = rt.HEAP;
+// `HEAP` is a live binding: it is replaced when the runtime grows the array.
+const heap = () => rt.HEAP;
 let seed = 123456789;
 function rnd() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -26,11 +27,13 @@ const live = [];
 let failures = 0;
 
 function fill(p, n, tag) {
-  for (let i = 0; i < n; i++) HEAP[p + i] = (i * 7 + tag) & 0xff;
+  const mem = heap();
+  for (let i = 0; i < n; i++) mem[p + i] = (i * 7 + tag) & 0xff;
 }
 function verify(p, n, tag) {
+  const mem = heap();
   for (let i = 0; i < n; i++) {
-    if (HEAP[p + i] !== ((i * 7 + tag) & 0xff)) {
+    if (mem[p + i] !== ((i * 7 + tag) & 0xff)) {
       console.error(`FAIL block ${p} size ${n}: byte ${i} changed`);
       failures++;
       return;
@@ -42,7 +45,8 @@ function verify(p, n, tag) {
 // Fill the bump region so a 1 MiB request cannot be satisfied by fresh space,
 // then free two adjacent 512 KiB blocks. Only merging them makes it fit.
 {
-  const hold = rt.alloc(6.5 * 1024 * 1024, 16);
+  // 14.5 MiB leaves less than 1 MiB below the frame region on the initial array.
+  const hold = rt.alloc(14.5 * 1024 * 1024, 16);
   const a = rt.alloc(512 * 1024, 16);
   const b = rt.alloc(512 * 1024, 16);
   if (!hold || !a || !b) { console.error("FAIL coalescing setup"); failures++; }
@@ -61,16 +65,34 @@ function verify(p, n, tag) {
   fill(p, 100, 9);
   const q = rt.realloc_(p, 4096);
   for (let i = 0; i < 100; i++) {
-    if (HEAP[q + i] !== ((i * 7 + 9) & 0xff)) { console.error(`FAIL realloc lost byte ${i}`); failures++; break; }
+    if (heap()[q + i] !== ((i * 7 + 9) & 0xff)) { console.error(`FAIL realloc lost byte ${i}`); failures++; break; }
   }
   rt.free_(q);
 }
 
-// ── a request larger than the heap is refused, not wrapped ────────────────
+// ── a request past the growth cap is refused, not wrapped ─────────────────
 {
   let threw = false;
-  try { rt.alloc(HEAP.length, 8); } catch { threw = true; }
+  try { rt.alloc(1 << 30, 8); } catch { threw = true; }
   if (!threw) { console.error("FAIL oversized allocation was not refused"); failures++; }
+}
+
+// ── growth: more than the initial 16 MiB can be live at once ──────────────
+// Two blocks whose sizes together exceed the initial array: the second one
+// must grow the backing store, and the first must survive the growth with
+// its bytes intact (offsets are preserved by the copy).
+{
+  const a = rt.alloc(12 * 1024 * 1024, 16);
+  fill(a, 1024, 21);
+  const b = rt.alloc(6 * 1024 * 1024, 16);
+  fill(b, 1024, 22);
+  verify(a, 1024, 21);
+  verify(b, 1024, 22);
+  if (rt.HEAP.length <= 16 * 1024 * 1024) {
+    console.error("FAIL the heap did not grow"); failures++;
+  }
+  rt.free_(b);
+  rt.free_(a);
 }
 
 for (let step = 0; step < 200000; step++) {

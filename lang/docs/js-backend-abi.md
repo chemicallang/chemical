@@ -49,8 +49,8 @@ The JS job uses the **native LP64 layout**, deliberately:
 ## 3. Memory model
 
 ```
-JS:  const HEAP = new Uint8Array(INITIAL_BYTES);   // grown by replacement
-     const DV   = new DataView(HEAP.buffer);
+JS:  let HEAP = new Uint8Array(INITIAL_BYTES);   // replaced when it grows
+     let DV   = new DataView(HEAP.buffer);
      pointers are JS numbers (byte offsets); 0 == null
 ```
 
@@ -71,10 +71,16 @@ JS:  const HEAP = new Uint8Array(INITIAL_BYTES);   // grown by replacement
 | `Async*` (4 ops) | **diagnostic**, v1 (own phase, `web-stack-plan.md` §4 Phase 6) |
 | `Atomic*`, `InlineAsm`, `Throw` | **diagnostic**, v1 |
 
-Allocator: bump allocator for allocas (frame-scoped), and a first-fit
-`malloc`/`realloc`/`free` over a coalescing free list in the runtime shim, because
-`std` calls them. Freed heap blocks are reused and merged, so a long-lived program
-does not grow without bound; growth past the fixed heap region is later work.
+Allocator: per-call frames are bump-allocated downward from the top of the array,
+and `malloc`/`realloc`/`free` in the runtime shim are a first-fit allocator over a
+coalescing free list, because `std` calls them. Freed heap blocks are reused and
+merged, so a long-lived program does not grow without bound. The heap grows up
+from `HEAP_START` while frames grow down from the top, so the heap may use every
+byte the live frames do not. On exhaustion the backing `Uint8Array` is replaced
+by one twice as large (capped at 256 MiB) and the old bytes are copied: offsets are
+preserved, so every pointer and every live frame stays valid. Frames never move
+(their addresses may already be held), so after a growth the heap continues in the
+new space above the frame region. `HEAP` is a live binding, not a snapshot.
 Bounds: every `DV` access goes through a
 checked helper in development builds (`--web-checks`), and unchecked in production.
 

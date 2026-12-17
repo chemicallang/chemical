@@ -6,10 +6,12 @@
 // total, and requires both runs to agree:
 //
 //   1. a reuse loop: 10,000 x 4 KiB allocated and freed (40 MB total) must not
-//      exhaust an 8 MB heap;
+//      exhaust the heap;
 //   2. a live block allocated before the loop still holds its bytes after it;
 //   3. two adjacent blocks freed and then merged into one larger request;
-//   4. `realloc` keeps the first bytes of a block.
+//   4. `realloc` keeps the first bytes of a block;
+//   5. 12 MiB stays live at once, each block checked against its own pattern
+//      before anything is freed (the heap must span more than the old 8 MiB).
 //
 // The native backend is the reference; scripts/js-backend-test.sh diffs the two.
 
@@ -75,7 +77,8 @@ public func main() : int {
         big[(1024 * 1024) - 1] = 'y'
         printf("coalesce_ok=%d%d\n", big[0] as int, big[(1024 * 1024) - 1] as int)
         free(big as *mut void)
-        free(hold as *mut void)
+        // `hold` stays live through case 5, so the 12 MiB below cannot fit in
+        // the initial array and the heap has to grow with a live frame.
 
         // 4. realloc keeps the leading bytes.
         var r = malloc(64) as *mut char
@@ -87,6 +90,32 @@ public func main() : int {
         if(rbad >= 0) { printf("realloc lost data at %d\n", rbad); return 1 }
         printf("realloc_ok\n")
         free(r as *mut void)
+
+        // 5. More than 8 MiB live at once. Every block carries its own
+        // pattern, and all of them are checked while the whole set is live,
+        // so a heap that cannot hold them (or that hands one block's bytes
+        // to another) is caught.
+        var blocks : [12]*mut char
+        var bi : int = 0
+        while(bi < 12) {
+            blocks[bi] = malloc((1024 * 1024) as size_t) as *mut char
+            if(blocks[bi] == null) { printf("large allocation failed at %d\n", bi); return 1 }
+            fill(blocks[bi], 1024 * 1024, bi + 1)
+            bi = bi + 1
+        }
+        bi = 0
+        while(bi < 12) {
+            var lbad = check(blocks[bi], 1024 * 1024, bi + 1)
+            if(lbad >= 0) { printf("large block %d corrupted at %d\n", bi, lbad); return 1 }
+            bi = bi + 1
+        }
+        printf("large_live_ok=%d\n", bi)
+        bi = 0
+        while(bi < 12) {
+            free(blocks[bi] as *mut void)
+            bi = bi + 1
+        }
+        free(hold as *mut void)
 
         free(live as *mut void)
         printf("heap_fixture_done\n")

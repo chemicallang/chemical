@@ -4,7 +4,8 @@
 // proves the allocator underneath them, which a small fixture cannot reach:
 //
 //   * alignment: every payload satisfies the alignment it asked for;
-//   * reuse: a randomized alloc/free stream stays inside the fixed heap;
+//   * reuse: a randomized alloc/free stream stays inside the same backing
+//     array (a no-op free would grow it);
 //   * integrity: a live block's bytes are never handed out again, checked
 //     before every free and periodically across the whole live set;
 //   * coalescing: after everything is freed, one large request fits;
@@ -50,10 +51,22 @@ function verify(p, n, tag) {
   const a = rt.alloc(512 * 1024, 16);
   const b = rt.alloc(512 * 1024, 16);
   if (!hold || !a || !b) { console.error("FAIL coalescing setup"); failures++; }
+  const beforeLen = heap().length;
   rt.free_(a);
   rt.free_(b);
   const merged = rt.alloc(1024 * 1024, 16);
   if (!merged) { console.error("FAIL two adjacent blocks did not coalesce"); failures++; }
+  // Success alone proves nothing now that the heap can grow: a failed merge
+  // would extend the bump region instead. The request must be served from
+  // inside the two freed blocks, and without growing the backing array.
+  if (!(merged >= a && merged < b + 512 * 1024)) {
+    console.error(`FAIL the merged request came from fresh space (${merged} not in [${a}, ${b + 512 * 1024}))`);
+    failures++;
+  }
+  if (heap().length !== beforeLen) {
+    console.error(`FAIL the merged request grew the heap (${beforeLen} -> ${heap().length})`);
+    failures++;
+  }
   rt.free_(merged);
   rt.free_(hold);
 }
@@ -77,6 +90,22 @@ function verify(p, n, tag) {
   if (!threw) { console.error("FAIL oversized allocation was not refused"); failures++; }
 }
 
+// ── a request that cannot fit even at the cap is refused before growing ───
+// 250 MiB is under the 256 MiB cap but over what the heap can ever hand out:
+// at the cap the heap continues above the frame region (frameTop), so at most
+// MAX_HEAP_BYTES - frameTop bytes are usable. The request must throw without
+// growing the array first.
+{
+  const beforeLen = heap().length;
+  let threw = false;
+  try { rt.alloc(250 * 1024 * 1024, 8); } catch { threw = true; }
+  if (!threw) { console.error("FAIL a request beyond the cap was not refused"); failures++; }
+  if (heap().length !== beforeLen) {
+    console.error(`FAIL a refused request grew the heap (${beforeLen} -> ${heap().length})`);
+    failures++;
+  }
+}
+
 // ── growth: more than the initial 16 MiB can be live at once ──────────────
 // Two blocks whose sizes together exceed the initial array: the second one
 // must grow the backing store, and the first must survive the growth with
@@ -95,6 +124,7 @@ function verify(p, n, tag) {
   rt.free_(a);
 }
 
+const beforeLoop = heap().length;
 for (let step = 0; step < 200000; step++) {
   const op = rnd() % 100;
   if ((op < 55 && live.length < 2000) || live.length === 0) {
@@ -117,6 +147,14 @@ for (let step = 0; step < 200000; step++) {
     const b = live[rnd() % live.length];
     verify(b.p, b.size, b.tag);
   }
+}
+
+// The live set is small (at most 2000 blocks of at most 1 KiB), so a working
+// free list reuses the heap: a no-op free would instead walk the bump region
+// forward and, with the 256 MiB cap, eventually pass by growing.
+if (heap().length !== beforeLoop) {
+  console.error(`FAIL the alloc/free stream grew the heap (${beforeLoop} -> ${heap().length})`);
+  failures++;
 }
 
 // Free everything so the double-free check starts from a clean list.

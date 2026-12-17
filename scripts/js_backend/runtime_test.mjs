@@ -38,15 +38,17 @@ for (const [size, signed, value] of [
 // enough to cover the rounding boundary.
 {
   const p = rt.alloc(8, 8);
-  const dv = new DataView(rt.HEAP.buffer);
+  // Read `rt.HEAP` per access: the array is replaced if the heap grows, so a
+  // DataView cached from an earlier buffer would go stale.
+  const dv = () => new DataView(rt.HEAP.buffer);
   let seed = 42;
   const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff);
   let ok = true;
   for (let i = 0; i < 20000; i++) {
     const hi = rnd() >>> 0;
     const lo = rnd() >>> 0;
-    dv.setUint32(p, lo, true);
-    dv.setUint32(p + 4, hi, true);
+    dv().setUint32(p, lo, true);
+    dv().setUint32(p + 4, hi, true);
     const bits = (BigInt(hi) << 32n) | BigInt(lo);
     if (!Object.is(rt.ld(p, 8, false), Number(bits))) { ok = false; break; }
     if (!Object.is(rt.ld(p, 8, true), Number(BigInt.asIntN(64, bits)))) { ok = false; break; }
@@ -55,7 +57,8 @@ for (const [size, signed, value] of [
 }
 {
   const p = rt.alloc(8, 8);
-  const dv = new DataView(rt.HEAP.buffer);
+  // Read `rt.HEAP` per access: the array is replaced if the heap grows.
+  const dv = () => new DataView(rt.HEAP.buffer);
   const values = [0, 1, -1, 2 ** 31, -(2 ** 31), 2 ** 32, -(2 ** 32),
                   2 ** 53 - 1, -(2 ** 53 - 1), 2 ** 52 + 12345, -(2 ** 52 + 12345)];
   let ok = true;
@@ -63,7 +66,7 @@ for (const [size, signed, value] of [
     for (const signed of [true, false]) {
       rt.st(p, 8, signed, v);
       const want = BigInt.asUintN(64, BigInt(v));
-      const got = (BigInt(dv.getUint32(p + 4, true)) << 32n) | BigInt(dv.getUint32(p, true));
+      const got = (BigInt(dv().getUint32(p + 4, true)) << 32n) | BigInt(dv().getUint32(p, true));
       if (want !== got) ok = false;
       const back = signed ? BigInt.asIntN(64, want) : want;
       if (!Object.is(rt.ld(p, 8, signed), Number(back))) ok = false;

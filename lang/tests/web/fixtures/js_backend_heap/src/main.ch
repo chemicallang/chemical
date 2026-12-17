@@ -45,11 +45,17 @@ public func main() : int {
         if(live == null) { printf("live allocation failed\n"); return 1 }
         fill(live, 1024, 7)
 
-        // 1. Reuse: 40 MB of traffic through an 8 MB heap.
+        // 1. Reuse: 40 MB of traffic through the heap. Every round asks for
+        // the same 4 KiB and frees it again, so the allocator must hand back
+        // the same block; a no-op `free` would instead walk the bump region
+        // forward (and, with growth, eventually pass by growing).
         var round : int = 0
+        var prev : *mut char = null
         while(round < 10000) {
             var p = malloc(4096) as *mut char
             if(p == null) { printf("reuse allocation failed at %d\n", round); return 1 }
+            if(round > 0 && p != prev) { printf("reuse did not recycle at %d\n", round); return 1 }
+            prev = p
             p[0] = round as char
             p[4095] = (round + 1) as char
             free(p as *mut void)
@@ -62,10 +68,13 @@ public func main() : int {
         if(bad >= 0) { printf("live block corrupted at %d\n", bad); return 1 }
         printf("live_ok\n")
 
-        // 3. Coalescing: fill the bump region, free two adjacent 512 KiB
-        // blocks, then request 1 MiB. No single free block and no fresh space
-        // can satisfy it, so only merging the two makes it succeed.
-        var hold = malloc((6656 * 1024) as size_t) as *mut char
+        // 3. Coalescing: fill the bump region so a 1 MiB request cannot be
+        // satisfied by fresh space below the frame region, free two adjacent
+        // 512 KiB blocks, then request 1 MiB. Only the merged block fits
+        // without growing. (allocator_check.mjs asserts the merge strictly;
+        // here success alone is not proof, since the heap can grow as a last
+        // resort.)
+        var hold = malloc((14848 * 1024) as size_t) as *mut char
         var a = malloc((512 * 1024) as size_t) as *mut char
         var b = malloc((512 * 1024) as size_t) as *mut char
         if(hold == null || a == null || b == null) { printf("coalesce setup failed\n"); return 1 }

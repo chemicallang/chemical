@@ -94,6 +94,12 @@ export function alloc(size, align) {
   let need = size + HEADER;
   need = (need + 15) & ~15;
   if (need < MIN_BLOCK) need = MIN_BLOCK;
+  // Even at the cap the heap can only start at frameTop (the frame region sits
+  // below it and never moves), and `need` includes the header. Reject a request
+  // that can never be satisfied before growing all the way to the cap to fail.
+  if (need > MAX_HEAP_BYTES - frameTop) {
+    throw new Error(`js runtime: heap exhausted (${size} bytes, maximum ${MAX_HEAP_BYTES})`);
+  }
 
   // First fit over the free list.
   let prev = 0;

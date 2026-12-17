@@ -2656,8 +2656,19 @@ int LabBuildCompiler::do_to_chemical_job(LabJob* job) {
         // we will only do a single invocation
         cTranslator.check_decls_across_invocations = false;
         cTranslator.translate(args, options->get_resources_path().c_str());
+        // a failed clang parse leaves no nodes behind, so never report success
+        if(!cTranslator.diagnostics.empty()) {
+            Diagnoser::print_diagnostics(cTranslator.diagnostics, chem::string_view(job->abs_path.data(), job->abs_path.size()), chem::string_view("[C->Chemical]"));
+            output.close();
+            return 1;
+        }
         // get the nodes
         auto& nodes = cTranslator.nodes;
+        if(nodes.empty()) {
+            std::cerr << rang::fg::red << "[lab] error: " << "translating C to Chemical produced no declarations for '" << job->abs_path.data() << '\'' << rang::fg::reset << std::endl;
+            output.close();
+            return 1;
+        }
         visitor.translate(nodes);
     }
     output.close();

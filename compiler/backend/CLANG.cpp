@@ -1236,7 +1236,7 @@ clang::ASTUnit* CTranslator::get_unit(
         diags_engine
     );
     if (!unit) {
-        diags_engine->dump();
+        // the diagnostics were collected into `diagnostics`; callers are expected to print them
         diags_engine->Reset();
         return nullptr;
     }

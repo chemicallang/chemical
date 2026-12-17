@@ -88,7 +88,7 @@ void print_help() {
                  //                 "--verify            -o            do not compile, only verify source code\n"
                  "--jit               -jit          do just in time compilation using Tiny CC\n"
                  "--no-cbi            -[empty]      this ignores cbi annotations when translating\n"
-                 "--no-caching        -[empty]      no caching will be done\n"
+                 "--no-cache          -[empty]      no caching will be done\n"
                  "--cpp-like          -[empty]      configure output of c translation to be like c++\n"
                  "--res <dir>         -res <dir>    change the location of resources directory\n"
                   "--benchmark         -bm           benchmark lexing / parsing / compilation process\n"

@@ -186,7 +186,18 @@ for p in manifest["artifacts"]:
         errors.append(f"missing artifact {p}")
 for cmd in manifest["commands"]:
     for p in cmd["artifacts"]:
-        if not os.path.exists(resolve(p)):
+        if os.path.exists(resolve(p)):
+            continue
+        # Command artifacts can be build outputs (e.g. the compiler binaries
+        # produced by build-tcc/build-llvm). They are not part of a clean
+        # checkout, so require only artifacts that are tracked source.
+        rel = os.path.relpath(resolve(p), root)
+        ignored = False
+        if not rel.startswith(".."):
+            ignored = subprocess.run(
+                ["git", "-C", root, "check-ignore", "-q", "--", rel],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        if not ignored:
             errors.append(f"missing command artifact {p} (command {cmd['id']})")
 
 ev = manifest["evidence"]

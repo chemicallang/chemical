@@ -99,7 +99,7 @@ jobs:
       - name: Typed `dom` in a client module (compiled to JS, run against a DOM)
         run: node --version && ./scripts/web-dom-test.sh
 
-      - name: Phase 0 probe gates (static output: no inline JS, no duplicated defs, hashed assets)
+      - name: "Phase 0 probe gates (static output: no inline JS, no duplicated defs, hashed assets)"
         run: ./scripts/web-probe.sh analyze lang/compiled/static_site_out --strict
 
       - name: Phase 0 fixture goldens
@@ -111,7 +111,7 @@ jobs:
       - name: Shared `#universal` component in both `--web` passes
         run: ./scripts/web-two-pass-test.sh
 
-      - name: `index_with` metadata and index hooks
+      - name: "`index_with` metadata and index hooks"
         run: ./scripts/web-index-test.sh
 
       - name: Component body checks (001/002/006/008, counted 005)
@@ -120,7 +120,7 @@ jobs:
       - name: Server/client two-side body check and index isolation
         run: ./scripts/web-two-side-test.sh
 
-      - name: Component corpus: typed rules strict, 005 baseline
+      - name: "Component corpus: typed rules strict, 005 baseline"
         run: ./scripts/web-component-typing-test.sh
 
       - name: Component typing boundary audit

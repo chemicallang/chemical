@@ -1354,15 +1354,17 @@
     </script>
 }
 
-#universal_test("toast pauses auto-dismiss on hover") {
-    <div data-testid="toast-hover-wrap">
-        <Toast duration={300}>Hover me</Toast>
-    </div>
+#universal_test("toast pauses auto-dismiss on hover", isolate) {
+    <ToastHoverFixture />
     <script>
         const f = byTestId('toast-hover-wrap')
-        const toast = f.getByText('Hover me')
+        f.getByTestId('toast-hover-show').click()
+        await t.sleep(50)
+        const toast = byTestId('toast-hover-item')
+        expect(toast).toBeVisible()
         toast.hover()
-        await t.sleep(500)
+        // Longer than duration: only visible if hover paused the timer.
+        await t.sleep(1500)
         expect(toast).toBeVisible()
     </script>
 }

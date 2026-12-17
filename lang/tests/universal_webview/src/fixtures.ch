@@ -237,6 +237,19 @@
     </div>
 }
 
+// Toast mounted on demand: the shared page hydrates once and tests run
+// sequentially, so a toast created at hydration would already be dismissed by
+// the time its test runs. The test clicks to mount it and starts the timer then.
+#universal ToastHoverFixture(props) {
+    state show = false
+    return <div data-testid="toast-hover-wrap">
+        <Button data-testid="toast-hover-show" onClick={() => show = true}>Show toast</Button>
+        <ToastViewport>
+            {show ? <Toast data-testid="toast-hover-item" duration={1000}>Hover me</Toast> : null}
+        </ToastViewport>
+    </div>
+}
+
 // ---------------------------------------------------------------------------
 // Collapsible
 // ---------------------------------------------------------------------------

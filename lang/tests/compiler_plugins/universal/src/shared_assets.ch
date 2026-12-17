@@ -165,7 +165,7 @@ public func shared_assets_runtime_emitted_once(env : &mut TestEnv) {
         var bundle = std::string()
         bundle.append_view(shared.js())
         var bundle_view = bundle.to_view()
-        const marker = std::string_view("U.hydration_queue = []")
+        const marker = std::string_view("$__uni_hydration_queue = []")
         if(shared_count(&bundle_view, &marker) != 1) {
             env.error("the hydration runtime must be emitted exactly once into the shared sink")
             return

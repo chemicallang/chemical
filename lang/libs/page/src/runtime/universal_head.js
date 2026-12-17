@@ -1,13 +1,10 @@
 // Public runtime globals stay `window.$__uni_*` (generated code and HTML
 // dispatch look them up by name), but the runtime's own references go through
-// a short local `U` alias so the prefix is not repeated at every call site.
-// The alias lives in an IIFE instead of a top-level `var U`: a global `U`/`V`
-// would collide with any other script that declares `let U` (SyntaxError) or
-// `var U` (silent clobber). Head and body are separate classic scripts, so
-// each opens its own IIFE while sharing the same `window.$__uni` object.
-(function() {
-const U = window.$__uni = window.$__uni || {};
-U.hydration_queue = []
+// the short `U` namespace so the prefix is not repeated at every call site.
+// `var` is deliberate: head and body are separate classic scripts, and a
+// second `const U` would be a SyntaxError across scripts.
+var U = window.$__uni = window.$__uni || {};
+U.hydration_queue = window.$__uni_hydration_queue = []
 U.batch_depth = 0
 U.pending_instances = []
 U.error = ((message, details = "", cause = null) => {
@@ -68,21 +65,12 @@ U.batch = ((fn) => {
     }
 })
 
-// Public aliases are accessors, never copied values: `batch_depth` is
-// reassigned by `batch`, so a one-time copy would leave the public name stuck
-// at its initial value while the runtime moved on.
-const alias = (name, key) => Object.defineProperty(window, name, {
-    configurable: true,
-    enumerable: true,
-    get: () => U[key],
-    set: (value) => { U[key] = value; }
-});
-alias("$__uni_hydration_queue", "hydration_queue");
-alias("$__uni_batch_depth", "batch_depth");
-alias("$__uni_pending_instances", "pending_instances");
-alias("$__uni_error", "error");
-alias("$__uni_dispatch", "dispatch");
-alias("$__uni_c", "c");
-alias("$__uni_flush_batch", "flush_batch");
-alias("$__uni_batch", "batch");
-})();
+// Public aliases: keep every `window.$__uni_*` entry point available.
+window.$__uni_hydration_queue = U.hydration_queue;
+window.$__uni_batch_depth = U.batch_depth;
+window.$__uni_pending_instances = U.pending_instances;
+window.$__uni_error = U.error;
+window.$__uni_dispatch = U.dispatch;
+window.$__uni_c = U.c;
+window.$__uni_flush_batch = U.flush_batch;
+window.$__uni_batch = U.batch;

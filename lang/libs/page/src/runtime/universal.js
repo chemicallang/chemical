@@ -1,13 +1,10 @@
 // Public runtime globals stay `window.$__uni_*` / `window.$_*` (generated code
 // and HTML dispatch look them up by name), but the runtime's own references go
 // through the short `U`/`V` namespaces so the prefixes are not repeated at
-// every call site. The namespaces are local to an IIFE: a top-level `U`/`V`
-// would collide with any other script that declares `let U` (SyntaxError) or
-// `var U` (silent clobber). Head and body are separate classic scripts, so each
-// opens its own IIFE while sharing the same `window.$__uni` object.
-(function() {
-const U = window.$__uni = window.$__uni || {};
-const V = {};
+// every call site. `var` is deliberate: head and body are separate classic
+// scripts, and a second `const U` would be a SyntaxError across scripts.
+var U = window.$__uni = window.$__uni || {};
+var V = {};
 // Normalizes one class value to a trimmed string (falsy values contribute
 // nothing instead of the literal "false"/"null").
 U.class_part = ((v) => {
@@ -2068,32 +2065,6 @@ window.$__universal_flush = function() {
 };
 
 // Public aliases: the namespace keys are the public suffixes, so one loop
-// restores every entry point without spelling the long names again. These must
-// be accessors, not copied values: current_instance, current_boundary,
-// render_instance, current_tracker and batch_depth are reassigned constantly,
-// and the old flat globals were the canonical storage every reader saw. A
-// one-time copy froze the public names at their initial values. Accessors keep
-// both directions live (generated code may read or write the public name).
-const alias = (name, obj, key) => Object.defineProperty(window, name, {
-    configurable: true,
-    enumerable: true,
-    get: () => obj[key],
-    set: (value) => { obj[key] = value; }
-});
-for (const k in U) alias("$__uni_" + k, U, k);
-for (const k in V) alias("$_" + k, V, k);
-// Keys created lazily inside functions (after this loop has run) still need a
-// live public alias, so declare those eagerly.
-const lazy_keys = [ "boundary_map", "hydration_warn_count", "hydration_warned", "last_mount_instance" ];
-for (const k of lazy_keys) alias("$__uni_" + k, U, k);
-// Fail loudly if a namespace key ever lacks a live public name: generated code
-// reads mutable state through these aliases, and a silent miss would freeze it.
-for (const k in U) {
-    const desc = Object.getOwnPropertyDescriptor(window, "$__uni_" + k);
-    if(!desc || !desc.get || !desc.set) U.error("public alias is not live: $__uni_" + k);
-}
-for (const k of lazy_keys) {
-    const desc = Object.getOwnPropertyDescriptor(window, "$__uni_" + k);
-    if(!desc || !desc.get || !desc.set) U.error("public alias is not live: $__uni_" + k);
-}
-})();
+// restores every entry point without spelling the long names again.
+for (const k in U) window["$__uni_" + k] = U[k];
+for (const k in V) window["$_" + k] = V[k];

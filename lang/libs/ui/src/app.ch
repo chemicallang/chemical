@@ -575,8 +575,8 @@ public struct UiCtx {
     }
     public func clipboard(&self) : string_view { return self.clipboard_value.to_view() }
     public func set_clipboard(&mut self, t : string_view) { self.clipboard_value.clear(); self.clipboard_value.append_view(&t) }
-    public func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
-        if(self.edit_active_value) { display_edit_overlay(state,layout,textctx,theme,self.edit_key_value,&self.edit_value,edit_caret_visible(now_ms,reduced_motion)) }
+    public func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
+        if(self.edit_active_value) { display_edit_overlay(state,b,layout,textctx,theme,self.edit_key_value,&self.edit_value,edit_caret_visible(now_ms,reduced_motion)) }
     }
     public func edit_event(&mut self, ev : &UiEvent) : bool {
         if(!self.edit_active_value){return false}
@@ -1908,7 +1908,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         }
         var pstart = std::chrono::Instant.now()
         var _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
-        ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
+        ctx.render_edit_overlay(&raw mut state.display, &state.builder, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
         var ui_before_cmds = state.display.list.commands.size() as u32
         var paint_err = headless_paint_and_splice(app, &mut state, scale, ui_before_cmds)
         if(paint_err.is_some()) {
@@ -1918,7 +1918,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             if(prec is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
             layout_stats = ui_internal::layout_run(&mut state.layout, &mut state.builder, &mut state.layout_ctx, &state.theme)
             _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
-            ctx.render_edit_overlay(&raw mut state.display, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
+            ctx.render_edit_overlay(&raw mut state.display, &state.builder, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
             ui_before_cmds = state.display.list.commands.size() as u32
             state.display.canvas_ranges.clear()
             state.display.canvas_paint_keys.clear()

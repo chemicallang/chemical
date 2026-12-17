@@ -4,9 +4,9 @@
 using std::string_view;
 
 public func screenshot_expected_hash(path : string_view) : u64 {
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/command_palette.png",53u)){return 0xa8daa5cae7b44de9u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/command_palette.png",53u)){return 0x66764ac1aa928e49u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/compact_200.png",49u)){return 0x4d242f60256898a3u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/composer_ime.png",50u)){return 0xebecf36f0c59a266u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/composer_ime.png",50u)){return 0x73b0cd69cf3b3738u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_1024.png",55u)){return 0xb40399761ee56af2u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_640.png",54u)){return 0x6f9df8f2139cb8a1u64}
     if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_dark.png",55u)){return 0xee3e36a1c1c9b848u64}

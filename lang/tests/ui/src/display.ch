@@ -213,8 +213,34 @@ func scenes() : bool {
     }
     return true
 }
+func edit_overlay_transform() : bool {
+    var b=new_view_builder(128u32,240.0f,80.0f);var root=view_root(&b)
+    b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    b.transform(root,Transform2D.scale(2.0f,2.0f))
+    var k=key_of("overlay_field",1u64)
+    var n=text_input(&mut b,k,TextInputProps.make("Field","abc",CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"","","","","",64u32,false,false,false,false,false,false,false,"overlay-field"))
+    b.child(root,n)
+    var theme=Theme.light();var ctx=new_layout_context(empty_text_context(),240.0f,80.0f);var ls=new_layout_state(128u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ek=text_input_edit_key(k)
+    var rr=ui_internal::layout_rect_for_key(&ls,ek);var Some(nr)=rr else return fail("overlay-node")
+    var er=edit_new("abc");if(er is Result.Err){return fail("overlay-model")};var Ok(em)=er else return false
+    var ds=DisplayState.new(64u32)
+    var before=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(240.0f,80.0f))
+    display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true)
+    var after=display_command_count(&ds)
+    if(after<=before){return fail("overlay-no-caret")}
+    var ci=after-1u32
+    if(display_kind(&ds,ci)!=DisplayCommandKind.Rect){return fail("overlay-kind")}
+    var tr=display_transform(&ds,ci)
+    if(!close(tr.m[0],2.0f)||!close(tr.m[3],2.0f)){return fail("overlay-caret-transform")}
+    var cr=display_rect(&ds,ci)
+    if(cr.x<nr.x-1.0f||cr.x>nr.x2()+1.0f||cr.y<nr.y-1.0f||cr.y>nr.y2()+1.0f){return fail("overlay-caret-bounds")}
+    return true
+}
 func run_display() : bool {
     if(!node_commands()) { return false }
+    if(!edit_overlay_transform()) { return false }
     if(!clip_transform_layers()) { return false }
     if(!painter_records()) { return false }
     if(!backend_damage()) { return false }

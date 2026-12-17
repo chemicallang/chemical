@@ -352,19 +352,21 @@ public func edit_caret_visible(now_ms : double, reduced_motion : bool) : bool {
     return phase < 500.0
 }
 @retained
-public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout : &ui_internal::LayoutState,
+public func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState,
                                  textctx : &TextContext, theme : &Theme, key : Key, edit : &EditModel,
                                  caret_visible : bool) {
     unsafe {
     var node : *mut ui_internal::LayoutNode = null
+    var node_index : u32 = 0u32
     var i:size_t=0u
     while(i<layout.result.nodes.size()) {
         var n=layout.result.nodes.get_ptr(i)
-        if((n.kind==ui_internal::ViewKind.Text || n.kind==ui_internal::ViewKind.RichText) && n.key.equals_key(key)) { node=n; break }
+        if((n.kind==ui_internal::ViewKind.Text || n.kind==ui_internal::ViewKind.RichText) && n.key.equals_key(key)) { node=n; node_index=i as u32; break }
         i=i+1u
     }
     if(node==null || state==null){return}
     var n=node
+    var edit_tr=ui_internal::display_world_transform(b,layout,node_index)
     var rs=ui_internal::style_resolve(Style{id:n.style_id},theme)
     var style=rs.text
     var tok=TextConstraints{max_width:0.0f,max_lines:rs.max_lines,wrap:rs.wrap,overflow:rs.text_overflow,tab_size:style.tab_size,direction:rs.direction}
@@ -380,12 +382,21 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
     var li:size_t=0u
     while(li<shape.lines.size()) {
         var line=shape.lines.get_ptr(li)[0]
+        var line_top=n.rect.y + line.baseline - shape.metrics.first_baseline
         var x=0.0f; var gi=line.start
         var caret_x=-1.0f
-        var caret_target:i32=-1i32
+        var caret_target:i32=edit.caret as i32
         if(bidi.available){
             var cp=bidi_codepoint_index(n.text,edit.caret)
-            caret_target=bidi_visual_for_logical(&bidi,cp)
+            if(cp >= bidi.logical_to_visual.size() as i32) {
+                // Caret after the final logical codepoint: LTR base places it
+                // after the last visual glyph; RTL base places it before the
+                // first visual glyph.
+                caret_target = bidi.logical_to_visual.size() as i32
+                if(bidi.base_rtl) { caret_target = 0i32 }
+            } else {
+                caret_target=bidi_visual_for_logical(&bidi,cp)
+            }
         }
         while(gi<line.start+line.count && gi<shape.glyphs.size() as u32) {
             var g=shape.glyphs.get_ptr(gi)[0]
@@ -397,10 +408,10 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
             var in_sel=false
             if(g.cluster>=sel.start && g.cluster<sel.end){in_sel=true}
             if(in_sel) {
-                var rr=Rect.new(n.rect.x+x,n.rect.y+line.baseline-box,w,box)
+                var rr=Rect.new(n.rect.x+x,line_top,w,box)
                 var c=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
                 c.rect=rr;c.color=Color{r:sel_color.r,g:sel_color.g,b:sel_color.b,a:96u8};c.opacity=1.0f
-                c.transform=Transform2D.identity();c.has_clip=false
+                c.transform=edit_tr;c.has_clip=false
                 ui_internal::display_emit(&raw mut state.list,c)
             }
             if(edit.comp_active) {
@@ -409,7 +420,7 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
                     var ur=Rect.new(n.rect.x+x,n.rect.y+line.baseline+2.0f,w,1.5f)
                     var uc=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
                     uc.rect=ur;uc.color=theme.color(ColorToken.Primary);uc.opacity=1.0f
-                    uc.transform=Transform2D.identity();uc.has_clip=false
+                    uc.transform=edit_tr;uc.has_clip=false
                     ui_internal::display_emit(&raw mut state.list,uc)
                 }
             }
@@ -418,9 +429,9 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
         if(caret_target>=0 && caret_x<0.0f){caret_x=x}
         if(caret_x>=0.0f && caret_visible) {
             var cc=theme.color(ColorToken.FocusRing)
-            var cr=Rect.new(n.rect.x+caret_x,n.rect.y+line.baseline-box,1.5f,box)
+            var cr=Rect.new(n.rect.x+caret_x,line_top,1.5f,box)
             var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
-            cmd.rect=cr;cmd.color=cc;cmd.opacity=1.0f;cmd.transform=Transform2D.identity();cmd.has_clip=false
+            cmd.rect=cr;cmd.color=cc;cmd.opacity=1.0f;cmd.transform=edit_tr;cmd.has_clip=false
             ui_internal::display_emit(&raw mut state.list,cmd)
         }
         li=li+1u
@@ -432,7 +443,7 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, layout 
             var cc=theme.color(ColorToken.Primary)
             var edges:[4]Rect=[Rect.new(cr0.x,cr0.y,cr0.w,1.0f),Rect.new(cr0.x,cr0.y2()-1.0f,cr0.w,1.0f),Rect.new(cr0.x,cr0.y,1.0f,cr0.h),Rect.new(cr0.x2()-1.0f,cr0.y,1.0f,cr0.h)]
             var ei:size_t=0u
-            while(ei<4u){var ec=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect);ec.rect=edges[ei];ec.color=cc;ec.opacity=1.0f;ec.transform=Transform2D.identity();ec.has_clip=false;ui_internal::display_emit(&raw mut state.list,ec);ei=ei+1u}
+            while(ei<4u){var ec=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect);ec.rect=edges[ei];ec.color=cc;ec.opacity=1.0f;ec.transform=edit_tr;ec.has_clip=false;ui_internal::display_emit(&raw mut state.list,ec);ei=ei+1u}
         }
     }
     shape.close()

@@ -1678,6 +1678,26 @@ public func animation_prepare_layout(st : &mut AnimationState, b : &mut ViewBuil
     }
 }
 
+public func display_world_transform(b : &ViewBuilder, layout : &LayoutState, index : u32) : Transform2D {
+    if(index == 0u32 || index as size_t >= layout.result.nodes.size()) { return Transform2D.identity() }
+    unsafe {
+        var n = layout.result.nodes.get_ptr(index as size_t)
+        var tr = Transform2D.identity()
+        if(n.parent > 0u32 && n.parent < layout.result.nodes.size() as u32) {
+            tr = display_world_transform(b, layout, n.parent)
+        }
+        var id = n.id
+        if((id.index() as size_t) < b.node_count_value + 1u32) {
+            var vn = b.node_base + (id.index() - 1u32)
+            if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
+                var m = b.metas.get_ptr(vn.meta_index as size_t)
+                if(m.has_transform) { tr = tr.multiply(m.transform) }
+            }
+        }
+        return tr
+    }
+}
+
 public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                           theme : &Theme, textctx : &TextContext, viewport : Size) : u32 {
     st.anim.begin_frame(st.anim_now, st.anim_reduced)

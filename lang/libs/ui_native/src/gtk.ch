@@ -2835,7 +2835,7 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
             &st.theme, st.viewport.size, st.focus_key)
         gtk_extra_a11y_sync(hp, ew)
         var _commands = ui_internal::display_build(&mut st.display, &st.builder, &st.layout, &st.theme, &st.layout_ctx.text, Size.new(w as float, h as float))
-        hp.ctx.render_edit_overlay(&raw mut st.display, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
+        hp.ctx.render_edit_overlay(&raw mut st.display, &st.builder, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
         var ui_before_cmds = st.display.list.commands.size() as u32
         var paint_err = hp.canvas_paint_fn(hp.app, st, hp.scale, ui_before_cmds)
         if(paint_err.is_some()) {
@@ -2843,7 +2843,7 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
             host_extra_error_view(hp, ew)
             var _ls2 = ui_internal::layout_run(&mut st.layout, &st.builder, &st.layout_ctx, &st.theme)
             var _c2 = ui_internal::display_build(&mut st.display, &st.builder, &st.layout, &st.theme, &st.layout_ctx.text, Size.new(w as float, h as float))
-            hp.ctx.render_edit_overlay(&raw mut st.display, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
+            hp.ctx.render_edit_overlay(&raw mut st.display, &st.builder, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
             st.display.canvas_ranges.clear()
             st.display.canvas_paint_keys.clear()
         }
@@ -4264,7 +4264,7 @@ func host_render(host : *mut GtkHost) : bool {
             highlight_on = hp.debug.highlight_prepare(&hp.a11y.tree, hp.state.frame.frame)
         }
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
-        hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
+        hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
         var ui_before_cmds = hp.state.display.list.commands.size() as u32
         var paint_err = hp.canvas_paint_fn(hp.app, &raw mut hp.state, hp.scale, ui_before_cmds)
         if(paint_err.is_some()) {
@@ -4272,7 +4272,7 @@ func host_render(host : *mut GtkHost) : bool {
             host_error_view(hp)
             var _ls2 = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
             var _c2 = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
-            hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
+            hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
             hp.state.display.canvas_ranges.clear()
             hp.state.display.canvas_paint_keys.clear()
         }

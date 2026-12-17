@@ -907,9 +907,9 @@
       "owner": "chat_tour",
       "page": "command_palette",
       "path": "lang/examples/ui_chat/screenshots/command_palette.png",
-      "pixel_sha256": "95f5999aeb340007112dbbad0795d2706f27b6b5cff6efc310e0b20393f8beb1",
+      "pixel_sha256": "321e4194d9d13139683ca452f9156e827df0a4c425d263c0c0c85534e34641d3",
       "scene": "command_palette",
-      "sha256": "26ef732d3be8853c956f401f1884dd98eaae778aa5022d51d24f0e0ceab65bd4",
+      "sha256": "844a5266ba09f80b52b5f6329442a138c11b0484a999424cec0277e3ec8a2daf",
       "spec": "PageSpec",
       "states": [
         "default"
@@ -962,9 +962,9 @@
       "owner": "chat_tour",
       "page": "composer_ime",
       "path": "lang/examples/ui_chat/screenshots/composer_ime.png",
-      "pixel_sha256": "c0554bf0f2a48568255585cca15bbdc92927ea2530eef3a55824fd50e963948a",
+      "pixel_sha256": "d64d4f91e578d53826d2d7fa83d5f2489960cf095d5e0fae8705a6bdea36b88a",
       "scene": "composer_ime",
-      "sha256": "c4c1919cc84d0b68a2297411fe7e84bed6135027c5f2024523d18b12dc444857",
+      "sha256": "835c79c137ba0d14b385e836c9c3d97a4f68916fc0624853a24be539dfd0f80e",
       "spec": "PageSpec",
       "states": [
         "default"

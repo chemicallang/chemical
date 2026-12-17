@@ -222,6 +222,12 @@ public struct HtmlPage {
     // `StaticSite` gives it no chunk and no bundle `<script>`.
     private var universal_used : bool = false
 
+    // Set by `defaultUniversalSetup()`. The flush tail is emitted at finalize
+    // time only if the page actually used a universal component: calling setup on
+    // a component-free page must not opt it into the runtime/chunk (see
+    // `used_universal()`).
+    private var universal_flush_pending : bool = false
+
     // Global JS blocks emitted via `#globaljs`, keyed by source location.
     private var doneJs : std::unordered_map<ubigint, bool>
 
@@ -1560,7 +1566,7 @@ public struct HtmlPage {
             // With a shared sink attached the runtime is written into it once for
             // the whole page set; later pages only get their per-page flush tail.
             if(shared != null && shared.runtime_emitted) {
-                pageJsEnd.append_view(std::string_view("window.$__universal_flush();"))
+                universal_flush_pending = true
                 return
             }
             if(shared != null) { shared.runtime_emitted = true }
@@ -1581,8 +1587,9 @@ public struct HtmlPage {
             var runtime_body_text = std::string(intrinsics::embed_file("runtime/universal.js"))
             const runtime_body_view = runtime_body_text.to_view()
             runtime_js(&runtime_body_view)
-            // The per-page flush runs after every dispatch on the page.
-            pageJsEnd.append_view(std::string_view("window.$__universal_flush();"))
+            // The per-page flush runs after every dispatch on the page, but only
+            // when the page used a universal component (see `getFinalizedPageJs`).
+            universal_flush_pending = true
         }
     }
 
@@ -1610,6 +1617,11 @@ public struct HtmlPage {
         str.reserve(pageJs.size() + pageJsEnd.size())
         str.append_view(pageJs.to_view())
         str.append_view(pageJsEnd.to_view())
+        // The setup's flush tail is only meaningful on a page that dispatched a
+        // universal component; a component-free page stays JS-free.
+        if(universal_flush_pending && universal_used) {
+            str.append_view(std::string_view("window.$__universal_flush();"))
+        }
         if(minify_output) {
             return minify_js(str.to_view())
         }

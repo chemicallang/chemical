@@ -404,6 +404,15 @@ export function cstr(bytes) {
   HEAP[p + bytes.length] = 0;
   return p;
 }
+/** A C string from a JS literal: one byte per code unit (the emitter only puts
+ *  code units <= 0xFF in it). Much smaller in the emitted bundle than a byte
+ *  array, and it keeps the text readable for a human reading the output. */
+export function cstr_bytes(text) {
+  const p = alloc(text.length + 1, 1);
+  for (let i = 0; i < text.length; i++) HEAP[p + i] = text.charCodeAt(i) & 0xff;
+  HEAP[p + text.length] = 0;
+  return p;
+}
 export function readCStr(p) {
   if (!p) return "(null)";
   let end = p;
@@ -1102,7 +1111,7 @@ export const rt = {
   ld, st, ldF, stF, load, store, loadF, storeF,
   memcpy, memmove, memset, fill,
   norm, binop, cmp, fbinop, fcmp, unop, cast, padd, psub, pdiff,
-  cstr, readCStr, strlen, strcmp, strncmp, strcpy, strncpy, strcat, strncat,
+  cstr, cstr_bytes, readCStr, strlen, strcmp, strncmp, strcpy, strncpy, strcat, strncat,
   strchr, strrchr, strstr, strdup, memcmp, memchr,
   isspace, isdigit, isalpha, isalnum, isxdigit, isupper, islower, isprint,
   isgraph, iscntrl, ispunct, toupper, tolower, abs, labs, llabs,

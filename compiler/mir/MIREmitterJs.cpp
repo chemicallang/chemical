@@ -724,13 +724,26 @@ bool ModuleEmitter::run(std::string& out, std::string* source_map) {
     for (ConstantId id = 0; id < module_.constants.size(); ++id) {
         const MIRConstant& c = module_.constants.get(id);
         if (c.kind != MIRConstantKind::String) continue;
-        std::string bytes = "rt.cstr(new Uint8Array([";
+        // A JS string literal (one code unit per byte) instead of a numeric
+        // byte array: the same bytes, a fraction of the text. Printable ASCII
+        // stays readable; everything else is \xNN, so the literal does not
+        // depend on the source encoding.
+        std::string bytes = "rt.cstr_bytes(\"";
         for (uint32_t i = 0; i < c.data_count; ++i) {
-            if (i) bytes += ",";
-            bytes += std::to_string(static_cast<unsigned>(
-                static_cast<unsigned char>(module_.constants.data.data_at(c.data_offset)[i])));
+            const unsigned char b = static_cast<unsigned char>(
+                module_.constants.data.data_at(c.data_offset)[i]);
+            if (b == '"' || b == '\\') {
+                bytes += '\\';
+                bytes += static_cast<char>(b);
+            } else if (b >= 0x20 && b < 0x7f) {
+                bytes += static_cast<char>(b);
+            } else {
+                char esc[8];
+                std::snprintf(esc, sizeof(esc), "\\x%02x", static_cast<unsigned>(b));
+                bytes += esc;
+            }
         }
-        bytes += "]));\n";
+        bytes += "\");\n";
         constants_ += "const $k" + std::to_string(id) + " = " + bytes;
     }
 

@@ -184,7 +184,13 @@ export function ld(p, size, signed) {
   if (size === 2) return signed ? DV.getInt16(p, true) : DV.getUint16(p, true);
   if (size === 4) return signed ? DV.getInt32(p, true) : DV.getUint32(p, true);
   if (size === 8) {
-    return signed ? Number(DV.getBigInt64(p, true)) : Number(DV.getBigUint64(p, true));
+    // Two 32-bit reads instead of a BigInt round trip. Each half is exact, and
+    // the one addition rounds the exact 64-bit value once - the same result as
+    // Number(BigInt), which also rounds once. `hi | 0` reinterprets the high
+    // word as signed for i64.
+    const lo = DV.getUint32(p, true);
+    const hi = DV.getUint32(p + 4, true);
+    return (signed ? (hi | 0) : hi) * 4294967296 + lo;
   }
   throw new Error("js runtime: load of size " + size);
 }
@@ -195,7 +201,16 @@ export function st(p, size, signed, v) {
   if (size === 4) { signed ? DV.setInt32(p, v, true) : DV.setUint32(p, v, true); return; }
   if (size === 8) {
     v = Math.trunc(v);
-    signed ? DV.setBigInt64(p, BigInt(v), true) : DV.setBigUint64(p, BigInt(v), true);
+    // A Number is exact below 2^53, so the two words can be computed directly.
+    // Anything larger is rounded already; BigInt still knows its exact integer
+    // value, so keep that rare path exact and only it pays for BigInt.
+    if (Number.isSafeInteger(v)) {
+      const hi = Math.floor(v / 4294967296);
+      DV.setUint32(p, v - hi * 4294967296, true);
+      DV.setUint32(p + 4, hi, true);
+    } else {
+      signed ? DV.setBigInt64(p, BigInt(v), true) : DV.setBigUint64(p, BigInt(v), true);
+    }
     return;
   }
   throw new Error("js runtime: store of size " + size);

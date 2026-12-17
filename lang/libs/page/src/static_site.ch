@@ -810,10 +810,12 @@ public struct StaticSite {
                 var page_js_probe = page_js.to_view()
                 const dispatch_call = std::string_view("$__uni_c(")
                 if(page_js_probe.contains(&dispatch_call)) {
-                    // Spacing-free on purpose: a minified bundle writes
-                    // `window.$__uni_c=…`, and the check must not depend on the
-                    // whitespace policy of whatever produced the bytes.
-                    const runtime_definition = std::string_view("window.$__uni_c")
+                    // Match the public entry-point name, not an assignment
+                    // spelling: the runtime exposes `$__uni_c` through an
+                    // accessor now, so a minified bundle no longer necessarily
+                    // writes `window.$__uni_c=…`. The quoted key appears in the
+                    // runtime's alias table whatever the whitespace policy.
+                    const runtime_definition = std::string_view("$__uni_c")
                     var shared_js = shared.js()
                     runtime_present = shared_js.contains(&runtime_definition)
                     runtime_checked = true

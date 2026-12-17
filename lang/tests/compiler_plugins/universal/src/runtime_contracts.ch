@@ -57,9 +57,9 @@ public func universal_layout_effects_are_ever_run(env : &mut TestEnv) {
     var js = std::string()
     js.append_view(page.getJs())
     // Layout effects must be drained by the mount path. The runtime runs them
-    // synchronously before paint via $__uni_run_effects(inst, inst.layoutEffects)
+    // synchronously before paint via U.run_effects(inst, inst.layoutEffects)
     // (no separate helper is required). Verify the drain call is present.
-    if(js.contains("$__uni_run_effects(inst, inst.layoutEffects)")) {
+    if(js.contains("U.run_effects(inst, inst.layoutEffects)")) {
         env.success("layout effects are drained synchronously by $__uni_mount")
     } else {
         env.error("layout effects are never drained — useLayoutEffect would silently no-op")
@@ -123,7 +123,7 @@ public func universal_effect_deps_compared_by_value(env : &mut TestEnv) {
     js.append_view(page.getJs())
     // The runner must resolve deps before comparing and store the resolved
     // values as lastDeps (not the raw signal objects).
-    if(js.contains("const resolved = eff.deps ? eff.deps.map(window.$__uni_value)") && js.contains("eff.lastDeps = resolved")) {
+    if(js.contains("const resolved = eff.deps ? eff.deps.map(U.value)") && js.contains("eff.lastDeps = resolved")) {
         env.success("effect deps are compared by resolved value")
     } else {
         env.error("effect deps are not resolved before comparison — effects over-run")
@@ -143,7 +143,7 @@ public func universal_reconciler_driven_disposal(env : &mut TestEnv) {
     #html { <LeakRiskComp /> }
     var js = std::string()
     js.append_view(page.getJs())
-    if(js.contains("$__uni_dispose_subtree") && js.contains("$__uni_clear_range")) {
+    if(js.contains("U.dispose_subtree") && js.contains("U.clear_range")) {
         env.success("reconciler disposes removed subtrees deterministically")
     } else {
         env.error("reconciler does not dispose removed subtrees — relies on MutationObserver only")
@@ -152,12 +152,13 @@ public func universal_reconciler_driven_disposal(env : &mut TestEnv) {
 }
 
 // =============================================================================
-// Bug #3: $_us captures window.$__uni_current_instance at creation time.
+// Bug #3: $_us captures the current instance at creation time.
 //
-// The state signal creator $_us captures _inst = window.$__uni_current_instance
-// once. If a nested mount occurs during render (a component that renders
-// another synchronously), or async interleavings happen, the captured instance
-// is stale and effects land on the wrong component.
+// The state signal creator $_us captures _inst = U.current_instance once
+// (U is the shared `window.$__uni` namespace). If a nested mount occurs during
+// render (a component that renders another synchronously), or async
+// interleavings happen, the captured instance is stale and effects land on the
+// wrong component.
 //
 // Test: verify the generated JS stores the instance in a local const, not
 // threaded through the call.
@@ -180,9 +181,9 @@ public func universal_state_captures_global_instance(env : &mut TestEnv) {
     #html { <NestedMountComp /> }
     var js = std::string()
     js.append_view(page.getJs())
-    // $_us should capture _inst from the global, not receive it as a param.
+    // $_us should capture _inst from the namespace, not receive it as a param.
     // If it receives inst as a parameter, the bug is fixed.
-    if(js.contains("window.$__uni_current_instance")) {
+    if(js.contains("U.current_instance")) {
         env.success("confirmed: $_us captures global instance (bug #3 — async interleaving risk)")
     } else {
         env.error("$_us may have been changed to receive inst as parameter — bug #3 may be fixed")
@@ -256,7 +257,7 @@ public func universal_unmount_cleanup_exists(env : &mut TestEnv) {
     // The runtime must dispose effect cleanups, dep subscriptions, and
     // render-scoped signals/computeds on unmount so removed components do not
     // leak. Verify the disposer and the ownership registry are present.
-    if(js.contains("$__uni_dispose") && js.contains("_resources") && js.contains("$_dispose")) {
+    if(js.contains("U.dispose") && js.contains("_resources") && js.contains("$_dispose")) {
         env.success("runtime has ownership-driven disposal ($__uni_dispose + _resources)")
     } else {
         env.error("runtime is missing ownership-driven disposal — subscriptions leak on removal")
@@ -292,7 +293,7 @@ public func universal_keyed_reconciliation_exists(env : &mut TestEnv) {
     // to new vnodes by key and moving them) so reordering preserves DOM nodes,
     // focus, and input values. It patches matched nodes in place rather than
     // rebuilding their subtrees.
-    if(js.contains("__uni_vnode_key") && js.contains("$__uni_patch_node") && js.contains("$__uni_reconcile_list")) {
+    if(js.contains("__uni_vnode_key") && js.contains("U.patch_node") && js.contains("U.reconcile_list")) {
         env.success("runtime reconciles keyed lists by identity")
     } else {
         env.error("runtime has no keyed reconciliation — reorders would patch the wrong nodes")
@@ -444,10 +445,41 @@ public func universal_render_context_is_stack_based(env : &mut TestEnv) {
     #html { <KeyedListComp /> }
     var js = std::string()
     js.append_view(page.getJs())
-    if(js.contains("$__uni_render_stack") && js.contains("$__uni_push_ctx") && js.contains("$__uni_pop_ctx")) {
+    if(js.contains("U.render_stack") && js.contains("U.push_ctx") && js.contains("U.pop_ctx")) {
         env.success("runtime keeps render context on a stack")
     } else {
         env.error("runtime still uses flat render globals — nested contexts can clobber each other")
+        unsafe(test_env::ffi::log_cstr(env, LogType.Information, js.data(), 0, 0))
+    }
+}
+
+// =============================================================================
+// Public aliases must be live views of the namespace, not one-time copies.
+//
+// The runtime keeps mutable state (current_instance, current_boundary,
+// render_instance, current_tracker, batch_depth) on the shared `window.$__uni`
+// namespace. `window.$__uni_*` is what generated code and HTML dispatch read,
+// so the public names must be accessors that proxy the namespace in both
+// directions. Copying the values once froze every public name at its initial
+// value while the runtime moved on.
+// =============================================================================
+
+@test
+public func universal_public_aliases_are_live_accessors(env : &mut TestEnv) {
+    var page = HtmlPage()
+    page.defaultUniversalSetup()
+    #html { <NestedMountComp /> }
+    var js = std::string()
+    js.append_view(page.getJs())
+    var accessor = js.contains("Object.defineProperty(window, name") && js.contains("get: () => obj[key]") && js.contains("set: (value) => { obj[key] = value; }")
+    var loops = js.contains("for (const k in U) alias(\"$__uni_\" + k, U, k);") && js.contains("for (const k in V) alias(\"$_\" + k, V, k);")
+    // Keys created lazily inside functions are not present when the loops run,
+    // so they must be declared eagerly or their public alias silently vanishes.
+    var lazy = js.contains("\"boundary_map\"") && js.contains("\"hydration_warn_count\"") && js.contains("\"hydration_warned\"") && js.contains("\"last_mount_instance\"")
+    if(accessor && loops && lazy) {
+        env.success("public aliases are live accessors, including lazily-created keys")
+    } else {
+        env.error("public aliases are copied values or lazily-created keys lack an alias")
         unsafe(test_env::ffi::log_cstr(env, LogType.Information, js.data(), 0, 0))
     }
 }

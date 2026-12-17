@@ -1369,15 +1369,16 @@ public func components_sheet_portal_emission(env : &mut TestEnv) {
     contains_string_assert(env, html.to_view(), std::string_view("aria-label=\"Settings\""))
 }
 
-// The runtime provides $__uni_floating to anchor portaled menus to their
-// trigger with fixed coordinates (re-measured on scroll/resize).
+// The runtime provides U.floating (public alias $__uni_floating) to anchor
+// portaled menus to their trigger with fixed coordinates (re-measured on
+// scroll/resize).
 @test
 public func components_floating_helper_present(env : &mut TestEnv) {
     var page = HtmlPage()
     page.defaultUniversalSetup()
     var js = std::string()
     js.append_view(page.getJs())
-    contains_string_assert(env, js.to_view(), std::string_view("$__uni_floating"))
+    contains_string_assert(env, js.to_view(), std::string_view("U.floating"))
     contains_string_assert(env, js.to_view(), std::string_view("getBoundingClientRect"))
 }
 
@@ -1422,7 +1423,7 @@ public func components_error_boundary_runtime(env : &mut TestEnv) {
     var js = std::string()
     js.append_view(page.getJs())
     contains_string_assert(env, js.to_view(), std::string_view("useErrorBoundary"))
-    contains_string_assert(env, js.to_view(), std::string_view("$__uni_render_fallback"))
+    contains_string_assert(env, js.to_view(), std::string_view("U.render_fallback"))
     contains_string_assert(env, js.to_view(), std::string_view("chx-error-boundary"))
     contains_string_assert(env, js.to_view(), std::string_view("component render failed"))
 }

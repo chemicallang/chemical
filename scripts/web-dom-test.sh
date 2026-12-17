@@ -122,7 +122,7 @@ dom url-relative survived=1 a=NONE
 dom url-invalid survived=1 originlen=0 pathlen=0
 dom location href=https://example.com/start?q=1#frag path=/start search=?q=1 hash=#frag origin=https://example.com
 dom location nav path=/assigned search=?x=1 after_replace=/replaced
-dom history before=2 after_push=3
+dom history before=2 after_ops=3
 dom canvas surface=1
 dom pointer x=10 y=20 button=0 id=1
 dom current=count-button
@@ -187,9 +187,9 @@ check "location getters and assign/replace reach the host" \
       "$([ "$(file_has "$harness_out" 'dom location href=https://example.com/start?q=1#frag path=/start search=?q=1 hash=#frag origin=https://example.com')" = "1" ] \
           && [ "$(file_has "$harness_out" 'dom location nav path=/assigned search=?x=1 after_replace=/replaced')" = "1" ] && echo 1 || echo 0)"
 check "history push/replace/back/forward/go and length reach the host" \
-      "$([ "$(file_has "$harness_out" 'dom history before=2 after_push=3')" = "1" ] \
+      "$([ "$(file_has "$harness_out" 'dom history before=2 after_ops=3')" = "1" ] \
           && [ "$(file_has "$harness_out" 'dom nav ops=assign(/assigned?x=1);replace(/replaced);push(/pushed);replace(/replaced-state);back;forward;go(-2)')" = "1" ] && echo 1 || echo 0)"
-check "fetch_request sends method, body and content type" \
+check "fetchRequest sends method, body and content type" \
       "$(file_has "$harness_out" 'dom request ops=POST /api/ok body=payload type=text/plain')"
 
 echo "== source map decodes to the client source"
@@ -240,6 +240,8 @@ else
     check "awaited fetches settled to 200, 404, 0 and the request form to 200" 0
     cat "$async_out/diff.txt" >&2
 fi
+check "the awaited request crossed with its method, body and content type" \
+      "$(file_has "$async_harness" 'dom request ops=POST /api/ok body=payload type=text/plain')"
 
 if [ "$fail" -ne 0 ]; then
     echo "web-dom-test: FAILED" >&2

@@ -80,12 +80,49 @@ class FakeLocation {
 }
 
 class FakeHistory {
-  constructor() { this.length = 2; }
-  pushState(state, title, url) { this.length += 1; navigationOps.push(`push(${url})`); }
-  replaceState(state, title, url) { navigationOps.push(`replace(${url})`); }
-  back() { navigationOps.push("back"); }
-  forward() { navigationOps.push("forward"); }
-  go(delta) { navigationOps.push(`go(${delta})`); }
+  constructor(location) {
+    this.location = location;
+    this.length = 2;
+    this.entries = [location.url.href, location.url.href];
+    this.index = 1;
+  }
+  pushState(state, title, url) {
+    const next = new URL(String(url), this.location.url).href;
+    this.entries = this.entries.slice(0, this.index + 1);
+    this.entries.push(next);
+    this.index = this.entries.length - 1;
+    this.length = this.entries.length;
+    this.location.url = new URL(next);
+    navigationOps.push(`push(${url})`);
+  }
+  replaceState(state, title, url) {
+    const next = new URL(String(url), this.location.url).href;
+    this.entries[this.index] = next;
+    this.location.url = new URL(next);
+    navigationOps.push(`replace(${url})`);
+  }
+  back() {
+    if (this.index > 0) {
+      this.index -= 1;
+      this.location.url = new URL(this.entries[this.index]);
+    }
+    navigationOps.push("back");
+  }
+  forward() {
+    if (this.index < this.entries.length - 1) {
+      this.index += 1;
+      this.location.url = new URL(this.entries[this.index]);
+    }
+    navigationOps.push("forward");
+  }
+  go(delta) {
+    const target = this.index + Number(delta);
+    if (target >= 0 && target < this.entries.length) {
+      this.index = target;
+      this.location.url = new URL(this.entries[this.index]);
+    }
+    navigationOps.push(`go(${delta})`);
+  }
 }
 
 class FakeStyle {
@@ -328,7 +365,7 @@ globalThis.document = build();
 // records the text it was given.
 globalThis.window = new FakeEventTarget();
 globalThis.window.location = new FakeLocation();
-globalThis.window.history = new FakeHistory();
+globalThis.window.history = new FakeHistory(globalThis.window.location);
 globalThis.location = globalThis.window.location;
 globalThis.history = globalThis.window.history;
 // Known viewport metrics. The gate asserts the emitted JavaScript read each one
@@ -350,7 +387,7 @@ globalThis.localStorage = {
   removeItem: (key) => { store.delete(String(key)); },
 };
 
-// Every request that carried an init object is a `fetch_request`; recording its
+// Every request that carried an init object is a `fetchRequest`; recording its
 // shape proves method, body and Content-Type crossed the boundary.
 const requestOps = [];
 

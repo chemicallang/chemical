@@ -1008,11 +1008,11 @@ public struct Location {
 public struct History {
     internal var handle : usize
 
-    public func push_state(&self, url : string_view) {
+    public func pushState(&self, url : string_view) {
         unsafe { raw::chx_dom_history_push_state(handle, url) }
     }
 
-    public func replace_state(&self, url : string_view) {
+    public func replaceState(&self, url : string_view) {
         unsafe { raw::chx_dom_history_replace_state(handle, url) }
     }
 
@@ -1123,9 +1123,9 @@ public func fetch(url : string_view, handler : (status : int, body : &string_vie
 /// `handler` receives the HTTP status (0 when the request failed, and `body` is
 /// then the error message) and the response text. The body is borrowed for the
 /// duration of the callback — copy it if you need to keep it.
-public func fetch_request(url : string_view, method : string_view, body : string_view,
-                          content_type : string_view,
-                          handler : (status : int, body : &string_view) => void) {
+public func fetchRequest(url : string_view, method : string_view, body : string_view,
+                         content_type : string_view,
+                         handler : (status : int, body : &string_view) => void) {
     unsafe { raw::chx_dom_fetch_request(url, method, body, content_type, handler) }
 }
 
@@ -1145,10 +1145,10 @@ public func fetchStatus(url : string_view) : core::async::FutureHandle<'static, 
     return unsafe(raw::chx_dom_fetch_status(url))
 }
 
-/// Awaitable form of `fetch_request`: the future resolves to the HTTP status
+/// Awaitable form of `fetchRequest`: the future resolves to the HTTP status
 /// (`0` on network failure), so `await` suspends on the host request.
-public func fetch_request_status(url : string_view, method : string_view, body : string_view,
-                                 content_type : string_view) : core::async::FutureHandle<'static, int> {
+public func fetchRequestStatus(url : string_view, method : string_view, body : string_view,
+                               content_type : string_view) : core::async::FutureHandle<'static, int> {
     return unsafe(raw::chx_dom_fetch_request_status(url, method, body, content_type))
 }
 

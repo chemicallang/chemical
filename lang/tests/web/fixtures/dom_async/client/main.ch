@@ -12,7 +12,7 @@ async func load_status(url : string_view) : int {
 }
 
 async func load_request_status(url : string_view) : int {
-    var status = await dom::fetch_request_status(url, string_view("POST"), string_view("payload"),
+    var status = await dom::fetchRequestStatus(url, string_view("POST"), string_view("payload"),
         string_view("text/plain"))
     return status
 }

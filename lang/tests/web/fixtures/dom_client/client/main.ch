@@ -57,7 +57,7 @@ public func on_fetch(status : int, body : &string_view) {
     }
 }
 
-// A `fetch_request` completion: same callback shape, request-shaped call.
+// A `fetchRequest` completion: same callback shape, request-shaped call.
 public func on_fetch_request(status : int, body : &string_view) {
     unsafe {
         printf("dom fetch-request status=%d body=%.*s\n", status, body.size() as int, body.data())
@@ -359,13 +359,13 @@ public func main() : int {
 
     var hist = dom::history()
     var hist_before = hist.length()
-    hist.push_state(string_view("/pushed"))
-    hist.replace_state(string_view("/replaced-state"))
+    hist.pushState(string_view("/pushed"))
+    hist.replaceState(string_view("/replaced-state"))
     hist.back()
     hist.forward()
     hist.go(-2)
-    var hist_after = hist.length()
-    unsafe { printf("dom history before=%d after_push=%d\n", hist_before, hist_after) }
+    var hist_after_ops = hist.length()
+    unsafe { printf("dom history before=%d after_ops=%d\n", hist_before, hist_after_ops) }
 
     // Canvas + pointer + animation frame: the drawing surface an app writes
     // instead of `#js`.
@@ -418,7 +418,7 @@ public func main() : int {
 
     // fire-and-forget: the callback prints when the response arrives.
     dom::fetch(string_view("/api/ok"), on_fetch)
-    dom::fetch_request(string_view("/api/ok"), string_view("POST"), string_view("payload"),
+    dom::fetchRequest(string_view("/api/ok"), string_view("POST"), string_view("payload"),
         string_view("text/plain"), on_fetch_request)
     return 0
 }

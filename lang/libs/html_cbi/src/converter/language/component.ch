@@ -528,6 +528,16 @@ func (converter : &mut ASTConverter) convertHtmlComponent(element : *mut HtmlEle
             compCall.get_args().push(builder.make_addr_of_value(attrsVal, true, location) as *mut Value)
             compCall.get_args().push(childrenVal as *mut Value)
 
+            if(converter.suppress_child_dispatch) {
+                // This component is mounted as a child vnode by its parent (see
+                // converter.append_static_child_vnodes), so it must not emit its
+                // own hydration boundary: the parent hydrates the component's SSR
+                // output in place. A leftover <span data-chx-i> would be an extra
+                // wrapper the parent's vnode tree does not expect.
+                converter.vec.push(compCall as *mut ASTNode)
+                return;
+            }
+
             if(markerBoundary) {
                 // Comment boundary: valid in any HTML context (including <tr>).
                 converter.put_chain_in();

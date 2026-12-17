@@ -603,7 +603,10 @@ public #universal Tabs(props : TabsProps) {
         props.children = props.children.map((c) => {
             if(c && c.p && c.p.props) {
                 c.p.props.__tabsName = props.name || "default"
-                if(c.p.comp == TabPanel) {
+                // Compare by function name: a component referenced as a value
+                // keeps its source name only in the mangled JS function name
+                // (`components_TabPanel`), not as a bare identifier.
+                if(c.p.comp && c.p.comp.name && c.p.comp.name.indexOf("TabPanel") >= 0) {
                     c.p.props.__tabIndex = panelIndex
                     panelIndex = panelIndex + 1
                 }

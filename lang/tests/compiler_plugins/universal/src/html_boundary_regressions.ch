@@ -61,18 +61,27 @@ public func html_component_parent_dispatch_precedes_child_dispatch(env : &mut Te
     }
     var js = page.getJs()
     var parentNeedle = std::string_view("'universal_lib_test_RegOrderParent'")
-    var childNeedle = std::string_view("'universal_lib_test_RegOrderChild'")
-    if(!js.contains(&parentNeedle) || !js.contains(&childNeedle)) {
-        env.error("expected dispatches for both the parent and child component")
+    // Nested component children are emitted as `$_uc_c(...)` inside the parent's
+    // dispatch (and their own dispatch is suppressed), so the child is mounted
+    // by the parent, after the parent instance exists.
+    var childVnodeNeedle = std::string_view("$_uc_c(universal_lib_test_RegOrderChild")
+    var childDispatchNeedle = std::string_view("'universal_lib_test_RegOrderChild'")
+    if(!js.contains(&parentNeedle) || !js.contains(&childVnodeNeedle)) {
+        env.error("expected the parent dispatch to carry the child component vnode")
+        unsafe(test_env::ffi::log_cstr(env, LogType.Information, js.data(), 0, 0))
+        return
+    }
+    if(js.contains(&childDispatchNeedle)) {
+        env.error("nested child must not emit a duplicate dispatch")
         unsafe(test_env::ffi::log_cstr(env, LogType.Information, js.data(), 0, 0))
         return
     }
     var parentIdx = js.find_or_npos(&parentNeedle)
-    var childIdx = js.find_or_npos(&childNeedle)
+    var childIdx = js.find_or_npos(&childVnodeNeedle)
     if(parentIdx < childIdx) {
-        env.success("parent dispatch precedes child dispatch")
+        env.success("parent dispatch precedes its child vnode")
     } else {
-        env.error("child dispatch precedes parent dispatch")
+        env.error("child vnode precedes parent dispatch")
         unsafe(test_env::ffi::log_cstr(env, LogType.Information, js.data(), 0, 0))
     }
 }

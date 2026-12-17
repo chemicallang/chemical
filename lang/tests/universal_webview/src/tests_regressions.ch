@@ -1183,3 +1183,58 @@
         expect(host.querySelector('[data-testid=ut-mm2]').__mmMarker).toBe('kept')
     </script>
 }
+
+// ===========================================================================
+// Class 10: fresh render of dynamic component children
+// ===========================================================================
+
+// Children that contain a nested universal component are transported through
+// the `$__uni_html` template blob (see html_cbi emit_universal_queue). Adopting
+// them works during hydration by node count, but a fresh render (here: a
+// reactive slot toggled on after mount) used to clone the blob verbatim, leaving
+// the unknown component tag unmounted and dynamic values as literal `${}`.
+#universal RegDynChildHost(props) {
+    state on = false
+    return <div data-testid="reg-dch">
+        <button data-testid="reg-dch-toggle" onClick={() => on = !on}>t</button>
+        {on ? <div data-testid="reg-dch-slot">{props.children}</div> : null}
+    </div>
+}
+
+#universal_test("regression: fresh render of dynamic component children mounts nested components") {
+    <RegDynChildHost>
+        <div data-testid="reg-dch-card">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Nested title</CardTitle>
+                </CardHeader>
+            </Card>
+        </div>
+    </RegDynChildHost>
+    <script>
+        expect(byTestId('reg-dch-card').exists()).toBe(false)
+        byTestId('reg-dch-toggle').click()
+        await t.sleep(20)
+        expect(byTestId('reg-dch-card').exists()).toBe(true)
+        // The nested CardTitle must actually mount (a real h3), not survive as
+        // an unknown <cardtitle> tag with the text inside.
+        expect(byTestId('reg-dch-card').find('h3').exists()).toBe(true)
+        expect(byTestId('reg-dch-card').getByText('Nested title')).toBeVisible()
+    </script>
+}
+
+#universal_test("regression: fresh render of Chemical value and @if children keeps them") {
+    <RegDynChildHost>
+        <span data-testid="reg-dch-val">{"Hello value"}</span>
+        @if(true) {
+            <em data-testid="reg-dch-if">branch</em>
+        }
+    </RegDynChildHost>
+    <script>
+        byTestId('reg-dch-toggle').click()
+        await t.sleep(20)
+        expect(byTestId('reg-dch-val').text()).toBe('Hello value')
+        expect(byTestId('reg-dch-if').text()).toBe('branch')
+    </script>
+}
+

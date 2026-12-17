@@ -294,11 +294,6 @@ func collect_child_html(ch : *mut HtmlChild, childHtml : *mut std::string) {
         }
     }
 
-// Returns true when every child can be represented as a plain client vnode:
-// text, comments, and non-component elements whose attributes are all literal
-// (Text/Number) and whose descendants are equally static. Dynamic children --
-// Chemical values/statements, @if blocks, or nested universal components -- are
-// not representable as static vnodes and take the legacy $__uni_html fallback.
 // Counts the top-level DOM nodes a children list produces at SSR, so the client
 // `$__uni_html` blob can advance past exactly those nodes during hydration.
 // All text children count, including whitespace-only runs (which the html parser
@@ -316,6 +311,45 @@ func count_child_nodes(children : &std::vector<*mut HtmlChild>) : ubigint {
         }
     }
 
+// A Chemical value that can be emitted directly as a client vnode expression:
+// `$_urn` accepts strings, numbers, booleans, arrays and vnodes at runtime. The
+// value's JS serialization (put_js_value_in) covers exactly these primitive
+// shapes; anything else (a state wrapper, a struct, an expressive string) still
+// takes the legacy `$__uni_html` fallback.
+func child_value_can_be_vnode(value : *mut Value) : bool {
+        unsafe {
+        if(value == null) return false;
+        const type = value.getType();
+        if(type == null) return false;
+        switch(type.getKind()) {
+            BaseTypeKind.IntN, BaseTypeKind.Float, BaseTypeKind.Double, BaseTypeKind.Bool,
+            BaseTypeKind.String, BaseTypeKind.Pointer => return true;
+            BaseTypeKind.Array => return value.getKind() == ValueKind.ArrayValue;
+            default => return false;
+        }
+
+        }
+    }
+
+func child_attr_can_be_vnode(attr : *mut HtmlAttribute) : bool {
+        unsafe {
+        if(attr.value == null) return true;
+        if(attr.value.kind == AttributeValueKind.Text || attr.value.kind == AttributeValueKind.Number) return true;
+        if(attr.value.kind == AttributeValueKind.Chemical) {
+            const val = attr.value as *mut ChemicalAttributeValue;
+            return child_value_can_be_vnode(val.value);
+        }
+        return false;
+
+        }
+    }
+
+// Returns true when every child can be represented as a client vnode: text,
+// comments, elements whose attributes are literal or JS-serializable Chemical
+// values, universal component children, `{expr}` Chemical values with a
+// supported type, and @if blocks whose branches are themselves representable.
+// Chemical statements and non-universal (SSR-only) components still take the
+// legacy `$__uni_html` fallback.
 func children_are_static(children : &std::vector<*mut HtmlChild>) : bool {
         unsafe {
         for(var i : uint = 0; i < children.size(); i++) {
@@ -323,18 +357,31 @@ func children_are_static(children : &std::vector<*mut HtmlChild>) : bool {
             if(child.kind == HtmlChildKind.Text || child.kind == HtmlChildKind.Comment) continue;
             if(child.kind == HtmlChildKind.Element) {
                 const element = child as *mut HtmlElement;
-                // Component children stay on the $__uni_html path for now: emitting
-                // them as client vnodes requires suppressing each child's dispatch in
-                // every path and was not reliably correct yet (see plan).
-                if(element.componentSignature != null) return false;
+                // A nested component is only representable when it has a client
+                // function to mount; SSR-only components (styled wrappers, plain
+                // server components) have no vnode form.
+                if(element.componentSignature != null &&
+                   element.componentSignature.mountStrategy != MountStrategy.Universal) return false;
                 if(element.name.equals(std::string_view("head"))) return false;
                 for(var a : uint = 0; a < element.attributes.size(); a++) {
-                    const attr = element.attributes.at(a);
-                    if(attr.value != null && attr.value.kind != AttributeValueKind.Text && attr.value.kind != AttributeValueKind.Number) {
-                        return false;
-                    }
+                    if(!child_attr_can_be_vnode(element.attributes.at(a))) return false;
                 }
                 if(!children_are_static(&element.children)) return false;
+                continue;
+            }
+            if(child.kind == HtmlChildKind.ChemicalValue) {
+                const v = child as *mut HtmlChemValueChild;
+                // Raw values are markup, not vnodes: `$_urn` would escape them.
+                if(!v.raw && child_value_can_be_vnode(v.value)) continue;
+                return false;
+            }
+            if(child.kind == HtmlChildKind.IfStatement) {
+                const stmt = child as *mut HtmlIfStatement;
+                if(!children_are_static(&stmt.body)) return false;
+                for(var e : uint = 0; e < stmt.else_ifs.size(); e++) {
+                    if(!children_are_static(&stmt.else_ifs.at(e).body)) return false;
+                }
+                if(!children_are_static(&stmt.else_body)) return false;
                 continue;
             }
             return false;
@@ -363,9 +410,107 @@ func append_js_string_literal(out : &mut std::string, text : std::string_view) {
     out.append('"');
 }
 
-// Appends client vnodes for static children (see children_are_static) to `out`.
-// Must only be called when children_are_static returned true.
-func append_static_child_vnodes(out : &mut std::string, children : &std::vector<*mut HtmlChild>) {
+// Appends one attribute value to a JS props object being built in `out`.
+// Literal values are written inline; Chemical values flush `out` and emit their
+// JS serialization into the page JS stream (strings are quoted, everything else
+// is a raw expression). Must only be called for attributes accepted by
+// child_attr_can_be_vnode.
+func (converter : &mut ASTConverter) append_vnode_attr_value(out : &mut std::string, attr : *mut HtmlAttribute) {
+        unsafe {
+        if(attr.value == null) {
+            out.append_view("true");
+            return;
+        }
+        if(attr.value.kind == AttributeValueKind.Text || attr.value.kind == AttributeValueKind.Number) {
+            const tv = attr.value as *mut TextAttributeValue;
+            var rawText = strip_js_string_quotes(tv.text);
+            if(attr.value.kind == AttributeValueKind.Number) {
+                out.append_view(&rawText);
+            } else {
+                const decodedAttr = decode_html_entities(rawText);
+                append_js_string_literal(out, decodedAttr.to_view());
+            }
+            return;
+        }
+        const val = attr.value as *mut ChemicalAttributeValue;
+        converter.emit_append_js_from_str(out);
+        if(converter.is_string_type(val.value.getType())) {
+            var quote = std::string("\"");
+            converter.emit_append_js_from_str(&mut quote);
+            converter.put_js_value_in(val.value);
+            var quote2 = std::string("\"");
+            converter.emit_append_js_from_str(&mut quote2);
+        } else {
+            converter.put_js_value_in(val.value);
+        }
+
+        }
+    }
+
+// Appends a Chemical value as a client vnode expression. `out` is flushed first
+// because the value's serialization is emitted as page JS statements.
+func (converter : &mut ASTConverter) append_vnode_value(out : &mut std::string, value : *mut Value) {
+        unsafe {
+        converter.emit_append_js_from_str(out);
+        const type = value.getType();
+        if(converter.is_string_type(type)) {
+            var quote = std::string("\"");
+            converter.emit_append_js_from_str(&mut quote);
+            converter.put_js_value_in(value);
+            var quote2 = std::string("\"");
+            converter.emit_append_js_from_str(&mut quote2);
+        } else if(type.getKind() == BaseTypeKind.Bool) {
+            // A boolean child renders nothing when false (`$_urn(false)`), while
+            // the JS serializer writes 0/1. Force a real boolean.
+            var open = std::string("!!(");
+            converter.emit_append_js_from_str(&mut open);
+            converter.put_js_value_in(value);
+            var close = std::string(")");
+            converter.emit_append_js_from_str(&mut close);
+        } else {
+            converter.put_js_value_in(value);
+        }
+
+        }
+    }
+
+// Appends an @if block as one array-valued vnode element, so the surrounding
+// comma-separated list stays valid whichever branch (or no branch) matches.
+func (converter : &mut ASTConverter) append_vnode_if(out : &mut std::string, ifStmt : *mut HtmlIfStatement) {
+        unsafe {
+        const builder = converter.builder;
+        const location = intrinsics::get_raw_location();
+        var emit_if = builder.make_if_stmt(ifStmt.condition, converter.parent, location);
+
+        const old_vec = converter.vec;
+
+        converter.vec = emit_if.get_body();
+        converter.append_static_child_vnodes(out, &ifStmt.body);
+        converter.emit_append_js_from_str(out);
+
+        for(var i : uint = 0; i < ifStmt.else_ifs.size(); i++) {
+            const elseif = ifStmt.else_ifs.at(i);
+            converter.vec = emit_if.add_else_if(elseif.condition);
+            converter.append_static_child_vnodes(out, &elseif.body);
+            converter.emit_append_js_from_str(out);
+        }
+
+        if(!ifStmt.else_body.empty()) {
+            converter.vec = emit_if.add_else_body();
+            converter.append_static_child_vnodes(out, &ifStmt.else_body);
+            converter.emit_append_js_from_str(out);
+        }
+
+        converter.vec = old_vec;
+        converter.vec.push(emit_if);
+
+        }
+    }
+
+// Appends client vnodes for children accepted by children_are_static to `out`.
+// `out` may be flushed mid-way (dynamic values and @if blocks emit statements),
+// so callers must append to it only, never assume it still holds a prefix.
+func (converter : &mut ASTConverter) append_static_child_vnodes(out : &mut std::string, children : &std::vector<*mut HtmlChild>) {
         unsafe {
         var first = true;
         for(var i : uint = 0; i < children.size(); i++) {
@@ -401,24 +546,13 @@ func append_static_child_vnodes(out : &mut std::string, children : &std::vector<
                     out.append('"');
                     out.append_view(&attr.name);
                     out.append_view("\":");
-                    if(attr.value == null) {
-                        out.append_view("true");
-                    } else {
-                        const tv = attr.value as *mut TextAttributeValue;
-                        var rawText = strip_js_string_quotes(tv.text);
-                        if(attr.value.kind == AttributeValueKind.Number) {
-                            out.append_view(&rawText);
-                        } else {
-                            const decodedAttr = decode_html_entities(rawText);
-                            append_js_string_literal(out, decodedAttr.to_view());
-                        }
-                    }
+                    converter.append_vnode_attr_value(out, attr);
                 }
                 if(isComponent) {
                     if(!element.children.empty()) {
                         if(!afirst) out.append(',');
                         out.append_view("children:[");
-                        append_static_child_vnodes(out, &element.children);
+                        converter.append_static_child_vnodes(out, &element.children);
                         out.append(']');
                     }
                     out.append_view("})");
@@ -426,10 +560,22 @@ func append_static_child_vnodes(out : &mut std::string, children : &std::vector<
                     out.append('}');
                     if(!element.isSelfClosing && !element.children.empty()) {
                         out.append(',');
-                        append_static_child_vnodes(out, &element.children);
+                        converter.append_static_child_vnodes(out, &element.children);
                     }
                     out.append(')');
                 }
+            } else if(child.kind == HtmlChildKind.ChemicalValue) {
+                if(!first) out.append(',');
+                first = false;
+                const v = child as *mut HtmlChemValueChild;
+                converter.append_vnode_value(out, v.value);
+            } else if(child.kind == HtmlChildKind.IfStatement) {
+                if(!first) out.append(',');
+                first = false;
+                const stmt = child as *mut HtmlIfStatement;
+                out.append('[');
+                converter.append_vnode_if(out, stmt);
+                out.append(']');
             }
         }
 
@@ -526,12 +672,14 @@ func (converter : &mut ASTConverter) emit_universal_queue(element : *mut HtmlEle
         if(!element.children.empty()) {
             if(emittedCount > 0) tail.append_view(",");
             if(children_are_static(&element.children)) {
-                // Phase 2: emit real client vnodes for static children instead of
-                // transporting their SSR HTML through the JS bundle. Dynamic children
-                // (Chemical values/statements, @if blocks, nested universal
-                // components) still fall back to the legacy $__uni_html blob.
+                // Emit real client vnodes for representable children instead of
+                // transporting their SSR HTML through the JS bundle. Nested
+                // universal components become $_uc_c vnodes, Chemical values are
+                // serialized inline, and @if blocks become array-valued elements.
+                // Chemical statements and SSR-only components still fall back to
+                // the legacy $__uni_html blob.
                 tail.append_view("\"children\":[");
-                append_static_child_vnodes(&mut tail, &element.children);
+                converter.append_static_child_vnodes(&mut tail, &element.children);
                 tail.append_view("]");
             } else {
                 tail.append_view("\"children\":window.$__uni_html(\"");

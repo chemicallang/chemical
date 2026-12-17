@@ -963,6 +963,42 @@ boundary-marker protocol so the runtime captures the SSR range into a template),
 the instance manifest, and replacing per-instance dispatch snippets with one
 bootstrap.
 
+### Architecture (second step) — dynamic children emitted as client vnodes
+
+The `$__uni_html` fallback is now limited to children the vnode emitter cannot
+represent. `children_are_static` / `append_static_child_vnodes` in
+`html_cbi/src/converter/language/main.ch` accept:
+
+- **Nested universal components** (only `MountStrategy.Universal`; SSR-only
+  components have no client vnode form) and emit `$_uc_c(<Component>, {...})`,
+  recursively including their children.
+- **`{expr}` Chemical values** whose JS serialization is a primitive (integer,
+  float, double, bool, string/char pointer) or a compile-time array literal;
+  strings are quoted, bools are forced to real JS booleans, and everything else
+  is emitted as a raw vnode expression.
+- **`@if` blocks** whose branches are themselves representable: each block is
+  emitted as one array-valued element (`[branch vnodes]`) so comma placement
+  stays valid whichever branch matches.
+- **Chemical attribute values** on those elements, through the same JS
+  serialization (literal Text/Number attributes stay inline).
+
+When a parent's children take this path, `build_ssr_children` sets
+`suppress_child_dispatch`, so nested components emit neither their own
+`$__uni_c` dispatch nor their hydration marker `<span data-chx-i>`; the parent
+hydrates their SSR output in place through the `$_uc_c` vnode. The marker
+suppression is in `html_cbi/src/converter/language/component.ch`.
+
+Remaining fallback (still the legacy `$__uni_html` blob, silent on a fresh
+render): Chemical *statement* children (`HtmlChildKind.ChemicalNode`), raw
+`{!expr}` / `@(expr)` values (markup, which `$_urn` would escape), and value
+types without a JS spelling (state wrappers, structs, expressive strings). The
+precise next step is to extend the value emitter with a raw-expression path for
+state/signal values (they are already accepted by `$_urn`) and to wrap
+`ChemicalNode` bodies in an IIFE that appends to the children array. Until then
+these cases still hydrate correctly by node count but a fresh render of them
+remains broken.
+
+
 ### Debugging the components docs page (`lang/compiled/components`)
 
 Three root causes accounted for most "component does nothing / console errors" reports

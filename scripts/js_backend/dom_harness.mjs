@@ -57,6 +57,37 @@ class FakeEventTarget {
 const styleOps = [];
 globalThis.__chx_style_ops = styleOps;
 
+// Navigation is recorded like canvas/style operations: `location` and `history`
+// are host state, so the gate asserts the commands reached them in order.
+const navigationOps = [];
+globalThis.__chx_navigation_ops = navigationOps;
+
+class FakeLocation {
+  constructor() { this.url = new URL("https://example.com/start?q=1#frag"); }
+  get href() { return this.url.href; }
+  get pathname() { return this.url.pathname; }
+  get search() { return this.url.search; }
+  get hash() { return this.url.hash; }
+  get origin() { return this.url.origin; }
+  assign(url) {
+    this.url = new URL(String(url), this.url);
+    navigationOps.push(`assign(${url})`);
+  }
+  replace(url) {
+    this.url = new URL(String(url), this.url);
+    navigationOps.push(`replace(${url})`);
+  }
+}
+
+class FakeHistory {
+  constructor() { this.length = 2; }
+  pushState(state, title, url) { this.length += 1; navigationOps.push(`push(${url})`); }
+  replaceState(state, title, url) { navigationOps.push(`replace(${url})`); }
+  back() { navigationOps.push("back"); }
+  forward() { navigationOps.push("forward"); }
+  go(delta) { navigationOps.push(`go(${delta})`); }
+}
+
 class FakeStyle {
   constructor() { this.props = new Map(); }
 
@@ -296,6 +327,10 @@ globalThis.document = build();
 // only what the fixture reads: window-level listeners and a clipboard that
 // records the text it was given.
 globalThis.window = new FakeEventTarget();
+globalThis.window.location = new FakeLocation();
+globalThis.window.history = new FakeHistory();
+globalThis.location = globalThis.window.location;
+globalThis.history = globalThis.window.history;
 // Known viewport metrics. The gate asserts the emitted JavaScript read each one
 // from the host instead of hard-coding a default.
 globalThis.window.innerWidth = 1024;
@@ -315,10 +350,18 @@ globalThis.localStorage = {
   removeItem: (key) => { store.delete(String(key)); },
 };
 
+// Every request that carried an init object is a `fetch_request`; recording its
+// shape proves method, body and Content-Type crossed the boundary.
+const requestOps = [];
+
 // A real host promise: `/api/ok` succeeds, any other path answers 404, and
 // `/api/down` *rejects* — the three outcomes an awaited `fetch` has to handle.
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, init) => {
   const path = String(url);
+  if (init) {
+    const headers = (init && init.headers) || {};
+    requestOps.push(`${init.method || "GET"} ${path} body=${init.body ?? ""} type=${headers["Content-Type"] ?? ""}`);
+  }
   if (path.includes("/api/down")) throw new Error("network down");
   const status = path.includes("/api/ok") ? 200 : 404;
   return {
@@ -382,6 +425,8 @@ globalThis.window.dispatchEvent("domwin");
 await new Promise((done) => setTimeout(done, 25));
 
 if (clipboardText) console.log(`dom clipboard=${clipboardText}`);
+if (navigationOps.length) console.log(`dom nav ops=${navigationOps.join(";")}`);
+if (requestOps.length) console.log(`dom request ops=${requestOps.join(";")}`);
 
 // `requestAnimationFrame` is delivered like a browser would: queued, then run with
 // a frame timestamp. Printing the log proves the Chemical callback ran and that the

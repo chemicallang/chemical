@@ -11,6 +11,12 @@ async func load_status(url : string_view) : int {
     return status
 }
 
+async func load_request_status(url : string_view) : int {
+    var status = await dom::fetch_request_status(url, string_view("POST"), string_view("payload"),
+        string_view("text/plain"))
+    return status
+}
+
 public async func main() : int {
     var ok = await load_status(string_view("/api/ok"))
     unsafe { printf("dom async ok=%d\n", ok) }
@@ -21,5 +27,9 @@ public async func main() : int {
     // A rejected request resolves to 0 instead of rejecting the future.
     var down = await load_status(string_view("/api/down"))
     unsafe { printf("dom async down=%d\n", down) }
+
+    // The request-shaped awaitable form resolves to the response status too.
+    var posted = await load_request_status(string_view("/api/ok"))
+    unsafe { printf("dom async request=%d\n", posted) }
     return 0
 }

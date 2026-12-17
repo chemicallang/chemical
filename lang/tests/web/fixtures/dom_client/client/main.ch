@@ -57,6 +57,13 @@ public func on_fetch(status : int, body : &string_view) {
     }
 }
 
+// A `fetch_request` completion: same callback shape, request-shaped call.
+public func on_fetch_request(status : int, body : &string_view) {
+    unsafe {
+        printf("dom fetch-request status=%d body=%.*s\n", status, body.size() as int, body.data())
+    }
+}
+
 // Document/window listeners remove themselves after the first dispatch, so the
 // harness firing each event twice proves `removeEventListener` reached the host.
 public func on_document_event(e : &dom::Event) {
@@ -314,6 +321,52 @@ public func main() : int {
         printf("dom url-invalid survived=1 originlen=%d pathlen=%d\n", badov.size() as int, relpv.size() as int)
     }
 
+    // Location and history: the route an SPA reads and the navigation commands
+    // it issues, without escaping to `#js`.
+    var loc = dom::location()
+    var loc_href = loc.href()
+    var loc_path = loc.pathname()
+    var loc_search = loc.search()
+    var loc_hash = loc.hash()
+    var loc_origin = loc.origin()
+    var loc_href_v = loc_href.to_view()
+    var loc_path_v = loc_path.to_view()
+    var loc_search_v = loc_search.to_view()
+    var loc_hash_v = loc_hash.to_view()
+    var loc_origin_v = loc_origin.to_view()
+    unsafe {
+        printf("dom location href=%.*s path=%.*s search=%.*s hash=%.*s origin=%.*s\n",
+            loc_href_v.size() as int, loc_href_v.data(),
+            loc_path_v.size() as int, loc_path_v.data(),
+            loc_search_v.size() as int, loc_search_v.data(),
+            loc_hash_v.size() as int, loc_hash_v.data(),
+            loc_origin_v.size() as int, loc_origin_v.data())
+    }
+    loc.assign(string_view("/assigned?x=1"))
+    var assigned_path = loc.pathname()
+    var assigned_search = loc.search()
+    loc.replace(string_view("/replaced"))
+    var replaced_path = loc.pathname()
+    var assigned_path_v = assigned_path.to_view()
+    var assigned_search_v = assigned_search.to_view()
+    var replaced_path_v = replaced_path.to_view()
+    unsafe {
+        printf("dom location nav path=%.*s search=%.*s after_replace=%.*s\n",
+            assigned_path_v.size() as int, assigned_path_v.data(),
+            assigned_search_v.size() as int, assigned_search_v.data(),
+            replaced_path_v.size() as int, replaced_path_v.data())
+    }
+
+    var hist = dom::history()
+    var hist_before = hist.length()
+    hist.push_state(string_view("/pushed"))
+    hist.replace_state(string_view("/replaced-state"))
+    hist.back()
+    hist.forward()
+    hist.go(-2)
+    var hist_after = hist.length()
+    unsafe { printf("dom history before=%d after_push=%d\n", hist_before, hist_after) }
+
     // Canvas + pointer + animation frame: the drawing surface an app writes
     // instead of `#js`.
     var canvas = doc.createElement("canvas")
@@ -365,6 +418,8 @@ public func main() : int {
 
     // fire-and-forget: the callback prints when the response arrives.
     dom::fetch(string_view("/api/ok"), on_fetch)
+    dom::fetch_request(string_view("/api/ok"), string_view("POST"), string_view("payload"),
+        string_view("text/plain"), on_fetch_request)
     return 0
 }
 

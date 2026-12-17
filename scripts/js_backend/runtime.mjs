@@ -838,6 +838,18 @@ function storage() {
   return globalThis.localStorage;
 }
 
+function location_object() {
+  const loc = globalThis.location ?? (globalThis.window && globalThis.window.location);
+  if (!loc) throw new Error("js runtime: no location available");
+  return loc;
+}
+
+function history_object() {
+  const hist = globalThis.history ?? (globalThis.window && globalThis.window.history);
+  if (!hist) throw new Error("js runtime: no history available");
+  return hist;
+}
+
 export const dom = {
   document: () => retain(document_object()),
   window: () => retain(globalThis.window ?? globalThis),
@@ -1067,6 +1079,19 @@ export const dom = {
       .catch((error) => call_chemical(fn, 0, view_of(String(error && error.message ? error.message : error))));
   },
 
+  // `fetch(url, { method, headers, body })`: the same completion path as
+  // `fetch_text`, with the request shape built from the four Chemical strings.
+  fetch_request: (url, method, body, content_type, fn) => {
+    const init = { method: text_at(method) || "GET", headers: {} };
+    const type = text_at(content_type);
+    if (type) init.headers["Content-Type"] = type;
+    const payload = text_at(body);
+    if (payload) init.body = payload;
+    globalThis.fetch(text_at(url), init)
+      .then((response) => response.text().then((text) => call_chemical(fn, response.status, view_of(text))))
+      .catch((error) => call_chemical(fn, 0, view_of(String(error && error.message ? error.message : error))));
+  },
+
   // The awaitable form: the *handle* is an sret destination the emitted call
   // passes first, and the future is a real host promise stored behind a token.
   // `promise_put` is what makes `await` on the Chemical side suspend on it.
@@ -1075,6 +1100,34 @@ export const dom = {
       .then((response) => response.status)
       .catch(() => 0));
   },
+
+  fetch_request_status: (handle, url, method, body, content_type) => {
+    const init = { method: text_at(method) || "GET", headers: {} };
+    const type = text_at(content_type);
+    if (type) init.headers["Content-Type"] = type;
+    const payload = text_at(body);
+    if (payload) init.body = payload;
+    promise_put(handle, globalThis.fetch(text_at(url), init)
+      .then((response) => response.status)
+      .catch(() => 0));
+  },
+
+  location: () => retain(location_object()),
+  location_href: (loc) => cstr_of(element(loc).href ?? ""),
+  location_pathname: (loc) => cstr_of(element(loc).pathname ?? ""),
+  location_search: (loc) => cstr_of(element(loc).search ?? ""),
+  location_hash: (loc) => cstr_of(element(loc).hash ?? ""),
+  location_origin: (loc) => cstr_of(element(loc).origin ?? ""),
+  location_assign: (loc, url) => { element(loc).assign(text_at(url)); },
+  location_replace: (loc, url) => { element(loc).replace(text_at(url)); },
+
+  history: () => retain(history_object()),
+  history_push_state: (hist, url) => { element(hist).pushState(null, "", text_at(url)); },
+  history_replace_state: (hist, url) => { element(hist).replaceState(null, "", text_at(url)); },
+  history_back: (hist) => { element(hist).back(); },
+  history_forward: (hist) => { element(hist).forward(); },
+  history_go: (hist, delta) => { element(hist).go(Number(delta)); },
+  history_length: (hist) => Number(element(hist).length ?? 0),
 
   storage_get: (key) => {
     const value = storage().getItem(text_at(key));

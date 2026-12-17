@@ -120,6 +120,9 @@ dom storage=dark removed=1
 dom url origin=https://example.com path=/a/b q=7
 dom url-relative survived=1 a=NONE
 dom url-invalid survived=1 originlen=0 pathlen=0
+dom location href=https://example.com/start?q=1#frag path=/start search=?q=1 hash=#frag origin=https://example.com
+dom location nav path=/assigned search=?x=1 after_replace=/replaced
+dom history before=2 after_push=3
 dom canvas surface=1
 dom pointer x=10 y=20 button=0 id=1
 dom current=count-button
@@ -130,8 +133,11 @@ dom click count=2
 dom event doc=1
 dom event win=1
 dom fetch status=200 body={"ok":true,"url":"/api/ok"}
+dom fetch-request status=200 body={"ok":true,"url":"/api/ok"}
 dom timeout=1
 dom clipboard=chemical clip
+dom nav ops=assign(/assigned?x=1);replace(/replaced);push(/pushed);replace(/replaced-state);back;forward;go(-2)
+dom request ops=POST /api/ok body=payload type=text/plain
 dom raf t=16
 dom canvas ops=save;fillRect(0,0,320,200);beginPath;moveTo(0,0);lineTo(320,200);stroke(rgb(255, 0, 0),2);restore;translate(4,6);setTransform(1,0,0,1,0,0);fillText(chemical,8,24);setPointerCapture(1)
 dom style ops=set(color=rgb(1, 2, 3));set(display=block);remove(display)
@@ -177,6 +183,14 @@ check "window.requestAnimationFrame delivered the frame callback" \
       "$(file_has "$harness_out" 'dom raf t=16')"
 check "navigator.clipboard.writeText reached the host with the text" \
       "$(file_has "$harness_out" 'dom clipboard=chemical clip')"
+check "location getters and assign/replace reach the host" \
+      "$([ "$(file_has "$harness_out" 'dom location href=https://example.com/start?q=1#frag path=/start search=?q=1 hash=#frag origin=https://example.com')" = "1" ] \
+          && [ "$(file_has "$harness_out" 'dom location nav path=/assigned search=?x=1 after_replace=/replaced')" = "1" ] && echo 1 || echo 0)"
+check "history push/replace/back/forward/go and length reach the host" \
+      "$([ "$(file_has "$harness_out" 'dom history before=2 after_push=3')" = "1" ] \
+          && [ "$(file_has "$harness_out" 'dom nav ops=assign(/assigned?x=1);replace(/replaced);push(/pushed);replace(/replaced-state);back;forward;go(-2)')" = "1" ] && echo 1 || echo 0)"
+check "fetch_request sends method, body and content type" \
+      "$(file_has "$harness_out" 'dom request ops=POST /api/ok body=payload type=text/plain')"
 
 echo "== source map decodes to the client source"
 if node scripts/js_backend/sourcemap_check.mjs "$build_dir/web-client/assets" main.ch on_click \
@@ -219,10 +233,11 @@ fi
 echo "dom async ok=200" > "$async_out/expected.txt"
 echo "dom async missing=404" >> "$async_out/expected.txt"
 echo "dom async down=0" >> "$async_out/expected.txt"
+echo "dom async request=200" >> "$async_out/expected.txt"
 if diff -u "$async_out/expected.txt" <(grep -F 'dom async ' "$async_harness" 2>/dev/null || true) > "$async_out/diff.txt" 2>&1; then
-    check "awaited fetches settled to 200, 404 and 0 (network failure)" 1
+    check "awaited fetches settled to 200, 404, 0 and the request form to 200" 1
 else
-    check "awaited fetches settled to 200, 404 and 0 (network failure)" 0
+    check "awaited fetches settled to 200, 404, 0 and the request form to 200" 0
     cat "$async_out/diff.txt" >&2
 fi
 

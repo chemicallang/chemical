@@ -1,12 +1,17 @@
 // Typed DOM access for client modules (proposal 0008, minimal v1 slice).
 //
 // `dom` is the checked alternative to `#js` for browser code: `document()`,
-// `querySelector`, `createElement`, events, `fetch`, `localStorage` and `URL`,
-// with ordinary Chemical types. The Chemical surface uses the browser's own
-// spelling (`querySelector`, `activeElement`, `preventDefault`, …), so JS code
-// and component bodies transfer without a mapping table. A typo'd method is a
-// compile error, and the JS backend maps each call to the browser API (see
-// `raw` below).
+// `querySelector`, `createElement`, events, `fetch` (with a request shape),
+// `location`/`history`, `localStorage` and `URL`, with ordinary Chemical types.
+// The Chemical surface uses the browser's own spelling (`querySelector`,
+// `activeElement`, `preventDefault`, …), so JS code and component bodies
+// transfer without a mapping table. A typo'd method is a compile error, and the
+// JS backend maps each call to the browser API (see `raw` below).
+//
+// JSON bodies: the `json` library is pure Chemical and compiles to the JS
+// backend, so a client module can `import json` and call `json::parse` /
+// `json::stringify` on a fetch body itself. `dom` deliberately does not import
+// it: an app that does not need JSON does not carry it in the client bundle.
 //
 // Client modules only. The handles name browser objects, so the server job (native)
 // has no implementation for them: import `dom` from a `client` module, never from
@@ -331,7 +336,62 @@ public namespace raw {
     func chx_dom_fetch_text(url : string_view, handler : (status : int, body : &string_view) => void)
 
     @extern @no_mangle
+    func chx_dom_fetch_request(url : string_view, method : string_view, body : string_view, content_type : string_view, handler : (status : int, body : &string_view) => void)
+
+    @extern @no_mangle
     func chx_dom_fetch_status(url : string_view) : core::async::FutureHandle<'static, int>
+
+    @extern @no_mangle
+    func chx_dom_fetch_request_status(url : string_view, method : string_view, body : string_view, content_type : string_view) : core::async::FutureHandle<'static, int>
+
+    // ── Location and history ────────────────────────────────────────────────
+    // `window.location` / `window.history` as host handles. A getter returns a
+    // host string (`*char`) like the other root accessors; navigation is a
+    // command, so it returns nothing.
+    @extern @no_mangle
+    func chx_dom_location() : usize
+
+    @extern @no_mangle
+    func chx_dom_location_href(loc : usize) : *char
+
+    @extern @no_mangle
+    func chx_dom_location_pathname(loc : usize) : *char
+
+    @extern @no_mangle
+    func chx_dom_location_search(loc : usize) : *char
+
+    @extern @no_mangle
+    func chx_dom_location_hash(loc : usize) : *char
+
+    @extern @no_mangle
+    func chx_dom_location_origin(loc : usize) : *char
+
+    @extern @no_mangle
+    func chx_dom_location_assign(loc : usize, url : string_view)
+
+    @extern @no_mangle
+    func chx_dom_location_replace(loc : usize, url : string_view)
+
+    @extern @no_mangle
+    func chx_dom_history() : usize
+
+    @extern @no_mangle
+    func chx_dom_history_push_state(history : usize, url : string_view)
+
+    @extern @no_mangle
+    func chx_dom_history_replace_state(history : usize, url : string_view)
+
+    @extern @no_mangle
+    func chx_dom_history_back(history : usize)
+
+    @extern @no_mangle
+    func chx_dom_history_forward(history : usize)
+
+    @extern @no_mangle
+    func chx_dom_history_go(history : usize, delta : int)
+
+    @extern @no_mangle
+    func chx_dom_history_length(history : usize) : int
 
     @extern @no_mangle
     func chx_dom_storage_get(key : string_view) : *char
@@ -906,6 +966,75 @@ public struct Window {
     }
 }
 
+// ── Location / History ─────────────────────────────────────────────────────
+/// `window.location`: the current URL and navigation commands.
+@direct_init
+public struct Location {
+    internal var handle : usize
+
+    public func href(&self) : string {
+        return owned(unsafe(raw::chx_dom_location_href(handle)))
+    }
+
+    public func pathname(&self) : string {
+        return owned(unsafe(raw::chx_dom_location_pathname(handle)))
+    }
+
+    public func search(&self) : string {
+        return owned(unsafe(raw::chx_dom_location_search(handle)))
+    }
+
+    public func hash(&self) : string {
+        return owned(unsafe(raw::chx_dom_location_hash(handle)))
+    }
+
+    public func origin(&self) : string {
+        return owned(unsafe(raw::chx_dom_location_origin(handle)))
+    }
+
+    /// Navigate to `url`, adding a history entry.
+    public func assign(&self, url : string_view) {
+        unsafe { raw::chx_dom_location_assign(handle, url) }
+    }
+
+    /// Navigate to `url`, replacing the current history entry.
+    public func replace(&self, url : string_view) {
+        unsafe { raw::chx_dom_location_replace(handle, url) }
+    }
+}
+
+/// `window.history`: session history for an SPA's client-side routes.
+@direct_init
+public struct History {
+    internal var handle : usize
+
+    public func push_state(&self, url : string_view) {
+        unsafe { raw::chx_dom_history_push_state(handle, url) }
+    }
+
+    public func replace_state(&self, url : string_view) {
+        unsafe { raw::chx_dom_history_replace_state(handle, url) }
+    }
+
+    public func back(&self) {
+        unsafe { raw::chx_dom_history_back(handle) }
+    }
+
+    public func forward(&self) {
+        unsafe { raw::chx_dom_history_forward(handle) }
+    }
+
+    /// Move `delta` entries (`-1` is `back()`, `1` is `forward()`).
+    public func go(&self, delta : int) {
+        unsafe { raw::chx_dom_history_go(handle, delta) }
+    }
+
+    /// Number of entries in the session history.
+    public func length(&self) : int {
+        return unsafe(raw::chx_dom_history_length(handle))
+    }
+}
+
 // ── Storage ─────────────────────────────────────────────────────────────────
 /// `localStorage`: a string key/value store owned by the browser.
 @direct_init
@@ -970,12 +1099,34 @@ public func navigator() : Navigator {
     return Navigator { handle : unsafe(raw::chx_dom_navigator()) }
 }
 
+/// `window.location`.
+public func location() : Location {
+    return Location { handle : unsafe(raw::chx_dom_location()) }
+}
+
+/// `window.history`.
+public func history() : History {
+    return History { handle : unsafe(raw::chx_dom_history()) }
+}
+
 // ── fetch ───────────────────────────────────────────────────────────────────
 /// `fetch(url)`; `handler` receives the HTTP status (0 when the request failed, and
 /// `body` is then the error message) and the response text. The body is borrowed for
 /// the duration of the callback — copy it if you need to keep it.
 public func fetch(url : string_view, handler : (status : int, body : &string_view) => void) {
     unsafe { raw::chx_dom_fetch_text(url, handler) }
+}
+
+/// `fetch(url, { method, headers, body })` with a request shape: `method` is the
+/// HTTP verb (`"GET"`, `"POST"`, …; empty means `GET`), `body` the request payload
+/// (empty for none) and `content_type` the `Content-Type` header (empty for none).
+/// `handler` receives the HTTP status (0 when the request failed, and `body` is
+/// then the error message) and the response text. The body is borrowed for the
+/// duration of the callback — copy it if you need to keep it.
+public func fetch_request(url : string_view, method : string_view, body : string_view,
+                          content_type : string_view,
+                          handler : (status : int, body : &string_view) => void) {
+    unsafe { raw::chx_dom_fetch_request(url, method, body, content_type, handler) }
 }
 
 /// `fetch(url)` in awaitable form: the future resolves to the HTTP status, and `0`
@@ -992,6 +1143,13 @@ public func fetch(url : string_view, handler : (status : int, body : &string_vie
 /// where the host supplies it (a browser, or the JS backend's harness).
 public func fetchStatus(url : string_view) : core::async::FutureHandle<'static, int> {
     return unsafe(raw::chx_dom_fetch_status(url))
+}
+
+/// Awaitable form of `fetch_request`: the future resolves to the HTTP status
+/// (`0` on network failure), so `await` suspends on the host request.
+public func fetch_request_status(url : string_view, method : string_view, body : string_view,
+                                 content_type : string_view) : core::async::FutureHandle<'static, int> {
+    return unsafe(raw::chx_dom_fetch_request_status(url, method, body, content_type))
 }
 
 // ── Animation frames ────────────────────────────────────────────────────────

@@ -1,2 +1,6 @@
 ui pickers PASS
+pickers pickers_light_1x.png hash=e3411f9a639fa543
+pickers pickers_dark_1x.png hash=43e10d097a74de07
+pickers pickers_light_compact_1x.png hash=b06c5c72029dfa45
+pickers pickers_light_text200_1x.png hash=a58caa2ff41d7903
 ui-test: PASS (tcc, filter=pickers)

@@ -60,6 +60,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # ui-verify checks that each manifest's evidence commit exists, so the
+          # job needs history. A blob-less partial clone keeps it cheap.
+          fetch-depth: 0
+          filter: blob:none
       - name: Install checker dependency
         run: |
           sudo apt-get update

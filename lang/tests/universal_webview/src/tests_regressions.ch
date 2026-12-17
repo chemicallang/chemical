@@ -1238,3 +1238,57 @@
     </script>
 }
 
+// A false @if must emit the @else branch as a complete array element; the
+// opening prefix used to land in the first branch only, producing malformed JS.
+#universal_test("regression: false @if with @else renders the else child") {
+    <RegDynChildHost>
+        @if(false) {
+            <span data-testid="reg-if-true">true branch</span>
+        } @else {
+            <em data-testid="reg-if-else">else branch</em>
+        }
+    </RegDynChildHost>
+    <script>
+        byTestId('reg-dch-toggle').click()
+        await t.sleep(20)
+        expect(byTestId('reg-if-true').exists()).toBe(false)
+        expect(byTestId('reg-if-else').text()).toBe('else branch')
+    </script>
+}
+
+// @else @if chains take the same per-branch path: exactly one branch renders.
+#universal_test("regression: @else @if chain renders exactly the matching branch") {
+    <RegDynChildHost>
+        @if(false) {
+            <span data-testid="reg-eif-1">one</span>
+        } @else @if(true) {
+            <em data-testid="reg-eif-2">two</em>
+        } @else {
+            <b data-testid="reg-eif-3">three</b>
+        }
+    </RegDynChildHost>
+    <script>
+        byTestId('reg-dch-toggle').click()
+        await t.sleep(20)
+        expect(byTestId('reg-eif-1').exists()).toBe(false)
+        expect(byTestId('reg-eif-2').text()).toBe('two')
+        expect(byTestId('reg-eif-3').exists()).toBe(false)
+    </script>
+}
+
+// A false @if with no @else still has to keep the sibling list's commas valid.
+#universal_test("regression: false @if without @else keeps the following sibling") {
+    <RegDynChildHost>
+        @if(false) {
+            <span data-testid="reg-if-false">hidden</span>
+        }
+        <strong data-testid="reg-if-sibling">sibling</strong>
+    </RegDynChildHost>
+    <script>
+        byTestId('reg-dch-toggle').click()
+        await t.sleep(20)
+        expect(byTestId('reg-if-false').exists()).toBe(false)
+        expect(byTestId('reg-if-sibling').text()).toBe('sibling')
+    </script>
+}
+

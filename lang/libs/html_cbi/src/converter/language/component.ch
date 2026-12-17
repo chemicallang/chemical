@@ -481,37 +481,42 @@ func (converter : &mut ASTConverter) convertHtmlComponent(element : *mut HtmlEle
 
             const idLoc = element.loc
 
-            // Allocate this instance's hydration id once, here: the marker (emitted
-            // after the children) and the client dispatch (emitted now) must carry
-            // the same value, and nested components allocate ids in between.
-            var hidNameStr = std::string("hid_");
-            hidNameStr.append_uinteger(idLoc);
-            var hidName = builder.allocate_view(hidNameStr.to_view());
-
-            var hidPageId = builder.make_identifier(std::string_view("page"), converter.support.pageNode, false, location);
-            const nextHidFn = converter.support.pageNode.child(std::string_view("next_hydration_id"));
-            var hidNextId = builder.make_identifier(std::string_view("next_hydration_id"), nextHidFn, false, location);
-            const nextHidCall = builder.make_function_call_value(
-                builder.make_access_chain(&std::span<*mut Value>([ hidPageId as *mut Value, hidNextId ]), location),
-                location
-            );
-            var hidVar = builder.make_varinit_stmt(false, false, &hidName, builder.get_u64_type(), nextHidCall, AccessSpecifier.Internal, converter.parent, location);
-            converter.vec.push(hidVar as *mut ASTNode);
-            var hidIdent = builder.make_identifier(&hidName, hidVar as *mut ASTNode, false, location);
-
-            // Emit the hydration dispatch BEFORE compiling the children. The
-            // dispatch is a client-side statement, and child components nested in
-            // this element's children are compiled (and get their own dispatch)
-            // while build_ssr_children runs below. Emitting the parent first makes
-            // it mount before its independently-dispatched children, so scoped
-            // context (useContext) resolves down the tree and disposal follows it.
-            //
             // Inside table structure a wrapper element is invalid: the browser
             // foster-parents it and destroys the table. There we emit a comment
             // boundary and let the client hydrate the component's own root element.
             const markerBoundary = converter.in_table_context;
+            var hidIdent : *mut Value = null;
 
+            // A child mounted as a vnode by its parent suppresses its own
+            // hydration boundary, so it needs no hydration id either: allocating
+            // one here would burn a counter value nothing ever reads.
             if(!converter.suppress_child_dispatch) {
+                // Allocate this instance's hydration id once, here: the marker
+                // (emitted after the children) and the client dispatch (emitted
+                // now) must carry the same value, and nested components allocate
+                // ids in between.
+                var hidNameStr = std::string("hid_");
+                hidNameStr.append_uinteger(idLoc);
+                var hidName = builder.allocate_view(hidNameStr.to_view());
+
+                var hidPageId = builder.make_identifier(std::string_view("page"), converter.support.pageNode, false, location);
+                const nextHidFn = converter.support.pageNode.child(std::string_view("next_hydration_id"));
+                var hidNextId = builder.make_identifier(std::string_view("next_hydration_id"), nextHidFn, false, location);
+                const nextHidCall = builder.make_function_call_value(
+                    builder.make_access_chain(&std::span<*mut Value>([ hidPageId as *mut Value, hidNextId ]), location),
+                    location
+                );
+                var hidVar = builder.make_varinit_stmt(false, false, &hidName, builder.get_u64_type(), nextHidCall, AccessSpecifier.Internal, converter.parent, location);
+                converter.vec.push(hidVar as *mut ASTNode);
+                hidIdent = builder.make_identifier(&hidName, hidVar as *mut ASTNode, false, location);
+
+                // Emit the hydration dispatch BEFORE compiling the children. The
+                // dispatch is a client-side statement, and child components nested
+                // in this element's children are compiled (and get their own
+                // dispatch) while build_ssr_children runs below. Emitting the
+                // parent first makes it mount before its independently-dispatched
+                // children, so scoped context (useContext) resolves down the tree
+                // and disposal follows it.
                 converter.emit_universal_queue(element, signature, hidIdent, markerBoundary);
             }
 

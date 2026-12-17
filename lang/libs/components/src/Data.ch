@@ -605,8 +605,11 @@ public #universal Tabs(props : TabsProps) {
                 c.p.props.__tabsName = props.name || "default"
                 // Compare by function name: a component referenced as a value
                 // keeps its source name only in the mangled JS function name
-                // (`components_TabPanel`), not as a bare identifier.
-                if(c.p.comp && c.p.comp.name && c.p.comp.name.indexOf("TabPanel") >= 0) {
+                // (`components_TabPanel`), not as a bare identifier. Match the
+                // final name segment exactly so `TabPanelItem` is not a panel.
+                const compName = c.p.comp && c.p.comp.name ? c.p.comp.name : ""
+                const baseName = compName.split("__cgs__")[0].split("__cfg__")[0]
+                if(baseName === "TabPanel" || baseName.endsWith("_TabPanel")) {
                     c.p.props.__tabIndex = panelIndex
                     panelIndex = panelIndex + 1
                 }

@@ -316,15 +316,30 @@ func count_child_nodes(children : &std::vector<*mut HtmlChild>) : ubigint {
 // value's JS serialization (put_js_value_in) covers exactly these primitive
 // shapes; anything else (a state wrapper, a struct, an expressive string) still
 // takes the legacy `$__uni_html` fallback.
+//
+// A Pointer is only a vnode when it is a C string (`*char`): the serializer
+// writes every pointer with the char-pointer writer, so a `*int` would be
+// emitted as a string. Lambdas and expressive strings are excluded explicitly
+// even though their type kind might look scalar, because the serializer cannot
+// reproduce them.
 func child_value_can_be_vnode(value : *mut Value) : bool {
         unsafe {
         if(value == null) return false;
+        const kind = value.getKind();
+        if(kind == ValueKind.LambdaFunc || kind == ValueKind.ExpressiveString) return false;
         const type = value.getType();
         if(type == null) return false;
         switch(type.getKind()) {
             BaseTypeKind.IntN, BaseTypeKind.Float, BaseTypeKind.Double, BaseTypeKind.Bool,
-            BaseTypeKind.String, BaseTypeKind.Pointer => return true;
-            BaseTypeKind.Array => return value.getKind() == ValueKind.ArrayValue;
+            BaseTypeKind.String => return true;
+            BaseTypeKind.Pointer => {
+                const ptrType = type as *mut PointerType;
+                const child = ptrType.getChildType();
+                if(child == null || child.getKind() != BaseTypeKind.IntN) return false;
+                const intNType = child as *mut IntNType;
+                return intNType.get_intn_type_kind() == IntNTypeKind.Char;
+            }
+            BaseTypeKind.Array => return kind == ValueKind.ArrayValue;
             default => return false;
         }
 
@@ -382,6 +397,35 @@ func children_are_static(children : &std::vector<*mut HtmlChild>) : bool {
                     if(!children_are_static(&stmt.else_ifs.at(e).body)) return false;
                 }
                 if(!children_are_static(&stmt.else_body)) return false;
+                continue;
+            }
+            return false;
+        }
+        return true;
+
+        }
+    }
+
+// True when the legacy `$__uni_html` blob reproduces these children faithfully
+// on a fresh client render: plain text, comments, and non-component elements
+// whose attributes and descendants are equally static. Anything else (Chemical
+// values/statements, @if blocks, nested components, dynamic attributes) only
+// exists as server-rendered markup in the blob: cloning it on a fresh render
+// would show literal `${}` placeholders or leave nested component tags
+// unmounted, so emit_universal_queue warns instead of failing silently.
+func children_fallback_is_lossless(children : &std::vector<*mut HtmlChild>) : bool {
+        unsafe {
+        for(var i : uint = 0; i < children.size(); i++) {
+            const child = children.at(i);
+            if(child.kind == HtmlChildKind.Text || child.kind == HtmlChildKind.Comment) continue;
+            if(child.kind == HtmlChildKind.Element) {
+                const element = child as *mut HtmlElement;
+                if(element.componentSignature != null) return false;
+                for(var a : uint = 0; a < element.attributes.size(); a++) {
+                    const attr = element.attributes.at(a);
+                    if(attr.value != null && attr.value.kind != AttributeValueKind.Text && attr.value.kind != AttributeValueKind.Number) return false;
+                }
+                if(!children_fallback_is_lossless(&element.children)) return false;
                 continue;
             }
             return false;
@@ -476,6 +520,10 @@ func (converter : &mut ASTConverter) append_vnode_value(out : &mut std::string, 
 
 // Appends an @if block as one array-valued vnode element, so the surrounding
 // comma-separated list stays valid whichever branch (or no branch) matches.
+// Every branch emits a complete, balanced `[...]`; an implicit empty else keeps
+// the element (an empty array renders nothing) so the surrounding commas stay
+// aligned. The caller must have flushed any unconditional prefix into `out`
+// first: nothing outside a branch may be flushed from inside one.
 func (converter : &mut ASTConverter) append_vnode_if(out : &mut std::string, ifStmt : *mut HtmlIfStatement) {
         unsafe {
         const builder = converter.builder;
@@ -485,21 +533,30 @@ func (converter : &mut ASTConverter) append_vnode_if(out : &mut std::string, ifS
         const old_vec = converter.vec;
 
         converter.vec = emit_if.get_body();
+        out.append('[');
         converter.append_static_child_vnodes(out, &ifStmt.body);
+        out.append(']');
         converter.emit_append_js_from_str(out);
 
         for(var i : uint = 0; i < ifStmt.else_ifs.size(); i++) {
             const elseif = ifStmt.else_ifs.at(i);
             converter.vec = emit_if.add_else_if(elseif.condition);
+            out.append('[');
             converter.append_static_child_vnodes(out, &elseif.body);
+            out.append(']');
             converter.emit_append_js_from_str(out);
         }
 
+        // Always emit an else, even when the source has none: a false @if with
+        // no branch must still contribute an element so a preceding comma is
+        // never left dangling.
+        converter.vec = emit_if.add_else_body();
+        out.append('[');
         if(!ifStmt.else_body.empty()) {
-            converter.vec = emit_if.add_else_body();
             converter.append_static_child_vnodes(out, &ifStmt.else_body);
-            converter.emit_append_js_from_str(out);
         }
+        out.append(']');
+        converter.emit_append_js_from_str(out);
 
         converter.vec = old_vec;
         converter.vec.push(emit_if);
@@ -573,9 +630,10 @@ func (converter : &mut ASTConverter) append_static_child_vnodes(out : &mut std::
                 if(!first) out.append(',');
                 first = false;
                 const stmt = child as *mut HtmlIfStatement;
-                out.append('[');
+                // Flush the prefix (and comma) outside the @if: if it stayed in
+                // `out` it would be emitted into the first branch only.
+                converter.emit_append_js_from_str(out);
                 converter.append_vnode_if(out, stmt);
-                out.append(']');
             }
         }
 
@@ -682,6 +740,12 @@ func (converter : &mut ASTConverter) emit_universal_queue(element : *mut HtmlEle
                 converter.append_static_child_vnodes(&mut tail, &element.children);
                 tail.append_view("]");
             } else {
+                // The blob below is cloned verbatim on a fresh client render, so
+                // dynamic children would silently become `${}` text or unmounted
+                // tags. Say so at compile time instead of shipping wrong DOM.
+                if(!children_fallback_is_lossless(&element.children) && converter.diagnoser != null) {
+                    converter.diagnoser.warning("these component children fall back to server-rendered HTML; dynamic children will not update on a fresh client render", element.loc);
+                }
                 tail.append_view("\"children\":window.$__uni_html(\"");
                 // Collect static text/element children directly into childHtml
                 var childHtml = std::string();

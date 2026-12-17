@@ -1,11 +1,19 @@
 public namespace docgen {
 
 public struct HtmlGenerator {
-    var config : *DocConfig
+    var config : &DocConfig
     var summary : *Summary
     var search_index : std::string
     var generated_urls : std::vector<std::string>
     var pages : std::vector<*mut SummaryItem>
+    var failed_pages : int
+}
+
+// Builds a view over a basename buffer filled by fs::raw::basename.
+// SAFETY: `len` bytes at `buf` were written by basename and `buf` outlives the
+// returned view at every call site (used immediately).
+func basename_view(buf : *char, len : size_t) : std::string_view {
+    return unsafe(std::string_view(buf, len));
 }
 
 func highlight_wrapper(lang : std::string_view, code : std::string_view) : std::string {
@@ -23,7 +31,7 @@ func highlight_wrapper(lang : std::string_view, code : std::string_view) : std::
 func replace_extension(path : &std::string, old_ext : std::string_view, new_ext : std::string_view) : std::string {
     if(path.ends_with(&old_ext)) {
         var str = std::string();
-        str.append_view(std::string_view(path.data(), path.size() - old_ext.size()))
+        str.append_view(path.to_view().subview(0, path.size() - old_ext.size()))
         str.append_view(&new_ext);
         return str;
     }
@@ -47,7 +55,7 @@ func strip_tags(html : std::string_view) : std::string {
     var in_tag = false;
     var i = 0u;
     while(i < html.size()) {
-        var c = html.data()[i];
+        var c = html.at(i);
         if(c == '<') {
             in_tag = true;
         } else if(c == '>') {
@@ -65,7 +73,7 @@ func escape_json_string(str : std::string_view) : std::string {
     var res = std::string();
     var i = 0u;
     while(i < str.size()) {
-        var c = str.data()[i];
+        var c = str.at(i);
         if(c == '"') {
             res.append_view("\\\"");
         } else if(c == '\\') {
@@ -85,10 +93,14 @@ func escape_json_string(str : std::string_view) : std::string {
 // Recursively render sidebar
 func render_sidebar_item(item : *SummaryItem, current_path : std::string_view, depth : int) : std::string {
     var html = std::string("<li class=\"sidebar-item\">");
-    
-    if(item.link.size() > 0) {
+
+    // SAFETY: SummaryItem nodes are heap-allocated and owned by the Summary
+    // tree for the whole generation; they are never null.
+    var it = unsafe(&*item);
+
+    if(it.link.size() > 0) {
         // Fix link extension .md -> .html (use copy to preserve original)
-        var link_copy = item.link.copy();
+        var link_copy = it.link.copy();
         var link = replace_extension(&link_copy, ".md", ".html");
         html.append_view("<a href=\"");
         // Prefix with relative path to root based on current page depth
@@ -97,23 +109,23 @@ func render_sidebar_item(item : *SummaryItem, current_path : std::string_view, d
         html.append_view(link.to_view());
         
         html.append_view("\"");
-        if(item.link.equals_view(&current_path)) {
+        if(it.link.equals_view(&current_path)) {
             html.append_view(" class=\"active\"");
         }
         html.append_view(">");
-        html.append_view(item.title.to_view());
+        html.append_view(it.title.to_view());
         html.append_view("</a>");
     } else {
         html.append_view("<span class=\"sidebar-header\">");
-        html.append_view(item.title.to_view());
+        html.append_view(it.title.to_view());
         html.append_view("</span>");
     }
     
-    if(item.children.size() > 0) {
+    if(it.children.size() > 0) {
         html.append_view("<ul>");
         var i = 0u;
-        while(i < item.children.size()) {
-            var sb_item = render_sidebar_item(item.children.at(i), current_path, depth)
+        while(i < it.children.size()) {
+            var sb_item = render_sidebar_item(*it.children.at_ref(i), current_path, depth)
             html.append_view(sb_item.to_view());
             i++;
         }
@@ -127,7 +139,7 @@ func render_sidebar_item(item : *SummaryItem, current_path : std::string_view, d
 func str_vec_contains(vec : &std::vector<std::string>, val : std::string_view) : bool {
     var i = 0u;
     while(i < vec.size()) {
-        if(vec.get_ptr(i).equals_view(&val)) return true;
+        if(vec.at_ref(i).equals_view(&val)) return true;
         i++;
     }
     return false;
@@ -145,13 +157,13 @@ func is_server_side_supported(lang : std::string_view) : bool {
     return false;
 }
 
-func get_prism_includes(config : *DocConfig) : std::string {
+func get_prism_includes(config : &DocConfig) : std::string {
     var html = std::string();
     var needs_external = false;
     
     var i = 0u;
     while(i < config.syntax_highlights.size()) {
-        const hl = config.syntax_highlights.get_ptr(i);
+        const hl = config.syntax_highlights.at_ref(i);
         if(!is_server_side_supported(hl.to_view())) {
             needs_external = true;
             break;
@@ -257,13 +269,17 @@ func build_toc(content : std::string_view, depth : int) : std::string {
 
 // Prev/Next pager from the flat reading order
 func pager_html(gen : &mut HtmlGenerator, page_item : *SummaryItem, depth : int) : std::string {
-    var pos = page_position(&gen.pages, page_item.link.to_view());
+    // SAFETY: SummaryItem nodes are heap-allocated and owned by the Summary
+    // tree for the whole generation; they are never null.
+    var page_ref = unsafe(&*page_item);
+    var pos = page_position(&gen.pages, page_ref.link.to_view());
     if(pos == -1) return std::string();
     var rel = get_relative_path_to_root(depth);
     var html = std::string("<nav class=\"pager\">");
     if(pos > 0) {
         var prev_idx = pos - 1;
-        var prev = gen.pages.at(prev_idx as uint);
+        // SAFETY: pages holds non-null heap-allocated SummaryItems.
+        var prev = unsafe(&**gen.pages.at_ref(prev_idx as uint));
         var pl = prev.link.copy();
         var plink = replace_extension(&pl, ".md", ".html");
         html.append_view("<a class=\"pager-prev\" href=\"");
@@ -278,7 +294,8 @@ func pager_html(gen : &mut HtmlGenerator, page_item : *SummaryItem, depth : int)
     var page_total : int = gen.pages.size() as int;
     if((pos + 1) < page_total) {
         var next_idx = pos + 1;
-        var next = gen.pages.at(next_idx as uint);
+        // SAFETY: pages holds non-null heap-allocated SummaryItems.
+        var next = unsafe(&**gen.pages.at_ref(next_idx as uint));
         var nl = next.link.copy();
         var nlink = replace_extension(&nl, ".md", ".html");
         html.append_view("<a class=\"pager-next\" href=\"");
@@ -298,9 +315,11 @@ func pager_html(gen : &mut HtmlGenerator, page_item : *SummaryItem, depth : int)
 func collect_pages(items : &std::vector<*mut SummaryItem>, out : &mut std::vector<*mut SummaryItem>) {
     var i = 0u;
     while(i < items.size()) {
-        var item = items.at(i);
+        // SAFETY: SummaryItem nodes are heap-allocated and owned by the
+        // Summary tree; the vectors never hold null.
+        var item = unsafe(&**items.at_ref(i));
         if(item.link.size() > 0) {
-            out.push_back(item);
+            out.push_back(*items.at_ref(i));
         }
         if(item.children.size() > 0) {
             collect_pages(&item.children, out);
@@ -314,7 +333,9 @@ func page_position(pages : &std::vector<*mut SummaryItem>, md_path : std::string
     var total : int = pages.size() as int;
     var i = 0;
     while(i < total) {
-        if(pages.at(i as uint).link.equals_view(&md_path)) return i;
+        // SAFETY: pages holds non-null heap-allocated SummaryItems.
+        var page = unsafe(&**pages.at_ref(i as uint));
+        if(page.link.equals_view(&md_path)) return i;
         i++;
     }
     return -1;
@@ -326,13 +347,17 @@ func breadcrumb_html(item : *SummaryItem, pages_root : &std::vector<*mut Summary
     var html = std::string("<div class=\"breadcrumb\"><a href=\"");
     html.append_view(rel.to_view());
     html.append_view("index.html\">Home</a>");
+    // SAFETY: SummaryItem nodes are heap-allocated and owned by the Summary
+    // tree for the whole generation; they are never null.
+    var item_ref = unsafe(&*item);
     // find the top-level section this page belongs to
     var i = 0u;
     while(i < pages_root.size()) {
-        var top = pages_root.at(i);
+        // SAFETY: pages_root holds non-null heap-allocated SummaryItems.
+        var top = unsafe(&**pages_root.at_ref(i));
         // direct page match
         var top_link_v = top.link.to_view();
-        if(top.link.size() > 0 && top_link_v.equals(item.link.to_view())) {
+        if(top.link.size() > 0 && top_link_v.equals(item_ref.link.to_view())) {
             html.append_view("<span class=\"crumb-sep\">/</span><span class=\"crumb-here\">");
             html.append_view(top.title.to_view());
             html.append_view("</span>");
@@ -342,9 +367,10 @@ func breadcrumb_html(item : *SummaryItem, pages_root : &std::vector<*mut Summary
         var found = false;
         var j = 0u;
         while(j < top.children.size()) {
-            var child = top.children.at(j);
+            // SAFETY: children holds non-null heap-allocated SummaryItems.
+            var child = unsafe(&**top.children.at_ref(j));
             var child_link_v = child.link.to_view();
-            if(child.link.size() > 0 && child_link_v.equals(item.link.to_view())) {
+            if(child.link.size() > 0 && child_link_v.equals(item_ref.link.to_view())) {
                 html.append_view("<span class=\"crumb-sep\">/</span><span class=\"crumb-here\">");
                 html.append_view(top.title.to_view());
                 html.append_view("</span>");
@@ -354,9 +380,10 @@ func breadcrumb_html(item : *SummaryItem, pages_root : &std::vector<*mut Summary
             // nested one more level
             var k = 0u;
             while(k < child.children.size()) {
-                var gc = child.children.at(k);
+                // SAFETY: children holds non-null heap-allocated SummaryItems.
+                var gc = unsafe(&**child.children.at_ref(k));
                 var gc_link_v = gc.link.to_view();
-                if(gc.link.size() > 0 && gc_link_v.equals(item.link.to_view())) {
+                if(gc.link.size() > 0 && gc_link_v.equals(item_ref.link.to_view())) {
                     html.append_view("<span class=\"crumb-sep\">/</span><span class=\"crumb-here\">");
                     html.append_view(top.title.to_view());
                     html.append_view("</span><span class=\"crumb-sep\">/</span><span class=\"crumb-here\">");
@@ -378,6 +405,9 @@ func breadcrumb_html(item : *SummaryItem, pages_root : &std::vector<*mut Summary
 }
 
 func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content : std::string_view, output_path : std::string, relative_depth : int, current_md_path : std::string_view, page_item : *SummaryItem) {
+    // SAFETY: HtmlGenerator.summary is a non-null Summary owned for the
+    // duration of the generation.
+    var summary_ref = unsafe(&*gen.summary);
     var html = std::string("""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -393,13 +423,13 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
     // Favicon
     if(gen.config.favicon_path.size() > 0) {
         var favicon_name_buf : [fs::PATH_MAX_BUF]char;
-        var r = fs::raw::basename(gen.config.favicon_path.data(), &raw mut favicon_name_buf[0], fs::PATH_MAX_BUF as size_t);
+        var r = unsafe(fs::raw::basename(gen.config.favicon_path.data(), &raw mut favicon_name_buf[0], fs::PATH_MAX_BUF as size_t));
         if(r is std::Result.Ok) {
             var Ok(len) = r else unsafe { unreachable };
             html.append_view("\n\t<link rel=\"icon\" type=\"image/png\" href=\"");
             var rel_path = get_relative_path_to_root(relative_depth)
             html.append_view(rel_path.to_view());
-            html.append_view(std::string_view(&raw favicon_name_buf[0], len));
+            html.append_view(basename_view(&raw favicon_name_buf[0], len));
             html.append_view("\">");
         }
     }
@@ -435,13 +465,13 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
     html.append_view("\n\t<meta property=\"og:type\" content=\"website\">");
     if(gen.config.logo_path.size() > 0) {
         var logo_name_buf : [fs::PATH_MAX_BUF]char;
-        var r = fs::raw::basename(gen.config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t);
+        var r = unsafe(fs::raw::basename(gen.config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t));
         if(r is std::Result.Ok) {
             var Ok(len) = r else unsafe { unreachable };
             html.append_view("\n\t<meta property=\"og:image\" content=\"");
             var rel_path = get_relative_path_to_root(relative_depth)
             html.append_view(rel_path.to_view());
-            html.append_view(std::string_view(&raw logo_name_buf[0], len));
+            html.append_view(basename_view(&raw logo_name_buf[0], len));
             html.append_view("\">");
         }
     }
@@ -459,13 +489,13 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
     }
     if(gen.config.logo_path.size() > 0) {
         var logo_name_buf : [fs::PATH_MAX_BUF]char;
-        var r = fs::raw::basename(gen.config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t);
+        var r = unsafe(fs::raw::basename(gen.config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t));
         if(r is std::Result.Ok) {
             var Ok(len) = r else unsafe { unreachable };
             html.append_view("\n\t<meta name=\"twitter:image\" content=\"");
             var rel_path = get_relative_path_to_root(relative_depth)
             html.append_view(rel_path.to_view());
-            html.append_view(std::string_view(&raw logo_name_buf[0], len));
+            html.append_view(basename_view(&raw logo_name_buf[0], len));
             html.append_view("\">");
         }
     }
@@ -517,12 +547,12 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
     // Logo - use image if configured, otherwise SVG
     if(gen.config.logo_path.size() > 0) {
         var logo_name_buf : [fs::PATH_MAX_BUF]char;
-        var r = fs::raw::basename(gen.config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t);
+        var r = unsafe(fs::raw::basename(gen.config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t));
         if(r is std::Result.Ok) {
             var Ok(len) = r else unsafe { unreachable };
             html.append_view("<img src=\"");
             html.append_view(rel_path.to_view());
-            html.append_view(std::string_view(&raw logo_name_buf[0], len));
+            html.append_view(basename_view(&raw logo_name_buf[0], len));
             html.append_view("\" alt=\"Logo\" style=\"height:48px;width:auto;margin-right:8px\">");
         }
     } else {
@@ -557,8 +587,8 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
     
     // Render Sidebar
     var i = 0u;
-    while(i < gen.summary.items.size()) {
-        var sb_item = render_sidebar_item(gen.summary.items.at(i), current_md_path, relative_depth)
+    while(i < summary_ref.items.size()) {
+        var sb_item = render_sidebar_item(*summary_ref.items.at_ref(i), current_md_path, relative_depth)
         html.append_view(sb_item.to_view());
         i++;
     }
@@ -570,7 +600,7 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
         <main class="content">
 """);
     // Breadcrumbs
-    var crumbs = breadcrumb_html(page_item, &gen.summary.items, relative_depth);
+    var crumbs = breadcrumb_html(page_item, &summary_ref.items, relative_depth);
     html.append_string(crumbs.copy());
 
     // On-this-page TOC (h2/h3)
@@ -613,31 +643,34 @@ func (gen : &mut HtmlGenerator) generate_page(title : std::string_view, content 
     var parent = fs::raw::parent_path_view(output_path.to_view());
     mkdir_p(parent.to_view());
 
-    fs::raw::write_text_file(output_path.data(), html.data() as *u8, html.size());
+    unsafe { fs::raw::write_text_file(output_path.data(), html.data() as *u8, html.size()); }
 }
 
 
 func (gen : &mut HtmlGenerator) process_item(item : *SummaryItem) {
-    printf("Processing@%p: '%s' link='%s' (link.size=%d) children=%d\n", item, item.title.c_str(), item.link.c_str(), item.link.size(), item.children.size());
-    
-    if(item.link.size() > 0) {
+    // SAFETY: SummaryItem nodes are heap-allocated and owned by the Summary
+    // tree for the whole generation; they are never null.
+    var item_ref = unsafe(&*item);
+    unsafe { printf("Processing@%p: '%s' link='%s' (link.size=%d) children=%d\n", item, item_ref.title.c_str(), item_ref.link.c_str(), item_ref.link.size(), item_ref.children.size()); }
+
+    if(item_ref.link.size() > 0) {
         // Depth for relative links calculation - MUST do before replace_extension which may consume the link
         var depth = 0;
         var i = 0u;
-        while(i < item.link.size()) {
-            if(item.link.data()[i] == '/') depth++;
+        while(i < item_ref.link.size()) {
+            if(item_ref.link.at(i) == '/') depth++;
             i++;
         }
         
         // Read MD file - Link is relative to root (where SUMMARY.md is)
         var path = gen.config.root_path.copy();
         path.append('/');
-        path.append_view(item.link.to_view());
+        path.append_view(item_ref.link.to_view());
         
         // Compute output path - use copy to avoid moving the original link
         var out_path = gen.config.build_dir.copy();
         out_path.append('/');
-        var out_rel = replace_extension(&item.link, ".md", ".html");
+        var out_rel = replace_extension(&item_ref.link, ".md", ".html");
         out_path.append_view(out_rel.to_view());
         
         var highlighter : (lang : std::string_view, code : std::string_view) => std::string = (lang, code) => {
@@ -651,14 +684,15 @@ func (gen : &mut HtmlGenerator) process_item(item : *SummaryItem) {
         // If config is empty, maybe we should default to all? 
         // No, user requirement implies explicit list.
         
-        var content_html = md::file_to_html(path.data(), highlighter, link_rewriter);
+        // SAFETY: path is a valid NUL-terminated C string for the call.
+        var content_html = unsafe(md::file_to_html(path.data(), highlighter, link_rewriter));
 
         if(content_html is std::Result.Ok) {
-            printf("Generating: %s -> %s (depth=%d)\n", item.link.c_str(), out_path.c_str(), depth);
+            unsafe { printf("Generating: %s -> %s (depth=%d)\n", item_ref.link.c_str(), out_path.c_str(), depth); }
             var Ok(html) = content_html else unsafe { unreachable };
             
             // Generate Page
-            gen.generate_page(item.title.to_view(), html.to_view(), out_path, depth, item.link.to_view(), item);
+            gen.generate_page(item_ref.title.to_view(), html.to_view(), out_path, depth, item_ref.link.to_view(), item);
             
             // Add to Sitemap list (the relative URL as seen on web)
             gen.generated_urls.push_back(out_rel.copy());
@@ -668,7 +702,7 @@ func (gen : &mut HtmlGenerator) process_item(item : *SummaryItem) {
                 gen.search_index.append_view(",");
             }
             gen.search_index.append_view("{\"title\":\"");
-            var escaped = escape_json_string(item.title.to_view())
+            var escaped = escape_json_string(item_ref.title.to_view())
             gen.search_index.append_view(escaped.to_view());
             gen.search_index.append_view("\",\"link\":\"");
             gen.search_index.append_view(out_rel.to_view());
@@ -687,15 +721,16 @@ func (gen : &mut HtmlGenerator) process_item(item : *SummaryItem) {
             gen.search_index.append_view("\"}");
 
         } else {
-            printf("Failed to process file: %s (Source: %s)\n", item.link.c_str(), path.c_str());
+            gen.failed_pages++;
+            unsafe { printf("Failed to process file: %s (Source: %s)\n", item_ref.link.c_str(), path.c_str()); }
         }
 
     }
     
     // Process children recursively
     var i = 0u;
-    while(i < item.children.size()) {
-        gen.process_item(item.children.at(i));
+    while(i < item_ref.children.size()) {
+        gen.process_item(*item_ref.children.at_ref(i));
         i++;
     }
 }
@@ -717,30 +752,34 @@ func generate_sitemap(config : &DocConfig, urls : &std::vector<std::string>) {
             xml.append('/');
         }
         
-        xml.append_view(urls.get_ptr(i).to_view());
+        xml.append_view(urls.at_ref(i).to_view());
         xml.append_view("</loc>\n  </url>\n");
         i++;
     }
     
     xml.append_view("</urlset>\n");
 
-    fs::raw::write_text_file(sitemap_path.data(), xml.data() as *u8, xml.size());
-    printf("Generated sitemap at %s\n", sitemap_path.c_str());
+    unsafe { fs::raw::write_text_file(sitemap_path.data(), xml.data() as *u8, xml.size()); }
+    unsafe { printf("Generated sitemap at %s\n", sitemap_path.c_str()); }
 }
 
-public unsafe func generate(config : DocConfig, summary : *Summary) {
+public unsafe func generate(config : DocConfig, summary : *Summary) : int {
     // Create build dir
-    fs::raw::mkdir(config.build_dir.data());
-    
+    unsafe { fs::raw::mkdir(config.build_dir.data()); }
+
+    // SAFETY: summary is non-null and heap-allocated by parse_summary.
+    var summary_ref = unsafe(&*summary);
+
     var flat_pages = std::vector<*mut SummaryItem>();
-    collect_pages(&summary.items, &mut flat_pages);
+    collect_pages(&summary_ref.items, &mut flat_pages);
     
     var gen = HtmlGenerator { 
-        config : &raw config,
+        config : &config,
         summary : summary, 
         search_index : std::string("["),
         generated_urls : std::vector<std::string>(),
-        pages : std::vector<*mut SummaryItem>()
+        pages : std::vector<*mut SummaryItem>(),
+        failed_pages : 0
     };
     {
         var pi = 0u;
@@ -751,8 +790,8 @@ public unsafe func generate(config : DocConfig, summary : *Summary) {
     }
     
     var i = 0u;
-    while(i < summary.items.size()) {
-        gen.process_item(summary.items.at(i));
+    while(i < summary_ref.items.size()) {
+        gen.process_item(*summary_ref.items.at_ref(i));
         i++;
     }
     
@@ -766,18 +805,18 @@ public unsafe func generate(config : DocConfig, summary : *Summary) {
     js_content.append_view(gen.search_index.to_view());
     js_content.append_view(";");
 
-    fs::raw::write_text_file(index_path.data(), js_content.data() as *u8, js_content.size());
-    printf("Generated search index at %s\n", index_path.c_str());
+    unsafe { fs::raw::write_text_file(index_path.data(), js_content.data() as *u8, js_content.size()); }
+    unsafe { printf("Generated search index at %s\n", index_path.c_str()); }
 
     // Copy custom index if provided
     if (config.index_path.size() > 0) {
         var out_index = config.build_dir.copy();
         out_index.append_view("/index.html");
-        var custom_index = fs::raw::copy_file(config.index_path.data(), out_index.data());
+        var custom_index = unsafe(fs::raw::copy_file(config.index_path.data(), out_index.data()));
         if (custom_index is std::Result.Ok) {
-            printf("Copied custom index from %s to %s\n", config.index_path.c_str(), out_index.c_str());
+            unsafe { printf("Copied custom index from %s to %s\n", config.index_path.c_str(), out_index.c_str()); }
         } else {
-            printf("Error: Could not read custom index file at %s\n", config.index_path.c_str());
+            unsafe { printf("Error: Could not read custom index file at %s\n", config.index_path.c_str()); }
         }
     }
     
@@ -786,18 +825,18 @@ public unsafe func generate(config : DocConfig, summary : *Summary) {
         var favicon_src = config.favicon_path.copy();
         
         var favicon_name_buf : [fs::PATH_MAX_BUF]char;
-        var r = fs::raw::basename(config.favicon_path.data(), &raw mut favicon_name_buf[0], fs::PATH_MAX_BUF as size_t);
+        var r = unsafe(fs::raw::basename(config.favicon_path.data(), &raw mut favicon_name_buf[0], fs::PATH_MAX_BUF as size_t));
         if(r is std::Result.Ok) {
             var Ok(len) = r else unsafe { unreachable };
             var favicon_dest = config.build_dir.copy();
             favicon_dest.append('/');
-            favicon_dest.append_view(std::string_view(&raw favicon_name_buf[0], len));
+            favicon_dest.append_view(basename_view(&raw favicon_name_buf[0], len));
             
-            var result = fs::raw::copy_file(favicon_src.data(), favicon_dest.data());
+            var result = unsafe(fs::raw::copy_file(favicon_src.data(), favicon_dest.data()));
             if (result is std::Result.Ok) {
-                printf("Copied favicon from %s to %s\n", favicon_src.c_str(), favicon_dest.c_str());
+                unsafe { printf("Copied favicon from %s to %s\n", favicon_src.c_str(), favicon_dest.c_str()); }
             } else {
-                printf("Error: Could not copy favicon file from %s\n", favicon_src.c_str());
+                unsafe { printf("Error: Could not copy favicon file from %s\n", favicon_src.c_str()); }
             }
         }
     }
@@ -807,18 +846,18 @@ public unsafe func generate(config : DocConfig, summary : *Summary) {
         var logo_src = config.logo_path.copy()
         
         var logo_name_buf : [fs::PATH_MAX_BUF]char;
-        var r = fs::raw::basename(config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t);
+        var r = unsafe(fs::raw::basename(config.logo_path.data(), &raw mut logo_name_buf[0], fs::PATH_MAX_BUF as size_t));
         if(r is std::Result.Ok) {
             var Ok(len) = r else unsafe { unreachable };
             var logo_dest = config.build_dir.copy();
             logo_dest.append('/');
-            logo_dest.append_view(std::string_view(&raw logo_name_buf[0], len));
+            logo_dest.append_view(basename_view(&raw logo_name_buf[0], len));
             
-            var result = fs::raw::copy_file(logo_src.data(), logo_dest.data());
+            var result = unsafe(fs::raw::copy_file(logo_src.data(), logo_dest.data()));
             if (result is std::Result.Ok) {
-                printf("Copied logo from %s to %s\n", logo_src.c_str(), logo_dest.c_str());
+                unsafe { printf("Copied logo from %s to %s\n", logo_src.c_str(), logo_dest.c_str()); }
             } else {
-                printf("Error: Could not copy logo file from %s\n", logo_src.c_str());
+                unsafe { printf("Error: Could not copy logo file from %s\n", logo_src.c_str()); }
             }
         }
     }
@@ -827,6 +866,8 @@ public unsafe func generate(config : DocConfig, summary : *Summary) {
     if (config.base_url.size() > 0) {
         generate_sitemap(&config, &gen.generated_urls);
     }
+
+    return gen.failed_pages;
 }
 
 }

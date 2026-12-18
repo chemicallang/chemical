@@ -246,13 +246,60 @@ func gz_insert(src : &[u8], head : &mut vector<size_t>, prev : &mut vector<size_
     }
 }
 
+// The best match found at one position: length 0 means "no match".
+struct GzMatch {
+    var len : size_t
+    var dist : size_t
+}
+
+// Longest match for `pos` in the hash chain, searching at most `MAX_CHAIN` older
+// occurrences. `min_len` is the length to beat: a candidate no longer than that
+// cannot improve on a match the caller already has, and `NICE_MATCH` stops the
+// search once a match is long enough that more chain walking is not worth it.
+func gz_find_match(src : &[u8], head : &vector<size_t>, prev : &vector<size_t>, pos : size_t, min_len : size_t) : GzMatch {
+    const WSIZE : size_t = 32768
+    const MAX_MATCH : size_t = 258
+    const MAX_CHAIN : uint = 512
+    const NICE_MATCH : size_t = 258
+    var best = GzMatch { len : 0, dist : 0 }
+    var n = src.size()
+    // A 3-byte hash needs three readable bytes; two left at the end cannot match.
+    if(pos + 2 >= n) { return best }
+    var max_len = n - pos
+    if(max_len > MAX_MATCH) { max_len = MAX_MATCH }
+    if(max_len <= min_len) { return best }
+    var cand = head.at(gz_hash_slot(src, pos, head.size()))
+    var chain : uint = 0
+    // Newest occurrence first; a chain of older ones. Once a candidate is
+    // farther back than the window, every later one is too (the chain is
+    // ordered by decreasing position), so stop.
+    while(cand != 0 && chain < MAX_CHAIN) {
+        var cand_pos = cand - 1
+        var dist = pos - cand_pos
+        if(dist > WSIZE) { break }
+        // A candidate cannot beat `best.len` if it starts with a byte that
+        // differs from the one after the best match.
+        if(unsafe(*src.at(cand_pos + best.len)) == unsafe(*src.at(pos + best.len))) {
+            var l : size_t = 0
+            while(l < max_len && unsafe(*src.at(cand_pos + l)) == unsafe(*src.at(pos + l))) {
+                l = l + 1
+            }
+            if(l > best.len) {
+                best.len = l
+                best.dist = dist
+                if(l >= max_len || l >= NICE_MATCH) { break }
+            }
+        }
+        cand = prev.at(cand_pos)
+        chain = chain + 1
+    }
+    return best
+}
+
 // One fixed-Huffman block holding all of `src`, plus the end-of-block symbol.
 func gz_deflate_fixed(src : &[u8], out : &mut GzOut) {
-    const WSIZE : size_t = 32768
     const HSIZE : size_t = 32768
     const MIN_MATCH : size_t = 3
-    const MAX_MATCH : size_t = 258
-    const MAX_CHAIN : uint = 48
 
     gz_put_bits(out, 1, 1)   // BFINAL
     gz_put_bits(out, 1, 2)   // BTYPE = 01, fixed Huffman
@@ -283,54 +330,59 @@ func gz_deflate_fixed(src : &[u8], out : &mut GzOut) {
     }
 
     var pos : size_t = 0
+    // A match found one byte ahead while deciding whether to be lazy. The
+    // position it was found at has not been consumed yet, so the next iteration
+    // reuses it instead of searching the same chain twice.
+    var pending = GzMatch { len : 0, dist : 0 }
+    var pending_valid = false
     while(pos < n) {
-        var best_len : size_t = 0
-        var best_dist : size_t = 0
-        if(pos + MIN_MATCH <= n) {
-            var cand = head.at(gz_hash_slot(src, pos, head.size()))
-            var chain : uint = 0
-            // Newest occurrence first; a chain of older ones. Once a candidate is
-            // farther back than the window, every later one is too (the chain is
-            // ordered by decreasing position), so stop.
-            while(cand != 0 && chain < MAX_CHAIN) {
-                var cand_pos = cand - 1
-                var dist = pos - cand_pos
-                if(dist > WSIZE) { break }
-                var max_len = n - pos
-                if(max_len > MAX_MATCH) { max_len = MAX_MATCH }
-                var l : size_t = 0
-                while(l < max_len && unsafe(*src.at(cand_pos + l)) == unsafe(*src.at(pos + l))) {
-                    l = l + 1
-                }
-                if(l > best_len) {
-                    best_len = l
-                    best_dist = dist
-                    if(l >= MAX_MATCH) { break }
-                }
-                cand = prev.at(cand_pos)
-                chain = chain + 1
-            }
+        var m = GzMatch { len : 0, dist : 0 }
+        if(pending_valid) {
+            m = pending
+            pending_valid = false
+        } else {
+            m = gz_find_match(src, &head, &prev, pos, 0)
         }
 
-        if(best_len >= MIN_MATCH) {
-            var code = gz_length_code(best_len as uint)
+        // Lazy matching: a match at `pos` may be shorter than one starting at
+        // `pos + 1`, and emitting the literal then the longer match is a net
+        // win. `pos` is inserted first so the search at `pos + 1` can find it
+        // as a distance-1 candidate, exactly as zlib does.
+        var checked_next = false
+        if(m.len >= MIN_MATCH && pos + 1 < n) {
+            gz_insert(src, &mut head, &mut prev, pos)
+            var next = gz_find_match(src, &head, &prev, pos + 1, m.len)
+            if(next.len > m.len) {
+                gz_put_literal(out, unsafe(*src.at(pos)) as uint)
+                pos = pos + 1
+                pending = next
+                pending_valid = true
+                if(out.failed) { return }
+                continue
+            }
+            checked_next = true
+        }
+
+        if(m.len >= MIN_MATCH) {
+            var code = gz_length_code(m.len as uint)
             gz_put_literal(out, code)
             var extra = gz_length_extra(code)
             if(extra > 0) {
-                gz_put_bits(out, (best_len as uint) - gz_length_base(code), extra)
+                gz_put_bits(out, (m.len as uint) - gz_length_base(code), extra)
             }
-            var dcode = gz_dist_code(best_dist as uint)
+            var dcode = gz_dist_code(m.dist as uint)
             gz_put_code(out, dcode, 5)
             var dextra = gz_dist_extra(dcode)
             if(dextra > 0) {
-                gz_put_bits(out, (best_dist as uint) - gz_dist_base(dcode), dextra)
+                gz_put_bits(out, (m.dist as uint) - gz_dist_base(dcode), dextra)
             }
-            var k : size_t = 0
-            while(k < best_len) {
-                gz_insert(src, &mut head, &mut prev, pos + k)
+            var k = pos
+            if(checked_next) { k = pos + 1 }
+            while(k < pos + m.len) {
+                gz_insert(src, &mut head, &mut prev, k)
                 k = k + 1
             }
-            pos = pos + best_len
+            pos = pos + m.len
         } else {
             gz_put_literal(out, unsafe(*src.at(pos)) as uint)
             gz_insert(src, &mut head, &mut prev, pos)

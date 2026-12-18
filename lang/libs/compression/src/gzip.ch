@@ -483,7 +483,7 @@ func gz_resize_u16(v : &mut vector<u16>, n : size_t, value : u16) {
 // the least frequent symbols first. Length 0 means "symbol unused". At least
 // two symbols always get a code: an incomplete tree is accepted by some
 // inflaters and rejected by others, and the extra code costs one bit.
-func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) {
+public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) {
     var m = freq.size()
     gz_resize_u8(lengths, m, 0)
     var i : size_t = 0
@@ -567,7 +567,6 @@ func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits :
 
     var count = vector<u32>()
     gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)
-    var overflow : int = 0
     i = 0
     while(i < m) {
         if(freq.at(i) > 0) {
@@ -577,21 +576,36 @@ func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits :
                 p = parent.at(p) as size_t
                 depth = depth + 1
             }
-            if(depth > max_bits) {
-                depth = max_bits
-                overflow = overflow + 1
-            }
+            if(depth > max_bits) { depth = max_bits }
             count.set(depth, count.at(depth) + 1)
         }
         i = i + 1
     }
-    while(overflow > 0) {
+    // The Kraft sum of the clamped lengths, in units of 2^-max_bits. A valid
+    // prefix code has at most 2^max_bits, and clamping only ever raises it.
+    var limit : u64 = (1 as u64) << (max_bits as u64)
+    var kraft : u64 = 0
+    var b : uint = 0
+    while(b <= max_bits) {
+        kraft = kraft + ((count.at(b) as u64) << ((max_bits - b) as u64))
+        b = b + 1
+    }
+    // One repair moves a leaf down a level and reuses the freed slot for an
+    // overflowed symbol, lowering the Kraft sum by exactly one. Loop on the
+    // measured excess rather than on a count of overlong leaves: an overlong
+    // internal node contributes to the excess too, so counting leaves alone
+    // under-repairs and leaves the code over-subscribed (codes >= 2^len).
+    var guard : uint = 0
+    var max_repairs : uint = (m as uint) + max_bits
+    while(kraft > limit && guard < max_repairs) {
         var bits : uint = max_bits - 1
-        while(count.at(bits) == 0) { bits = bits - 1 }
+        while(bits > 0 && count.at(bits) == 0) { bits = bits - 1 }
+        if(count.at(bits) == 0 || count.at(max_bits) == 0) { break }
         count.set(bits, count.at(bits) - 1)
         count.set(bits + 1, count.at(bits + 1) + 2)
         count.set(max_bits, count.at(max_bits) - 1)
-        overflow = overflow - 2
+        kraft = kraft - 1
+        guard = guard + 1
     }
 
     var syms = vector<size_t>()
@@ -633,7 +647,7 @@ func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits :
 }
 
 // Canonical codes (RFC 1951 §3.2.2) from code lengths.
-func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) {
+public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) {
     var m = lengths.size()
     gz_resize_u16(codes, m, 0)
     var count = vector<u32>()
@@ -1076,6 +1090,9 @@ func gz_inflate_fixed(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         if(rd.failed) { return }
         var dcode = gz_read_code(rd, src, 5)
         if(rd.failed) { return }
+        // Fixed-Huffman distance codes are 5 bits, but only 0..29 are defined;
+        // 30 and 31 would index past the table the base/extra helpers describe.
+        if(dcode > 29) { rd.failed = true; return }
         var dist = gz_dist_base(dcode) + gz_read_bits(rd, src, gz_dist_extra(dcode))
         if(rd.failed) { return }
         if(dist == 0 || (dist as size_t) > out.size()) { rd.failed = true; return }

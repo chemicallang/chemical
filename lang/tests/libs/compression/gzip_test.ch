@@ -155,6 +155,53 @@ public func test_gunzip_rejects_a_corrupted_body(env : &mut TestEnv) {
 }
 
 @test
+public func test_gz_length_limit_repair_keeps_kraft_valid(env : &mut TestEnv) {
+    // Fibonacci frequencies are the classic worst case for a length-limited
+    // Huffman tree: many leaves overflow a 7-bit limit, and the overlong
+    // internal nodes add to the Kraft excess too. The repair must consume the
+    // measured excess, or the code becomes over-subscribed and a symbol's
+    // canonical code no longer fits in its length.
+    var freq = vector<u32>()
+    var a : u32 = 1
+    var b : u32 = 1
+    var i : uint = 0
+    while(i < 19) {
+        if(!freq.try_push(a)) { env.error("allocation failed"); return }
+        var next = a + b
+        a = b
+        b = next
+        i = i + 1
+    }
+    const max_bits : uint = 7
+    var lengths = vector<u8>()
+    compression::gz_build_lengths(&freq, &mut lengths, max_bits)
+    var limit : u64 = (1 as u64) << (max_bits as u64)
+    var kraft : u64 = 0
+    var s : size_t = 0
+    while(s < lengths.size()) {
+        var l = lengths.at(s) as uint
+        if(l > max_bits) { env.error("length exceeds max_bits"); return }
+        if(l > 0) { kraft = kraft + ((1 as u64) << ((max_bits - l) as u64)) }
+        s = s + 1
+    }
+    if(kraft > limit) {
+        env.error("code lengths are over-subscribed (Kraft sum exceeds 2^max_bits)")
+        return
+    }
+    var codes = vector<u16>()
+    compression::gz_assign_codes(&lengths, &mut codes, max_bits)
+    s = 0
+    while(s < codes.size()) {
+        var l = lengths.at(s) as uint
+        if(l > 0 && (codes.at(s) as u64) >= ((1 as u64) << (l as u64))) {
+            env.error("assigned code does not fit in its length")
+            return
+        }
+        s = s + 1
+    }
+}
+
+@test
 public func test_gunzip_rejects_bad_magic(env : &mut TestEnv) {
     var bytes = vector<u8>()
     var i : size_t = 0

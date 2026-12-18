@@ -5,11 +5,12 @@
 // compressing CDN. This is the repo's own encoder and decoder, so a build never
 // depends on a native zlib being present on the machine doing the build.
 //
-// The deflate stream is **fixed-Huffman with greedy LZ77** (32 KiB window, hash
-// chains over 3-byte prefixes). That is the simplest correct encoder that still
-// gets most of the win on generated JavaScript: dynamic Huffman would be a few
-// percent smaller and much more code, so it is deliberately not here. Compression
-// is a build-time cost (`StaticSite.build()`), never per request.
+// The deflate stream is our own LZ77 (32 KiB window, hash chains over 3-byte
+// prefixes) with **lazy matching**, encoded either as a fixed-Huffman block or,
+// when that is smaller, a dynamic-Huffman one: the token stream is parsed first,
+// the code tables are built from its frequencies, and the exact bit cost of both
+// block types is compared before anything is written. Compression is a
+// build-time cost (`StaticSite.build()`), never per request.
 //
 // Bit order follows the spec exactly and is the part that is easy to get wrong:
 // deflate packs bits into bytes low-bit first, while a Huffman code is written
@@ -216,7 +217,7 @@ func gz_dist_base(code : uint) : uint {
 // ── LZ77 ─────────────────────────────────────────────────────────────────────
 
 // The hash slot for `p` in a table of `hsize` entries. A short input gets a short
-// table (see `gz_deflate_fixed`), so the slot is reduced into range here — one
+// table (see `gz_tokenize`), so the slot is reduced into range here — one
 // division per position, versus zeroing 256 KB of table per call.
 func gz_hash_slot(src : &[u8], p : size_t, hsize : size_t) : size_t {
     var h = gz_hash_at_raw(src, p)
@@ -260,7 +261,7 @@ func gz_find_match(src : &[u8], head : &vector<size_t>, prev : &vector<size_t>, 
     const WSIZE : size_t = 32768
     const MAX_MATCH : size_t = 258
     const MAX_CHAIN : uint = 512
-    const NICE_MATCH : size_t = 258
+    const NICE_MATCH : size_t = 128
     var best = GzMatch { len : 0, dist : 0 }
     var n = src.size()
     // A 3-byte hash needs three readable bytes; two left at the end cannot match.
@@ -296,13 +297,29 @@ func gz_find_match(src : &[u8], head : &vector<size_t>, prev : &vector<size_t>, 
     return best
 }
 
-// One fixed-Huffman block holding all of `src`, plus the end-of-block symbol.
-func gz_deflate_fixed(src : &[u8], out : &mut GzOut) {
+// ── Tokens ──────────────────────────────────────────────────────────────────
+
+// A token is a literal byte (0..255), or a match when bit 31 is set, packed as
+// `0x80000000 | (length << 16) | distance`. Length is at most 258 (nine bits)
+// and distance at most 32768 (sixteen bits), so the flag sits above both.
+func gz_token_is_match(t : u32) : bool {
+    return (t & (0x80000000 as u32)) != 0
+}
+
+func gz_token_len(t : u32) : uint {
+    return gz_shr(t as uint, 16) & 511
+}
+
+func gz_token_dist(t : u32) : uint {
+    return (t as uint) & 65535
+}
+
+// LZ77 over the whole input, appending tokens. This is the lazy-matching parser
+// described above; it no longer writes bits, because the block type is chosen
+// from the token stream afterwards.
+func gz_tokenize(src : &[u8], tokens : &mut vector<u32>) : bool {
     const HSIZE : size_t = 32768
     const MIN_MATCH : size_t = 3
-
-    gz_put_bits(out, 1, 1)   // BFINAL
-    gz_put_bits(out, 1, 2)   // BTYPE = 01, fixed Huffman
 
     var n = src.size()
     // The hash table is sized for the input, not always for a full window: a 2.5 KB
@@ -314,18 +331,17 @@ func gz_deflate_fixed(src : &[u8], out : &mut GzOut) {
     if(hsize == 0) { hsize = 1 }
     var head = vector<size_t>()
     var prev = vector<size_t>()
-    if(!head.try_reserve(hsize) || !prev.try_reserve(n)) {
-        out.failed = true
-        return
+    if(!head.try_reserve(hsize) || !prev.try_reserve(n) || !tokens.try_reserve(n / 2 + 16)) {
+        return false
     }
     var z : size_t = 0
     while(z < hsize) {
-        if(!head.try_push(0)) { out.failed = true; return }
+        if(!head.try_push(0)) { return false }
         z = z + 1
     }
     z = 0
     while(z < n) {
-        if(!prev.try_push(0)) { out.failed = true; return }
+        if(!prev.try_push(0)) { return false }
         z = z + 1
     }
 
@@ -353,29 +369,18 @@ func gz_deflate_fixed(src : &[u8], out : &mut GzOut) {
             gz_insert(src, &mut head, &mut prev, pos)
             var next = gz_find_match(src, &head, &prev, pos + 1, m.len)
             if(next.len > m.len) {
-                gz_put_literal(out, unsafe(*src.at(pos)) as uint)
+                if(!tokens.try_push(unsafe(*src.at(pos)) as u32)) { return false }
                 pos = pos + 1
                 pending = next
                 pending_valid = true
-                if(out.failed) { return }
                 continue
             }
             checked_next = true
         }
 
         if(m.len >= MIN_MATCH) {
-            var code = gz_length_code(m.len as uint)
-            gz_put_literal(out, code)
-            var extra = gz_length_extra(code)
-            if(extra > 0) {
-                gz_put_bits(out, (m.len as uint) - gz_length_base(code), extra)
-            }
-            var dcode = gz_dist_code(m.dist as uint)
-            gz_put_code(out, dcode, 5)
-            var dextra = gz_dist_extra(dcode)
-            if(dextra > 0) {
-                gz_put_bits(out, (m.dist as uint) - gz_dist_base(dcode), dextra)
-            }
+            var packed : u32 = (0x80000000 as u32) | ((m.len as u32) << 16) | (m.dist as u32)
+            if(!tokens.try_push(packed)) { return false }
             var k = pos
             if(checked_next) { k = pos + 1 }
             while(k < pos + m.len) {
@@ -384,14 +389,531 @@ func gz_deflate_fixed(src : &[u8], out : &mut GzOut) {
             }
             pos = pos + m.len
         } else {
-            gz_put_literal(out, unsafe(*src.at(pos)) as uint)
+            if(!tokens.try_push(unsafe(*src.at(pos)) as u32)) { return false }
             gz_insert(src, &mut head, &mut prev, pos)
             pos = pos + 1
         }
+    }
+    return true
+}
+
+// ── Fixed-Huffman block ─────────────────────────────────────────────────────
+
+func gz_fixed_literal_bits(sym : uint) : uint {
+    if(sym <= 143) { return 8 }
+    if(sym <= 255) { return 9 }
+    if(sym <= 279) { return 7 }
+    return 8
+}
+
+func gz_emit_fixed(tokens : &vector<u32>, out : &mut GzOut) {
+    gz_put_bits(out, 1, 1)   // BFINAL
+    gz_put_bits(out, 1, 2)   // BTYPE = 01, fixed Huffman
+    var i : size_t = 0
+    while(i < tokens.size()) {
+        var t = tokens.at(i)
+        if(gz_token_is_match(t)) {
+            var len = gz_token_len(t)
+            var dist = gz_token_dist(t)
+            var code = gz_length_code(len)
+            gz_put_literal(out, code)
+            var extra = gz_length_extra(code)
+            if(extra > 0) {
+                gz_put_bits(out, len - gz_length_base(code), extra)
+            }
+            var dcode = gz_dist_code(dist)
+            gz_put_code(out, dcode, 5)
+            var dextra = gz_dist_extra(dcode)
+            if(dextra > 0) {
+                gz_put_bits(out, dist - gz_dist_base(dcode), dextra)
+            }
+        } else {
+            gz_put_literal(out, t as uint)
+        }
         if(out.failed) { return }
+        i = i + 1
     }
     gz_put_literal(out, 256)   // end of block
 }
+
+func gz_fixed_token_bits(tokens : &vector<u32>) : u64 {
+    var bits : u64 = (3 as u64) + (7 as u64)   // block header + end-of-block symbol
+    var i : size_t = 0
+    while(i < tokens.size()) {
+        var t = tokens.at(i)
+        if(gz_token_is_match(t)) {
+            var code = gz_length_code(gz_token_len(t))
+            bits = bits + (gz_fixed_literal_bits(code) as u64)
+            bits = bits + (gz_length_extra(code) as u64)
+            bits = bits + 5
+            bits = bits + (gz_dist_extra(gz_dist_code(gz_token_dist(t))) as u64)
+        } else {
+            bits = bits + (gz_fixed_literal_bits(t as uint) as u64)
+        }
+        i = i + 1
+    }
+    return bits
+}
+
+// ── Huffman code lengths ────────────────────────────────────────────────────
+
+func gz_resize_u8(v : &mut vector<u8>, n : size_t, value : u8) {
+    while(v.size() < n) {
+        if(!v.try_push(value)) { return }
+    }
+}
+
+func gz_resize_u32(v : &mut vector<u32>, n : size_t, value : u32) {
+    while(v.size() < n) {
+        if(!v.try_push(value)) { return }
+    }
+}
+
+func gz_resize_u16(v : &mut vector<u16>, n : size_t, value : u16) {
+    while(v.size() < n) {
+        if(!v.try_push(value)) { return }
+    }
+}
+
+// Code lengths for `freq`, limited to `max_bits`, written into `lengths`.
+//
+// A plain Huffman tree first; when it is deeper than the format allows, the
+// overflow is repaired the way zlib does it (move a leaf down, give the
+// overflowed symbol a sibling) and the resulting length multiset is handed to
+// the least frequent symbols first. Length 0 means "symbol unused". At least
+// two symbols always get a code: an incomplete tree is accepted by some
+// inflaters and rejected by others, and the extra code costs one bit.
+func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) {
+    var m = freq.size()
+    gz_resize_u8(lengths, m, 0)
+    var i : size_t = 0
+    while(i < m) {
+        lengths.set(i, 0)
+        i = i + 1
+    }
+
+    var nonzero : uint = 0
+    var only : size_t = 0
+    var total : u64 = 0
+    i = 0
+    while(i < m) {
+        if(freq.at(i) > 0) { nonzero = nonzero + 1; only = i; total = total + (freq.at(i) as u64) }
+        i = i + 1
+    }
+    if(nonzero == 0) {
+        lengths.set(0, 1)
+        if(m > 1) { lengths.set(1, 1) }
+        return
+    }
+    if(nonzero == 1) {
+        lengths.set(only, 1)
+        var other : size_t = 0
+        if(only == 0) { other = 1 }
+        if(other < m) { lengths.set(other, 1) }
+        return
+    }
+
+    var nodes = 2 * m
+    var weight = vector<u64>()
+    var parent = vector<int>()
+    var active = vector<u8>()
+    if(!weight.try_reserve(nodes) || !parent.try_reserve(nodes) || !active.try_reserve(nodes)) { return }
+    i = 0
+    while(i < nodes) {
+        var w : u64 = 0
+        var a : u8 = 0
+        if(i < m) {
+            w = freq.at(i) as u64
+            if(freq.at(i) > 0) { a = 1 }
+        }
+        if(!weight.try_push(w) || !parent.try_push(-1) || !active.try_push(a)) { return }
+        i = i + 1
+    }
+
+    var inf : u64 = total + (1 as u64)
+    var next : size_t = m
+    var merges : uint = nonzero - 1
+    var done : uint = 0
+    while(done < merges) {
+        var a : size_t = nodes
+        var b : size_t = nodes
+        var aw : u64 = inf
+        var bw : u64 = inf
+        i = 0
+        while(i < next) {
+            if(active.at(i) != 0) {
+                var w = weight.at(i)
+                if(w < aw) {
+                    b = a
+                    bw = aw
+                    a = i
+                    aw = w
+                } else if(w < bw) {
+                    b = i
+                    bw = w
+                }
+            }
+            i = i + 1
+        }
+        weight.set(next, aw + bw)
+        parent.set(a, next as int)
+        parent.set(b, next as int)
+        active.set(a, 0)
+        active.set(b, 0)
+        active.set(next, 1)
+        next = next + 1
+        done = done + 1
+    }
+
+    var count = vector<u32>()
+    gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)
+    var overflow : int = 0
+    i = 0
+    while(i < m) {
+        if(freq.at(i) > 0) {
+            var depth : uint = 0
+            var p = i
+            while(parent.at(p) != -1) {
+                p = parent.at(p) as size_t
+                depth = depth + 1
+            }
+            if(depth > max_bits) {
+                depth = max_bits
+                overflow = overflow + 1
+            }
+            count.set(depth, count.at(depth) + 1)
+        }
+        i = i + 1
+    }
+    while(overflow > 0) {
+        var bits : uint = max_bits - 1
+        while(count.at(bits) == 0) { bits = bits - 1 }
+        count.set(bits, count.at(bits) - 1)
+        count.set(bits + 1, count.at(bits + 1) + 2)
+        count.set(max_bits, count.at(max_bits) - 1)
+        overflow = overflow - 2
+    }
+
+    var syms = vector<size_t>()
+    i = 0
+    while(i < m) {
+        if(freq.at(i) > 0) {
+            if(!syms.try_push(i)) { return }
+        }
+        i = i + 1
+    }
+    // Insertion sort by frequency, then by symbol: deterministic on ties.
+    var j : size_t = 1
+    while(j < syms.size()) {
+        var key = syms.at(j)
+        var k = j
+        while(k > 0) {
+            var before = syms.at(k - 1)
+            var move = false
+            if(freq.at(before) > freq.at(key)) { move = true }
+            else if(freq.at(before) == freq.at(key) && before > key) { move = true }
+            if(!move) { break }
+            syms.set(k, before)
+            k = k - 1
+        }
+        syms.set(k, key)
+        j = j + 1
+    }
+    var idx : size_t = 0
+    var len : uint = max_bits
+    while(len > 0) {
+        var c = count.at(len)
+        while(c > 0) {
+            lengths.set(syms.at(idx), len as u8)
+            idx = idx + 1
+            c = c - 1
+        }
+        len = len - 1
+    }
+}
+
+// Canonical codes (RFC 1951 §3.2.2) from code lengths.
+func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) {
+    var m = lengths.size()
+    gz_resize_u16(codes, m, 0)
+    var count = vector<u32>()
+    gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)
+    var i : size_t = 0
+    while(i < m) {
+        var l = lengths.at(i) as uint
+        if(l > 0) { count.set(l, count.at(l) + 1) }
+        i = i + 1
+    }
+    var next = vector<u32>()
+    gz_resize_u32(&mut next, (max_bits as size_t) + 2, 0)
+    var code : uint = 0
+    var bits : uint = 1
+    while(bits <= max_bits) {
+        code = gz_shl(code + count.at(bits - 1), 1)
+        next.set(bits, code)
+        bits = bits + 1
+    }
+    i = 0
+    while(i < m) {
+        var l = lengths.at(i) as uint
+        if(l > 0) {
+            codes.set(i, next.at(l) as u16)
+            next.set(l, next.at(l) + 1)
+        }
+        i = i + 1
+    }
+}
+
+// ── Dynamic-Huffman block ──────────────────────────────────────────────────
+
+// The order deflate writes code-length code lengths in (RFC 1951 §3.2.7).
+func gz_cl_order(index : uint) : uint {
+    if(index == 0) { return 16 }
+    if(index == 1) { return 17 }
+    if(index == 2) { return 18 }
+    if(index == 3) { return 0 }
+    if(index == 4) { return 8 }
+    if(index == 5) { return 7 }
+    if(index == 6) { return 9 }
+    if(index == 7) { return 6 }
+    if(index == 8) { return 10 }
+    if(index == 9) { return 5 }
+    if(index == 10) { return 11 }
+    if(index == 11) { return 4 }
+    if(index == 12) { return 12 }
+    if(index == 13) { return 3 }
+    if(index == 14) { return 13 }
+    if(index == 15) { return 2 }
+    if(index == 16) { return 14 }
+    if(index == 17) { return 1 }
+    return 15
+}
+
+func gz_cl_extra(sym : uint) : uint {
+    if(sym == 16) { return 2 }
+    if(sym == 17) { return 3 }
+    if(sym == 18) { return 7 }
+    return 0
+}
+
+// Emit a dynamic-Huffman block if its exact bit cost is below the fixed block's;
+// return false (having written nothing) otherwise. Costs are counted from the
+// same tables that would be emitted, so the choice can never make the output
+// bigger than the fixed encoding.
+func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
+    const LIT_CODES : size_t = 286
+    const DIST_CODES : size_t = 30
+    const MAX_LIT_BITS : uint = 15
+    const MAX_DIST_BITS : uint = 15
+    const MAX_CL_BITS : uint = 7
+
+    var lit_freq = vector<u32>()
+    var dist_freq = vector<u32>()
+    gz_resize_u32(&mut lit_freq, LIT_CODES, 0)
+    gz_resize_u32(&mut dist_freq, DIST_CODES, 0)
+
+    var i : size_t = 0
+    while(i < tokens.size()) {
+        var t = tokens.at(i)
+        if(gz_token_is_match(t)) {
+            var code = gz_length_code(gz_token_len(t))
+            lit_freq.set(code, lit_freq.at(code) + 1)
+            var dcode = gz_dist_code(gz_token_dist(t))
+            dist_freq.set(dcode, dist_freq.at(dcode) + 1)
+        } else {
+            lit_freq.set(t as size_t, lit_freq.at(t as size_t) + 1)
+        }
+        i = i + 1
+    }
+    lit_freq.set(256, lit_freq.at(256) + 1)   // end of block
+
+    var lit_len = vector<u8>()
+    var dist_len = vector<u8>()
+    gz_build_lengths(&lit_freq, &mut lit_len, MAX_LIT_BITS)
+    gz_build_lengths(&dist_freq, &mut dist_len, MAX_DIST_BITS)
+
+    var num_lit : uint = 257
+    i = 0
+    while(i < LIT_CODES) {
+        if(lit_len.at(i) != 0) { num_lit = (i as uint) + 1 }
+        i = i + 1
+    }
+    if(num_lit < 257) { num_lit = 257 }
+    var num_dist : uint = 1
+    i = 0
+    while(i < DIST_CODES) {
+        if(dist_len.at(i) != 0) { num_dist = (i as uint) + 1 }
+        i = i + 1
+    }
+    if(num_dist < 1) { num_dist = 1 }
+
+    // Run-length code the concatenated code lengths: 16 repeats the previous
+    // nonzero length, 17/18 repeat zeros.
+    var rle = vector<u32>()
+    var total : size_t = (num_lit as size_t) + (num_dist as size_t)
+    i = 0
+    while(i < total) {
+        var v : uint = 0
+        if(i < (num_lit as size_t)) {
+            v = lit_len.at(i) as uint
+        } else {
+            v = dist_len.at(i - (num_lit as size_t)) as uint
+        }
+        var run : size_t = 1
+        while(i + run < total) {
+            var w : uint = 0
+            if(i + run < (num_lit as size_t)) {
+                w = lit_len.at(i + run) as uint
+            } else {
+                w = dist_len.at(i + run - (num_lit as size_t)) as uint
+            }
+            if(w != v) { break }
+            run = run + 1
+        }
+        if(v == 0) {
+            var r = run
+            while(r >= 11) {
+                var c = r
+                if(c > 138) { c = 138 }
+                if(!rle.try_push((18 as u32) | (((c - 11) as u32) << 8))) { return false }
+                r = r - c
+            }
+            while(r >= 3) {
+                var c = r
+                if(c > 10) { c = 10 }
+                if(!rle.try_push((17 as u32) | (((c - 3) as u32) << 8))) { return false }
+                r = r - c
+            }
+            while(r > 0) {
+                if(!rle.try_push(0)) { return false }
+                r = r - 1
+            }
+        } else {
+            if(!rle.try_push(v)) { return false }
+            var r = run - 1
+            while(r >= 3) {
+                var c = r
+                if(c > 6) { c = 6 }
+                if(!rle.try_push((16 as u32) | (((c - 3) as u32) << 8))) { return false }
+                r = r - c
+            }
+            while(r > 0) {
+                if(!rle.try_push(v)) { return false }
+                r = r - 1
+            }
+        }
+        i = i + run
+    }
+
+    var cl_freq = vector<u32>()
+    gz_resize_u32(&mut cl_freq, 19, 0)
+    i = 0
+    while(i < rle.size()) {
+        var sym = (rle.at(i) & 0xFF) as size_t
+        cl_freq.set(sym, cl_freq.at(sym) + 1)
+        i = i + 1
+    }
+    var cl_len = vector<u8>()
+    gz_build_lengths(&cl_freq, &mut cl_len, MAX_CL_BITS)
+
+    var hclen : uint = 19
+    while(hclen > 4 && cl_len.at(gz_cl_order(hclen - 1) as size_t) == 0) { hclen = hclen - 1 }
+
+    // Exact cost of the header: 3 block bits, the three counts, the code-length
+    // code lengths, then the run-length symbols with their extra bits.
+    var header_bits : u64 = (3 as u64) + (5 as u64) + (5 as u64) + (4 as u64) + (3 as u64) * (hclen as u64)
+    i = 0
+    while(i < rle.size()) {
+        var sym = (rle.at(i) & 0xFF) as uint
+        header_bits = header_bits + (cl_len.at(sym) as u64) + (gz_cl_extra(sym) as u64)
+        i = i + 1
+    }
+    var dynamic_bits : u64 = header_bits + (lit_len.at(256) as u64)
+    i = 0
+    while(i < tokens.size()) {
+        var t = tokens.at(i)
+        if(gz_token_is_match(t)) {
+            var len = gz_token_len(t)
+            var dist = gz_token_dist(t)
+            var code = gz_length_code(len)
+            var dcode = gz_dist_code(dist)
+            dynamic_bits = dynamic_bits + (lit_len.at(code) as u64) + (gz_length_extra(code) as u64)
+            dynamic_bits = dynamic_bits + (dist_len.at(dcode) as u64) + (gz_dist_extra(dcode) as u64)
+        } else {
+            dynamic_bits = dynamic_bits + (lit_len.at(t as size_t) as u64)
+        }
+        i = i + 1
+    }
+    if(dynamic_bits >= gz_fixed_token_bits(tokens)) { return false }
+
+    var lit_code = vector<u16>()
+    var dist_code = vector<u16>()
+    var cl_code = vector<u16>()
+    gz_assign_codes(&lit_len, &mut lit_code, MAX_LIT_BITS)
+    gz_assign_codes(&dist_len, &mut dist_code, MAX_DIST_BITS)
+    gz_assign_codes(&cl_len, &mut cl_code, MAX_CL_BITS)
+
+    gz_put_bits(out, 1, 1)   // BFINAL
+    gz_put_bits(out, 2, 2)   // BTYPE = 10, dynamic Huffman
+    gz_put_bits(out, num_lit - 257, 5)
+    gz_put_bits(out, num_dist - 1, 5)
+    gz_put_bits(out, hclen - 4, 4)
+    i = 0
+    while(i < (hclen as size_t)) {
+        gz_put_bits(out, cl_len.at(gz_cl_order(i as uint) as size_t) as uint, 3)
+        i = i + 1
+    }
+    i = 0
+    while(i < rle.size()) {
+        var e = rle.at(i)
+        var sym = (e & 0xFF) as uint
+        var extra = gz_cl_extra(sym)
+        gz_put_code(out, cl_code.at(sym) as uint, cl_len.at(sym) as uint)
+        if(extra > 0) {
+            gz_put_bits(out, (e >> 8) & 0x7F, extra)
+        }
+        i = i + 1
+    }
+    i = 0
+    while(i < tokens.size()) {
+        var t = tokens.at(i)
+        if(gz_token_is_match(t)) {
+            var len = gz_token_len(t)
+            var dist = gz_token_dist(t)
+            var code = gz_length_code(len)
+            gz_put_code(out, lit_code.at(code) as uint, lit_len.at(code) as uint)
+            var lextra = gz_length_extra(code)
+            if(lextra > 0) {
+                gz_put_bits(out, len - gz_length_base(code), lextra)
+            }
+            var dcode = gz_dist_code(dist)
+            gz_put_code(out, dist_code.at(dcode) as uint, dist_len.at(dcode) as uint)
+            var dextra = gz_dist_extra(dcode)
+            if(dextra > 0) {
+                gz_put_bits(out, dist - gz_dist_base(dcode), dextra)
+            }
+        } else {
+            gz_put_code(out, lit_code.at(t as size_t) as uint, lit_len.at(t as size_t) as uint)
+        }
+        if(out.failed) { return true }
+        i = i + 1
+    }
+    gz_put_code(out, lit_code.at(256) as uint, lit_len.at(256) as uint)
+    return true
+}
+
+// One deflate block holding all of `src`: dynamic Huffman when it is smaller,
+// fixed Huffman otherwise.
+func gz_deflate(src : &[u8], out : &mut GzOut) {
+    var tokens = vector<u32>()
+    if(!gz_tokenize(src, &mut tokens)) {
+        out.failed = true
+        return
+    }
+    if(gz_try_dynamic(&tokens, out)) { return }
+    gz_emit_fixed(&tokens, out)
+}
+
 
 // ── CRC-32 (the gzip trailer's integrity check) ──────────────────────────────
 
@@ -419,7 +941,7 @@ func gz_crc32_ptr(data : *u8, n : size_t) : uint {
 // ── Public: compress ────────────────────────────────────────────────────────
 
 /// gzip-compress `data`. The result is a complete RFC 1952 stream (header,
-/// fixed-Huffman deflate body, CRC-32 and input size) that `gunzip` accepts.
+/// deflate body, CRC-32 and input size) that `gunzip` accepts.
 ///
 /// Never falls back to storing the input uncompressed: an asset that is already
 /// compressed (a PNG) grows by a few bytes, so a caller that cares compares the
@@ -442,7 +964,7 @@ public func gzip(data : &[u8]) : Result<vector<u8>, CompressionError> {
     gz_put_bits(&mut out, 0, 8)      // XFL
     gz_put_bits(&mut out, 3, 8)      // OS = Unix
 
-    gz_deflate_fixed(data, &mut out)
+    gz_deflate(data, &mut out)
     if(out.failed) { return Result.Err(CompressionError.OutOfMemory()) }
     gz_align(&mut out)
 
@@ -566,6 +1088,222 @@ func gz_inflate_fixed(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
     }
 }
 
+// A canonical Huffman decoding table (RFC 1951 §3.2.2). Built in place by
+// `gz_huff_build`: counts per length, the first code of each length, where that
+// length's symbols start in `symbols`, and the symbols ordered by length then
+// value. Decoding walks one bit at a time and checks the length prefix.
+struct GzHuff {
+    var counts : vector<u32>
+    var first : vector<u32>
+    var offsets : vector<u32>
+    var symbols : vector<u32>
+    var max_bits : uint
+    var failed : bool
+}
+
+func gz_huff_build(h : &mut GzHuff, lengths : &vector<u8>, max_bits : uint) {
+    var m = lengths.size()
+    gz_resize_u32(&mut h.counts, (max_bits as size_t) + 1, 0)
+    var l : size_t = 0
+    while(l <= (max_bits as size_t)) {
+        h.counts.set(l, 0)
+        l = l + 1
+    }
+    var i : size_t = 0
+    while(i < m) {
+        var len = lengths.at(i) as uint
+        if(len > 0) {
+            if(len > max_bits) { h.failed = true; return }
+            h.counts.set(len, h.counts.at(len) + 1)
+        }
+        i = i + 1
+    }
+    h.max_bits = 0
+    l = 1
+    while(l <= (max_bits as size_t)) {
+        if(h.counts.at(l) > 0) { h.max_bits = l as uint }
+        l = l + 1
+    }
+    gz_resize_u32(&mut h.first, (max_bits as size_t) + 1, 0)
+    gz_resize_u32(&mut h.offsets, (max_bits as size_t) + 1, 0)
+    var code : uint = 0
+    var off : u32 = 0
+    l = 1
+    while(l <= (max_bits as size_t)) {
+        code = gz_shl(code + h.counts.at(l - 1), 1)
+        h.first.set(l, code)
+        h.offsets.set(l, off)
+        off = off + h.counts.at(l)
+        l = l + 1
+    }
+    h.symbols.clear()
+    l = 1
+    while(l <= (max_bits as size_t)) {
+        i = 0
+        while(i < m) {
+            if((lengths.at(i) as size_t) == l) {
+                if(!h.symbols.try_push(i as u32)) { h.failed = true; return }
+            }
+            i = i + 1
+        }
+        l = l + 1
+    }
+}
+
+func gz_huff_decode(rd : &mut GzIn, src : &[u8], h : &GzHuff) : uint {
+    if(h.failed || h.max_bits == 0) {
+        rd.failed = true
+        return 0xFFFF
+    }
+    var code : uint = 0
+    var l : uint = 1
+    while(l <= h.max_bits) {
+        code = gz_shl(code, 1) | gz_read_bit(rd, src)
+        if(rd.failed) { return 0xFFFF }
+        var cnt = h.counts.at(l) as uint
+        var first = h.first.at(l) as uint
+        if(cnt > 0 && code >= first && code - first < cnt) {
+            return h.symbols.at((h.offsets.at(l) as uint) + (code - first)) as uint
+        }
+        l = l + 1
+    }
+    rd.failed = true
+    return 0xFFFF
+}
+
+// A dynamic-Huffman block (BTYPE = 10): the code tables are described in the
+// stream itself, so this is the general inflate path, not just a check for our
+// own encoder.
+func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
+    const MAX_OUTPUT : size_t = 268435456 as size_t
+    var hlit = gz_read_bits(rd, src, 5) + 257
+    var hdist = gz_read_bits(rd, src, 5) + 1
+    var hclen = gz_read_bits(rd, src, 4) + 4
+    if(rd.failed) { return }
+
+    var cl_lengths = vector<u8>()
+    gz_resize_u8(&mut cl_lengths, 19, 0)
+    var i : size_t = 0
+    while(i < (hclen as size_t)) {
+        var sym = gz_cl_order(i as uint)
+        cl_lengths.set(sym as size_t, gz_read_bits(rd, src, 3) as u8)
+        i = i + 1
+    }
+    if(rd.failed) { return }
+    var cl_huff = GzHuff {
+        counts : vector<u32>(),
+        first : vector<u32>(),
+        offsets : vector<u32>(),
+        symbols : vector<u32>(),
+        max_bits : 0,
+        failed : false
+    }
+    gz_huff_build(&mut cl_huff, &cl_lengths, 7)
+    if(cl_huff.failed) { rd.failed = true; return }
+
+    var total = (hlit as size_t) + (hdist as size_t)
+    var lengths = vector<u8>()
+    gz_resize_u8(&mut lengths, total, 0)
+    i = 0
+    while(i < total) {
+        var sym = gz_huff_decode(rd, src, &cl_huff)
+        if(rd.failed) { return }
+        if(sym < 16) {
+            lengths.set(i, sym as u8)
+            i = i + 1
+        } else if(sym == 16) {
+            if(i == 0) { rd.failed = true; return }
+            var rep = 3 + gz_read_bits(rd, src, 2)
+            if(i + (rep as size_t) > total) { rd.failed = true; return }
+            var v = lengths.at(i - 1)
+            while(rep > 0) {
+                lengths.set(i, v)
+                i = i + 1
+                rep = rep - 1
+            }
+        } else if(sym == 17 || sym == 18) {
+            var rep : uint = 0
+            if(sym == 17) {
+                rep = 3 + gz_read_bits(rd, src, 3)
+            } else {
+                rep = 11 + gz_read_bits(rd, src, 7)
+            }
+            if(rd.failed) { return }
+            if(i + (rep as size_t) > total) { rd.failed = true; return }
+            while(rep > 0) {
+                lengths.set(i, 0)
+                i = i + 1
+                rep = rep - 1
+            }
+        } else {
+            rd.failed = true
+            return
+        }
+    }
+
+    var lit_lengths = vector<u8>()
+    var dist_lengths = vector<u8>()
+    gz_resize_u8(&mut lit_lengths, hlit as size_t, 0)
+    gz_resize_u8(&mut dist_lengths, hdist as size_t, 0)
+    i = 0
+    while(i < (hlit as size_t)) {
+        lit_lengths.set(i, lengths.at(i))
+        i = i + 1
+    }
+    i = 0
+    while(i < (hdist as size_t)) {
+        dist_lengths.set(i, lengths.at((hlit as size_t) + i))
+        i = i + 1
+    }
+    // The end-of-block symbol must exist or this block can never terminate.
+    if(lit_lengths.at(256) == 0) { rd.failed = true; return }
+    var lit_huff = GzHuff {
+        counts : vector<u32>(),
+        first : vector<u32>(),
+        offsets : vector<u32>(),
+        symbols : vector<u32>(),
+        max_bits : 0,
+        failed : false
+    }
+    var dist_huff = GzHuff {
+        counts : vector<u32>(),
+        first : vector<u32>(),
+        offsets : vector<u32>(),
+        symbols : vector<u32>(),
+        max_bits : 0,
+        failed : false
+    }
+    gz_huff_build(&mut lit_huff, &lit_lengths, 15)
+    gz_huff_build(&mut dist_huff, &dist_lengths, 15)
+    if(lit_huff.failed || dist_huff.failed) { rd.failed = true; return }
+
+    while(!rd.failed) {
+        if(out.size() > MAX_OUTPUT) { rd.failed = true; return }
+        var sym = gz_huff_decode(rd, src, &lit_huff)
+        if(rd.failed) { return }
+        if(sym < 256) {
+            if(!out.try_push(sym as u8)) { rd.failed = true; return }
+            continue
+        }
+        if(sym == 256) { return }
+        if(sym > 285) { rd.failed = true; return }
+        var len = gz_length_base(sym) + gz_read_bits(rd, src, gz_length_extra(sym))
+        if(rd.failed) { return }
+        var dsym = gz_huff_decode(rd, src, &dist_huff)
+        if(rd.failed) { return }
+        if(dsym > 29) { rd.failed = true; return }
+        var dist = gz_dist_base(dsym) + gz_read_bits(rd, src, gz_dist_extra(dsym))
+        if(rd.failed) { return }
+        if(dist == 0 || (dist as size_t) > out.size()) { rd.failed = true; return }
+        var k : uint = 0
+        while(k < len) {
+            var byte_val = out.at(out.size() - (dist as size_t))
+            if(!out.try_push(byte_val)) { rd.failed = true; return }
+            k = k + 1
+        }
+    }
+}
+
 func gz_read_u32_le(data : &[u8], at : size_t) : uint {
     var value = unsafe(*data.at(at)) as uint
     value = value | gz_shl(unsafe(*data.at(at + 1)) as uint, 8)
@@ -576,15 +1314,15 @@ func gz_read_u32_le(data : &[u8], at : size_t) : uint {
 
 // ── Public: decompress ──────────────────────────────────────────────────────
 
-/// Decode a gzip stream produced by `gzip` (or by any encoder that emits stored
-/// or fixed-Huffman blocks). Every malformed stream is rejected rather than
-/// producing partial bytes: a truncated body, a bad magic byte, an unknown block
-/// type, a distance before the start of the output, a length mismatch, or a
-/// CRC-32 that does not match the payload.
+/// Decode a gzip stream produced by `gzip` (or by any encoder that emits stored,
+/// fixed-Huffman or dynamic-Huffman blocks). Every malformed stream is rejected
+/// rather than producing partial bytes: a truncated body, a bad magic byte, an
+/// unknown block type, a distance before the start of the output, a length
+/// mismatch, or a CRC-32 that does not match the payload.
 ///
-/// Dynamic-Huffman blocks (what `gzip -9` emits) are reported as
-/// `UnsupportedAlgorithm()` — this decoder exists to verify the encoder, not to
-/// replace a general-purpose inflater.
+/// This decoder exists to verify the encoder, not to replace a general-purpose
+/// inflater, so it supports exactly the three deflate block types and nothing
+/// beyond them (no FEXTRA/FHCRC header fields, for example).
 public func gunzip(data : &[u8]) : Result<vector<u8>, CompressionError> {
     if(data.size() < 18) { return Result.Err(CompressionError.InvalidData()) }
     if(unsafe(*data.at(0)) != 0x1f || unsafe(*data.at(1)) != 0x8b) {
@@ -625,6 +1363,9 @@ public func gunzip(data : &[u8]) : Result<vector<u8>, CompressionError> {
         if(rd.failed) { return Result.Err(CompressionError.InvalidData()) }
         if(btype == 1) {
             gz_inflate_fixed(&mut rd, data, &mut out)
+            if(rd.failed) { return Result.Err(CompressionError.InvalidData()) }
+        } else if(btype == 2) {
+            gz_inflate_dynamic(&mut rd, data, &mut out)
             if(rd.failed) { return Result.Err(CompressionError.InvalidData()) }
         } else if(btype == 0) {
             // Stored: the input is byte-aligned after the block header.

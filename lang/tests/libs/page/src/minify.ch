@@ -349,14 +349,21 @@ func test_mangle_leaves_single_use_bindings(env : &mut TestEnv) {
     }
 }
 
-// The rename is a whole-word rewrite, which is not sound inside a regex: a unit
-// that contains one keeps its names instead of rewriting the literal's contents.
+// The rename is a whole-word rewrite, which is not sound inside a regex: a binding
+// that occurs in one keeps its name. The other bindings of the same unit may still
+// shrink, and the literal itself is copied byte for byte.
 @test
-func test_mangle_locals_skips_a_unit_with_a_regex(env : &mut TestEnv) {
+func test_mangle_locals_keeps_a_binding_used_in_a_regex(env : &mut TestEnv) {
     var source = string("function f(value){var re=/value/;return re.test(value)?value:value}")
     var out = mn_mangled(source.to_view())
-    if(!mn_equals(&out, source.to_view())) {
-        mn_fail(env, string_view("a unit with a regex must keep its names"), &out)
+    if(out.find_or_npos("/value/") == NPOS) {
+        mn_fail(env, string_view("a regex literal must be copied byte for byte"), &out)
+    }
+    if(out.find_or_npos("function f(value)") == NPOS || out.find_or_npos("?value:value") == NPOS) {
+        mn_fail(env, string_view("a binding used inside a regex must keep its name"), &out)
+    }
+    if(out.find_or_npos("var re=") != NPOS) {
+        mn_fail(env, string_view("a binding outside the regex must still shrink"), &out)
     }
 }
 
@@ -379,14 +386,11 @@ func test_mangle_does_not_stop_at_comment_bytes_in_a_regex(env : &mut TestEnv) {
 // to be located whole before it can be rewritten.
 @test
 func test_mangle_keeps_scanning_past_a_brace_in_a_regex(env : &mut TestEnv) {
-    // `alpha` is used three times before the regex, so a block that ends at the
-    // regex's `}` would still be mangled - and the literal would be rewritten.
+    // The regex holds a `}`, so a block that ended there would truncate the unit
+    // and rewrite the literal. The binding used in the regex keeps its name.
     var source = string("function first(alpha){if(alpha){return alpha}var re=/a}b/;return alpha}\nfunction second(item){return item+item}")
     var out = mangle_js(source.to_view())
-    if(out.find_or_npos("function first(alpha)") == NPOS) {
-        mn_fail(env, string_view("the first definition must be copied whole"), &out)
-    }
-    if(out.find_or_npos("/a}b/") == NPOS) {
+    if(out.find_or_npos("var re=/a}b/") == NPOS) {
         mn_fail(env, string_view("a regex body must be copied byte for byte"), &out)
     }
     if(out.find_or_npos("item+item") != NPOS) {
@@ -636,21 +640,23 @@ func test_mangle_keeps_an_arrow_property_key(env : &mut TestEnv) {
     }
 }
 
-// A template or regex still refuses the unit, and an expression body or a
-// single-identifier parameter is not a unit at all: bytes unchanged.
+// A template or regex still refuses the bindings it touches, and an expression
+// body is not a unit (its range cannot be located): bytes unchanged. A
+// single-identifier parameter with a brace body is a unit now, so it shrinks.
 @test
 func test_mangle_arrow_refusals(env : &mut TestEnv) {
     var template = string("window.x=((name)=>{return `hi ${name}`})\n")
     if(!mn_equals(&mn_units(template.to_view()), template.to_view())) {
-        mn_fail(env, string_view("an arrow with a template must be refused"), &mn_units(template.to_view()))
+        mn_fail(env, string_view("an arrow with a template must keep the names in it"), &mn_units(template.to_view()))
     }
     var expr = string("window.x=((value)=>value+value)\n")
     if(!mn_equals(&mn_units(expr.to_view()), expr.to_view())) {
         mn_fail(env, string_view("an expression-bodied arrow must be left alone"), &mn_units(expr.to_view()))
     }
     var single = string("window.x=(value=>{var a=value;return a+value})\n")
-    if(!mn_equals(&mn_units(single.to_view()), single.to_view())) {
-        mn_fail(env, string_view("a single-identifier arrow must be left alone"), &mn_units(single.to_view()))
+    var single_out = mn_units(single.to_view())
+    if(single_out.find_or_npos("value") != NPOS) {
+        mn_fail(env, string_view("a single-identifier arrow parameter must shrink"), &single_out)
     }
 }
 

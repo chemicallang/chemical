@@ -596,7 +596,8 @@ public func mangle_js(source : std::string_view) : std::string {
         if(c == '=' && i + 1 < n && source.at(i + 1) == '>') {
             // An arrow whose parameter list is parenthesized and whose body is a
             // brace block is a unit exactly like a `function` definition. A
-            // single-identifier parameter or an expression body is left alone.
+            // single-identifier parameter with a brace body is one too; an
+            // expression body has no range we can locate, so it is left alone.
             var back = i
             while(back > 0 && min_space_char(source.at(back - 1))) { back = back - 1 }
             if(has_closed_paren && back > 0 && source.at(back - 1) == ')' && last_closed_paren < i) {
@@ -619,6 +620,33 @@ public func mangle_js(source : std::string_view) : std::string {
                         i = bend
                         kind = 2
                         continue
+                    }
+                }
+            } else if(back > 0 && min_word_char(source.at(back - 1))) {
+                var ws = back
+                while(ws > 0 && min_word_char(source.at(ws - 1))) { ws = ws - 1 }
+                var param = min_slice(source, ws, back - ws)
+                // `ws >= copied` keeps a unit inside a default parameter from
+                // being emitted twice, and a keyword or a digit-led word is not
+                // a parameter.
+                if(ws >= copied && !min_digit(source.at(ws)) && !min_is_keyword(param)) {
+                    var j = i + 2
+                    while(j < n && min_space_char(source.at(j))) { j = j + 1 }
+                    if(j < n && source.at(j) == '{') {
+                        var bend = min_brace_block_end(source, j)
+                        if(bend > j) {
+                            if(ws > copied) {
+                                unsafe { out.append_with_len(source.data() + copied, ws - copied) }
+                            }
+                            var piece = min_slice(source, ws, bend - ws)
+                            var mangled = mangle_arrow_locals(piece)
+                            var mangled_view = mangled.to_view()
+                            out.append_view(&mangled_view)
+                            copied = bend
+                            i = bend
+                            kind = 2
+                            continue
+                        }
                     }
                 }
             }
@@ -896,12 +924,21 @@ func min_digit(c : char) : bool {
     return c >= '0' && c <= '9'
 }
 
-/// True when `src` contains a regular-expression literal. The mangler does a
-/// whole-word rewrite, which is only sound outside literals; rather than teach it
-/// every literal boundary, a unit that contains a regex keeps its names.
-func min_contains_regex(src : std::string_view) : bool {
+/// One opaque range of a unit: a template or regular-expression literal.
+struct MinRegion {
+    var start : ubigint = 0
+    var end : ubigint = 0
+}
+
+/// Collect the template and regular-expression literal ranges in `src`. A
+/// whole-word rename is only sound outside them: a template's `${…}` is code
+/// this pass does not descend into, and a regex body is not code at all.
+/// Returns false when a literal is unterminated or a `/` after `)` cannot be
+/// classified as regex or division - the same cases the old whole-unit refusal
+/// covered, where guessing would silently delete code.
+func min_collect_opaque(src : std::string_view, regions : &mut std::vector<MinRegion>) : bool {
     var n = src.size()
-    var i : size_t = 0
+    var i : ubigint = 0
     var kind : int = 0
     var prev_char : char = ' '
     while(i < n) {
@@ -912,13 +949,16 @@ func min_contains_regex(src : std::string_view) : bool {
             if(!s.ok) { return false }
             i = s.end
             kind = 1
+            prev_char = src.at(i - 1)
             continue
         }
         if(c == '`') {
             var t = min_skip_template(src, i)
             if(!t.ok) { return false }
+            unsafe { regions.push_back(MinRegion { start : i, end : t.end }) }
             i = t.end
             kind = 1
+            prev_char = '`'
             continue
         }
         if(c == '/' && i + 1 < n) {
@@ -930,13 +970,24 @@ func min_contains_regex(src : std::string_view) : bool {
                 i = b.end
                 continue
             }
+            if(kind == 2) {
+                // A `/` directly after `}` is regex or division and the bytes
+                // cannot say which: the same fallback `js_is_minifiable` takes.
+                return false
+            }
             if(kind != 1) {
                 var r = min_skip_regex(src, i)
-                if(r.ok) { return true }
+                if(r.ok) {
+                    unsafe { regions.push_back(MinRegion { start : i, end : r.end }) }
+                    i = r.end
+                    kind = 1
+                    prev_char = '/'
+                    continue
+                }
             } else if(prev_char == ')') {
                 // `if(a)/re/.test(a)` is a regex but `(a+b)/2` is division: the
                 // token before `/` cannot tell them apart, so keep the names.
-                return true
+                return false
             }
             i = i + 1
             kind = 3
@@ -959,7 +1010,7 @@ func min_contains_regex(src : std::string_view) : bool {
         prev_char = c
         i = i + 1
     }
-    return false
+    return true
 }
 
 /// Byte compare of `[start, start+length)` in `src` with `name`.
@@ -980,23 +1031,50 @@ func min_slice(src : std::string_view, start : ubigint, length : ubigint) : std:
     return unsafe(std::string_view(src.data() + start, length))
 }
 
+/// True when the name `a`, `b` (`b` unused when `len` is 1) occurs as a whole word
+/// in `[start, end)`. Used for opaque regions: their bytes are copied verbatim,
+/// but a replacement that appears in them could still capture a name - a
+/// template's `${…}` is code, and being conservative about a regex body costs
+/// only a longer name.
+func min_range_has_short(src : std::string_view, start : ubigint, end : ubigint, a : char, b : char, len : ubigint) : bool {
+    var i = start
+    while(i < end) {
+        if(!min_word_char(src.at(i))) { i = i + 1; continue }
+        var ws = i
+        while(i < end && min_word_char(src.at(i))) { i = i + 1 }
+        if(i - ws == len && src.at(ws) == a) {
+            if(len == 1 || src.at(ws + 1) == b) { return true }
+        }
+    }
+    return false
+}
+
 /// True when the two-character name `a`, `b` (`b` unused when `len` is 1) occurs as
 /// a whole word in `src`. Used to prove a replacement is free in the unit.
-func min_src_has_short(src : std::string_view, a : char, b : char, len : ubigint) : bool {
+func min_src_has_short(src : std::string_view, regions : &std::vector<MinRegion>, a : char, b : char, len : ubigint) : bool {
     var n = src.size()
     var i : ubigint = 0
+    var ri : ubigint = 0
     while(i < n) {
+        while(ri < regions.size()) {
+            var reg_scan = unsafe(&*regions.get_ptr(ri))
+            if(reg_scan.end > i) { break }
+            ri = ri + 1
+        }
+        if(ri < regions.size()) {
+            var rg = unsafe(&*regions.get_ptr(ri))
+            if(i >= rg.start && i < rg.end) {
+                if(min_range_has_short(src, rg.start, rg.end, a, b, len)) { return true }
+                i = rg.end
+                ri = ri + 1
+                continue
+            }
+        }
         var c = src.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(src, i, c)
             if(!s.ok) { return true }
             i = s.end
-            continue
-        }
-        if(c == '`') {
-            var t = min_skip_template(src, i)
-            if(!t.ok) { return true }
-            i = t.end
             continue
         }
         if(min_word_char(c)) {
@@ -1057,13 +1135,69 @@ func min_push_binding(list : &mut std::vector<MinBinding>, src : std::string_vie
 
 /// The leading word of one parameter segment is a binding (`...rest` has none, and a
 /// `{destructured}` parameter is refused later as a shorthand property).
-func min_push_param(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, end : ubigint) {
+func min_push_param(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, end : ubigint, block_scoped : bool = false, depth : ubigint = 0) {
     var i = start
     while(i < end && src.at(i) == ' ') { i = i + 1 }
     if(i >= end || !min_word_char(src.at(i)) || min_digit(src.at(i))) { return }
     var s = i
     while(i < end && min_word_char(src.at(i))) { i = i + 1 }
-    min_push_binding(list, src, s, i - s)
+    min_push_binding(list, src, s, i - s, block_scoped, depth)
+}
+
+/// Mark every binding that occurs as a whole word inside `[start, end)` unusable.
+/// The region is opaque to the rename, so a binding used in it cannot be renamed
+/// anywhere else in the unit without splitting its occurrences.
+func min_mark_region_unusable(src : std::string_view, start : ubigint, end : ubigint, bindings : &mut std::vector<MinBinding>, usable : &mut std::vector<ubigint>) {
+    var i = start
+    while(i < end) {
+        if(!min_word_char(src.at(i))) { i = i + 1; continue }
+        var ws = i
+        while(i < end && min_word_char(src.at(i))) { i = i + 1 }
+        var length = i - ws
+        var word = min_slice(src, ws, length)
+        var k : ubigint = 0
+        while(k < bindings.size()) {
+            var bd = unsafe(&*bindings.get_ptr(k))
+            if(bd.length == length && min_bytes_eq(src, bd.start, bd.length, word)) {
+                unsafe { *usable.get_ptr(k) = 0 }
+            }
+            k = k + 1
+        }
+    }
+}
+
+/// Index of the `)` matching the `(` at `open`, or `src.size()` when it is not
+/// terminated. Strings and opaque regions are skipped; used for `catch (…)`.
+func min_matching_paren(src : std::string_view, open : ubigint, regions : &std::vector<MinRegion>) : ubigint {
+    var n = src.size()
+    var i = open + 1
+    var depth : ubigint = 0
+    var ri : ubigint = 0
+    while(i < n) {
+        while(ri < regions.size()) {
+            var reg_scan = unsafe(&*regions.get_ptr(ri))
+            if(reg_scan.end > i) { break }
+            ri = ri + 1
+        }
+        if(ri < regions.size()) {
+            var rg = unsafe(&*regions.get_ptr(ri))
+            if(i >= rg.start && i < rg.end) { i = rg.end; ri = ri + 1; continue }
+        }
+        var c = src.at(i)
+        if(c == '"' || c == '\'') {
+            var s = min_skip_quoted(src, i, c)
+            if(!s.ok) { return n }
+            i = s.end
+            continue
+        }
+        if(c == '(') { depth = depth + 1 }
+        else if(c == ')') {
+            if(depth == 0) { return i }
+            depth = depth - 1
+        }
+        i = i + 1
+    }
+    return n
 }
 
 /// Mangle the parameters and `var`/`let`/`const` bindings of one function unit.
@@ -1091,13 +1225,11 @@ func mangle_bindings(piece : std::string_view) : std::string {
     var out = std::string()
     var n = piece.size()
     var unchanged = piece
-    // A template literal can hold code; this pass does not descend into it.
-    if(piece.contains(&std::string_view("`"))) {
-        out.append_view(&unchanged)
-        return out
-    }
-    // A whole-word rewrite is not sound inside a regex literal.
-    if(min_contains_regex(piece)) {
+    // Template and regex literals are opaque, not unit-wide refusals: their bytes
+    // are copied verbatim and any binding that occurs inside one keeps its name,
+    // while the other bindings of the same unit are still renamed.
+    var regions = std::vector<MinRegion>()
+    if(!min_collect_opaque(piece, &mut regions)) {
         out.append_view(&unchanged)
         return out
     }
@@ -1108,7 +1240,32 @@ func mangle_bindings(piece : std::string_view) : std::string {
     var pstart : ubigint = 0
     var pfound : bool = false
     var i : ubigint = 0
-    while(i < n) {
+    var ri : ubigint = 0
+    // A single-identifier arrow unit (`x => { … }`) has no parameter list to
+    // split: its one parameter is the leading word.
+    var leading_arrow : bool = false
+    var la : ubigint = 0
+    while(la < n && min_space_char(piece.at(la))) { la = la + 1 }
+    if(la < n && min_word_char(piece.at(la)) && !min_digit(piece.at(la))) {
+        var lw = la
+        while(la < n && min_word_char(piece.at(la))) { la = la + 1 }
+        var le = la
+        while(la < n && min_space_char(piece.at(la))) { la = la + 1 }
+        if(la + 1 < n && piece.at(la) == '=' && piece.at(la + 1) == '>') {
+            min_push_binding(&mut bindings, piece, lw, le - lw)
+            leading_arrow = true
+        }
+    }
+    while(!leading_arrow && i < n) {
+        while(ri < regions.size()) {
+            var reg_scan = unsafe(&*regions.get_ptr(ri))
+            if(reg_scan.end > i) { break }
+            ri = ri + 1
+        }
+        if(ri < regions.size()) {
+            var rg = unsafe(&*regions.get_ptr(ri))
+            if(i >= rg.start && i < rg.end) { i = rg.end; ri = ri + 1; continue }
+        }
         var c = piece.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(piece, i, c)
@@ -1123,7 +1280,17 @@ func mangle_bindings(piece : std::string_view) : std::string {
         var depth : ubigint = 0
         var seg : ubigint = pstart
         var j : ubigint = pstart
+        ri = 0
         while(j < n) {
+            while(ri < regions.size()) {
+                var reg_scan = unsafe(&*regions.get_ptr(ri))
+                if(reg_scan.end > j) { break }
+                ri = ri + 1
+            }
+            if(ri < regions.size()) {
+                var rg = unsafe(&*regions.get_ptr(ri))
+                if(j >= rg.start && j < rg.end) { j = rg.end; ri = ri + 1; continue }
+            }
             var c = piece.at(j)
             if(c == '"' || c == '\'') {
                 var s = min_skip_quoted(piece, j, c)
@@ -1155,8 +1322,29 @@ func mangle_bindings(piece : std::string_view) : std::string {
 
     // ── `var`/`let`/`const` bindings anywhere in the body.
     var scan_depth : ubigint = 0
+    // The unit's own leading name is never a candidate: a `function component()`
+    // may be referenced as a global from HTML or another chunk.
+    var lead_fn : ubigint = 0
+    var has_lead_fn : bool = false
+    var lf : ubigint = 0
+    while(lf < n && min_space_char(piece.at(lf))) { lf = lf + 1 }
+    const fn_marker = std::string_view("function")
+    if(lf + fn_marker.size() <= n && min_bytes_eq(piece, lf, fn_marker.size(), fn_marker)) {
+        lead_fn = lf
+        has_lead_fn = true
+    }
     i = 0
+    ri = 0
     while(i < n) {
+        while(ri < regions.size()) {
+            var reg_scan = unsafe(&*regions.get_ptr(ri))
+            if(reg_scan.end > i) { break }
+            ri = ri + 1
+        }
+        if(ri < regions.size()) {
+            var rg = unsafe(&*regions.get_ptr(ri))
+            if(i >= rg.start && i < rg.end) { i = rg.end; ri = ri + 1; continue }
+        }
         var c = piece.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(piece, i, c)
@@ -1186,6 +1374,31 @@ func mangle_bindings(piece : std::string_view) : std::string {
                     while(k < n && min_word_char(piece.at(k))) { k = k + 1 }
                     var is_block = min_view_eq(word, "let") || min_view_eq(word, "const")
                     min_push_binding(&mut bindings, piece, dstart, k - dstart, is_block, scan_depth)
+                }
+            } else if(min_view_eq(word, "catch")) {
+                // `catch (e)` binds `e` for the catch block only, like a `let`
+                // declared just inside it.
+                var k = i
+                while(k < n && min_space_char(piece.at(k))) { k = k + 1 }
+                if(k < n && piece.at(k) == '(') {
+                    var pend = min_matching_paren(piece, k, &regions)
+                    if(pend < n) { min_push_param(&mut bindings, piece, k + 1, pend, true, scan_depth + 1) }
+                }
+            } else if(min_view_eq(word, "function")) {
+                // A nested `function name()` is a binding of this unit. The
+                // unit's own leading name is skipped (it can be a global).
+                var k = i
+                while(k < n && min_space_char(piece.at(k))) { k = k + 1 }
+                if(k < n && piece.at(k) == '*') {
+                    k = k + 1
+                    while(k < n && min_space_char(piece.at(k))) { k = k + 1 }
+                }
+                if(k < n && min_word_char(piece.at(k)) && !min_digit(piece.at(k))) {
+                    var fs = k
+                    while(k < n && min_word_char(piece.at(k))) { k = k + 1 }
+                    if(!(has_lead_fn && start == lead_fn)) {
+                        min_push_binding(&mut bindings, piece, fs, k - fs)
+                    }
                 }
             }
             continue
@@ -1219,7 +1432,26 @@ func mangle_bindings(piece : std::string_view) : std::string {
     var prev_word : std::string_view = std::string_view()
     var use_depth : ubigint = 0
     i = 0
+    ri = 0
     while(i < n) {
+        while(ri < regions.size()) {
+            var reg_scan = unsafe(&*regions.get_ptr(ri))
+            if(reg_scan.end > i) { break }
+            ri = ri + 1
+        }
+        if(ri < regions.size()) {
+            var rg = unsafe(&*regions.get_ptr(ri))
+            if(i >= rg.start && i < rg.end) {
+                min_mark_region_unusable(piece, rg.start, rg.end, &mut bindings, &mut usable)
+                i = rg.end
+                ri = ri + 1
+                prev2 = prev
+                has_prev = true
+                prev = piece.at(i - 1)
+                prev_word = std::string_view()
+                continue
+            }
+        }
         var c = piece.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(piece, i, c)
@@ -1269,7 +1501,9 @@ func mangle_bindings(piece : std::string_view) : std::string {
                     } else if(!after_dot) {
                         // A block-scoped binding seen at a shallower depth is not
                         // the same name: the rewrite would capture an outer one.
-                        if(bd.block_scoped && use_depth < bd.depth) {
+                        // The declaration itself sits just outside its block
+                        // (`catch (e)`), so it is exempt from the depth test.
+                        if(bd.block_scoped && use_depth < bd.depth && start != bd.start) {
                             unsafe { *usable.get_ptr(k) = 0 }
                         } else {
                             var seen = unsafe(*refs.get_ptr(k))
@@ -1306,7 +1540,7 @@ func mangle_bindings(piece : std::string_view) : std::string {
                 slot = slot + 1
                 var len = min_short_len(candidate_slot)
                 if(min_slot_is_keyword(candidate_slot)) { continue }
-                if(!min_src_has_short(piece, min_short_char(candidate_slot, 0), min_short_char(candidate_slot, 1), len)) {
+                if(!min_src_has_short(piece, &regions, min_short_char(candidate_slot, 0), min_short_char(candidate_slot, 1), len)) {
                     bd.slot = candidate_slot
                     bd.renamed = true
                     renamed_any = true
@@ -1323,10 +1557,28 @@ func mangle_bindings(piece : std::string_view) : std::string {
 
     // ── Pass 3: rewrite the unit, replacing whole word tokens only.
     i = 0
+    ri = 0
     var emit_prev : char = ' '
     var emit_prev2 : char = ' '
     var emit_has_prev : bool = false
     while(i < n) {
+        while(ri < regions.size()) {
+            var reg_scan = unsafe(&*regions.get_ptr(ri))
+            if(reg_scan.end > i) { break }
+            ri = ri + 1
+        }
+        if(ri < regions.size()) {
+            var rg = unsafe(&*regions.get_ptr(ri))
+            if(i >= rg.start && i < rg.end) {
+                unsafe { out.append_with_len(piece.data() + i, rg.end - i) }
+                i = rg.end
+                ri = ri + 1
+                emit_prev2 = emit_prev
+                emit_has_prev = true
+                emit_prev = piece.at(i - 1)
+                continue
+            }
+        }
         var c = piece.at(i)
         if(c == '"' || c == '\'') {
             var s = min_skip_quoted(piece, i, c)

@@ -223,7 +223,7 @@ public unsafe func run_test_runner(tests_view : std::span<TestFunction>, argc : 
     var console = new_console_reporter()
     const is_child = unsafe(run_test_runner_reporting(tests_view, &mut console, argc, argv))
     if(is_child == 0) {
-        finish_reporter(&mut console)
+        return finish_reporter(&mut console)
     }
     return 0;
 }

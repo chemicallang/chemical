@@ -1,6 +1,14 @@
 {
-  "generated_at": "2026-12-18T09:41:30Z",
+  "generated_at": "2026-12-19T09:49:26Z",
   "daily": [
+    "2026-12-19-windows-mingw-x64",
+    "2026-12-19-windows-mingw-arm64",
+    "2026-12-19-macos-x64",
+    "2026-12-19-macos-arm64",
+    "2026-12-19-linux-x64",
+    "2026-12-19-linux-arm64",
+    "2026-12-19-linux-alpine-x64",
+    "2026-12-19-linux-alpine-arm64",
     "2026-12-18-windows-mingw-x64",
     "2026-12-18-windows-mingw-arm64",
     "2026-12-18-linux-x64",

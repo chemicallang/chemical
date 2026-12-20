@@ -1011,6 +1011,13 @@ struct BitReader {
         return result
     }
 
+    // True once every input byte has been consumed and no buffered bits are
+    // left. Callers use it to refuse a truncated stream instead of spinning
+    // forever on zeros produced by read_bits past the end.
+    func is_exhausted(&self) : bool {
+        return self.byte_pos >= self.data_len && self.bits_in_buf <= 0
+    }
+
     func align_to_byte(&mut self) {
         var extra = self.bits_in_buf % 8
         if(extra > 0) {
@@ -1080,6 +1087,11 @@ func build_huffman_table(lengths : *u8, num_codes : int, output : *mut HuffTable
             if(len > 0) {
                 var entry : HuffEntry
                 entry.code = next_code[len] as u16
+                // Canonical Huffman: codes of a given length are consecutive,
+                // so advance the counter after every assignment. Without this
+                // every code of a length shares the first code and decoding
+                // never converges.
+                next_code[len] += 1
                 entry.bits = len as u8
                 entry.value = i as u16
                 entries.push(entry)
@@ -1125,6 +1137,9 @@ public unsafe func deflate_decompress(input : *u8, input_len : size_t, output : 
         var last_block = false
 
         while(!last_block) {
+            if(reader.is_exhausted()) {
+                return std.Result.Err(ArchiveError.DecompressionFailed(string("truncated deflate stream")))
+            }
             var bfinal = reader.read_bits(1)
             var btype = reader.read_bits(2)
 
@@ -1180,7 +1195,10 @@ public unsafe func deflate_decompress(input : *u8, input_len : size_t, output : 
                         k += 1
                     }
 
-                    var cl_table : HuffTable
+                    // HuffTable is @direct_init: `var t : HuffTable` leaves
+                    // `entries` uninitialised, and build_huffman_table assigns
+                    // into it (which destroys the previous value first).
+                    var cl_table = HuffTable { entries : vector<HuffEntry>(), min_bits : 0, max_bits : 0 }
                     var cl_result = build_huffman_table(&raw cl_lens[0], 19, unsafe(&raw mut cl_table))
                     if(cl_result is Result.Err) {
                         return std.Result.Err(ArchiveError.DecompressionFailed(string("invalid code length Huffman table")))
@@ -1189,6 +1207,9 @@ public unsafe func deflate_decompress(input : *u8, input_len : size_t, output : 
                     var total = hlit + hdist
                     var idx = 0
                     while(idx < total) {
+                        if(reader.is_exhausted()) {
+                            return std.Result.Err(ArchiveError.DecompressionFailed(string("truncated code length stream")))
+                        }
                         var sym = decode_huffman(&raw mut reader, unsafe(&raw mut cl_table)) as int
                         if(sym <= 15) {
                             if(idx < hlit) { lit_lens[idx] = sym as u8 }
@@ -1226,23 +1247,30 @@ public unsafe func deflate_decompress(input : *u8, input_len : size_t, output : 
                                 idx += 1
                                 r += 1
                             }
+                        } else {
+                            // A code outside 0..18 cannot advance idx; refuse it
+                            // rather than looping on the same position forever.
+                            return std.Result.Err(ArchiveError.DecompressionFailed(string("invalid code length symbol")))
                         }
                     }
                 }
 
-                var lit_table : HuffTable
+                var lit_table = HuffTable { entries : vector<HuffEntry>(), min_bits : 0, max_bits : 0 }
                 var lit_result = build_huffman_table(&raw lit_lens[0], num_lit_codes, unsafe(&raw mut lit_table))
                 if(lit_result is Result.Err) {
                     return std.Result.Err(ArchiveError.DecompressionFailed(string("invalid literal/length Huffman table")))
                 }
 
-                var dist_table : HuffTable
+                var dist_table = HuffTable { entries : vector<HuffEntry>(), min_bits : 0, max_bits : 0 }
                 var dist_result = build_huffman_table(&raw dist_lens[0], num_dist_codes, unsafe(&raw mut dist_table))
                 if(dist_result is Result.Err) {
                     return std.Result.Err(ArchiveError.DecompressionFailed(string("invalid distance Huffman table")))
                 }
 
                 loop {
+                    if(reader.is_exhausted()) {
+                        return std.Result.Err(ArchiveError.DecompressionFailed(string("truncated literal stream")))
+                    }
                         var sym = decode_huffman(&raw mut reader, unsafe(&raw mut lit_table))
                     if(sym < 256) {
                         if(out_pos >= output_capacity) {

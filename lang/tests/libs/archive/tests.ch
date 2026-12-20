@@ -595,3 +595,43 @@ public func archive_open_nonexistent(env : &mut TestEnv) {
     var result = unsafe(archive::raw::open(arc_path.data()))
     if(result is Result.Ok) { env.error("nonexistent archive should fail") }
 }
+
+// Regression: dynamic-Huffman DEFLATE used to abort. `HuffTable` is
+// @direct_init, so the three tables in deflate_decompress started with an
+// uninitialised `entries` vector that build_huffman_table destroyed, and the
+// canonical-code loop never advanced next_code[len], so every code of a length
+// shared the first code and decoding never converged.
+//
+// The bytes below are raw DEFLATE (zlib, level 9) of
+// "the quick brown fox jumps over the lazy dog " repeated 200 times (8800
+// bytes). It is a dynamic-Huffman block, so it builds the code-length,
+// literal/length and distance tables.
+@test
+public func deflate_dynamic_huffman_works(env : &mut TestEnv) {
+    var compressed : [86]u8 = [
+        0xed, 0xca, 0xd9, 0x11, 0x82, 0x40, 0x10, 0x40, 0xc1, 0x54, 0x26, 0x35,
+        0x41, 0x0e, 0x51, 0x19, 0xc0, 0x5d, 0x3c, 0xa2, 0xd7, 0x32, 0x0d, 0xfa,
+        0xf3, 0xd5, 0xeb, 0x32, 0x76, 0xb1, 0xd6, 0x4b, 0x7b, 0x8d, 0x66, 0xcb,
+        0xe7, 0x1c, 0x7d, 0xbe, 0x62, 0xaa, 0xf7, 0xe5, 0x11, 0xb9, 0x77, 0x5b,
+        0x94, 0xdf, 0xbe, 0x9d, 0x3e, 0xef, 0x38, 0xe7, 0xf0, 0x0f, 0x96, 0x65,
+        0x59, 0x96, 0x65, 0x59, 0x96, 0x65, 0x59, 0x96, 0x65, 0x59, 0x96, 0x65,
+        0x59, 0x96, 0x65, 0x59, 0x96, 0x65, 0x59, 0x96, 0x65, 0x59, 0xf6, 0x58,
+        0xf6, 0x0b
+    ]
+    var out : [8800]u8
+    var result = unsafe(archive::raw::deflate_decompress(&raw compressed[0], 86, &raw mut out[0], 8800))
+    if(result is Result.Err) { env.error("dynamic-Huffman DEFLATE must decode"); return }
+    var Ok(n) = result else return
+    if(n != 8800u) { env.error("DEFLATE output length"); return }
+    var pattern : [44]u8 = [
+        't' as u8, 'h' as u8, 'e' as u8, ' ' as u8, 'q' as u8, 'u' as u8, 'i' as u8, 'c' as u8, 'k' as u8, ' ' as u8, 'b' as u8,
+        'r' as u8, 'o' as u8, 'w' as u8, 'n' as u8, ' ' as u8, 'f' as u8, 'o' as u8, 'x' as u8, ' ' as u8, 'j' as u8, 'u' as u8,
+        'm' as u8, 'p' as u8, 's' as u8, ' ' as u8, 'o' as u8, 'v' as u8, 'e' as u8, 'r' as u8, ' ' as u8, 't' as u8, 'h' as u8,
+        'e' as u8, ' ' as u8, 'l' as u8, 'a' as u8, 'z' as u8, 'y' as u8, ' ' as u8, 'd' as u8, 'o' as u8, 'g' as u8, ' ' as u8
+    ]
+    var i : size_t = 0
+    while(i < 8800u) {
+        if(out[i] != pattern[i % 44u]) { env.error("DEFLATE output mismatch"); return }
+        i += 1
+    }
+}

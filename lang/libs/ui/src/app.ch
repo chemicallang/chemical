@@ -443,6 +443,10 @@ public struct HeadlessState {
     var error_retries : u32
     var focus_before_error : Option<Key>
     var dirty : bool
+    // One-shot app request (ctx.request_frame/request_view) and the Frame
+    // event queued for it. Both coalesce repeated requests into one frame.
+    var frame_requested : bool
+    var frame_queued : bool
     var quit : bool
     var frame_no : u64
     var frames_run : u32
@@ -466,6 +470,9 @@ public struct UiCtx {
     internal var textctx_value : TextContext
     internal var stats_value : FrameStats
     internal var dirty_value : bool
+    // One-shot wake flag set by request_frame/request_animation_frame. Hosts
+    // consume it after delivering one Frame event; repeated requests coalesce.
+    internal var frame_request_value : bool
     internal var quit_value : bool
     internal var text_scale_value : float
     internal var focus_value : Option<Key>
@@ -629,8 +636,11 @@ public struct UiCtx {
     public func request_view(&mut self) { self.dirty_value = true }
     public func invalidate(&mut self, key : Key) { self.dirty_value = true }
     public func request_paint(&mut self) {}
-    public func request_animation_frame(&mut self) {}
-    public func request_frame(&mut self) {}
+    // A frame request is the wake path: the host delivers exactly one more
+    // Frame event. Repeated requests coalesce into that same single frame;
+    // the host consumes the flag after delivering it.
+    public func request_animation_frame(&mut self) { self.frame_request_value = true }
+    public func request_frame(&mut self) { self.frame_request_value = true }
     public func request_quit(&mut self) { self.quit_value = true }
     public func window(&self) : WindowId { return self.window_value }
     // P3.6c: the host sets this to the window whose view/update/paint is
@@ -1588,7 +1598,7 @@ public func ui_ctx_new(frame : FrameInfo, viewport : Viewport, theme : Theme, te
     var ctx=UiCtx {
         frame_value : frame, viewport_value : viewport,
         theme_value : theme, textctx_value : textctx,
-        stats_value : stats, dirty_value : true, quit_value : false,
+        stats_value : stats, dirty_value : true, frame_request_value : false, quit_value : false,
         text_scale_value : text_scale,
         focus_value : focus, reported_error_value : Option.None<UiError>(),
         event_kind_value : EventKind.Frame, event_key_value : zeroed<Key>(),
@@ -1684,6 +1694,15 @@ public func ui_ctx_focus(ctx : &UiCtx) : Option<Key> { return ctx.focus_value }
 public func ui_ctx_set_theme(ctx : &mut UiCtx, theme : Theme) { ctx.theme_value = theme }
 @retained
 public func ui_ctx_clear_dirty(ctx : &mut UiCtx) { ctx.dirty_value = false }
+// One-shot consume of the frame-request wake flag. Hosts call this when they
+// schedule a Frame so one request yields exactly one more frame instead of a
+// sticky flag (busy spin) or a lost request.
+@retained
+public func ui_ctx_take_frame_request(ctx : &mut UiCtx) : bool {
+    var requested = ctx.frame_request_value
+    ctx.frame_request_value = false
+    return requested
+}
 @retained
 public func ui_ctx_reported(ctx : &mut UiCtx) : Option<UiError> { return headless_report_take(ctx) }
 
@@ -1785,7 +1804,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         capture_key : Option.None<Key>(), last_click_key : Option.None<Key>(),
         last_click_ms : 0.0, last_error : Option.None<UiError>(), error_active : false,
         error_retries : 0u32, focus_before_error : Option.None<Key>(),
-        dirty : true, quit : false, frame_no : 0u64,
+        dirty : true, frame_requested : false, frame_queued : false, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
     if(!headless_font_set_into(&raw mut state.font_set, &options)) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
@@ -1796,7 +1815,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var ctx = UiCtx {
         frame_value : state.frame, viewport_value : state.viewport,
         theme_value : state.theme, textctx_value : ctx_text,
-        stats_value : state.stats, dirty_value : true, quit_value : false,
+        stats_value : state.stats, dirty_value : true, frame_request_value : false, quit_value : false,
         text_scale_value : state.frame.text_scale,
         focus_value : state.focus_key, reported_error_value : Option.None<UiError>(),
         event_kind_value : EventKind.Frame, event_key_value : zeroed<Key>(),
@@ -1810,6 +1829,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     }
     ctx.window_ids_value.push(WindowId.make(1u32,1u32))
     ctx.windows_value.push(WindowEntry{id:WindowId.make(1u32,1u32),size:state.viewport.size,title:string("Window"),focused:true,closed:false})
+    var start_requested = false
     var start_err = headless_fault_take(1u8)
     var start : Result<Unit,UiError>
     if(start_err is Option.Some) {
@@ -1822,6 +1842,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         var Err(e) = start else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "on_start result corrupt"))
         headless_set_error(&mut state, e)
     } else {
+        start_requested = ui_ctx_take_frame_request(&mut ctx)
         state.dirty = ctx.dirty_value; state.quit = ctx.quit_value
         state.theme = ctx.theme_value; state.frame.theme = ctx.frame_value.theme
         state.focus_key = ctx.focus_value
@@ -1832,6 +1853,9 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
     var animation_mode = options.max_frames == 0u32
     var max_frames = options.max_frames
     if(max_frames == 0u32) { max_frames = 1u32 }
+    // An on_start request extends the unbounded run by one frame, exactly like
+    // a request made from update (see the per-frame consume below).
+    if(animation_mode && start_requested) { max_frames = max_frames + 1u32 }
     while(!state.quit && state.frames_run < max_frames) {
         var bstart = std::chrono::Instant.now()
         state.frame.frame = state.frame_no
@@ -1987,6 +2011,11 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.frame.text_scale = ctx.frame_value.text_scale
             }
         }
+        // Consume the one-shot request: in an unbounded run it buys exactly one
+        // more frame (coalescing every request made during this frame). In a
+        // bounded run max_frames remains the hard cap.
+        var frame_requested = ui_ctx_take_frame_request(&mut ctx)
+        if(animation_mode && frame_requested && state.frames_run < 600u32) { max_frames = max_frames + 1u32 }
         state.dirty = ctx.dirty_value || state.error_active
         state.focus_key = ctx.focus_value
         if(state.error_active) { state.focus_key = Option.Some<Key>(headless_error_retry_key()) }

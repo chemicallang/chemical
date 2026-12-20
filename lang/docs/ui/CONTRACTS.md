@@ -612,6 +612,9 @@ public struct UiCtx {
 ```
 
 `EventKind.Frame` is delivered only when a frame was requested/animating.
+`request_frame`/`request_animation_frame` are one-shot wake requests: the host
+delivers one Frame event and coalesces repeats made before it. `request_view`
+invalidates the view for the next frame but is not itself a Frame wake.
 `clock.advance(ms)` steps in fixed 1/60 s frames unless `dt_ms` is given. Timers
 are virtual-clock based, cancelled on window close, and never fire after
 shutdown.

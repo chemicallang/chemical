@@ -696,6 +696,55 @@ func partial_present_equivalence() : bool {
         partial_stats.pixels_painted, full_stats.pixels_painted) }
     return true
 }
+// A request from update must come back as a real EventKind.Frame update on the
+// GTK host too, not just a repaint. The app asks for two more frames from
+// on_start/update; the test-plan timeout ends the run and the count proves the
+// Frames arrived (without delivery it stays at zero).
+public struct FrameRequestGtkApp {
+    var remaining : u32
+    var frames : u32
+}
+impl Application for FrameRequestGtkApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        ctx.request_frame()
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root=ui_internal::view_root(b)
+        b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        if(ev.kind == EventKind.Frame) {
+            self.frames = self.frames + 1u32
+            if(self.remaining > 0u32) { ctx.request_frame(); self.remaining = self.remaining - 1u32 }
+        }
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+func frame_request_tick() : bool {
+    if(!have_display()) { unsafe { printf("gtk frame-request BLOCKED no display\n") }; return true }
+    var app=FrameRequestGtkApp { remaining:2u32, frames:0u32 }
+    var opts=Options.make(); opts.width=160; opts.height=100; opts.headless=false; opts.fixed_time=true; opts.max_frames=0u32
+    ui_native::set_gtk_test_plan(ui_native::GtkTestPlan {
+        click_after_ms:0u32, click_x:0, click_y:0, direct_click:false,
+        key_after_ms:0u32, key_keyval:0, key_shift:false,
+        key2_after_ms:0u32, key2_keyval:0, key2_shift:false,
+        resize_after_ms:0u32, resize_w:0, resize_h:0,
+        quit_after_ms:800u32, idle_ms:0u32,
+        first_png:"", click_png:"", resize_png:""
+    })
+    var r=run_with(&mut app,opts)
+    ui_native::clear_gtk_test_plan()
+    if(r is Result.Err){return fail("frame-request-run")}
+    if(app.frames < 3u32){return fail("frame-request-count")}
+    unsafe { printf("gtk frame-request PASS frames=%d\n", app.frames as int) }
+    return true
+}
+
 func idle_single_frame() : bool {
     if(!have_display()) { unsafe { printf("gtk idle-frame BLOCKED no display\n") }; return true }
     var app=DemoApp { toggled:false, clicks:0u32, updates:0u32 }
@@ -2501,6 +2550,7 @@ func run_gtk_tests() : bool {
     if(!native_ime_composition()){return false}
     if(!run_system_ime()){return false}
     if(!native_key_tests()){return false}
+    if(!frame_request_tick()){return false}
     if(!real_animation_tick()){return false}
     if(!partial_present_equivalence()){return false}
     if(!idle_single_frame()){return false}

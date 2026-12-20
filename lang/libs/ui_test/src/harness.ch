@@ -73,7 +73,7 @@ protected func make_headless_state(options : &Options, viewport : Viewport, scal
         capture_key : Option.None<Key>(), last_click_key : Option.None<Key>(),
         last_click_ms : 0.0, last_error : Option.None<UiError>(), error_active : false,
         error_retries : 0u32, focus_before_error : Option.None<Key>(),
-        dirty : true, quit : false, frame_no : 0u64,
+        dirty : true, frame_requested : false, frame_queued : false, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
     state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
@@ -448,7 +448,8 @@ public struct UiHarness<'a, A : Application> {
                 return Result.Err<FrameStats, UiError>(ue)
             }
         }
-        self.state.dirty = ui_ctx_dirty(&self.ctx) || self.state.error_active
+        var frame_requested = ui_ctx_take_frame_request(&mut self.ctx)
+        self.state.dirty = ui_ctx_dirty(&self.ctx) || frame_requested || self.state.error_active
         self.state.focus_key = ui_ctx_focus(&self.ctx)
         self.state.theme = ui_ctx_theme(&self.ctx)
         var fi = self.ctx.frame_info()

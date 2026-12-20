@@ -246,6 +246,64 @@ func perf_checks() : bool {
     return true
 }
 
+// A frame request is the wake path for periodic work (a polled worker, a
+// timer, an async download). The host must deliver exactly one more Frame for
+// a request, keep delivering while the app keeps requesting, and stay idle
+// when nothing requests and no animation is active.
+public struct FrameRequestApp {
+    var remaining : u32
+    var requests_per_update : u32
+    var use_animation : bool
+    var frame_events : u32
+    var updates : u32
+}
+impl Application for FrameRequestApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit, UiError> { return Result.Ok<Unit, UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId, UiError> {
+        var root = ui_internal::view_root(b)
+        b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        return Result.Ok<NodeId, UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        self.updates = self.updates + 1u32
+        if(ev.kind == EventKind.Frame) { self.frame_events = self.frame_events + 1u32 }
+        if(self.remaining > 0u32) {
+            var n = self.requests_per_update
+            while(n > 0u32) {
+                if(self.use_animation) { ctx.request_animation_frame() } else { ctx.request_frame() }
+                n = n - 1u32
+            }
+            self.remaining = self.remaining - 1u32
+        }
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit, UiError> { return Result.Ok<Unit, UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
+func run_frame_request_app(remaining : u32, requests_per_update : u32, use_animation : bool) : FrameRequestApp {
+    var app = FrameRequestApp { remaining : remaining, requests_per_update : requests_per_update, use_animation : use_animation, frame_events : 0u32, updates : 0u32 }
+    var opts = options_for(120, 80)
+    opts.max_frames = 0u32
+    var r = run_headless(&mut app, opts)
+    if(r is Result.Err) { unsafe { printf("headless FAIL frame-request-run\n") }; return app }
+    return app
+}
+
+func frame_request_checks() : bool {
+    var idle = run_frame_request_app(0u32, 1u32, false)
+    if(idle.updates != 1u32 || idle.frame_events != 1u32) { return fail("frame-idle") }
+    var one = run_frame_request_app(1u32, 1u32, false)
+    if(one.updates != 2u32 || one.frame_events != 2u32) { return fail("frame-one") }
+    var many = run_frame_request_app(3u32, 1u32, false)
+    if(many.updates != 4u32 || many.frame_events != 4u32) { return fail("frame-many") }
+    var coalesced = run_frame_request_app(1u32, 5u32, false)
+    if(coalesced.updates != 2u32 || coalesced.frame_events != 2u32) { return fail("frame-coalesce") }
+    var animation = run_frame_request_app(2u32, 1u32, true)
+    if(animation.updates != 3u32 || animation.frame_events != 3u32) { return fail("frame-animation") }
+    return true
+}
+
 func run_headless_tests() : bool {
     if(!fixture_checks()) { return false }
     if(!deterministic_checks()) { return false }
@@ -254,6 +312,7 @@ func run_headless_tests() : bool {
     if(!scale_checks()) { return false }
     if(!invalid_options()) { return false }
     if(!error_path()) { return false }
+    if(!frame_request_checks()) { return false }
     if(is_release()) { if(!perf_checks()) { return false } }
     return true
 }

@@ -2578,6 +2578,26 @@ func host_store_ctx_window(hp : *mut GtkHost, st : *mut HeadlessState, window : 
     }
 }
 
+// Queue the one Frame event an app request is owed. This runs after the event
+// batch (never re-entrantly from inside update), so the Frame is delivered on
+// the next host iteration through the same dispatch path as any other event.
+// `frame_queued` coalesces repeated requests into that single pending event.
+@retained
+func host_enqueue_requested_frame(hp : *mut GtkHost, st : *mut HeadlessState, window : WindowId) {
+    unsafe {
+        if(hp == null || st == null || hp.quit_requested) { return }
+        if(!st.frame_requested || st.frame_queued) { return }
+        var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+        var fe = headless_event_base(EventKind.Frame, 0.0f, 0.0f, mods)
+        fe.window = window
+        fe.frame = st.frame.frame
+        fe.timestamp_ms = st.frame.now_ms
+        hp.pending.push(fe)
+        st.frame_queued = true
+        st.frame_requested = false
+    }
+}
+
 @retained
 func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bool) {
     // host boundary: destroys only records created by host_extra_create.
@@ -2687,7 +2707,7 @@ func host_extra_state_init(hp : *mut GtkHost, ew : *mut GtkExtraWindow, w : u32,
             capture_key : Option.None<Key>(), last_click_key : Option.None<Key>(),
             last_click_ms : 0.0, last_error : Option.None<UiError>(), error_active : false,
             error_retries : 0u32, focus_before_error : Option.None<Key>(),
-            dirty : true, quit : false, frame_no : 0u64,
+            dirty : true, frame_requested : false, frame_queued : false, quit : false, frame_no : 0u64,
             frames_run : 0u32, view_calls : 0u32, buffer_ready : false
         }
         ew.state.frame.window = ew.id
@@ -2915,7 +2935,13 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
         ew.force_full = false
         ew.frames = ew.frames + 1u32
         ew.renders = ew.renders + 1u32
-        st.dirty = st.display.anim.active() && !hp.clock_paused
+        host_store_ctx_window(hp, st, ew.id)
+        // Same one-shot rule as the primary: a request queues one Frame for
+        // the next iteration and keeps this window scheduled until it runs.
+        if(ui_ctx_take_frame_request(&mut hp.ctx) && !st.frame_queued) { st.frame_requested = true }
+        host_enqueue_requested_frame(hp, st, ew.id)
+        st.dirty = st.frame_queued || st.frame_requested || (st.display.anim.active() && !hp.clock_paused)
+        if((st.frame_queued || st.frame_requested) && ew.area != null) { gtk_widget_queue_draw(ew.area) }
         if(st.focus_key.is_some()) {
             var fk = headless_option_key(st.focus_key, zeroed<Key>())
             if(ui_internal::hit_focusable_by_key(&st.display, fk).is_none()) {
@@ -2923,7 +2949,6 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
                 st.dirty = true
             }
         }
-        host_store_ctx_window(hp, st, ew.id)
         return true
     }
 }
@@ -4129,9 +4154,24 @@ func host_dispatch_pending(host : *mut GtkHost) {
             var w = ev.window
             var st = host_window_state(hp, w)
             if(st == null) { w = hp.primary; st = &raw mut hp.state }
+            // This Frame is being delivered now; a request made during its
+            // update is a new one, not a coalesce into itself.
+            if(ev.kind == EventKind.Frame) { st.frame_queued = false }
             host_bind_ctx_window(hp, st, w)
             var r = hp.dispatch_fn(hp.app, st, &raw mut hp.ctx, &raw mut ev)
             host_store_ctx_window(hp, st, w)
+            // A request made by this update survives the render's dirty
+            // recomputation and keeps this window scheduled for one more
+            // frame. Several requests before that frame coalesce.
+            if(ui_ctx_take_frame_request(&mut hp.ctx)) {
+                if(!st.frame_queued) { st.frame_requested = true }
+                st.dirty = true
+                if(w.equals_window(hp.primary)) { host_queue_draw(hp) }
+                else {
+                    var rew = host_extra_for(hp, w)
+                    if(rew != null && rew.area != null) { gtk_widget_queue_draw(rew.area) }
+                }
+            }
             if(r is Result.Err) {
                 hp.state.last_error = Option.Some<UiError>(result_error_unit(r, UiError.make(ErrorCode.Internal, "dispatch corrupt")))
                 break
@@ -4185,6 +4225,7 @@ func host_render(host : *mut GtkHost) : bool {
                 hp.state.theme = ui_ctx_theme(&hp.ctx)
                 hp.state.focus_key = ui_ctx_focus(&hp.ctx)
             }
+            if(ui_ctx_take_frame_request(&mut hp.ctx)) { hp.state.frame_requested = true }
             hp.started = true
             // on_start may have opened extra WindowIds. Create their native
             // toplevels after this primary frame is fully built, but before the
@@ -4390,12 +4431,12 @@ func host_render(host : *mut GtkHost) : bool {
         if(!hp.options.fixed_time && !hp.clock_paused) {
             hp.clock_ms = hp.clock_ms + 16.0 * hp.clock_rate
         }
-        hp.state.dirty = hp.state.display.anim.active() && !hp.clock_paused
+        if(hp.pending.size() > 0u32 && hp.renders == 1u32) { host_dispatch_pending(hp) }
+        if(ui_ctx_take_frame_request(&mut hp.ctx) && !hp.state.frame_queued) { hp.state.frame_requested = true }
+        host_enqueue_requested_frame(hp, &raw mut hp.state, hp.primary)
+        hp.state.dirty = hp.state.frame_queued || hp.state.frame_requested || (hp.state.display.anim.active() && !hp.clock_paused)
+        if(hp.state.frame_queued || hp.state.frame_requested) { host_queue_draw(hp) }
         hp.damage_rect = hp.last_damage_bounds
-        if(hp.pending.size() > 0u32 && hp.renders == 1u32) {
-            host_dispatch_pending(hp)
-            hp.state.dirty = true
-        }
         // Apply registry changes from a timeout, never from this draw callback.
         if(create_extras_after && !hp.in_extra_draw) {
             // Initial on_start extras are created in this frame, after all
@@ -5424,7 +5465,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         capture_key : Option.None<Key>(), last_click_key : Option.None<Key>(),
         last_click_ms : 0.0, last_error : Option.None<UiError>(), error_active : false,
         error_retries : 0u32, focus_before_error : Option.None<Key>(),
-        dirty : true, quit : false, frame_no : 0u64,
+        dirty : true, frame_requested : false, frame_queued : false, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
     ui_gpu::apply_to_frame(selection, &mut state.frame)

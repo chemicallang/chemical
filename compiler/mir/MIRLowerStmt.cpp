@@ -392,6 +392,11 @@ bool MIRLowerer::lower_stmt(ASTNode* node, std::string& error) {
                         const TypeId ft2 = types_.map(chain->values.back()->getType());
                         const ValueId loaded =
                             builder_->load_indirect(static_cast<ValueId>(r.id), ft2);
+                        // A whole aggregate moved by value (a pattern-bound
+                        // payload, or a local lowered to an address) is owned
+                        // by the destination now: clear the source's drop flag
+                        // first. A field path is left to mark_field_moved.
+                        mark_moved_value(as->value);
                         if (!mark_field_moved(as->value, r, error)) return false;
                         if (!have_ptr) {
                             builder_->field_store(cur_place, fc, loaded);

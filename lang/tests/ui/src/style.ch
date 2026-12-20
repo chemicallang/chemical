@@ -6,6 +6,7 @@ using ui_internal::style_resolve;
 using ui_internal::style_resolve_state;
 using ui_internal::style_id;
 using ui_internal::style_store_size;
+using ui_internal::style_store_reset;
 using ui_internal::style_store_overflow;
 using ui_internal::state_flags_none;
 using ui_internal::state_styles_empty;
@@ -183,19 +184,26 @@ func check_default_and_compact() : bool {
     if(style_id(d) != 0u32 || style_id(d.merge(Style.new())) != 0u32) { return fail("default-fast") }
     var r = style_resolve(d, &t)
     if(!color_eq(r.background, t.color(ColorToken.Transparent)) || r.text_role != TextRole.Body || !close(r.opacity, 1.0f) || !close(r.padding.left, 0.0f) || !close(r.radius, 0.0f)) { return fail("default-resolve") }
-    if(style_store_size() > 512u32) { return fail("intern-bound") }
+    if(style_store_size() == 0u32) { return fail("intern-empty") }
     return true
 }
 func check_intern_bound() : bool {
+    style_store_reset()
     var i : u32 = 0u32
     while(i < 600u32) {
         var s = Style.new().z(i as i32)
         var id = style_id(s)
-        if(id > 512u32) { return fail("intern-id") }
+        if(id == 0u32) { return fail("intern-zero-id") }
         i = i + 1u32
     }
-    if(style_store_size() > 512u32) { return fail("intern-size") }
-    if(style_store_overflow() == 0u32) { return fail("intern-overflow") }
+    // The store grows with the distinct styles a long-lived app interns; it
+    // must never silently fall back to the default style past the old cap.
+    if(style_store_size() <= 512u32) { return fail("intern-size") }
+    if(style_store_overflow() != 0u32) { return fail("intern-overflow") }
+    var probe = Style.new().z(123i32)
+    var t = Theme.light()
+    var r = style_resolve(probe, &t)
+    if(r.z != 123) { return fail("intern-probe") }
     return true
 }
 public func run_style() : bool {

@@ -1,8 +1,7 @@
-// P1.3c compact Style id backed by a bounded thread-local StyleData store.
+// P1.3c compact Style id backed by a growable thread-local StyleData store.
 using std::string_view;
 using std::vector;
 
-const STYLE_CAP : u32 = 512u32
 func space_px(s : Space) : float { switch(s) { Space.None => return 0.0f; Space.XXS => return 2.0f; Space.XS => return 4.0f; Space.SM => return 8.0f; Space.MD => return 12.0f; Space.LG => return 16.0f; Space.XL => return 24.0f; Space.XXL => return 32.0f; Space.XXXL => return 48.0f } return 0.0f }
 func dim_equal(a : Dim, b : Dim) : bool { switch(a) { Auto() => { switch(b) { Auto() => return true; default => return false } } Px(x) => { switch(b) { Px(y) => return x == y; default => return false } } Percent(x) => { switch(b) { Percent(y) => return x == y; default => return false } } Fill() => { switch(b) { Fill() => return true; default => return false } } } return false }
 func pos_equal(a : Position, b : Position) : bool { switch(a) { Relative() => { switch(b) { Relative() => return true; default => return false } } Absolute(t,r,bo,l) => { switch(b) { Absolute(t2,r2,b2,l2) => return dim_equal(t,t2) && dim_equal(r,r2) && dim_equal(bo,b2) && dim_equal(l,l2); default => return false } } } return false }
@@ -58,14 +57,14 @@ func make_default_style_data() : StyleData {
         f_text_align : TextAlign.Start, f_wrap : WrapMode.NoWrap, f_max_lines : 0u16, f_text_overflow : TextOverflow.Clip, f_tab_size : 4u8, set_mask : 0u64
     }
 }
-@thread_local
-var STYLE_STORE : [512]StyleData = zeroed:unsafe<[512]StyleData>()
+@thread_local @never_destructed
+var STYLE_STORE : vector<StyleData> = zeroed:unsafe<vector<StyleData>>()
 @thread_local var STYLE_COUNT : u32 = 0u32
 @thread_local var STYLE_HITS : u32 = 0u32
 @thread_local var STYLE_MISSES : u32 = 0u32
 @thread_local var STYLE_OVERFLOW : u32 = 0u32
-func style_init() { if(STYLE_COUNT == 0u32) { STYLE_STORE[0] = make_default_style_data(); STYLE_COUNT = 1u32 } }
-func style_data(id : u32) : StyleData { style_init(); if(id >= STYLE_COUNT) { return STYLE_STORE[0] } return STYLE_STORE[id as size_t] }
+func style_init() { if(STYLE_COUNT == 0u32) { unsafe { STYLE_STORE.push(make_default_style_data()) }; STYLE_COUNT = 1u32 } }
+func style_data(id : u32) : StyleData { style_init(); if(id >= STYLE_COUNT) { return unsafe(STYLE_STORE.get_ptr(0u)[0]) }; return unsafe(STYLE_STORE.get_ptr(id as size_t)[0]) }
 func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mask == b.set_mask &&
            (a.f_padding.left == b.f_padding.left && a.f_padding.top == b.f_padding.top && a.f_padding.right == b.f_padding.right && a.f_padding.bottom == b.f_padding.bottom) &&
            a.f_padding_space == b.f_padding_space &&
@@ -110,11 +109,12 @@ func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mas
 func style_intern(d : StyleData) : Style {
     style_init()
     var i : size_t = 0
-    while(i < STYLE_COUNT as size_t) { if(style_data_equal(&STYLE_STORE[i], &d)) { STYLE_HITS = STYLE_HITS + 1u32; return Style { id : i as u32 } } i = i + 1u }
-    if(STYLE_COUNT >= STYLE_CAP) { STYLE_OVERFLOW = STYLE_OVERFLOW + 1u32; return Style { id : 0u32 } }
-    var idx = STYLE_COUNT; STYLE_STORE[idx as size_t] = d; STYLE_COUNT = STYLE_COUNT + 1u32; STYLE_MISSES = STYLE_MISSES + 1u32; return Style { id : idx }
+    while(i < STYLE_COUNT as size_t) { if(style_data_equal(unsafe(&*STYLE_STORE.get_ptr(i)), &d)) { STYLE_HITS = STYLE_HITS + 1u32; return Style { id : i as u32 } } i = i + 1u }
+    var idx = STYLE_COUNT
+    unsafe { STYLE_STORE.push(d) }
+    STYLE_COUNT = STYLE_COUNT + 1u32; STYLE_MISSES = STYLE_MISSES + 1u32; return Style { id : idx }
 }
-func style_mask_by_id(id : u32) : u64 { style_init(); if(id >= STYLE_COUNT) { return 0u64 }; return STYLE_STORE[id as size_t].set_mask }
+func style_mask_by_id(id : u32) : u64 { style_init(); if(id >= STYLE_COUNT) { return 0u64 }; return unsafe(STYLE_STORE.get_ptr(id as size_t).set_mask) }
 @direct_init
 public struct Style {
     internal var id : u32
@@ -427,7 +427,7 @@ public struct Style {
     }
 }
 public namespace ui_internal {
-public func style_store_reset() { STYLE_COUNT = 0u32; STYLE_HITS = 0u32; STYLE_MISSES = 0u32; STYLE_OVERFLOW = 0u32; style_init() }
+public func style_store_reset() { unsafe { STYLE_STORE.clear() }; STYLE_COUNT = 0u32; STYLE_HITS = 0u32; STYLE_MISSES = 0u32; STYLE_OVERFLOW = 0u32; style_init() }
 public func style_store_size() : u32 { style_init(); return STYLE_COUNT }
 public func style_store_hits() : u32 { return STYLE_HITS }
 public func style_store_misses() : u32 { return STYLE_MISSES }

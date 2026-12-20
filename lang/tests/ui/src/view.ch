@@ -11,6 +11,7 @@ using ui_internal::new_view_builder_debug;
 using ui_internal::view_root;
 using ui_internal::view_node_count;
 using ui_internal::style_store_overflow;
+using ui_internal::style_resolve;
 using ui_internal::style_store_size;
 using ui_internal::view_arena_capacity;
 using ui_internal::view_arena_live;
@@ -388,19 +389,20 @@ func check_release_gate() : bool {
 }
 
 
-func check_style_store_overflow() : bool {
+func check_style_store_growth() : bool {
     var i = 0
     while(i < 600) {
         var s = Style.new().opacity((i as float) / 1000.0f)
         i = i + 1
     }
-    if(style_store_overflow() == 0u32) { return fail("style-store-overflow") }
-    if(style_store_size() > 512u32) { return fail("style-store-bound") }
-    // Overflow falls back to the default style without panicking.
-    var fallback = Style.new().opacity(0.99f)
-    var probe = fallback.merge(Style.new())
-    if(probe.id_internal() != 0u32 && probe.id_internal() >= 512u32) { return fail("style-fallback") }
-    unsafe { printf("view style_store_overflow=%u style_store_size=%u\n", style_store_overflow(), style_store_size()) }
+    // A long-lived app interns new styles forever (progress percentages,
+    // changing content). The store grows instead of falling back to default.
+    if(style_store_overflow() != 0u32) { return fail("style-store-overflow") }
+    if(style_store_size() <= 512u32) { return fail("style-store-no-growth") }
+    var t = Theme.light()
+    var r = style_resolve(Style.new().opacity(0.5f), &t)
+    if(r.opacity < 0.49f || r.opacity > 0.51f) { return fail("style-store-resolve") }
+    unsafe { printf("view style_store_size=%u\n", style_store_size()) }
     return true
 }
 
@@ -457,7 +459,7 @@ public func run() : bool {
     if(!check_all_methods()) { ok = false }
     if(!check_build_scale()) { ok = false }
     if(!check_release_gate()) { ok = false }
-    if(!check_style_store_overflow()) { ok = false }
+    if(!check_style_store_growth()) { ok = false }
     return ok
 }
 

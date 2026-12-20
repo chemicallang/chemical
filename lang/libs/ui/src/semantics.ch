@@ -277,7 +277,11 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     var dev_clip = Rect.zero()
     if(has_clip) { dev_clip = display_transform_rect(tr, clip) }
     var clipped = has_clip && !dev.intersects(dev_clip)
-    var include = has_explicit || focusable || role == Role.Text || role == Role.Image || role == Role.ScrollView
+    // A test id must always be addressable from the semantics tree, even when
+    // the node carries no other semantics (ui_kit attaches e.g. TextInputProps.
+    // test_id to a wrapper column). Without this, UiHarness.find_test_id could
+    // never find dialog/text-field ids.
+    var include = has_explicit || focusable || role == Role.Text || role == Role.Image || role == Role.ScrollView || meta.test_id.size() > 0u
     // P6.6b: keep clipped text/images in the semantics tree. Offscreen scroll
     // content is still part of the document a screen reader must expose; the
     // `clipped` flag remains on the node for audits/navigation.

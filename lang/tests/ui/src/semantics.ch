@@ -87,6 +87,20 @@ func tree_checks() : bool {
     if(bi < 0 || oi <= bi) { return fail("overlay-order") }
     return true
 }
+func test_id_only_checks() : bool {
+    var b = new_view_builder(32u32, 200.0f, 160.0f)
+    var root = ui_internal::view_root(&b)
+    var col = b.column(key("tcol"), Style.new().width(Dim.Fill()).height(Dim.Fill())); b.child(root, col)
+    // No semantics of its own: only a test id (like ui_kit's text-field wrapper).
+    var wrap = b.column(key("twrap"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(40.0f))); b.test_id(wrap, "wrap-id"); b.child(col, wrap)
+    var theme = Theme.light()
+    var lc = new_layout_context(empty_text_context(), 200.0f, 160.0f)
+    var ls = new_layout_state(32u32)
+    var _ = layout_run(&mut ls, &b, &lc, &theme)
+    var t = semantics_build(&b, &ls, &theme, Size.new(200.0f, 160.0f), Option.None<Key>())
+    if(semantics_find_test_id(&t, "wrap-id") is Option.None) { return fail("test-id-only") }
+    return true
+}
 func increment_scene(b : &mut ViewBuilder, add : bool) {
     var root = ui_internal::view_root(b)
     var col = b.column(key("col"), Style.new().width(Dim.Fill()).height(Dim.Fill())); b.child(root,col)
@@ -273,6 +287,7 @@ func build_10k() : bool {
 func run_semantics_tests() : bool {
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS"); if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
     if(!tree_checks()){return false}
+    if(!test_id_only_checks()){return false}
     if(!component_checks()){return false}
     if(!diff_checks()){return false}
     if(!audit_checks()){return false}

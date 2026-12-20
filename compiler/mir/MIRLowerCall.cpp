@@ -9131,6 +9131,21 @@ MIRExprResult MIRLowerer::lower_receiver(const std::vector<Value*>& values, size
                 const TypeId pt = builder_->function().places[p].type;
                 return MIRExprResult::place(p, pt);
             }
+            // A module-level pointer/reference receiver is the pointer *value*,
+            // not the address of the variable holding it. `lower_address_of`
+            // would hand back `&global` (`**T`), and the receiver logic would
+            // then pass the address of that pointer instead of the pointee
+            // (TCC read garbage, LLVM read 0 for `global.size()`).
+            BaseType* vt = v->getType();
+            BaseType* vc = vt ? vt->canonical() : nullptr;
+            if (vc && (vc->kind() == BaseTypeKind::Pointer ||
+                       vc->kind() == BaseTypeKind::Reference)) {
+                MIRExprResult loaded = lower_expr(v, error);
+                if (loaded.ok() && (loaded.kind == MIRExprKind::Value ||
+                                    loaded.kind == MIRExprKind::Address)) {
+                    return loaded;
+                }
+            }
             MIRExprResult a = lower_address_of(v, error);
             if (a.ok()) return a;
         }

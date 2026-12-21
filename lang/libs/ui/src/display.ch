@@ -222,6 +222,16 @@ public struct HitRecord {
     var cursor : Cursor
 }
 
+// One Text paint command per painted text node, kept so the edit overlay can
+// clip and horizontally scroll the glyphs of the field it owns.
+@direct_init
+public struct TextPaintRecord {
+    var key : Key
+    var cmd_index : u32
+    var glyph_start : u32
+    var glyph_count : u32
+}
+
 @direct_init
 public struct DisplayState {
     var list : DisplayList
@@ -233,6 +243,7 @@ public struct DisplayState {
     var pressed_key : Option<Key>
     var theme_mode : ThemeMode
     var hits : vector<HitRecord>
+    internal var text_paint : vector<TextPaintRecord>
     var atlas : GlyphAtlas
     var anim : AnimationState
     var anim_now : double
@@ -250,6 +261,7 @@ public struct DisplayState {
             last_paint : display_empty_paint(), has_paint : false,
             focus_key : Option.None<Key>(), hover_key : Option.None<Key>(),
             hits : vector<HitRecord>(), atlas : GlyphAtlas.new(4u32, 1024u32),
+            text_paint : vector<TextPaintRecord>(),
             pressed_key : Option.None<Key>(), theme_mode : ThemeMode.Light, anim : AnimationState.new(), anim_now : 0.0, anim_reduced : false, canvas_markers : 0u32, canvas_ranges : vector<u32>(), canvas_marker_keys : vector<u64>(), canvas_paint_keys : vector<u64>() }
     }
 }
@@ -1543,9 +1555,21 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         if(n.kind == ViewKind.RichText) {
             var _rglyphs = display_build_rich_run(state, textctx, b, theme, n, &rs, tr, clip, has_clip, opacity)
         } else if(layout_is_text(n.kind)) {
+            var paint_start = state.list.commands.size() as u32
             var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
                 n.baseline, rs.foreground, tr, clip, has_clip, opacity,
                 rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align, rs.direction)
+            var paint_end = state.list.commands.size() as u32
+            var pi = paint_start
+            while(pi < paint_end) {
+                var pc = state.list.commands.get_ptr(pi as size_t)
+                if(pc.kind == DisplayCommandKind.Text) {
+                    state.text_paint.push(TextPaintRecord { key : n.key, cmd_index : pi,
+                        glyph_start : pc.glyph_start, glyph_count : pc.glyph_count })
+                    break
+                }
+                pi = pi + 1u32
+            }
         } else if(n.kind == ViewKind.Image || n.kind == ViewKind.Icon) {
             var ik = DisplayCommandKind.Image
             if(n.kind == ViewKind.Icon) { ik = DisplayCommandKind.Icon }
@@ -1696,6 +1720,14 @@ public func display_splice_canvas(st : &mut DisplayState, ui_before : u32) {
 }
 
 public func display_glyph_count(st : &DisplayState) : u32 { return st.list.glyphs.size() as u32 }
+public func display_glyph_x(st : &DisplayState, i : u32) : float {
+    if(i as size_t >= st.list.glyphs.size()) { return 0.0f }
+    return unsafe(st.list.glyphs.get_ptr(i as size_t)[0].x)
+}
+public func display_glyph_y(st : &DisplayState, i : u32) : float {
+    if(i as size_t >= st.list.glyphs.size()) { return 0.0f }
+    return unsafe(st.list.glyphs.get_ptr(i as size_t)[0].y)
+}
 
 public func animation_prepare_layout(st : &mut AnimationState, b : &mut ViewBuilder, layout : &LayoutState, theme : &Theme) {
     unsafe {
@@ -1769,6 +1801,7 @@ public func display_build(st : &mut DisplayState, b : &ViewBuilder, layout : &La
     st.list.text_arena.reset()
     st.hits.clear()
     st.list.viewport = viewport
+    st.text_paint.clear()
     st.canvas_markers = 0u32
     st.canvas_marker_keys.clear()
     display_build_node(st, b, layout, theme, textctx, layout.result.root_index,

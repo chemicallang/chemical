@@ -310,9 +310,151 @@ func edit_overlay_transform() : bool {
     if(cr.x<nr.x-1.0f||cr.x>nr.x2()+1.0f||cr.y<nr.y-1.0f||cr.y>nr.y2()+1.0f){return fail("overlay-caret-bounds")}
     return true
 }
+func rect_inside(a : Rect, b : Rect) : bool {
+    return a.x >= b.x - 1.0f && a.y >= b.y - 1.0f && a.x2() <= b.x2() + 1.0f && a.y2() <= b.y2() + 1.0f
+}
+// The field clip may be taller than the text line box, but it must never be
+// wider than the text box and must cover it vertically.
+func clip_field_ok(c : Rect, t : Rect) : bool {
+    if(c.x < t.x - 1.0f || c.x2() > t.x2() + 1.0f) { return false }
+    if(c.y > t.y + 1.0f || c.y2() < t.y2() - 1.0f) { return false }
+    return true
+}
+func find_text_cmd(ds : &DisplayState, t : string_view) : i32 {
+    var i = 0u32
+    while(i < display_command_count(ds)) {
+        if(display_kind(ds, i) == DisplayCommandKind.Text) {
+            var o = display_text(ds, i)
+            if(o is Option.Some) {
+                var Some(s) = o else return -1i32
+                if(s.equals(&t)) { return i as i32 }
+            }
+        }
+        i = i + 1u32
+    }
+    return -1i32
+}
+// A long value in a narrow single-line field must stay inside the field:
+// the static text is clipped, the edit overlay (selection/caret/underline) is
+// clipped, and the text scrolls horizontally so the caret stays visible.
+func edit_overlay_clip() : bool {
+    var b=new_view_builder(128u32,240.0f,80.0f); var root=view_root(&b)
+    b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var k=key_of("clip_field",7u64)
+    var value=string_view("the quick brown fox jumps over the lazy dog")
+    var n=text_input(&mut b,k,TextInputProps.make("Field",value,CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"","","","","",0u32,false,false,false,false,false,false,false,"clip-field"))
+    b.child(root,n)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),240.0f,80.0f); var ls=new_layout_state(128u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ek=text_input_edit_key(k)
+    var rr=ui_internal::layout_rect_for_key(&ls,ek); var Some(nr)=rr else return fail("clip-node")
+    var ds=DisplayState.new(256u32)
+    var before=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(240.0f,80.0f))
+    var ti=find_text_cmd(&ds,value)
+    if(ti<0){return fail("clip-static-text")}
+    var cl=display_clip(&ds,ti as u32)
+    if(cl is Option.None){return fail("clip-static-none")}
+    var Some(sc)=cl else return false
+    if(!clip_field_ok(sc,nr)){return fail("clip-static-bounds")}
+    var text_before=display_rect(&ds,ti as u32)
+    var er=edit_new(value); if(er is Result.Err){return fail("clip-model")}; var Ok(em)=er else return false
+    em.caret=value.size() as u32; em.anchor=em.caret
+    display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true)
+    var after=display_command_count(&ds)
+    var i=before
+    while(i<after) {
+        if(display_kind(&ds,i)==DisplayCommandKind.Rect) {
+            var oc=display_clip(&ds,i)
+            if(oc is Option.None){return fail("clip-overlay-none")}
+            var Some(ocv)=oc else return false
+            if(!clip_field_ok(ocv,nr)){return fail("clip-overlay-bounds")}
+            var orr=display_rect(&ds,i)
+            if(orr.x<nr.x-1.0f || orr.x>nr.x2()+1.0f){return fail("clip-overlay-rect")}
+        }
+        i=i+1u32
+    }
+    // Caret at the end: text origin moved left and the last glyph is visible.
+    var text_after=display_rect(&ds,ti as u32)
+    if(!(text_after.x < text_before.x - 1.0f)){return fail("clip-scroll-left")}
+    // Selection highlight is clipped too.
+    em.anchor=0u32; em.caret=value.size() as u32
+    display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true)
+    var j=after
+    var sel_count=0u32
+    while(j<display_command_count(&ds)) {
+        if(display_kind(&ds,j)==DisplayCommandKind.Rect) {
+            sel_count=sel_count+1u32
+            var sc2=display_clip(&ds,j)
+            if(sc2 is Option.None){return fail("clip-sel-none")}
+            var Some(scv)=sc2 else return false
+            if(!clip_field_ok(scv,nr)){return fail("clip-sel-bounds")}
+        }
+        j=j+1u32
+    }
+    if(sel_count==0u32){return fail("clip-sel-empty")}
+    // Fresh build with caret at the start: no scroll, the beginning is shown.
+    var ds2=DisplayState.new(256u32)
+    var _b2=display_build(&mut ds2,&b,&ls,&theme,&empty_text_context(),Size.new(240.0f,80.0f))
+    var er2=edit_new(value); if(er2 is Result.Err){return fail("clip-model2")}; var Ok(em2)=er2 else return false
+    em2.caret=0u32; em2.anchor=0u32
+    display_edit_overlay(&raw mut ds2,&b,&ls,&empty_text_context(),&theme,ek,&em2,true)
+    var ti2=find_text_cmd(&ds2,value)
+    if(ti2<0){return fail("clip-static2")}
+    var text_zero=display_rect(&ds2,ti2 as u32)
+    if(!close(text_zero.x,text_before.x)){return fail("clip-scroll-home")}
+    return true
+}
+func glyph_max_x(ds : &DisplayState) : float {
+    var m = -1000000.0f; var i = 0u32
+    while(i < ui_internal::display_glyph_count(ds)) {
+        var x = ui_internal::display_glyph_x(ds, i)
+        if(x > m) { m = x }
+        i = i + 1u32
+    }
+    return m
+}
+func glyph_min_x(ds : &DisplayState) : float {
+    var m = 1000000.0f; var i = 0u32
+    while(i < ui_internal::display_glyph_count(ds)) {
+        var x = ui_internal::display_glyph_x(ds, i)
+        if(x < m) { m = x }
+        i = i + 1u32
+    }
+    return m
+}
+// Real font: the glyphs themselves move left when the caret is at the end,
+// and nothing paints past the field's right edge.
+func edit_overlay_scroll_glyphs() : bool {
+    var fset=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut fset,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("glyph-font")}
+    var tctx=ui_internal::text_context_from_set(&raw mut fset)
+    var b=new_view_builder(128u32,240.0f,80.0f); var root=view_root(&b)
+    b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+    var k=key_of("glyph_field",9u64)
+    var value=string_view("the quick brown fox jumps over the lazy dog")
+    var n=text_input(&mut b,k,TextInputProps.make("Field",value,CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"","","","","",0u32,false,false,false,false,false,false,false,"glyph-field"))
+    b.child(root,n)
+    var theme=Theme.light(); var ctx=new_layout_context(tctx,240.0f,80.0f); var ls=new_layout_state(128u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ek=text_input_edit_key(k)
+    var rr=ui_internal::layout_rect_for_key(&ls,ek); var Some(nr)=rr else return fail("glyph-node")
+    var ds=DisplayState.new(256u32)
+    var _before=display_build(&mut ds,&b,&ls,&theme,&tctx,Size.new(240.0f,80.0f))
+    if(ui_internal::display_glyph_count(&ds)==0u32){return fail("glyph-none")}
+    var max_before=glyph_max_x(&ds)
+    if(!(max_before > nr.x2())){return fail("glyph-overflow")}
+    var er=edit_new(value); if(er is Result.Err){return fail("glyph-model")}; var Ok(em)=er else return false
+    em.caret=value.size() as u32; em.anchor=em.caret
+    display_edit_overlay(&raw mut ds,&b,&ls,&tctx,&theme,ek,&em,true)
+    if(glyph_max_x(&ds) > nr.x2()+2.0f){return fail("glyph-clipped")}
+    if(!(glyph_min_x(&ds) < nr.x)){return fail("glyph-scrolled")}
+    return true
+}
 func run_display() : bool {
     if(!node_commands()) { return false }
     if(!edit_overlay_transform()) { return false }
+    if(!edit_overlay_clip()) { return false }
+    if(!edit_overlay_scroll_glyphs()) { return false }
     if(!clip_transform_layers()) { return false }
     if(!scrollbar_vertical()) { return false }
     if(!scrollbar_none()) { return false }

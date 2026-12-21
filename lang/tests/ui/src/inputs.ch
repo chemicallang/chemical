@@ -133,13 +133,13 @@ func input_builder_checks() : bool {
     var b=ui_internal::new_view_builder(256u32,360.0f,420.0f);var root=ui_internal::view_root(&b)
     var p=TextInputProps.make("Name","abc",CommandId.make(10u32),CommandId.make(11u32),CommandId.make(12u32),"Type","Hint","","","",8u32,true,true,false,false,false,true,false,"")
     var n=text_input(&mut b,k_name(),p);b.child(root,n)
-    var nf0=ui_internal::view_child_at(&b,n,1u32);var Some(nf0n)=nf0 else return ifail("input-field");var nv0=ui_internal::view_child_at(&b,nf0n,0u32);var Some(nvn)=nv0 else return ifail("input-value-node")
+    var nf0=ui_internal::view_child_at(&b,n,1u32);var Some(nf0n)=nf0 else return ifail("input-field");var nc0=ui_internal::view_child_at(&b,nf0n,0u32);var Some(nc0n)=nc0 else return ifail("input-content-node");var nv0=ui_internal::view_child_at(&b,nc0n,0u32);var Some(nvn)=nv0 else return ifail("input-value-node")
     var tv=ui_internal::view_text(&b,nvn);var Some(t)=tv else return ifail("input-text");if(!same(t,"abc")){return ifail("input-value")}
     var cr0=ui_internal::view_child_at(&b,n,2u32);var Some(crn)=cr0 else return ifail("input-count-row");var cv0=ui_internal::view_child_at(&b,crn,0u32);var Some(cvn)=cv0 else return ifail("input-count-node");var cv=ui_internal::view_text(&b,cvn);var Some(c)=cv else return ifail("input-count-missing");if(!same(c,"3/8")){return ifail("input-count")}
     var sem=ui_internal::view_semantics(&b,nf0n);if(sem is Option.None){return ifail("input-sem")};var Some(s)=sem else return false
     if(s.role!=Role.TextField||!s.states.required||s.actions.set_value==false){return ifail("input-a11y")}
     var pw=password_field(&mut b,key_of("password",4u64),TextInputProps.make("Password","hunter2",CommandId.make(40u32),CommandId.make(0u32),CommandId.make(0u32),"","","","","",0u32,false,false,false,false,true,false,false,""));b.child(root,pw)
-    var pfield=ui_internal::view_child_at(&b,pw,1u32);var Some(pfn)=pfield else return ifail("password-field");var pval=ui_internal::view_child_at(&b,pfn,0u32);var Some(pvn)=pval else return ifail("password-value-node")
+    var pfield=ui_internal::view_child_at(&b,pw,1u32);var Some(pfn)=pfield else return ifail("password-field");var pc0=ui_internal::view_child_at(&b,pfn,0u32);var Some(pc0n)=pc0 else return ifail("password-content-node");var pval=ui_internal::view_child_at(&b,pc0n,0u32);var Some(pvn)=pval else return ifail("password-value-node")
     var pv=ui_internal::view_text(&b,pvn);var Some(pt)=pv else return ifail("password-missing");if(same(pt,"hunter2")){return ifail("password-leak")};if(pt.size()!=7u){return ifail("password-mask")}
     var ps=ui_internal::view_semantics(&b,pfn);var Some(pss)=ps else return ifail("password-sem");if(!pss.secure){return ifail("password-secure")}
     var nf=number_field(&mut b,k_number(),NumberFieldProps.make(TextInputProps.make("Count","abc",CommandId.make(50u32),CommandId.make(0u32),CommandId.make(0u32),"","","","","",0u32,false,false,false,false,false,false,false,""),0.0f,100.0f,1.0f,false));b.child(root,nf)
@@ -183,7 +183,7 @@ func submit_clear_checks() : bool {
 }
 func textarea_checks() : bool {
     var app=base_app();app.focus=2u8;headless_input_reset();headless_input_text("\nZ");if(!run_app(&mut app)){return ifail("textarea-run")};if(!same(app.notes.to_view(),"a\nb\nZ")){return ifail("textarea-newline")}
-    var b=ui_internal::new_view_builder(64u32,360.0f,420.0f);var root=ui_internal::view_root(&b);var n=text_area(&mut b,k_notes(),notes_props(base_app()),3u32);b.child(root,n);var fld=ui_internal::view_child_at(&b,n,1u32);var Some(fldn)=fld else return ifail("textarea-field");var linesn=ui_internal::view_child_at(&b,fldn,0u32);var Some(linesnn)=linesn else return ifail("textarea-lines");var vn=ui_internal::view_child_at(&b,linesnn,0u32);var Some(vnn)=vn else return ifail("textarea-value-node");var t=ui_internal::view_text(&b,vnn);var Some(tv)=t else return ifail("textarea-missing");if(!same(tv,"a")){return ifail("textarea-text")}
+    var b=ui_internal::new_view_builder(64u32,360.0f,420.0f);var root=ui_internal::view_root(&b);var n=text_area(&mut b,k_notes(),notes_props(base_app()),3u32);b.child(root,n);var fld=ui_internal::view_child_at(&b,n,1u32);var Some(fldn)=fld else return ifail("textarea-field");var cn=ui_internal::view_child_at(&b,fldn,0u32);var Some(cnn)=cn else return ifail("textarea-content");var linesn=ui_internal::view_child_at(&b,cnn,0u32);var Some(linesnn)=linesn else return ifail("textarea-lines");var vn=ui_internal::view_child_at(&b,linesnn,0u32);var Some(vnn)=vn else return ifail("textarea-value-node");var t=ui_internal::view_text(&b,vnn);var Some(tv)=t else return ifail("textarea-missing");if(!same(tv,"a")){return ifail("textarea-text")}
     return true
 }
 func max_checks() : bool {

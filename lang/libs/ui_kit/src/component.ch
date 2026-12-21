@@ -584,6 +584,9 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     var field_h=(36.0f*ts);if(rows>1u32){field_h=(rows as float*20.0f+16.0f)*ts}
     var border_color=ColorToken.Border;if(bad){border_color=ColorToken.Danger}
     var row=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.SM))
+    // The value lives in a clipping content box: single-line text can never
+    // paint past the field, and the edit overlay uses this box as its clip.
+    var field_content=b.row(key_of("content",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip).gap(Space.XS).align_items(Align.Center))
     if(props.prefix.size()>0u) { var p=b.text(key_of("prefix",key.id()),props.prefix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,p) }
     var shown=props.value
     if(secure && shown.size()>0u) { var mask=text_mask_secret(shown);shown=mask.to_view() }
@@ -604,8 +607,9 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
             var ln=b.text(lk,line,Style.new().width(Dim.Fill()).height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(value_color).wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis));hide_text_node_semantics(b,ln);b.child(lines,ln)
             if(e>=shown.size()){break};start=e+1u;li=li+1u
         }
-        b.child(row,lines)
-    } else { var v=b.text(edit_key,shown,vstyle);hide_text_node_semantics(b,v);b.child(row,v) }
+        b.child(field_content,lines)
+    } else { var v=b.text(edit_key,shown,vstyle);hide_text_node_semantics(b,v);b.child(field_content,v) }
+    b.child(row,field_content)
     if(props.suffix.size()>0u) { var sf=b.text(key_of("suffix",key.id()),props.suffix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,sf) }
     if(props.clearable && props.value.size()>0u && !props.read_only && !props.disabled) {
         var clr=b.row(key_of("clear",key.id()),Style.new().width(Dim.Px(24.0f*ts)).height(Dim.Px(24.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(Radius.SM));var ct=b.text(key_of("clear_text",key.id()),"×",Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurfaceMuted));b.child(clr,ct);b.focusable(clr,0i32);if(props.clear_command.is_valid()){b.command(clr,props.clear_command)};b.semantics(clr,control_sem(Role.Button,"Clear",false,false,false));b.child(row,clr)

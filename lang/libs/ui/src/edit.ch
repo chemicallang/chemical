@@ -343,6 +343,96 @@ public func edit_visual_hit(text : string_view, shape : &TextShapeResult, x : fl
     }
 }
 
+// Visual caret target used by both the caret paint and the horizontal scroll:
+// the visual glyph index the caret sits before (RTL-aware).
+func edit_caret_target(bidi : &BidiResult, text : string_view, caret : u32) : i32 {
+    var target : i32 = caret as i32
+    if(bidi.available){
+        var cp=bidi_codepoint_index(text,caret)
+        if(cp >= bidi.logical_to_visual.size() as i32) {
+            // Caret after the final logical codepoint: LTR base places it
+            // after the last visual glyph; RTL base places it before the
+            // first visual glyph.
+            target = bidi.logical_to_visual.size() as i32
+            if(bidi.base_rtl) { target = 0i32 }
+        } else {
+            target=bidi_visual_for_logical(bidi,cp)
+        }
+    }
+    return target
+}
+func edit_line_caret_x(shape : &TextShapeResult, start : u32, count : u32, target : i32,
+                       bidi : &BidiResult, text : string_view) : float {
+    unsafe {
+        var x=0.0f; var i=start
+        while(i<start+count && i<shape.glyphs.size() as u32) {
+            var g=shape.glyphs.get_ptr(i as size_t)[0]
+            var cp=bidi_codepoint_index(text,g.cluster)
+            var visual:i32=0i32
+            if(bidi.available){visual=bidi_visual_for_logical(bidi,cp)}
+            if(target>=0 && visual>=target){return x}
+            x=x+(g.advance_q as float)/64.0f
+            i=i+1u32
+        }
+        return x
+    }
+}
+func edit_line_width(shape : &TextShapeResult, start : u32, count : u32) : float {
+    unsafe {
+        var x=0.0f; var i=start
+        while(i<start+count && i<shape.glyphs.size() as u32) {
+            var g=shape.glyphs.get_ptr(i as size_t)[0]
+            x=x+(g.advance_q as float)/64.0f
+            i=i+1u32
+        }
+        return x
+    }
+}
+
+// Paint scope for the active edit: the nearest clipping ancestor (the field
+// content box installed by ui_kit) in device space, plus whether the field is
+// single-line. Single-line fields scroll horizontally; multiline fields keep
+// their wrapped layout.
+@direct_init
+struct EditPaintScope { var clip : Rect; var has_clip : bool; var single_line : bool }
+
+func edit_ancestor_role(b : &ViewBuilder, n : *mut ui_internal::LayoutNode) : Role {
+    unsafe {
+        if((n.id.index() as size_t) < b.node_count_value + 1u32) {
+            var vn = b.node_base + (n.id.index() - 1u32)
+            if(vn.meta_index != VIEW_NONE && (vn.meta_index as size_t) < b.metas.size()) {
+                var m = b.metas.get_ptr(vn.meta_index as size_t)
+                if(m.has_semantics) { return m.semantics.role }
+            }
+        }
+    }
+    return Role.Unknown
+}
+
+func edit_paint_scope(b : &ViewBuilder, layout : &ui_internal::LayoutState, node_index : u32, theme : &Theme) : EditPaintScope {
+    unsafe {
+        var clip = layout.result.nodes.get_ptr(node_index as size_t).rect
+        var have_clip = false
+        var single_line = false
+        var idx = layout.result.nodes.get_ptr(node_index as size_t).parent
+        while(idx != 0u32 && idx < layout.result.nodes.size() as u32) {
+            var a = layout.result.nodes.get_ptr(idx as size_t)
+            var ars = ui_internal::style_resolve(Style{ id : a.style_id }, theme)
+            if(ars.clip || ars.overflow == Overflow.Clip) {
+                var atr = ui_internal::display_world_transform(b, layout, idx)
+                var ar = ui_internal::display_transform_rect(atr, a.rect)
+                if(!have_clip) { clip = ar; have_clip = true }
+                else { clip = ui_internal::display_rect_intersect(clip, ar, true) }
+            }
+            var role = edit_ancestor_role(b, a)
+            if(role == Role.MultilineTextField) { single_line = false }
+            else if(role == Role.TextField || role == Role.SearchBox || role == Role.Spinbutton || role == Role.Combobox) { single_line = true }
+            idx = a.parent
+        }
+        return EditPaintScope { clip : clip, has_clip : have_clip, single_line : single_line }
+    }
+}
+
 @retained
 public func edit_caret_visible(now_ms : double, reduced_motion : bool) : bool {
     if(reduced_motion){return true}
@@ -379,25 +469,59 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &Vi
     var box=style.size*1.25f
     var sel_color=theme.color(ColorToken.Selection)
     var sel=Range{start:edit.anchor,end:edit.caret}; if(sel.start>sel.end){var t=sel.start;sel.start=sel.end;sel.end=t}
+    var scope=edit_paint_scope(b,layout,node_index,theme)
+    var rotated=absf32(edit_tr.m[1])>0.0001f || absf32(edit_tr.m[2])>0.0001f
+    var scroll_x=0.0f
+    if(scope.has_clip && scope.single_line && !rotated && shape.lines.size()>0u && n.rect.w>0.0f) {
+        var line0=shape.lines.get_ptr(0u)[0]
+        var target=edit_caret_target(&bidi,n.text,edit.caret)
+        var caret_px=edit_line_caret_x(&shape,line0.start,line0.count,target,&bidi,n.text)
+        var width=n.rect.w
+        var margin=2.0f
+        if(margin>width*0.5f){margin=width*0.5f}
+        var line_w=edit_line_width(&shape,line0.start,line0.count)
+        var max_scroll=line_w-width+margin
+        if(max_scroll<0.0f){max_scroll=0.0f}
+        if(caret_px>width-margin){scroll_x=caret_px-(width-margin)}
+        if(caret_px-scroll_x<margin){scroll_x=caret_px-margin}
+        if(scroll_x<0.0f){scroll_x=0.0f}
+        if(scroll_x>max_scroll){scroll_x=max_scroll}
+    }
+    // Clip (and horizontally scroll) the glyphs painted by the normal text run
+    // so the value can never paint outside the field.
+    var scale=edit_tr.m[0]; if(scale<0.0f){scale=0.0f-scale}
+    var scroll_dev=scroll_x*scale
+    var rec : *mut ui_internal::TextPaintRecord = null
+    var ri:size_t=0u
+    while(ri<state.text_paint.size()) {
+        var rp=state.text_paint.get_ptr(ri)
+        if(rp.key.equals_key(key)) { rec=rp; break }
+        ri=ri+1u
+    }
+    if(rec!=null && rec.cmd_index<state.list.commands.size() as u32 && scope.has_clip) {
+        var tc=state.list.commands.get_ptr(rec.cmd_index as size_t)
+        var dev_clip=scope.clip
+        if(tc.has_clip){dev_clip=ui_internal::display_rect_intersect(tc.clip,scope.clip,true)}
+        tc.clip=dev_clip; tc.has_clip=true
+        if(scroll_dev>0.0f) {
+            tc.rect.x=tc.rect.x-scroll_dev
+            tc.p0.x=tc.p0.x-scroll_dev; tc.p1.x=tc.p1.x-scroll_dev
+            var gi=rec.glyph_start; var ge=gi+rec.glyph_count
+            while(gi<ge && gi<state.list.glyphs.size() as u32) {
+                var q=state.list.glyphs.get_ptr(gi as size_t)
+                q.x=q.x-scroll_dev
+                gi=gi+1u32
+            }
+        }
+    }
+    var cmd_clip=ui_internal::display_space_clip(edit_tr,scope.clip)
     var li:size_t=0u
     while(li<shape.lines.size()) {
         var line=shape.lines.get_ptr(li)[0]
         var line_top=n.rect.y + line.baseline - shape.metrics.first_baseline
         var x=0.0f; var gi=line.start
         var caret_x=-1.0f
-        var caret_target:i32=edit.caret as i32
-        if(bidi.available){
-            var cp=bidi_codepoint_index(n.text,edit.caret)
-            if(cp >= bidi.logical_to_visual.size() as i32) {
-                // Caret after the final logical codepoint: LTR base places it
-                // after the last visual glyph; RTL base places it before the
-                // first visual glyph.
-                caret_target = bidi.logical_to_visual.size() as i32
-                if(bidi.base_rtl) { caret_target = 0i32 }
-            } else {
-                caret_target=bidi_visual_for_logical(&bidi,cp)
-            }
-        }
+        var caret_target=edit_caret_target(&bidi,n.text,edit.caret)
         while(gi<line.start+line.count && gi<shape.glyphs.size() as u32) {
             var g=shape.glyphs.get_ptr(gi)[0]
             var cp=bidi_codepoint_index(n.text,g.cluster)
@@ -408,19 +532,21 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &Vi
             var in_sel=false
             if(g.cluster>=sel.start && g.cluster<sel.end){in_sel=true}
             if(in_sel) {
-                var rr=Rect.new(n.rect.x+x,line_top,w,box)
+                var rr=Rect.new(n.rect.x+x-scroll_x,line_top,w,box)
                 var c=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
                 c.rect=rr;c.color=Color{r:sel_color.r,g:sel_color.g,b:sel_color.b,a:96u8};c.opacity=1.0f
-                c.transform=edit_tr;c.has_clip=false
+                c.transform=edit_tr
+                if(scope.has_clip){c.clip=cmd_clip;c.has_clip=true}
                 ui_internal::display_emit(&raw mut state.list,c)
             }
             if(edit.comp_active) {
                 var r0=edit.comp_replace.start; var r1=edit.comp_replace.end
                 if(g.cluster>=r0 && g.cluster<r1) {
-                    var ur=Rect.new(n.rect.x+x,n.rect.y+line.baseline+2.0f,w,1.5f)
+                    var ur=Rect.new(n.rect.x+x-scroll_x,n.rect.y+line.baseline+2.0f,w,1.5f)
                     var uc=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
                     uc.rect=ur;uc.color=theme.color(ColorToken.Primary);uc.opacity=1.0f
-                    uc.transform=edit_tr;uc.has_clip=false
+                    uc.transform=edit_tr
+                    if(scope.has_clip){uc.clip=cmd_clip;uc.has_clip=true}
                     ui_internal::display_emit(&raw mut state.list,uc)
                 }
             }
@@ -429,9 +555,10 @@ public func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &Vi
         if(caret_target>=0 && caret_x<0.0f){caret_x=x}
         if(caret_x>=0.0f && caret_visible) {
             var cc=theme.color(ColorToken.FocusRing)
-            var cr=Rect.new(n.rect.x+caret_x,line_top,1.5f,box)
+            var cr=Rect.new(n.rect.x+caret_x-scroll_x,line_top,1.5f,box)
             var cmd=ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Rect)
-            cmd.rect=cr;cmd.color=cc;cmd.opacity=1.0f;cmd.transform=edit_tr;cmd.has_clip=false
+            cmd.rect=cr;cmd.color=cc;cmd.opacity=1.0f;cmd.transform=edit_tr
+            if(scope.has_clip){cmd.clip=cmd_clip;cmd.has_clip=true}
             ui_internal::display_emit(&raw mut state.list,cmd)
         }
         li=li+1u

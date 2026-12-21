@@ -615,21 +615,38 @@ void GenericInstantiator::VisitSwitchStmt(SwitchStatement* stmt) {
     for(auto& aCase : stmt->cases) {
         if(aCase.first->kind() == ValueKind::VariantCase) {
             const auto varCase = aCase.first->as_variant_case_unsafe();
+            const auto oldMem = varCase->member;
             // explicit nullptr for ChildResolver because we're just looking for direct variant members
-            const auto newChild = varDef->child(nullptr, varCase->member->name);
+            const auto newChild = varDef->child(nullptr, oldMem->name);
             if(newChild && newChild->kind() == ASTNodeKind::VariantMember) {
                 const auto newMem = newChild->as_variant_member_unsafe();
-                varCase->member = newMem;
                 for(const auto caseVar : varCase->identifier_list) {
-                    auto foundNewVar = newMem->values.find(caseVar->name);
-                    if(foundNewVar != newMem->values.end()) {
-                        caseVar->member_param = foundNewVar->second;
+                    if(caseVar->member_param == nullptr) {
+                        continue;
+                    }
+                    // Pattern names are local bindings (`Ok(value)`, `Err(code)`)
+                    // or the `_` wildcard, not the payload parameter names, so the
+                    // binding must be matched positionally: find the parameter's
+                    // index in the old member and take the same index of the
+                    // instantiated member.
+                    unsigned index = 0;
+                    bool found = false;
+                    for(auto& entry : oldMem->values) {
+                        if(entry.second == caseVar->member_param) {
+                            found = true;
+                            break;
+                        }
+                        index++;
+                    }
+                    if(found && index < newMem->values.size()) {
+                        caseVar->member_param = (newMem->values.begin() + index)->second;
                     } else {
-                        diagnoser.error(aCase.first) << "couldn't find variant member by name '" << caseVar->name << "' during generic instantiation";
+                        diagnoser.error(aCase.first) << "couldn't find variant member parameter for '" << caseVar->name << "' during generic instantiation";
                     }
                 }
+                varCase->member = newMem;
             } else {
-                diagnoser.error(aCase.first) << "couldn't find variant member by name '" << varCase->member->name << "' during generic instantiation";
+                diagnoser.error(aCase.first) << "couldn't find variant member by name '" << oldMem->name << "' during generic instantiation";
             }
         }
     }

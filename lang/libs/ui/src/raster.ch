@@ -884,7 +884,7 @@ public struct Rasterizer {
             var mw=glyph_ceil(24.0f*sx) as u32;var mh=glyph_ceil(24.0f*sy) as u32
             if(mw>0u32 && mh>0u32){var key=self.icon_mask_key(c,mw,mh)
                 var hit=(*self.mask_cache).get(key)
-                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*c.opacity);return true}}
+                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);return true}}
                 // Cold: preserve the exact existing raster for the first frame,
                 // then build the reusable local alpha mask.
                 var flat=path_flatten(unsafe(&*pth));if(flat.valid){var stroke=c.width;var cap=c.stroke_cap;var join=c.stroke_join;if(stroke>0.0f){flat=raster_stroke_flat(&flat,stroke,cap,join)};var coldc=c;var ltr=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s));coldc.transform=tr.multiply(ltr);var _=self.draw_path_flat(&raw mut flat,coldc,false)}

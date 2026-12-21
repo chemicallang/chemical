@@ -18,6 +18,7 @@ public struct LayoutWarning {
 @direct_init
 public struct LayoutSpec {
     var padding : Insets
+    var border_width : float
     var gap : float
     var width : Dim
     var height : Dim
@@ -199,7 +200,7 @@ func layout_find_node(st : &LayoutState, k : Key) : u32 { unsafe {
 
 func layout_empty_spec() : LayoutSpec {
     return LayoutSpec {
-        padding : Insets.zero(), gap : 0.0f, width : Dim.Auto(),
+        padding : Insets.zero(), border_width : 0.0f, gap : 0.0f, width : Dim.Auto(),
         height : Dim.Auto(), min_width : 0.0f, max_width : 0.0f,
         grow : 0.0f, shrink : 0.0f, basis : Dim.Auto(),
         align_items : Align.Start, justify : Justify.Start, align_self : Align.Start,
@@ -268,6 +269,7 @@ func layout_dim(state : &mut LayoutState, node : u32, d : Dim) : Dim {
 func layout_make_spec(state : &mut LayoutState, node : u32, r : &ResolvedStyle) : LayoutSpec {
     return LayoutSpec {
         padding : layout_insets(state, node, r.padding),
+        border_width : r.border_width,
         gap : layout_finite(state, node, r.gap, 1u32),
         width : layout_dim(state, node, r.width),
         height : layout_dim(state, node, r.height),
@@ -313,6 +315,18 @@ func layout_is_row(k : ViewKind) : bool { return k == ViewKind.Row }
 func layout_is_overlay(k : ViewKind) : bool { return k == ViewKind.Overlay }
 func layout_is_wrap(k : ViewKind) : bool { return k == ViewKind.Wrap }
 func layout_is_grid(k : ViewKind) : bool { return k == ViewKind.Grid }
+
+// Content box = border box inset by border width then padding, matching CSS
+// `box-sizing: border-box`. Borders are painted inside `rect`, so they must
+// also consume layout space.
+func layout_content_rect(n : *LayoutNode) : Rect {
+    unsafe {
+        var bw = n.spec.border_width
+        return Rect.new(n.rect.x + n.spec.padding.left + bw, n.rect.y + n.spec.padding.top + bw,
+            n.rect.w - n.spec.padding.left - n.spec.padding.right - bw * 2.0f,
+            n.rect.h - n.spec.padding.top - n.spec.padding.bottom - bw * 2.0f)
+    }
+}
 func layout_is_scroll(k : ViewKind) : bool { return k == ViewKind.Scroll }
 func layout_is_stack(k : ViewKind) : bool {
     return k == ViewKind.Stack || k == ViewKind.Fragment ||
@@ -459,7 +473,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             Percent(p) => { if(avail_w > 0.0f) { own_w = avail_w * layout_finite(state, index, p, 36u32) } }
             Auto() => { if(avail_w > 0.0f) { own_w = avail_w } }
         }
-        var child_avail = own_w - n.spec.padding.left - n.spec.padding.right
+        var child_avail = own_w - n.spec.padding.left - n.spec.padding.right - n.spec.border_width * 2.0f
         if(child_avail < 0.0f) { child_avail = 0.0f }
         if(layout_is_text(n.kind)) {
             var rs = style_resolve(Style { id : n.style_id }, theme)
@@ -492,7 +506,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
                 Percent(v) => { var base_w=state.result.viewport.width; if(avail_w>0.0f){base_w=avail_w}; avail = base_w * layout_finite(state, index, v, 33u32) }
                 default => {}
             }
-            avail = avail - n.spec.padding.left - n.spec.padding.right
+            avail = avail - n.spec.padding.left - n.spec.padding.right - n.spec.border_width * 2.0f
             if(avail < 1.0f) { avail = 1.0f }
             var gap = layout_finite(state, index, n.spec.gap, 34u32)
             var line_w = 0.0f
@@ -503,6 +517,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             var cur = n.first_child
             while(cur != 0u32) {
                 var cp = state.result.nodes.get_ptr(cur as size_t)
+                if(layout_is_absolute(cp.spec.position)) { var _absz=layout_intrinsic(state,b,cur,ctx,theme,avail) }
                 if(!layout_excluded(cp.kind, cp.spec.position)) {
                     var cs = layout_intrinsic(state, b, cur, ctx, theme, avail)
                     var base = cs.width
@@ -522,8 +537,8 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
                 total_h = total_h + line_h
                 if(line_w > max_w) { max_w = line_w }
             }
-            var total_w = max_w + n.spec.padding.left + n.spec.padding.right
-            total_h = total_h + n.spec.padding.top + n.spec.padding.bottom
+            var total_w = max_w + n.spec.padding.left + n.spec.padding.right + n.spec.border_width * 2.0f
+            total_h = total_h + n.spec.padding.top + n.spec.padding.bottom + n.spec.border_width * 2.0f
             if(n.spec.min_width > 0.0f && total_w < n.spec.min_width) { total_w = n.spec.min_width }
             if(n.spec.max_width > 0.0f && total_w > n.spec.max_width) { total_w = n.spec.max_width }
             n.intrinsic_width = total_w
@@ -547,6 +562,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             while(cur!=0u32){
                 var cp=state.result.nodes.get_ptr(cur as size_t)
                 if(layout_is_overlay(cp.kind)){var _ovsz=layout_intrinsic(state,b,cur,ctx,theme,child_avail)}
+                if(layout_is_absolute(cp.spec.position)){var _absz=layout_intrinsic(state,b,cur,ctx,theme,child_avail)}
                 if(!layout_excluded(cp.kind,cp.spec.position)){
                     visible_n=visible_n+1u32
                     if(cp.spec.width is Dim.Fill){fill_n=fill_n+1u32}
@@ -572,10 +588,52 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             }
             content_w=content_w+fixed_w+gap_total
             count=visible_n
+        } else if(layout_is_grid(n.kind)) {
+            // A grid's intrinsic size is per-track maxima, not a stacked column.
+            var grow = n.grid_rows.size() as u32
+            var gcol = n.grid_columns.size() as u32
+            if(grow == 0u32) { grow = 1u32 }
+            if(gcol == 0u32) { gcol = 1u32 }
+            var rowh = vector<float>(); rowh.resize(grow as size_t)
+            var colw = vector<float>(); colw.resize(gcol as size_t)
+            var ti0 = 0u32
+            while(ti0 < gcol) {
+                var tt = n.grid_columns[ti0 as size_t]
+                switch(tt) { Px(v) => { colw.get_ptr(ti0 as size_t)[0] = layout_finite(state, index, v, 44u32) } default => { } }
+                ti0 = ti0 + 1u32
+            }
+            ti0 = 0u32
+            while(ti0 < grow) {
+                var tt = n.grid_rows[ti0 as size_t]
+                switch(tt) { Px(v) => { rowh.get_ptr(ti0 as size_t)[0] = layout_finite(state, index, v, 45u32) } default => { } }
+                ti0 = ti0 + 1u32
+            }
+            while(cur != 0u32) {
+                var cp = state.result.nodes.get_ptr(cur as size_t)
+                if(layout_is_absolute(cp.spec.position)) { var _absz=layout_intrinsic(state,b,cur,ctx,theme,child_avail) }
+                if(!layout_excluded(cp.kind, cp.spec.position)) {
+                    var cs = layout_intrinsic(state, b, cur, ctx, theme, child_avail)
+                    var cc = cp.grid_col as u32; var rr = cp.grid_row as u32
+                    if(cc >= gcol) { cc = gcol - 1u32 }
+                    if(rr >= grow) { rr = grow - 1u32 }
+                    if(cs.width > colw.get_ptr(cc as size_t)[0]) { colw.get_ptr(cc as size_t)[0] = cs.width }
+                    if(cs.height > rowh.get_ptr(rr as size_t)[0]) { rowh.get_ptr(rr as size_t)[0] = cs.height }
+                    count = count + 1u32
+                }
+                cur = cp.next_sibling
+            }
+            var gg = n.grid_gap
+            var ti = 0u32
+            while(ti < gcol) { content_w = content_w + colw.get_ptr(ti as size_t)[0]; ti = ti + 1u32 }
+            ti = 0u32
+            while(ti < grow) { content_h = content_h + rowh.get_ptr(ti as size_t)[0]; ti = ti + 1u32 }
+            if(gcol > 1u32) { content_w = content_w + gg * ((gcol - 1u32) as float) }
+            if(grow > 1u32) { content_h = content_h + gg * ((grow - 1u32) as float) }
         } else {
         while(cur != 0u32) {
             var cp = state.result.nodes.get_ptr(cur as size_t)
             if(layout_is_overlay(cp.kind)) { var _ovsz=layout_intrinsic(state,b,cur,ctx,theme,child_avail) }
+            if(layout_is_absolute(cp.spec.position)) { var _absz=layout_intrinsic(state,b,cur,ctx,theme,child_avail) }
             if(!layout_excluded(cp.kind, cp.spec.position)) {
                 var cs = layout_intrinsic(state, b, cur, ctx, theme, child_avail)
                 if(stack) {
@@ -594,8 +652,8 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             content_h = content_h + gap * ((count - 1u32) as float)
         }
         }
-        var total_w = content_w + n.spec.padding.left + n.spec.padding.right
-        var total_h = content_h + n.spec.padding.top + n.spec.padding.bottom
+        var total_w = content_w + n.spec.padding.left + n.spec.padding.right + n.spec.border_width * 2.0f
+        var total_h = content_h + n.spec.padding.top + n.spec.padding.bottom + n.spec.border_width * 2.0f
         switch(n.spec.width) {
             Px(v) => { total_w = layout_finite(state, index, v, 24u32) }
             default => {}
@@ -695,9 +753,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
         var row = layout_is_row(n.kind)
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var content = layout_content_rect(n)
         n.content_width = content.w
         n.content_height = content.h
         var main = content.h
@@ -775,7 +831,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
             if(!layout_excluded(cp.kind, cp.spec.position)) {
                 var cs = layout_cross_size(state, cur, cross, row, n.spec.align_items)
                 var off = layout_align_offset(cp.spec.align_self, cross, cs, cp.baseline_offset, max_baseline)
-                if(row && cp.spec.align_self == Align.Start) { off = layout_align_offset(n.spec.align_items, cross, cs, cp.baseline_offset, max_baseline) }
+                if(cp.spec.align_self == Align.Start) { off = layout_align_offset(n.spec.align_items, cross, cs, cp.baseline_offset, max_baseline) }
                 var x = content.x + off
                 var y = content.y + off
                 var w = cs
@@ -799,9 +855,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
 func layout_place_stack(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var content = layout_content_rect(n)
         n.content_width = content.w
         n.content_height = content.h
         var cur = n.first_child
@@ -814,8 +868,11 @@ func layout_place_stack(state : &mut LayoutState, index : u32, ctx : &LayoutCont
                 switch(cp.spec.height) { Fill() => { h = content.h } Percent(pv) => { if(content.h > 0.0f) { h = content.h * layout_finite(state, cur, pv, 21u32) } } default => { } }
                 if(cp.spec.min_width > 0.0f && w < cp.spec.min_width) { w = cp.spec.min_width }
                 if(cp.spec.max_width > 0.0f && w > cp.spec.max_width) { w = cp.spec.max_width }
-                cp.rect = Rect.new(content.x, content.y, w, h)
-                cp.baseline = content.y + cp.baseline_offset
+                var ox = 0.0f; var oy = 0.0f
+                switch(n.spec.align_items) { Align.Center => { ox = (content.w - w) * 0.5f } Align.End => { ox = content.w - w } default => { } }
+                switch(n.spec.justify) { Justify.Center => { oy = (content.h - h) * 0.5f } Justify.End => { oy = content.h - h } default => { } }
+                cp.rect = Rect.new(content.x + ox, content.y + oy, w, h)
+                cp.baseline = content.y + oy + cp.baseline_offset
                 layout_place(state, cur, ctx)
             }
             cur = cp.next_sibling
@@ -831,22 +888,31 @@ func layout_place_absolute(state : &mut LayoutState, index : u32, ctx : &LayoutC
     unsafe {
         var parent = state.result.nodes.get_ptr(n.parent as size_t)
         if(parent == null) { return }
-        var content = Rect.new(parent.rect.x + parent.spec.padding.left, parent.rect.y + parent.spec.padding.top,
-            parent.rect.w - parent.spec.padding.left - parent.spec.padding.right,
-            parent.rect.h - parent.spec.padding.top - parent.spec.padding.bottom)
+        var content = layout_content_rect(parent)
         var top = 0.0f; var right = 0.0f; var bottom = 0.0f; var left = 0.0f
+        var left_set = true; var top_set = true; var right_set = false; var bottom_set = false
         switch(n.spec.position) {
             Absolute(t,r,b,l) => {
                 top = layout_dim_value(state, index, t, content.h, 0.0f)
                 right = layout_dim_value(state, index, r, content.w, 0.0f)
                 bottom = layout_dim_value(state, index, b, content.h, 0.0f)
                 left = layout_dim_value(state, index, l, content.w, 0.0f)
+                if(l is Dim.Auto) { left_set = false }
+                if(t is Dim.Auto) { top_set = false }
+                if(!(r is Dim.Auto)) { right_set = true }
+                if(!(b is Dim.Auto)) { bottom_set = true }
             }
             Relative() => {}
         }
         var w = layout_dim_value(state, index, n.spec.width, content.w, n.intrinsic_width)
         var h = layout_dim_value(state, index, n.spec.height, content.h, n.intrinsic_height)
-        n.rect = Rect.new(content.x + left, content.y + top, w, h)
+        if(n.spec.width is Dim.Auto && left_set && right_set) { w = content.w - left - right; if(w < 0.0f) { w = 0.0f } }
+        if(n.spec.height is Dim.Auto && top_set && bottom_set) { h = content.h - top - bottom; if(h < 0.0f) { h = 0.0f } }
+        var x = content.x + left
+        var y = content.y + top
+        if(!left_set && right_set) { x = content.x + content.w - right - w }
+        if(!top_set && bottom_set) { y = content.y + content.h - bottom - h }
+        n.rect = Rect.new(x, y, w, h)
         n.baseline = n.rect.y + n.baseline_offset
         layout_place(state, index, ctx)
     }
@@ -872,9 +938,7 @@ func layout_place_overlay(state : &mut LayoutState, index : u32, ctx : &LayoutCo
     unsafe {
         var p = state.result.nodes.get_ptr(n.parent as size_t)
         if(p == null) { return }
-        var base = Rect.new(p.rect.x + p.spec.padding.left, p.rect.y + p.spec.padding.top,
-            p.rect.w - p.spec.padding.left - p.spec.padding.right,
-            p.rect.h - p.spec.padding.top - p.spec.padding.bottom)
+        var base = layout_content_rect(p)
         if(n.overlay_anchor is Option.Some) {
             var Some(aid)=n.overlay_anchor else return
             if(aid.is_valid() && (aid.index() as size_t) < state.result.nodes.size()) { base = state.result.nodes.get_ptr(aid.index() as size_t)[0].rect }
@@ -918,9 +982,7 @@ func layout_place_overlay(state : &mut LayoutState, index : u32, ctx : &LayoutCo
 func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var content = layout_content_rect(n)
         n.content_width = content.w
         n.content_height = content.h
         n.clip = content
@@ -1034,9 +1096,7 @@ func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutCon
 func layout_place_wrap(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var content = layout_content_rect(n)
         n.content_width = content.w
         n.content_height = content.h
         var gap = n.spec.gap
@@ -1144,9 +1204,7 @@ func layout_place_wrap(state : &mut LayoutState, index : u32, ctx : &LayoutConte
 func layout_place_grid(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
-            n.rect.w - n.spec.padding.left - n.spec.padding.right,
-            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        var content = layout_content_rect(n)
         n.content_width = content.w
         n.content_height = content.h
         var cols = n.grid_columns.size() as u32
@@ -1239,8 +1297,8 @@ func layout_place(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     if(index == 0u32 || index as size_t >= state.result.nodes.size()) { return }
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
-        var content_w = n.rect.w - n.spec.padding.left - n.spec.padding.right
-        var content_h = n.rect.h - n.spec.padding.top - n.spec.padding.bottom
+        var content_w = n.rect.w - n.spec.padding.left - n.spec.padding.right - n.spec.border_width * 2.0f
+        var content_h = n.rect.h - n.spec.padding.top - n.spec.padding.bottom - n.spec.border_width * 2.0f
         if(content_w < 0.0f) { content_w = 0.0f }
         if(content_h < 0.0f) { content_h = 0.0f }
         n.content_width = content_w

@@ -84,10 +84,11 @@ func badge_fg(t : BadgeTone) : ColorToken {
     return ColorToken.OnSecondary
 }
 public func badge(b : &mut ViewBuilder, key : Key, props : BadgeProps) : NodeId {
-    var pad=Space.XS
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var n=b.row(key,Style.new().height(Dim.Px(32.0f*ts)).padding_all(pad).align_items(Align.Center).background(badge_bg(props.tone)).foreground(badge_fg(props.tone)).radius(Radius.SM))
-    var t=b.text(key_of("badge_label",key.id()),props.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(badge_fg(props.tone)))
+    var h=24.0f;var pad_x=8.0f;var th=16.0f
+    if(props.size==BadgeSize.Sm){h=20.0f;pad_x=6.0f;th=14.0f}
+    var n=b.row(key,Style.new().height(Dim.Px(h*ts)).padding(Insets{left:pad_x*ts,top:0.0f,right:pad_x*ts,bottom:0.0f}).align_items(Align.Center).background(badge_bg(props.tone)).foreground(badge_fg(props.tone)).radius(Radius.Full))
+    var t=b.text(key_of("badge_label",key.id()),props.label,Style.new().height(Dim.Px(th*ts)).text(TextRole.Caption).foreground(badge_fg(props.tone)))
     b.child(n,t)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Status,props.label))
@@ -177,7 +178,7 @@ public func heading(b : &mut ViewBuilder, key : Key, props : HeadingProps) : Nod
     }
 }
 public func label(b : &mut ViewBuilder, key : Key, props : LabelProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.text(key,props.text,Style.new().height(Dim.Px(24.0f*ts)).text(TextRole.Label).foreground(props.tone))
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.text(key,props.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(props.tone))
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Label,props.text))
     return n
@@ -243,7 +244,7 @@ public func avatar(b : &mut ViewBuilder, key : Key, props : AvatarProps) : NodeI
 }
 public func spacer(b : &mut ViewBuilder, key : Key, props : SpacerProps) : NodeId {
     var px=12.0f
-    if(props.size==Space.XS){px=4.0f}else if(props.size==Space.SM){px=8.0f}else if(props.size==Space.LG){px=16.0f}else if(props.size==Space.XL){px=24.0f}
+    if(props.size==Space.XS){px=4.0f}else if(props.size==Space.SM){px=8.0f}else if(props.size==Space.LG){px=16.0f}else if(props.size==Space.XL){px=24.0f}else if(props.size==Space.XXL){px=32.0f}else if(props.size==Space.XXXL){px=48.0f}
     var st=Style.new()
     if(props.axis==Axis.Horizontal){st=st.width(Dim.Px(px)).height(Dim.Px(1.0f))}else{st=st.width(Dim.Px(1.0f)).height(Dim.Px(px))}
     var n=b.row(key,st)
@@ -297,7 +298,7 @@ public func skeleton(b : &mut ViewBuilder, key : Key, props : SkeletonProps) : N
     }
 }
 public func link(b : &mut ViewBuilder, key : Key, props : LinkProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.text(key,props.text,Style.new().height(Dim.Px(28.0f*ts)).text(TextRole.Body).foreground(ColorToken.Primary))
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.text(key,props.text,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Body).foreground(ColorToken.Primary))
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Link,props.text))
     return n
@@ -342,7 +343,7 @@ func button_fg(v : ButtonVariant) : ColorToken {
     return ColorToken.OnSecondary
 }
 func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.XS};if(s==ControlSize.Lg){return Space.MD};return Space.SM }
-func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 28.0f};if(s==ControlSize.Lg){return 40.0f};return 34.0f }
+func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 24.0f};if(s==ControlSize.Lg){return 32.0f};return 28.0f }
 func control_states(b : &mut ViewBuilder, n : NodeId) {
     var spec=AnimationSpec{duration:Duration{ms:0.0f},easing:Easing.Linear,delay:Duration{ms:0.0f},repeat:0u32,alternate:false}
     b.animate_state(n,WidgetState.Focus,Style.new().border(Border{width:2.0f,color:ColorToken.FocusRing}),spec)
@@ -355,8 +356,14 @@ func control_states_variant(b : &mut ViewBuilder, n : NodeId, variant : ButtonVa
     if(variant==ButtonVariant.Danger){
         b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.Danger).border(Border{width:1.0f,color:ColorToken.OnDanger}),spec)
         b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.Danger).border(Border{width:2.0f,color:ColorToken.OnDanger}),spec)
+    } else if(variant==ButtonVariant.Primary){
+        b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.PrimaryHover),spec)
+        b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.PrimaryPressed),spec)
+    } else if(variant==ButtonVariant.Ghost){
+        b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.SurfaceSunken),spec)
+        b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.Selection),spec)
     } else {
-        b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.SurfaceRaised),spec)
+        b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.Secondary).border(Border{width:1.0f,color:ColorToken.BorderStrong}),spec)
         b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.SurfaceSunken),spec)
     }
 }
@@ -366,12 +373,12 @@ public func control_sem(role : Role, label : string_view, disabled : bool, check
 }
 public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var st=Style.new().height(Dim.Px((control_h(props.size)+8.0f)*ts)).min_width(72.0f*ts).padding_all(control_pad(props.size)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).radius(Radius.MD)
+    var st=Style.new().height(Dim.Px((control_h(props.size)+8.0f)*ts)).padding_all(control_pad(props.size)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).radius(Radius.MD)
     var n=b.row(key,st)
     if(props.icon!=0u32){var i=icon(b,key_of("btn_icon",key.id()),IconProps.make(IconId.make(props.icon),"",Space.SM,button_fg(props.variant)));b.child(n,i)}
     var text=props.label
     if(props.loading){text="…"}
-    var t=b.text(key_of("btn_label",key.id()),text,Style.new().height(Dim.Px(22.0f*ts)).max_width(160.0f*ts).text(TextRole.Label).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
+    var t=b.text(key_of("btn_label",key.id()),text,Style.new().height(Dim.Px(18.0f*ts)).max_width(160.0f*ts).text(TextRole.Label).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
     b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};if(props.command.is_valid()){b.command(n,props.command)}
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     control_states_variant(b,n,props.variant);var sem=control_sem(Role.Button,props.label,props.disabled,false,false);sem.states.busy=props.loading;b.semantics(n,sem)
@@ -400,11 +407,17 @@ public func icon_button(b : &mut ViewBuilder, key : Key, props : IconButtonProps
 @direct_init public struct ToggleProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : ToggleProps { return ToggleProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
 func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checked:bool,selected:bool,disabled:bool,command:CommandId,test_id:string_view) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var bg=ColorToken.Transparent;if(checked||selected){bg=ColorToken.Selection}
-    var n=b.row(key,Style.new().height(Dim.Px(32.0f*ts)).min_width(140.0f*ts).padding_all(Space.XS).gap(Space.SM).align_items(Align.Center).background(bg).radius(Radius.SM))
-    var mark=ColorToken.BorderStrong;if(checked||selected){mark=ColorToken.Primary}
-    var dot=b.row(key_of("mark",key.id()),Style.new().width(Dim.Px(12.0f*ts)).height(Dim.Px(12.0f*ts)).radius(Radius.SM).background(mark));b.child(n,dot)
-    var t=b.text(key_of("label",key.id()),label,Style.new().height(Dim.Px(22.0f*ts)).max_width(160.0f*ts).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
+    var n=b.row(key,Style.new().height(Dim.Px(24.0f*ts)).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
+    var is_radio=role==Role.Radio
+    var on=checked||selected
+    var border_col=ColorToken.BorderStrong;var fill_col=ColorToken.Transparent
+    if(on){border_col=ColorToken.Primary;fill_col=ColorToken.Primary}
+    var rad=Radius.SM;if(is_radio){rad=Radius.Full}
+    var mark=b.row(key_of("mark",key.id()),Style.new().width(Dim.Px(18.0f*ts)).height(Dim.Px(18.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(rad).background(fill_col).border(Border{width:1.5f,color:border_col}))
+    if(checked && !is_radio){var ch=b.text(key_of("check",key.id()),"✓",Style.new().height(Dim.Px(14.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnPrimary));b.child(mark,ch)}
+    else if(selected && is_radio){var dot=b.row(key_of("dot",key.id()),Style.new().width(Dim.Px(8.0f*ts)).height(Dim.Px(8.0f*ts)).radius(Radius.Full).background(ColorToken.OnPrimary));b.child(mark,dot)}
+    b.child(n,mark)
+    var t=b.text(key_of("label",key.id()),label,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
     b.focusable(n,0i32);if(disabled){b.disabled(n,true)};if(command.is_valid()){b.command(n,command)}
     if(test_id.size()>0u){b.test_id(n,test_id)}
     control_states(b,n);b.semantics(n,control_sem(role,label,disabled,checked,selected));return n
@@ -417,8 +430,8 @@ public func radio(b:&mut ViewBuilder,key:Key,props:RadioProps) : NodeId { return
 @direct_init public struct SwitchProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : SwitchProps { return SwitchProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
 public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var n=b.row(key,Style.new().min_width(140.0f*ts).padding(Insets{left:4.0f,top:8.0f,right:4.0f,bottom:8.0f}).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
-    var t=b.text(key_of("label",key.id()),props.label,Style.new().width(Dim.Fill()).max_width(220.0f*ts).text(TextRole.Body).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap).max_lines(2u16).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
+    var n=b.row(key,Style.new().padding(Insets{left:0.0f,top:8.0f*ts,right:0.0f,bottom:8.0f*ts}).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
+    var t=b.text(key_of("label",key.id()),props.label,Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap).max_lines(2u16).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
     var track_bg=ColorToken.BorderStrong;if(props.checked){track_bg=ColorToken.Primary}
     var track_pad=2.0f*ts
     var tj=Justify.Start;if(props.checked){tj=Justify.End}
@@ -437,9 +450,9 @@ public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : Node
 }
 @direct_init public struct SegmentedControlProps { var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="") : SegmentedControlProps { return SegmentedControlProps{options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id} } }
 public func segmented_control(b:&mut ViewBuilder,key:Key,props:SegmentedControlProps) : NodeId {
-    var sts=b.frame_data.text_scale;if(sts<=0.0f){sts=1.0f};var seg_gap=Space.XS;if(sts>1.25f){seg_gap=Space.SM}
-    var r=b.row(key,Style.new().gap(seg_gap));var i:size_t=0u
-    while(i<props.options.size()){var bg=ColorToken.Secondary;var fg=ColorToken.OnSurface;if(i==props.selected as size_t){bg=ColorToken.Primary;fg=ColorToken.OnPrimary};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),Style.new().height(Dim.Px(36.0f*ts)).min_width(32.0f*ts).padding(Insets{left:4.0f*ts,top:2.0f*ts,right:4.0f*ts,bottom:2.0f*ts}).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM));var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
+    var sts=b.frame_data.text_scale;if(sts<=0.0f){sts=1.0f}
+    var r=b.row(key,Style.new().padding_all(Space.XXS).gap(Space.XXS).background(ColorToken.SurfaceSunken).radius(Radius.MD));var i:size_t=0u
+    while(i<props.options.size()){var bg=ColorToken.Transparent;var fg=ColorToken.OnSurfaceMuted;if(i==props.selected as size_t){bg=ColorToken.SurfaceRaised;fg=ColorToken.OnSurface};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var seg_st=Style.new().height(Dim.Px(28.0f*ts)).padding(Insets{left:8.0f*ts,top:0.0f,right:8.0f*ts,bottom:0.0f}).grow(1.0f).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM);if(i==props.selected as size_t){seg_st=seg_st.shadow(Elevation.Low)};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),seg_st);var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
     if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
 }
 @direct_init public struct ToggleGroupProps { var options:&[string_view];var selected_mask:u32;var multiple:bool;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected_mask:u32,command_base:CommandId,multiple:bool=false,disabled:bool=false,test_id:string_view="") : ToggleGroupProps { return ToggleGroupProps{options:options,selected_mask:selected_mask,multiple:multiple,disabled:disabled,command_base:command_base,test_id:test_id} } }
@@ -452,14 +465,30 @@ public func toggle_group(b:&mut ViewBuilder,key:Key,props:ToggleGroupProps) : No
 public func slider_value(p:SliderProps) : float {
     var v=p.value;if(v<p.min_value){v=p.min_value};if(v>p.max_value){v=p.max_value};if(p.step>0.0f){var n=(v-p.min_value)/p.step;var q=(n as i32) as float;if(n-q>=0.5f){q=q+1.0f};v=p.min_value+q*p.step;if(v>p.max_value){v=p.max_value}};return v
 }
+func slider_text(v : float) : string {
+    var s=string()
+    var neg=v<0.0f;var av=v;if(neg){av=0.0f-v}
+    var ip=av as u32
+    if(neg){s.append('-')}
+    s.append_uinteger(ip as ubigint)
+    var frac=((av-ip as float)*10.0f+0.5f) as u32
+    if(frac>0u32){s.append('.');s.append_uinteger(frac as ubigint)}
+    return s
+}
 public func slider(b:&mut ViewBuilder,key:Key,props:SliderProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var v=slider_value(props)
-    var n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(36.0f*ts)).min_width(220.0f*ts).gap(Space.SM).align_items(Align.Center).background(ColorToken.Transparent))
-    var track_w=96.0f*ts;var track=b.row(key_of("sl_track",key.id()),Style.new().width(Dim.Px(track_w)).height(Dim.Px(4.0f)).background(ColorToken.BorderStrong).radius(Radius.Full))
-    var frac=0.0f;if(props.max_value>props.min_value){frac=(v-props.min_value)/(props.max_value-props.min_value)};if(frac<0.0f){frac=0.0f};if(frac>1.0f){frac=1.0f};var fill_w=frac*track_w;if(fill_w<4.0f){fill_w=4.0f}
-    var fill=b.row(key_of("sl_fill",key.id()),Style.new().width(Dim.Px(fill_w)).height(Dim.Px(4.0f)).background(ColorToken.Primary).radius(Radius.Full));b.child(track,fill);b.child(n,track)
-    var lab=b.text(key_of("sl_label",key.id()),props.label,Style.new().width(Dim.Px(80.0f*ts)).height(Dim.Px(22.0f*ts)).max_width(80.0f*ts).text(TextRole.Label).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,lab)
-    var vs=string();vs.append_float(v,0);var val=b.text(key_of("sl_val",key.id()),vs.to_view(),Style.new().width(Dim.Px(40.0f*ts)).height(Dim.Px(22.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(n,val)
+    var frac=0.0f;if(props.max_value>props.min_value){frac=(v-props.min_value)/(props.max_value-props.min_value)};if(frac<0.0f){frac=0.0f};if(frac>1.0f){frac=1.0f}
+    var vs=slider_text(v)
+    var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XXS))
+    var head=b.row(key_of("sl_head",key.id()),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center))
+    var lab=b.text(key_of("sl_label",key.id()),props.label,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(head,lab)
+    var val=b.text(key_of("sl_val",key.id()),vs.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,val)
+    b.child(n,head)
+    var tw=b.row(key_of("sl_trackwrap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(20.0f*ts)).align_items(Align.Center))
+    var track=b.row(key_of("sl_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(8.0f*ts)).background(ColorToken.BorderStrong).radius(Radius.Full))
+    var fw=frac;if(fw<0.02f){fw=0.02f}
+    var fill=b.row(key_of("sl_fill",key.id()),Style.new().width(Dim.Percent(fw)).height(Dim.Px(8.0f*ts)).background(ColorToken.Primary).radius(Radius.Full))
+    b.child(track,fill);b.child(tw,track);b.child(n,tw)
     b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};if(props.command.is_valid()){b.command(n,props.command)}
     b.control_meta(n,ControlMeta.make(ControlKind.Slider,props.min_value,props.max_value,props.step,v,false))
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
@@ -546,23 +575,23 @@ func hide_text_node_semantics(b : &mut ViewBuilder, n : NodeId) {
 func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : u32, role : Role, secure : bool, submit_enter : bool, submit_ctrl_enter : bool, force_invalid : bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var bad=props.invalid || force_invalid || props.error.size()>0u
-    var root=b.column(key_of("input",key.id()),Style.new().width(Dim.Fill()).gap(Space.XS))
+    var root=b.column(key_of("input",key.id()),Style.new().width(Dim.Fill()).gap(Space.SM))
     var label_node=zeroed<NodeId>()
     if(props.label.size()>0u) {
         var lab=string();lab.append_view(&props.label);if(props.required){lab.append_view(" *")}
-        var l=b.text(key_of("label",key.id()),lab.to_view(),Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,l);label_node=l
+        var l=b.text(key_of("label",key.id()),lab.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,l);label_node=l
     }
-    var field_h=(38.0f*ts);if(rows>1u32){field_h=(rows as float*22.0f+16.0f)*ts}
+    var field_h=(36.0f*ts);if(rows>1u32){field_h=(rows as float*20.0f+16.0f)*ts}
     var border_color=ColorToken.Border;if(bad){border_color=ColorToken.Danger}
-    var row=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.MD))
+    var row=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.SM))
     if(props.prefix.size()>0u) { var p=b.text(key_of("prefix",key.id()),props.prefix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,p) }
     var shown=props.value
     if(secure && shown.size()>0u) { var mask=text_mask_secret(shown);shown=mask.to_view() }
     var placeholder=false
     if(shown.size()==0u && props.placeholder.size()>0u) { shown=props.placeholder;placeholder=true }
     var value_color=ColorToken.OnSurface;if(placeholder){value_color=ColorToken.OnSurfaceFaint}
-    var vstyle=Style.new().height(Dim.Px(22.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(value_color)
-    if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*22.0f)*ts)).wrap(WrapMode.Wrap) }
+    var vstyle=Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(value_color)
+    if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*20.0f)*ts)).wrap(WrapMode.Wrap) }
     else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis) }
     var edit_key=text_input_edit_key(key)
     if(rows>1u32) {
@@ -1108,7 +1137,7 @@ public struct SidebarHandle { var root:NodeId;var content:NodeId;var toggle:Node
 public func sidebar(b : &mut ViewBuilder, key : Key, props : SidebarProps) : SidebarHandle {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var w=props.width;if(props.collapsed){w=52.0f}
     var just=Justify.Start;if(props.collapsed){just=Justify.Center};var toggle_label:string_view="Menu";if(props.collapsed){toggle_label="≡"};var header_mode=props.header_label.size()>0u;if(header_mode){toggle_label=props.header_label;if(props.collapsed){toggle_label="≡"}}
-    var root=b.column(key,Style.new().width(Dim.Px(w)).height(Dim.Fill()).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).padding_all(Space.XS).gap(Space.XS))
+    var root=b.column(key,Style.new().width(Dim.Px(w)).height(Dim.Fill()).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).padding_all(Space.SM).gap(Space.XXS))
     var toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding_all(Space.XS).align_items(Align.Center).justify(just).background(ColorToken.SurfaceSunken).radius(Radius.SM))
     if(header_mode){toggle=b.row(key_of("sidebar_toggle",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(44.0f*ts)).padding_all(Space.XS).align_items(Align.Center).justify(just).background(ColorToken.Transparent).border(Border{width:0.0f,color:ColorToken.Transparent}))}
     var tr=TextRole.Label;var th=20.0f;if(header_mode){tr=TextRole.H3;th=32.0f};var tt=b.text(key_of("sidebar_toggle_text",key.id()),toggle_label,Style.new().height(Dim.Px(th*ts)).text(tr).foreground(ColorToken.OnSurface));b.child(toggle,tt)
@@ -1124,7 +1153,7 @@ public func sidebar(b : &mut ViewBuilder, key : Key, props : SidebarProps) : Sid
         var sc=b.scroll(key_of("sidebar_scroll",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()),Axis.Vertical);b.child(root,sc)
         content=b.column(key_of("sidebar_sections",key.id()),Style.new().width(Dim.Fill()).gap(Space.XS));b.child(sc,content)
     }
-    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var shh=18.0f*ts;if(ts>1.5f){shh=24.0f*ts};var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(shh)).padding(Insets{left:4.0f,top:0.0f,right:4.0f,bottom:0.0f}).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(content,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){row_fg=ColorToken.OnPrimary};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(30.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).foreground(row_fg).radius(Radius.SM));if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,row_fg));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var lb_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){lb_fg=ColorToken.OnPrimary};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).max_lines(1u16).text(TextRole.Body).foreground(lb_fg).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var badge_fg=ColorToken.OnSurfaceMuted;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){badge_fg=ColorToken.OnPrimary};var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(badge_fg));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(content,row);j=j+1u};i=i+1u}
+    var i:size_t=0u;while(i<props.sections.size()){var sec=props.sections[i];if(!props.collapsed && sec.title.size()>0u){var shh=18.0f*ts;if(ts>1.5f){shh=24.0f*ts};var sh=b.text(key_of("sidebar_section",(key.id()<<8u64)|(i as u64)),sec.title,Style.new().height(Dim.Px(shh)).padding(Insets{left:4.0f,top:0.0f,right:4.0f,bottom:0.0f}).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(content,sh)};var j:size_t=0u;while(j<sec.items.size()){var it=sec.items[j];var bg=ColorToken.Transparent;if(it.active){bg=ColorToken.Selection};var row_fg=ColorToken.OnSurface;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){row_fg=ColorToken.OnPrimary};var row=b.row(key_of("sidebar_item",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(36.0f*ts)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.SM).align_items(Align.Center).background(bg).foreground(row_fg).radius(Radius.SM));if(it.test_id.size()>0u){b.test_id(row,it.test_id)};if(it.icon!=0u32){var ic=icon(b,key_of("sidebar_icon",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),IconProps.make(IconId.make(it.icon),"",Space.SM,row_fg));b.child(row,ic)};var lab=it.label;if(props.collapsed && lab.size()>0u){lab=lab.subview(0u,1u)};var lb_fg=ColorToken.OnSurface;if(it.active){lb_fg=ColorToken.Primary};if(it.active && b.frame_data.theme==ThemeMode.HighContrast){lb_fg=ColorToken.OnPrimary};var l=b.text(key_of("sidebar_label",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),lab,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).max_lines(1u16).text(TextRole.Body).foreground(lb_fg).text_overflow(TextOverflow.Ellipsis));b.child(row,l);if(!props.collapsed && it.badge.size()>0u){var badge_fg=ColorToken.OnSurfaceMuted;if(it.active && b.frame_data.theme==ThemeMode.HighContrast){badge_fg=ColorToken.OnPrimary};var bd=b.text(key_of("sidebar_badge",(key.id()<<16u64)|((i as u64)<<8u64)|(j as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(badge_fg));b.child(row,bd)};b.focusable(row,0i32);if(it.disabled){b.disabled(row,true)};if(it.command.is_valid()){b.command(row,it.command)};b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var ss=control_sem(Role.ListItem,it.label,it.disabled,false,it.active);b.semantics(row,ss);b.child(content,row);j=j+1u};i=i+1u}
     if(props.test_id.size()>0u){b.test_id(root,props.test_id)};b.semantics(root,kit_sem(Role.Navigation,"Sidebar"));return SidebarHandle{root:root,content:root,toggle:toggle}
 }
 public struct ShellProps { var title:string_view;var sidebar_collapsed:bool;var show_aside:bool;var test_id:string_view
@@ -1698,7 +1727,7 @@ public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarPro
     var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.SM))
     if(props.label.size()>0u || props.show_value){var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(24.0f)).justify(Justify.SpaceBetween).align_items(Align.Center));if(props.label.size()>0u){var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,l)};if(props.show_value){var vs=props.value_label;if(vs.size()==0u && !props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");vs=s.to_view()};if(vs.size()>0u){var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(head,vt)}};b.child(n,head)}
     var track=b.row(key_of("progress_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.height)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
-    if(props.indeterminate){var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(32.0f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill);if(!b.frame_data.reduced_motion){b.animate_spec(fill,AnimProperty.TranslateX,16.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}}else{var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(ratio*100.0f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill)}
+    if(props.indeterminate){var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(0.32f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill);if(!b.frame_data.reduced_motion){b.animate_spec(fill,AnimProperty.TranslateX,16.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}}else{var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(ratio)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill)}
     var gaprow=b.row(key_of("progress_gap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(4.0f)));b.child(n,gaprow)
     b.child(n,track)
     var sem=kit_sem(Role.ProgressBar,props.label);sem.states.busy=props.indeterminate;if(!props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");sem.value=s.to_view()}else{sem.value="indeterminate"};b.semantics(n,sem)

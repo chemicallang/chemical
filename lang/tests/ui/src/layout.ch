@@ -248,6 +248,38 @@ func property_fixed_rows() : bool {
 struct Rng { var state : u64
     func next(&mut self) : u64 { var x=self.state; x=x^(x<<13u64); x=x^(x>>7u64); x=x^(x<<17u64); self.state=x; return x }
 }
+func regressions() : bool {
+    // Column containers must honour align_items on the cross (horizontal) axis.
+    var b = new_view_builder(64u32, 200.0f, 100.0f)
+    var root = view_root(&b)
+    var col = b.column(key("acol"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).align_items(Align.End)); b.child(root,col)
+    var ch = b.row(key("achild"), Style.new().width(Dim.Px(20.0f)).height(Dim.Px(10.0f))); b.child(col,ch)
+    var st = new_layout_state(64u32); var theme = Theme.light(); var ctx = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _ = layout_run(&mut st, &b, &ctx, &theme)
+    if(!rect_eq(get_rect(&st,ch), 80.0f, 0.0f, 20.0f, 10.0f)) { return fail("column-align-end") }
+
+    // Border width is part of the box: content = rect inset by border + padding.
+    var b2 = new_view_builder(64u32, 200.0f, 100.0f); var r2 = view_root(&b2)
+    var box = b2.column(key("bbox"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).padding(Insets.all(10.0f)).border(Border{width:2.0f,color:ColorToken.Border})); b2.child(r2,box)
+    var inner = b2.row(key("binner"), Style.new().width(Dim.Fill()).height(Dim.Fill())); b2.child(box,inner)
+    var s2 = new_layout_state(64u32); var t2 = Theme.light(); var c2 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _2 = layout_run(&mut s2, &b2, &c2, &t2)
+    if(!rect_eq(get_rect(&s2,inner), 12.0f, 12.0f, 76.0f, 26.0f)) { return fail("border-content-box") }
+
+    // A one-row grid must measure one row high, not the sum of its cells.
+    var b3 = new_view_builder(64u32, 200.0f, 100.0f); var r3 = view_root(&b3)
+    var cols = vector<GridTrack>(); cols.push(GridTrack.Px(40.0f)); cols.push(GridTrack.Px(40.0f)); cols.push(GridTrack.Px(40.0f))
+    var rows = vector<GridTrack>(); rows.push(GridTrack.Auto())
+    var grid = b3.grid(key("ggrid"), Style.new(), GridTracks{columns:cols.as_span(),rows:rows.as_span(),gap:Space.None}); b3.child(r3,grid)
+    var g0 = b3.row(key("g0"), Style.new().width(Dim.Px(10.0f)).height(Dim.Px(10.0f))); b3.child(grid,g0); b3.grid_cell(g0,0u16,0u16,1u16,1u16)
+    var g1 = b3.row(key("g1"), Style.new().width(Dim.Px(10.0f)).height(Dim.Px(18.0f))); b3.child(grid,g1); b3.grid_cell(g1,1u16,0u16,1u16,1u16)
+    var g2 = b3.row(key("g2"), Style.new().width(Dim.Px(10.0f)).height(Dim.Px(14.0f))); b3.child(grid,g2); b3.grid_cell(g2,2u16,0u16,1u16,1u16)
+    var s3 = new_layout_state(64u32); var t3 = Theme.light(); var c3 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _3 = layout_run(&mut s3, &b3, &c3, &t3)
+    if(!rect_eq(get_rect(&s3,grid), 0.0f, 0.0f, 120.0f, 18.0f)) { return fail("grid-intrinsic-row") }
+    if(!rect_eq(get_rect(&s3,g1), 40.0f, 0.0f, 40.0f, 18.0f)) { return fail("grid-cell-1") }
+    return true
+}
 func run_structural() : bool {
     if(!basic_fixtures()) { return false }
     if(!grow_shrink_padding()) { return false }
@@ -257,6 +289,7 @@ func run_structural() : bool {
     if(!min_max_and_stack()) { return false }
     if(!text_and_absolute()) { return false }
     if(!property_fixed_rows()) { return false }
+    if(!regressions()) { return false }
     return true
 }
 func is_llvm() : bool {

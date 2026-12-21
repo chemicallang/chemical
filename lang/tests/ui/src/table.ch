@@ -317,7 +317,7 @@ func pinned_check():bool{
     if(!near(a[2],z[2])){return tfail("pinned-body-fixed")}
     if(!near(a[3]-z[3],40.0f)){return tfail("pinned-body-scroll")}
     if(z[6]!=1.0f){return tfail("pinned-clip-present")}
-    if(!near(z[5],120.0f)){return tfail("pinned-clip")}
+    if(!near(z[5],121.0f)){return tfail("pinned-clip")}
     return true
 }
 // P7.4b multi/range selection model and pointer resize probes.

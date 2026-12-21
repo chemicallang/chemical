@@ -1,5 +1,5 @@
 ui icons PASS
-icons_cached_1k_us p50=5982 p95=15820 misses=24 hits=4976 entries=24 bytes=9600
-icons_1k_us=398900
-icons_cold24_us=119252
+icons_cached_1k_us p50=6389 p95=17331 misses=24 hits=4976 entries=24 bytes=9600
+icons_1k_us=422904
+icons_cold24_us=123734
 ui-test: PASS (tcc, filter=icons)

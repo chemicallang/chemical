@@ -1,3 +1,3 @@
 ui animation PASS
-animation_1k_ticks_us=279660 p50_us=11603.0 p95_us=11971.0
+animation_1k_ticks_us=281010 p50_us=11749.0 p95_us=12254.0
 ui-test: PASS (tcc, filter=animation)

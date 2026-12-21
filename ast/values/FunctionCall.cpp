@@ -19,6 +19,7 @@
 #include "ast/values/NullValue.h"
 #include "ast/base/BaseType.h"
 #include "ast/base/TypeBuilder.h"
+#include "ast/values/GenericInstIdentifier.h"
 #include "ast/types/GenericType.h"
 #include "ast/types/IntNType.h"
 #include "ast/types/ReferenceType.h"
@@ -521,7 +522,20 @@ void FunctionCall::determine_type(ASTAllocator& allocator, ASTDiagnoser& diagnos
             if(parent->kind() == ASTNodeKind::StructDecl || parent->kind() == ASTNodeKind::VariantDecl) {
                 const auto container = parent->as_members_container_unsafe();
                 if (container && container->generic_parent != nullptr) {
-                    call->setType(new(allocator.allocate<GenericType>()) GenericType(new(allocator.allocate<LinkedType>()) LinkedType(container), call->generic_list));
+                    // The container's type arguments are the ones written on the
+                    // receiver (`Client<Fake>.make()`), not the call's own generic
+                    // list (which is empty there). Keeping them lets generic
+                    // inference see through the result type instead of a bare
+                    // `Client<>` that carries no arguments at all.
+                    auto generic_args = call->generic_list;
+                    if (generic_args.empty()) {
+                        auto* recv = get_parent_from(call->parent_val);
+                        auto* recv_last = recv != nullptr ? recv->get_last_id() : nullptr;
+                        if (recv_last != nullptr && recv_last->val_kind() == ValueKind::GenericInstIdentifier) {
+                            generic_args = recv_last->as_generic_inst_identifier_unsafe()->generic_list;
+                        }
+                    }
+                    call->setType(new(allocator.allocate<GenericType>()) GenericType(new(allocator.allocate<LinkedType>()) LinkedType(container), std::move(generic_args)));
                 } else {
                     call->setType(new(allocator.allocate<LinkedType>()) LinkedType(container));
                 }

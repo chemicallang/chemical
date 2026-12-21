@@ -596,6 +596,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             if(gcol == 0u32) { gcol = 1u32 }
             var rowh = vector<float>(); rowh.resize(grow as size_t)
             var colw = vector<float>(); colw.resize(gcol as size_t)
+            var auto_i : u32 = 0u32
             var ti0 = 0u32
             while(ti0 < gcol) {
                 var tt = n.grid_columns[ti0 as size_t]
@@ -614,6 +615,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
                 if(!layout_excluded(cp.kind, cp.spec.position)) {
                     var cs = layout_intrinsic(state, b, cur, ctx, theme, child_avail)
                     var cc = cp.grid_col as u32; var rr = cp.grid_row as u32
+                    if(!cp.has_grid_cell) { cc = auto_i % gcol; rr = auto_i / gcol; auto_i = auto_i + 1u32 }
                     if(cc >= gcol) { cc = gcol - 1u32 }
                     if(rr >= grow) { rr = grow - 1u32 }
                     if(cs.width > colw.get_ptr(cc as size_t)[0]) { colw.get_ptr(cc as size_t)[0] = cs.width }
@@ -1176,6 +1178,8 @@ func layout_place_wrap(state : &mut LayoutState, index : u32, ctx : &LayoutConte
             var weight = line_weights.get_ptr(li)[0]
             var shrink_w = line_shrinks.get_ptr(li)[0]
             var ex = line_extra.get_ptr(li)[0]
+            var trail = ex
+            if(n.spec.justify == Justify.Center || n.spec.justify == Justify.End) { x_cursor = content.x + ex; trail = 0.0f }
             cur = n.first_child
             while(cur != 0u32) {
                 var cp = state.result.nodes.get_ptr(cur as size_t)
@@ -1189,7 +1193,7 @@ func layout_place_wrap(state : &mut LayoutState, index : u32, ctx : &LayoutConte
                     cp.rect = Rect.new(x_cursor, ly + off, main, cs)
                     cp.baseline = cp.rect.y + cp.baseline_offset
                     layout_place(state, cur, ctx)
-                    x_cursor = x_cursor + main + gap + ex
+                    x_cursor = x_cursor + main + gap + trail
                 }
                 cur = cp.next_sibling
             }
@@ -1240,11 +1244,13 @@ func layout_place_grid(state : &mut LayoutState, index : u32, ctx : &LayoutConte
         // Auto tracks resolve from intrinsic child sizes only when needed.
         var cur = n.first_child
         if(has_auto_cols || has_auto_rows) {
+            var auto_i : u32 = 0u32
             while(cur != 0u32) {
                 var cp = state.result.nodes.get_ptr(cur as size_t)
                 if(!layout_excluded(cp.kind, cp.spec.position)) {
                     var cc = cp.grid_col as u32
                     var rr = cp.grid_row as u32
+                    if(!cp.has_grid_cell) { cc = auto_i % cols; rr = auto_i / cols; auto_i = auto_i + 1u32 }
                     if(has_auto_cols && cc < cols && cp.intrinsic_width > widths.get_ptr(cc as size_t)[0]) { widths.get_ptr(cc as size_t)[0] = cp.intrinsic_width }
                     if(has_auto_rows && rr < rows && cp.intrinsic_height > heights.get_ptr(rr as size_t)[0]) { heights.get_ptr(rr as size_t)[0] = cp.intrinsic_height }
                 }
@@ -1265,10 +1271,12 @@ func layout_place_grid(state : &mut LayoutState, index : u32, ctx : &LayoutConte
         var rweight = 0.0f; r = 0u32; while(r < rows) { rweight = rweight + rfr.get_ptr(r as size_t)[0]; r = r + 1u32 }
         if(free_h > 0.0f && rweight > 0.0f) { r = 0u32; while(r < rows) { heights.get_ptr(r as size_t)[0] = heights.get_ptr(r as size_t)[0] + free_h * rfr.get_ptr(r as size_t)[0] / rweight; r = r + 1u32 } }
         cur = n.first_child
+        var auto_slot : u32 = 0u32
         while(cur != 0u32) {
             var cp = state.result.nodes.get_ptr(cur as size_t)
             if(!layout_excluded(cp.kind, cp.spec.position)) {
                 var cc = cp.grid_col as u32; var rr = cp.grid_row as u32
+                if(!cp.has_grid_cell) { cc = auto_slot % cols; rr = auto_slot / cols; auto_slot = auto_slot + 1u32 }
                 if(cc >= cols) { cc = cols - 1u32 }
                 if(rr >= rows) { rr = rows - 1u32 }
                 var cspan = cp.grid_col_span as u32; if(cspan == 0u32) { cspan = 1u32 }

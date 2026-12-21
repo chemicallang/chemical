@@ -105,11 +105,23 @@ public enum DividerAxis { Horizontal, Vertical }
     }
 }
 public func divider(b : &mut ViewBuilder, key : Key, props : DividerProps) : NodeId {
-    var st=Style.new().background(ColorToken.Border)
-    if(props.axis==DividerAxis.Horizontal){st=st.width(Dim.Fill()).height(Dim.Px(1.0f))}
-    else{st=st.width(Dim.Px(1.0f)).height(Dim.Fill())}
-    if(props.inset){st=st.padding(Insets{left:0.0f,top:0.0f,right:0.0f,bottom:0.0f})}
-    var n=b.row(key,st)
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var inset=16.0f*ts
+    var n : NodeId
+    if(props.inset) {
+        if(props.axis==DividerAxis.Horizontal) {
+            n=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(1.0f)).padding(Insets{left:inset,top:0.0f,right:inset,bottom:0.0f}))
+            var line=b.row(key_of("divider_line",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(1.0f)).background(ColorToken.Border));b.child(n,line)
+        } else {
+            n=b.row(key,Style.new().width(Dim.Px(1.0f)).height(Dim.Fill()).padding(Insets{left:0.0f,top:inset,right:0.0f,bottom:inset}))
+            var line=b.row(key_of("divider_line",key.id()),Style.new().width(Dim.Px(1.0f)).height(Dim.Fill()).background(ColorToken.Border));b.child(n,line)
+        }
+    } else {
+        var st=Style.new().background(ColorToken.Border)
+        if(props.axis==DividerAxis.Horizontal){st=st.width(Dim.Fill()).height(Dim.Px(1.0f))}
+        else{st=st.width(Dim.Px(1.0f)).height(Dim.Fill())}
+        n=b.row(key,st)
+    }
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Separator,""))
     return n
@@ -229,7 +241,11 @@ public func kit_image(b : &mut ViewBuilder, key : Key, props : ImageProps) : Nod
     }
 }
 public func avatar(b : &mut ViewBuilder, key : Key, props : AvatarProps) : NodeId {
-    var n=b.image_ex(key,props.src,ImageFit.Cover,ImageFilter.Nearest,NineSlice.none(),Style.new().width(Dim.Px(props.size)).height(Dim.Px(props.size)).radius(Radius.Full).background(ColorToken.Secondary))
+    var n=b.stack(key,Style.new().width(Dim.Px(props.size)).height(Dim.Px(props.size)).radius(Radius.Full).background(ColorToken.Secondary).align_items(Align.Center).justify(Justify.Center))
+    var img=b.image_ex(key_of("avatar_img",key.hash()),props.src,ImageFit.Cover,ImageFilter.Nearest,NineSlice.none(),Style.new().width(Dim.Fill()).height(Dim.Fill()).radius(Radius.Full));b.child(n,img)
+    if(props.src is ImageSource.Placeholder && props.label.size()>0u) {
+        var t=b.text(key_of("avatar_text",key.hash()),props.label,Style.new().max_width(props.size).text(TextRole.BodyStrong).foreground(ColorToken.OnSecondary).text_align(TextAlign.Center));b.child(n,t)
+    }
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Image,props.label))
     return n
@@ -342,7 +358,7 @@ func button_fg(v : ButtonVariant) : ColorToken {
     switch(v){ButtonVariant.Primary=>{return ColorToken.OnPrimary}ButtonVariant.Danger=>{return ColorToken.OnDanger}ButtonVariant.Ghost=>{return ColorToken.Primary}ButtonVariant.Secondary=>{return ColorToken.OnSecondary}}
     return ColorToken.OnSecondary
 }
-func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.XS};if(s==ControlSize.Lg){return Space.MD};return Space.SM }
+func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.SM};if(s==ControlSize.Lg){return Space.LG};return Space.MD }
 func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 24.0f};if(s==ControlSize.Lg){return 32.0f};return 28.0f }
 func control_states(b : &mut ViewBuilder, n : NodeId) {
     var spec=AnimationSpec{duration:Duration{ms:0.0f},easing:Easing.Linear,delay:Duration{ms:0.0f},repeat:0u32,alternate:false}
@@ -411,11 +427,17 @@ func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checke
     var is_radio=role==Role.Radio
     var on=checked||selected
     var border_col=ColorToken.BorderStrong;var fill_col=ColorToken.Transparent
-    if(on){border_col=ColorToken.Primary;fill_col=ColorToken.Primary}
+    if(on){border_col=ColorToken.Primary}
+    if(checked && !is_radio){fill_col=ColorToken.Primary}
+    if(is_radio){fill_col=ColorToken.SurfaceRaised}
     var rad=Radius.SM;if(is_radio){rad=Radius.Full}
     var mark=b.row(key_of("mark",key.id()),Style.new().width(Dim.Px(18.0f*ts)).height(Dim.Px(18.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(rad).background(fill_col).border(Border{width:1.5f,color:border_col}))
-    if(checked && !is_radio){var ch=b.text(key_of("check",key.id()),"✓",Style.new().height(Dim.Px(14.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnPrimary));b.child(mark,ch)}
-    else if(selected && is_radio){var dot=b.row(key_of("dot",key.id()),Style.new().width(Dim.Px(8.0f*ts)).height(Dim.Px(8.0f*ts)).radius(Radius.Full).background(ColorToken.OnPrimary));b.child(mark,dot)}
+    if(checked && !is_radio) {
+        var cf=icon_find("check")
+        if(cf is Option.Some){var Some(ci)=cf else return n;var ch=b.icon(key_of("check",key.id()),ci,Style.new().width(Dim.Px(12.0f*ts)).height(Dim.Px(12.0f*ts)).foreground(ColorToken.OnPrimary));b.child(mark,ch)} else { }
+    } else if(selected && is_radio) {
+        var dot=b.row(key_of("dot",key.id()),Style.new().width(Dim.Px(8.0f*ts)).height(Dim.Px(8.0f*ts)).radius(Radius.Full).background(ColorToken.Primary));b.child(mark,dot)
+    }
     b.child(n,mark)
     var t=b.text(key_of("label",key.id()),label,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
     b.focusable(n,0i32);if(disabled){b.disabled(n,true)};if(command.is_valid()){b.command(n,command)}
@@ -444,7 +466,10 @@ public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeI
 }
 @direct_init public struct RadioGroupProps { var label:string_view;var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(label:string_view,options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="") : RadioGroupProps { return RadioGroupProps{label:label,options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id} } }
 public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : NodeId {
-    var c=b.column(key,Style.new().gap(Space.XS));var i:size_t=0u
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var c=b.column(key,Style.new().gap(Space.XS))
+    if(props.label.size()>0u){var lt=b.text(key_of("radio_group_label",key.hash()),props.label,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(c,lt)}
+    var i:size_t=0u
     while(i<props.options.size()){var opt=props.options[i];var cmd=CommandId.make(props.command_base.raw()+i as u32);var n=radio(b,key_of("radio",((key.id()<<8u64)|(i as u64))),RadioProps.make(opt,cmd,i==props.selected as size_t,props.disabled));b.control_meta(n,ControlMeta.make(ControlKind.RadioGroup,0.0f,0.0f,0.0f,0.0f,true));b.child(c,n);i=i+1u}
     if(props.test_id.size()>0u){b.test_id(c,props.test_id)};b.semantics(c,control_sem(Role.Group,props.label,props.disabled,false,false));return c
 }
@@ -452,7 +477,7 @@ public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : Node
 public func segmented_control(b:&mut ViewBuilder,key:Key,props:SegmentedControlProps) : NodeId {
     var sts=b.frame_data.text_scale;if(sts<=0.0f){sts=1.0f}
     var r=b.row(key,Style.new().padding_all(Space.XXS).gap(Space.XXS).background(ColorToken.SurfaceSunken).radius(Radius.MD));var i:size_t=0u
-    while(i<props.options.size()){var bg=ColorToken.Transparent;var fg=ColorToken.OnSurfaceMuted;if(i==props.selected as size_t){bg=ColorToken.SurfaceRaised;fg=ColorToken.OnSurface};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var seg_st=Style.new().height(Dim.Px(28.0f*ts)).padding(Insets{left:8.0f*ts,top:0.0f,right:8.0f*ts,bottom:0.0f}).grow(1.0f).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM);if(i==props.selected as size_t){seg_st=seg_st.shadow(Elevation.Low)};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),seg_st);var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
+    while(i<props.options.size()){var bg=ColorToken.Transparent;var fg=ColorToken.OnSurfaceMuted;if(i==props.selected as size_t){bg=ColorToken.SurfaceRaised;fg=ColorToken.OnSurface};var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var seg_st=Style.new().height(Dim.Px(32.0f*ts)).padding(Insets{left:8.0f*ts,top:0.0f,right:8.0f*ts,bottom:0.0f}).grow(1.0f).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM);if(i==props.selected as size_t){seg_st=seg_st.shadow(Elevation.Low)};var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),seg_st);var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(fg));b.child(n,t);b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.child(r,n);i=i+1u}
     if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
 }
 @direct_init public struct ToggleGroupProps { var options:&[string_view];var selected_mask:u32;var multiple:bool;var disabled:bool;var command_base:CommandId;var test_id:string_view; @make func make(options:&[string_view],selected_mask:u32,command_base:CommandId,multiple:bool=false,disabled:bool=false,test_id:string_view="") : ToggleGroupProps { return ToggleGroupProps{options:options,selected_mask:selected_mask,multiple:multiple,disabled:disabled,command_base:command_base,test_id:test_id} } }
@@ -1184,7 +1209,22 @@ public struct TabsProps { var selected:u32;var items:&[TabItem];var test_id:stri
     @make func make(selected:u32,items:&[TabItem],test_id:string_view="") : TabsProps { return TabsProps{selected:selected,items:items,test_id:test_id} }
 }
 public func tabs(b : &mut ViewBuilder, key : Key, props : TabsProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Center));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var bg=ColorToken.Transparent;if(i==props.selected as size_t){bg=ColorToken.Selection};var t=b.row(key_of("tab",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(32.0f*ts)).padding_all(Space.XS).gap(Space.XS).align_items(Align.Center).background(bg).radius(Radius.SM));var l=b.text(key_of("tab_label",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(t,l);if(it.badge.size()>0u){var bd=b.text(key_of("tab_badge",(key.id()<<8u64)|(i as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(t,bd)};b.focusable(t,0i32);if(it.disabled){b.disabled(t,true)};if(it.command.is_valid()){b.command(t,it.command)};b.control_meta(t,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.semantics(t,control_sem(Role.Tab,it.label,it.disabled,false,i==props.selected as size_t));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.row(key,Style.new().width(Dim.Fill()).gap(Space.XS).align_items(Align.Stretch));var i:size_t=0u
+    while(i<props.items.size()){
+        var it=props.items[i];var active=i==props.selected as size_t
+        var fg=ColorToken.OnSurfaceMuted;if(active){fg=ColorToken.OnSurface}
+        var t=b.column(key_of("tab",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(40.0f*ts)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}))
+        var body_h=40.0f;if(active){body_h=38.0f}
+        var body=b.row(key_of("tab_body",(key.id()<<8u64)|(i as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(body_h*ts)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center))
+        var l=b.text(key_of("tab_label",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(fg));b.child(body,l)
+        if(it.badge.size()>0u){var bd=b.text(key_of("tab_badge",(key.id()<<8u64)|(i as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(body,bd)}
+        b.child(t,body)
+        if(active){var line=b.row(key_of("tab_line",(key.id()<<8u64)|(i as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(2.0f)).background(ColorToken.Primary).radius(Radius.Full));b.child(t,line)}
+        b.focusable(t,0i32);if(it.disabled){b.disabled(t,true)};if(it.command.is_valid()){b.command(t,it.command)}
+        if(it.test_id.size()>0u){b.test_id(t,it.test_id)}
+        b.control_meta(t,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));b.semantics(t,control_sem(Role.Tab,it.label,it.disabled,false,active));b.child(r,t);i=i+1u
+    }
+    if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
 }
 public struct NavItem { var label:string_view;var command:CommandId;var active:bool;var disabled:bool
     @make func make(label:string_view,command:CommandId,active:bool=false,disabled:bool=false) : NavItem { return NavItem{label:label,command:command,active:active,disabled:disabled} }
@@ -1231,7 +1271,7 @@ public struct StatusBarProps { var items:&[StatusItem];var test_id:string_view
     @make func make(items:&[StatusItem],test_id:string_view="") : StatusBarProps { return StatusBarProps{items:items,test_id:test_id} }
 }
 public func status_bar(b : &mut ViewBuilder, key : Key, props : StatusBarProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).height(Dim.Px(24.0f*ts)).padding_all(Space.XS).gap(Space.MD).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).gap(Space.MD).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
 }
 
 // P7.4c measured-extent index. A caller-owned cache of row heights plus a
@@ -1728,11 +1768,10 @@ public struct ProgressBarProps {
 }
 public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarProps) : NodeId {
     var maxv=props.max_value;if(maxv<=0.0f){maxv=100.0f};var v=props.value;if(v<0.0f){v=0.0f};if(v>maxv){v=maxv};var ratio=0.0f;if(!props.indeterminate){ratio=v/maxv}
-    var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.SM))
+    var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XS))
     if(props.label.size()>0u || props.show_value){var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(24.0f)).justify(Justify.SpaceBetween).align_items(Align.Center));if(props.label.size()>0u){var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,l)};if(props.show_value){var vs=props.value_label;if(vs.size()==0u && !props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");vs=s.to_view()};if(vs.size()>0u){var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(head,vt)}};b.child(n,head)}
     var track=b.row(key_of("progress_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.height)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
     if(props.indeterminate){var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(0.32f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill);if(!b.frame_data.reduced_motion){b.animate_spec(fill,AnimProperty.TranslateX,16.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}}else{var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(ratio)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill)}
-    var gaprow=b.row(key_of("progress_gap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(4.0f)));b.child(n,gaprow)
     b.child(n,track)
     var sem=kit_sem(Role.ProgressBar,props.label);sem.states.busy=props.indeterminate;if(!props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");sem.value=s.to_view()}else{sem.value="indeterminate"};b.semantics(n,sem)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}

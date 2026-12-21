@@ -29,6 +29,7 @@ using ui_internal::RecordingBackend;
 using ui_internal::new_layout_state;
 using ui_internal::new_layout_context;
 using ui_internal::layout_run;
+using ui_internal::layout_set_scroll;
 using ui_internal::new_view_builder;
 using ui_internal::view_root;
 using ui_internal::empty_text_context;
@@ -213,6 +214,77 @@ func scenes() : bool {
     }
     return true
 }
+// Scrollbars are overlay paint: the layout pass owns the geometry and the
+// display pass emits two rounded rects (track, then thumb) per overflowing axis.
+func scrollbar_count(ds : &DisplayState, vertical : bool) : u32 {
+    var count = 0u32
+    var i = 0u32
+    while(i < display_command_count(ds)) {
+        if(display_kind(ds, i) == DisplayCommandKind.RoundedRect) {
+            var r = display_rect(ds, i)
+            if(vertical) { if(close(r.w, 6.0f)) { count = count + 1u32 } }
+            else { if(close(r.h, 6.0f)) { count = count + 1u32 } }
+        }
+        i = i + 1u32
+    }
+    return count
+}
+func last_scrollbar(ds : &DisplayState, vertical : bool) : Rect {
+    var out = Rect.zero()
+    var i = 0u32
+    while(i < display_command_count(ds)) {
+        if(display_kind(ds, i) == DisplayCommandKind.RoundedRect) {
+            var r = display_rect(ds, i)
+            if(vertical) { if(close(r.w, 6.0f)) { out = r } }
+            else { if(close(r.h, 6.0f)) { out = r } }
+        }
+        i = i + 1u32
+    }
+    return out
+}
+func scrollbar_vertical() : bool {
+    var b=new_view_builder(64u32,100.0f,50.0f); var root=view_root(&b)
+    var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical); b.child(root,sc)
+    var content=b.column(key("content"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(200.0f)).background(ColorToken.Primary)); b.child(sc,content)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,50.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    if(scrollbar_count(&ds,true) != 2u32) { return fail("scrollbar-v-count") }
+    if(scrollbar_count(&ds,false) != 0u32) { return fail("scrollbar-v-extra") }
+    var thumb=last_scrollbar(&ds,true)
+    if(!close(thumb.w,6.0f) || thumb.h < 20.0f || thumb.h >= 50.0f) { return fail("scrollbar-v-thumb") }
+    if(!close(thumb.x,94.0f) || !close(thumb.y,0.0f)) { return fail("scrollbar-v-start") }
+    // Scrolling to the end must move the thumb, not resize it.
+    layout_set_scroll(&mut ls,key("sc"),Point{x:0.0f,y:150.0f}); var _2=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds2=DisplayState.new(128u32); var _3=display_build(&mut ds2,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    var moved=last_scrollbar(&ds2,true)
+    if(!(moved.y > thumb.y + 1.0f)) { return fail("scrollbar-v-move") }
+    if(!close(moved.h,thumb.h) || !close(moved.y + moved.h,50.0f)) { return fail("scrollbar-v-end") }
+    return true
+}
+func scrollbar_none() : bool {
+    var b=new_view_builder(64u32,100.0f,50.0f); var root=view_root(&b)
+    var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Both); b.child(root,sc)
+    var content=b.column(key("content"),Style.new().width(Dim.Px(80.0f)).height(Dim.Px(20.0f))); b.child(sc,content)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,50.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    if(scrollbar_count(&ds,true) != 0u32 || scrollbar_count(&ds,false) != 0u32) { return fail("scrollbar-none") }
+    return true
+}
+func scrollbar_both_axes() : bool {
+    var b=new_view_builder(64u32,100.0f,50.0f); var root=view_root(&b)
+    var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Both); b.child(root,sc)
+    var content=b.column(key("content"),Style.new().width(Dim.Px(300.0f)).height(Dim.Px(200.0f))); b.child(sc,content)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,50.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    if(scrollbar_count(&ds,true) != 2u32 || scrollbar_count(&ds,false) != 2u32) { return fail("scrollbar-both-count") }
+    var v=last_scrollbar(&ds,true); var h=last_scrollbar(&ds,false)
+    if(!close(v.w,6.0f) || v.h < 20.0f || !close(v.x,94.0f)) { return fail("scrollbar-both-v") }
+    if(!close(h.h,6.0f) || h.w < 20.0f || !close(h.y,44.0f)) { return fail("scrollbar-both-h") }
+    return true
+}
 func edit_overlay_transform() : bool {
     var b=new_view_builder(128u32,240.0f,80.0f);var root=view_root(&b)
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
@@ -242,6 +314,9 @@ func run_display() : bool {
     if(!node_commands()) { return false }
     if(!edit_overlay_transform()) { return false }
     if(!clip_transform_layers()) { return false }
+    if(!scrollbar_vertical()) { return false }
+    if(!scrollbar_none()) { return false }
+    if(!scrollbar_both_axes()) { return false }
     if(!painter_records()) { return false }
     if(!backend_damage()) { return false }
     if(!scenes()) { return false }

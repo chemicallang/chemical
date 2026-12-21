@@ -1314,6 +1314,64 @@ func display_option_key(o : Option<Key>, fallback : Key) : Key {
     return fallback
 }
 
+// Scrollbar overlay. Layout computes track/thumb geometry; this is the only
+// consumer that turns it into paint commands. Overlay style: nothing here
+// changes layout or content size. The guard keeps non-overflowing nodes at one
+// branch, so there is no per-frame cost for the common case.
+func display_scrollbar_rect(state : &mut DisplayState, r : Rect, color : Color,
+                            tr : Transform2D, command_clip : Rect, has_clip : bool) {
+    var c = display_empty_command(DisplayCommandKind.RoundedRect)
+    c.rect = r
+    c.radius = min32(r.w, r.h) * 0.5f
+    c.color = color; c.transform = tr; c.clip = command_clip; c.has_clip = has_clip
+    display_emit(&raw mut state.list, c)
+}
+
+func display_build_scrollbars(state : &mut DisplayState, n : *mut LayoutNode, theme : &Theme,
+                              tr : Transform2D, command_clip : Rect, has_clip : bool) {
+    unsafe {
+        if(!n.scrollbar_visible_x && !n.scrollbar_visible_y) { return }
+        var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
+            n.rect.w - n.spec.padding.left - n.spec.padding.right,
+            n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
+        if(content.w <= 0.0f || content.h <= 0.0f) { return }
+        var track_color = theme.color(ColorToken.SurfaceSunken)
+        var thumb_color = theme.color(ColorToken.OnSurfaceFaint)
+        if(state.theme_mode != ThemeMode.HighContrast) {
+            // Keep the overlay light in the normal themes; high contrast stays
+            // fully opaque so the affordance remains visible.
+            track_color = track_color.with_alpha(96u8)
+        }
+        if(n.scrollbar_visible_y) {
+            var thumb = n.scrollbar_thumb_y
+            if(thumb.w > 0.0f && thumb.h > 0.0f) {
+                var track = Rect.new(thumb.x, content.y, thumb.w, content.h)
+                display_scrollbar_rect(state, track, track_color, tr, command_clip, has_clip)
+            }
+        }
+        if(n.scrollbar_visible_x) {
+            var thumb = n.scrollbar_thumb_x
+            if(thumb.w > 0.0f && thumb.h > 0.0f) {
+                var track = Rect.new(content.x, thumb.y, content.w, thumb.h)
+                display_scrollbar_rect(state, track, track_color, tr, command_clip, has_clip)
+            }
+        }
+        // Thumbs last: they stay above both tracks at the shared corner.
+        if(n.scrollbar_visible_y) {
+            var thumb = n.scrollbar_thumb_y
+            if(thumb.w > 0.0f && thumb.h > 0.0f) {
+                display_scrollbar_rect(state, thumb, thumb_color, tr, command_clip, has_clip)
+            }
+        }
+        if(n.scrollbar_visible_x) {
+            var thumb = n.scrollbar_thumb_x
+            if(thumb.w > 0.0f && thumb.h > 0.0f) {
+                display_scrollbar_rect(state, thumb, thumb_color, tr, command_clip, has_clip)
+            }
+        }
+    }
+}
+
 func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                         theme : &Theme, textctx : &TextContext, index : u32,
                         parent_transform : Transform2D, parent_clip : Rect,
@@ -1541,6 +1599,9 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             }
             layer = layer + 1u32
         }
+        // Scrollbars paint last so the content and overlays below never cover
+        // them; the node clip still bounds them to the content box.
+        if(n.kind == ViewKind.Scroll) { display_build_scrollbars(state, n, theme, tr, command_clip, has_clip) }
         var has_ring_state = state.focus_key.is_some() || state.hover_key.is_some()
         if(has_ring_state) {
         var is_focus = false

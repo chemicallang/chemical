@@ -43,6 +43,7 @@ public #universal Button(props : ButtonProps) {
         border-radius: calc(var(--radius) - 2px);
         height: 2.5rem;
         padding: 0 1rem;
+        font-family: inherit;
         font-size: 0.875rem;
         font-weight: 500;
         line-height: 1;
@@ -93,11 +94,13 @@ public #universal Button(props : ButtonProps) {
         &[data-variant="ghost"] {
             background-color: transparent;
             color: hsl(var(--foreground));
+            box-shadow: none;
             &:hover { background-color: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
         }
         &[data-variant="link"] {
             background-color: transparent;
             color: hsl(var(--primary));
+            box-shadow: none;
             text-decoration: underline;
             text-underline-offset: 4px;
             &:hover { background-color: transparent; text-decoration: underline; }
@@ -141,34 +144,43 @@ public #universal Button(props : ButtonProps) {
             font-size: 0.6875rem;
             border-radius: calc(var(--radius) - 4px);
         }
+        /* Icon sizes must be square: setting only `width` left them at the
+           base 2.5rem height (e.g. icon-sm was 36x40). */
         &[data-size="icon"] {
             width: 2.5rem;
+            height: 2.5rem;
             padding: 0;
         }
         &[data-size="icon-xs"] {
             width: 2rem;
+            height: 2rem;
             padding: 0;
         }
         &[data-size="icon-sm"] {
             width: 2.25rem;
+            height: 2.25rem;
             padding: 0;
         }
         &[data-size="icon-lg"] {
             width: 2.75rem;
+            height: 2.75rem;
             padding: 0;
         }
     }
     var loading = props.loading || false
+    var classes = props.className || props.class || ""
+    // A single merged class attribute: emitting `class` twice is invalid HTML and
+    // silently dropped one of the two class lists.
+    var merged = classes + " " + button
     return <button
         {...props}
-        class={button}
-        class={props.className || props.class}
+        class={merged}
         data-variant={props.variant || "default"}
-        data-size={props.size}
+        data-size={props.size ? props.size : null}
         type={props.type || "button"}
         disabled={props.disabled || loading}
-        aria-disabled={props.disabled || loading}
-        aria-busy={loading ? "true" : "false"}
+        aria-disabled={(props.disabled || loading) ? "true" : null}
+        aria-busy={loading ? "true" : null}
         onClick={props.onClick}
     >{loading ? "Loading..." : props.children}</button>
 }

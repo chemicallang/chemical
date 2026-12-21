@@ -40,6 +40,7 @@ public #universal Input(props : InputProps) {
         border: 1px solid hsl(var(--input));
         background: transparent;
         color: hsl(var(--foreground));
+        font-family: inherit;
         font-size: 0.875rem;
         outline: none;
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
@@ -99,8 +100,7 @@ public #universal Input(props : InputProps) {
         disabled={props.disabled}
         data-variant={props.variant || "default"}
         data-size={props.size || "default"}
-        class={input}
-        class={props.className || props.class}
+        class={(props.className || props.class) ? ((props.className || props.class) + " " + input) : input}
         onClick={props.onClick}
         onChange={props.onChange}
         id={props.id ? props.id : null}
@@ -208,6 +208,7 @@ public #universal NativeSelect(props : NativeSelectProps) {
         border: 1px solid hsl(var(--input));
         background: transparent;
         color: hsl(var(--foreground));
+        font-family: inherit;
         font-size: 0.875rem;
         outline: none;
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
@@ -265,8 +266,7 @@ public #universal NativeSelect(props : NativeSelectProps) {
         disabled={props.disabled}
         data-variant={props.variant || "default"}
         data-size={props.size || "default"}
-        class={input}
-        class={props.className || props.class}
+        class={(props.className || props.class) ? ((props.className || props.class) + " " + input) : input}
         onChange={props.onChange}
         id={props.id ? props.id : null}
         name={props.name ? props.name : null}
@@ -430,6 +430,8 @@ public #universal InputGroup(props : InputGroupProps) {
         display: inline-flex;
         align-items: center;
         width: 100%;
+        height: 2.5rem;
+        box-sizing: border-box;
         border-radius: calc(var(--radius) - 2px);
         border: 1px solid hsl(var(--input));
         background: transparent;
@@ -449,14 +451,16 @@ public #universal InputGroup(props : InputGroupProps) {
             background: transparent;
             flex: 1;
             min-width: 0;
-            height: 2.5rem;
+            /* Fill the bordered wrapper instead of adding another 2.5rem inside
+               it (the group used to be 42px while sibling controls were 40px). */
+            height: 100%;
             padding: 0 0.75rem;
             font-size: 0.875rem;
             outline: none;
             color: hsl(var(--foreground));
             &::placeholder { color: hsl(var(--muted-foreground)); }
-            &[data-size="sm"] { height: 2.25rem; font-size: 0.8125rem; }
-            &[data-size="lg"] { height: 2.75rem; font-size: 1rem; }
+            &[data-size="sm"] { font-size: 0.8125rem; }
+            &[data-size="lg"] { font-size: 1rem; }
         }
     }
     var disabled = props.disabled || false

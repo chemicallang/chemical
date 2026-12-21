@@ -98,7 +98,11 @@ public func (page : &mut HtmlPage) injectDefaultComponentsTheme() {
             --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
         }
 
-        body.chx-default {
+        /* The class lands on <html> from writeToDirectory's htmlClass argument
+           (the documented call shape), so key on the class itself rather than
+           `body.chx-default`; matching body only left the whole page on the UA
+           serif font and the tokens' background unapplied. */
+        .chx-default {
             background: hsl(var(--background));
             color: hsl(var(--foreground));
             font-family: var(--font-sans);

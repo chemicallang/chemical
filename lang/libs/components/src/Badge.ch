@@ -31,7 +31,7 @@ public #universal Badge(props : BadgeProps) {
         line-height: 1.25rem;
         font-weight: 600;
         white-space: nowrap;
-        transition: colors 0.15s ease;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
         background: hsl(var(--muted));
         color: hsl(var(--muted-foreground));
         &[data-variant="secondary"] {

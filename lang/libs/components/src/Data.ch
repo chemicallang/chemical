@@ -75,12 +75,12 @@ public #universal Progress(props : ProgressProps) {
         }
         &::-webkit-progress-value {
             border-radius: 999px;
-            background: linear-gradient(90deg, hsl(var(--accent)), #6366f1);
+            background: hsl(var(--primary));
             transition: width 0.3s ease;
         }
         &::-moz-progress-bar {
             border-radius: 999px;
-            background: linear-gradient(90deg, hsl(var(--accent)), #6366f1);
+            background: hsl(var(--primary));
         }
         &[data-variant="primary"]::-webkit-progress-value {
             background: hsl(var(--primary));

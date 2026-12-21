@@ -88,9 +88,13 @@ public #universal CardTitle(props : CardTitleProps) {
     var classes = props.class || ""
     if(props.className) { classes = props.className }
     var level = props.level || 3
-    if(level == 2) { return <H2 class={classes + " " + card_title}>{props.children}</H2> }
-    if(level == 4) { return <H4 class={classes + " " + card_title}>{props.children}</H4> }
-    return <H3 class={classes + " " + card_title}>{props.children}</H3>
+    // Render a plain heading rather than <H2/H3/H4>: the typography components
+    // carry their own hashed class, and when both classes land on one element the
+    // H* rule (emitted later) wins the cascade, so CardTitle silently rendered at
+    // 24/30/32px instead of its declared 18px.
+    if(level == 2) { return <h2 class={classes + " " + card_title}>{props.children}</h2> }
+    if(level == 4) { return <h4 class={classes + " " + card_title}>{props.children}</h4> }
+    return <h3 class={classes + " " + card_title}>{props.children}</h3>
 }
 
 public #universal CardDescription(props : CardSlotProps) {

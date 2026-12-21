@@ -431,6 +431,20 @@ func (converter : &mut JsConverter) convertJSXComponent(element : *mut JsJSXElem
         }
     }
 
+func is_void_element(tag : &std::string_view) : bool {
+    switch(fnv1_hash_view(tag)) {
+        unsafe(comptime_fnv1_hash("area")), unsafe(comptime_fnv1_hash("base")), unsafe(comptime_fnv1_hash("br")), unsafe(comptime_fnv1_hash("col")),
+        unsafe(comptime_fnv1_hash("embed")), unsafe(comptime_fnv1_hash("hr")), unsafe(comptime_fnv1_hash("img")), unsafe(comptime_fnv1_hash("input")),
+        unsafe(comptime_fnv1_hash("link")), unsafe(comptime_fnv1_hash("meta")), unsafe(comptime_fnv1_hash("param")), unsafe(comptime_fnv1_hash("source")),
+        unsafe(comptime_fnv1_hash("track")), unsafe(comptime_fnv1_hash("wbr")) => {
+            return true;
+        }
+        default => {
+            return false;
+        }
+    }
+}
+
 func (converter : &mut JsConverter) convertJSXNativeElement(element : *mut JsJSXElement, tagName : std::string_view) {
         unsafe {
         if(converter.target == BufferType.HTML) {
@@ -456,6 +470,10 @@ func (converter : &mut JsConverter) convertJSXNativeElement(element : *mut JsJSX
 
             converter.str.append('>');
             converter.put_chain_in();
+
+            // Void elements (input, br, img, ...) have no end tag: emitting
+            // `</input>` is invalid HTML and confuses DOM round-tripping.
+            if(is_void_element(&tagName)) { return; }
 
             for(var i : uint = 0; i < element.children.size(); i++) {
                 converter.convertJsNode(element.children.at(i));

@@ -35,6 +35,11 @@ public namespace fs {
     // Returns file descriptor on success, -1 on error (and modifies template in-place).
     @extern public unsafe func mkstemp(template : *mut char) : int;
 
+    // Must match the platform C `struct statvfs` byte for byte: the extern
+    // `statvfs()` below writes the whole C struct into this object, so a short
+    // declaration is a stack overwrite (it corrupted a saved register in an
+    // optimized LLVM build of cdm). Keep it identical to the canonical
+    // top-level `statvfs` declaration above.
     public struct Statvfs {
         var f_bsize   : ulong;   // file system block size
         var f_frsize  : ulong;   // fragment size
@@ -47,6 +52,8 @@ public namespace fs {
         var f_fsid    : ulong;   // file system ID
         var f_flag    : ulong;   // mount flags
         var f_namemax : ulong;   // maximum filename length
+        var f_type    : uint;    // filesystem type
+        var __f_spare : [5]int;  // padding to the C struct size
     }
     @extern public unsafe func statvfs(path : *char, out : *mut Statvfs) : int;
 

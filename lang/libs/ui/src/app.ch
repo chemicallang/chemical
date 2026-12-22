@@ -1384,7 +1384,7 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
                 var pr = app.paint(&state.frame, cp, &mut painter)
                 state.display.canvas_ranges.push(cmd_start)
                 state.display.canvas_ranges.push(state.display.list.commands.size() as u32)
-                state.display.canvas_paint_keys.push(nk.id())
+                state.display.canvas_paint_keys.push(ui_internal::canvas_key_identity(nk))
                 if(pr is Result.Err) {
                     return Option.Some<UiError>(headless_result_error(pr, UiError.make(ErrorCode.Internal, "paint result corrupt")))
                 }

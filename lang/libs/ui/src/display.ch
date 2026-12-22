@@ -1600,7 +1600,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             cm.path_index = state.canvas_markers
             state.canvas_markers = state.canvas_markers + 1u32
             var nk = unsafe(n.key)
-            state.canvas_marker_keys.push(nk.id())
+            state.canvas_marker_keys.push(canvas_key_identity(nk))
             display_emit(&raw mut state.list, cm)
         }
         // Normal children first.
@@ -1675,6 +1675,11 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
 // are matched by node key (not only traversal ordinal) because hidden/clipped
 // canvases and overlay canvases can be visited in a different order by the
 // paint walk than the display walk.
+// Canvas identity must combine the key hash and the list id: `key(label)`
+// always has id 0, so id alone makes every canvas the same canvas.
+public func canvas_key_identity(k : Key) : u64 {
+    return k.hash() ^ (k.id() * 1099511628211u64)
+}
 public func display_splice_canvas(st : &mut DisplayState, ui_before : u32) {
     unsafe {
         var rlen = st.canvas_ranges.size()

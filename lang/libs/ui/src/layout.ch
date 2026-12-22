@@ -413,6 +413,27 @@ func layout_finite_zero(v : float) : float {
     if(v != v || v < 0.0f || v > 1000000.0f) { return 0.0f }
     return v
 }
+// Position insets may be negative (CSS allows `left: -8px`); sizes may not.
+func layout_finite_signed(state : &mut LayoutState, node : u32, v : float, code : u32) : float {
+    if(v != v || v < -1000000.0f || v > 1000000.0f) {
+        layout_warn(state, node, code)
+        return 0.0f
+    }
+    return v
+}
+func layout_signed_dim_value(state : &mut LayoutState, node : u32, d : Dim, available : float, fallback : float) : float {
+    switch(d) {
+        Auto() => return fallback
+        Fill() => return fallback
+        Px(v) => { return layout_finite_signed(state, node, v, 22u32) }
+        Percent(v) => {
+            var p = layout_finite_signed(state, node, v, 23u32)
+            if(available <= 0.0f) { return 0.0f }
+            return available * p
+        }
+    }
+    return fallback
+}
 func layout_measure_text(ctx : &LayoutContext, b : &ViewBuilder, n : *mut LayoutNode, rs : &ResolvedStyle, avail_w : float) : TextLayoutMetrics {
     unsafe {
         var maxw=0.0f
@@ -895,10 +916,10 @@ func layout_place_absolute(state : &mut LayoutState, index : u32, ctx : &LayoutC
         var left_set = true; var top_set = true; var right_set = false; var bottom_set = false
         switch(n.spec.position) {
             Absolute(t,r,b,l) => {
-                top = layout_dim_value(state, index, t, content.h, 0.0f)
-                right = layout_dim_value(state, index, r, content.w, 0.0f)
-                bottom = layout_dim_value(state, index, b, content.h, 0.0f)
-                left = layout_dim_value(state, index, l, content.w, 0.0f)
+                top = layout_signed_dim_value(state, index, t, content.h, 0.0f)
+                right = layout_signed_dim_value(state, index, r, content.w, 0.0f)
+                bottom = layout_signed_dim_value(state, index, b, content.h, 0.0f)
+                left = layout_signed_dim_value(state, index, l, content.w, 0.0f)
                 if(l is Dim.Auto) { left_set = false }
                 if(t is Dim.Auto) { top_set = false }
                 if(!(r is Dim.Auto)) { right_set = true }

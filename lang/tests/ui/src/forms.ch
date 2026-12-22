@@ -18,7 +18,7 @@ func input_props(label:string_view,value:string_view,hint:string_view,error:stri
 func field(input:TextInputProps,optional:bool,autofocus:bool,multiline:bool,rows:u32,test_id:string_view) : FormFieldProps {
     return FormFieldProps.make(input,optional,autofocus,multiline,rows,test_id)
 }
-func field_root_key(k:Key) : Key { return key_of("input",k.id()) }
+func field_root_key(k:Key) : Key { return key_of("input",k.hash()) }
 func sem_of(b:&ViewBuilder,n:NodeId) : Option<Semantics> { return ui_internal::view_semantics(b,n) }
 func child(b:&ViewBuilder,n:NodeId,i:u32) : Option<NodeId> { return ui_internal::view_child_at(b,n,i) }
 
@@ -179,19 +179,19 @@ func bounds_one(text_scale:float,compact:bool) : bool {
     if(!inside(&ls,fk,key_of("title",fk.id()),"form-title-inside")){return false}
     if(!inside(&ls,fk,key_of("desc",fk.id()),"form-desc-inside")){return false}
     if(!inside(&ls,fk,key_of("body",fk.id()),"form-body-inside")){return false}
-    if(!inside(&ls,fk,key_of("input",k1.id()),"field1-inside")){return false}
-    if(!inside(&ls,fk,key_of("input",k2.id()),"field2-inside")){return false}
-    if(!inside(&ls,fk,key_of("input",k3.id()),"field3-inside")){return false}
-    if(!inside(&ls,fk,key_of("input",k4.id()),"field4-inside")){return false}
-    if(!no_overlap(&ls,key_of("input",k1.id()),key_of("input",k2.id()),"field1-field2-overlap")){return false}
-    if(!no_overlap(&ls,key_of("input",k2.id()),key_of("input",k3.id()),"field2-field3-overlap")){return false}
-    if(!no_overlap(&ls,key_of("input",k3.id()),key_of("input",k4.id()),"field3-field4-overlap")){return false}
-    if(!inside(&ls,key_of("input",k1.id()),key_of("label",k1.id()),"field1-label-inside")){return false}
-    if(!inside(&ls,key_of("input",k1.id()),k1,"field1-control-inside")){return false}
-    if(!inside(&ls,key_of("input",k1.id()),key_of("hint",k1.id()),"field1-hint-inside")){return false}
+    if(!inside(&ls,fk,key_of("input",k1.hash()),"field1-inside")){return false}
+    if(!inside(&ls,fk,key_of("input",k2.hash()),"field2-inside")){return false}
+    if(!inside(&ls,fk,key_of("input",k3.hash()),"field3-inside")){return false}
+    if(!inside(&ls,fk,key_of("input",k4.hash()),"field4-inside")){return false}
+    if(!no_overlap(&ls,key_of("input",k1.hash()),key_of("input",k2.hash()),"field1-field2-overlap")){return false}
+    if(!no_overlap(&ls,key_of("input",k2.hash()),key_of("input",k3.hash()),"field2-field3-overlap")){return false}
+    if(!no_overlap(&ls,key_of("input",k3.hash()),key_of("input",k4.hash()),"field3-field4-overlap")){return false}
+    if(!inside(&ls,key_of("input",k1.hash()),key_of("label",k1.id()),"field1-label-inside")){return false}
+    if(!inside(&ls,key_of("input",k1.hash()),k1,"field1-control-inside")){return false}
+    if(!inside(&ls,key_of("input",k1.hash()),key_of("hint",k1.id()),"field1-hint-inside")){return false}
     if(!no_overlap(&ls,key_of("label",k1.id()),k1,"field1-label-control-overlap")){return false}
     if(!no_overlap(&ls,k1,key_of("hint",k1.id()),"field1-control-hint-overlap")){return false}
-    if(!inside(&ls,key_of("input",k3.id()),key_of("error",k3.id()),"field3-error-inside")){return false}
+    if(!inside(&ls,key_of("input",k3.hash()),key_of("error",k3.id()),"field3-error-inside")){return false}
     if(!no_overlap(&ls,k3,key_of("error",k3.id()),"field3-control-error-overlap")){return false}
     if(!min_h(&ls,key_of("label",k1.id()),18.0f*text_scale,"field1-label-height")){return false}
     if(!min_h(&ls,k1,34.0f*text_scale,"field1-control-height")){return false}

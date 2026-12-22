@@ -465,7 +465,7 @@ public func radio(b:&mut ViewBuilder,key:Key,props:RadioProps) : NodeId { return
 @direct_init public struct SwitchProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : SwitchProps { return SwitchProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
 public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var n=b.row(key,Style.new().padding(Insets{left:0.0f,top:8.0f*ts,right:0.0f,bottom:8.0f*ts}).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
+    var n=b.row(key,Style.new().width(Dim.Fill()).padding(Insets{left:0.0f,top:8.0f*ts,right:0.0f,bottom:8.0f*ts}).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
     var t=b.text(key_of("label",key.id()),props.label,Style.new().width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap).max_lines(2u16).text_overflow(TextOverflow.Ellipsis));b.child(n,t)
     var track_bg=ColorToken.BorderStrong;if(props.checked){track_bg=ColorToken.Primary}
     var track_pad=2.0f*ts
@@ -518,10 +518,12 @@ public func slider(b:&mut ViewBuilder,key:Key,props:SliderProps) : NodeId {
     var frac=0.0f;if(props.max_value>props.min_value){frac=(v-props.min_value)/(props.max_value-props.min_value)};if(frac<0.0f){frac=0.0f};if(frac>1.0f){frac=1.0f}
     var vs=slider_text(v)
     var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XXS))
-    var head=b.row(key_of("sl_head",key.id()),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center))
-    var lab=b.text(key_of("sl_label",key.id()),props.label,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(head,lab)
-    var val=b.text(key_of("sl_val",key.id()),vs.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,val)
-    b.child(n,head)
+    if(props.label.size()>0u) {
+        var head=b.row(key_of("sl_head",key.id()),Style.new().width(Dim.Fill()).justify(Justify.SpaceBetween).align_items(Align.Center))
+        var lab=b.text(key_of("sl_label",key.id()),props.label,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(head,lab)
+        var val=b.text(key_of("sl_val",key.id()),vs.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,val)
+        b.child(n,head)
+    }
     var tw=b.row(key_of("sl_trackwrap",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(20.0f*ts)).align_items(Align.Center))
     var track=b.row(key_of("sl_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(8.0f*ts)).background(ColorToken.BorderStrong).radius(Radius.Full))
     var fw=frac;if(fw<0.02f){fw=0.02f}
@@ -613,7 +615,7 @@ func hide_text_node_semantics(b : &mut ViewBuilder, n : NodeId) {
 func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : u32, role : Role, secure : bool, submit_enter : bool, submit_ctrl_enter : bool, force_invalid : bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var bad=props.invalid || force_invalid || props.error.size()>0u
-    var root=b.column(key_of("input",key.id()),Style.new().width(Dim.Fill()).gap(Space.SM))
+    var root=b.column(key_of("input",key.hash()),Style.new().width(Dim.Fill()).gap(Space.SM))
     var label_node=zeroed<NodeId>()
     if(props.label.size()>0u) {
         var lab=string();lab.append_view(&props.label);if(props.required){lab.append_view(" *")}
@@ -754,7 +756,7 @@ public func form_field(b : &mut ViewBuilder, key : Key, props : FormFieldProps) 
         var lc=ui_internal::view_child_at(b,root,0u32)
         if(lc is Option.Some){
             var Some(ln)=lc else return FormFieldHandle{root:root,input_key:key,focus_key:Option.None<Key>()}
-            b.style(ln,Style.new().height(Dim.Px(24.0f*ts)))
+            b.style(ln,Style.new().height(Dim.Px(18.0f*ts)))
         }
     }
     if(props.test_id.size()>0u){b.test_id(root,props.test_id)}
@@ -1229,8 +1231,8 @@ public func tabs(b : &mut ViewBuilder, key : Key, props : TabsProps) : NodeId {
     while(i<props.items.size()){
         var it=props.items[i];var active=i==props.selected as size_t
         var fg=ColorToken.OnSurfaceMuted;if(active){fg=ColorToken.OnSurface}
-        var t=b.column(key_of("tab",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(40.0f*ts)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}))
-        var body_h=40.0f;if(active){body_h=38.0f}
+        var t=b.column(key_of("tab",(key.id()<<8u64)|(i as u64)),Style.new().height(Dim.Px(36.0f*ts)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}))
+        var body_h=36.0f;if(active){body_h=34.0f}
         var body=b.row(key_of("tab_body",(key.id()<<8u64)|(i as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(body_h*ts)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center))
         var l=b.text(key_of("tab_label",(key.id()<<8u64)|(i as u64)),it.label,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Label).foreground(fg));b.child(body,l)
         if(it.badge.size()>0u){var bd=b.text(key_of("tab_badge",(key.id()<<8u64)|(i as u64)),it.badge,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(body,bd)}
@@ -1287,7 +1289,7 @@ public struct StatusBarProps { var items:&[StatusItem];var test_id:string_view
     @make func make(items:&[StatusItem],test_id:string_view="") : StatusBarProps { return StatusBarProps{items:items,test_id:test_id} }
 }
 public func status_bar(b : &mut ViewBuilder, key : Key, props : StatusBarProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.wrap(key,Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).gap(Space.MD).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).gap(Space.MD).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
 }
 
 // P7.4c measured-extent index. A caller-owned cache of row heights plus a

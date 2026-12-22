@@ -15,11 +15,14 @@ public struct IconDef {
 func icon_names() : vector<string_view> {
     var out=vector<string_view>()
     out.push("settings");out.push("search");out.push("home");out.push("chevron-down");out.push("chevron-right");out.push("check");out.push("x");out.push("menu");out.push("user");out.push("bell");out.push("plus");out.push("more-horizontal");out.push("star");out.push("calendar");out.push("chart");out.push("message");out.push("play");out.push("pause");out.push("volume");out.push("folder");out.push("file");out.push("download");out.push("upload");out.push("trash")
+    // Appended, never inserted: IconId is positional.
+    out.push("chevron-left");out.push("heart");out.push("send");out.push("paperclip");out.push("smile");out.push("more-vertical");out.push("cart");out.push("truck");out.push("shield");out.push("minus");out.push("filter");out.push("archive");out.push("reply");out.push("shuffle");out.push("skip-back");out.push("skip-forward");out.push("repeat");out.push("mute");out.push("lock");out.push("image");out.push("bookmark");out.push("share");out.push("reels");out.push("italic");out.push("bold");out.push("underline");out.push("code");out.push("link")
     return out
 }
 func icon_titles() : vector<string_view> {
     var out=vector<string_view>()
     out.push("Settings");out.push("Search");out.push("Home");out.push("Chevron down");out.push("Chevron right");out.push("Check");out.push("Close");out.push("Menu");out.push("User");out.push("Bell");out.push("Add");out.push("More");out.push("Star");out.push("Calendar");out.push("Chart");out.push("Message");out.push("Play");out.push("Pause");out.push("Volume");out.push("Folder");out.push("File");out.push("Download");out.push("Upload");out.push("Trash")
+    out.push("Chevron left");out.push("Heart");out.push("Send");out.push("Attach");out.push("Smile");out.push("More");out.push("Cart");out.push("Truck");out.push("Shield");out.push("Minus");out.push("Filter");out.push("Archive");out.push("Reply");out.push("Shuffle");out.push("Previous");out.push("Next");out.push("Repeat");out.push("Mute");out.push("Lock");out.push("Image");out.push("Bookmark");out.push("Share");out.push("Reels");out.push("Italic");out.push("Bold");out.push("Underline");out.push("Code");out.push("Link")
     return out
 }
 func icon_path(commands : vector<PathCommand>) : Path {
@@ -71,6 +74,34 @@ func icon_svg(id : u32) : string_view {
     if(id==22u32){return "M12 3 V16 M6 10 L12 16 L18 10 M4 21 H20"}
     if(id==23u32){return "M12 16 V3 M6 9 L12 3 L18 9 M4 21 H20"}
     if(id==24u32){return "M5 6 H19 M8 6 V3 H16 V6 M6 6 L7 21 H17 L18 6"}
+    if(id==25u32){return "M15 6 L9 12 L15 18"}
+    if(id==26u32){return "M12 20 C8 17 4 13 4 9 A4 4 0 0 1 12 6 A4 4 0 0 1 20 9 C20 13 16 17 12 20 Z"}
+    if(id==27u32){return "M3 11 L21 3 L14 21 L11 13 Z M11 13 L21 3"}
+    if(id==28u32){return "M8 12 L14 6 A3 3 0 0 1 18 10 L10 18 A5 5 0 0 1 4 11 L12 3"}
+    if(id==29u32){return "M12 3 A9 9 0 1 1 12 21 A9 9 0 1 1 12 3 M8 9 V10 M16 9 V10 M8 14 Q12 18 16 14"}
+    if(id==30u32){return "M12 5 V6 M12 11 V12 M12 17 V18"}
+    if(id==31u32){return "M3 4 H6 L9 16 H19 L21 7 H7 M8 20 H9 M17 20 H18"}
+    if(id==32u32){return "M3 6 H14 V16 H3 Z M14 10 H18 L21 13 V16 H14 M5 19 H7 M16 19 H18"}
+    if(id==33u32){return "M12 3 L20 6 V12 C20 17 16 20 12 21 C8 20 4 17 4 12 V6 Z"}
+    if(id==34u32){return "M5 12 H19"}
+    if(id==35u32){return "M3 5 H21 L14 13 V20 L10 18 V13 Z"}
+    if(id==36u32){return "M3 5 H21 V9 H3 Z M5 9 V20 H19 V9 M10 13 H14"}
+    if(id==37u32){return "M9 7 L4 12 L9 17 M4 12 H14 A6 6 0 0 1 20 18 V20"}
+    if(id==38u32){return "M3 7 H7 L17 17 H21 M3 17 H7 L17 7 H21 M18 4 L21 7 L18 10 M18 14 L21 17 L18 20"}
+    if(id==39u32){return "M19 5 V19 L8 12 Z M5 5 V19"}
+    if(id==40u32){return "M5 5 V19 L16 12 Z M19 5 V19"}
+    if(id==41u32){return "M17 2 L21 6 L17 10 M3 11 V9 A3 3 0 0 1 6 6 H21 M7 22 L3 18 L7 14 M21 13 V15 A3 3 0 0 1 18 18 H3"}
+    if(id==42u32){return "M4 9 H8 L13 4 V20 L8 15 H4 Z M16 9 L21 15 M21 9 L16 15"}
+    if(id==43u32){return "M6 11 H18 V21 H6 Z M8 11 V7 A4 4 0 0 1 16 7 V11"}
+    if(id==44u32){return "M3 5 H21 V19 H3 Z M3 16 L8 11 L12 15 L16 11 L21 16 M15 8 V9"}
+    if(id==45u32){return "M6 3 H18 V21 L12 17 L6 21 Z"}
+    if(id==46u32){return "M12 3 V15 M8 7 L12 3 L16 7 M5 12 V21 H19 V12"}
+    if(id==47u32){return "M4 4 H20 V20 H4 Z M4 9 H20 M8 4 L6 9 M14 4 L12 9 M20 4 L18 9 M11 13 L15 16 L11 19 Z"}
+    if(id==48u32){return "M10 4 H18 M6 20 H14 M14 4 L10 20"}
+    if(id==49u32){return "M7 4 H13 A4 4 0 0 1 13 12 H7 Z M7 12 H14 A4 4 0 0 1 14 20 H7 Z"}
+    if(id==50u32){return "M7 4 V12 A5 5 0 0 0 17 12 V4 M5 21 H19"}
+    if(id==51u32){return "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17"}
+    if(id==52u32){return "M10 14 A4 4 0 0 0 16 14 L19 11 A4 4 0 0 0 13 5 L11 7 M14 10 A4 4 0 0 0 8 10 L5 13 A4 4 0 0 0 11 19 L13 17"}
     return "M0 0"
 }
 public func icon_def_for(id : u32) : IconDef {

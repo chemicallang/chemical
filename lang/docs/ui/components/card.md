@@ -15,6 +15,8 @@ Token-styled raised surface with free-form children.
 | `label` | `string_view` | false | `` |  |
 | `padding` | `Space` | false | `LG` | None, XXS, XS, SM, MD, LG, XL, XXL, XXXL |
 | `elevation` | `Elevation` | false | `Low` | None, Low, Medium, High |
+| `width` | `Dim` | false | `Auto` |  |
+| `gap` | `Space` | false | `SM` | None, XXS, XS, SM, MD, LG, XL, XXL, XXXL |
 | `test_id` | `string_view` | false | `` |  |
 
 ## Children

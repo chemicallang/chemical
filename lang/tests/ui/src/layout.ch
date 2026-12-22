@@ -278,6 +278,87 @@ func regressions() : bool {
     var _3 = layout_run(&mut s3, &b3, &c3, &t3)
     if(!rect_eq(get_rect(&s3,grid), 0.0f, 0.0f, 120.0f, 18.0f)) { return fail("grid-intrinsic-row") }
     if(!rect_eq(get_rect(&s3,g1), 40.0f, 0.0f, 40.0f, 18.0f)) { return fail("grid-cell-1") }
+
+    // Stretch is honoured in a column (the default remains Start).
+    var b4 = new_view_builder(32u32, 200.0f, 100.0f); var r4 = view_root(&b4)
+    var col4 = b4.column(key("stretchcol"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).align_items(Align.Stretch)); b4.child(r4,col4)
+    var auto4 = b4.row(key("stretchchild"), Style.new().height(Dim.Px(10.0f))); b4.child(col4,auto4)
+    var s4 = new_layout_state(32u32); var t4 = Theme.light(); var c4 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _4 = layout_run(&mut s4, &b4, &c4, &t4)
+    if(!rect_eq(get_rect(&s4,auto4), 0.0f, 0.0f, 100.0f, 10.0f)) { return fail("column-stretch") }
+
+    // Negative absolute insets are legal and place the box outside the parent.
+    var b5 = new_view_builder(32u32, 200.0f, 100.0f); var r5 = view_root(&b5)
+    var box5 = b5.row(key("negbox"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(100.0f))); b5.child(r5,box5)
+    var abs5 = b5.row(key("negabs"), Style.new().width(Dim.Px(20.0f)).height(Dim.Px(10.0f)).position(Position.Absolute(Dim.Px(-5.0f), Dim.Auto(), Dim.Auto(), Dim.Px(-10.0f)))); b5.child(box5,abs5)
+    var s5 = new_layout_state(32u32); var t5 = Theme.light(); var c5 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _5 = layout_run(&mut s5, &b5, &c5, &t5)
+    if(!rect_eq(get_rect(&s5,abs5), -10.0f, -5.0f, 20.0f, 10.0f)) { return fail("negative-absolute-inset") }
+    if(layout_warning_count(&s5) != 0u32) { return fail("negative-absolute-warning") }
+
+    // A growing child is flexible: when the row overflows it shrinks instead
+    // of pushing its siblings out of the container.
+    var b6 = new_view_builder(32u32, 200.0f, 100.0f); var r6 = view_root(&b6)
+    var row6 = b6.row(key("shrinkrow"), Style.new().width(Dim.Px(200.0f)).height(Dim.Px(20.0f))); b6.child(r6,row6)
+    var fixed6 = b6.row(key("shrinkfixed"), Style.new().width(Dim.Px(150.0f)).height(Dim.Px(20.0f))); b6.child(row6,fixed6)
+    var flex6 = b6.row(key("shrinkflex"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(20.0f)).grow(1.0f)); b6.child(row6,flex6)
+    var s6 = new_layout_state(32u32); var t6 = Theme.light(); var c6 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _6 = layout_run(&mut s6, &b6, &c6, &t6)
+    if(!rect_eq(get_rect(&s6,flex6), 150.0f, 0.0f, 50.0f, 20.0f)) { return fail("grow-child-shrinks") }
+
+    // Explicit min_width is a floor on the post-shrink size.
+    var b7 = new_view_builder(32u32, 200.0f, 100.0f); var r7 = view_root(&b7)
+    var row7 = b7.row(key("minrow"), Style.new().width(Dim.Px(200.0f)).height(Dim.Px(20.0f))); b7.child(r7,row7)
+    var fixed7 = b7.row(key("minfixed"), Style.new().width(Dim.Px(180.0f)).height(Dim.Px(20.0f))); b7.child(row7,fixed7)
+    var flex7 = b7.row(key("minflex"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(20.0f)).grow(1.0f).min_width(40.0f)); b7.child(row7,flex7)
+    var s7 = new_layout_state(32u32); var t7 = Theme.light(); var c7 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _7 = layout_run(&mut s7, &b7, &c7, &t7)
+    if(!close(get_rect(&s7,flex7).w, 40.0f)) { return fail("shrink-min-width") }
+    return true
+}
+// Nested flex column: the text is finally narrower than during intrinsic
+// measure, so its reserved height must be re-broken at the final width and the
+// following sibling placed below the painted lines, not on top of them.
+func wrapped_text_rebreak() : bool {
+    var p = path::PathBuf.from("lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var loaded = font::Font.from_path(&p.as_path())
+    if(loaded is Result.Err) { return fail("wrapped-font") }
+    var Ok(f) = loaded else return false
+    var theme = Theme.light()
+    var tctx = text_context_from_font(f)
+    var msg : string_view = "the quick brown fox jumps over the lazy dog while the layout engine measures wrapped text at a width that is wider than the final flexed width of its column and then reserves too few lines for it"
+    // Independent oracle: what the shaper says this paragraph needs at 200px.
+    var body = theme.text(TextRole.Body)
+    var cons = TextConstraints { max_width : 200.0f, max_lines : 0u16, wrap : WrapMode.Wrap, overflow : TextOverflow.Clip, tab_size : body.tab_size, direction : Direction.Auto }
+    var expect_h = tctx.measure(msg, body, cons).height
+    var ctx = new_layout_context(tctx, 300.0f, 300.0f)
+    var b = new_view_builder(64u32, 300.0f, 300.0f); var root = view_root(&b)
+    var row = b.row(key("wrow"), Style.new().width(Dim.Px(300.0f)).align_items(Align.Start)); b.child(root, row)
+    var lead = b.row(key("wlead"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(20.0f))); b.child(row, lead)
+    var col = b.column(key("wcol"), Style.new().grow(1.0f)); b.child(row, col)
+    var txt = b.text(key("wtext"), msg, Style.new().width(Dim.Fill()).text(TextRole.Body).wrap(WrapMode.Wrap)); b.child(col, txt)
+    var after = b.row(key("wafter"), Style.new().width(Dim.Px(10.0f)).height(Dim.Px(10.0f))); b.child(col, after)
+    var st = new_layout_state(64u32)
+    var _ = layout_run(&mut st, &b, &ctx, &theme)
+    var cr = get_rect(&st, col); var tr = get_rect(&st, txt); var ar = get_rect(&st, after)
+    if(!close(cr.w, 200.0f)) { return fail("rebreak-col-width") }
+    if(!close(tr.w, 200.0f)) { return fail("rebreak-text-width") }
+    if(!close(tr.h, expect_h)) { return fail("rebreak-text-height") }
+    if(!close(ar.y, tr.y + tr.h)) { return fail("rebreak-follow-y") }
+    // Auto-width text: shrink-to-fit must clamp to the column and re-break too.
+    var ba = new_view_builder(64u32, 300.0f, 300.0f); var ra = view_root(&ba)
+    var rowa = ba.row(key("arow"), Style.new().width(Dim.Px(300.0f)).align_items(Align.Start)); ba.child(ra, rowa)
+    var leada = ba.row(key("alead"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(20.0f))); ba.child(rowa, leada)
+    var cola = ba.column(key("acol"), Style.new().grow(1.0f)); ba.child(rowa, cola)
+    var ta = ba.text(key("atext"), msg, Style.new().text(TextRole.Body).wrap(WrapMode.Wrap)); ba.child(cola, ta)
+    var aa = ba.row(key("aafter"), Style.new().width(Dim.Px(10.0f)).height(Dim.Px(10.0f))); ba.child(cola, aa)
+    var sa = new_layout_state(64u32)
+    var _a = layout_run(&mut sa, &ba, &ctx, &theme)
+    var car = get_rect(&sa, cola); var tar = get_rect(&sa, ta); var aar = get_rect(&sa, aa)
+    if(!close(car.w, 200.0f)) { return fail("rebreak-auto-col-width") }
+    if(!close(tar.w, 200.0f)) { return fail("rebreak-auto-text-width") }
+    if(!close(tar.h, expect_h)) { return fail("rebreak-auto-text-height") }
+    if(!close(aar.y, tar.y + tar.h)) { return fail("rebreak-auto-follow-y") }
     return true
 }
 func run_structural() : bool {
@@ -289,6 +370,7 @@ func run_structural() : bool {
     if(!min_max_and_stack()) { return false }
     if(!text_and_absolute()) { return false }
     if(!property_fixed_rows()) { return false }
+    if(!wrapped_text_rebreak()) { return false }
     if(!regressions()) { return false }
     return true
 }

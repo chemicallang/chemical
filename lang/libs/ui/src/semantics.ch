@@ -282,10 +282,10 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     // test_id to a wrapper column). Without this, UiHarness.find_test_id could
     // never find dialog/text-field ids.
     var include = has_explicit || focusable || role == Role.Text || role == Role.Image || role == Role.ScrollView || meta.test_id.size() > 0u
-    // P6.6b: keep clipped text/images in the semantics tree. Offscreen scroll
-    // content is still part of the document a screen reader must expose; the
-    // `clipped` flag remains on the node for audits/navigation.
-    if(clipped && !focusable && !sem_role_interactive(role) && role != Role.Text && role != Role.Image) { include = false }
+    // Clipped nodes stay in the tree: offscreen scroll content is still part of
+    // the document a screen reader must expose, and the `clipped` flag remains
+    // on the node for audits/navigation. Pruning here made Group/Status nodes
+    // inside scroll views disappear from the snapshot entirely.
     var bg = parent_bg
     var rs = style_resolve(Style { id : n.style_id }, theme)
     bg = rs.background

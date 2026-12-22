@@ -176,12 +176,31 @@ func check_text_metrics() : bool {
     if(!close(bw.width, a.width)) { return fail("weight-metrics") }
     return true
 }
+func body_span(t : string_view) : TextSpan {
+    return TextSpan { text : t, role : TextRole.Body, color : ColorToken.OnSurface, weight : FontWeight.Regular, italic : false, family : FontFamily.Ui, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, link : Option.None<string_view>(), decoration : 0u8 }
+}
 func check_wrap_and_rich() : bool {
     var loaded = load_asset()
     if(loaded is Result.Err) { return fail("wrap-load") }
     var Ok(f) = loaded else return false
     var ctx = text_context_from_font(f)
     var st = base_style()
+    // A run that ends in a space (or is only spaces) keeps its advance: each
+    // run is shaped independently, so trimming it at the end of the run glues
+    // adjacent runs together. Exercise the production font-set path.
+    var set = ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut set, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("space-font-set") }
+    var sctx = ui_internal::text_context_from_set(&raw mut set)
+    var a_only = sctx.measure("A", st, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    var a_space = sctx.measure("A ", st, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    if(!(a_space.width > a_only.width + 1.0f)) { return fail("trailing-space-advance") }
+    var only_space = sctx.measure(" ", st, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    if(!(only_space.width > 1.0f)) { return fail("space-only-width") }
+    var run_spans = vector<TextSpan>()
+    run_spans.push(body_span("Hello")); run_spans.push(body_span(" ")); run_spans.push(body_span("world"))
+    var run_rich = sctx.measure_rich(run_spans.as_span(), st, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    var joined = sctx.measure("Hello world", st, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    if(!close(run_rich.width, joined.width)) { return fail("rich-space-advance") }
     var wrapped = ctx.measure("hello world", st, constraints(40.0f, 0u16, WrapMode.Wrap))
     if(wrapped.lines != 2u32 || !close(wrapped.width, 33.455078125f)) { return fail("wrap-two-lines") }
     var clipped = ctx.measure("hello world", st, constraints(40.0f, 1u16, WrapMode.Wrap))

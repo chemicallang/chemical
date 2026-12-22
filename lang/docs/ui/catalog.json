@@ -201,6 +201,23 @@
             "High"
           ]
         },
+        "width": {
+          "type": "Dim"
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "None",
+            "XXS",
+            "XS",
+            "SM",
+            "MD",
+            "LG",
+            "XL",
+            "XXL",
+            "XXXL"
+          ]
+        },
         "test_id": {
           "type": "string"
         }

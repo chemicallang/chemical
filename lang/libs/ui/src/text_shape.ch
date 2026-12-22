@@ -349,6 +349,9 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             if(cl.newline) { break }
         }
         if(line_end==line_start) { line_end=line_start+1u }
+        // A plain run is one text node: trailing spaces at its end carry no
+        // width (CSS trims them at a line end). The rich path keeps them
+        // between runs; see text_shape_rich_styled.
         var trim_end=line_end
         while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
         var glyph_start:u32=0u32; var glyph_end:u32=0u32
@@ -662,8 +665,16 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
             if(cl.newline) { break }
         }
         if(line_end==line_start) { line_end=line_start+1u }
+        // Trim trailing spaces only at a real line boundary (wrap or
+        // newline). At the end of the run they are content: separate text
+        // nodes are shaped independently, so dropping them loses the space
+        // between adjacent runs ("struct" + " " + "Greeting").
+        var at_run_end = line_end >= clusters.size()
+        var ended_newline = line_end>line_start && clusters.get_ptr(line_end-1u).newline
         var trim_end=line_end
-        while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
+        if(!at_run_end || ended_newline) {
+            while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
+        }
         var glyph_start:u32=0u32; var glyph_end:u32=0u32
         if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start}
         if(trim_end>line_start){

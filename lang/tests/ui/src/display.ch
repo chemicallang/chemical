@@ -33,6 +33,9 @@ using ui_internal::layout_set_scroll;
 using ui_internal::new_view_builder;
 using ui_internal::view_root;
 using ui_internal::empty_text_context;
+using ui_internal::ColorBuffer;
+using ui_internal::Rasterizer;
+using ui_internal::raster_pixel;
 
 public namespace display_tests {
 func close(a : float, b : float) : bool {
@@ -248,7 +251,7 @@ func scrollbar_vertical() : bool {
     var content=b.column(key("content"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(200.0f)).background(ColorToken.Primary)); b.child(sc,content)
     var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,50.0f); var ls=new_layout_state(64u32)
     var _=layout_run(&mut ls,&b,&ctx,&theme)
-    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    var ds=DisplayState.new(128u32); ds.hover_key=Option.Some<Key>(key("sc")); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
     if(scrollbar_count(&ds,true) != 2u32) { return fail("scrollbar-v-count") }
     if(scrollbar_count(&ds,false) != 0u32) { return fail("scrollbar-v-extra") }
     var thumb=last_scrollbar(&ds,true)
@@ -256,7 +259,7 @@ func scrollbar_vertical() : bool {
     if(!close(thumb.x,94.0f) || !close(thumb.y,0.0f)) { return fail("scrollbar-v-start") }
     // Scrolling to the end must move the thumb, not resize it.
     layout_set_scroll(&mut ls,key("sc"),Point{x:0.0f,y:150.0f}); var _2=layout_run(&mut ls,&b,&ctx,&theme)
-    var ds2=DisplayState.new(128u32); var _3=display_build(&mut ds2,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    var ds2=DisplayState.new(128u32); ds2.hover_key=Option.Some<Key>(key("sc")); var _3=display_build(&mut ds2,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
     var moved=last_scrollbar(&ds2,true)
     if(!(moved.y > thumb.y + 1.0f)) { return fail("scrollbar-v-move") }
     if(!close(moved.h,thumb.h) || !close(moved.y + moved.h,50.0f)) { return fail("scrollbar-v-end") }
@@ -272,13 +275,27 @@ func scrollbar_none() : bool {
     if(scrollbar_count(&ds,true) != 0u32 || scrollbar_count(&ds,false) != 0u32) { return fail("scrollbar-none") }
     return true
 }
+func scrollbar_hidden_until_hover() : bool {
+    var b=new_view_builder(64u32,100.0f,50.0f); var root=view_root(&b)
+    var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical); b.child(root,sc)
+    var content=b.column(key("content"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(200.0f))); b.child(sc,content)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,50.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    // Overlay bars must not cover content in a static frame.
+    if(scrollbar_count(&ds,true) != 0u32) { return fail("scrollbar-hidden") }
+    ds.hover_key=Option.Some<Key>(key("sc"))
+    var ds2=DisplayState.new(128u32); ds2.hover_key=Option.Some<Key>(key("sc")); var _2=display_build(&mut ds2,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    if(scrollbar_count(&ds2,true) != 2u32) { return fail("scrollbar-hover") }
+    return true
+}
 func scrollbar_both_axes() : bool {
     var b=new_view_builder(64u32,100.0f,50.0f); var root=view_root(&b)
     var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Both); b.child(root,sc)
     var content=b.column(key("content"),Style.new().width(Dim.Px(300.0f)).height(Dim.Px(200.0f))); b.child(sc,content)
     var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,50.0f); var ls=new_layout_state(64u32)
     var _=layout_run(&mut ls,&b,&ctx,&theme)
-    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
+    var ds=DisplayState.new(128u32); ds.hover_key=Option.Some<Key>(key("sc")); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,50.0f))
     if(scrollbar_count(&ds,true) != 2u32 || scrollbar_count(&ds,false) != 2u32) { return fail("scrollbar-both-count") }
     var v=last_scrollbar(&ds,true); var h=last_scrollbar(&ds,false)
     if(!close(v.w,6.0f) || v.h < 20.0f || !close(v.x,94.0f)) { return fail("scrollbar-both-v") }
@@ -450,8 +467,54 @@ func edit_overlay_scroll_glyphs() : bool {
     if(!(glyph_min_x(&ds) < nr.x)){return fail("glyph-scrolled")}
     return true
 }
+func shadow_extent() : bool {
+    var ds=DisplayState.new(8u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(160.0f,160.0f))
+    p.shadow(Rect.new(40.0f,40.0f,40.0f,40.0f),0.0f,Shadow{x:0.0f,y:12.0f,blur:24.0f,spread:0.0f,color:Color.rgba(0u8,0u8,0u8,255u8)})
+    var buf=ColorBuffer.new(160u32,160u32); var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    if(st.drawn==0u32){return fail("shadow-draw")}
+    // CSS blur 24 is ~2 sigma: the falloff reaches ~36 px past the box, not
+    // the 72 px of treating blur as sigma. With the 12 px y offset the shadow
+    // starts around y=16 above the box.
+    if(raster_pixel(&buf,60u32,10u32).a!=0u8){return fail("shadow-extent-above")}
+    if(raster_pixel(&buf,60u32,100u32).a==0u8){return fail("shadow-extent-below")}
+    return true
+}
+func canvas_splice_clip() : bool {
+    var b=new_view_builder(64u32,100.0f,100.0f); var root=view_root(&b)
+    var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical); b.child(root,sc)
+    var content=b.column(key("content"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(200.0f))); b.child(sc,content)
+    var cv=b.canvas(key("cv"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(100.0f)),CanvasId.zero()); b.child(content,cv)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,100.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32)
+    var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,100.0f))
+    var before=display_command_count(&ds)
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f))
+    p.rect(Rect.new(0.0f,0.0f,100.0f,100.0f),Color.rgba(1u8,2u8,3u8,255u8))
+    ds.canvas_ranges.push(before); ds.canvas_ranges.push(display_command_count(&ds))
+    ds.canvas_paint_keys.push(ui_internal::canvas_key_identity(key("cv")))
+    ui_internal::display_splice_canvas(&mut ds,before)
+    var i=0u32
+    while(i<display_command_count(&ds)) {
+        if(display_kind(&ds,i)==DisplayCommandKind.Rect) {
+            var cc=ds.list.commands.get_ptr(i as size_t)
+            var cr=unsafe(cc.color.r); var cg=unsafe(cc.color.g); var cb=unsafe(cc.color.b)
+            if(cr==1u8 && cg==2u8 && cb==3u8) {
+                // The canvas marker sits under the scroll clip; spliced paint
+                // must inherit it or the canvas draws over later chrome.
+                if(!unsafe(cc.has_clip)) { return fail("canvas-splice-clip") }
+                if(unsafe(cc.clip.h) > 50.5f) { return fail("canvas-splice-clip-bounds") }
+                return true
+            }
+        }
+        i=i+1u32
+    }
+    return fail("canvas-splice-missing")
+}
 func run_display() : bool {
     if(!node_commands()) { return false }
+    if(!shadow_extent()) { return false }
+    if(!canvas_splice_clip()) { return false }
     if(!edit_overlay_transform()) { return false }
     if(!edit_overlay_clip()) { return false }
     if(!edit_overlay_scroll_glyphs()) { return false }
@@ -459,6 +522,7 @@ func run_display() : bool {
     if(!scrollbar_vertical()) { return false }
     if(!scrollbar_none()) { return false }
     if(!scrollbar_both_axes()) { return false }
+    if(!scrollbar_hidden_until_hover()) { return false }
     if(!painter_records()) { return false }
     if(!backend_damage()) { return false }
     if(!scenes()) { return false }

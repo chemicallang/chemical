@@ -540,8 +540,10 @@ public struct Rasterizer {
         }
         }
     }
-    func icon_mask_key(&self, c : DisplayCommand, width : u32, height : u32) : u64 {
-        return mask_key(width,height,f32_bits(absf32(c.width)),c.stroke_cap,c.stroke_join, ((c.icon.index() as u64) << 32u64) | 0x49434f4eu64)
+    func icon_mask_key(&self, c : DisplayCommand, width : u32, height : u32, sx : float, sy : float) : u64 {
+        var hh : u64 = mask_key(width,height,f32_bits(absf32(c.width)),c.stroke_cap,c.stroke_join, ((c.icon.index() as u64) << 32u64) | 0x49434f4eu64)
+        hh = mask_mix(hh, f32_bits(sx)); hh = mask_mix(hh, f32_bits(sy))
+        return hh
     }
     func path_mask_key(&self, flat : *PathFlatten, c : DisplayCommand, even : bool) : u64 {
         unsafe {
@@ -801,7 +803,11 @@ public struct Rasterizer {
         unsafe {
         var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
         var spread=c.p1.y;var blur=c.p1.x;var rect=c.rect
-        var ext=spread+blur*3.0f
+        // CSS blur radius is (approximately) two standard deviations: the
+        // visible falloff is ~3 sigma, so extent and sigma both derive from
+        // blur/2 instead of treating blur as sigma directly (which made every
+        // elevation shadow twice as large and twice as soft as the token).
+        var ext=spread+blur*1.5f
         var minx=rect.x+c.p0.x-ext;var miny=rect.y+c.p0.y-ext;var maxx=rect.x2()+c.p0.x+ext;var maxy=rect.y2()+c.p0.y+ext
         var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
         var ox=glyph_floor(minx) as i32;var oy=glyph_floor(miny) as i32
@@ -812,7 +818,7 @@ public struct Rasterizer {
             if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);return true}}
             // Cold: build a local alpha mask for the next shadow command.
             var alpha=vector<u8>();var yy:u32=0u32
-            var sigma=blur;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
+            var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
             while(yy<mh as u32){var xx:u32=0u32
                 while(xx<mw as u32){var lp=Point.new(ox as float+xx as float+0.5f,oy as float+yy as float+0.5f)
                     var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
@@ -830,7 +836,7 @@ public struct Rasterizer {
         var clip=raster_command_clip(c,self.clip)
         var x0=glyph_floor(max32(bx0,clip.x)) as u32;var y0=glyph_floor(max32(by0,clip.y)) as u32;var x1=glyph_ceil(min32(bx1,clip.x2())) as u32;var y1=glyph_ceil(min32(by1,clip.y2())) as u32
         if(x0>=x1||y0>=y1){return true}
-        var sigma=blur;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
+        var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
         var y=y0
         while(y<y1){var x=x0
             while(x<x1){var lp=self.inverse_point(tr,x as float+0.5f,y as float+0.5f);var sdf=0.0f
@@ -882,22 +888,30 @@ public struct Rasterizer {
         if(self.mask_cache!=null && axis && integral && s>0.0f){
             var sx=tr.m[0]*s;var sy=tr.m[3]*s
             var mw=glyph_ceil(24.0f*sx) as u32;var mh=glyph_ceil(24.0f*sy) as u32
-            if(mw>0u32 && mh>0u32){var key=self.icon_mask_key(c,mw,mh)
+            if(mw>0u32 && mh>0u32){var key=self.icon_mask_key(c,mw,mh,sx,sy)
                 var hit=(*self.mask_cache).get(key)
                 if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);return true}}
                 // Cold: preserve the exact existing raster for the first frame,
-                // then build the reusable local alpha mask.
-                var flat=path_flatten(unsafe(&*pth));if(flat.valid){var stroke=c.width;var cap=c.stroke_cap;var join=c.stroke_join;if(stroke>0.0f){flat=raster_stroke_flat(&flat,stroke,cap,join)};var coldc=c;var ltr=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s));coldc.transform=tr.multiply(ltr);var _=self.draw_path_flat(&raw mut flat,coldc,false)}
+                // then build the reusable local alpha mask. The icon's local
+                // placement is baked into the flattened points instead of into
+                // c.transform: draw_path_flat maps the (layout-space) command
+                // clip through c.transform's linear part, so folding the icon
+                // scale in there shrank the clip and painted only a sliver of
+                // the glyph.
+                var flat=path_flatten(unsafe(&*pth));if(flat.valid){var stroke=c.width;var cap=c.stroke_cap;var join=c.stroke_join;if(stroke>0.0f){flat=raster_stroke_flat(&flat,stroke,cap,join)};var ltr=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s));var fp:size_t=0u;while(fp<flat.points.size()){flat.points.get_ptr(fp)[0]=ltr.transform_point(flat.points.get_ptr(fp)[0]);fp=fp+1u};var _=self.draw_path_flat(&raw mut flat,c,false)}
                 var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(c.width>0.0f){mflat=raster_stroke_flat(&mflat,c.width,c.stroke_cap,c.stroke_join)};var local=Transform2D.scale(sx,sy);var mask=self.make_alpha_mask(&raw mut mflat,mw,mh,local,false);if(mask.size()>0u32){var _=self.mask_cache.put(key,mask,mw,mh,0,0)}}
                 return true
             }
         }
         var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
         if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
+        // Bake the icon's local placement into the points (see the cold path
+        // above): transforming the command would also transform its clip.
         var local=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s))
-        var saved=c.transform; c.transform=saved.multiply(local); c.width=2.0f
+        var fp:size_t=0u
+        while(fp<flat.points.size()){flat.points.get_ptr(fp)[0]=local.transform_point(flat.points.get_ptr(fp)[0]);fp=fp+1u}
         var ok=self.draw_path_flat(&raw mut flat,c,false)
-        c.transform=saved; return ok
+        return ok
         }
     }
     func add_path_span(&self, cov : *mut u8, xbase : u32, xhi : u32, xa : float, xb : float) {

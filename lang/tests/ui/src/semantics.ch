@@ -284,10 +284,31 @@ func build_10k() : bool {
     unsafe { printf("semantics 10k_us p50=%ld p95=%ld\n",times[2],times[4]) }
     return true
 }
+func clipped_nodes_checks() : bool {
+    var b = new_view_builder(64u32, 200.0f, 100.0f)
+    var root = ui_internal::view_root(&b)
+    var col = b.column(key("clipcol"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).overflow(Overflow.Clip))
+    b.child(root, col)
+    var grp = b.row(key("offscreen_group"), Style.new().width(Dim.Px(40.0f)).height(Dim.Px(40.0f)).position(Position.Absolute(Dim.Px(300.0f), Dim.Auto(), Dim.Auto(), Dim.Px(0.0f))))
+    b.semantics(grp, sem(Role.Group, "Offscreen group"))
+    b.child(col, grp)
+    var st = b.row(key("offscreen_status"), Style.new().width(Dim.Px(40.0f)).height(Dim.Px(20.0f)).position(Position.Absolute(Dim.Px(360.0f), Dim.Auto(), Dim.Auto(), Dim.Px(0.0f))))
+    b.semantics(st, sem(Role.Status, "Ready"))
+    b.child(col, st)
+    var theme = Theme.light()
+    var lc = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var ls = new_layout_state(64u32)
+    var _ = layout_run(&mut ls, &b, &lc, &theme)
+    var t = semantics_build(&b, &ls, &theme, Size.new(200.0f, 100.0f), Option.None<Key>())
+    if(semantics_find_role(&t, Role.Group) is Option.None) { return fail("clipped-group") }
+    if(semantics_find_role(&t, Role.Status) is Option.None) { return fail("clipped-status") }
+    return true
+}
 func run_semantics_tests() : bool {
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS"); if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
     if(!tree_checks()){return false}
     if(!test_id_only_checks()){return false}
+    if(!clipped_nodes_checks()){return false}
     if(!component_checks()){return false}
     if(!diff_checks()){return false}
     if(!audit_checks()){return false}

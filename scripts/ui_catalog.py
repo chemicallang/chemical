@@ -65,6 +65,8 @@ COMPONENTS = [
             ("label", "string_view", False, "", []),
             ("padding", "Space", False, "LG", ["None", "XXS", "XS", "SM", "MD", "LG", "XL", "XXL", "XXXL"]),
             ("elevation", "Elevation", False, "Low", ["None", "Low", "Medium", "High"]),
+            ("width", "Dim", False, "Auto", []),
+            ("gap", "Space", False, "SM", ["None", "XXS", "XS", "SM", "MD", "LG", "XL", "XXL", "XXXL"]),
             ("test_id", "string_view", False, "", []),
         ],
         "slots": [],

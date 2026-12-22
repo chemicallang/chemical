@@ -1086,9 +1086,11 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     var line_i : size_t = 0u
     while(line_i < shape.lines.size()) {
         var line = unsafe(shape.lines.get_ptr(line_i)[0])
+        var align_w = shape.metrics.width
+        if(rect.w > 0.0f && rect.w * scale > align_w) { align_w = rect.w * scale }
         var xoff = 0.0f
-        if(align == TextAlign.Center) { xoff = (shape.metrics.width - line.width) * 0.5f }
-        else if(align == TextAlign.End) { xoff = shape.metrics.width - line.width }
+        if(align == TextAlign.Center) { xoff = (align_w - line.width) * 0.5f }
+        else if(align == TextAlign.End) { xoff = align_w - line.width }
         var pen_x = origin.x + xoff
         var line_top = origin.y + line.baseline - shape.metrics.first_baseline
         var line_h = 0.0f
@@ -1208,9 +1210,11 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     var li:size_t=0u
     while(li<shape.lines.size()) {
         var line=shape.lines.get_ptr(li)[0]
+        var align_w=shape.metrics.width
+        if(n.rect.w>0.0f && n.rect.w*scale>align_w){align_w=n.rect.w*scale}
         var xoff=0.0f
-        if(rs.text_align==TextAlign.Center){xoff=(shape.metrics.width-line.width)*0.5f}
-        else if(rs.text_align==TextAlign.End){xoff=shape.metrics.width-line.width}
+        if(rs.text_align==TextAlign.Center){xoff=(align_w-line.width)*0.5f}
+        else if(rs.text_align==TextAlign.End){xoff=align_w-line.width}
         var pen_x=origin.x+xoff
         var baseline_y=origin.y+line.baseline
         var line_top=baseline_y-shape.metrics.first_baseline
@@ -1343,6 +1347,13 @@ func display_build_scrollbars(state : &mut DisplayState, n : *mut LayoutNode, th
                               tr : Transform2D, command_clip : Rect, has_clip : bool) {
     unsafe {
         if(!n.scrollbar_visible_x && !n.scrollbar_visible_y) { return }
+        // Overlay scrollbars: show them only while the scroll container is
+        // hovered or focused. Painting them unconditionally put a track on top
+        // of the last line of content in every static frame.
+        var active = false
+        switch(state.hover_key) { Some(hk) => { if(hk.equals_key(n.key)) { active = true } } None() => { } }
+        switch(state.focus_key) { Some(fk) => { if(fk.equals_key(n.key)) { active = true } } None() => { } }
+        if(!active) { return }
         var content = Rect.new(n.rect.x + n.spec.padding.left, n.rect.y + n.spec.padding.top,
             n.rect.w - n.spec.padding.left - n.spec.padding.right,
             n.rect.h - n.spec.padding.top - n.spec.padding.bottom)
@@ -1703,7 +1714,19 @@ public func display_splice_canvas(st : &mut DisplayState, ui_before : u32) {
                                 var rs = st.canvas_ranges.get_ptr((pi*2u32) as size_t)[0]
                                 var rr = st.canvas_ranges.get_ptr((pi*2u32+1u32) as size_t)[0]
                                 var ci = rs
-                                while(ci < rr && ci < total) { merged.push(st.list.commands.get_ptr(ci as size_t)[0]); ci=ci+1u32 }
+                                while(ci < rr && ci < total) {
+                                    var cc = st.list.commands.get_ptr(ci as size_t)[0]
+                                    // Canvas paint commands are recorded by a fresh
+                                    // Painter with no inherited clip. Stamp the
+                                    // marker's clip onto them so canvas content
+                                    // inside a ScrollView stays inside the
+                                    // viewport instead of spilling over chrome.
+                                    if(mc.has_clip) {
+                                        if(cc.has_clip) { cc.clip = display_rect_intersect(cc.clip, mc.clip, true) }
+                                        else { cc.clip = mc.clip; cc.has_clip = true }
+                                    }
+                                    merged.push(cc); ci=ci+1u32
+                                }
                             }
                             break
                         }

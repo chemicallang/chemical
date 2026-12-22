@@ -234,7 +234,7 @@ public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
             var bar_cells=c.kind==ChartKind.Bar && c.labels.size()>0u32 && c.labels.size()<=8u32
             var xrow=b.row(key_of("chart_xaxis",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(ax_h)).padding(Insets{left:4.0f,top:0.0f,right:4.0f,bottom:0.0f}).justify(Justify.SpaceBetween).align_items(Align.Start))
             if(bar_cells){
-                var n=c.labels.size();var stride=1u32;if(n>5u32 && b.frame_data.viewport.size.width<1200.0f){stride=2u32};var xi:u32=0u32
+                var n=c.labels.size();var stride=1u32;var per=b.frame_data.viewport.size.width/(n as float);if(per<40.0f){stride=2u32};if(per<20.0f){stride=3u32};var xi:u32=0u32
                 while(xi<n){var cellrow=b.row(key_of("chart_xcell",(key.id()<<8u64)|(xi as u64)),Style.new().width(Dim.Fill()).height(Dim.Px(ax_h)).align_items(Align.Start).justify(Justify.Center));if((xi%stride)==0u32){var lab=unsafe(c.labels.get_ptr(xi as size_t)[0]);var xt=b.text(key_of("chart_xtick",(key.id()<<8u64)|(xi as u64)),lab,Style.new().height(Dim.Px(ax_h)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(cellrow,xt)};b.child(xrow,cellrow);xi=xi+1u32}
             } else if(c.kind==ChartKind.Bar && c.labels.size()>0u32){
                 var n2=c.labels.size();var xi3:u32=0u32

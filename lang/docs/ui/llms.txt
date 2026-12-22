@@ -42,7 +42,7 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Card (ui_kit)
 Token-styled raised surface with free-form children.
-Props: label:string_view, padding:Space, elevation:Elevation, test_id:string_view
+Props: label:string_view, padding:Space, elevation:Elevation, width:Dim, gap:Space, test_id:string_view
 Children: free-form children accepted.
 Defaults: padding=LG, elevation=Low
 A11y: role=Group; required=name

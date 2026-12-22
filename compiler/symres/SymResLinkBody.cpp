@@ -3784,6 +3784,7 @@ void copy_func_params_types(
         const auto total = to_params.size();
         while (s < total) {
             to_params[s]->type = TypeLoc(tyBuilder.getVoidType(), to_params[s]->encoded_location());
+            s++;
         }
         // continue on, so rest of the parameters, get their type
         // this is important, because if type remains null, we crash on it

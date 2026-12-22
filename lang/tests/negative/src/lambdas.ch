@@ -12,6 +12,15 @@ func neg_lambda_wrong_param_count(env : &mut TestEnv) {
 }
 
 @test
+func neg_lambda_more_params_than_type(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // a lambda with more parameters than the expected function type must be
+    // rejected, not spin forever in the param-count loop
+    var ch = "func takes_fn(fn : (x : int) => int) : int { return fn(1) }\nfunc main() {\n    takes_fn((a : int, b : int) : int => a + b)\n}\n"
+    expect_compile_error(env, "lambda_more_params_than_type", ch, "Lambda function type expects")
+}
+
+@test
 func neg_lambda_param_type_mismatch(env : &mut TestEnv) {
     unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
     var ch = "func takes_fn(fn : (s : *char) => int) : int { return fn(\"hello\") }\nfunc main() {\n    takes_fn((x : int) : int => x)\n}\n"

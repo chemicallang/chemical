@@ -420,7 +420,7 @@ func layout_measure_text(ctx : &LayoutContext, b : &ViewBuilder, n : *mut Layout
             Px(v) => { maxw=v }
             Fill() => { if(avail_w > 0.0f) { maxw=avail_w } }
             Percent(p) => { if(avail_w > 0.0f) { maxw=avail_w * layout_finite_zero(p) } }
-            Auto() => { }
+            Auto() => { if(avail_w > 0.0f) { maxw=avail_w } }
         }
         if(n.spec.max_width > 0.0f && (maxw <= 0.0f || n.spec.max_width < maxw)) { maxw=n.spec.max_width }
         if(n.spec.wrap_mode == WrapMode.NoWrap) { maxw=0.0f }

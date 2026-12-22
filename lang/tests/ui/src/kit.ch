@@ -572,10 +572,28 @@ func sidebar_test_id_checks() : bool {
     if(!tv.equals_with_len("reg_side_id_toggle",18u)){return fail("reg-toggle-id-value")}
     return true
 }
+func wrapped_text_checks() : bool {
+    var b=ui_internal::new_view_builder(128u32,320.0f,480.0f);var root=ui_internal::view_root(&b)
+    var col=b.column(key("reg_text_col"),Style.new().width(Dim.Fill()).gap(Space.None));b.child(root,col)
+    var card_n=card(&mut b,key("reg_card"),CardProps.make("",Space.LG));b.style(card_n,Style.new().width(Dim.Px(200.0f)));b.child(col,card_n)
+    var body=b.text(key("reg_body"),"Sign in to sync maps across devices and to share them. Until then everything you make stays in the local store, with drafts and trash.",Style.new().text(TextRole.Body).wrap(WrapMode.Wrap));b.child(card_n,body)
+    var fs=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("reg-font")}
+    var ls=ui_internal::new_layout_state(256u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,320.0f,480.0f)
+    var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var cr=ui_internal::layout_rect(&ls,card_n);var br=ui_internal::layout_rect(&ls,body)
+    if(cr is Option.None || br is Option.None){fs.close();return fail("reg-card-rect")}
+    var Some(crr)=cr else return false;var Some(brr)=br else return false
+    if(brr.x+brr.w > crr.x+crr.w+0.5f){fs.close();return fail("reg-card-text-overflow")}
+    if(brr.h <= 20.5f){fs.close();return fail("reg-card-text-wrap")}
+    fs.close()
+    return true
+}
 public func run() : bool {
     if(!icon_size_checks()){return false}
     if(!control_test_id_checks()){return false}
     if(!sidebar_test_id_checks()){return false}
+    if(!wrapped_text_checks()){return false}
     if(!switch_layout_checks()){return false}
     if(!catalog_snippets::check()){return false}
     if(!catalog_snippets::input_check()){return false}

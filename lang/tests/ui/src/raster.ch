@@ -182,6 +182,54 @@ func edge_clamps() : bool {
     if(a.r != 0u8 || a.g != 0u8 || a.b != 0u8) { return fail("edge-nan") }
     return true
 }
+// Painter clip + transform composition. A clip is placed in device space with
+// the full transform in effect when it is pushed; raster then applies only the
+// linear part of each command's transform to the stored (command-space) clip.
+func clip_scene(mode : u32, w : u32, h : u32) : DisplayState {
+    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var red=Color.rgba(255u8,0u8,0u8,255u8)
+    if(mode==0u32) {
+        var g=p.push_clip(Rect.new(10.0f,10.0f,50.0f,50.0f),0.0f)
+        p.rect(Rect.new(10.0f,10.0f,50.0f,50.0f),red)
+    } else if(mode==1u32) {
+        var t=p.push_transform(Transform2D.translate(100.0f,0.0f))
+        var g=p.push_clip(Rect.new(10.0f,10.0f,50.0f,50.0f),0.0f)
+        p.rect(Rect.new(10.0f,10.0f,50.0f,50.0f),red)
+    } else if(mode==2u32) {
+        var g=p.push_clip(Rect.new(10.0f,10.0f,50.0f,50.0f),0.0f)
+        var t=p.push_transform(Transform2D.translate(100.0f,0.0f))
+        p.rect(Rect.new(10.0f,10.0f,50.0f,50.0f),red)
+    } else {
+        var t=p.push_transform(Transform2D.scale(2.0f,2.0f))
+        var g=p.push_clip(Rect.new(10.0f,10.0f,30.0f,30.0f),0.0f)
+        p.rect(Rect.new(10.0f,10.0f,30.0f,30.0f),red)
+    }
+    return ds
+}
+func count_red(buf : &ColorBuffer) : u32 {
+    var n=0u32; var y=0u32
+    while(y<buf.height){var x=0u32
+        while(x<buf.width){var c=raster_pixel(buf,x,y); if(c.r>0u8 && c.g==0u8 && c.b==0u8){n=n+1u32}; x=x+1u32}
+        y=y+1u32}
+    return n
+}
+func render_clip_case(mode : u32, w : u32, h : u32) : u32 {
+    var ds=clip_scene(mode,w,h); var buf=ColorBuffer.new(w,h)
+    var r=Rasterizer.new(&raw mut buf); var _=r.render(&ds.list)
+    return count_red(&buf)
+}
+func clip_transform_compose() : bool {
+    if(render_clip_case(0u32,220u32,120u32) != 2500u32) { return fail("clip-compose-none") }
+    if(render_clip_case(1u32,220u32,120u32) != 2500u32) { return fail("clip-compose-translate-then-clip") }
+    // The clip is fixed in device space at push time (the scroll-viewport
+    // model), so translating afterwards must not drag it: content moves out
+    // of the clip and nothing paints. Before the fix this was 0 for both
+    // orders because the clip's translation was dropped at raster time.
+    if(render_clip_case(2u32,220u32,120u32) != 0u32) { return fail("clip-compose-clip-then-translate") }
+    // DPI scale still composes: a 30x30 logical clip at 2x covers 60x60.
+    if(render_clip_case(3u32,220u32,120u32) != 3600u32) { return fail("clip-compose-scale") }
+    return true
+}
 func clip_seam() : bool {
     var buf=ColorBuffer.new(32u32,16u32)
     var ds=DisplayState.new(8u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f))
@@ -391,6 +439,7 @@ func run_raster() : bool {
     if(!span_parity()){return false}
     if(!alpha_mask_checks()){return false}
     if(!clip_seam()){return false}
+    if(!clip_transform_compose()){return false}
     if(!tile_seams()){return false}
     if(!damage_tiles()){return false}
     if(!edge_clamps()){return false}

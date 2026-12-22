@@ -1871,14 +1871,26 @@ public struct Painter {
     public func theme(&self) : &Theme { unsafe { return &*self.theme_ptr } }
     public func color(&self, t : ColorToken) : Color { unsafe { return self.theme_ptr.color(t) } }
 
+    // Raster applies only the linear part of a command's transform to its clip
+    // (see raster_clip_xf), so a command's clip is stored in command space while
+    // Painter tracks the authoritative clip in device space. This is the same
+    // convention display_build uses for its commands.
+    func command_clip(&self) : Rect {
+        if(!self.has_clip) { return Rect.zero() }
+        return ui_internal::display_space_clip(self.transform, self.clip)
+    }
     public func push_clip(&mut self, r : Rect, radius : float) : ClipGuard {
         if(self.clip_count >= 16u32) { return ClipGuard { owner : null, active : false } }
         self.clip_stack[self.clip_count as size_t] = self.clip
         self.clip_count = self.clip_count + 1u32
+        // Place the clip in device space with the full transform in effect at
+        // push time (translation included). A later transform must not drag it:
+        // a scroll viewport stays put while its content translates underneath.
+        r = ui_internal::display_transform_rect(self.transform, r)
         if(self.has_clip) { r = ui_internal::display_rect_intersect(r, self.clip, true) }
         self.clip = r; self.has_clip = true
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.ClipPush)
-        c.rect = r; c.radius = radius; c.clip = r; c.has_clip = true; c.transform = self.transform; c.opacity = self.opacity
+        c.rect = r; c.radius = radius; c.clip = self.command_clip(); c.has_clip = true; c.transform = self.transform; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
         return ClipGuard { owner : unsafe(&raw mut self), active : true }
     }
@@ -1889,7 +1901,7 @@ public struct Painter {
         var group_alpha = ui_internal::display_clamp_opacity(o)
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.LayerPush)
         // Layer opacity is applied once when the offscreen group is composited.
-        c.opacity = group_alpha; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip
+        c.opacity = group_alpha; c.rect = Rect.new(0.0f,0.0f,self.size_value.width,self.size_value.height); c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip
         ui_internal::display_emit(self.list, c)
         self.opacity = 1.0f
         return LayerGuard { owner : unsafe(&raw mut self), active : true }
@@ -1900,21 +1912,21 @@ public struct Painter {
         self.transform_count = self.transform_count + 1u32
         self.transform = self.transform.multiply(t)
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.TransformPush)
-        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
         return TransformGuard { owner : unsafe(&raw mut self), active : true }
     }
     public func rect(&mut self, r : Rect, color : Color) {
-        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Rect, r, color, 0.0f, 0.0f, self.transform, self.clip, self.has_clip, self.opacity, Point.zero(), Point.zero())
+        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Rect, r, color, 0.0f, 0.0f, self.transform, self.command_clip(), self.has_clip, self.opacity, Point.zero(), Point.zero())
     }
     public func rounded_rect(&mut self, r : Rect, radius : float, color : Color) {
-        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.RoundedRect, r, color, radius, 0.0f, self.transform, self.clip, self.has_clip, self.opacity, Point.zero(), Point.zero())
+        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.RoundedRect, r, color, radius, 0.0f, self.transform, self.command_clip(), self.has_clip, self.opacity, Point.zero(), Point.zero())
     }
     public func border(&mut self, r : Rect, radius : float, width : float, color : Color) {
-        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Border, r, color, radius, width, self.transform, self.clip, self.has_clip, self.opacity, Point.zero(), Point.zero())
+        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Border, r, color, radius, width, self.transform, self.command_clip(), self.has_clip, self.opacity, Point.zero(), Point.zero())
     }
     public func line(&mut self, a : Point, b : Point, width : float, color : Color) {
-        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Line, Rect.zero(), color, 0.0f, width, self.transform, self.clip, self.has_clip, self.opacity, a, b)
+        ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Line, Rect.zero(), color, 0.0f, width, self.transform, self.command_clip(), self.has_clip, self.opacity, a, b)
     }
     public func path(&mut self, path : &Path, color : Color) {
         var idx : u32 = 0u32
@@ -1924,7 +1936,7 @@ public struct Painter {
         while(pi < path.commands.size()) { p.commands.push(unsafe(path.commands.get_ptr(pi)[0])); pi = pi + 1u }
         unsafe { self.list.paths.push(p) }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Path)
-        c.color = color; c.path_index = idx; c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.color = color; c.path_index = idx; c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func path_stroke(&mut self, path : &Path, width : float, color : Color) {
@@ -1938,7 +1950,7 @@ public struct Painter {
         while(pi < path.commands.size()) { p.commands.push(unsafe(path.commands.get_ptr(pi)[0])); pi = pi + 1u }
         unsafe { self.list.paths.push(p) }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Path)
-        c.color=color; c.width=width; c.path_index=idx; c.transform=self.transform; c.clip=self.clip; c.has_clip=self.has_clip; c.opacity=self.opacity
+        c.color=color; c.width=width; c.path_index=idx; c.transform=self.transform; c.clip=self.command_clip(); c.has_clip=self.has_clip; c.opacity=self.opacity
         c.stroke_cap=cap as u8; c.stroke_join=join as u8
         ui_internal::display_emit(self.list,c)
     }
@@ -1948,7 +1960,7 @@ public struct Painter {
         unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
         c.rect = r; c.radius = radius; c.gradient_index = idx
-        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func gradient_path(&mut self, path : &Path, g : Gradient) {
@@ -1962,7 +1974,7 @@ public struct Painter {
         unsafe { self.list.paths.push(p) }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
         c.path_index = pidx; c.gradient_index = idx; c.has_path_gradient = true
-        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
 
@@ -1970,13 +1982,13 @@ public struct Painter {
         var idx : u32 = 0u32
         unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
-        c.rect = r; c.gradient_index = idx; c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.rect = r; c.gradient_index = idx; c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow) {
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Shadow)
         c.rect = r; c.radius = radius; c.color = s.color; c.p0 = Point { x : s.x, y : s.y }; c.p1 = Point { x : s.blur, y : s.spread }
-        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit) {
@@ -1985,13 +1997,13 @@ public struct Painter {
     public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice) {
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Image)
         c.rect = r; c.image = img; c.image_fit = fit; c.image_filter = filter; c.nine_slice = ns
-        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color) {
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Text)
         c.p0 = pos; c.text = text; c.text_style = style; c.color = color
-        c.transform = self.transform; c.clip = self.clip; c.has_clip = self.has_clip; c.opacity = self.opacity
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
 
@@ -2034,9 +2046,13 @@ public struct TransformGuard {
 
 public namespace ui_internal {
 public func new_painter(list : *mut DisplayList, theme : *Theme, size : Size) : Painter {
+    // No implicit clip: the rasterizer already clips to its buffer/tile, and a
+    // logical surface clip would be wrong once a DPI-scale transform is pushed
+    // (it would shrink to logical size in device space). Canvas bounds are
+    // applied by the canvas splice, explicit clips by push_clip.
     return Painter { list : list, theme_ptr : theme, size_value : size,
-        transform : Transform2D.identity(), clip : Rect.new(0.0f,0.0f,size.width,size.height),
-        has_clip : true, opacity : 1.0f, clip_stack : zeroed<[16]Rect>(),
+        transform : Transform2D.identity(), clip : Rect.zero(),
+        has_clip : false, opacity : 1.0f, clip_stack : zeroed<[16]Rect>(),
         transform_stack : zeroed<[16]Transform2D>(), opacity_stack : zeroed<[16]float>(),
         clip_count : 0u32, transform_count : 0u32, opacity_count : 0u32 }
 }

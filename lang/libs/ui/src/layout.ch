@@ -981,6 +981,26 @@ func layout_place_overlay(state : &mut LayoutState, index : u32, ctx : &LayoutCo
     }
 }
 
+func layout_scroll_extent_into(state : &mut LayoutState, index : u32, ox : float, oy : float, out : *mut Size) {
+    if(index == 0u32 || index as size_t >= state.result.nodes.size()) { return }
+    var n = state.result.nodes.get_ptr(index as size_t)
+    unsafe {
+        var x2 = n.rect.x2() - ox
+        var y2 = n.rect.y2() - oy
+        if(x2 > out[0].width) { out[0].width = x2 }
+        if(y2 > out[0].height) { out[0].height = y2 }
+        // A clipped subtree cannot contribute to the scrollable extent of an
+        // ancestor: its own viewport (the rect above) is all that is visible.
+        if(n.has_clip || n.spec.overflow != Overflow.Visible) { return }
+        var cur = n.first_child
+        while(cur != 0u32) {
+            var cp = state.result.nodes.get_ptr(cur as size_t)
+            if(!layout_excluded(cp.kind, cp.spec.position)) { layout_scroll_extent_into(state, cur, ox, oy, out) }
+            cur = cp.next_sibling
+        }
+    }
+}
+
 func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutContext) {
     var n = state.result.nodes.get_ptr(index as size_t)
     unsafe {
@@ -990,17 +1010,28 @@ func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutCon
         n.clip = content
         n.has_clip = true
         var normal_count = 0u32
-        var only_child = 0u32
         var cur = n.first_child
         while(cur != 0u32) {
             var cp = state.result.nodes.get_ptr(cur as size_t)
+            if(!layout_excluded(cp.kind, cp.spec.position)) { normal_count = normal_count + 1u32 }
+            cur = cp.next_sibling
+        }
+        cur = n.first_child
+        while(cur != 0u32) {
+            var cp = state.result.nodes.get_ptr(cur as size_t)
             if(!layout_excluded(cp.kind, cp.spec.position)) {
-                normal_count = normal_count + 1u32
-                only_child = cur
                 var w = layout_dim_value(state, cur, cp.spec.width, content.w, cp.intrinsic_width)
                 var h = layout_dim_value(state, cur, cp.spec.height, content.h, cp.intrinsic_height)
                 switch(cp.spec.width) { Fill() => { w = content.w } Percent(pv) => { if(content.w > 0.0f) { w = content.w * layout_finite(state, cur, pv, 21u32) } } default => { } }
                 switch(cp.spec.height) { Fill() => { h = content.h } Percent(pv) => { if(content.h > 0.0f) { h = content.h * layout_finite(state, cur, pv, 21u32) } } default => { } }
+                // A lone auto-sized child is stretched to the viewport so a
+                // centered empty state has the full height to center in. A
+                // Fill child is already viewport-sized; its own overflow is
+                // accounted for in the extent pass below.
+                if(normal_count == 1u32) {
+                    if(cp.spec.height is Dim.Auto && (n.scroll_axis == Axis.Vertical || n.scroll_axis == Axis.Both) && h < content.h) { h = content.h }
+                    if(cp.spec.width is Dim.Auto && (n.scroll_axis == Axis.Horizontal || n.scroll_axis == Axis.Both) && w < content.w) { w = content.w }
+                }
                 if(cp.spec.min_width > 0.0f && w < cp.spec.min_width) { w = cp.spec.min_width }
                 if(cp.spec.max_width > 0.0f && w > cp.spec.max_width) { w = cp.spec.max_width }
                 cp.rect = Rect.new(content.x, content.y, w, h)
@@ -1012,24 +1043,24 @@ func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutCon
         }
         var extent_w = content.w
         var extent_h = content.h
-        if(normal_count == 1u32) {
-            var cp = state.result.nodes.get_ptr(only_child as size_t)
-            var ew = cp.rect.x2() - content.x
-            var eh = cp.rect.y2() - content.y
-            if(ew > extent_w) { extent_w = ew }
-            if(eh > extent_h) { extent_h = eh }
-        } else if(normal_count > 1u32 || normal_count == 0u32) {
-            cur = n.first_child
-            while(cur != 0u32) {
-                var cp = state.result.nodes.get_ptr(cur as size_t)
-                if(!layout_excluded(cp.kind, cp.spec.position)) {
-                    var ew = cp.rect.x2() - content.x
-                    var eh = cp.rect.y2() - content.y
-                    if(ew > extent_w) { extent_w = ew }
-                    if(eh > extent_h) { extent_h = eh }
+        cur = n.first_child
+        while(cur != 0u32) {
+            var cp = state.result.nodes.get_ptr(cur as size_t)
+            if(!layout_excluded(cp.kind, cp.spec.position)) {
+                var ew = cp.rect.x2() - content.x
+                var eh = cp.rect.y2() - content.y
+                // A Fill child is pinned to the viewport, so its rect alone can
+                // never reveal overflowing content. Measure the subtree (which
+                // stops at clipped descendants) to get the real extent.
+                if(cp.spec.height is Dim.Fill && !cp.has_clip) {
+                    var sub = Size { width : ew, height : eh }
+                    layout_scroll_extent_into(state, cur, content.x, content.y, &raw mut sub)
+                    ew = sub.width; eh = sub.height
                 }
-                cur = cp.next_sibling
+                if(ew > extent_w) { extent_w = ew }
+                if(eh > extent_h) { extent_h = eh }
             }
+            cur = cp.next_sibling
         }
         n.scroll_content_width = extent_w
         n.scroll_content_height = extent_h

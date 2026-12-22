@@ -290,8 +290,47 @@ func wrapped_fill_case() : bool {
     if(rr.h+0.5f < mr.h || rightr.x+rightr.w > rr.x+rr.w+0.5f){return fail("row-fill-height")}
     return true
 }
+func scroll_fill_child_case() : bool {
+    var b=new_view_builder(64u32,100.0f,100.0f);var root=view_root(&b)
+    var sc=b.scroll(key("scf"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical);b.child(root,sc)
+    var col=b.column(key("colf"),Style.new().width(Dim.Fill()).height(Dim.Fill()));b.child(sc,col)
+    var i=0u32
+    while(i<3u32){var r=b.row(key_of("rf",i as u64),Style.new().width(Dim.Px(10.0f)).height(Dim.Px(40.0f)).shrink(0.0f));b.child(col,r);i=i+1u}
+    var theme=Theme.light();var ctx=new_layout_context(empty_text_context(),100.0f,100.0f);var st=new_layout_state(64u32)
+    var _=layout_run(&mut st,&b,&ctx,&theme)
+    if(!close(get_rect(&st,col).h,50.0f)){return fail("scroll-fill-viewport")}
+    if(!close(layout_scroll_content_size(&st,sc).height,120.0f)){return fail("scroll-fill-content")}
+    if(!close(layout_scroll_max(&st,sc).y,70.0f)){return fail("scroll-fill-max")}
+    if(!layout_scrollbar_visible_y(&st,sc)){return fail("scroll-fill-bar")}
+    return true
+}
+func scroll_auto_child_case() : bool {
+    var b=new_view_builder(64u32,100.0f,100.0f);var root=view_root(&b)
+    var sc=b.scroll(key("sca"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical);b.child(root,sc)
+    var col=b.column(key("cola"),Style.new().width(Dim.Fill()).justify(Justify.Center));b.child(sc,col)
+    var item=b.row(key("itema"),Style.new().width(Dim.Px(20.0f)).height(Dim.Px(20.0f)));b.child(col,item)
+    var theme=Theme.light();var ctx=new_layout_context(empty_text_context(),100.0f,100.0f);var st=new_layout_state(64u32)
+    var _=layout_run(&mut st,&b,&ctx,&theme)
+    if(!close(get_rect(&st,col).h,50.0f)){return fail("scroll-auto-stretch")}
+    if(!close(get_rect(&st,item).y,15.0f)){return fail("scroll-auto-center")}
+    if(!close(layout_scroll_max(&st,sc).y,0.0f)){return fail("scroll-auto-max")}
+    return true
+}
+func scroll_multi_child_case() : bool {
+    var b=new_view_builder(64u32,100.0f,100.0f);var root=view_root(&b)
+    var sc=b.scroll(key("scm"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical);b.child(root,sc)
+    var a=b.row(key("ma"),Style.new().width(Dim.Px(10.0f)).height(Dim.Px(30.0f)));b.child(sc,a)
+    var c=b.row(key("mc"),Style.new().width(Dim.Px(10.0f)).height(Dim.Px(90.0f)));b.child(sc,c)
+    var theme=Theme.light();var ctx=new_layout_context(empty_text_context(),100.0f,100.0f);var st=new_layout_state(64u32)
+    var _=layout_run(&mut st,&b,&ctx,&theme)
+    if(!close(layout_scroll_max(&st,sc).y,40.0f)){return fail("scroll-multi-max")}
+    return true
+}
 public func run_layout_v2() : bool {
     if(!wrapped_fill_case()) { return false }
+    if(!scroll_fill_child_case()) { return false }
+    if(!scroll_auto_child_case()) { return false }
+    if(!scroll_multi_child_case()) { return false }
     if(!wrap_case()) { return false }
     if(!grid_case()) { return false }
     if(!grid_auto_span()) { return false }

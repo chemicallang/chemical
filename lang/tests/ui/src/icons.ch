@@ -204,6 +204,12 @@ func cache_unit() : bool {
     var a3=vector<u8>();i=0u32;while(i<16u32){a3.push(3u8);i=i+1u32}
     if(!c.put(3u64,a3,4u32,4u32,0,0)){return fail("cache-put3")}
     var st=c.stats();if(st.entries==0u32 || st.bytes>64u || st.evictions==0u64){return fail("cache-evict")}
+    // Eviction must not corrupt the surviving masks.
+    var g3=c.get(3u64);if(g3 is Option.None){return fail("cache3-missing")}
+    var Some(i3)=g3 else return false
+    var e3=c.entry_ptr(i3);if(e3==null){return fail("cache3-null")}
+    var q:size_t=0u
+    while(q<16u){if(unsafe(e3.alpha.get_ptr(q)[0])!=3u8){return fail("cache3-corrupt")};q=q+1u}
     c.close();if(!c.is_closed()){return fail("cache-close")}
     if(c.get(2u64) is Option.Some){return fail("cache-stale")}
     var a4=vector<u8>();i=0u32;while(i<16u32){a4.push(4u8);i=i+1u32}

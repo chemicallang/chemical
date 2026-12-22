@@ -91,7 +91,6 @@ public struct MaskCache {
         var e = self.entries.get_ptr(victim)
         var n = e.alpha.size()
         if(n <= self.bytes) { self.bytes = self.bytes - n } else { self.bytes = 0u }
-        e.alpha.release()
         self.entries.erase(victim)
         self.evictions = self.evictions + 1u64
         }

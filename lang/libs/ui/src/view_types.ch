@@ -51,7 +51,14 @@ public struct WindowId {
 
 public struct CanvasId {
     private var value : u32
-    func zero() : CanvasId { return zeroed<CanvasId>() }
+    func zero() : CanvasId { return CanvasId { value : 0u32 } }
+    // Distinct canvases are addressed by distinct ids. Zero stays the "no
+    // canvas" handle (view defaults and headless fallbacks); apps construct
+    // stable ids for their own canvases with make.
+    @make public func make(value : u32) : CanvasId { return CanvasId { value : value } }
+    public func raw(&self) : u32 { return self.value }
+    public func is_valid(&self) : bool { return self.value != 0u32 }
+    public func equals_canvas(&self, other : CanvasId) : bool { return self.value == other.value }
 }
 public struct IconId {
     private var value : u32

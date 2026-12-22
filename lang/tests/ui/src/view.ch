@@ -447,8 +447,22 @@ func check_build_scale() : bool {
     return true
 }
 
+func check_canvas_id() : bool {
+    var none = CanvasId.zero()
+    var a = CanvasId.make(1u32)
+    var b = CanvasId.make(2u32)
+    var a2 = CanvasId.make(1u32)
+    if(none.is_valid()) { return fail("canvas-id-zero-valid") }
+    if(a.raw() != 1u32 || b.raw() != 2u32) { return fail("canvas-id-raw") }
+    if(!a.is_valid() || !b.is_valid()) { return fail("canvas-id-valid") }
+    if(a.equals_canvas(b)) { return fail("canvas-id-distinct") }
+    if(!a.equals_canvas(a2)) { return fail("canvas-id-stable") }
+    return true
+}
+
 public func run() : bool {
     var ok = true
+    if(!check_canvas_id()) { ok = false }
     if(!check_frame_and_bounds()) { ok = false }
     if(!check_structure()) { ok = false }
     if(!check_copy_style_semantics()) { ok = false }

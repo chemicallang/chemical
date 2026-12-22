@@ -1373,7 +1373,7 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
             var cvo = ui_internal::view_canvas_id(&state.builder, id)
             var rct = ui_internal::layout_rect(&state.layout, id)
             if(cvo.is_some() && rct.is_some()) {
-                var cv = headless_option_canvas(cvo, zeroed<CanvasId>())
+                var cv = headless_option_canvas(cvo, CanvasId.zero())
                 var rect = headless_option_rect(rct, Rect.zero())
                 var pf = headless_fault_take(6u8)
                 if(pf.is_some()) { return pf }

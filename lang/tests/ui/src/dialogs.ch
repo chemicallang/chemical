@@ -72,6 +72,9 @@ func toast_checks() : bool {
 }
 func builder_checks() : bool {
     var b=ui_internal::new_view_builder(256u32,520.0f,420.0f);var root=ui_internal::view_root(&b);var acts=dialog_actions();var h=confirm_dialog(&mut b,k_dialog(),DialogProps.make(true,"Delete","Cannot undo",acts.as_span(),CommandId.make(202u32),420.0f,120.0f,true,true,true));b.child(root,h.root);var sem=ui_internal::view_semantics(&b,h.panel);var Some(s)=sem else return dfail("dialog-sem");if(s.role!=Role.AlertDialog||!s.states.modal){return dfail("dialog-role")}
+    var info_key=key_of("dialog_info",3u64);var hi=confirm_dialog(&mut b,info_key,DialogProps.make(true,"Details","",acts.as_span(),CommandId.make(203u32),420.0f,0.0f,false,true,true));b.child(root,hi.root);var isem=ui_internal::view_semantics(&b,hi.panel);var Some(isv)=isem else return dfail("dialog-info-sem");if(isv.role!=Role.Dialog){return dfail("dialog-info-role")}
+    if(hi.body.is_valid()){return dfail("dialog-empty-body-node")}
+    if(!(ui_internal::view_node_for_key(&b,key_of("dialog_body",info_key.id())) is Option.None)){return dfail("dialog-empty-body-present")}
     var v=vector<ToastData>();v.push(ToastData.make("A","",ToastTone.Success,"",CommandId.make(0u32),CommandId.make(0u32),1000u32));v.push(ToastData.make("B","",ToastTone.Danger,"",CommandId.make(0u32),CommandId.make(0u32),1000u32));v.push(ToastData.make("C","",ToastTone.Info,"",CommandId.make(0u32),CommandId.make(0u32),1000u32));v.push(ToastData.make("D","",ToastTone.Warning,"",CommandId.make(0u32),CommandId.make(0u32),1000u32));var ov=toast_host(&mut b,k_toasts(),ToastHostProps.make(v.as_span(),3u32));b.child(root,ov);if(ui_internal::view_child_count(&b,ov)!=3u32){return dfail("toast-limit")}
     var sc=scrim(&mut b,key_of("scrim",9u64),true);b.child(root,sc);if(!ui_internal::view_node_kind(&b,sc).is_some()){return dfail("scrim")}
     return true

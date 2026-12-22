@@ -518,7 +518,64 @@ func switch_layout_checks() : bool {
     ui_internal::style_store_reset()
     return true
 }
+// Regression checks for the defects fixed in this pass: explicit icon sizes,
+// derived test ids on interactive sub-nodes, and constrained wrapped text.
+func icon_size_checks() : bool {
+    var b=ui_internal::new_view_builder(128u32,320.0f,480.0f);var root=ui_internal::view_root(&b)
+    var col=b.column(key("reg_col"),Style.new().width(Dim.Fill()).gap(Space.None));b.child(root,col)
+    var spaces=vector<Space>();spaces.push(Space.None);spaces.push(Space.XXS);spaces.push(Space.XS);spaces.push(Space.SM);spaces.push(Space.MD);spaces.push(Space.LG);spaces.push(Space.XL);spaces.push(Space.XXL);spaces.push(Space.XXXL)
+    var icons=vector<NodeId>();var si:size_t=0u
+    while(si<spaces.size()){var sp=unsafe(spaces.get_ptr(si)[0]);var ic=icon(&mut b,key_of("reg_icon",si as u64),IconProps.make(IconId.make(1u32),"",sp));b.child(col,ic);icons.push(ic);si=si+1u}
+    var ls=ui_internal::new_layout_state(256u32);var lc=ui_internal::new_layout_context(ui_internal::empty_text_context(),320.0f,480.0f)
+    var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    si=0u
+    while(si<spaces.size()){
+        var want=12.0f
+        if(unsafe(spaces.get_ptr(si)[0])==Space.XS){want=14.0f}else if(unsafe(spaces.get_ptr(si)[0])==Space.SM){want=16.0f}else if(unsafe(spaces.get_ptr(si)[0])==Space.MD){want=20.0f}else if(unsafe(spaces.get_ptr(si)[0])==Space.LG){want=24.0f}else if(unsafe(spaces.get_ptr(si)[0])==Space.XL){want=28.0f}else if(unsafe(spaces.get_ptr(si)[0])==Space.XXL){want=32.0f}else if(unsafe(spaces.get_ptr(si)[0])==Space.XXXL){want=40.0f}
+        var r=ui_internal::layout_rect(&ls,unsafe(icons.get_ptr(si)[0]))
+        if(r is Option.None){return fail("reg-icon-rect")};var Some(rr)=r else return false
+        if(!switch_close(rr.w,want) || !switch_close(rr.h,want)){return fail("reg-icon-size")}
+        si=si+1u
+    }
+    return true
+}
+func control_test_id_checks() : bool {
+    var b=ui_internal::new_view_builder(128u32,320.0f,480.0f);var root=ui_internal::view_root(&b)
+    var opts=vector<string_view>();opts.push("A");opts.push("B");opts.push("C")
+    var seg=segmented_control(&mut b,key("reg_seg"),SegmentedControlProps.make(opts.as_span(),0u32,CommandId.make(10u32),false,"reg_seg_id"));b.child(root,seg)
+    var tf=text_input(&mut b,key("reg_tf"),TextInputProps.make("Name","Ada",CommandId.make(11u32),CommandId.make(12u32),CommandId.make(13u32),"","","","","",0u32,false,true,false,false,false,false,false,"reg_tf_id"));b.child(root,tf)
+    var seg0=ui_internal::view_node_for_key(&b,key_of("seg",((key("reg_seg").id()<<8u64)|0u64)))
+    if(seg0 is Option.None){return fail("reg-seg-node")};var Some(sn)=seg0 else return false
+    var stid=ui_internal::view_test_id(&b,sn)
+    if(stid is Option.None){return fail("reg-seg-id")};var Some(sv)=stid else return false
+    if(!sv.equals_with_len("reg_seg_id_seg_0",16u)){return fail("reg-seg-id-value")}
+    var row_n=ui_internal::view_node_for_key(&b,key("reg_tf"))
+    if(row_n is Option.None){return fail("reg-tf-node")};var Some(rn)=row_n else return false
+    var rtid=ui_internal::view_test_id(&b,rn)
+    if(rtid is Option.None){return fail("reg-tf-id")};var Some(rv)=rtid else return false
+    if(!rv.equals_with_len("reg_tf_id_input",15u)){return fail("reg-tf-id-value")}
+    var clr_n=ui_internal::view_node_for_key(&b,key_of("clear",key("reg_tf").id()))
+    if(clr_n is Option.None){return fail("reg-clear-node")};var Some(cn)=clr_n else return false
+    var ctid=ui_internal::view_test_id(&b,cn)
+    if(ctid is Option.None){return fail("reg-clear-id")};var Some(cv)=ctid else return false
+    if(!cv.equals_with_len("reg_tf_id_clear",15u)){return fail("reg-clear-id-value")}
+    return true
+}
+func sidebar_test_id_checks() : bool {
+    var b=ui_internal::new_view_builder(64u32,320.0f,480.0f);var root=ui_internal::view_root(&b)
+    var secs=vector<SidebarSection>()
+    var side=sidebar(&mut b,key("reg_side"),SidebarProps.make(false,secs.as_span(),CommandId.make(14u32),220.0f,"reg_side_id"));b.child(root,side.root)
+    var tog_n=ui_internal::view_node_for_key(&b,key_of("sidebar_toggle",key("reg_side").id()))
+    if(tog_n is Option.None){return fail("reg-toggle-node")};var Some(tn)=tog_n else return false
+    var ttid=ui_internal::view_test_id(&b,tn)
+    if(ttid is Option.None){return fail("reg-toggle-id")};var Some(tv)=ttid else return false
+    if(!tv.equals_with_len("reg_side_id_toggle",18u)){return fail("reg-toggle-id-value")}
+    return true
+}
 public func run() : bool {
+    if(!icon_size_checks()){return false}
+    if(!control_test_id_checks()){return false}
+    if(!sidebar_test_id_checks()){return false}
     if(!switch_layout_checks()){return false}
     if(!catalog_snippets::check()){return false}
     if(!catalog_snippets::input_check()){return false}
@@ -798,14 +855,14 @@ impl Application for FeedbackGalleryApp {
     public func on_close(&mut self,frame:&FrameInfo,ctx:&mut UiCtx):CloseAction{return CloseAction.Allow}
 }
 func expected_feedback_hash(name:string_view) : u64 {
-    if(name.equals_with_len("feedback_light_1x.png",21u)){return 0xd55db8cba747e745u64}
-    if(name.equals_with_len("feedback_light_2x.png",21u)){return 0xc9d0d4365edfb0d3u64}
-    if(name.equals_with_len("feedback_light_compact_1x.png",29u)){return 0x20db395a3fb7885du64}
-    if(name.equals_with_len("feedback_light_compact_2x.png",29u)){return 0x134bca4cee1caa67u64}
-    if(name.equals_with_len("feedback_dark_1x.png",20u)){return 0xbf04a81c6603fdd1u64}
-    if(name.equals_with_len("feedback_dark_2x.png",20u)){return 0xe211cdf856d3f54u64}
-    if(name.equals_with_len("feedback_dark_compact_1x.png",28u)){return 0x6bd3aca4f57c66f9u64}
-    if(name.equals_with_len("feedback_dark_compact_2x.png",28u)){return 0xa15765e5ea1eb530u64}
+    if(name.equals_with_len("feedback_light_1x.png",21u)){return 0x44f6c583090577ddu64}
+    if(name.equals_with_len("feedback_light_2x.png",21u)){return 0x9b7469555e5ce53u64}
+    if(name.equals_with_len("feedback_light_compact_1x.png",29u)){return 0x999c6dc6766cb0du64}
+    if(name.equals_with_len("feedback_light_compact_2x.png",29u)){return 0xeba5a929ffb75d7u64}
+    if(name.equals_with_len("feedback_dark_1x.png",20u)){return 0xd671950990327251u64}
+    if(name.equals_with_len("feedback_dark_2x.png",20u)){return 0x7cea51a0d7819150u64}
+    if(name.equals_with_len("feedback_dark_compact_1x.png",28u)){return 0x7029e4bfeeb252e9u64}
+    if(name.equals_with_len("feedback_dark_compact_2x.png",28u)){return 0x43fc25aed39277cu64}
     return 0u64
 }
 func render_feedback_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {

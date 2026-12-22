@@ -5,6 +5,7 @@ using std::string;
 using std::string_view;
 using std::Unit;
 using std::vector;
+using ui_internal::DisplayState;
 
 public namespace feedback_tests {
 func ffail(name : *char) : bool { unsafe { printf("feedback FAIL %s\n", name) }; return false }
@@ -187,5 +188,34 @@ func bounds_checks() : bool {
     return true
 }
 
-public func run() : bool { if(!builder_checks()){return false};if(!command_checks()){return false};if(!catalog_snippets::feedback_check()){return false};if(!bounds_checks()){return false};return true }
+func empty_centered(scale:float) : bool {
+    ui_internal::style_store_reset()
+    var o=Options.make();o.width=480;o.height=400;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale
+    var th=Theme.light()
+    var fs=ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return ffail("empty-font")}
+    var b=ui_internal::new_view_builder(128u32,480.0f,400.0f)
+    var vp=Viewport{size:Size.new(480.0f,400.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
+    b.frame_data=headless_make_frame(&o,vp,scale,0u64);b.viewport_data=vp
+    var root=ui_internal::view_root(&b);var col=b.column(key("empty_col"),Style.new().width(Dim.Px(360.0f)));b.child(root,col)
+    var e=empty_state(&mut b,key("empty_center"),EmptyStateProps.make("Nothing here",CommandId.make(1u32),"","",""));b.child(col,e)
+    var ls=ui_internal::new_layout_state(128u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,400.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ds=DisplayState.new(4096u32)
+    var _n=ui_internal::display_build(&mut ds,&b,&ls,&th,&lc.text,Size.new(480.0f,400.0f))
+    if(ui_internal::display_glyph_count(&ds)==0u32){fs.close();return ffail("empty-glyphs")}
+    var gx=ui_internal::display_glyph_x(&ds,0u32)
+    var er=ui_internal::layout_rect(&ls,e)
+    if(er is Option.None){fs.close();return ffail("empty-rect")};var Some(err)=er else return false
+    fs.close()
+    // Start-aligned text begins at the padded left edge; centered text starts
+    // well inside the state's content box.
+    if(gx <= err.x+60.0f){return ffail("empty-title-not-centered")}
+    return true
+}
+func empty_checks() : bool {
+    if(!empty_centered(1.0f)){return false}
+    if(!empty_centered(2.0f)){return false}
+    return true
+}
+public func run() : bool { if(!builder_checks()){return false};if(!empty_checks()){return false};if(!command_checks()){return false};if(!catalog_snippets::feedback_check()){return false};if(!bounds_checks()){return false};return true }
 }

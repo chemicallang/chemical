@@ -193,10 +193,10 @@ func check_spaces(t : &mut Theme, dense : Density, want : *mut float, name : *ch
 }
 
 func check_radii(t : &Theme) : bool {
-    var want = [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 999.0f]
+    var want = [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 20.0f, 999.0f]
     var ok = true
     var i : size_t = 0
-    while(i < 7u) {
+    while(i < 8u) {
         if(!close(t.radius(i as Radius), want[i])) { unsafe { printf("design FAIL radius[%lu]\n", i) }; ok = false }
         i = i + 1u
     }

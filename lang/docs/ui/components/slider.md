@@ -20,6 +20,11 @@ Command-backed clamped/stepped value slider.
 | `command` | `CommandId` | true | `` |  |
 | `disabled` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `value_suffix` | `string_view` | false | `` |  |
+| `signed_value` | `bool` | false | `false` |  |
+| `value_decimals` | `u8` | false | `255` |  |
+| `compact_value` | `bool` | false | `false` |  |
+| `thumb_px` | `float` | false | `0` |  |
 
 ## Minimal usage
 

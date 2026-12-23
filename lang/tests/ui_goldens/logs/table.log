@@ -1,7 +1,7 @@
 ui table PASS
-table_100k_scroll_us p50=313823 p95=315363 p99=315363
-variable_table_100k_build_us p50=7655 p95=8103 p99=8103
-variable_table_100k_scroll_us p50=301888 p95=304457 p99=304457
-variable_index_100k_2000_lookups_us p50=2126 p95=2411 p99=2411
-variable_legacy_100k_scan_us p50=793 p95=794 p99=794
+table_100k_scroll_us p50=319895 p95=321117 p99=321117
+variable_table_100k_build_us p50=7621 p95=7997 p99=7997
+variable_table_100k_scroll_us p50=308411 p95=310962 p99=310962
+variable_index_100k_2000_lookups_us p50=2155 p95=2404 p99=2404
+variable_legacy_100k_scan_us p50=806 p95=807 p99=807
 ui-test: PASS (tcc, filter=table)

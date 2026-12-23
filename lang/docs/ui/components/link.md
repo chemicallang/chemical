@@ -15,6 +15,8 @@ Link-styled text with destination metadata.
 | `text` | `string_view` | true | `` |  |
 | `href` | `string_view` | true | `` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `underline` | `bool` | false | `true` |  |
+| `icon` | `u32` | false | `0` |  |
 
 ## Minimal usage
 

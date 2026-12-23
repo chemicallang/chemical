@@ -578,8 +578,43 @@ func canvas_splice_two(same_key : bool) : bool {
     if(!seen1 || !seen2 || extra!=0u32) { return fail("canvas-two-splice") }
     return true
 }
+// Regression: `Style.background_gradient` must reach the display list and the
+// rasterizer, not just resolve into ResolvedStyle. A horizontal two-stop
+// gradient must paint the node and vary left-to-right.
+func gradient_background_paints() : bool {
+    var b=new_view_builder(64u32,200.0f,100.0f); var root=view_root(&b)
+    var box=b.row(key("grad"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).background_gradient(GradientBackground.horizontal(ColorToken.Primary, ColorToken.Chart4))); b.child(root,box)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),200.0f,100.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(200.0f,100.0f))
+    if(display_gradient_count(&ds) != 1u32) { return fail("gradient-command") }
+    var has_gradient=false; var i=0u32
+    while(i<display_command_count(&ds)) { if(display_kind(&ds,i)==DisplayCommandKind.Gradient) { has_gradient=true }; i=i+1u32 }
+    if(!has_gradient) { return fail("gradient-kind") }
+    var buf=ColorBuffer.new(200u32,100u32); var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    if(st.drawn==0u32) { return fail("gradient-draw") }
+    var left=raster_pixel(&buf,10u32,25u32); var right=raster_pixel(&buf,90u32,25u32)
+    if(left.a==0u8 || right.a==0u8) { return fail("gradient-pixels") }
+    if(left.r==right.r && left.g==right.g && left.b==right.b) { return fail("gradient-stops") }
+    return true
+}
+// The progress-arc primitive strokes a ring segment: the ring is painted while
+// the centre stays empty.
+func painter_progress_arc() : bool {
+    var theme=Theme.light(); var ds=DisplayState.new(64u32)
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f))
+    p.progress_arc(Point.new(50.0f,50.0f),40.0f,8.0f,0.68f,Color.new(37u8,99u8,235u8))
+    if(display_path_count(&ds) != 1u32) { return fail("progress-arc-path") }
+    var buf=ColorBuffer.new(100u32,100u32); var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    if(st.drawn==0u32) { return fail("progress-arc-draw") }
+    if(raster_pixel(&buf,90u32,50u32).a==0u8) { return fail("progress-arc-ring") }
+    if(raster_pixel(&buf,50u32,50u32).a!=0u8) { return fail("progress-arc-center") }
+    return true
+}
 func run_display() : bool {
     if(!node_commands()) { return false }
+    if(!gradient_background_paints()) { return false }
+    if(!painter_progress_arc()) { return false }
     if(!per_side_borders()) { return false }
     if(!shadow_extent()) { return false }
     if(!canvas_splice_clip()) { return false }

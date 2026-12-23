@@ -46,7 +46,7 @@ public enum ColorToken {
 }
 
 public enum Space { None, XXS, XS, SM, MD, LG, XL, XXL, XXXL }
-public enum Radius { None, XS, SM, MD, LG, XL, Full }
+public enum Radius { None, XS, SM, MD, LG, XL, XXL, Full }
 public enum Elevation { None, Low, Medium, High }
 public enum TextRole { Display, H1, H2, H3, H4, Body, BodyStrong, Label, Caption, Code }
 
@@ -124,7 +124,7 @@ public struct Theme {
     var colors : [32]Color
     var spaces : [9]float
     var compact_spaces : [9]float
-    var radii : [7]float
+    var radii : [8]float
     var text_sizes : [10]float
     var text_lines : [10]float
     var text_weights : [10]FontWeight
@@ -146,7 +146,7 @@ public struct Theme {
             colors : [Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, Color { r : 248u8, g : 250u8, b : 252u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 241u8, g : 245u8, b : 249u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 15u8, g : 23u8, b : 42u8, a : 255u8 }, Color { r : 71u8, g : 85u8, b : 105u8, a : 255u8 }, Color { r : 100u8, g : 116u8, b : 139u8, a : 255u8 }, Color { r : 37u8, g : 99u8, b : 235u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 29u8, g : 78u8, b : 216u8, a : 255u8 }, Color { r : 30u8, g : 64u8, b : 175u8, a : 255u8 }, Color { r : 226u8, g : 232u8, b : 240u8, a : 255u8 }, Color { r : 15u8, g : 23u8, b : 42u8, a : 255u8 }, Color { r : 220u8, g : 38u8, b : 38u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 21u8, g : 128u8, b : 61u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 180u8, g : 83u8, b : 9u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 226u8, g : 232u8, b : 240u8, a : 255u8 }, Color { r : 203u8, g : 213u8, b : 225u8, a : 255u8 }, Color { r : 37u8, g : 99u8, b : 235u8, a : 255u8 }, Color { r : 37u8, g : 99u8, b : 235u8, a : 255u8 }, Color { r : 219u8, g : 234u8, b : 254u8, a : 255u8 }, Color { r : 15u8, g : 23u8, b : 42u8, a : 115u8 }, Color { r : 37u8, g : 99u8, b : 235u8, a : 255u8 }, Color { r : 13u8, g : 148u8, b : 136u8, a : 255u8 }, Color { r : 217u8, g : 119u8, b : 6u8, a : 255u8 }, Color { r : 124u8, g : 58u8, b : 237u8, a : 255u8 }, Color { r : 219u8, g : 39u8, b : 119u8, a : 255u8 }, Color { r : 100u8, g : 116u8, b : 139u8, a : 255u8 }],
             spaces : [0.0f, 2.0f, 4.0f, 8.0f, 12.0f, 16.0f, 24.0f, 32.0f, 48.0f],
             compact_spaces : [0.0f, 2.0f, 4.0f, 6.0f, 10.0f, 14.0f, 20.0f, 28.0f, 40.0f],
-            radii : [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 999.0f],
+            radii : [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 20.0f, 999.0f],
             text_sizes : [40.0f, 32.0f, 24.0f, 20.0f, 16.0f, 14.0f, 14.0f, 13.0f, 12.0f, 13.0f],
             text_lines : [48.0f, 40.0f, 32.0f, 28.0f, 24.0f, 20.0f, 20.0f, 18.0f, 16.0f, 20.0f],
             text_weights : [FontWeight.Semibold, FontWeight.Bold, FontWeight.Semibold, FontWeight.Semibold, FontWeight.Semibold, FontWeight.Regular, FontWeight.Semibold, FontWeight.Medium, FontWeight.Regular, FontWeight.Regular],
@@ -170,7 +170,7 @@ public struct Theme {
             colors : [Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, Color { r : 11u8, g : 18u8, b : 32u8, a : 255u8 }, Color { r : 17u8, g : 24u8, b : 39u8, a : 255u8 }, Color { r : 2u8, g : 6u8, b : 23u8, a : 255u8 }, Color { r : 17u8, g : 24u8, b : 39u8, a : 255u8 }, Color { r : 248u8, g : 250u8, b : 252u8, a : 255u8 }, Color { r : 203u8, g : 213u8, b : 225u8, a : 255u8 }, Color { r : 148u8, g : 163u8, b : 184u8, a : 255u8 }, Color { r : 96u8, g : 165u8, b : 250u8, a : 255u8 }, Color { r : 11u8, g : 18u8, b : 32u8, a : 255u8 }, Color { r : 147u8, g : 197u8, b : 253u8, a : 255u8 }, Color { r : 59u8, g : 130u8, b : 246u8, a : 255u8 }, Color { r : 31u8, g : 41u8, b : 55u8, a : 255u8 }, Color { r : 248u8, g : 250u8, b : 252u8, a : 255u8 }, Color { r : 248u8, g : 113u8, b : 113u8, a : 255u8 }, Color { r : 11u8, g : 18u8, b : 32u8, a : 255u8 }, Color { r : 74u8, g : 222u8, b : 128u8, a : 255u8 }, Color { r : 11u8, g : 18u8, b : 32u8, a : 255u8 }, Color { r : 251u8, g : 191u8, b : 36u8, a : 255u8 }, Color { r : 11u8, g : 18u8, b : 32u8, a : 255u8 }, Color { r : 31u8, g : 41u8, b : 55u8, a : 255u8 }, Color { r : 51u8, g : 65u8, b : 85u8, a : 255u8 }, Color { r : 147u8, g : 197u8, b : 253u8, a : 255u8 }, Color { r : 147u8, g : 197u8, b : 253u8, a : 255u8 }, Color { r : 30u8, g : 58u8, b : 138u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 153u8 }, Color { r : 96u8, g : 165u8, b : 250u8, a : 255u8 }, Color { r : 45u8, g : 212u8, b : 191u8, a : 255u8 }, Color { r : 251u8, g : 191u8, b : 36u8, a : 255u8 }, Color { r : 167u8, g : 139u8, b : 250u8, a : 255u8 }, Color { r : 244u8, g : 114u8, b : 182u8, a : 255u8 }, Color { r : 148u8, g : 163u8, b : 184u8, a : 255u8 }],
             spaces : [0.0f, 2.0f, 4.0f, 8.0f, 12.0f, 16.0f, 24.0f, 32.0f, 48.0f],
             compact_spaces : [0.0f, 2.0f, 4.0f, 6.0f, 10.0f, 14.0f, 20.0f, 28.0f, 40.0f],
-            radii : [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 999.0f],
+            radii : [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 20.0f, 999.0f],
             text_sizes : [40.0f, 32.0f, 24.0f, 20.0f, 16.0f, 14.0f, 14.0f, 13.0f, 12.0f, 13.0f],
             text_lines : [48.0f, 40.0f, 32.0f, 28.0f, 24.0f, 20.0f, 20.0f, 18.0f, 16.0f, 20.0f],
             text_weights : [FontWeight.Semibold, FontWeight.Bold, FontWeight.Semibold, FontWeight.Semibold, FontWeight.Semibold, FontWeight.Regular, FontWeight.Semibold, FontWeight.Medium, FontWeight.Regular, FontWeight.Regular],
@@ -194,7 +194,7 @@ public struct Theme {
             colors : [Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 107u8, b : 107u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 105u8, g : 240u8, b : 174u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 0u8, g : 0u8, b : 0u8, a : 217u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 105u8, g : 240u8, b : 174u8, a : 255u8 }, Color { r : 255u8, g : 107u8, b : 107u8, a : 255u8 }, Color { r : 255u8, g : 255u8, b : 255u8, a : 255u8 }, Color { r : 255u8, g : 212u8, b : 0u8, a : 255u8 }, Color { r : 105u8, g : 240u8, b : 174u8, a : 255u8 }],
             spaces : [0.0f, 2.0f, 4.0f, 8.0f, 12.0f, 16.0f, 24.0f, 32.0f, 48.0f],
             compact_spaces : [0.0f, 2.0f, 4.0f, 6.0f, 10.0f, 14.0f, 20.0f, 28.0f, 40.0f],
-            radii : [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 999.0f],
+            radii : [0.0f, 2.0f, 4.0f, 6.0f, 8.0f, 12.0f, 20.0f, 999.0f],
             text_sizes : [40.0f, 32.0f, 24.0f, 20.0f, 16.0f, 14.0f, 14.0f, 13.0f, 12.0f, 13.0f],
             text_lines : [48.0f, 40.0f, 32.0f, 28.0f, 24.0f, 20.0f, 20.0f, 18.0f, 16.0f, 20.0f],
             text_weights : [FontWeight.Semibold, FontWeight.Bold, FontWeight.Semibold, FontWeight.Semibold, FontWeight.Semibold, FontWeight.Regular, FontWeight.Semibold, FontWeight.Medium, FontWeight.Regular, FontWeight.Regular],

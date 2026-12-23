@@ -14,6 +14,7 @@ Horizontal or vertical separator.
 |---|---|---|---|---|
 | `axis` | `DividerAxis` | false | `Horizontal` | Horizontal, Vertical |
 | `inset` | `bool` | false | `false` |  |
+| `inset_px` | `float` | false | `0` |  |
 | `test_id` | `string_view` | false | `` |  |
 
 ## Minimal usage

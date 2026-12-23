@@ -19,6 +19,9 @@ func icon_names() : vector<string_view> {
     out.push("chevron-left");out.push("heart");out.push("send");out.push("paperclip");out.push("smile");out.push("more-vertical");out.push("cart");out.push("truck");out.push("shield");out.push("minus");out.push("filter");out.push("archive");out.push("reply");out.push("shuffle");out.push("skip-back");out.push("skip-forward");out.push("repeat");out.push("mute");out.push("lock");out.push("image");out.push("bookmark");out.push("share");out.push("reels");out.push("italic");out.push("bold");out.push("underline");out.push("code");out.push("link")
     // Call/meeting and print glyphs. Still append-only: ids stay positional.
     out.push("microphone");out.push("camera");out.push("phone");out.push("phone-down");out.push("screen-share");out.push("printer")
+    // Editor/view glyphs requested by the parity apps. Never reorder: these
+    // continue the positional id sequence after "printer".
+    out.push("undo");out.push("redo");out.push("eye");out.push("crop");out.push("grid");out.push("list");out.push("plane")
     return out
 }
 func icon_titles() : vector<string_view> {
@@ -26,6 +29,7 @@ func icon_titles() : vector<string_view> {
     out.push("Settings");out.push("Search");out.push("Home");out.push("Chevron down");out.push("Chevron right");out.push("Check");out.push("Close");out.push("Menu");out.push("User");out.push("Bell");out.push("Add");out.push("More");out.push("Star");out.push("Calendar");out.push("Chart");out.push("Message");out.push("Play");out.push("Pause");out.push("Volume");out.push("Folder");out.push("File");out.push("Download");out.push("Upload");out.push("Trash")
     out.push("Chevron left");out.push("Heart");out.push("Send");out.push("Attach");out.push("Smile");out.push("More");out.push("Cart");out.push("Truck");out.push("Shield");out.push("Minus");out.push("Filter");out.push("Archive");out.push("Reply");out.push("Shuffle");out.push("Previous");out.push("Next");out.push("Repeat");out.push("Mute");out.push("Lock");out.push("Image");out.push("Bookmark");out.push("Share");out.push("Reels");out.push("Italic");out.push("Bold");out.push("Underline");out.push("Code");out.push("Link")
     out.push("Microphone");out.push("Camera");out.push("Phone");out.push("End call");out.push("Screen share");out.push("Printer")
+    out.push("Undo");out.push("Redo");out.push("Show");out.push("Crop");out.push("Grid");out.push("List");out.push("Send")
     return out
 }
 func icon_path(commands : vector<PathCommand>) : Path {
@@ -111,6 +115,14 @@ func icon_svg(id : u32) : string_view {
     if(id==56u32){return "M4 20 L8 16 L11 18 A10 10 0 0 0 17 12 L15 9 L19 5 L21 8 A16 16 0 0 1 7 21 Z"}
     if(id==57u32){return "M3 4 H21 V17 H3 Z M8 21 H16 M12 17 V21 M12 14 V8 M9 11 L12 8 L15 11"}
     if(id==58u32){return "M7 8 V3 H17 V8 M7 8 H5 V15 H8 M17 8 H19 V15 H16 M8 13 H16 V21 H8 Z M9 17 H15"}
+    // Appended editor/view glyphs (ids 59..65).
+    if(id==59u32){return "M9 7 L4 12 L9 17 M4 12 H14 A6 6 0 0 1 20 18"}
+    if(id==60u32){return "M15 7 L20 12 L15 17 M20 12 H10 A6 6 0 0 0 4 18"}
+    if(id==61u32){return "M2 12 C6 5 18 5 22 12 C18 19 6 19 2 12 Z M12 9 A3 3 0 1 1 12 15 A3 3 0 1 1 12 9"}
+    if(id==62u32){return "M6 2 V18 H22 M2 6 H18 V22"}
+    if(id==63u32){return "M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"}
+    if(id==64u32){return "M8 6 H21 M8 12 H21 M8 18 H21 M3 6 H4 M3 12 H4 M3 18 H4"}
+    if(id==65u32){return "M2 11 L22 3 L15 21 L11 13 Z M11 13 L22 3"}
     return "M0 0"
 }
 public func icon_def_for(id : u32) : IconDef {

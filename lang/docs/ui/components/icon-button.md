@@ -21,6 +21,8 @@ Command-backed icon-only action.
 | `test_id` | `string_view` | false | `` |  |
 | `shape` | `IconButtonShape` | false | `Square` | Square, Round |
 | `size_px` | `float` | false | `0` |  |
+| `notification` | `bool` | false | `false` |  |
+| `notification_tone` | `ColorToken` | false | `Danger` |  |
 
 ## Minimal usage
 

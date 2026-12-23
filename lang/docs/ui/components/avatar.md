@@ -18,6 +18,7 @@ Circular image or monogram with accessible name, size-aware typography and tone 
 | `test_id` | `string_view` | false | `` |  |
 | `tone` | `ColorToken` | false | `Secondary` |  |
 | `text_tone` | `ColorToken` | false | `OnSecondary` |  |
+| `monogram` | `string_view` | false | `` |  |
 
 ## Minimal usage
 

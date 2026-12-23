@@ -22,6 +22,7 @@ Compact status/category label.
 | `test_id` | `string_view` | false | `` |
 | `dot` | `bool` | false | `false` |
 | `dot_tone` | `ColorToken` | false | `Danger` |
+| `icon` | `u32` | false | `0` |
 
 A11y: role=Status; required=name
 
@@ -61,6 +62,7 @@ Horizontal or vertical separator.
 |---|---|---|---|
 | `axis` | `DividerAxis` (Horizontal, Vertical) | false | `Horizontal` |
 | `inset` | `bool` | false | `false` |
+| `inset_px` | `float` | false | `0` |
 | `test_id` | `string_view` | false | `` |
 
 A11y: role=Separator
@@ -150,6 +152,7 @@ Token-styled text run.
 | `align` | `TextAlign` (Start, Center, End) | false | `Start` |
 | `wrap` | `WrapMode` (NoWrap, Wrap) | false | `NoWrap` |
 | `test_id` | `string_view` | false | `` |
+| `fill` | `bool` | false | `false` |
 
 A11y: role=Text; required=name
 
@@ -190,6 +193,8 @@ Semantic heading levels H1-H4.
 | `text` | `string_view` | true | `` |
 | `level` | `u8` (1, 2, 3, 4) | false | `2` |
 | `test_id` | `string_view` | false | `` |
+| `fill` | `bool` | false | `false` |
+| `align` | `TextAlign` (Start, Center, End) | false | `Start` |
 
 A11y: role=Heading; required=name
 
@@ -359,6 +364,7 @@ Circular image or monogram with accessible name, size-aware typography and tone 
 | `test_id` | `string_view` | false | `` |
 | `tone` | `ColorToken` | false | `Secondary` |
 | `text_tone` | `ColorToken` | false | `OnSecondary` |
+| `monogram` | `string_view` | false | `` |
 
 A11y: role=Image; required=name
 
@@ -524,6 +530,8 @@ Link-styled text with destination metadata.
 | `text` | `string_view` | true | `` |
 | `href` | `string_view` | true | `` |
 | `test_id` | `string_view` | false | `` |
+| `underline` | `bool` | false | `true` |
+| `icon` | `u32` | false | `0` |
 
 A11y: role=Link; required=name
 
@@ -602,7 +610,7 @@ Command-backed action button with variants and states.
 |---|---|---|---|
 | `label` | `string_view` | true | `` |
 | `command` | `CommandId` | true | `` |
-| `variant` | `ButtonVariant` (Primary, Secondary, Ghost, Danger, GhostDanger) | false | `Secondary` |
+| `variant` | `ButtonVariant` (Primary, Secondary, Ghost, Danger, GhostDanger, GhostNeutral) | false | `Secondary` |
 | `size` | `ControlSize` (Sm, Md, Lg) | false | `Md` |
 | `icon` | `u32` | false | `0` |
 | `loading` | `bool` | false | `false` |
@@ -655,6 +663,8 @@ Command-backed icon-only action.
 | `test_id` | `string_view` | false | `` |
 | `shape` | `IconButtonShape` (Square, Round) | false | `Square` |
 | `size_px` | `float` | false | `0` |
+| `notification` | `bool` | false | `false` |
+| `notification_tone` | `ColorToken` | false | `Danger` |
 
 A11y: role=Button; states=disabled; required=name
 
@@ -911,6 +921,11 @@ Command-backed clamped/stepped value slider.
 | `command` | `CommandId` | true | `` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `value_suffix` | `string_view` | false | `` |
+| `signed_value` | `bool` | false | `false` |
+| `value_decimals` | `u8` | false | `255` |
+| `compact_value` | `bool` | false | `false` |
+| `thumb_px` | `float` | false | `0` |
 
 A11y: role=Slider; states=disabled; required=name
 
@@ -953,6 +968,7 @@ Horizontal exclusive segmented options.
 | `command_base` | `CommandId` | true | `` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `height` | `float` | false | `0` |
 
 A11y: role=Group; states=disabled; required=name
 
@@ -2210,6 +2226,7 @@ Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection
 | `selected` | `u32` | true | `` |
 | `items` | `&[TabItem]` | true | `` |
 | `test_id` | `string_view` | false | `` |
+| `variant` | `TabVariant` (Underline, Pill) | false | `Underline` |
 
 A11y: role=Tab; states=selected,disabled; required=name
 

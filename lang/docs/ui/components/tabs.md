@@ -15,6 +15,7 @@ Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection
 | `selected` | `u32` | true | `` |  |
 | `items` | `&[TabItem]` | true | `` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `variant` | `TabVariant` | false | `Underline` | Underline, Pill |
 
 ## Minimal usage
 

@@ -18,6 +18,7 @@ Token-styled text run.
 | `align` | `TextAlign` | false | `Start` | Start, Center, End |
 | `wrap` | `WrapMode` | false | `NoWrap` | NoWrap, Wrap |
 | `test_id` | `string_view` | false | `` |  |
+| `fill` | `bool` | false | `false` |  |
 
 ## Minimal usage
 

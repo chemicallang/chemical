@@ -14,7 +14,7 @@ Command-backed action button with variants and states.
 |---|---|---|---|---|
 | `label` | `string_view` | true | `` |  |
 | `command` | `CommandId` | true | `` |  |
-| `variant` | `ButtonVariant` | false | `Secondary` | Primary, Secondary, Ghost, Danger, GhostDanger |
+| `variant` | `ButtonVariant` | false | `Secondary` | Primary, Secondary, Ghost, Danger, GhostDanger, GhostNeutral |
 | `size` | `ControlSize` | false | `Md` | Sm, Md, Lg |
 | `icon` | `u32` | false | `0` |  |
 | `loading` | `bool` | false | `false` |  |

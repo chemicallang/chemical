@@ -17,6 +17,7 @@ Horizontal exclusive segmented options.
 | `command_base` | `CommandId` | true | `` |  |
 | `disabled` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `height` | `float` | false | `0` |  |
 
 ## Minimal usage
 

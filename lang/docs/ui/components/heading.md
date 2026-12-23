@@ -15,6 +15,8 @@ Semantic heading levels H1-H4.
 | `text` | `string_view` | true | `` |  |
 | `level` | `u8` | false | `2` | 1, 2, 3, 4 |
 | `test_id` | `string_view` | false | `` |  |
+| `fill` | `bool` | false | `false` |  |
+| `align` | `TextAlign` | false | `Start` | Start, Center, End |
 
 ## Minimal usage
 

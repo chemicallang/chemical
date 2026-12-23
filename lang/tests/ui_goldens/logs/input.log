@@ -1,3 +1,3 @@
 ui input PASS
-input event_max_us=0.952
+input event_max_us=0.511
 ui-test: PASS (tcc, filter=input)

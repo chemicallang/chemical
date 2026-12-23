@@ -92,7 +92,7 @@ func check_path_raster() : bool {
     return true
 }
 func check_registry() : bool {
-    var names=ui_icons::list();if(names.size()!=58u){return fail("icon-count")}
+    var names=ui_icons::list();if(names.size()!=65u){return fail("icon-count")}
     // Registry ids are positional: existing entries must never shift when new
     // glyphs are appended.
     var first=ui_icons::find(unsafe(names.get_ptr(0u)[0]));if(first is Option.None){return fail("icon-first")}
@@ -105,6 +105,9 @@ func check_registry() : bool {
     // present, valid, and appended after the original set.
     var required=vector<string_view>()
     required.push("microphone");required.push("camera");required.push("phone");required.push("phone-down");required.push("screen-share");required.push("printer")
+    // Editor/view glyphs the parity apps needed: undo, redo, eye, crop, grid,
+    // list and plane. They must stay appended after the original set.
+    required.push("undo");required.push("redo");required.push("eye");required.push("crop");required.push("grid");required.push("list");required.push("plane")
     var ri:size_t=0u
     while(ri<required.size()){
         var rn=unsafe(required.get_ptr(ri)[0]);var got=ui_icons::find(rn)
@@ -114,6 +117,20 @@ func check_registry() : bool {
         var rp=icon_path_for(gid)
         if(rp.commands.size()==0u32 || path_validate(&rp) is Result.Err){return fail("icon-appended-invalid")}
         ri=ri+1u
+    }
+    // The editor/view glyphs are append-only and contiguous: pinning their ids
+    // stops anyone from inserting a glyph and shifting positional ids.
+    var editor=vector<string_view>()
+    editor.push("undo");editor.push("redo");editor.push("eye");editor.push("crop");editor.push("grid");editor.push("list");editor.push("plane")
+    var expect_id:u32=59u32
+    var ei:size_t=0u
+    while(ei<editor.size()){
+        var en=unsafe(editor.get_ptr(ei)[0]);var eg=ui_icons::find(en)
+        if(eg is Option.None){return fail("icon-editor-gap")}
+        var Some(egid)=eg else return false
+        if(egid.index()!=expect_id){return fail("icon-editor-order")}
+        expect_id=expect_id+1u32
+        ei=ei+1u
     }
     var s=ui_icons::find("settings");if(s is Option.None){return fail("icon-find")}
     var g=ui_icons::find("gear");if(g is Option.None){return fail("icon-alias")}

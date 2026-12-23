@@ -44,6 +44,9 @@
         },
         "dot_tone": {
           "type": "ColorToken"
+        },
+        "icon": {
+          "type": "u32"
         }
       },
       "required": [
@@ -56,7 +59,8 @@
     "variants": [
       "tone",
       "size",
-      "dot"
+      "dot",
+      "icon"
     ],
     "defaults": [
       "tone=Neutral",
@@ -120,6 +124,9 @@
         "inset": {
           "type": "bool"
         },
+        "inset_px": {
+          "type": "float"
+        },
         "test_id": {
           "type": "string"
         }
@@ -130,11 +137,13 @@
     "slots": [],
     "children": false,
     "variants": [
-      "axis"
+      "axis",
+      "inset"
     ],
     "defaults": [
       "axis=Horizontal",
-      "inset=false"
+      "inset=false",
+      "inset_px=0"
     ],
     "required_a11y": [],
     "keyboard": [],
@@ -328,6 +337,9 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "fill": {
+          "type": "bool"
         }
       },
       "required": [
@@ -341,13 +353,15 @@
       "role",
       "tone",
       "align",
-      "wrap"
+      "wrap",
+      "fill"
     ],
     "defaults": [
       "role=Body",
       "tone=OnSurface",
       "align=Start",
-      "wrap=NoWrap"
+      "wrap=NoWrap",
+      "fill=false"
     ],
     "required_a11y": [
       "name"
@@ -410,6 +424,17 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "fill": {
+          "type": "bool"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "Start",
+            "Center",
+            "End"
+          ]
         }
       },
       "required": [
@@ -420,10 +445,14 @@
     "slots": [],
     "children": false,
     "variants": [
-      "level"
+      "level",
+      "fill",
+      "align"
     ],
     "defaults": [
-      "level=2"
+      "level=2",
+      "fill=false",
+      "align=Start"
     ],
     "required_a11y": [
       "name"
@@ -752,6 +781,9 @@
         },
         "text_tone": {
           "type": "ColorToken"
+        },
+        "monogram": {
+          "type": "string"
         }
       },
       "required": [
@@ -764,12 +796,14 @@
     "children": false,
     "variants": [
       "size",
-      "tone"
+      "tone",
+      "monogram"
     ],
     "defaults": [
       "size=32",
       "tone=Secondary",
-      "text_tone=OnSecondary"
+      "text_tone=OnSecondary",
+      "monogram="
     ],
     "required_a11y": [
       "name"
@@ -1100,6 +1134,12 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "underline": {
+          "type": "bool"
+        },
+        "icon": {
+          "type": "u32"
         }
       },
       "required": [
@@ -1110,8 +1150,13 @@
     },
     "slots": [],
     "children": false,
-    "variants": [],
-    "defaults": [],
+    "variants": [
+      "underline",
+      "icon"
+    ],
+    "defaults": [
+      "underline=true"
+    ],
     "required_a11y": [
       "name"
     ],
@@ -1238,7 +1283,8 @@
             "Secondary",
             "Ghost",
             "Danger",
-            "GhostDanger"
+            "GhostDanger",
+            "GhostNeutral"
           ]
         },
         "size": {
@@ -1380,6 +1426,12 @@
         },
         "size_px": {
           "type": "float"
+        },
+        "notification": {
+          "type": "bool"
+        },
+        "notification_tone": {
+          "type": "ColorToken"
         }
       },
       "required": [
@@ -1394,14 +1446,16 @@
     "variants": [
       "variant",
       "size",
-      "shape"
+      "shape",
+      "notification"
     ],
     "defaults": [
       "variant=Secondary",
       "size=Md",
       "disabled=false",
       "shape=Square",
-      "size_px=0"
+      "size_px=0",
+      "notification=false"
     ],
     "required_a11y": [
       "name"
@@ -1921,6 +1975,21 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "value_suffix": {
+          "type": "string"
+        },
+        "signed_value": {
+          "type": "bool"
+        },
+        "value_decimals": {
+          "type": "u8"
+        },
+        "compact_value": {
+          "type": "bool"
+        },
+        "thumb_px": {
+          "type": "float"
         }
       },
       "required": [
@@ -1936,10 +2005,14 @@
     "slots": [],
     "children": false,
     "variants": [
-      "value"
+      "value",
+      "format"
     ],
     "defaults": [
-      "disabled=false"
+      "disabled=false",
+      "value_decimals=255",
+      "compact_value=false",
+      "thumb_px=0"
     ],
     "required_a11y": [
       "name"
@@ -2010,6 +2083,9 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "height": {
+          "type": "float"
         }
       },
       "required": [
@@ -2021,11 +2097,13 @@
     "slots": [],
     "children": false,
     "variants": [
-      "selected"
+      "selected",
+      "height"
     ],
     "defaults": [
       "selected=0",
-      "disabled=false"
+      "disabled=false",
+      "height=0"
     ],
     "required_a11y": [
       "name"
@@ -4908,6 +4986,13 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "Underline",
+            "Pill"
+          ]
         }
       },
       "required": [
@@ -4919,9 +5004,12 @@
     "slots": [],
     "children": false,
     "variants": [
-      "selected"
+      "selected",
+      "variant"
     ],
-    "defaults": [],
+    "defaults": [
+      "variant=Underline"
+    ],
     "required_a11y": [
       "name"
     ],

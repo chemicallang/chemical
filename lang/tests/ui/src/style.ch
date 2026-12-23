@@ -44,6 +44,8 @@ func expect_color(name : *char, got : Color, want : Color) : bool {
 }
 func theme_features() : bool {
     var light = Theme.light()
+    // XXL is the 20px card radius; Full stays the pill/circle sentinel.
+    if(!close(light.radius(Radius.XXL), 20.0f) || !close(light.radius(Radius.Full), 999.0f)) { return fail("radius-tokens") }
     var body = light.text(TextRole.Body)
     if(!close(body.size, 14.0f) || !close(body.line_height, 20.0f / 14.0f) || body.weight != FontWeight.Regular) { return fail("body-metrics") }
     if(body.italic || body.features.ligatures || body.features.tabular_numbers || body.features.slashed_zero || body.features.stylistic_set != 0u8) { return fail("body-features") }

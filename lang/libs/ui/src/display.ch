@@ -181,6 +181,10 @@ public struct PaintProps {
     var text_align : TextAlign
     var direction : Direction
     var cursor : Cursor
+    var background_gradient : bool
+    var gradient_from : Color
+    var gradient_to : Color
+    var gradient_axis : GradientAxis
 }
 func display_empty_paint() : PaintProps {
     return PaintProps {
@@ -194,7 +198,9 @@ func display_empty_paint() : PaintProps {
         opacity : 1.0f, overflow : Overflow.Visible, z : 0i32,
         text : layout_text_style_default(), wrap : WrapMode.NoWrap, max_lines : 0u16,
         text_overflow : TextOverflow.Clip, text_align : TextAlign.Start, direction : Direction.Auto,
-        cursor : Cursor.Arrow
+        cursor : Cursor.Arrow,
+        background_gradient : false, gradient_from : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+        gradient_to : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, gradient_axis : GradientAxis.Vertical
     }
 }
 func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : PaintProps {
@@ -210,7 +216,9 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
         radius : r.radius, shadow : r.shadow, opacity : r.opacity,
         overflow : r.overflow, z : r.z, text : r.text,
         wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction,
-        cursor : r.cursor
+        cursor : r.cursor,
+        background_gradient : r.background_gradient, gradient_from : r.gradient_from,
+        gradient_to : r.gradient_to, gradient_axis : r.gradient_axis
     }
     st.last_style_id = style_id; st.last_paint = p; st.has_paint = true
     return p
@@ -1427,6 +1435,35 @@ func display_build_scrollbars(state : &mut DisplayState, n : *mut LayoutNode, th
     }
 }
 
+// Additive gradient background: `Style.background_gradient` resolves to two
+// colors plus an axis. Paint it over the solid background (if any) as a
+// Gradient command in the node's local space, so the command transform and
+// rounded-radius clip are identical to the rectangle underneath. Without this
+// the property was stored and resolved but never reached the renderer.
+func display_paint_background_gradient(state : &mut DisplayState, r : Rect, radius : float,
+                                       rs : PaintProps, tr : Transform2D,
+                                       command_clip : Rect, has_clip : bool) {
+    if(!rs.background_gradient) { return }
+    if(rs.gradient_from.a == 0u8 && rs.gradient_to.a == 0u8) { return }
+    var a = Point { x : r.x, y : r.y }
+    var b = Point { x : r.x, y : r.y2() }
+    switch(rs.gradient_axis) {
+        GradientAxis.Vertical => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x, y : r.y2() } }
+        GradientAxis.Horizontal => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x2(), y : r.y } }
+        GradientAxis.DiagonalDown => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x2(), y : r.y2() } }
+        GradientAxis.DiagonalUp => { a = Point { x : r.x, y : r.y2() }; b = Point { x : r.x2(), y : r.y } }
+    }
+    var stops = vector<GradientStop>()
+    stops.push(GradientStop { offset : 0.0f, color : rs.gradient_from })
+    stops.push(GradientStop { offset : 1.0f, color : rs.gradient_to })
+    var idx : u32 = 0u32
+    unsafe { idx = state.list.gradients.size() as u32; state.list.gradients.push(Gradient.Linear(a, b, stops)) }
+    var gc = display_empty_command(DisplayCommandKind.Gradient)
+    gc.rect = r; gc.radius = radius; gc.gradient_index = idx
+    gc.transform = tr; gc.clip = command_clip; gc.has_clip = has_clip
+    display_emit(&raw mut state.list, gc)
+}
+
 func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &LayoutState,
                         theme : &Theme, textctx : &TextContext, index : u32,
                         parent_transform : Transform2D, parent_clip : Rect,
@@ -1589,6 +1626,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             bc.transform = tr; bc.clip = command_clip; bc.has_clip = has_clip
             display_emit(&raw mut state.list, bc)
         }
+        display_paint_background_gradient(state, n.rect, rs.radius, rs, tr, command_clip, has_clip)
         var uniform_border = rs.border_width > 0.0f && rs.border_color.a > 0u8 &&
             rs.border_top_width == rs.border_width && rs.border_right_width == rs.border_width &&
             rs.border_bottom_width == rs.border_width && rs.border_left_width == rs.border_width &&
@@ -1984,6 +2022,32 @@ public struct Painter {
     }
     public func line(&mut self, a : Point, b : Point, width : float, color : Color) {
         ui_internal::display_emit_color(self.list, ui_internal::DisplayCommandKind.Line, Rect.zero(), color, 0.0f, width, self.transform, self.command_clip(), self.has_clip, self.opacity, a, b)
+    }
+    // Progress ring / arc primitive: a stroked circular arc starting at 12
+    // o'clock and sweeping clockwise by `fraction` of a full turn. Fraction is
+    // clamped to [0, 1]; the stroke is centered on `radius`, so a caller draws a
+    // background ring at the same radius and then the progress arc over it.
+    public func progress_arc(&mut self, center : Point, radius : float, thickness : float, fraction : float, color : Color) {
+        if(radius <= 0.0f || thickness <= 0.0f) { return }
+        var f = fraction
+        if(f <= 0.0f) { return }
+        if(f > 1.0f) { f = 1.0f }
+        var path = Path { commands : vector<PathCommand>(), fill_rule : 0u8 }
+        var start = -1.5707963f
+        var sweep = f * 6.2831853f
+        path.commands.push(PathCommand.MoveTo(Point.new(center.x + cos32(start) * radius, center.y + sin32(start) * radius)))
+        // Quarter-turn chunks: ArcTo stays unambiguous (large=false) and a full
+        // turn works even though its start and end points coincide.
+        var done = 0.0f
+        var step = 1.5707963f
+        while(done < sweep - 0.00001f) {
+            var seg = sweep - done
+            if(seg > step) { seg = step }
+            var a1 = start + done + seg
+            path.commands.push(PathCommand.ArcTo(radius, radius, 0.0f, false, true, Point.new(center.x + cos32(a1) * radius, center.y + sin32(a1) * radius)))
+            done = done + seg
+        }
+        self.path_stroke(&path, thickness, color)
     }
     public func path(&mut self, path : &Path, color : Color) {
         var idx : u32 = 0u32

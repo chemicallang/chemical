@@ -16,7 +16,7 @@ Full-app references (not catalog components):
 
 ## Badge (ui_kit)
 Compact status/category label.
-Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view, dot:bool, dot_tone:ColorToken
+Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view, dot:bool, dot_tone:ColorToken, icon:u32
 Defaults: tone=Neutral, size=Md
 A11y: role=Status; required=name
 Usage:
@@ -29,8 +29,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Divider (ui_kit)
 Horizontal or vertical separator.
-Props: axis:DividerAxis, inset:bool, test_id:string_view
-Defaults: axis=Horizontal, inset=false
+Props: axis:DividerAxis, inset:bool, inset_px:float, test_id:string_view
+Defaults: axis=Horizontal, inset=false, inset_px=0
 A11y: role=Separator
 Usage:
 - Horizontal: `let n = divider(b, key("div"), DividerProps.make())`
@@ -56,8 +56,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Text (ui_kit)
 Token-styled text run.
-Props: text:string_view, role:TextRole, tone:ColorToken, align:TextAlign, wrap:WrapMode, test_id:string_view
-Defaults: role=Body, tone=OnSurface, align=Start, wrap=NoWrap
+Props: text:string_view, role:TextRole, tone:ColorToken, align:TextAlign, wrap:WrapMode, test_id:string_view, fill:bool
+Defaults: role=Body, tone=OnSurface, align=Start, wrap=NoWrap, fill=false
 A11y: role=Text; required=name
 Usage:
 - Body: `let n = kit_text(b, key("t"), TextProps.make("Hello"))`
@@ -69,8 +69,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Heading (ui_kit)
 Semantic heading levels H1-H4.
-Props: text:string_view, level:u8, test_id:string_view
-Defaults: level=2
+Props: text:string_view, level:u8, test_id:string_view, fill:bool, align:TextAlign
+Defaults: level=2, fill=false, align=Start
 A11y: role=Heading; required=name
 Usage:
 - H2: `let n = heading(b, key("h"), HeadingProps.make("Title"))`
@@ -121,8 +121,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Avatar (ui_kit)
 Circular image or monogram with accessible name, size-aware typography and tone hooks.
-Props: src:ImageSource, label:string_view, size:float, test_id:string_view, tone:ColorToken, text_tone:ColorToken
-Defaults: size=32, tone=Secondary, text_tone=OnSecondary
+Props: src:ImageSource, label:string_view, size:float, test_id:string_view, tone:ColorToken, text_tone:ColorToken, monogram:string_view
+Defaults: size=32, tone=Secondary, text_tone=OnSecondary, monogram=
 A11y: role=Image; required=name
 Usage:
 - Mina: `let n = avatar(b, key("av"), AvatarProps.make(ImageSource.Path("avatar.png"), "Mina Lee"))`
@@ -174,7 +174,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Link (ui_kit)
 Link-styled text with destination metadata.
-Props: text:string_view, href:string_view, test_id:string_view
+Props: text:string_view, href:string_view, test_id:string_view, underline:bool, icon:u32
+Defaults: underline=true
 A11y: role=Link; required=name
 Usage:
 - Link: `let n = link(b, key("ln"), LinkProps.make("Documentation", "https://example.com"))`
@@ -212,8 +213,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## IconButton (ui_kit)
 Command-backed icon-only action.
-Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view, shape:IconButtonShape, size_px:float
-Defaults: variant=Secondary, size=Md, disabled=false, shape=Square, size_px=0
+Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view, shape:IconButtonShape, size_px:float, notification:bool, notification_tone:ColorToken
+Defaults: variant=Secondary, size=Md, disabled=false, shape=Square, size_px=0, notification=false
 A11y: role=Button; states=disabled; required=name
 Keyboard: Space/Enter activates; Tab focuses
 Usage:
@@ -296,8 +297,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Slider (ui_kit)
 Command-backed clamped/stepped value slider.
-Props: label:string_view, value:float, min_value:float, max_value:float, step:float, command:CommandId, disabled:bool, test_id:string_view
-Defaults: disabled=false
+Props: label:string_view, value:float, min_value:float, max_value:float, step:float, command:CommandId, disabled:bool, test_id:string_view, value_suffix:string_view, signed_value:bool, value_decimals:u8, compact_value:bool, thumb_px:float
+Defaults: disabled=false, value_decimals=255, compact_value=false, thumb_px=0
 A11y: role=Slider; states=disabled; required=name
 Keyboard: Arrow keys adjust; Home/End bounds
 Usage:
@@ -310,8 +311,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## SegmentedControl (ui_kit)
 Horizontal exclusive segmented options.
-Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view
-Defaults: selected=0, disabled=false
+Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view, height:float
+Defaults: selected=0, disabled=false, height=0
 A11y: role=Group; states=disabled; required=name
 Keyboard: Space/Enter selects; Arrow keys move
 Usage:
@@ -697,7 +698,8 @@ Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixt
 
 ## Tabs (ui_kit)
 Controlled tabs with badges, wrap/overflow behavior and arrow/Home/End selection.
-Props: selected:u32, items:&[TabItem], test_id:string_view
+Props: selected:u32, items:&[TabItem], test_id:string_view, variant:TabVariant
+Defaults: variant=Underline
 A11y: role=Tab; states=selected,disabled; required=name
 Keyboard: Left/Right move; Home/End bounds; Enter selects
 Usage:

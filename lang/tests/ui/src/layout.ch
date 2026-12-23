@@ -255,6 +255,51 @@ func property_fixed_rows() : bool {
 struct Rng { var state : u64
     func next(&mut self) : u64 { var x=self.state; x=x^(x<<13u64); x=x^(x>>7u64); x=x^(x<<17u64); self.state=x; return x }
 }
+func percent_forms_margin_and_min_height() : bool {
+    // Dim.Percent accepts both the historical fraction (0.5) and the natural
+    // percentage (50 / 78) spelling; both must resolve against the parent.
+    var b = new_view_builder(64u32, 400.0f, 100.0f)
+    var root = view_root(&b)
+    var row = b.row(key("prow"), Style.new().width(Dim.Px(210.0f)).height(Dim.Px(20.0f))); b.child(root, row)
+    var frac = b.row(key("pfrac"), Style.new().width(Dim.Percent(0.5f)).height(Dim.Px(10.0f))); b.child(row, frac)
+    var pct = b.row(key("ppct"), Style.new().width(Dim.Percent(50.0f)).height(Dim.Px(10.0f))); b.child(row, pct)
+    var big = b.row(key("pbig"), Style.new().width(Dim.Percent(78.0f)).height(Dim.Px(10.0f))); b.child(row, big)
+    var theme = Theme.light(); var ctx = new_layout_context(empty_text_context(), 400.0f, 100.0f)
+    var st = new_layout_state(64u32)
+    var _ = layout_run(&mut st, &b, &ctx, &theme)
+    if(!close(get_rect(&st, frac).w, 105.0f)) { return fail("percent-fraction-form") }
+    if(!close(get_rect(&st, pct).w, 105.0f)) { return fail("percent-integer-form") }
+    // 78 used to mean 78x the parent (16380); it is now 78% of 210.
+    if(!close(get_rect(&st, big).w, 163.8f) || get_rect(&st, big).w > 300.0f) { return fail("percent-in-flex-row") }
+
+    // Margin participates in placement (including negative margins) and in
+    // intrinsic size.
+    var bm = new_view_builder(64u32, 200.0f, 100.0f); var rm = view_root(&bm)
+    var mrow = bm.row(key("mrow"), Style.new().width(Dim.Px(200.0f)).height(Dim.Px(20.0f))); bm.child(rm, mrow)
+    var ma = bm.row(key("ma"), Style.new().width(Dim.Px(50.0f)).height(Dim.Px(10.0f)).margin(Insets{left:10.0f,top:2.0f,right:5.0f,bottom:0.0f})); bm.child(mrow, ma)
+    var mc = bm.row(key("mc"), Style.new().width(Dim.Px(50.0f)).height(Dim.Px(10.0f)).margin(Insets{left:-10.0f,top:0.0f,right:0.0f,bottom:0.0f})); bm.child(mrow, mc)
+    var tm = Theme.light(); var cm = new_layout_context(empty_text_context(), 200.0f, 100.0f); var sm = new_layout_state(64u32)
+    var _m = layout_run(&mut sm, &bm, &cm, &tm)
+    if(!rect_eq(get_rect(&sm, ma), 10.0f, 2.0f, 50.0f, 10.0f)) { return fail("margin-offset") }
+    if(!rect_eq(get_rect(&sm, mc), 55.0f, 0.0f, 50.0f, 10.0f)) { return fail("margin-negative") }
+    var bmi = new_view_builder(64u32, 200.0f, 100.0f); var rmi = view_root(&bmi)
+    var icol = bmi.column(key("icol"), Style.new()); bmi.child(rmi, icol)
+    var ic = bmi.row(key("ic"), Style.new().width(Dim.Px(20.0f)).height(Dim.Px(10.0f)).margin(Insets.all(5.0f))); bmi.child(icol, ic)
+    var ti = Theme.light(); var ci = new_layout_context(empty_text_context(), 200.0f, 100.0f); var si = new_layout_state(64u32)
+    var _i = layout_run(&mut si, &bmi, &ci, &ti)
+    if(!close(get_rect(&si, icol).w, 30.0f) || !close(get_rect(&si, icol).h, 20.0f)) { return fail("margin-intrinsic") }
+
+    // min_height is a main-axis floor in a column, like min_width in a row.
+    var bh = new_view_builder(64u32, 100.0f, 100.0f); var rh = view_root(&bh)
+    var hcol = bh.column(key("hcol"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(100.0f))); bh.child(rh, hcol)
+    var tall = bh.row(key("tall"), Style.new().width(Dim.Px(20.0f)).height(Dim.Px(5.0f)).min_height(30.0f)); bh.child(hcol, tall)
+    var below = bh.row(key("below"), Style.new().width(Dim.Px(20.0f)).height(Dim.Px(10.0f))); bh.child(hcol, below)
+    var th = Theme.light(); var ch = new_layout_context(empty_text_context(), 100.0f, 100.0f); var sh = new_layout_state(64u32)
+    var _h = layout_run(&mut sh, &bh, &ch, &th)
+    if(!close(get_rect(&sh, tall).h, 30.0f)) { return fail("min-height-main") }
+    if(!close(get_rect(&sh, below).y, 30.0f)) { return fail("min-height-advance") }
+    return true
+}
 func regressions() : bool {
     // Column containers must honour align_items on the cross (horizontal) axis.
     var b = new_view_builder(64u32, 200.0f, 100.0f)
@@ -391,6 +436,7 @@ func run_structural() : bool {
     if(!text_and_absolute()) { return false }
     if(!property_fixed_rows()) { return false }
     if(!wrapped_text_rebreak()) { return false }
+    if(!percent_forms_margin_and_min_height()) { return false }
     if(!regressions()) { return false }
     return true
 }

@@ -18,6 +18,7 @@ Compact status/category label.
 | `test_id` | `string_view` | false | `` |  |
 | `dot` | `bool` | false | `false` |  |
 | `dot_tone` | `ColorToken` | false | `Danger` |  |
+| `icon` | `u32` | false | `0` |  |
 
 ## Minimal usage
 

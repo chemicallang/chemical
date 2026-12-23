@@ -38,6 +38,12 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "dot": {
+          "type": "bool"
+        },
+        "dot_tone": {
+          "type": "ColorToken"
         }
       },
       "required": [
@@ -49,7 +55,8 @@
     "children": false,
     "variants": [
       "tone",
-      "size"
+      "size",
+      "dot"
     ],
     "defaults": [
       "tone=Neutral",
@@ -714,7 +721,7 @@
   {
     "name": "Avatar",
     "module": "ui_kit",
-    "summary": "Circular image with accessible name.",
+    "summary": "Circular image or monogram with accessible name, size-aware typography and tone hooks.",
     "docs": "lang/docs/ui/components/avatar.md",
     "do": [
       "Compose with tokens (`Space`, `ColorToken`, `Radius`, `TextRole`) and stable keys.",
@@ -739,6 +746,12 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "tone": {
+          "type": "ColorToken"
+        },
+        "text_tone": {
+          "type": "ColorToken"
         }
       },
       "required": [
@@ -750,10 +763,13 @@
     "slots": [],
     "children": false,
     "variants": [
-      "size"
+      "size",
+      "tone"
     ],
     "defaults": [
-      "size=32"
+      "size=32",
+      "tone=Secondary",
+      "text_tone=OnSecondary"
     ],
     "required_a11y": [
       "name"
@@ -1221,7 +1237,8 @@
             "Primary",
             "Secondary",
             "Ghost",
-            "Danger"
+            "Danger",
+            "GhostDanger"
           ]
         },
         "size": {
@@ -1336,7 +1353,8 @@
             "Primary",
             "Secondary",
             "Ghost",
-            "Danger"
+            "Danger",
+            "GhostDanger"
           ]
         },
         "size": {
@@ -1352,6 +1370,16 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "Square",
+            "Round"
+          ]
+        },
+        "size_px": {
+          "type": "float"
         }
       },
       "required": [
@@ -1365,12 +1393,15 @@
     "children": false,
     "variants": [
       "variant",
-      "size"
+      "size",
+      "shape"
     ],
     "defaults": [
       "variant=Secondary",
       "size=Md",
-      "disabled=false"
+      "disabled=false",
+      "shape=Square",
+      "size_px=0"
     ],
     "required_a11y": [
       "name"
@@ -2200,6 +2231,9 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "leading_icon": {
+          "type": "u32"
         }
       },
       "required": [
@@ -5219,7 +5253,7 @@
   {
     "name": "StatusBar",
     "module": "ui_kit",
-    "summary": "Compact status strip with live-region semantics.",
+    "summary": "Compact status strip with live-region semantics and justify/spacer support.",
     "docs": "lang/docs/ui/components/status-bar.md",
     "do": [
       "Keep the active item explicit in the model and use commands for transitions.",
@@ -5239,6 +5273,17 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "justify": {
+          "type": "string",
+          "enum": [
+            "Start",
+            "Center",
+            "End",
+            "SpaceBetween",
+            "SpaceAround",
+            "SpaceEvenly"
+          ]
         }
       },
       "required": [
@@ -5248,8 +5293,12 @@
     },
     "slots": [],
     "children": false,
-    "variants": [],
-    "defaults": [],
+    "variants": [
+      "justify"
+    ],
+    "defaults": [
+      "justify=Start"
+    ],
     "required_a11y": [
       "name"
     ],
@@ -5414,6 +5463,9 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "row_background": {
+          "type": "ColorToken"
         }
       },
       "required": [
@@ -6871,6 +6923,9 @@
           ]
         },
         "test_id": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         }
       },

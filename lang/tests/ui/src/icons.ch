@@ -92,7 +92,29 @@ func check_path_raster() : bool {
     return true
 }
 func check_registry() : bool {
-    var names=ui_icons::list();if(names.size()!=52u){return fail("icon-count")}
+    var names=ui_icons::list();if(names.size()!=58u){return fail("icon-count")}
+    // Registry ids are positional: existing entries must never shift when new
+    // glyphs are appended.
+    var first=ui_icons::find(unsafe(names.get_ptr(0u)[0]));if(first is Option.None){return fail("icon-first")}
+    var Some(fid)=first else return false
+    if(fid.index()!=1u32){return fail("icon-first-id")}
+    var last_original=ui_icons::find("link");if(last_original is Option.None){return fail("icon-original-last")}
+    var Some(lid)=last_original else return false
+    if(lid.index()!=52u32){return fail("icon-original-id")}
+    // Regression: call/meeting + print glyphs the parity apps needed are all
+    // present, valid, and appended after the original set.
+    var required=vector<string_view>()
+    required.push("microphone");required.push("camera");required.push("phone");required.push("phone-down");required.push("screen-share");required.push("printer")
+    var ri:size_t=0u
+    while(ri<required.size()){
+        var rn=unsafe(required.get_ptr(ri)[0]);var got=ui_icons::find(rn)
+        if(got is Option.None){return fail("icon-registry-gap")}
+        var Some(gid)=got else return false
+        if(gid.index()<=52u32){return fail("icon-append-order")}
+        var rp=icon_path_for(gid)
+        if(rp.commands.size()==0u32 || path_validate(&rp) is Result.Err){return fail("icon-appended-invalid")}
+        ri=ri+1u
+    }
     var s=ui_icons::find("settings");if(s is Option.None){return fail("icon-find")}
     var g=ui_icons::find("gear");if(g is Option.None){return fail("icon-alias")}
     var missing=ui_icons::find("does-not-exist");if(missing is Option.Some){return fail("icon-missing")}

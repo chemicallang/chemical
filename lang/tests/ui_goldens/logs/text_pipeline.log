@@ -2,8 +2,8 @@ ui text_pipeline PASS
 text_pipeline cjk_face=1 kind=1
 text_pipeline emoji_kind=3
 text_pipeline glyphs=11 first_page=0 outcome=1 atlas_pages=1 entries=11 bytes=1048576 hits=11 misses=11
-text_pipeline latin_1x.png frame_us=280646
-text_pipeline latin_1_5x.png frame_us=515477
-text_pipeline latin_2x.png frame_us=908540
-text_pipeline fallback_1x.png frame_us=595967
+text_pipeline latin_1x.png frame_us=274255
+text_pipeline latin_1_5x.png frame_us=508578
+text_pipeline latin_2x.png frame_us=896142
+text_pipeline fallback_1x.png frame_us=615538
 ui-test: PASS (tcc, filter=text_pipeline)

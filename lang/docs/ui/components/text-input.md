@@ -31,6 +31,7 @@ Controlled single-line text field over the P2.4 edit core.
 | `required` | `bool` | false | `false` |  |
 | `invalid` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `leading_icon` | `u32` | false | `0` |  |
 
 ## Minimal usage
 

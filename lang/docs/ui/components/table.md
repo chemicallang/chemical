@@ -21,6 +21,7 @@ Virtualized table with sticky header, columns, sort/filter source hooks, selecti
 | `selected` | `u32` | false | `0` |  |
 | `overscan` | `u32` | false | `2` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `row_background` | `ColorToken` | false | `SurfaceRaised` |  |
 
 ## Minimal usage
 

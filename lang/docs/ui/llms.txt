@@ -16,7 +16,7 @@ Full-app references (not catalog components):
 
 ## Badge (ui_kit)
 Compact status/category label.
-Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view
+Props: label:string_view, tone:BadgeTone, size:BadgeSize, test_id:string_view, dot:bool, dot_tone:ColorToken
 Defaults: tone=Neutral, size=Md
 A11y: role=Status; required=name
 Usage:
@@ -120,9 +120,9 @@ Docs: `lang/docs/ui/components/image.md`
 Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/kit/gallery_light_1x.png`
 
 ## Avatar (ui_kit)
-Circular image with accessible name.
-Props: src:ImageSource, label:string_view, size:float, test_id:string_view
-Defaults: size=32
+Circular image or monogram with accessible name, size-aware typography and tone hooks.
+Props: src:ImageSource, label:string_view, size:float, test_id:string_view, tone:ColorToken, text_tone:ColorToken
+Defaults: size=32, tone=Secondary, text_tone=OnSecondary
 A11y: role=Image; required=name
 Usage:
 - Mina: `let n = avatar(b, key("av"), AvatarProps.make(ImageSource.Path("avatar.png"), "Mina Lee"))`
@@ -212,8 +212,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## IconButton (ui_kit)
 Command-backed icon-only action.
-Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view
-Defaults: variant=Secondary, size=Md, disabled=false
+Props: icon:IconId, label:string_view, command:CommandId, variant:ButtonVariant, size:ControlSize, disabled:bool, test_id:string_view, shape:IconButtonShape, size_px:float
+Defaults: variant=Secondary, size=Md, disabled=false, shape=Square, size_px=0
 A11y: role=Button; states=disabled; required=name
 Keyboard: Space/Enter activates; Tab focuses
 Usage:
@@ -338,7 +338,7 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## TextInput (ui_kit)
 Controlled single-line text field over the P2.4 edit core.
-Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view, leading_icon:u32
 Defaults: max_length=0, show_count=false, clearable=false, read_only=false, disabled=false, secure=false, required=false, invalid=false
 A11y: role=TextField; states=disabled,readonly,required,invalid,secure; required=name
 Keyboard: Tab focuses; Enter submits; Ctrl+Z/Y undo/redo
@@ -757,8 +757,9 @@ Docs: `lang/docs/ui/components/toolbar.md`
 Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixtures/kit/nav_1024_light_1x.png`
 
 ## StatusBar (ui_kit)
-Compact status strip with live-region semantics.
-Props: items:&[StatusItem], test_id:string_view
+Compact status strip with live-region semantics and justify/spacer support.
+Props: items:&[StatusItem], test_id:string_view, justify:Justify
+Defaults: justify=Start
 A11y: role=Status; states=live; required=name
 Usage:
 - StatusBar: `let n = status_bar(b, key("status"), StatusBarProps.make(items))`
@@ -782,7 +783,7 @@ Test: `scripts/ui-test.sh --tcc --filter table`; golden `lang/tests/ui/fixtures/
 
 ## Table (ui_kit)
 Virtualized table with sticky header, columns, sort/filter source hooks, selection and horizontal/vertical scroll offsets.
-Props: columns:&[DataColumn], row_height:float, header_height:float, viewport_height:float, offset_y:float, offset_x:float, selected:u32, overscan:u32, test_id:string_view
+Props: columns:&[DataColumn], row_height:float, header_height:float, viewport_height:float, offset_y:float, offset_x:float, selected:u32, overscan:u32, test_id:string_view, row_background:ColorToken
 Defaults: row_height=32, header_height=32, viewport_height=320, offset_y=0, offset_x=0, selected=0, overscan=2
 A11y: role=Table; states=selected; required=name
 Keyboard: app-controlled row navigation
@@ -959,7 +960,7 @@ Test: `scripts/ui-test.sh --tcc --filter feedback`
 
 ## Stat (ui_kit)
 Label/value/delta metric with semantic value and delta tone.
-Props: label:string_view, value:string_view, delta:string_view, delta_tone:StatDeltaTone, size:ControlSize, test_id:string_view
+Props: label:string_view, value:string_view, delta:string_view, delta_tone:StatDeltaTone, size:ControlSize, test_id:string_view, unit:string_view
 Defaults: delta_tone=Neutral, size=Md
 A11y: role=Status; required=name
 Usage:

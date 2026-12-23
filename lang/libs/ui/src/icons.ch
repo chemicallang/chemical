@@ -17,12 +17,15 @@ func icon_names() : vector<string_view> {
     out.push("settings");out.push("search");out.push("home");out.push("chevron-down");out.push("chevron-right");out.push("check");out.push("x");out.push("menu");out.push("user");out.push("bell");out.push("plus");out.push("more-horizontal");out.push("star");out.push("calendar");out.push("chart");out.push("message");out.push("play");out.push("pause");out.push("volume");out.push("folder");out.push("file");out.push("download");out.push("upload");out.push("trash")
     // Appended, never inserted: IconId is positional.
     out.push("chevron-left");out.push("heart");out.push("send");out.push("paperclip");out.push("smile");out.push("more-vertical");out.push("cart");out.push("truck");out.push("shield");out.push("minus");out.push("filter");out.push("archive");out.push("reply");out.push("shuffle");out.push("skip-back");out.push("skip-forward");out.push("repeat");out.push("mute");out.push("lock");out.push("image");out.push("bookmark");out.push("share");out.push("reels");out.push("italic");out.push("bold");out.push("underline");out.push("code");out.push("link")
+    // Call/meeting and print glyphs. Still append-only: ids stay positional.
+    out.push("microphone");out.push("camera");out.push("phone");out.push("phone-down");out.push("screen-share");out.push("printer")
     return out
 }
 func icon_titles() : vector<string_view> {
     var out=vector<string_view>()
     out.push("Settings");out.push("Search");out.push("Home");out.push("Chevron down");out.push("Chevron right");out.push("Check");out.push("Close");out.push("Menu");out.push("User");out.push("Bell");out.push("Add");out.push("More");out.push("Star");out.push("Calendar");out.push("Chart");out.push("Message");out.push("Play");out.push("Pause");out.push("Volume");out.push("Folder");out.push("File");out.push("Download");out.push("Upload");out.push("Trash")
     out.push("Chevron left");out.push("Heart");out.push("Send");out.push("Attach");out.push("Smile");out.push("More");out.push("Cart");out.push("Truck");out.push("Shield");out.push("Minus");out.push("Filter");out.push("Archive");out.push("Reply");out.push("Shuffle");out.push("Previous");out.push("Next");out.push("Repeat");out.push("Mute");out.push("Lock");out.push("Image");out.push("Bookmark");out.push("Share");out.push("Reels");out.push("Italic");out.push("Bold");out.push("Underline");out.push("Code");out.push("Link")
+    out.push("Microphone");out.push("Camera");out.push("Phone");out.push("End call");out.push("Screen share");out.push("Printer")
     return out
 }
 func icon_path(commands : vector<PathCommand>) : Path {
@@ -102,6 +105,12 @@ func icon_svg(id : u32) : string_view {
     if(id==50u32){return "M7 4 V12 A5 5 0 0 0 17 12 V4 M5 21 H19"}
     if(id==51u32){return "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17"}
     if(id==52u32){return "M10 14 A4 4 0 0 0 16 14 L19 11 A4 4 0 0 0 13 5 L11 7 M14 10 A4 4 0 0 0 8 10 L5 13 A4 4 0 0 0 11 19 L13 17"}
+    if(id==53u32){return "M9 11 V5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 M6 11 A6 6 0 0 0 18 11 M12 17 V20 M8 20 H16"}
+    if(id==54u32){return "M3 7 H15 V17 H3 Z M15 11 L21 7 V17 L15 13"}
+    if(id==55u32){return "M5 4 L9 8 L7 11 A10 10 0 0 0 13 17 L16 15 L20 19 L17 21 A16 16 0 0 1 3 7 Z"}
+    if(id==56u32){return "M4 20 L8 16 L11 18 A10 10 0 0 0 17 12 L15 9 L19 5 L21 8 A16 16 0 0 1 7 21 Z"}
+    if(id==57u32){return "M3 4 H21 V17 H3 Z M8 21 H16 M12 17 V21 M12 14 V8 M9 11 L12 8 L15 11"}
+    if(id==58u32){return "M7 8 V3 H17 V8 M7 8 H5 V15 H8 M17 8 H19 V15 H16 M8 13 H16 V21 H8 Z M9 17 H15"}
     return "M0 0"
 }
 public func icon_def_for(id : u32) : IconDef {

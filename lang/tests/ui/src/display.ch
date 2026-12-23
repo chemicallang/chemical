@@ -519,7 +519,7 @@ func canvas_splice_clip() : bool {
     var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f))
     p.rect(Rect.new(0.0f,0.0f,100.0f,100.0f),Color.rgba(1u8,2u8,3u8,255u8))
     ds.canvas_ranges.push(before); ds.canvas_ranges.push(display_command_count(&ds))
-    ds.canvas_paint_keys.push(ui_internal::canvas_key_identity(key("cv")))
+    ds.canvas_paint_keys.push(unsafe(ds.canvas_marker_keys.get_ptr(0u)[0]))
     ui_internal::display_splice_canvas(&mut ds,before)
     var i=0u32
     while(i<display_command_count(&ds)) {
@@ -538,11 +538,53 @@ func canvas_splice_clip() : bool {
     }
     return fail("canvas-splice-missing")
 }
+// Two canvases in one screen: each marker must receive its own paint range.
+// Both use CanvasId.zero(); `same_key` also reuses one key, which the old
+// key-id identity could not tell apart.
+func canvas_splice_two(same_key : bool) : bool {
+    var b=new_view_builder(64u32,200.0f,100.0f); var root=view_root(&b)
+    var col=b.column(key("col"),Style.new().width(Dim.Px(200.0f)).height(Dim.Px(100.0f))); b.child(root,col)
+    var k1=key("one"); var k2=key("two")
+    if(same_key) { k2=key("one") }
+    b.child(col,b.canvas(k1,Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),CanvasId.zero()))
+    b.child(col,b.canvas(k2,Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),CanvasId.zero()))
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),200.0f,100.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32)
+    var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(200.0f,100.0f))
+    if(ds.canvas_marker_keys.size()!=2u32) { return fail("canvas-two-markers") }
+    var before=display_command_count(&ds)
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(200.0f,100.0f))
+    var i=0u32
+    while(i<2u32) {
+        var start=display_command_count(&ds)
+        p.rect(Rect.new(0.0f,(i as float)*50.0f,100.0f,50.0f),Color.rgba((i+1u32) as u8,0u8,0u8,255u8))
+        ds.canvas_ranges.push(start); ds.canvas_ranges.push(display_command_count(&ds))
+        ds.canvas_paint_keys.push(unsafe(ds.canvas_marker_keys.get_ptr(i as size_t)[0]))
+        i=i+1u32
+    }
+    ui_internal::display_splice_canvas(&mut ds,before)
+    var seen1=false; var seen2=false; var extra=0u32
+    i=0u32
+    while(i<display_command_count(&ds)) {
+        if(display_kind(&ds,i)==DisplayCommandKind.Rect) {
+            var cc=ds.list.commands.get_ptr(i as size_t)
+            var cr=unsafe(cc.color.r)
+            if(cr==1u8) { if(seen1) { extra=extra+1u32 }; seen1=true }
+            else if(cr==2u8) { if(seen2) { extra=extra+1u32 }; seen2=true }
+        }
+        i=i+1u32
+    }
+    if(!seen1 || !seen2 || extra!=0u32) { return fail("canvas-two-splice") }
+    return true
+}
 func run_display() : bool {
     if(!node_commands()) { return false }
     if(!per_side_borders()) { return false }
     if(!shadow_extent()) { return false }
     if(!canvas_splice_clip()) { return false }
+    if(!canvas_splice_two(false)) { return false }
+    if(!canvas_splice_two(true)) { return false }
     if(!edit_overlay_transform()) { return false }
     if(!edit_overlay_clip()) { return false }
     if(!edit_overlay_scroll_glyphs()) { return false }

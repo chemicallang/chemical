@@ -18,6 +18,7 @@ Label/value/delta metric with semantic value and delta tone.
 | `delta_tone` | `StatDeltaTone` | false | `Neutral` | Neutral, Positive, Negative |
 | `size` | `ControlSize` | false | `Md` | Sm, Md, Lg |
 | `test_id` | `string_view` | false | `` |  |
+| `unit` | `string_view` | false | `` |  |
 
 ## Minimal usage
 

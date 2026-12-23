@@ -2,7 +2,7 @@
 
 # StatusBar
 
-Compact status strip with live-region semantics.
+Compact status strip with live-region semantics and justify/spacer support.
 
 - Module: `ui_kit`
 - Source: `lang/libs/ui_kit/src/component.ch`
@@ -14,6 +14,7 @@ Compact status strip with live-region semantics.
 |---|---|---|---|---|
 | `items` | `&[StatusItem]` | true | `` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `justify` | `Justify` | false | `Start` | Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly |
 
 ## Minimal usage
 

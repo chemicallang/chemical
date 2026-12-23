@@ -220,11 +220,30 @@ func check_intern_bound() : bool {
     if(r.z != 123) { return fail("intern-probe") }
     return true
 }
+// Additive capabilities: min_height, margin and a gradient background. They
+// must resolve, intern/merge like every other field, and leave defaults alone.
+func check_additive() : bool {
+    var t = Theme.light()
+    var s = Style.new().min_height(40.0f).margin(Insets.all(6.0f)).background_gradient(GradientBackground.vertical(ColorToken.Primary, ColorToken.Danger))
+    var r = style_resolve(s, &t)
+    if(!close(r.min_height, 40.0f)) { return fail("min-height") }
+    if(!close(r.margin.top, 6.0f) || !close(r.margin.left, 6.0f) || !close(r.margin.right, 6.0f) || !close(r.margin.bottom, 6.0f)) { return fail("margin") }
+    if(!r.background_gradient || !expect_color("gradient-from", r.gradient_from, t.color(ColorToken.Primary)) || !expect_color("gradient-to", r.gradient_to, t.color(ColorToken.Danger)) || r.gradient_axis != GradientAxis.Vertical) { return false }
+    var d = style_resolve(Style.new(), &t)
+    if(d.background_gradient || !close(d.min_height, 0.0f) || !close(d.margin.top, 0.0f)) { return fail("additive-default") }
+    var m = style_resolve(s.merge(Style.new().min_height(64.0f).background_gradient(GradientBackground.horizontal(ColorToken.Success, ColorToken.Warning))), &t)
+    if(!close(m.min_height, 64.0f) || !close(m.margin.top, 6.0f) || m.gradient_axis != GradientAxis.Horizontal || !expect_color("gradient-merge", m.gradient_from, t.color(ColorToken.Success)) || !expect_color("gradient-merge-to", m.gradient_to, t.color(ColorToken.Warning))) { return false }
+    // Same values intern to the same id; a changed gradient is a new id.
+    if(style_id(Style.new().min_height(40.0f)) != style_id(Style.new().min_height(40.0f))) { return fail("min-height-intern") }
+    if(style_id(s) == style_id(s.background_gradient(GradientBackground.diagonal(ColorToken.Primary, ColorToken.Danger, true)))) { return fail("gradient-intern") }
+    return true
+}
 public func run_style() : bool {
     if(!check_merge()) { return false }
     if(!check_state()) { return false }
     if(!check_default_and_compact()) { return false }
     if(!check_intern_bound()) { return false }
+    if(!check_additive()) { return false }
     return true
 }
 }

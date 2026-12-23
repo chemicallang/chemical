@@ -15,10 +15,12 @@ Command-backed icon-only action.
 | `icon` | `IconId` | true | `` |  |
 | `label` | `string_view` | true | `` |  |
 | `command` | `CommandId` | true | `` |  |
-| `variant` | `ButtonVariant` | false | `Secondary` | Primary, Secondary, Ghost, Danger |
+| `variant` | `ButtonVariant` | false | `Secondary` | Primary, Secondary, Ghost, Danger, GhostDanger |
 | `size` | `ControlSize` | false | `Md` | Sm, Md, Lg |
 | `disabled` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `shape` | `IconButtonShape` | false | `Square` | Square, Round |
+| `size_px` | `float` | false | `0` |  |
 
 ## Minimal usage
 

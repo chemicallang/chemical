@@ -16,6 +16,9 @@ struct StyleData {
     internal var f_height : Dim
     internal var f_min_width : float
     internal var f_max_width : float
+    internal var f_min_height : float
+    internal var f_margin : Insets
+    internal var f_background_gradient : GradientBackground
     internal var f_grow : float
     internal var f_shrink : float
     internal var f_basis : Dim
@@ -56,7 +59,7 @@ struct StyleData {
 }
 func make_default_style_data() : StyleData {
     return StyleData {
-        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
+        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_min_height : 0.0f, f_margin : Insets.zero(), f_background_gradient : GradientBackground.none(), f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
         f_text_style : TextStyle { family : FontFamily.Ui, family_name : "", size : 14.0f, weight : FontWeight.Regular, italic : false, line_height : 20.0f / 14.0f, letter_spacing : 0.0f, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, tab_size : 4u8 },
         f_text_align : TextAlign.Start, f_wrap : WrapMode.NoWrap, f_max_lines : 0u16, f_text_overflow : TextOverflow.Clip, f_tab_size : 4u8, set_mask : 0u64
     }
@@ -78,6 +81,9 @@ func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mas
            dim_equal(a.f_height, b.f_height) &&
            a.f_min_width == b.f_min_width &&
            a.f_max_width == b.f_max_width &&
+           a.f_min_height == b.f_min_height &&
+           (a.f_margin.left == b.f_margin.left && a.f_margin.top == b.f_margin.top && a.f_margin.right == b.f_margin.right && a.f_margin.bottom == b.f_margin.bottom) &&
+           (a.f_background_gradient.from == b.f_background_gradient.from && a.f_background_gradient.to == b.f_background_gradient.to && a.f_background_gradient.axis == b.f_background_gradient.axis) &&
            a.f_grow == b.f_grow &&
            a.f_shrink == b.f_shrink &&
            dim_equal(a.f_basis, b.f_basis) &&
@@ -168,6 +174,31 @@ public struct Style {
         var d = style_data(self.id)
         d.f_max_width = px
         d.set_mask = d.set_mask | (1u64 << 5u64)
+        return style_intern(d)
+    }
+
+    // Additive vertical minimum and outer margin. Existing width/padding
+    // methods are unchanged; layout consumes these fields when it supports them.
+    public func min_height(&self, px : float) : Style {
+        var d = style_data(self.id)
+        d.f_min_height = px
+        d.set_mask = d.set_mask | (1u64 << 42u64)
+        return style_intern(d)
+    }
+
+    public func margin(&self, m : Insets) : Style {
+        var d = style_data(self.id)
+        d.f_margin = m
+        d.set_mask = d.set_mask | (1u64 << 43u64)
+        return style_intern(d)
+    }
+
+    // Additive gradient background. `background(ColorToken)` still paints a
+    // solid fill; this records a plain two-stop gradient alongside it.
+    public func background_gradient(&self, g : GradientBackground) : Style {
+        var d = style_data(self.id)
+        d.f_background_gradient = g
+        d.set_mask = d.set_mask | (1u64 << 44u64)
         return style_intern(d)
     }
 
@@ -435,6 +466,9 @@ public struct Style {
         if((overlay_data.set_mask & (1u64 << 3u64)) != 0u64) { merged.f_height = overlay_data.f_height; merged.set_mask = merged.set_mask | (1u64 << 3u64) }
         if((overlay_data.set_mask & (1u64 << 4u64)) != 0u64) { merged.f_min_width = overlay_data.f_min_width; merged.set_mask = merged.set_mask | (1u64 << 4u64) }
         if((overlay_data.set_mask & (1u64 << 5u64)) != 0u64) { merged.f_max_width = overlay_data.f_max_width; merged.set_mask = merged.set_mask | (1u64 << 5u64) }
+        if((overlay_data.set_mask & (1u64 << 42u64)) != 0u64) { merged.f_min_height = overlay_data.f_min_height; merged.set_mask = merged.set_mask | (1u64 << 42u64) }
+        if((overlay_data.set_mask & (1u64 << 43u64)) != 0u64) { merged.f_margin = overlay_data.f_margin; merged.set_mask = merged.set_mask | (1u64 << 43u64) }
+        if((overlay_data.set_mask & (1u64 << 44u64)) != 0u64) { merged.f_background_gradient = overlay_data.f_background_gradient; merged.set_mask = merged.set_mask | (1u64 << 44u64) }
         if((overlay_data.set_mask & (1u64 << 6u64)) != 0u64) { merged.f_grow = overlay_data.f_grow; merged.set_mask = merged.set_mask | (1u64 << 6u64) }
         if((overlay_data.set_mask & (1u64 << 7u64)) != 0u64) { merged.f_shrink = overlay_data.f_shrink; merged.set_mask = merged.set_mask | (1u64 << 7u64) }
         if((overlay_data.set_mask & (1u64 << 8u64)) != 0u64) { merged.f_basis = overlay_data.f_basis; merged.set_mask = merged.set_mask | (1u64 << 8u64) }
@@ -509,6 +543,12 @@ public struct ResolvedStyle {
     var height : Dim
     var min_width : float
     var max_width : float
+    var min_height : float
+    var margin : Insets
+    var background_gradient : bool
+    var gradient_from : Color
+    var gradient_to : Color
+    var gradient_axis : GradientAxis
     var grow : float
     var shrink : float
     var basis : Dim
@@ -602,7 +642,12 @@ public func style_resolve(s : Style, t : &Theme) : ResolvedStyle {
         shadow : t.elevation(d.f_shadow), opacity : d.f_opacity,
         text : text, text_color : fg, text_role : d.f_text, text_weight : text.weight,
         width : d.f_width, height : d.f_height, min_width : d.f_min_width,
-        max_width : d.f_max_width, grow : d.f_grow, shrink : d.f_shrink,
+        max_width : d.f_max_width, min_height : d.f_min_height, margin : d.f_margin,
+        background_gradient : (d.set_mask & (1u64 << 44u64)) != 0u64,
+        gradient_from : t.color(d.f_background_gradient.from),
+        gradient_to : t.color(d.f_background_gradient.to),
+        gradient_axis : d.f_background_gradient.axis,
+        grow : d.f_grow, shrink : d.f_shrink,
         basis : d.f_basis, align_items : d.f_align_items, justify : d.f_justify,
         align_self : d.f_align_self, overflow : d.f_overflow, clip : d.f_clip,
         cursor : d.f_cursor, z : d.f_z, aspect : d.f_aspect, position : d.f_position,

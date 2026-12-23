@@ -17,7 +17,7 @@ component. Use this index with `llms.txt` and
 - [Label](label.md) — Form/field label text.
 - [Icon](icon.md) — Token-tinted icon with accessible label.
 - [Image](image.md) — Token-framed image with alt text and fit.
-- [Avatar](avatar.md) — Circular image with accessible name.
+- [Avatar](avatar.md) — Circular image or monogram with accessible name, size-aware typography and tone hooks.
 - [Spacer](spacer.md) — Token-sized axis spacer.
 - [Surface](surface.md) — Tone-only surface container with free children.
 - [Skeleton](skeleton.md) — Static or animated loading placeholder; motion respects reduced-motion.
@@ -79,7 +79,7 @@ component. Use this index with `llms.txt` and
 - [Breadcrumb](breadcrumb.md) — Breadcrumb trail with max-item truncation and ellipsis.
 - [Pagination](pagination.md) — Bounded page navigation with previous/next and numbered page commands.
 - [Toolbar](toolbar.md) — Wrapping command toolbar with disabled actions.
-- [StatusBar](status-bar.md) — Compact status strip with live-region semantics.
+- [StatusBar](status-bar.md) — Compact status strip with live-region semantics and justify/spacer support.
 
 ## Data views
 

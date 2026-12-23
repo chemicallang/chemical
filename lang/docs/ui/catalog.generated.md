@@ -20,6 +20,8 @@ Compact status/category label.
 | `tone` | `BadgeTone` (Neutral, Primary, Success, Danger, Warning) | false | `Neutral` |
 | `size` | `BadgeSize` (Sm, Md) | false | `Md` |
 | `test_id` | `string_view` | false | `` |
+| `dot` | `bool` | false | `false` |
+| `dot_tone` | `ColorToken` | false | `Danger` |
 
 A11y: role=Status; required=name
 
@@ -347,7 +349,7 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Avatar
 
-Circular image with accessible name.
+Circular image or monogram with accessible name, size-aware typography and tone hooks.
 
 | prop | type | required | default |
 |---|---|---|---|
@@ -355,6 +357,8 @@ Circular image with accessible name.
 | `label` | `string_view` | true | `` |
 | `size` | `float` | false | `32` |
 | `test_id` | `string_view` | false | `` |
+| `tone` | `ColorToken` | false | `Secondary` |
+| `text_tone` | `ColorToken` | false | `OnSecondary` |
 
 A11y: role=Image; required=name
 
@@ -598,7 +602,7 @@ Command-backed action button with variants and states.
 |---|---|---|---|
 | `label` | `string_view` | true | `` |
 | `command` | `CommandId` | true | `` |
-| `variant` | `ButtonVariant` (Primary, Secondary, Ghost, Danger) | false | `Secondary` |
+| `variant` | `ButtonVariant` (Primary, Secondary, Ghost, Danger, GhostDanger) | false | `Secondary` |
 | `size` | `ControlSize` (Sm, Md, Lg) | false | `Md` |
 | `icon` | `u32` | false | `0` |
 | `loading` | `bool` | false | `false` |
@@ -645,10 +649,12 @@ Command-backed icon-only action.
 | `icon` | `IconId` | true | `` |
 | `label` | `string_view` | true | `` |
 | `command` | `CommandId` | true | `` |
-| `variant` | `ButtonVariant` (Primary, Secondary, Ghost, Danger) | false | `Secondary` |
+| `variant` | `ButtonVariant` (Primary, Secondary, Ghost, Danger, GhostDanger) | false | `Secondary` |
 | `size` | `ControlSize` (Sm, Md, Lg) | false | `Md` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `shape` | `IconButtonShape` (Square, Round) | false | `Square` |
+| `size_px` | `float` | false | `0` |
 
 A11y: role=Button; states=disabled; required=name
 
@@ -1046,6 +1052,7 @@ Controlled single-line text field over the P2.4 edit core.
 | `required` | `bool` | false | `false` |
 | `invalid` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `leading_icon` | `u32` | false | `0` |
 
 A11y: role=TextField; states=disabled,readonly,required,invalid,secure; required=name
 
@@ -2371,12 +2378,13 @@ Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixt
 
 ## StatusBar
 
-Compact status strip with live-region semantics.
+Compact status strip with live-region semantics and justify/spacer support.
 
 | prop | type | required | default |
 |---|---|---|---|
 | `items` | `&[StatusItem]` | true | `` |
 | `test_id` | `string_view` | false | `` |
+| `justify` | `Justify` (Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly) | false | `Start` |
 
 A11y: role=Status; states=live; required=name
 
@@ -2457,6 +2465,7 @@ Virtualized table with sticky header, columns, sort/filter source hooks, selecti
 | `selected` | `u32` | false | `0` |
 | `overscan` | `u32` | false | `2` |
 | `test_id` | `string_view` | false | `` |
+| `row_background` | `ColorToken` | false | `SurfaceRaised` |
 
 A11y: role=Table; states=selected; required=name
 
@@ -3060,6 +3069,7 @@ Label/value/delta metric with semantic value and delta tone.
 | `delta_tone` | `StatDeltaTone` (Neutral, Positive, Negative) | false | `Neutral` |
 | `size` | `ControlSize` (Sm, Md, Lg) | false | `Md` |
 | `test_id` | `string_view` | false | `` |
+| `unit` | `string_view` | false | `` |
 
 A11y: role=Status; required=name
 

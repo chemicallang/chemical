@@ -2,7 +2,7 @@
 
 # Avatar
 
-Circular image with accessible name.
+Circular image or monogram with accessible name, size-aware typography and tone hooks.
 
 - Module: `ui_kit`
 - Source: `lang/libs/ui_kit/src/component.ch`
@@ -16,6 +16,8 @@ Circular image with accessible name.
 | `label` | `string_view` | true | `` |  |
 | `size` | `float` | false | `32` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `tone` | `ColorToken` | false | `Secondary` |  |
+| `text_tone` | `ColorToken` | false | `OnSecondary` |  |
 
 ## Minimal usage
 

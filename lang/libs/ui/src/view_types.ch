@@ -141,6 +141,31 @@ public variant ImageSource {
 @direct_init
 public struct Border { var width : float; var color : ColorToken }
 
+// Direction of an additive gradient background.
+public enum GradientAxis { Vertical, Horizontal, DiagonalDown, DiagonalUp }
+
+// Additive gradient background value. It deliberately holds only plain,
+// heap-free data (tokens + axis) so it can be stored inside an interned
+// StyleData without sharing ownership.
+@direct_init
+public struct GradientBackground {
+    var from : ColorToken
+    var to : ColorToken
+    var axis : GradientAxis
+    public func none() : GradientBackground {
+        return GradientBackground { from : ColorToken.Transparent, to : ColorToken.Transparent, axis : GradientAxis.Vertical }
+    }
+    public func vertical(from : ColorToken, to : ColorToken) : GradientBackground {
+        return GradientBackground { from : from, to : to, axis : GradientAxis.Vertical }
+    }
+    public func horizontal(from : ColorToken, to : ColorToken) : GradientBackground {
+        return GradientBackground { from : from, to : to, axis : GradientAxis.Horizontal }
+    }
+    public func diagonal(from : ColorToken, to : ColorToken, down : bool) : GradientBackground {
+        if(down) { return GradientBackground { from : from, to : to, axis : GradientAxis.DiagonalDown } } else { return GradientBackground { from : from, to : to, axis : GradientAxis.DiagonalUp } }
+    }
+}
+
 // Additive per-side border value. `Style.border()` keeps painting a uniform
 // border; `Style.border_sides()` (or the individual `border_top/right/
 // bottom/left` methods) overrides any side without changing `Border` itself.

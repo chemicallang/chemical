@@ -193,6 +193,18 @@ public func chart_ticks(c : &Chart) : [5]float {
     while(i<5u32){out[i as size_t]=d.x+d.w*(i as float)/4.0f;i=i+1u32};return out
 }
 public func chart_tick_label(v : float) : string { return chart_tick(v) }
+// Each chart's canvas needs its own identity. The plot key alone is not
+// enough: it is derived from key.id(), which is 0 for every key(label), so two
+// charts keyed key("line")/key("area") would share one canvas. Mix the full key
+// hash and id into the CanvasId so charts are distinct even when their keys
+// have the same id.
+public func chart_canvas_id(key : Key) : CanvasId {
+    var h = key.hash()
+    var v = ((h >> 32u64) ^ h) as u32
+    v = v ^ ((key.id() as u32) * 2654435761u32)
+    if(v == 0u32) { v = 1u32 }
+    return CanvasId.make(v)
+}
 public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
     unsafe {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
@@ -216,7 +228,7 @@ public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
             b.child(root,lg)
         }
         if(c.kind==ChartKind.Pie || c.kind==ChartKind.Donut || c.kind==ChartKind.Heatmap){
-            var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(c.height)),CanvasId.zero());b.child(root,cv)
+            var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(c.height)),chart_canvas_id(key));b.child(root,cv)
             if(c.animated && !b.frame_data.reduced_motion){b.animate_spec(cv,AnimProperty.Opacity,1.0f,AnimationSpec{duration:Duration{ms:400.0f},easing:Easing.EaseOut,delay:Duration{ms:0.0f},repeat:0u32,alternate:false})}
         } else {
             var ax_h=22.0f*ts
@@ -230,7 +242,7 @@ public func chart_view(b : &mut ViewBuilder, key : Key, c : &Chart) : NodeId {
             b.transform(ycol,Transform2D.translate(0.0f,ycol_y))
             var yi:u32=0u32;while(yi<=4u32){var yv=d.y2()-d.h*(yi as float)/4.0f;var yl=chart_axis_label(yv,d.h);var yt=b.text(key_of("chart_ytick",(key.id()<<8u64)|(yi as u64)),yl.to_view(),Style.new().height(Dim.Px(ax_h)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(ycol,yt);yi=yi+1u32}
             var right=b.column(key_of("chart_plotcol",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).gap(Space.XXS))
-            var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(canvas_h)),CanvasId.zero());b.child(right,cv)
+            var cv=b.canvas(key_of("plot",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(canvas_h)),chart_canvas_id(key));b.child(right,cv)
             var bar_cells=c.kind==ChartKind.Bar && c.labels.size()>0u32 && c.labels.size()<=8u32
             var xrow=b.row(key_of("chart_xaxis",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(ax_h)).padding(Insets{left:4.0f,top:0.0f,right:4.0f,bottom:0.0f}).justify(Justify.SpaceBetween).align_items(Align.Start))
             if(bar_cells){

@@ -92,7 +92,7 @@ func check_path_raster() : bool {
     return true
 }
 func check_registry() : bool {
-    var names=ui_icons::list();if(names.size()!=65u){return fail("icon-count")}
+    var names=ui_icons::list();if(names.size()!=71u){return fail("icon-count")}
     // Registry ids are positional: existing entries must never shift when new
     // glyphs are appended.
     var first=ui_icons::find(unsafe(names.get_ptr(0u)[0]));if(first is Option.None){return fail("icon-first")}
@@ -132,6 +132,24 @@ func check_registry() : bool {
         expect_id=expect_id+1u32
         ei=ei+1u
     }
+    // Docs-app glyphs (GitHub, sun, moon, copy, pencil, cloud) follow the
+    // editor block. Pin their ids and validate each appended path so an
+    // insertion can never shift the positional registry.
+    var docs=vector<string_view>()
+    docs.push("github");docs.push("sun");docs.push("moon");docs.push("copy");docs.push("pencil");docs.push("cloud")
+    var expect_docs:u32=66u32
+    var di:size_t=0u
+    while(di<docs.size()){
+        var dn=unsafe(docs.get_ptr(di)[0]);var dg=ui_icons::find(dn)
+        if(dg is Option.None){return fail("icon-docs-gap")}
+        var Some(dgid)=dg else return false
+        if(dgid.index()!=expect_docs){return fail("icon-docs-order")}
+        var dp=icon_path_for(dgid)
+        if(dp.commands.size()==0u32 || path_validate(&dp) is Result.Err){return fail("icon-docs-invalid")}
+        expect_docs=expect_docs+1u32
+        di=di+1u
+    }
+    if(expect_docs!=72u32){return fail("icon-docs-count")}
     var s=ui_icons::find("settings");if(s is Option.None){return fail("icon-find")}
     var g=ui_icons::find("gear");if(g is Option.None){return fail("icon-alias")}
     var missing=ui_icons::find("does-not-exist");if(missing is Option.Some){return fail("icon-missing")}

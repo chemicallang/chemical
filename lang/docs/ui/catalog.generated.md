@@ -532,6 +532,7 @@ Link-styled text with destination metadata.
 | `test_id` | `string_view` | false | `` |
 | `underline` | `bool` | false | `true` |
 | `icon` | `u32` | false | `0` |
+| `text_role` | `TextRole` (Display, H1, H2, H3, H4, Body, BodyStrong, Label, Caption, Code) | false | `Body` |
 
 A11y: role=Link; required=name
 
@@ -1069,6 +1070,9 @@ Controlled single-line text field over the P2.4 edit core.
 | `invalid` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
 | `leading_icon` | `u32` | false | `0` |
+| `size` | `ControlSize` (Sm, Md, Lg) | false | `Md` |
+| `label_visible` | `bool` | false | `true` |
+| `field_style` | `Style` | false | `zeroed<Style>()` |
 
 A11y: role=TextField; states=disabled,readonly,required,invalid,secure; required=name
 
@@ -1174,6 +1178,8 @@ Search field with prefix and clear command.
 | `read_only` | `bool` | false | `false` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `size` | `ControlSize` (Sm, Md, Lg) | false | `Md` |
+| `field_style` | `Style` | false | `zeroed<Style>()` |
 
 A11y: role=SearchBox; states=disabled,readonly; required=name
 
@@ -2402,6 +2408,9 @@ Compact status strip with live-region semantics and justify/spacer support.
 | `items` | `&[StatusItem]` | true | `` |
 | `test_id` | `string_view` | false | `` |
 | `justify` | `Justify` (Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly) | false | `Start` |
+| `height` | `float` | false | `28` |
+| `padding_x` | `float` | false | `24` |
+| `top_border_only` | `bool` | false | `true` |
 
 A11y: role=Status; states=live; required=name
 

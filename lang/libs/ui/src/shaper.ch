@@ -211,7 +211,7 @@ func shaper_auto_runs(ctx : &TextContext, cps : &vector<u32>, byte_offsets : &ve
     var i:size_t=0u
     while(i<cps.size()) {
         var cp=unsafe(cps.get_ptr(i)[0])
-        var pick=ui_internal::text_pick_ctx(ctx,cp)
+        var pick=ui_internal::text_pick_ctx(ctx,cp,style)
         var tag=shaper_auto_tag(cp)
         var hb= (features!=0u32) || tag!=0u32
         var start=i
@@ -222,7 +222,7 @@ func shaper_auto_runs(ctx : &TextContext, cps : &vector<u32>, byte_offsets : &ve
         while(i<cps.size()) {
             var cp2=unsafe(cps.get_ptr(i)[0])
             if(ui_internal::text_combining(cp2) || shaper_auto_joiner(cp2)) { i=i+1u; continue }
-            var p2=ui_internal::text_pick_ctx(ctx,cp2)
+            var p2=ui_internal::text_pick_ctx(ctx,cp2,style)
             var tag2=shaper_auto_tag(cp2)
             var hb2= (features!=0u32) || tag2!=0u32
             if(hb2!=hb){break}
@@ -335,7 +335,7 @@ func harfbuzz_shape_auto(ctx : &TextContext, text : string_view, style : TextSty
         // Re-pick the face immediately before shaping. Lazy pending-font loads
         // can push into `set.faces`, invalidating a pointer captured while the
         // run list was built.
-        var p0=ui_internal::text_pick_ctx(ctx,cps.get_ptr(r.start)[0])
+        var p0=ui_internal::text_pick_ctx(ctx,cps.get_ptr(r.start)[0],style)
         if(r.hb && p0.found && p0.font!=null) {
             var n=r.end-r.start
             var cap:u32=n as u32*4u32+8u32
@@ -395,11 +395,11 @@ func harfbuzz_shape(ctx : &TextContext, text : string_view, style : TextStyle, c
     var base=ui_internal::text_shape_run(ctx,text,style,c); base.glyphs.release(); var total=0i32
     var run_start:size_t=0u
     while(run_start<cps.size()) {
-        var p0=ui_internal::text_pick_ctx(ctx,cps.get_ptr(run_start)[0])
+        var p0=ui_internal::text_pick_ctx(ctx,cps.get_ptr(run_start)[0],style)
         if(!p0.found || p0.font==null){return Result.Err<TextShapeResult,UiError>(UiError.make(ErrorCode.Font,"no HarfBuzz face"))}
         var run_end=run_start+1u
         while(run_end<cps.size()) {
-            var pn=ui_internal::text_pick_ctx(ctx,cps.get_ptr(run_end)[0])
+            var pn=ui_internal::text_pick_ctx(ctx,cps.get_ptr(run_end)[0],style)
             if(!pn.found || pn.face!=p0.face || pn.hash!=p0.hash){break}
             run_end=run_end+1u
         }

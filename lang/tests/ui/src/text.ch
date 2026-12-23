@@ -226,7 +226,44 @@ func check_wrap_and_rich() : bool {
     if(ml.lines != 1u32 || !ml.truncated) { return fail("nowrap-max-lines") }
     return true
 }
+func styled_width(ctx : &TextContext, t : string_view, st : TextStyle) : float {
+    return ctx.measure(t, st, constraints(0.0f, 0u16, WrapMode.NoWrap)).width
+}
+func check_styled_faces() : bool {
+    var set = ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_bundle(&raw mut set, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("styled-bundle") }
+    if(!ui_internal::text_font_set_add_path(&raw mut set, "lang/tests/ui/assets/fonts/LiberationMono-Regular.ttf")) { return fail("styled-mono") }
+    var ctx = ui_internal::text_context_from_set(&raw mut set)
+    var h4 = Theme.light().text(TextRole.H4)
+    var regular = h4; regular.weight = FontWeight.Regular
+    var bold = h4; bold.weight = FontWeight.Bold
+    var w_regular = styled_width(&ctx, "Stops", regular)
+    var w_bold = styled_width(&ctx, "Stops", bold)
+    var w_semibold = styled_width(&ctx, "Stops", h4)
+    // 600 resolves to the registered bold face, deterministically.
+    if(!(w_semibold > w_regular + 1.0f)) { return fail("semibold-uses-bold") }
+    if(!close(w_semibold, w_bold)) { return fail("semibold-deterministic") }
+    // With only the regular face the resolver keeps regular: no synthetic weight.
+    var only = ui_internal::text_font_set_new()
+    if(!ui_internal::text_font_set_add_path(&raw mut only, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("styled-only") }
+    var octx = ui_internal::text_context_from_set(&raw mut only)
+    if(!close(styled_width(&octx, "Stops", h4), styled_width(&octx, "Stops", regular))) { return fail("no-synthetic-weight") }
+    // Code is fixed-advance: narrow and wide glyphs measure the same.
+    var code = Theme.light().text(TextRole.Code)
+    if(!close(styled_width(&ctx, "iiii", code), styled_width(&ctx, "MMMM", code))) { return fail("code-mono-advance") }
+    var body = Theme.light().text(TextRole.Body)
+    if(!(styled_width(&ctx, "    x", code) > styled_width(&ctx, "    x", body) + 5.0f)) { return fail("code-space-wide") }
+    // No mono face: the synthesized 0.6em advance still aligns columns.
+    if(!close(styled_width(&octx, "iiii", code), styled_width(&octx, "MMMM", code))) { return fail("code-synth-advance") }
+    // Letter spacing is additive, stored in em.
+    var spaced = body; spaced.letter_spacing = 0.1f
+    var d = styled_width(&ctx, "AAAA", spaced) - styled_width(&ctx, "AAAA", body)
+    if(!(d > 5.0f && d < 6.0f)) { return fail("letter-spacing") }
+    set.close(); only.close()
+    return true
+}
 public func run_text_metrics() : bool {
+    if(!check_styled_faces()) { return false }
     if(!check_font_cmap()) { return false }
     if(!check_metrics_json_present()) { return false }
     if(!check_text_metrics()) { return false }

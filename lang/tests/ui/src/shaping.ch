@@ -98,7 +98,9 @@ func check_breaks(ctx : &TextContext) : bool {
     unsafe{printf("shaping ellipsis glyphs=%u lines=%u count=%u width=%.3f\n",tr.glyphs.size() as int,tr.lines.size() as int,tr.lines.get_ptr(0)[0].count,tr.metrics.width)}
     var sp=shape(ctx,"A ",c_none())
     var a=shape(ctx,"A",c_none())
-    if(sp.metrics.width != a.metrics.width){return fail("trailing-space")}
+    // Runs are shaped independently, so a trailing space keeps its advance;
+    // line layout is what trims it at a line end.
+    if(!(sp.metrics.width > a.metrics.width)){return fail("trailing-space")}
     var nb=shape(ctx,"hello\u00A0world",c_wrap(35.0f,0u16,TextOverflow.Clip))
     if(nb.lines.size()!=1u){var li2:size_t=0u; while(li2<nb.lines.size()){var ll=nb.lines.get_ptr(li2);unsafe{printf("nbsp line %u start=%u count=%u w=%.2f bytes=%u-%u\n",li2 as int,ll.start,ll.count,ll.width,ll.byte_start,ll.byte_end)};li2=li2+1u}; unsafe{printf("nbsp lines=%u width=%.3f glyphs=%u\n",nb.lines.size() as int,nb.metrics.width,nb.glyphs.size() as int)};return fail("nbsp-break")}
     unsafe{printf("shaping breaks long=%u cjk=%u hyphen=%u trunc=%d trailing=%.4f\n",long.lines.size() as int,cjk.lines.size() as int,hy.lines.size() as int,tr.truncated as int,sp.metrics.width)}
@@ -294,6 +296,47 @@ func check_mixed_faces() : bool {
     if(!close(sh.metrics.height,34.285713f)){return fail("mixed-lineheight")}
     unsafe{printf("shaping mixed faces=0/1/2/3/1 adv=598/647/598/538/1109 width=%.5f height=%.5f\n",sh.metrics.width,sh.metrics.height)}
     sh.close(); set.close()
+    return true
+}
+
+func check_rich_inheritance() : bool {
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("inherit-set")}
+    var Ok(set)=loaded else return false
+    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    // An inherited span keeps the paragraph role's mono face instead of
+    // resetting it to the default UI family.
+    var code_style=Theme.light().text(TextRole.Code)
+    var mono_text=string("ii")
+    var mono_spans=vector<RichSpan>()
+    mono_spans.push(make_rich(mono_text.to_view(),rich_style_inherit(),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var mono_shape=ui_internal::text_shape_rich_styled(&ctx,mono_spans.as_span(),code_style,c_none())
+    if(mono_shape.glyphs.size()!=2u){return fail("inherit-mono-glyphs")}
+    var mg0=unsafe(mono_shape.glyphs.get_ptr(0)[0]); var mg1=unsafe(mono_shape.glyphs.get_ptr(1)[0])
+    if(mg0.face!=3u32){unsafe{printf("inherit mono face=%u\n",mg0.face as int)};return fail("inherit-mono-face")}
+    if(mg0.advance_q!=mg1.advance_q){return fail("inherit-mono-advance")}
+    // An inherited span keeps the role weight too (BodyStrong -> bold face).
+    var strong_style=Theme.light().text(TextRole.BodyStrong)
+    var strong_text=string("A")
+    var strong_spans=vector<RichSpan>()
+    strong_spans.push(make_rich(strong_text.to_view(),rich_style_inherit(),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var strong_shape=ui_internal::text_shape_rich_styled(&ctx,strong_spans.as_span(),strong_style,c_none())
+    if(strong_shape.glyphs.size()!=1u){return fail("inherit-weight-glyphs")}
+    var sg=unsafe(strong_shape.glyphs.get_ptr(0)[0])
+    if(sg.face!=1u32){unsafe{printf("inherit weight face=%u\n",sg.face as int)};return fail("inherit-weight-face")}
+    // Letter spacing changes advances in the rich path as well.
+    var plain=vector<RichSpan>(); var spaced=vector<RichSpan>()
+    var two=string("AA")
+    plain.push(make_rich(two.to_view(),rich_style_inherit(),ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var ls=rich_style_inherit(); ls.letter_spacing=0.1f
+    spaced.push(make_rich(two.to_view(),ls,ColorToken.OnSurface,ColorToken.Transparent,Option.None<string_view>(),0u8))
+    var base=Theme.light().text(TextRole.Body)
+    var p=ui_internal::text_shape_rich_styled(&ctx,plain.as_span(),base,c_none())
+    var s=ui_internal::text_shape_rich_styled(&ctx,spaced.as_span(),base,c_none())
+    var d=s.metrics.width-p.metrics.width
+    if(!(d>2.7f && d<2.9f)){unsafe{printf("rich letter spacing delta=%.4f\n",d)};return fail("rich-letter-spacing")}
+    unsafe{printf("shaping rich_inherit mono_face=%u mono_adv=%d weight_face=%u ls_delta=%.4f\n",mg0.face as int,mg0.advance_q,sg.face as int,d)}
+    p.close(); s.close(); mono_shape.close(); strong_shape.close(); set.close()
     return true
 }
 
@@ -552,6 +595,7 @@ public func run_shaping_tests() : bool {
     if(!check_rich()){return false}
     if(!check_rich_display()){return false}
     if(!check_mixed_faces()){return false}
+    if(!check_rich_inheritance()){return false}
     if(!check_rich_cache()){return false}
     if(!check_rich_decor()){return false}
     if(!check_cache()){return false}

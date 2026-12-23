@@ -17,6 +17,7 @@ Link-styled text with destination metadata.
 | `test_id` | `string_view` | false | `` |  |
 | `underline` | `bool` | false | `true` |  |
 | `icon` | `u32` | false | `0` |  |
+| `text_role` | `TextRole` | false | `Body` | Display, H1, H2, H3, H4, Body, BodyStrong, Label, Caption, Code |
 
 ## Minimal usage
 

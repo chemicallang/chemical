@@ -32,6 +32,9 @@ Controlled single-line text field over the P2.4 edit core.
 | `invalid` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
 | `leading_icon` | `u32` | false | `0` |  |
+| `size` | `ControlSize` | false | `Md` | Sm, Md, Lg |
+| `label_visible` | `bool` | false | `true` |  |
+| `field_style` | `Style` | false | `zeroed<Style>()` |  |
 
 ## Minimal usage
 

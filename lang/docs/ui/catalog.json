@@ -1140,6 +1140,21 @@
         },
         "icon": {
           "type": "u32"
+        },
+        "text_role": {
+          "type": "string",
+          "enum": [
+            "Display",
+            "H1",
+            "H2",
+            "H3",
+            "H4",
+            "Body",
+            "BodyStrong",
+            "Label",
+            "Caption",
+            "Code"
+          ]
         }
       },
       "required": [
@@ -1152,10 +1167,12 @@
     "children": false,
     "variants": [
       "underline",
-      "icon"
+      "icon",
+      "text_role"
     ],
     "defaults": [
-      "underline=true"
+      "underline=true",
+      "text_role=Body"
     ],
     "required_a11y": [
       "name"
@@ -2312,6 +2329,20 @@
         },
         "leading_icon": {
           "type": "u32"
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "label_visible": {
+          "type": "bool"
+        },
+        "field_style": {
+          "type": "Style"
         }
       },
       "required": [
@@ -2338,7 +2369,9 @@
       "disabled=false",
       "secure=false",
       "required=false",
-      "invalid=false"
+      "invalid=false",
+      "size=Md",
+      "label_visible=true"
     ],
     "required_a11y": [
       "name"
@@ -2580,6 +2613,17 @@
         },
         "test_id": {
           "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "Sm",
+            "Md",
+            "Lg"
+          ]
+        },
+        "field_style": {
+          "type": "Style"
         }
       },
       "required": [
@@ -2600,7 +2644,8 @@
       "placeholder=Search",
       "clearable=true",
       "max_length=0",
-      "show_count=false"
+      "show_count=false",
+      "size=Md"
     ],
     "required_a11y": [
       "name"
@@ -5372,6 +5417,15 @@
             "SpaceAround",
             "SpaceEvenly"
           ]
+        },
+        "height": {
+          "type": "float"
+        },
+        "padding_x": {
+          "type": "float"
+        },
+        "top_border_only": {
+          "type": "bool"
         }
       },
       "required": [
@@ -5385,7 +5439,10 @@
       "justify"
     ],
     "defaults": [
-      "justify=Start"
+      "justify=Start",
+      "height=28",
+      "padding_x=24",
+      "top_border_only=true"
     ],
     "required_a11y": [
       "name"

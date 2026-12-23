@@ -15,6 +15,9 @@ Compact status strip with live-region semantics and justify/spacer support.
 | `items` | `&[StatusItem]` | true | `` |  |
 | `test_id` | `string_view` | false | `` |  |
 | `justify` | `Justify` | false | `Start` | Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly |
+| `height` | `float` | false | `28` |  |
+| `padding_x` | `float` | false | `24` |  |
+| `top_border_only` | `bool` | false | `true` |  |
 
 ## Minimal usage
 

@@ -176,9 +176,9 @@ func text_is_hyphen(cp : u32) : bool { return cp == 0x002Du32 || cp == 0x2010u32
 func text_is_line_terminator(cp : u32) : bool { return cp == 0x0Au32 || cp == 0x0Du32 }
 func text_q(v : float) : i32 { return (v * 64.0f + 0.5f) as i32 }
 
-func text_pick_ctx(ctx : &TextContext, cp : u32) : TextPick {
+func text_pick_ctx(ctx : &TextContext, cp : u32, style : TextStyle) : TextPick {
     unsafe {
-    if(ctx.font_set != null) { return text_font_set_pick(ctx.font_set, cp) }
+    if(ctx.font_set != null) { return text_font_set_pick_styled(ctx.font_set, cp, style.weight, style.italic, style.family, style.family_name) }
     if(ctx.has_font) {
         var g = ctx.font_value.glyph(cp)
         if(g is Result.Ok) {
@@ -191,6 +191,35 @@ func text_pick_ctx(ctx : &TextContext, cp : u32) : TextPick {
     }
     return TextPick { found:false, face:0u32, gid:0u16, kind:0u8, font:null, hash:0u64, advance_units:0i16, upem:0u16 }
     }
+}
+
+func text_pick_family(ctx : &TextContext, pick : TextPick) : FontFamily {
+    unsafe {
+        if(ctx.font_set == null || !pick.found) { return FontFamily.Ui }
+        if(pick.face >= ctx.font_set.faces.size()) { return FontFamily.Ui }
+        return ctx.font_set.faces.get_ptr(pick.face as size_t).family
+    }
+}
+
+// Fixed advance for one base glyph in a Code (monospace) run. A loaded mono
+// face supplies its real advance; otherwise synthesize 0.6em so indentation
+// and token columns still line up even without a bundled mono fallback.
+func text_fixed_advance_q(ctx : &TextContext, pick : TextPick, size : float) : i32 {
+    var s = size
+    if(s <= 0.0f || s != s) { s = 14.0f }
+    if(pick.found && pick.kind == 1u8 && pick.upem > 0u16 && text_pick_family(ctx, pick) == FontFamily.Mono) {
+        return text_q((pick.advance_units as float) * s / (pick.upem as float))
+    }
+    return text_q(s * 0.6f)
+}
+
+// Letter spacing is stored in em, like the theme tokens (`-0.01em`).
+func text_letter_spacing_q(style : TextStyle, size : float) : i32 {
+    var s = size
+    if(s <= 0.0f || s != s) { s = 14.0f }
+    var ls = style.letter_spacing
+    if(ls == 0.0f || ls != ls) { return 0i32 }
+    return text_q(ls * s)
 }
 
 func text_line_geometry(ctx : &TextContext, size : float, ratio : float) : [5]float {
@@ -233,14 +262,16 @@ func text_shape_clusters(ctx : &TextContext, text : string_view, style : TextSty
         var cp=u.cp
         var j=i+u.step
         while(j<len){var n=text_utf8_next(data,len,j);if(n.step==0u){break};if(text_combining(n.cp)){j=j+n.step}else{break}}
-        var pick=text_pick_ctx(ctx,cp)
+        var pick=text_pick_ctx(ctx,cp,style)
         var face=pick.face; var hash=pick.hash; var gid=pick.gid; var kind=pick.kind
         if(!pick.found) { gid=0u16; kind=4u8 } else if(kind!=1u8) { gid=0u16 }
         var adv_units:i32=0i32
         if(pick.found && kind==1u8 && pick.upem>0u16) { adv_units=pick.advance_units as i32 }
         var width_q:i32=0i32
-        if(adv_units!=0i32) { width_q=text_q((adv_units as float)*style.size/(pick.upem as float)) }
+        if(style.family==FontFamily.Mono) { width_q=text_fixed_advance_q(ctx,pick,style.size) }
+        else if(adv_units!=0i32) { width_q=text_q((adv_units as float)*style.size/(pick.upem as float)) }
         if(width_q<=0) { width_q=text_q(style.size*0.5f) }
+        if(!text_is_line_terminator(cp)) { width_q=width_q+text_letter_spacing_q(style,style.size) }
         var break_after=text_is_space(cp) || text_is_hyphen(cp) || text_cjk(cp)
         if(text_no_break(cp)) { break_after=false }
         clusters.push(TextClusterRec { byte_start:cluster_start, byte_end:j as u32, cp:cp,
@@ -278,7 +309,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         var cl=clusters.get_ptr(idx)
         var data=text.data(); var len=text.size()
         var u=text_utf8_next(data,len,cl.byte_start as size_t)
-        var pick=text_pick_ctx(ctx,u.cp)
+        var pick=text_pick_ctx(ctx,u.cp,style)
         var face=pick.face; var hash=pick.hash; var base_gid=pick.gid; var kind=pick.kind
         if(!pick.found) { base_gid=0u16; kind=4u8 } else if(kind!=1u8) { base_gid=0u16 }
         var face_font=pick.font
@@ -315,7 +346,9 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
                     }
                 }
             }
+            if(style.family==FontFamily.Mono && first_glyph) { advance_q=text_fixed_advance_q(ctx,pick,size) }
             if(advance_q<=0 && first_glyph) { advance_q=text_q(size*0.5f) }
+            if(first_glyph) { advance_q=advance_q+text_letter_spacing_q(style,size) }
             var flags:u32=1u32; if(kind==1u8){flags=0u32}
             if(text_is_space(cu.cp)){flags=flags|2u32}
             glyphs.push(ShapedGlyph { face:face, glyph_id:gid, cluster:cl.byte_start,
@@ -374,11 +407,15 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             first_cluster=false
         }
         if(line_end==line_start && !at_end && !clusters.get_ptr(line_start).newline) { line_end=line_start+1u }
-        // A plain run is one text node: trailing spaces at its end carry no
-        // width (CSS trims them at a line end). The rich path keeps them
-        // between runs; see text_shape_rich_styled.
+        // Keep trailing spaces at the end of a run: runs are shaped
+        // independently, so trimming here glues adjacent runs together
+        // ("struct" + " " + "Greeting"). Line layout trims at a line end.
+        var at_run_end = line_end >= clusters.size()
+        var ended_newline = line_end>line_start && clusters.get_ptr(line_end-1u).newline
         var trim_end=line_end
-        while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
+        if(!at_run_end || ended_newline) {
+            while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
+        }
         var glyph_start:u32=0u32; var glyph_end:u32=0u32
         if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start} else { glyph_start=glyphs.size() as u32 }
         if(trim_end>line_start){
@@ -410,11 +447,12 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         if(hard_truncated) { break }
     }
     if(out.truncated && c.overflow == TextOverflow.Ellipsis && out.lines.size() > 0u) {
-        var ep=text_pick_ctx(ctx,0x2026u32)
+        var ep=text_pick_ctx(ctx,0x2026u32,style)
         var eface=ep.face; var ehash=ep.hash; var egid=ep.gid
         if(!ep.found || ep.kind != 1u8) { egid=0u16; eface=0u32; ehash=0u64 }
         var eadv:i32=0i32
-        if(ep.found && ep.kind==1u8 && ep.upem>0u16) { eadv=text_q((ep.advance_units as float)*size/(ep.upem as float)) }
+        if(style.family==FontFamily.Mono) { eadv=text_fixed_advance_q(ctx,ep,size) }
+        else if(ep.found && ep.kind==1u8 && ep.upem>0u16) { eadv=text_q((ep.advance_units as float)*size/(ep.upem as float)) }
         if(eadv<=0){eadv=text_q(size*0.5f)}
         var li=out.lines.size()-1u
         var last=out.lines.get_ptr(li)
@@ -461,9 +499,13 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
 
 func text_rich_resolve_style(base : TextStyle, rs : RichStyle) : TextStyle {
     var s = base
-    s.weight = rs.weight
+    // Regular/Ui are the inherit sentinels: a span built by
+    // `rich_style_inherit()` keeps the paragraph role's weight and face
+    // (Code stays mono, BodyStrong stays semibold). An explicit non-default
+    // weight/family still overrides.
+    if(rs.weight != FontWeight.Regular) { s.weight = rs.weight }
     s.italic = rs.italic
-    s.family = rs.family
+    if(rs.family != FontFamily.Ui) { s.family = rs.family }
     if(rs.family_name.size() > 0u) { s.family_name = rs.family_name }
     if(rs.size > 0.0f) { s.size = rs.size }
     if(rs.line_height > 0.0f) { s.line_height = rs.line_height }
@@ -574,8 +616,10 @@ func text_rich_clusters(ctx : &TextContext, text : string_view, spans : &[RichSp
         if(pick.found && kind==1u8 && pick.upem>0u16) { adv_units=pick.advance_units as i32 }
         var size=st.size; if(size<=0.0f || size!=size) { size=14.0f }
         var width_q:i32=0i32
-        if(adv_units!=0i32) { width_q=text_q((adv_units as float)*size/(pick.upem as float)) }
+        if(st.family==FontFamily.Mono) { width_q=text_fixed_advance_q(ctx,pick,size) }
+        else if(adv_units!=0i32) { width_q=text_q((adv_units as float)*size/(pick.upem as float)) }
         if(width_q<=0) { width_q=text_q(size*0.5f) }
+        if(!text_is_line_terminator(cp)) { width_q=width_q+text_letter_spacing_q(st,size) }
         var break_after=text_is_space(cp) || text_is_hyphen(cp) || text_cjk(cp)
         if(text_no_break(cp)) { break_after=false }
         clusters.push(TextClusterRec { byte_start:cluster_start, byte_end:j as u32, cp:cp,
@@ -684,7 +728,9 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
                     }
                 }
             }
+            if(st.family==FontFamily.Mono && first_glyph) { advance_q=text_fixed_advance_q(ctx,pick,size) }
             if(advance_q<=0 && first_glyph) { advance_q=text_q(size*0.5f) }
+            if(first_glyph) { advance_q=advance_q+text_letter_spacing_q(st,size) }
             var flags:u32=1u32; if(kind==1u8){flags=0u32}
             if(text_is_space(cu.cp)){flags=flags|2u32}
             glyphs.push(ShapedGlyph { face:face, glyph_id:gid, cluster:cl.byte_start,

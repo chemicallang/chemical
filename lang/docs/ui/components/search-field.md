@@ -25,6 +25,8 @@ Search field with prefix and clear command.
 | `read_only` | `bool` | false | `false` |  |
 | `disabled` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `size` | `ControlSize` | false | `Md` | Sm, Md, Lg |
+| `field_style` | `Style` | false | `zeroed<Style>()` |  |
 
 ## Minimal usage
 

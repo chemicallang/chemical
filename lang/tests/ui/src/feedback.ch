@@ -25,7 +25,7 @@ func builder_checks() : bool {
     if(ui_internal::view_diagnostic_count(&b)!=0u32){return ffail("alert-diagnostic")}
     var asem=sem_of(&b,a);var Some(av)=asem else return ffail("alert-sem")
     if(av.role!=Role.Alert || av.states.live!=1u8){return ffail("alert-a11y")}
-    var acts=ui_internal::view_child_at(&b,a,2u32);var Some(an)=acts else return ffail("alert-actions")
+    var acts=ui_internal::view_child_at(&b,a,3u32);var Some(an)=acts else return ffail("alert-actions")
     var act=ui_internal::view_child_at(&b,an,0u32);var Some(acn)=act else return ffail("alert-action")
     var cls=ui_internal::view_child_at(&b,an,1u32);var Some(cln)=cls else return ffail("alert-close")
     if(!ui_internal::view_has_command(&b,acn) || !ui_internal::view_has_command(&b,cln)){return ffail("alert-commands")}

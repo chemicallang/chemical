@@ -120,8 +120,13 @@ public func badge(b : &mut ViewBuilder, key : Key, props : BadgeProps) : NodeId 
     var n=b.row(key,Style.new().height(Dim.Px(h*ts)).padding(Insets{left:pad_x*ts,top:0.0f,right:pad_x*ts,bottom:0.0f}).gap(Space.XXS).align_items(Align.Center).background(bg).foreground(fg).radius(Radius.Full))
     if(props.dot) {
         var ds=6.0f*ts
-        var d=b.row(key_of("badge_dot",key.id()),Style.new().width(Dim.Px(ds)).height(Dim.Px(ds)).radius(Radius.Full).background(props.dot_tone))
-        b.child(n,d)
+        // The design gap between the dot and the label is 6 px, but the
+        // comfortable spacing scale has no 6 step (XXS=2, XS=4). The dot's box
+        // is 6 px of mark plus 4 px of trailing space, so the row's 2 px gap
+        // completes the 6 px visual gap.
+        var dbox=b.row(key_of("badge_dot",key.id()),Style.new().width(Dim.Px(ds+4.0f*ts)).height(Dim.Px(ds)).align_items(Align.Center))
+        var d=b.row(key_of("badge_dot_mark",key.id()),Style.new().width(Dim.Px(ds)).height(Dim.Px(ds)).radius(Radius.Full).background(props.dot_tone))
+        b.child(dbox,d);b.child(n,dbox)
     }
     if(props.icon!=0u32) {
         var isz=Space.XXS;if(props.size==BadgeSize.Sm){isz=Space.XXS}
@@ -418,16 +423,19 @@ public func skeleton(b : &mut ViewBuilder, key : Key, props : SkeletonProps) : N
     // icon (external-link, chevron, ...). 0 means no icon.
     var underline : bool
     var icon : u32
-    @make func make(text : string_view, href : string_view, test_id : string_view = "", underline : bool = true, icon : u32 = 0u32) : LinkProps {
-        return LinkProps{text:text,href:href,test_id:test_id,underline:underline,icon:icon}
+    // Additive: the text role controls size/line-height, so a link can be as
+    // small as Caption or as large as a heading instead of being pinned to
+    // Body's 20 px line.
+    var text_role : TextRole
+    @make func make(text : string_view, href : string_view, test_id : string_view = "", underline : bool = true, icon : u32 = 0u32, text_role : TextRole = TextRole.Body) : LinkProps {
+        return LinkProps{text:text,href:href,test_id:test_id,underline:underline,icon:icon,text_role:text_role}
     }
 }
 public func link(b : &mut ViewBuilder, key : Key, props : LinkProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var dec=0u8;if(props.underline){dec=TEXT_DECORATION_UNDERLINE}
     var spans=vector<RichSpan>()
     spans.push(RichSpan{text:props.text,style:rich_style_inherit(),color:ColorToken.Primary,background:ColorToken.Transparent,link:Option.Some<string_view>(props.href),decoration:dec})
-    var tst=Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Body).foreground(ColorToken.Primary)
+    var tst=Style.new().text(props.text_role).foreground(ColorToken.Primary)
     var n : NodeId
     if(props.icon!=0u32) {
         n=b.row(key,Style.new().gap(Space.XS).align_items(Align.Center))
@@ -750,8 +758,15 @@ public struct TextInputProps {
     // Additive leading icon slot (e.g. a search magnifier) rendered inside the
     // field before any text prefix. 0 means no icon.
     var leading_icon : u32
-    @make func make(label : string_view, value : string_view, command : CommandId, change_command : CommandId, clear_command : CommandId, placeholder : string_view = "", hint : string_view = "", error : string_view = "", prefix : string_view = "", suffix : string_view = "", max_length : u32 = 0u32, show_count : bool = false, clearable : bool = false, read_only : bool = false, disabled : bool = false, secure : bool = false, required : bool = false, invalid : bool = false, test_id : string_view = "", leading_icon : u32 = 0u32) : TextInputProps {
-        return TextInputProps{label:label,hint:hint,error:error,placeholder:placeholder,prefix:prefix,suffix:suffix,value:value,max_length:max_length,show_count:show_count,clearable:clearable,read_only:read_only,disabled:disabled,secure:secure,required:required,invalid:invalid,command:command,change_command:change_command,clear_command:clear_command,test_id:test_id,leading_icon:leading_icon}
+    // Additive: control height (Sm 32 / Md 36 / Lg 40) instead of one fixed
+    // 36 px row; callers can also restyle the inner row through field_style.
+    var size : ControlSize
+    // Additive: hide the visible form label while keeping it as the a11y name.
+    var label_visible : bool
+    // Additive: merged over the inner field row (background, radius, border...).
+    var field_style : Style
+    @make func make(label : string_view, value : string_view, command : CommandId, change_command : CommandId, clear_command : CommandId, placeholder : string_view = "", hint : string_view = "", error : string_view = "", prefix : string_view = "", suffix : string_view = "", max_length : u32 = 0u32, show_count : bool = false, clearable : bool = false, read_only : bool = false, disabled : bool = false, secure : bool = false, required : bool = false, invalid : bool = false, test_id : string_view = "", leading_icon : u32 = 0u32, size : ControlSize = ControlSize.Md, label_visible : bool = true, field_style : Style = zeroed<Style>()) : TextInputProps {
+        return TextInputProps{label:label,hint:hint,error:error,placeholder:placeholder,prefix:prefix,suffix:suffix,value:value,max_length:max_length,show_count:show_count,clearable:clearable,read_only:read_only,disabled:disabled,secure:secure,required:required,invalid:invalid,command:command,change_command:change_command,clear_command:clear_command,test_id:test_id,leading_icon:leading_icon,size:size,label_visible:label_visible,field_style:field_style}
     }
 }
 public struct NumberFieldProps {
@@ -810,13 +825,17 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     var bad=props.invalid || force_invalid || props.error.size()>0u
     var root=b.column(key_of("input",key.hash()),Style.new().width(Dim.Fill()).gap(Space.SM))
     var label_node=zeroed<NodeId>()
-    if(props.label.size()>0u) {
+    if(props.label.size()>0u && props.label_visible) {
         var lab=string();lab.append_view(&props.label);if(props.required){lab.append_view(" *")}
         var l=b.text(key_of("label",key.id()),lab.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Label).foreground(ColorToken.OnSurface));b.child(root,l);label_node=l
     }
-    var field_h=(36.0f*ts);if(rows>1u32){field_h=(rows as float*20.0f+16.0f)*ts}
+    var field_h=(36.0f*ts)
+    if(props.size==ControlSize.Sm){field_h=(32.0f*ts)} else if(props.size==ControlSize.Lg){field_h=(40.0f*ts)}
+    if(rows>1u32){field_h=(rows as float*20.0f+16.0f)*ts}
     var border_color=ColorToken.Border;if(bad){border_color=ColorToken.Danger}
-    var row=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.SM))
+    var row_style=Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.SM)
+    row_style=row_style.merge(props.field_style)
+    var row=b.row(key,row_style)
     // The value lives in a clipping content box: single-line text can never
     // paint past the field, and the edit overlay uses this box as its clip.
     var field_content=b.row(key_of("content",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip).gap(Space.XS).align_items(Align.Center))
@@ -870,6 +889,13 @@ public func text_area(b : &mut ViewBuilder, key : Key, props : TextInputProps, r
 }
 public func search_field(b : &mut ViewBuilder, key : Key, props : TextInputProps) : NodeId {
     var p=props;p.clearable=true
+    // In a top bar the placeholder is the visible name; showing the form label
+    // above the field both duplicates it and breaks the compact bar height. The
+    // label still becomes the a11y name through text_field's semantics.
+    if(p.placeholder.size()>0u){p.label_visible=false}
+    // A search field reads as a recessed well; a caller-supplied field_style
+    // still wins over this default.
+    p.field_style=Style.new().background(ColorToken.SurfaceSunken).merge(p.field_style)
     return text_field(b,key,p,1u32,Role.SearchBox,false,true,false,false)
 }
 public func password_field(b : &mut ViewBuilder, key : Key, props : TextInputProps) : NodeId {
@@ -1574,10 +1600,20 @@ public struct StatusItem { var text:string_view;var tone:ColorToken
     @make func make(text:string_view,tone:ColorToken=ColorToken.OnSurfaceMuted) : StatusItem { return StatusItem{text:text,tone:tone} }
 }
 public struct StatusBarProps { var items:&[StatusItem];var test_id:string_view;var justify:Justify
-    @make func make(items:&[StatusItem],test_id:string_view="",justify:Justify=Justify.Start) : StatusBarProps { return StatusBarProps{items:items,test_id:test_id,justify:justify} }
+    // Additive geometry: the design reference is a 28 px strip with 24 px
+    // side padding and a top rule only. Pass a larger height/padding or
+    // top_border_only=false to get the boxed variant.
+    var height:float;var padding_x:float;var top_border_only:bool
+    @make func make(items:&[StatusItem],test_id:string_view="",justify:Justify=Justify.Start,height:float=28.0f,padding_x:float=24.0f,top_border_only:bool=true) : StatusBarProps { return StatusBarProps{items:items,test_id:test_id,justify:justify,height:height,padding_x:padding_x,top_border_only:top_border_only} }
 }
 public func status_bar(b : &mut ViewBuilder, key : Key, props : StatusBarProps) : NodeId {
-    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f};var r=b.row(key,Style.new().width(Dim.Fill()).height(Dim.Px(32.0f*ts)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).gap(Space.MD).align_items(Align.Center).justify(props.justify).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}));var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(16.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var h=props.height;if(h<=0.0f){h=28.0f}
+    var px=props.padding_x;if(px<0.0f){px=0.0f}
+    var st=Style.new().width(Dim.Fill()).height(Dim.Px(h*ts)).padding(Insets{left:px*ts,top:0.0f,right:px*ts,bottom:0.0f}).gap(Space.MD).align_items(Align.Center).justify(props.justify).background(ColorToken.SurfaceRaised)
+    if(props.top_border_only){st=st.border_top(Border{width:1.0f,color:ColorToken.Border})}
+    else{st=st.border(Border{width:1.0f,color:ColorToken.Border})}
+    var r=b.row(key,st);var i:size_t=0u;while(i<props.items.size()){var it=props.items[i];var t=b.text(key_of("status",(key.id()<<8u64)|(i as u64)),it.text,Style.new().height(Dim.Px(16.0f*ts)).text(TextRole.Caption).foreground(it.tone));b.child(r,t);i=i+1u};if(props.test_id.size()>0u){b.test_id(r,props.test_id)};b.semantics(r,kit_sem(Role.Status,"Status bar"));return r
 }
 
 // P7.4c measured-extent index. A caller-owned cache of row heights plus a
@@ -2020,24 +2056,49 @@ func feedback_live(tone : FeedbackTone) : u8 {
     if(tone==FeedbackTone.Info || tone==FeedbackTone.Success){return 1u8}
     return 0u8
 }
-func feedback_size_padding(size : ControlSize) : Space {
-    if(size==ControlSize.Sm){return Space.XS}
-    if(size==ControlSize.Lg){return Space.MD}
-    return Space.SM
+func feedback_pad_x(size : ControlSize) : float {
+    if(size==ControlSize.Sm){return 12.0f}
+    if(size==ControlSize.Lg){return 16.0f}
+    return 12.0f
+}
+func feedback_pad_y(size : ControlSize) : float {
+    if(size==ControlSize.Sm){return 8.0f}
+    if(size==ControlSize.Lg){return 16.0f}
+    return 12.0f
+}
+func feedback_icon_px(size : ControlSize) : float {
+    if(size==ControlSize.Sm){return 18.0f}
+    if(size==ControlSize.Lg){return 22.0f}
+    return 20.0f
 }
 func feedback_scale(b : &ViewBuilder) : float { var s=b.frame_data.scale;if(s<=0.0f){s=1.0f};return s }
 func feedback_panel(b : &mut ViewBuilder, key : Key, tone : FeedbackTone, variant : FeedbackVariant, size : ControlSize, title : string_view, body : string_view, icon : string_view, test_id : string_view) : NodeId {
-    var bg=ColorToken.SurfaceRaised;var border=feedback_color(tone)
+    var tone_col=feedback_color(tone)
+    var bg=ColorToken.SurfaceRaised
     if(variant==FeedbackVariant.Outline){bg=ColorToken.Transparent}
+    else if(tone==FeedbackTone.Info){bg=ColorToken.Selection}
+    else if(tone==FeedbackTone.Neutral){bg=ColorToken.SurfaceSunken}
+    // The theme exposes no per-tone soft surfaces beyond these neutral/primary
+    // tints; other tones keep the raised surface and carry the tone through the
+    // border, icon and text.
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var sc=feedback_scale(b);var pad=feedback_size_padding(size);var tw=feedback_text_width(b,pad,160.0f);var bp=feedback_space_px(pad)
-    var n=b.row(key,Style.new().width(Dim.Fill()).background(bg).border(Border{width:1.0f,color:border}).radius(Radius.MD).padding(Insets{left:bp*ts,top:bp*ts,right:bp*ts,bottom:(bp+6.0f)*ts}).gap(Space.SM).align_items(Align.Start))
-    var accent=b.row(key_of("feedback_accent",key.id()),Style.new().width(Dim.Px(4.0f)).height(Dim.Fill()).background(border).radius(Radius.Full))
+    var px=feedback_pad_x(size)*ts;var py=feedback_pad_y(size)*ts
+    var accent_w=3.0f;if(size==ControlSize.Sm){accent_w=4.0f}
+    var n=b.row(key,Style.new().width(Dim.Fill()).background(bg).border(Border{width:1.0f,color:tone_col}).radius(Radius.LG).padding(Insets{left:px,top:py,right:px,bottom:py}).gap(Space.SM).align_items(Align.Start))
+    var accent=b.row(key_of("feedback_accent",key.id()),Style.new().width(Dim.Px(accent_w)).height(Dim.Fill()).background(tone_col).radius(Radius.Full))
     b.child(n,accent)
+    // The icon is a leading sibling of the content column, not a line inside it.
+    var ipx=feedback_icon_px(size)*ts
+    if(icon.size()>0u){
+        var ibox=b.row(key_of("feedback_icon",key.id()),Style.new().width(Dim.Px(ipx)).height(Dim.Px(ipx)).radius(Radius.Full).background(tone_col).align_items(Align.Center).justify(Justify.Center))
+        var it=b.text(key_of("feedback_icon_text",key.id()),icon,Style.new().text(TextRole.Caption).weight(FontWeight.Bold).foreground(ColorToken.OnPrimary))
+        b.child(ibox,it);b.child(n,ibox)
+    }
     var content=b.column(key_of("feedback_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.XXS))
-    if(icon.size()>0u){var ic=b.text(key_of("feedback_icon",key.id()),icon,Style.new().text(TextRole.BodyStrong).foreground(border));b.child(content,ic)}
-    if(title.size()>0u){var t=b.text(key_of("feedback_title",key.id()),title,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.BodyStrong).foreground(ColorToken.OnSurface).wrap(WrapMode.Wrap));b.child(content,t)}
-    if(body.size()>0u){var d=b.text(key_of("feedback_body",key.id()),body,Style.new().width(Dim.Fill()).max_width(tw).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(content,d)}
+    var title_role=TextRole.BodyStrong;var body_role=TextRole.Body;var title_tone=ColorToken.OnSurface;var title_weight=FontWeight.Semibold
+    if(size==ControlSize.Sm){title_role=TextRole.Body;body_role=TextRole.Body;title_tone=ColorToken.OnSurfaceMuted;title_weight=FontWeight.Regular}
+    if(title.size()>0u){var t=b.text(key_of("feedback_title",key.id()),title,Style.new().width(Dim.Fill()).text(title_role).weight(title_weight).foreground(title_tone).wrap(WrapMode.Wrap));b.child(content,t)}
+    if(body.size()>0u){var d=b.text(key_of("feedback_body",key.id()),body,Style.new().width(Dim.Fill()).text(body_role).foreground(ColorToken.OnSurfaceMuted).wrap(WrapMode.Wrap));b.child(content,d)}
     b.child(n,content)
     if(test_id.size()>0u){b.test_id(n,test_id)}
     return n
@@ -2076,9 +2137,10 @@ public struct ProgressBarProps {
     @make func make(value:float=0.0f,max_value:float=100.0f,indeterminate:bool=false,label:string_view="Progress",value_label:string_view="",show_value:bool=true,tone:FeedbackTone=FeedbackTone.Info,height:float=8.0f,test_id:string_view="") : ProgressBarProps { return ProgressBarProps{value:value,max_value:max_value,indeterminate:indeterminate,label:label,value_label:value_label,show_value:show_value,tone:tone,height:height,test_id:test_id} }
 }
 public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarProps) : NodeId {
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var maxv=props.max_value;if(maxv<=0.0f){maxv=100.0f};var v=props.value;if(v<0.0f){v=0.0f};if(v>maxv){v=maxv};var ratio=0.0f;if(!props.indeterminate){ratio=v/maxv}
     var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XS))
-    if(props.label.size()>0u || props.show_value){var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(24.0f)).justify(Justify.SpaceBetween).align_items(Align.Center));if(props.label.size()>0u){var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,l)};if(props.show_value){var vs=props.value_label;if(vs.size()==0u && !props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");vs=s.to_view()};if(vs.size()>0u){var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(head,vt)}};b.child(n,head)}
+    if(props.label.size()>0u || props.show_value){var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(16.0f*ts)).justify(Justify.SpaceBetween).align_items(Align.Center));if(props.label.size()>0u){var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,l)};if(props.show_value){var vs=props.value_label;if(vs.size()==0u && !props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");vs=s.to_view()};if(vs.size()>0u){var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(head,vt)}};b.child(n,head)}
     var track=b.row(key_of("progress_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.height)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
     if(props.indeterminate){var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(0.32f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill);if(!b.frame_data.reduced_motion){b.animate_spec(fill,AnimProperty.TranslateX,16.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}}else{var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(ratio)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill)}
     b.child(n,track)
@@ -2210,4 +2272,17 @@ public func status_dot(b : &mut ViewBuilder, key : Key, props : StatusDotProps) 
     var sem=kit_sem(Role.Status,props.label);sem.states.live=feedback_live(props.tone);b.semantics(n,sem)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     return n
+}
+
+// Ring/halo style for an active marker (stepper circle, selected dot, avatar).
+// The returned style is a round box that pads `ring_px` around an
+// `inner_px` marker, so the caller builds the inner circle as its child:
+//   var halo = b.row(k, ring_style(24.0f, 4.0f, ColorToken.Selection))
+//   b.child(halo, inner_circle)
+// It composes existing style primitives instead of needing an outline/shadow
+// property the layout does not expose.
+public func ring_style(inner_px : float, ring_px : float, color : ColorToken) : Style {
+    var r=ring_px;if(r<0.0f){r=0.0f}
+    var i=inner_px;if(i<0.0f){i=0.0f}
+    return Style.new().width(Dim.Px(i+2.0f*r)).height(Dim.Px(i+2.0f*r)).padding(Insets::symmetric(r,r)).align_items(Align.Center).justify(Justify.Center).background(color).radius(Radius.Full)
 }

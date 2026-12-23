@@ -22,6 +22,9 @@ func icon_names() : vector<string_view> {
     // Editor/view glyphs requested by the parity apps. Never reorder: these
     // continue the positional id sequence after "printer".
     out.push("undo");out.push("redo");out.push("eye");out.push("crop");out.push("grid");out.push("list");out.push("plane")
+    // Docs-app glyphs: brand mark, theme toggle pair, copy, edit and cloud.
+    // Still append-only: these continue the positional id sequence after "plane".
+    out.push("github");out.push("sun");out.push("moon");out.push("copy");out.push("pencil");out.push("cloud")
     return out
 }
 func icon_titles() : vector<string_view> {
@@ -30,6 +33,7 @@ func icon_titles() : vector<string_view> {
     out.push("Chevron left");out.push("Heart");out.push("Send");out.push("Attach");out.push("Smile");out.push("More");out.push("Cart");out.push("Truck");out.push("Shield");out.push("Minus");out.push("Filter");out.push("Archive");out.push("Reply");out.push("Shuffle");out.push("Previous");out.push("Next");out.push("Repeat");out.push("Mute");out.push("Lock");out.push("Image");out.push("Bookmark");out.push("Share");out.push("Reels");out.push("Italic");out.push("Bold");out.push("Underline");out.push("Code");out.push("Link")
     out.push("Microphone");out.push("Camera");out.push("Phone");out.push("End call");out.push("Screen share");out.push("Printer")
     out.push("Undo");out.push("Redo");out.push("Show");out.push("Crop");out.push("Grid");out.push("List");out.push("Send")
+    out.push("GitHub");out.push("Sun");out.push("Moon");out.push("Copy");out.push("Edit");out.push("Cloud")
     return out
 }
 func icon_path(commands : vector<PathCommand>) : Path {
@@ -123,6 +127,13 @@ func icon_svg(id : u32) : string_view {
     if(id==63u32){return "M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"}
     if(id==64u32){return "M8 6 H21 M8 12 H21 M8 18 H21 M3 6 H4 M3 12 H4 M3 18 H4"}
     if(id==65u32){return "M2 11 L22 3 L15 21 L11 13 Z M11 13 L22 3"}
+    // Appended docs-app glyphs (ids 66..71).
+    if(id==66u32){return "M5 10 A7 7 0 0 1 19 10 V14 A5 5 0 0 1 14 19 H10 A5 5 0 0 1 5 14 Z M6 7 L9 10 M18 7 L15 10 M9 12 V13 M15 12 V13 M9 16 Q12 18 15 16"}
+    if(id==67u32){return "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M19.1 4.9 L17.7 6.3 M6.3 17.7 L4.9 19.1"}
+    if(id==68u32){return "M20 14 A8 8 0 1 1 10 4 A8 8 0 0 0 20 14 Z"}
+    if(id==69u32){return "M9 9 H20 V20 H9 Z M15 9 V4 H4 V15 H9"}
+    if(id==70u32){return "M4 20 L4.5 15.5 L15 5 L19 9 L8.5 19.5 Z M13 7 L17 11 M4.5 15.5 L8.5 19.5"}
+    if(id==71u32){return "M5 18 H19 A4 4 0 0 0 19 10 A6 6 0 0 0 8 11 A4 4 0 0 0 5 18 Z"}
     return "M0 0"
 }
 public func icon_def_for(id : u32) : IconDef {

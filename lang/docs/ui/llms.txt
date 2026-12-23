@@ -174,8 +174,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Link (ui_kit)
 Link-styled text with destination metadata.
-Props: text:string_view, href:string_view, test_id:string_view, underline:bool, icon:u32
-Defaults: underline=true
+Props: text:string_view, href:string_view, test_id:string_view, underline:bool, icon:u32, text_role:TextRole
+Defaults: underline=true, text_role=Body
 A11y: role=Link; required=name
 Usage:
 - Link: `let n = link(b, key("ln"), LinkProps.make("Documentation", "https://example.com"))`
@@ -339,8 +339,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## TextInput (ui_kit)
 Controlled single-line text field over the P2.4 edit core.
-Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view, leading_icon:u32
-Defaults: max_length=0, show_count=false, clearable=false, read_only=false, disabled=false, secure=false, required=false, invalid=false
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, prefix:string_view, suffix:string_view, max_length:u32, show_count:bool, clearable:bool, read_only:bool, disabled:bool, secure:bool, required:bool, invalid:bool, test_id:string_view, leading_icon:u32, size:ControlSize, label_visible:bool, field_style:Style
+Defaults: max_length=0, show_count=false, clearable=false, read_only=false, disabled=false, secure=false, required=false, invalid=false, size=Md, label_visible=true
 A11y: role=TextField; states=disabled,readonly,required,invalid,secure; required=name
 Keyboard: Tab focuses; Enter submits; Ctrl+Z/Y undo/redo
 Usage:
@@ -367,8 +367,8 @@ Test: `scripts/ui-test.sh --tcc --filter forms`; golden `lang/tests/ui/fixtures/
 
 ## SearchField (ui_kit)
 Search field with prefix and clear command.
-Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, test_id:string_view
-Defaults: placeholder=Search, clearable=true, max_length=0, show_count=false
+Props: label:string_view, value:string_view, command:CommandId, change_command:CommandId, clear_command:CommandId, placeholder:string_view, hint:string_view, error:string_view, max_length:u32, show_count:bool, read_only:bool, disabled:bool, test_id:string_view, size:ControlSize, field_style:Style
+Defaults: placeholder=Search, clearable=true, max_length=0, show_count=false, size=Md
 A11y: role=SearchBox; states=disabled,readonly; required=name
 Keyboard: Tab focuses; Enter submits; clear command
 Usage:
@@ -760,8 +760,8 @@ Test: `scripts/ui-test.sh --tcc --filter navigation`; golden `lang/tests/ui/fixt
 
 ## StatusBar (ui_kit)
 Compact status strip with live-region semantics and justify/spacer support.
-Props: items:&[StatusItem], test_id:string_view, justify:Justify
-Defaults: justify=Start
+Props: items:&[StatusItem], test_id:string_view, justify:Justify, height:float, padding_x:float, top_border_only:bool
+Defaults: justify=Start, height=28, padding_x=24, top_border_only=true
 A11y: role=Status; states=live; required=name
 Usage:
 - StatusBar: `let n = status_bar(b, key("status"), StatusBarProps.make(items))`

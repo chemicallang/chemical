@@ -403,13 +403,34 @@ func ui_raster_blend_alpha_mask(pixels : *mut u8, dw : u32, dh : u32,
     }
 }
 
+// Exact area coverage of the axis-aligned rectangle [rx,rx+rw) x [ry,ry+rh)
+// against pixel (px,py)'s unit square. A zero corner radius is still a rect:
+// returning a constant 255 ignored the rect entirely, which made a radius-0
+// border invisible (outer and inner coverage were both 255 everywhere).
+func ui_box_cov(px : u32, py : u32, rx : float, ry : float, rw : float, rh : float) : u8 {
+    if(!(rw > 0.0f) || !(rh > 0.0f)) { return 0u8 }
+    var x = px as float
+    var y = py as float
+    var ox0 = rx
+    if(ox0 < x) { ox0 = x }
+    var ox1 = rx + rw
+    if(ox1 > x + 1.0f) { ox1 = x + 1.0f }
+    var oy0 = ry
+    if(oy0 < y) { oy0 = y }
+    var oy1 = ry + rh
+    if(oy1 > y + 1.0f) { oy1 = y + 1.0f }
+    if(ox1 <= ox0 || oy1 <= oy0) { return 0u8 }
+    var cov = (ox1 - ox0) * (oy1 - oy0)
+    if(cov >= 1.0f) { return 255u8 }
+    return (cov * 255.0f) as u8
+}
+
 func ui_round_cov(px : u32, py : u32, rx : float, ry : float, rw : float,
                   rh : float, radius : float) : u8 {
     var rad = radius
-    if(rad <= 0.0f) { return 255u8 }
     if(rad > rw * 0.5f) { rad = rw * 0.5f }
     if(rad > rh * 0.5f) { rad = rh * 0.5f }
-    if(rad <= 0.0f) { return 255u8 }
+    if(rad <= 0.0f) { return ui_box_cov(px, py, rx, ry, rw, rh) }
     var halfw = rw * 0.5f
     var halfh = rh * 0.5f
     var cx = (px as float) + 0.5f

@@ -154,12 +154,31 @@ func raster_rect_bounds(buf : *ColorBuffer, r : Rect, clip : Rect, has_clip : bo
     return Rect.from_ltrb(x0,y0,x1,y1)
 }
 
+// Exact area coverage of an axis-aligned rect against one pixel square. The
+// zero-radius case must still respect the rect (see ui_round_cov).
+func raster_box_cov(px : u32, py : u32, r : Rect) : u8 {
+    if(!(r.w > 0.0f) || !(r.h > 0.0f)) { return 0u8 }
+    var x = px as float
+    var y = py as float
+    var ox0 = r.x
+    if(ox0 < x) { ox0 = x }
+    var ox1 = r.x + r.w
+    if(ox1 > x + 1.0f) { ox1 = x + 1.0f }
+    var oy0 = r.y
+    if(oy0 < y) { oy0 = y }
+    var oy1 = r.y + r.h
+    if(oy1 > y + 1.0f) { oy1 = y + 1.0f }
+    if(ox1 <= ox0 || oy1 <= oy0) { return 0u8 }
+    var cov = (ox1 - ox0) * (oy1 - oy0)
+    if(cov >= 1.0f) { return 255u8 }
+    return (cov * 255.0f) as u8
+}
+
 func raster_round_cov(px : u32, py : u32, r : Rect, radius : float) : u8 {
     var rad = radius
-    if(rad <= 0.0f) { return 255u8 }
     if(rad > r.w * 0.5f) { rad = r.w * 0.5f }
     if(rad > r.h * 0.5f) { rad = r.h * 0.5f }
-    if(rad <= 0.0f) { return 255u8 }
+    if(rad <= 0.0f) { return raster_box_cov(px, py, r) }
     var halfw = r.w * 0.5f
     var halfh = r.h * 0.5f
     var cx = px as float + 0.5f

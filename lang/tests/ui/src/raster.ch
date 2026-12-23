@@ -127,6 +127,110 @@ func fast_parity() : bool {
     if(!same_buffer(&a,&b)) { return fail("fast-parity") }
     return true
 }
+// Zero-radius border: ui_round_cov returned 255 for every pixel when the
+// radius was 0, ignoring the rect, so the border's outer-minus-inner coverage
+// was 0 everywhere and Painter.border drew nothing. These pin the ring to
+// exactly outer-minus-inner at 1x, keep the rounded corners cut, and check that
+// coverage is computed in device space (fractional edges at 2x get AA).
+func zb_count(buf : &ColorBuffer) : u32 {
+    var n=0u32; var y=0u32
+    while(y<buf.height){var x=0u32
+        while(x<buf.width){if(raster_pixel(buf,x,y).a!=0u8){n=n+1u32}; x=x+1u32}
+        y=y+1u32}
+    return n
+}
+func zb_sum(buf : &ColorBuffer) : u64 {
+    var n=0u64; var y=0u32
+    while(y<buf.height){var x=0u32
+        while(x<buf.width){n=n+(raster_pixel(buf,x,y).a as u64); x=x+1u32}
+        y=y+1u32}
+    return n
+}
+func zb_partials(buf : &ColorBuffer) : u32 {
+    var n=0u32; var y=0u32
+    while(y<buf.height){var x=0u32
+        while(x<buf.width){var a=raster_pixel(buf,x,y).a; if(a>0u8 && a<255u8){n=n+1u32}; x=x+1u32}
+        y=y+1u32}
+    return n
+}
+func zb_render(buf : *mut ColorBuffer, w : u32, h : u32, r : Rect, radius : float, width : float, scale : float) {
+    var ds=DisplayState.new(8u32); var theme=Theme.light()
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var g=p.push_transform(Transform2D.scale(scale,scale))
+    p.border(r,radius,width,Color.rgba(255u8,255u8,255u8,255u8))
+    var rz=Rasterizer.new(buf); var _=rz.render(&ds.list)
+}
+func zb_render_scalar(buf : *mut ColorBuffer, w : u32, h : u32, r : Rect, radius : float, width : float, scale : float) {
+    var ds=DisplayState.new(8u32); var theme=Theme.light()
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var g=p.push_transform(Transform2D.scale(scale,scale))
+    p.border(r,radius,width,Color.rgba(255u8,255u8,255u8,255u8))
+    var rz=Rasterizer.new_scalar(buf); var _=rz.render(&ds.list)
+}
+func zb_render_filled(buf : *mut ColorBuffer, w : u32, h : u32, r : Rect) {
+    var ds=DisplayState.new(8u32); var theme=Theme.light()
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    p.rect(r,Color.rgba(255u8,255u8,255u8,255u8))
+    var rz=Rasterizer.new(buf); var _=rz.render(&ds.list)
+}
+func border_zero_radius() : bool {
+    // Filled-rect control: the ring's outer rect alone is 16x16 = 256 pixels.
+    var filled=ColorBuffer.new(24u32,24u32)
+    zb_render_filled(&raw mut filled,24u32,24u32,Rect.new(4.0f,4.0f,16.0f,16.0f))
+    if(zb_count(&filled) != 256u32) { return fail("zb-fill-count") }
+    if(zb_sum(&filled) != 256u64*255u64) { return fail("zb-fill-area") }
+
+    // Radius 0, width 2: exactly the ring 16x16 - 12x12 = 112 full pixels.
+    var sharp=ColorBuffer.new(24u32,24u32)
+    zb_render(&raw mut sharp,24u32,24u32,Rect.new(4.0f,4.0f,16.0f,16.0f),0.0f,2.0f,1.0f)
+    var sc=zb_count(&sharp)
+    if(sc != 112u32) { unsafe { printf("zb sharp count=%u expected=112\n", sc) }; return fail("zb-sharp-count") }
+    if(zb_sum(&sharp) != 112u64*255u64) { return fail("zb-sharp-area") }
+    var y=0u32
+    while(y<24u32){var x=0u32
+        while(x<24u32){
+            var a=raster_pixel(&sharp,x,y).a
+            var outer=x>=4u32 && x<20u32 && y>=4u32 && y<20u32
+            var inner=x>=6u32 && x<18u32 && y>=6u32 && y<18u32
+            if(inner) { if(a!=0u8) { return fail("zb-sharp-inner") } }
+            else if(outer) { if(a!=255u8) { return fail("zb-sharp-ring") } }
+            else { if(a!=0u8) { return fail("zb-sharp-outside") } }
+            x=x+1u32}
+        y=y+1u32}
+
+    // Rounded radius 4 keeps its corners cut and its straight mid-edge solid.
+    var round=ColorBuffer.new(24u32,24u32)
+    zb_render(&raw mut round,24u32,24u32,Rect.new(4.0f,4.0f,16.0f,16.0f),4.0f,2.0f,1.0f)
+    if(zb_count(&round) == 0u32) { return fail("zb-round-empty") }
+    if(raster_pixel(&round,4u32,4u32).a != 0u8) { return fail("zb-round-corner") }
+    if(raster_pixel(&round,4u32,12u32).a != 255u8) { return fail("zb-round-edge") }
+    if(raster_pixel(&sharp,4u32,4u32).a != 255u8) { return fail("zb-sharp-corner") }
+
+    // 2x device scale, fractional edges: device outer 15.5x15.5 at (4.5,4.5),
+    // inner 13.5x13.5 at (5.5,5.5) -> ring area 15.5^2 - 13.5^2 = 58.
+    var scaled=ColorBuffer.new(24u32,24u32)
+    zb_render(&raw mut scaled,24u32,24u32,Rect.new(2.25f,2.25f,7.75f,7.75f),0.0f,1.0f,2.0f)
+    var want=58u64*255u64
+    var got=zb_sum(&scaled)
+    if(got > want+128u64 || got+128u64 < want) { return fail("zb-scale-area") }
+    if(zb_partials(&scaled) == 0u32) { return fail("zb-scale-aa") }
+    y=0u32
+    while(y<24u32){var x=0u32
+        while(x<24u32){
+            var a=raster_pixel(&scaled,x,y).a
+            if(!(x>=4u32 && x<20u32 && y>=4u32 && y<20u32)) { if(a!=0u8) { return fail("zb-scale-outside") } }
+            if(x>=6u32 && x<19u32 && y>=6u32 && y<19u32) { if(a!=0u8) { return fail("zb-scale-inner") } }
+            x=x+1u32}
+        y=y+1u32}
+
+    // SIMD and scalar agree byte-for-byte on the fractional device geometry.
+    var sa=ColorBuffer.new(24u32,24u32)
+    var sb=ColorBuffer.new(24u32,24u32)
+    zb_render(&raw mut sa,24u32,24u32,Rect.new(2.25f,2.25f,7.75f,7.75f),0.0f,1.0f,2.0f)
+    zb_render_scalar(&raw mut sb,24u32,24u32,Rect.new(2.25f,2.25f,7.75f,7.75f),0.0f,1.0f,2.0f)
+    if(!same_buffer(&sa,&sb)) { return fail("zb-simd-scalar") }
+    return true
+}
 func tile_seams() : bool {
     var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f))
     p.rounded_rect(Rect.new(4.0f,2.0f,24.0f,12.0f),4.0f,Color.rgba(30u8,180u8,210u8,255u8))
@@ -436,6 +540,7 @@ func run_raster() : bool {
     if(!fuzz()){return false}
     if(!simd_scalar()){return false}
     if(!fast_parity()){return false}
+    if(!border_zero_radius()){return false}
     if(!span_parity()){return false}
     if(!alpha_mask_checks()){return false}
     if(!clip_seam()){return false}

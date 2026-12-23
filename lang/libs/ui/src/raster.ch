@@ -564,6 +564,18 @@ public struct Rasterizer {
         hh = mask_mix(hh, f32_bits(sx)); hh = mask_mix(hh, f32_bits(sy))
         return hh
     }
+    // Icons are stroke geometry. Open contours (chevrons, checks) must be
+    // stroked with round joins/caps (and a default width if the command has
+    // none), never implicitly closed and filled; closed glyphs keep the
+    // caller's paint exactly as before.
+    func icon_paint(&self, c : DisplayCommand, flat : &PathFlatten) : DisplayCommand {
+        var out=c
+        if(!raster_flat_closed(flat)) {
+            if(out.width<=0.0f){out.width=ICON_STROKE_WIDTH}
+            if(out.width>0.0f){out.stroke_cap=StrokeCap.Round as u8;out.stroke_join=StrokeJoin.Round as u8}
+        }
+        return out
+    }
     func path_mask_key(&self, flat : *PathFlatten, c : DisplayCommand, even : bool) : u64 {
         unsafe {
         var h:u64=1469598103934665603u64
@@ -917,13 +929,16 @@ public struct Rasterizer {
                 // clip through c.transform's linear part, so folding the icon
                 // scale in there shrank the clip and painted only a sliver of
                 // the glyph.
-                var flat=path_flatten(unsafe(&*pth));if(flat.valid){var stroke=c.width;var cap=c.stroke_cap;var join=c.stroke_join;if(stroke>0.0f){flat=raster_stroke_flat(&flat,stroke,cap,join)};var ltr=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s));var fp:size_t=0u;while(fp<flat.points.size()){flat.points.get_ptr(fp)[0]=ltr.transform_point(flat.points.get_ptr(fp)[0]);fp=fp+1u};var _=self.draw_path_flat(&raw mut flat,c,false)}
-                var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(c.width>0.0f){mflat=raster_stroke_flat(&mflat,c.width,c.stroke_cap,c.stroke_join)};var local=Transform2D.scale(sx,sy);var mask=self.make_alpha_mask(&raw mut mflat,mw,mh,local,false);if(mask.size()>0u32){var _=self.mask_cache.put(key,mask,mw,mh,0,0)}}
+                var flat=path_flatten(unsafe(&*pth))
+                var cc=self.icon_paint(c,&flat)
+                if(flat.valid){var stroke=cc.width;var cap=cc.stroke_cap;var join=cc.stroke_join;if(stroke>0.0f){flat=raster_stroke_flat(&flat,stroke,cap,join)};var ltr=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s));var fp:size_t=0u;while(fp<flat.points.size()){flat.points.get_ptr(fp)[0]=ltr.transform_point(flat.points.get_ptr(fp)[0]);fp=fp+1u};var _=self.draw_path_flat(&raw mut flat,c,false)}
+                var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(cc.width>0.0f){mflat=raster_stroke_flat(&mflat,cc.width,cc.stroke_cap,cc.stroke_join)};var local=Transform2D.scale(sx,sy);var mask=self.make_alpha_mask(&raw mut mflat,mw,mh,local,false);if(mask.size()>0u32){var _=self.mask_cache.put(key,mask,mw,mh,0,0)}}
                 return true
             }
         }
         var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
-        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
+        var cc=self.icon_paint(c,&flat)
+        if(cc.width>0.0f){flat=raster_stroke_flat(&flat,cc.width,cc.stroke_cap,cc.stroke_join)}
         // Bake the icon's local placement into the points (see the cold path
         // above): transforming the command would also transform its clip.
         var local=Transform2D.translate(c.rect.x,c.rect.y).multiply(Transform2D.scale(s,s))
@@ -1152,6 +1167,22 @@ func raster_round_dot(out : *mut PathFlatten, p : Point, radius : float) {
     out.ends.push((base+12u) as u16)
     }
 }
+func raster_flat_closed(flat : &PathFlatten) : bool {
+    unsafe {
+    if(flat.ends.size()==0u32){return false}
+    var start:size_t=0u
+    var ci:size_t=0u
+    while(ci<flat.ends.size()){
+        var end=flat.ends.get_ptr(ci)[0] as size_t
+        if(end>=flat.points.size()){return false}
+        var a=flat.points.get_ptr(start)[0]
+        var b=flat.points.get_ptr(end)[0]
+        if(a.x!=b.x || a.y!=b.y){return false}
+        start=end+1u;ci=ci+1u
+    }
+    return true
+    }
+}
 func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8) : PathFlatten {
     unsafe {
     var out=PathFlatten{points:vector<Point>(),ends:vector<u32>(),bounds:flat.bounds,valid:true}
@@ -1159,7 +1190,11 @@ func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8)
     var start:size_t=0u;var ci:size_t=0u
     while(ci<flat.ends.size()){var end=flat.ends.get_ptr(ci)[0] as size_t;if(end>=flat.points.size()){break};if(end==start){start=end+1u;ci=ci+1u;continue}
         var i=start
-        while(i<=end){var j=start;if(i<end){j=i+1u};var p1=flat.points.get_ptr(i)[0];var p2=flat.points.get_ptr(j)[0]
+        // Only real segments: a contour's closing edge already exists as the
+        // last segment when the path was closed (path_flatten repeats the
+        // start point). Wrapping from the last point back to the first turned
+        // every open polyline (chevrons, checks) into a closed outline.
+        while(i<end){var j=i+1u;var p1=flat.points.get_ptr(i)[0];var p2=flat.points.get_ptr(j)[0]
             var dx=p2.x-p1.x;var dy=p2.y-p1.y;var len=sqrt32(dx*dx+dy*dy)
             if(len>0.0001f){var ux=dx/len;var uy=dy/len;var nx=-uy*width*0.5f;var ny=ux*width*0.5f
                 var q1=p1;var q2=p2
@@ -1169,6 +1204,7 @@ func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8)
                 if(cap==1u8){raster_round_dot(&raw mut out,p1,width*0.5f);raster_round_dot(&raw mut out,p2,width*0.5f)}
                 if(join==1u8 && i>start){raster_round_dot(&raw mut out,p1,width*0.5f)}}
             i=i+1u}
+        if(join==1u8 && end>start){var p0=flat.points.get_ptr(start)[0];var pe=flat.points.get_ptr(end)[0];if(p0.x==pe.x && p0.y==pe.y){raster_round_dot(&raw mut out,p0,width*0.5f)}}
         start=end+1u;ci=ci+1u
     }
     return out

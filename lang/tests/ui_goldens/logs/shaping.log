@@ -9,7 +9,7 @@ shaping rich lines=1 width=89.422 glyphs=14 span_last=2 faces=bold/italic
 shaping rich_display glyphs=14 link=1 color=1
 shaping mixed faces=0/1/2/3/1 adv=598/647/598/538/1109 width=54.53125 height=34.28571
 shaping rich_inherit mono_face=3 mono_adv=499 weight_face=1 ls_delta=2.8125
-shaping rich_cache 1k_us=50 2k_us=89 hits=20 misses=3 entries=3 bytes=128072
+shaping rich_cache 1k_us=67 2k_us=123 hits=20 misses=3 entries=3 bytes=128072
 shaping decor glyphs=15 bg_rects=1 dec_rects=2 bg=(219,234,254)
-shaping cache 1k_cached_us=42 2k_cached_us=84 hits=40 misses=5 evictions=0 bytes=129536
+shaping cache 1k_cached_us=56 2k_cached_us=110 hits=40 misses=5 evictions=0 bytes=129536
 ui-test: PASS (tcc, filter=shaping)

@@ -92,7 +92,7 @@ func check_path_raster() : bool {
     return true
 }
 func check_registry() : bool {
-    var names=ui_icons::list();if(names.size()!=71u){return fail("icon-count")}
+    var names=ui_icons::list();if(names.size()!=76u){return fail("icon-count")}
     // Registry ids are positional: existing entries must never shift when new
     // glyphs are appended.
     var first=ui_icons::find(unsafe(names.get_ptr(0u)[0]));if(first is Option.None){return fail("icon-first")}
@@ -150,6 +150,30 @@ func check_registry() : bool {
         di=di+1u
     }
     if(expect_docs!=72u32){return fail("icon-docs-count")}
+    // Utility/payment glyphs appended after the docs block: a real gear,
+    // refresh, credit-card, Apple Pay and PayPal. Pin ids and validate each
+    // path so an insertion can never shift the positional registry.
+    var extras=vector<string_view>()
+    extras.push("gear");extras.push("refresh");extras.push("credit-card");extras.push("apple-pay");extras.push("paypal")
+    var expect_extra:u32=72u32
+    var xi:size_t=0u
+    while(xi<extras.size()){
+        var xn=unsafe(extras.get_ptr(xi)[0]);var xg=icon_find(xn)
+        if(xg is Option.None){return fail("icon-extra-gap")}
+        var Some(xgid)=xg else return false
+        if(xgid.index()!=expect_extra){return fail("icon-extra-order")}
+        var xp=icon_path_for(xgid)
+        if(xp.commands.size()==0u32 || path_validate(&xp) is Result.Err){return fail("icon-extra-invalid")}
+        expect_extra=expect_extra+1u32
+        xi=xi+1u
+    }
+    if(expect_extra!=77u32){return fail("icon-extra-count")}
+    // The registry has a distinct gear; `settings` keeps its sliders glyph.
+    var reg_gear=icon_find("gear");var reg_settings=icon_find("settings")
+    if(reg_gear is Option.None || reg_settings is Option.None){return fail("icon-gear-pair")}
+    var Some(rgid)=reg_gear else return false
+    var Some(rsid)=reg_settings else return false
+    if(rgid.index()==rsid.index()){return fail("icon-gear-distinct")}
     var s=ui_icons::find("settings");if(s is Option.None){return fail("icon-find")}
     var g=ui_icons::find("gear");if(g is Option.None){return fail("icon-alias")}
     var missing=ui_icons::find("does-not-exist");if(missing is Option.Some){return fail("icon-missing")}
@@ -158,7 +182,7 @@ func check_registry() : bool {
     if(ui_icons::viewbox(sid)!=24.0f){return fail("icon-viewbox")}
     if(!ui_icons::title(sid).equals_with_len("Settings",8u)){return fail("icon-title")}
     var Some(gid)=g else return false
-    var gn=ui_icons::name(gid);var sn=ui_icons::name(sid);if(!gn.equals(&sn)){return fail("icon-alias-id")}
+    var gn=ui_icons::name(gid);var sn=ui_icons::name(sid);if(gn.equals(&sn)){return fail("icon-alias-id")}
     var k:u32=1u32
     while(k<=(names.size() as u32)){var ip=icon_path_for(IconId.make(k));if(ip.commands.size()==0u32){return fail("icon-empty")};if(path_validate(&ip) is Result.Err){return fail("icon-invalid")};k=k+1u32}
     return true

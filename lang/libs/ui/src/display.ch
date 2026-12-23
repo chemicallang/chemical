@@ -15,6 +15,10 @@ public variant Gradient {
 }
 public enum StrokeCap { Butt, Round, Square }
 public enum StrokeJoin { Miter, Round, Bevel }
+// Default stroke width for line-art icon geometry, in the icon's 24-unit
+// viewbox. Icons are authored as strokes, so open paths need a width even when
+// a caller forgets to set one.
+public const ICON_STROKE_WIDTH : float = 2.0f
 
 public variant PathCommand {
     MoveTo(p : Point) MoveBy(p : Point)
@@ -1695,7 +1699,7 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             if(n.kind == ViewKind.Icon && ic.icon.index()!=0u32) {
                 var ip=icon_path_for(ic.icon)
                 var idx=state.list.paths.size() as u32; state.list.paths.push(ip)
-                ic.path_index=idx; ic.width=2.0f
+                ic.path_index=idx; ic.width=ICON_STROKE_WIDTH
             }
             display_emit(&raw mut state.list, ic)
         }
@@ -2234,7 +2238,7 @@ public func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : I
         st.list.paths.push(ip)
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Icon)
         c.rect = rect; c.icon = icon; c.path_index = idx; c.color = color
-        c.width = 2.0f; c.transform = Transform2D.identity()
+        c.width = ICON_STROKE_WIDTH; c.transform = Transform2D.identity()
         c.clip = Rect.new(0.0f, 0.0f, st.list.viewport.width, st.list.viewport.height)
         c.has_clip = false
         ui_internal::display_emit(&raw mut st.list, c)

@@ -25,6 +25,10 @@ func icon_names() : vector<string_view> {
     // Docs-app glyphs: brand mark, theme toggle pair, copy, edit and cloud.
     // Still append-only: these continue the positional id sequence after "plane".
     out.push("github");out.push("sun");out.push("moon");out.push("copy");out.push("pencil");out.push("cloud")
+    // Utility and payment glyphs the parity apps needed: a real gear, a
+    // refresh arrow, a card and the Apple Pay / PayPal brand marks. Still
+    // append-only: these continue the positional id sequence after "cloud".
+    out.push("gear");out.push("refresh");out.push("credit-card");out.push("apple-pay");out.push("paypal")
     return out
 }
 func icon_titles() : vector<string_view> {
@@ -34,6 +38,7 @@ func icon_titles() : vector<string_view> {
     out.push("Microphone");out.push("Camera");out.push("Phone");out.push("End call");out.push("Screen share");out.push("Printer")
     out.push("Undo");out.push("Redo");out.push("Show");out.push("Crop");out.push("Grid");out.push("List");out.push("Send")
     out.push("GitHub");out.push("Sun");out.push("Moon");out.push("Copy");out.push("Edit");out.push("Cloud")
+    out.push("Gear");out.push("Refresh");out.push("Card");out.push("Apple Pay");out.push("PayPal")
     return out
 }
 func icon_path(commands : vector<PathCommand>) : Path {
@@ -134,6 +139,12 @@ func icon_svg(id : u32) : string_view {
     if(id==69u32){return "M9 9 H20 V20 H9 Z M15 9 V4 H4 V15 H9"}
     if(id==70u32){return "M4 20 L4.5 15.5 L15 5 L19 9 L8.5 19.5 Z M13 7 L17 11 M4.5 15.5 L8.5 19.5"}
     if(id==71u32){return "M5 18 H19 A4 4 0 0 0 19 10 A6 6 0 0 0 8 11 A4 4 0 0 0 5 18 Z"}
+    // Appended utility/payment glyphs (ids 72..76).
+    if(id==72u32){return "M 21.36 10.35 L 21.36 13.65 L 18.28 14.6 L 19.78 17.45 L 17.45 19.78 L 14.6 18.28 L 13.65 21.36 L 10.35 21.36 L 9.4 18.28 L 6.55 19.78 L 4.22 17.45 L 5.72 14.6 L 2.64 13.65 L 2.64 10.35 L 5.72 9.4 L 4.22 6.55 L 6.55 4.22 L 9.4 5.72 L 10.35 2.64 L 13.65 2.64 L 14.6 5.72 L 17.45 4.22 L 19.78 6.55 L 18.28 9.4 Z M 15.5 12 L 15.23 10.66 L 14.47 9.53 L 13.34 8.77 L 12 8.5 L 10.66 8.77 L 9.53 9.53 L 8.77 10.66 L 8.5 12 L 8.77 13.34 L 9.53 14.47 L 10.66 15.23 L 12 15.5 L 13.34 15.23 L 14.47 14.47 L 15.23 13.34 Z"}
+    if(id==73u32){return "M 18.13 6.86 L 19.16 8.43 L 19.79 10.2 L 20 12.07 L 19.76 13.94 L 19.1 15.69 L 18.04 17.25 L 16.65 18.51 L 15 19.42 L 13.18 19.91 L 11.3 19.97 L 9.46 19.59 L 7.76 18.78 L 6.29 17.61 L 5.14 16.12 L 4.37 14.41 L 4.02 12.56 L 4.11 10.68 L 4.64 8.87 L 5.57 7.24 L 6.86 5.87 L 8.46 7.79 L 7.58 8.73 L 6.94 9.85 L 6.58 11.09 L 6.51 12.38 L 6.75 13.65 L 7.29 14.83 L 8.08 15.86 L 9.09 16.66 L 10.25 17.22 L 11.52 17.48 L 12.81 17.44 L 14.06 17.1 L 15.19 16.48 L 16.15 15.61 L 16.88 14.54 L 17.34 13.33 L 17.5 12.05 L 17.36 10.76 L 16.92 9.55 L 16.21 8.46 Z M 6.86 5.87 L 11.11 3.94 L 8.46 7.79 Z"}
+    if(id==74u32){return "M 19.5 5 L 20.46 5.19 L 21.27 5.73 L 21.81 6.54 L 22 7.5 L 22 16.5 L 21.81 17.46 L 21.27 18.27 L 20.46 18.81 L 19.5 19 L 4.5 19 L 3.54 18.81 L 2.73 18.27 L 2.19 17.46 L 2 16.5 L 2 7.5 L 2.19 6.54 L 2.73 5.73 L 3.54 5.19 L 4.5 5 Z M 5.5 7 L 4.93 7.11 L 4.44 7.44 L 4.11 7.93 L 4 8.5 L 4 15.5 L 4.11 16.07 L 4.44 16.56 L 4.93 16.89 L 5.5 17 L 18.5 17 L 19.07 16.89 L 19.56 16.56 L 19.89 16.07 L 20 15.5 L 20 8.5 L 19.89 7.93 L 19.56 7.44 L 19.07 7.11 L 18.5 7 Z M 4 10 L 20 10 L 20 12 L 4 12 Z"}
+    if(id==75u32){return "M 10 18 L 8.96 17.8 L 8 17.2 L 7.17 16.24 L 6.54 15 L 6.14 13.55 L 6 12 L 6.14 10.45 L 6.54 9 L 7.17 7.76 L 8 6.8 L 8.96 6.2 L 10 6 L 14 6 L 15.04 6.2 L 16 6.8 L 16.83 7.76 L 17.46 9 L 17.86 10.45 L 18 12 L 17.86 13.55 L 17.46 15 L 16.83 16.24 L 16 17.2 L 15.04 17.8 L 14 18 Z M 16.1 4.7 L 16.4 5.09 L 16.5 5.5 L 16.4 5.91 L 16.1 6.3 L 15.62 6.63 L 15 6.89 L 14.28 7.05 L 13.5 7.1 L 12.72 7.05 L 12 6.89 L 11.38 6.63 L 10.9 6.3 Z"}
+    if(id==76u32){return "M 6 3 L 14 3 L 18 5 L 19 9 L 17 13 L 13 14 L 11 14 L 10 21 L 6 21 Z M 15 7 L 16 9 L 14 11 L 10 11 L 10 7 Z"}
     return "M0 0"
 }
 public func icon_def_for(id : u32) : IconDef {

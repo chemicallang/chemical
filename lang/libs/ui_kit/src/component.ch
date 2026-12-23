@@ -53,7 +53,9 @@ public func kit_sem(role : Role, label : string_view) : Semantics {
     }
 }
 public enum BadgeTone { Neutral, Primary, Success, Danger, Warning }
-public enum BadgeSize { Sm, Md }
+// Additive Lg keeps the old 24 px pill available while Md is the 20 px
+// standard used by navigation counts and status pills.
+public enum BadgeSize { Sm, Md, Lg }
 // Solid is the original saturated pill; Soft is an additive tinted variant for
 // non-status labels (issue labels, tags, categories) where a solid fill is too
 // heavy. Soft uses the closest tint tokens available in the theme.
@@ -112,9 +114,10 @@ func badge_soft_fg(t : BadgeTone) : ColorToken {
 }
 public func badge(b : &mut ViewBuilder, key : Key, props : BadgeProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    // Sm is the compact overline pill (LIVE, counts); Md is the standard tag.
-    var h=24.0f;var pad_x=8.0f;var th=16.0f
-    if(props.size==BadgeSize.Sm){h=16.0f;pad_x=6.0f;th=12.0f}
+    // Sm is the compact overline pill (LIVE, counts); Md is the 20 px standard
+    // tag/count; Lg is the old 24 px pill for headline-level labels.
+    var h=20.0f;var pad_x=8.0f;var th=16.0f
+    if(props.size==BadgeSize.Sm){h=16.0f;pad_x=6.0f;th=12.0f} else if(props.size==BadgeSize.Lg){h=24.0f}
     var bg=badge_bg(props.tone);var fg=badge_fg(props.tone)
     if(props.variant==BadgeVariant.Soft){bg=badge_soft_bg(props.tone);fg=badge_soft_fg(props.tone)}
     var n=b.row(key,Style.new().height(Dim.Px(h*ts)).padding(Insets{left:pad_x*ts,top:0.0f,right:pad_x*ts,bottom:0.0f}).gap(Space.XXS).align_items(Align.Center).background(bg).foreground(fg).radius(Radius.Full))
@@ -192,12 +195,15 @@ public func divider(b : &mut ViewBuilder, key : Key, props : DividerProps) : Nod
     // child gap; pass Dim.Fill() to make a card fill its column.
     var width : Dim
     var gap : Space
-    @make func make(label : string_view = "", padding : Space = Space.LG, elevation : Elevation = Elevation.Low, test_id : string_view = "", width : Dim = Dim.Auto(), gap : Space = Space.SM) : CardProps {
-        return CardProps{label:label,padding:padding,elevation:elevation,test_id:test_id,width:width,gap:gap}
+    // Additive surface tone. Raised preserves the original look; Surface lets
+    // a card sit on a raised sidebar without painting a second white layer.
+    var surface : ColorToken
+    @make func make(label : string_view = "", padding : Space = Space.LG, elevation : Elevation = Elevation.Low, test_id : string_view = "", width : Dim = Dim.Auto(), gap : Space = Space.SM, surface : ColorToken = ColorToken.SurfaceRaised) : CardProps {
+        return CardProps{label:label,padding:padding,elevation:elevation,test_id:test_id,width:width,gap:gap,surface:surface}
     }
 }
 public func card(b : &mut ViewBuilder, key : Key, props : CardProps) : NodeId {
-    var st=Style.new().padding_all(props.padding).gap(props.gap).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.LG).shadow(props.elevation)
+    var st=Style.new().padding_all(props.padding).gap(props.gap).background(props.surface).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.LG).shadow(props.elevation)
     switch(props.width) { Auto()=>{} default=>{st=st.width(props.width)} }
     var n=b.column(key,st)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
@@ -487,16 +493,17 @@ func button_fg(v : ButtonVariant) : ColorToken {
     switch(v){ButtonVariant.Primary=>{return ColorToken.OnPrimary}ButtonVariant.Danger=>{return ColorToken.OnDanger}ButtonVariant.Ghost=>{return ColorToken.Primary}ButtonVariant.GhostDanger=>{return ColorToken.Danger}ButtonVariant.GhostNeutral=>{return ColorToken.OnSurfaceMuted}ButtonVariant.Secondary=>{return ColorToken.OnSecondary}}
     return ColorToken.OnSecondary
 }
-func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.MD};if(s==ControlSize.Lg){return Space.LG};return Space.MD }
-func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 24.0f};if(s==ControlSize.Lg){return 32.0f};return 28.0f }
+func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.MD};if(s==ControlSize.Lg){return Space.XL};return Space.MD }
+func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 24.0f};if(s==ControlSize.Lg){return 40.0f};return 28.0f }
 // Glyph size tracks the control box rather than a fixed token. Buckets are
-// chosen so 32px -> 16, 36px -> 14 and 56px -> 24, the values the design uses.
+// monotonic in box size: 32/36 -> 16, 40 -> 20, 48+ -> 24, and smaller boxes
+// step down without the old 28->16 / 34->14 discontinuity.
 func icon_space_for_box(box : float) : Space {
     if(box>=48.0f){return Space.LG}
     if(box>=40.0f){return Space.MD}
-    if(box>=34.0f){return Space.XS}
-    if(box>=28.0f){return Space.SM}
-    if(box>=22.0f){return Space.XS}
+    if(box>=32.0f){return Space.SM}
+    if(box>=24.0f){return Space.XS}
+    if(box>=20.0f){return Space.XXS}
     return Space.XXS
 }
 func control_states(b : &mut ViewBuilder, n : NodeId) {
@@ -540,7 +547,11 @@ public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeI
     if(props.icon!=0u32){var i=icon(b,key_of("btn_icon",key.id()),IconProps.make(IconId.make(props.icon),"",icon_space_for_box(box_h),button_fg(props.variant)));b.child(n,i)}
     var text=props.label
     if(props.loading){text="…"}
-    var tst=Style.new().height(Dim.Px(18.0f*ts)).max_width(160.0f*ts).text(TextRole.Label).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis)
+    // Label typography scales with the control: the 48 px CTA uses 16/24
+    // semibold, while Sm/Md keep the compact 13/18 label.
+    var trole=TextRole.Label;var th=18.0f
+    if(props.size==ControlSize.Lg){trole=TextRole.H4;th=24.0f}
+    var tst=Style.new().height(Dim.Px(th*ts)).max_width(160.0f*ts).text(trole).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis)
     // The design uses a 6px icon/text gap; Space has no 6px step, so add the
     // missing 2px as a leading margin on the label.
     if(props.icon!=0u32){tst=tst.margin(Insets{left:2.0f*ts,top:0.0f,right:0.0f,bottom:0.0f})}
@@ -588,10 +599,12 @@ public func icon_button(b : &mut ViewBuilder, key : Key, props : IconButtonProps
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     control_states(b,n);b.semantics(n,control_sem(Role.Button,props.label,props.disabled,false,false));return n
 }
-@direct_init public struct ToggleProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : ToggleProps { return ToggleProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
-func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checked:bool,selected:bool,disabled:bool,command:CommandId,test_id:string_view) : NodeId {
+@direct_init public struct ToggleProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view;var label_tone:ColorToken;var label_strike:bool; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="",label_tone:ColorToken=ColorToken.OnSurface,label_strike:bool=false) : ToggleProps { return ToggleProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id,label_tone:label_tone,label_strike:label_strike} } }
+func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checked:bool,selected:bool,disabled:bool,command:CommandId,test_id:string_view,label_tone:ColorToken,label_strike:bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    var n=b.row(key,Style.new().height(Dim.Px(24.0f*ts)).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
+    // The focusable row is exactly the 18 px marker tall; the old 24 px box
+    // added 3 px of dead space above and below every radio/checkbox.
+    var n=b.row(key,Style.new().height(Dim.Px(18.0f*ts)).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
     var is_radio=role==Role.Radio
     var on=checked||selected
     var border_col=ColorToken.BorderStrong;var fill_col=ColorToken.Transparent;var bwidth=1.5f
@@ -612,16 +625,27 @@ func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checke
         var dot=b.row(key_of("dot",kh),Style.new().width(Dim.Px(8.0f*ts)).height(Dim.Px(8.0f*ts)).radius(Radius.Full).background(ColorToken.Primary));b.child(mark,dot)
     }
     b.child(n,mark)
-    if(label.size()>0u){var t=b.text(key_of("label",kh),label,Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(ColorToken.OnSurface).text_overflow(TextOverflow.Ellipsis));b.child(n,t)}
+    if(label.size()>0u){
+        var lst=Style.new().height(Dim.Px(18.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(label_tone).text_overflow(TextOverflow.Ellipsis)
+        var t : NodeId
+        if(label_strike){
+            var span=TextSpan{text:label,role:TextRole.Body,color:label_tone,weight:FontWeight.Regular,italic:false,family:FontFamily.Ui,features:TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()},link:Option.None<string_view>(),decoration:TEXT_DECORATION_STRIKETHROUGH}
+            var spans=vector<TextSpan>();spans.push(span)
+            t=b.rich_text(key_of("label",kh),spans.as_span(),lst)
+        } else {
+            t=b.text(key_of("label",kh),label,lst)
+        }
+        b.child(n,t)
+    }
     b.focusable(n,0i32);if(disabled){b.disabled(n,true)};if(command.is_valid()){b.command(n,command)}
     if(test_id.size()>0u){b.test_id(n,test_id)}
     control_states(b,n);b.semantics(n,control_sem(role,label,disabled,checked,selected));return n
 }
-public func toggle(b:&mut ViewBuilder,key:Key,props:ToggleProps) : NodeId { return selection_row(b,key,props.label,Role.Switch,props.checked,false,props.disabled,props.command,props.test_id) }
-@direct_init public struct CheckboxProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : CheckboxProps { return CheckboxProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
-public func checkbox(b:&mut ViewBuilder,key:Key,props:CheckboxProps) : NodeId { return selection_row(b,key,props.label,Role.Checkbox,props.checked,false,props.disabled,props.command,props.test_id) }
-@direct_init public struct RadioProps { var label:string_view;var selected:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,selected:bool=false,disabled:bool=false,test_id:string_view="") : RadioProps { return RadioProps{label:label,selected:selected,disabled:disabled,command:command,test_id:test_id} } }
-public func radio(b:&mut ViewBuilder,key:Key,props:RadioProps) : NodeId { return selection_row(b,key,props.label,Role.Radio,false,props.selected,props.disabled,props.command,props.test_id) }
+public func toggle(b:&mut ViewBuilder,key:Key,props:ToggleProps) : NodeId { return selection_row(b,key,props.label,Role.Switch,props.checked,false,props.disabled,props.command,props.test_id,props.label_tone,props.label_strike) }
+@direct_init public struct CheckboxProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view;var label_tone:ColorToken;var label_strike:bool; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="",label_tone:ColorToken=ColorToken.OnSurface,label_strike:bool=false) : CheckboxProps { return CheckboxProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id,label_tone:label_tone,label_strike:label_strike} } }
+public func checkbox(b:&mut ViewBuilder,key:Key,props:CheckboxProps) : NodeId { return selection_row(b,key,props.label,Role.Checkbox,props.checked,false,props.disabled,props.command,props.test_id,props.label_tone,props.label_strike) }
+@direct_init public struct RadioProps { var label:string_view;var selected:bool;var disabled:bool;var command:CommandId;var test_id:string_view;var label_tone:ColorToken;var label_strike:bool; @make func make(label:string_view,command:CommandId,selected:bool=false,disabled:bool=false,test_id:string_view="",label_tone:ColorToken=ColorToken.OnSurface,label_strike:bool=false) : RadioProps { return RadioProps{label:label,selected:selected,disabled:disabled,command:command,test_id:test_id,label_tone:label_tone,label_strike:label_strike} } }
+public func radio(b:&mut ViewBuilder,key:Key,props:RadioProps) : NodeId { return selection_row(b,key,props.label,Role.Radio,false,props.selected,props.disabled,props.command,props.test_id,props.label_tone,props.label_strike) }
 @direct_init public struct SwitchProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="") : SwitchProps { return SwitchProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id} } }
 public func switch_control(b:&mut ViewBuilder,key:Key,props:SwitchProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
@@ -646,20 +670,62 @@ public func radio_group(b:&mut ViewBuilder,key:Key,props:RadioGroupProps) : Node
     while(i<props.options.size()){var opt=props.options[i];var cmd=CommandId.make(props.command_base.raw()+i as u32);var n=radio(b,key_of("radio",((key.id()<<8u64)|(i as u64))),RadioProps.make(opt,cmd,i==props.selected as size_t,props.disabled));b.control_meta(n,ControlMeta.make(ControlKind.RadioGroup,0.0f,0.0f,0.0f,0.0f,true));b.child(c,n);i=i+1u}
     if(props.test_id.size()>0u){b.test_id(c,props.test_id)};b.semantics(c,control_sem(Role.Group,props.label,props.disabled,false,false));return c
 }
-@direct_init public struct SegmentedControlProps { var options:&[string_view];var selected:u32;var disabled:bool;var command_base:CommandId;var test_id:string_view;var height:float; @make func make(options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="",height:float=0.0f) : SegmentedControlProps { return SegmentedControlProps{options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id,height:height} } }
+public type SegmentedIconList = &[u32]
+public type SegmentedIdList = &[string_view]
+func segmented_icon_at(icons:Option<SegmentedIconList>, i:size_t) : u32 {
+    if(icons is Option.Some){var Some(v)=icons else return 0u32;if(i<v.size()){return v[i]}}
+    return 0u32
+}
+func segmented_test_id_at(ids:Option<SegmentedIdList>, i:size_t) : string_view {
+    if(ids is Option.Some){var Some(v)=ids else return "";if(i<v.size()){return v[i]}}
+    return ""
+}
+@direct_init public struct SegmentedControlProps {
+    var options:&[string_view]
+    var selected:u32
+    var disabled:bool
+    var command_base:CommandId
+    var test_id:string_view
+    var height:float
+    // Additive per-option metadata. Missing/short slices fall back to the
+    // text-only segment and the derived `<test_id>_seg_<i>` id.
+    var icons:Option<SegmentedIconList>
+    var option_test_ids:Option<SegmentedIdList>
+    // Auto keeps the track content-sized (segments request their labels);
+    // Fill or Px stretches it and divides the space equally.
+    var width:Dim
+    @make func make(options:&[string_view],selected:u32,command_base:CommandId,disabled:bool=false,test_id:string_view="",height:float=0.0f,width:Dim=Dim.Auto()) : SegmentedControlProps {
+        return SegmentedControlProps{options:options,selected:selected,disabled:disabled,command_base:command_base,test_id:test_id,height:height,icons:Option.None(),option_test_ids:Option.None(),width:width}
+    }
+}
 public func segmented_control(b:&mut ViewBuilder,key:Key,props:SegmentedControlProps) : NodeId {
     var sts=b.frame_data.text_scale;if(sts<=0.0f){sts=1.0f}
     var seg_h=32.0f*sts
     var track_h=Dim.Auto()
     if(props.height>0.0f){seg_h=props.height*sts-4.0f*sts;track_h=Dim.Px(props.height*sts)}
-    var r=b.row(key,Style.new().height(track_h).padding_all(Space.XXS).gap(Space.XXS).background(ColorToken.SurfaceSunken).radius(Radius.MD));var i:size_t=0u
+    var stretched=false
+    switch(props.width){Auto()=>{} default=>{stretched=true}}
+    var track_st=Style.new().height(track_h).padding_all(Space.XXS).gap(Space.XXS).background(ColorToken.SurfaceSunken).radius(Radius.MD)
+    switch(props.width){Auto()=>{} default=>{track_st=track_st.width(props.width)}}
+    var r=b.row(key,track_st);var i:size_t=0u
     while(i<props.options.size()){
         var bg=ColorToken.Transparent;var fg=ColorToken.OnSurfaceMuted;if(i==props.selected as size_t){bg=ColorToken.SurfaceRaised;fg=ColorToken.OnSurface}
-        var seg_st=Style.new().height(Dim.Px(seg_h)).min_width(0.0f).padding(Insets{left:8.0f*sts,top:0.0f,right:8.0f*sts,bottom:0.0f}).grow(1.0f).basis(Dim.Px(0.0f)).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM)
+        var seg_st=Style.new().height(Dim.Px(seg_h)).min_width(0.0f).padding(Insets{left:8.0f*sts,top:0.0f,right:8.0f*sts,bottom:0.0f}).grow(1.0f).align_items(Align.Center).justify(Justify.Center).background(bg).foreground(fg).radius(Radius.SM).gap(Space.XXS)
+        // Auto track: content basis so intrinsic sizing requests the widest
+        // label. Stretched track: zero basis so every segment is equal.
+        if(stretched){seg_st=seg_st.basis(Dim.Px(0.0f))} else {seg_st=seg_st.basis(Dim.Auto())}
         if(i==props.selected as size_t){seg_st=seg_st.shadow(Elevation.Low)}
         var n=b.row(key_of("seg",((key.id()<<8u64)|(i as u64))),seg_st)
-        var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().width(Dim.Fill()).height(Dim.Px(20.0f*sts)).max_lines(1u16).text_overflow(TextOverflow.Ellipsis).text_align(TextAlign.Center).text(TextRole.Label).foreground(fg));b.child(n,t)
-        b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true));if(props.test_id.size()>0u){var stid=string();stid.append_view(&props.test_id);stid.append_view("_seg_");stid.append_uinteger(i as ubigint);b.test_id(n,stid.to_view())};b.child(r,n);i=i+1u
+        if(segmented_icon_at(props.icons,i)!=0u32){var ic=icon(b,key_of("seg_icon",((key.id()<<8u64)|(i as u64))),IconProps.make(IconId.make(segmented_icon_at(props.icons,i)),"",Space.XS,fg));b.child(n,ic)}
+        var t=b.text(key_of("seg_t",((key.id()<<8u64)|(i as u64))),props.options[i],Style.new().height(Dim.Px(20.0f*sts)).shrink(1.0f).max_lines(1u16).text_overflow(TextOverflow.Ellipsis).text_align(TextAlign.Center).text(TextRole.Label).foreground(fg));b.child(n,t)
+        b.focusable(n,0i32);if(props.disabled){b.disabled(n,true)};var cmd=CommandId.make(props.command_base.raw()+i as u32);if(cmd.is_valid()){b.command(n,cmd)};control_states(b,n);b.semantics(n,control_sem(Role.Button,props.options[i],props.disabled,false,i==props.selected as size_t));b.control_meta(n,ControlMeta.make(ControlKind.Segmented,0.0f,0.0f,0.0f,0.0f,true))
+        if(props.test_id.size()>0u){
+            var stid=string()
+            if(segmented_test_id_at(props.option_test_ids,i).size()>0u){stid.append_view(&segmented_test_id_at(props.option_test_ids,i))}
+            else {stid.append_view(&props.test_id);stid.append_view("_seg_");stid.append_uinteger(i as ubigint)}
+            b.test_id(n,stid.to_view())
+        }
+        b.child(r,n);i=i+1u
     }
     if(props.test_id.size()>0u){b.test_id(r,props.test_id)};return r
 }

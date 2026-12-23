@@ -8,7 +8,6 @@ using std::vector;
 
 public namespace ui_icons {
 public func find(name : string_view) : Option<IconId> {
-    if(name.equals_with_len("gear",4u)){return icon_find("settings")}
     if(name.equals_with_len("close",5u)){return icon_find("x")}
     if(name.equals_with_len("add",3u)){return icon_find("plus")}
     if(name.equals_with_len("delete",6u)){return icon_find("trash")}

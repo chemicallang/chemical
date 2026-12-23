@@ -532,7 +532,41 @@ func alpha_mask_checks() : bool {
     return true
 }
 
+// Open-polyline icons are stroke geometry. The stroker used to wrap from the
+// last point back to the first, so an open chevron was painted as an implicitly
+// closed wedge. The arms must paint while the enclosed interior stays clear.
+func icon_open_path_strokes() : bool {
+    var ds=DisplayState.new(8u32); ds.list.viewport=Size.new(24.0f,24.0f)
+    display_push_test_icon(&raw mut ds,IconId.make(25u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    var buf=ColorBuffer.new(24u32,24u32)
+    var r=Rasterizer.new(&raw mut buf); var _=r.render(&ds.list)
+    // chevron-left: (15,6)->(9,12)->(15,18); arm midpoints paint, the middle of
+    // the triangle (12,12) does not.
+    if(raster_pixel(&buf,12u32,9u32).a==0u8){return fail("icon-arm-upper")}
+    if(raster_pixel(&buf,12u32,15u32).a==0u8){return fail("icon-arm-lower")}
+    if(raster_pixel(&buf,12u32,12u32).a!=0u8){return fail("icon-open-wedge")}
+    // No right-hand edge between the arms: the old stroker closed the contour
+    // from (15,18) back to (15,6) and painted it.
+    if(raster_pixel(&buf,15u32,12u32).a!=0u8){return fail("icon-open-closed")}
+    // A zero-width command must still stroke an open icon (default width).
+    var ds0=DisplayState.new(8u32); ds0.list.viewport=Size.new(24.0f,24.0f)
+    display_push_test_icon(&raw mut ds0,IconId.make(25u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    var cp=ds0.list.commands.get_ptr(0); unsafe{cp.width=0.0f}
+    var buf0=ColorBuffer.new(24u32,24u32)
+    var r0=Rasterizer.new(&raw mut buf0); var _0=r0.render(&ds0.list)
+    if(raster_pixel(&buf0,12u32,9u32).a==0u8){return fail("icon-zero-width-arm")}
+    if(raster_pixel(&buf0,12u32,12u32).a!=0u8){return fail("icon-zero-width-wedge")}
+    // Closed glyphs keep filling when the command asks for fill (width 0).
+    var dsc=DisplayState.new(8u32); dsc.list.viewport=Size.new(24.0f,24.0f)
+    display_push_test_icon(&raw mut dsc,IconId.make(17u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    var cpc=dsc.list.commands.get_ptr(0); unsafe{cpc.width=0.0f}
+    var bufc=ColorBuffer.new(24u32,24u32)
+    var rc=Rasterizer.new(&raw mut bufc); var _c=rc.render(&dsc.list)
+    if(raster_pixel(&bufc,14u32,12u32).a==0u8){return fail("icon-closed-fill")}
+    return true
+}
 func run_raster() : bool {
+    if(!icon_open_path_strokes()){return false}
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
     if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
     if(!render_torture(1u32,update)){return false}

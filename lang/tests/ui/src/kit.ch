@@ -34,7 +34,7 @@ func meta_checks() : bool {
         var c=cs.get_ptr(i)
         if(c.name.equals_with_len("Badge",5u)){found_badge=true;if(c.props.size()!=7u||c.examples.size()<2u||c.required_a11y.size()==0u){return fail("badge-meta")}}
         if(c.name.equals_with_len("Divider",7u)){found_div=true;if(c.props.size()!=4u||c.examples.size()<2u){return fail("divider-meta")}}
-        if(c.name.equals_with_len("Card",4u)){found_card=true;if(!c.children||c.props.size()!=6u||c.examples.size()<2u){return fail("card-meta")}}
+        if(c.name.equals_with_len("Card",4u)){found_card=true;if(!c.children||c.props.size()!=7u||c.examples.size()<2u){return fail("card-meta")}}
         if(c.name.equals_with_len("Text",4u)){found_text=true}
         if(c.name.equals_with_len("Heading",7u)){found_heading=true}
         if(c.name.equals_with_len("Label",5u)){found_label=true}
@@ -249,17 +249,17 @@ impl Application for KitApp {
     public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func expected_gallery_hash(name:string_view) : u64 {
-    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x5bc74a73698ca53eu64}
-    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0xbba85cabbd3a935eu64}
-    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0xed3120ca7ef273abu64}
-    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0xb4276428b588977bu64}
-    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0xee42bb4ed7124f5du64}
-    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0xfa6f599ec751f802u64}
-    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0xd551f5b1a41e26fu64}
-    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0x432b28edec281223u64}
-    if(name.equals_with_len("gallery_hc_1x.png",17u)){return 0xe15d9e0c0d9b421fu64}
-    if(name.equals_with_len("gallery_hc_2x.png",17u)){return 0xf08b6aa7b2ae1a98u64}
-    if(name.equals_with_len("gallery_hc_compact_1x.png",25u)){return 0x3c3881e7c9d6b78fu64}
+    if(name.equals_with_len("gallery_light_1x.png",20u)){return 0x497ff5ab4f9d5288u64}
+    if(name.equals_with_len("gallery_light_2x.png",20u)){return 0x7bc4f9afd3b6c34fu64}
+    if(name.equals_with_len("gallery_dark_1x.png",19u)){return 0xfc16d2218f54f204u64}
+    if(name.equals_with_len("gallery_dark_2x.png",19u)){return 0x2a253c07044ac7e8u64}
+    if(name.equals_with_len("gallery_light_compact_1x.png",28u)){return 0xb26d42e27710a047u64}
+    if(name.equals_with_len("gallery_light_compact_2x.png",28u)){return 0x7f64fbc697822853u64}
+    if(name.equals_with_len("gallery_dark_compact_1x.png",27u)){return 0xbe8e7ee8fe903c08u64}
+    if(name.equals_with_len("gallery_dark_compact_2x.png",27u)){return 0x778e3a03d3d1870u64}
+    if(name.equals_with_len("gallery_hc_1x.png",17u)){return 0x79f6effd1428a25u64}
+    if(name.equals_with_len("gallery_hc_2x.png",17u)){return 0x25241ba97927a4aeu64}
+    if(name.equals_with_len("gallery_hc_compact_1x.png",25u)){return 0x59d18bb04b8bee7du64}
     return 0u64
 }
 
@@ -622,6 +622,7 @@ func parity_fix_checks() : bool {
     var badge_sm=badge(&mut b,key("reg_badge_sm"),BadgeProps.make("Small",BadgeTone.Success,BadgeSize.Sm));b.child(col,badge_sm)
     var badge_md=badge(&mut b,key("reg_badge_md"),BadgeProps.make("Medium",BadgeTone.Success,BadgeSize.Md));b.child(col,badge_md)
     var badge_soft=badge(&mut b,key("reg_badge_soft"),BadgeProps.make("Soft",BadgeTone.Danger,BadgeSize.Sm,"reg_soft_id",BadgeVariant.Soft));b.child(col,badge_soft)
+    var badge_lg=badge(&mut b,key("reg_badge_lg"),BadgeProps.make("Large",BadgeTone.Success,BadgeSize.Lg));b.child(col,badge_lg)
     var card_n=card(&mut b,key("reg_card_w"),CardProps.make("Wide",Space.SM,Elevation.None,"",Dim.Fill(),Space.LG));b.child(col,card_n)
     var cb=checkbox(&mut b,key("reg_cb"),CheckboxProps.make("Checked",CommandId.make(1u32),true));b.child(col,cb)
     var rd=radio(&mut b,key("reg_rd"),RadioProps.make("Selected",CommandId.make(2u32),true));b.child(col,rd)
@@ -637,6 +638,8 @@ func parity_fix_checks() : bool {
     var av=avatar(&mut b,key("reg_avatar"),AvatarProps.make(ImageSource.Placeholder(),"Ada",48.0f));b.child(col,av)
     var badge_dot=badge(&mut b,key_of("reg_badge_dot",77u64),BadgeProps.make("REC",BadgeTone.Danger,BadgeSize.Sm,"",BadgeVariant.Solid,true,ColorToken.Danger));b.child(col,badge_dot)
     var ib24=icon_button(&mut b,key("reg_ib24"),IconButtonProps.make(IconId.make(1u32),"Settings",CommandId.make(7u32),ButtonVariant.Secondary,ControlSize.Md,false,"",IconButtonShape.Round,24.0f));b.child(col,ib24)
+    var ib36=icon_button(&mut b,key("reg_ib36"),IconButtonProps.make(IconId.make(1u32),"Settings",CommandId.make(8u32),ButtonVariant.Secondary,ControlSize.Md,false,"",IconButtonShape.Square,36.0f));b.child(col,ib36)
+    var btn_lg=button(&mut b,key("reg_btn_lg"),ButtonProps.make("Pay $128.40",CommandId.make(9u32),ButtonVariant.Primary,ControlSize.Lg));b.child(col,btn_lg)
     var stat_u=stat(&mut b,key("reg_stat_unit"),StatProps.make("Temp","98","",StatDeltaTone.Neutral,ControlSize.Md,"","°F"));b.child(col,stat_u)
     var tf_icon=text_input(&mut b,key("reg_tf_icon"),TextInputProps.make("Search","",CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Search","","","","",0u32,false,false,false,false,false,false,false,"",2u32));b.child(col,tf_icon)
     var tf_sm_props=TextInputProps.make("Compact","",CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"Compact field")
@@ -651,7 +654,8 @@ func parity_fix_checks() : bool {
     var lp=LinkProps.make("Large link","#");lp.text_role=TextRole.H3
     var lk=link(&mut b,key("reg_link"),lp);b.child(col,lk)
     var seg_opts=vector<string_view>();seg_opts.push("One");seg_opts.push("Starters");seg_opts.push("Three")
-    var seg_eq=segmented_control(&mut b,key("reg_seg_eq"),SegmentedControlProps.make(seg_opts.as_span(),0u32,CommandId.make(8u32)));b.style(seg_eq,Style.new().width(Dim.Px(420.0f)));b.child(col,seg_eq)
+    var seg_eq_props=SegmentedControlProps.make(seg_opts.as_span(),0u32,CommandId.make(8u32));seg_eq_props.width=Dim.Px(420.0f)
+    var seg_eq=segmented_control(&mut b,key("reg_seg_eq"),seg_eq_props);b.child(col,seg_eq)
     var seg_auto=segmented_control(&mut b,key("reg_seg_auto"),SegmentedControlProps.make(seg_opts.as_span(),0u32,CommandId.make(9u32)));b.child(col,seg_auto)
     var sb_items=vector<StatusItem>();sb_items.push(StatusItem.make("Open since 9:00"));sb_items.push(StatusItem.make("Shift total $42"))
     var sb=status_bar(&mut b,key("reg_status"),StatusBarProps.make(sb_items.as_span(),"",Justify.SpaceBetween));b.style(sb,Style.new().width(Dim.Px(300.0f)));b.child(col,sb)
@@ -662,10 +666,18 @@ func parity_fix_checks() : bool {
     if(smr is Option.None || mdr is Option.None){return fail("reg-badge-rect")}
     var Some(smrv)=smr else return false;var Some(mdrv)=mdr else return false
     if(!(smrv.h < mdrv.h)){return fail("reg-badge-size")}
+    if(!switch_close(mdrv.h,20.0f)){return fail("reg-badge-md-20")}
+    var lgr=ui_internal::layout_rect_for_key(&ls,key("reg_badge_lg"))
+    if(lgr is Option.None){return fail("reg-badge-lg-rect")};var Some(lgrv)=lgr else return false
+    if(!switch_close(lgrv.h,24.0f)){return fail("reg-badge-lg-24")}
     var colr=ui_internal::layout_rect_for_key(&ls,key("reg_col"));var cardr=ui_internal::layout_rect_for_key(&ls,key("reg_card_w"))
     if(colr is Option.None || cardr is Option.None){return fail("reg-card-rect")}
     var Some(colrv)=colr else return false;var Some(cardrv)=cardr else return false
     if(!switch_close(cardrv.w,colrv.w)){return fail("reg-card-width")}
+    var cbr=ui_internal::layout_rect_for_key(&ls,key("reg_cb"));var rdr=ui_internal::layout_rect_for_key(&ls,key("reg_rd"))
+    if(cbr is Option.None || rdr is Option.None){return fail("reg-select-row-rect")}
+    var Some(cbrv)=cbr else return false;var Some(rdrv)=rdr else return false
+    if(!switch_close(cbrv.h,18.0f) || !switch_close(rdrv.h,18.0f)){return fail("reg-select-row-18")}
 
     if(ui_internal::view_node_for_key(&b,key_of("check",key("reg_cb").hash())) is Option.None){return fail("reg-check-glyph")}
     if(ui_internal::view_node_for_key(&b,key_of("dot",key("reg_rd").hash())) is Option.None){return fail("reg-radio-dot")}
@@ -713,6 +725,19 @@ func parity_fix_checks() : bool {
     var ibr=ui_internal::layout_rect_for_key(&ls,key("reg_ib24"))
     if(ibr is Option.None){return fail("reg-ib24-rect")};var Some(ibrv)=ibr else return false
     if(!switch_close(ibrv.w,24.0f) || !switch_close(ibrv.h,24.0f)){return fail("reg-ib24-size")}
+    var ib36r=ui_internal::layout_rect_for_key(&ls,key("reg_ib36"))
+    if(ib36r is Option.None){return fail("reg-ib36-rect")};var Some(ib36rv)=ib36r else return false
+    if(!switch_close(ib36rv.w,36.0f) || !switch_close(ib36rv.h,36.0f)){return fail("reg-ib36-size")}
+    var ib36n=ui_internal::view_node_for_key(&b,key("reg_ib36"))
+    if(ib36n is Option.None){return fail("reg-ib36-node")};var Some(ib36nv)=ib36n else return false
+    var ib36c=ui_internal::view_child_at(&b,ib36nv,0u32)
+    if(ib36c is Option.None){return fail("reg-ib36-child")};var Some(ib36cv)=ib36c else return false
+    var ib36ir=ui_internal::layout_rect(&ls,ib36cv)
+    if(ib36ir is Option.None){return fail("reg-ib36-icon-rect")};var Some(ib36irv)=ib36ir else return false
+    if(!switch_close(ib36irv.w,16.0f)){return fail("reg-ib36-glyph-16")}
+    var btnlgr=ui_internal::layout_rect_for_key(&ls,key("reg_btn_lg"))
+    if(btnlgr is Option.None){return fail("reg-btn-lg-rect")};var Some(btnlgrv)=btnlgr else return false
+    if(!switch_close(btnlgrv.h,48.0f)){return fail("reg-btn-lg-48")}
     if(ui_internal::view_node_for_key(&b,key_of("stat_unit",key("reg_stat_unit").id())) is Option.None){return fail("reg-stat-unit")}
     if(ui_internal::view_node_for_key(&b,key_of("leading_icon",key("reg_tf_icon").id())) is Option.None){return fail("reg-text-input-leading-icon")}
     var sw_min=100000.0f;var sw_max=0.0f;var si:size_t=0u
@@ -1206,18 +1231,18 @@ func expected_chart_hash_llvm(name:string_view) : u64 {
 }
 func expected_chart_hash(name:string_view) : u64 {
     var llvm=false;comptime if(intrinsics::get_backend_name() == "LLVM") { llvm=true };if(llvm){return expected_chart_hash_llvm(name)}
-    if(name.equals_with_len("chart_light_1x.png",18u)){return 0xbf6ba4e73092b382u64}
-    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x6c592db902a26eadu64}
-    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0xb0f0d3557646b8f6u64}
-    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x18917e7ece4a915du64}
-    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0xa95fcbd0653db27fu64}
-    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0x9dda07698957f429u64}
-    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0x9f17c75266cd9282u64}
-    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x5ad1368077af3eadu64}
-    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0x5533330162ec84f6u64}
-    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0xf41855665fcac95du64}
-    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0x2e935b581bd327fu64}
-    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0xfb42d7472deef429u64}
+    if(name.equals_with_len("chart_light_1x.png",18u)){return 0x19160e787d026296u64}
+    if(name.equals_with_len("chart_light_2x.png",18u)){return 0x7f9cb5c34e749921u64}
+    if(name.equals_with_len("chart_dark_1x.png",17u)){return 0xe7d11519e7f54fb9u64}
+    if(name.equals_with_len("chart_dark_2x.png",17u)){return 0x43883b33ac376b6bu64}
+    if(name.equals_with_len("chart_hc_1x.png",15u)){return 0xf98ea8998b47c2f9u64}
+    if(name.equals_with_len("chart_hc_2x.png",15u)){return 0xab1449b60040e74au64}
+    if(name.equals_with_len("chart_light_compact_1x.png",26u)){return 0xca08d9092d1ac996u64}
+    if(name.equals_with_len("chart_light_compact_2x.png",26u)){return 0x67a09b5d51956d21u64}
+    if(name.equals_with_len("chart_dark_compact_1x.png",25u)){return 0xa1181db2fdcc39b9u64}
+    if(name.equals_with_len("chart_dark_compact_2x.png",25u)){return 0xa6e00d8532fbab6bu64}
+    if(name.equals_with_len("chart_hc_compact_1x.png",23u)){return 0xec4fc17ec4522f9u64}
+    if(name.equals_with_len("chart_hc_compact_2x.png",23u)){return 0x7495cf06356c674au64}
     return 0u64
 }
 func render_chart_gallery(name:string_view,dark:bool,hc:bool,compact:bool,scale:float,update:bool) : bool {

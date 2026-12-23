@@ -141,6 +141,32 @@ public variant ImageSource {
 @direct_init
 public struct Border { var width : float; var color : ColorToken }
 
+// Additive per-side border value. `Style.border()` keeps painting a uniform
+// border; `Style.border_sides()` (or the individual `border_top/right/
+// bottom/left` methods) overrides any side without changing `Border` itself.
+@direct_init
+public struct BorderSides {
+    var top : Border
+    var right : Border
+    var bottom : Border
+    var left : Border
+    public func none() : BorderSides {
+        var z = Border { width : 0.0f, color : ColorToken.Transparent }
+        return BorderSides { top : z, right : z, bottom : z, left : z }
+    }
+    public func all(b : Border) : BorderSides {
+        return BorderSides { top : b, right : b, bottom : b, left : b }
+    }
+    public func horizontal(b : Border) : BorderSides {
+        var z = Border { width : 0.0f, color : ColorToken.Transparent }
+        return BorderSides { top : z, right : b, bottom : z, left : b }
+    }
+    public func vertical(b : Border) : BorderSides {
+        var z = Border { width : 0.0f, color : ColorToken.Transparent }
+        return BorderSides { top : b, right : z, bottom : b, left : z }
+    }
+}
+
 @direct_init
 public struct TextSpan {
     var text : string_view

@@ -173,6 +173,13 @@ func text_and_absolute() : bool {
     var tr = get_rect(&st, t)
     if(!rect_eq(tr, 0.0f, 0.0f, 9.337891f, 20.0f)) { return fail("text-intrinsic") }
     if(!close(layout_baseline(&st, t), 13.804199f)) { return fail("text-baseline") }
+    // Padding and border on a text node are part of its measured box.
+    var bp = new_view_builder(64u32, 100.0f, 100.0f); var rp = view_root(&bp)
+    var tp = bp.text(key("tp"), "A", Style.new().text(TextRole.Body).padding(Insets{left:4.0f,top:2.0f,right:4.0f,bottom:2.0f}).border(Border{width:1.0f,color:ColorToken.Border})); bp.child(rp, tp)
+    var sp = new_layout_state(64u32)
+    var _p = layout_run(&mut sp, &bp, &ctx, &theme)
+    if(!rect_eq(get_rect(&sp,tp), 0.0f, 0.0f, 19.337891f, 26.0f)) { return fail("text-padding-box") }
+    if(!close(layout_baseline(&sp, tp), 16.804199f)) { return fail("text-padding-baseline") }
     // Baseline alignment uses the same absolute baseline for both text runs.
     var b2 = new_view_builder(64u32, 100.0f, 100.0f); var r2 = view_root(&b2)
     var row = b2.row(key("row"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).align_items(Align.Baseline)); b2.child(r2, row)
@@ -265,6 +272,19 @@ func regressions() : bool {
     var s2 = new_layout_state(64u32); var t2 = Theme.light(); var c2 = new_layout_context(empty_text_context(), 200.0f, 100.0f)
     var _2 = layout_run(&mut s2, &b2, &c2, &t2)
     if(!rect_eq(get_rect(&s2,inner), 12.0f, 12.0f, 76.0f, 26.0f)) { return fail("border-content-box") }
+
+    // Per-side borders inset each edge independently (no uniform 2*width).
+    var b2b = new_view_builder(64u32, 200.0f, 100.0f); var r2b = view_root(&b2b)
+    var sty2 = Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)).padding(Insets.all(10.0f))
+    sty2 = sty2.border_top(Border{width:1.0f,color:ColorToken.Border})
+    sty2 = sty2.border_right(Border{width:2.0f,color:ColorToken.Border})
+    sty2 = sty2.border_bottom(Border{width:3.0f,color:ColorToken.Border})
+    sty2 = sty2.border_left(Border{width:4.0f,color:ColorToken.Border})
+    var box2 = b2b.column(key("bbox2"), sty2); b2b.child(r2b,box2)
+    var inner2 = b2b.row(key("binner2"), Style.new().width(Dim.Fill()).height(Dim.Fill())); b2b.child(box2,inner2)
+    var s2b = new_layout_state(64u32); var t2b = Theme.light(); var c2b = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var _2b = layout_run(&mut s2b, &b2b, &c2b, &t2b)
+    if(!rect_eq(get_rect(&s2b,inner2), 14.0f, 11.0f, 74.0f, 26.0f)) { return fail("border-per-side-content") }
 
     // A one-row grid must measure one row high, not the sum of its cells.
     var b3 = new_view_builder(64u32, 200.0f, 100.0f); var r3 = view_root(&b3)

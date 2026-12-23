@@ -676,7 +676,7 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     var value_color=ColorToken.OnSurface;if(placeholder){value_color=ColorToken.OnSurfaceFaint}
     var vstyle=Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(value_color)
     if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*20.0f)*ts)).wrap(WrapMode.Wrap) }
-    else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Ellipsis) }
+    else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Clip) }
     var edit_key=text_input_edit_key(key)
     if(rows>1u32) {
         var lines=b.column(key_of("lines",key.id()),Style.new().width(Dim.Fill()).gap(Space.None))
@@ -1982,8 +1982,41 @@ public func stat(b : &mut ViewBuilder, key : Key, props : StatProps) : NodeId {
 public struct KbdProps { var text:string_view;var test_id:string_view
     @make func make(text:string_view,test_id:string_view="") : KbdProps { return KbdProps{text:text,test_id:test_id} }
 }
+func kbd_tail_starts(tail : string_view, sym : string_view) : bool {
+    if(tail.size() < sym.size()) { return false }
+    return tail.subview(0u, sym.size()).equals(&sym)
+}
+// Common keycap glyphs are missing from many UI fonts (LiberationSans has no
+// U+2318), which used to reserve an advance but paint nothing. Expand them to
+// readable ASCII so a shortcut never depends on a missing glyph.
+func kbd_ascii_label(text : string_view) : string {
+    var out = string()
+    var i : size_t = 0u
+    while(i < text.size()) {
+        var tail = text.subview(i, text.size())
+        if(kbd_tail_starts(tail, "⌘")) { out.append_view("Cmd+"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "⌥")) { out.append_view("Alt+"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "⇧")) { out.append_view("Shift+"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "⌃")) { out.append_view("Ctrl+"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "↑↓")) { out.append_view("Up/Down"); i = i + 6u }
+        else if(kbd_tail_starts(tail, "↑")) { out.append_view("Up"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "↓")) { out.append_view("Down"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "←")) { out.append_view("Left"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "→")) { out.append_view("Right"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "↵") || kbd_tail_starts(tail, "⏎")) { out.append_view("Enter"); i = i + 3u }
+        else if(kbd_tail_starts(tail, "⎋")) { out.append_view("Esc"); i = i + 3u }
+        else { out.append(text.at(i)); i = i + 1u }
+    }
+    return out
+}
 public func kbd(b : &mut ViewBuilder, key : Key, props : KbdProps) : NodeId {
-    var n=b.text(key,props.text,Style.new().padding(Insets{left:4.0f,top:2.0f,right:4.0f,bottom:2.0f}).background(ColorToken.SurfaceSunken).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.XS).text(TextRole.Code).foreground(ColorToken.OnSurfaceMuted))
+    var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    // Row + text: the row owns the keycap chrome so its padding and border are
+    // measured, and the fixed height keeps the keycap compact.
+    var n=b.row(key,Style.new().height(Dim.Px(20.0f*ts)).min_width(20.0f*ts).padding(Insets{left:5.0f*ts,top:0.0f,right:5.0f*ts,bottom:0.0f}).background(ColorToken.SurfaceSunken).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.XS).align_items(Align.Center).justify(Justify.Center))
+    var label=kbd_ascii_label(props.text)
+    var t=b.text(key_of("kbd_text",key.id()),label.to_view(),Style.new().text(TextRole.Code).foreground(ColorToken.OnSurfaceMuted))
+    b.child(n,t)
     var sem=kit_sem(Role.Text,props.text);b.semantics(n,sem)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     return n

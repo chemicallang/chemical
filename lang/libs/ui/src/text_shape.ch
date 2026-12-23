@@ -327,10 +327,12 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     var line_start:size_t=0u; var line_width_q:i32=0i32; var line_count:u32=0u32
     var max_lines=c.max_lines
     var last_break:size_t=0u
+    var nowrap_overflow=false
     while(line_start<clusters.size()) {
         if(max_lines>0u16 && line_count>=max_lines as u32) { out.truncated=true; break }
         var line_end=line_start; var width_q=0i32; var last_ok:size_t=line_start
         var first_cluster=true
+        var hard_truncated=false
         while(line_end<clusters.size()) {
             var cl=clusters.get_ptr(line_end)
             if(cl.newline && line_end>line_start) { break }
@@ -342,6 +344,10 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
                 if(last_ok>line_start){line_end=last_ok}
                 break
             }
+            // NoWrap has one line per explicit newline, but it still has to
+            // stop at the box width: keep the clusters that fit and mark the
+            // line truncated so the ellipsis (if requested) is appended.
+            if(wrap==WrapMode.NoWrap && c.overflow==TextOverflow.Ellipsis && max_q>0 && !first_cluster && next_w>max_q) { hard_truncated=true; break }
             width_q=next_w
             if(cl.break_after) { last_ok=line_end+1u }
             line_end=line_end+1u
@@ -369,8 +375,10 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             byte_start:clusters.get_ptr(line_start).byte_start, byte_end:clusters.get_ptr(line_end-1u).byte_end })
         if(line_w>out.metrics.width){out.metrics.width=line_w}
         line_count=line_count+1u32
+        if(hard_truncated) { out.truncated=true; nowrap_overflow=true }
         line_start=line_end
         if(line_end<clusters.size() && clusters.get_ptr(line_end-1u).newline) { line_start=line_end }
+        if(hard_truncated) { break }
     }
     if(out.truncated && c.overflow == TextOverflow.Ellipsis && out.lines.size() > 0u) {
         var ep=text_pick_ctx(ctx,0x2026u32)
@@ -382,6 +390,18 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         var li=out.lines.size()-1u
         var last=out.lines.get_ptr(li)
         var keep=last.start+last.count
+        // A NoWrap line is cut at the box width, so make room for the
+        // ellipsis instead of painting it past the box.
+        if(nowrap_overflow && max_q>0i32) {
+            var wq:i32=0i32
+            var wi:size_t=last.start as size_t
+            while(wi<keep as size_t && wi<glyphs.size()){wq=wq+glyphs.get_ptr(wi).advance_q;wi=wi+1u}
+            while(keep>last.start && wq+eadv>max_q) {
+                keep=keep-1u
+                wq=wq-glyphs.get_ptr(keep as size_t).advance_q
+            }
+            last.width=(wq as float)/64.0f
+        }
         var kept=vector<ShapedGlyph>()
         var ki:size_t=0u
         while(ki<keep as size_t && ki<glyphs.size()){kept.push(glyphs.get_ptr(ki)[0]);ki=ki+1u}
@@ -390,6 +410,11 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         last.count=(glyphs.size() as u32)-last.start
         last.width=last.width+(eadv as float)/64.0f
         if(last.width>out.metrics.width){out.metrics.width=last.width}
+        if(nowrap_overflow) {
+            var mw=0.0f; var lj:size_t=0u
+            while(lj<out.lines.size()){var lw=out.lines.get_ptr(lj).width;if(lw>mw){mw=lw};lj=lj+1u}
+            out.metrics.width=mw
+        }
     }
     // A whitespace-only/empty run still has a deterministic zero-line metric.
     out.metrics.lines=line_count
@@ -643,10 +668,12 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
     var line_start:size_t=0u; var line_width_q:i32=0i32; var line_count:u32=0u32
     var max_lines=c.max_lines
     var last_break:size_t=0u
+    var nowrap_overflow=false
     while(line_start<clusters.size()) {
         if(max_lines>0u16 && line_count>=max_lines as u32) { out.truncated=true; break }
         var line_end=line_start; var width_q=0i32; var last_ok:size_t=line_start
         var first_cluster=true
+        var hard_truncated=false
         while(line_end<clusters.size()) {
             var cl=clusters.get_ptr(line_end)
             if(cl.newline && line_end>line_start) { break }
@@ -658,6 +685,10 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
                 if(last_ok>line_start){line_end=last_ok}
                 break
             }
+            // NoWrap still stops at the box width; the kept clusters are the
+            // prefix that fits and the ellipsis (if requested) replaces the
+            // rest. Inter-run spaces inside the prefix are left untouched.
+            if(wrap==WrapMode.NoWrap && c.overflow==TextOverflow.Ellipsis && max_q>0 && !first_cluster && next_w>max_q) { hard_truncated=true; break }
             width_q=next_w
             if(cl.break_after) { last_ok=line_end+1u }
             line_end=line_end+1u
@@ -689,8 +720,10 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
             byte_start:clusters.get_ptr(line_start).byte_start, byte_end:clusters.get_ptr(line_end-1u).byte_end })
         if(line_w>out.metrics.width){out.metrics.width=line_w}
         line_count=line_count+1u32
+        if(hard_truncated) { out.truncated=true; nowrap_overflow=true }
         line_start=line_end
         if(line_end<clusters.size() && clusters.get_ptr(line_end-1u).newline) { line_start=line_end }
+        if(hard_truncated) { break }
     }
     if(out.truncated && c.overflow == TextOverflow.Ellipsis && out.lines.size() > 0u) {
         var est=style
@@ -706,6 +739,19 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
         var li=out.lines.size()-1u
         var last=out.lines.get_ptr(li)
         var keep=last.start+last.count
+        // NoWrap: make room for the ellipsis inside the box. Only the
+        // truncated tail is dropped; spaces between runs that remain visible
+        // are untouched (the normal line path never trims at a run end).
+        if(nowrap_overflow && max_q>0i32) {
+            var wq:i32=0i32
+            var wi:size_t=last.start as size_t
+            while(wi<keep as size_t && wi<glyphs.size()){wq=wq+glyphs.get_ptr(wi).advance_q;wi=wi+1u}
+            while(keep>last.start && wq+eadv>max_q) {
+                keep=keep-1u
+                wq=wq-glyphs.get_ptr(keep as size_t).advance_q
+            }
+            last.width=(wq as float)/64.0f
+        }
         var kept=vector<ShapedGlyph>()
         var ki:size_t=0u
         while(ki<keep as size_t && ki<glyphs.size()){kept.push(glyphs.get_ptr(ki)[0]);ki=ki+1u}
@@ -714,6 +760,11 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
         last.count=(glyphs.size() as u32)-last.start
         last.width=last.width+(eadv as float)/64.0f
         if(last.width>out.metrics.width){out.metrics.width=last.width}
+        if(nowrap_overflow) {
+            var mw=0.0f; var lj:size_t=0u
+            while(lj<out.lines.size()){var lw=out.lines.get_ptr(lj).width;if(lw>mw){mw=lw};lj=lj+1u}
+            out.metrics.width=mw
+        }
     }
     out.metrics.lines=line_count
     out.metrics.height=(line_count as float)*line_box

@@ -84,6 +84,33 @@ func node_commands() : bool {
     i=0u32; while(i<n) { if(display_kind(&ds2,i) != display_kind(&ds,i)) { return fail("determinism-order") }; i=i+1u32 }
     return true
 }
+func per_side_borders() : bool {
+    var b=new_view_builder(64u32,200.0f,100.0f); var root=view_root(&b)
+    var ps=Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f))
+    ps=ps.border_top(Border{width:2.0f,color:ColorToken.Danger})
+    ps=ps.border_left(Border{width:3.0f,color:ColorToken.Primary})
+    var box=b.row(key("psbox"),ps); b.child(root,box)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),200.0f,100.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(64u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(200.0f,100.0f))
+    var n=display_command_count(&ds)
+    var top=false; var left=false; var right=false; var bottom=false; var uniform=false
+    var i=0u32
+    while(i<n) {
+        var k=display_kind(&ds,i)
+        if(k == DisplayCommandKind.Border) { uniform=true }
+        if(k == DisplayCommandKind.Rect) {
+            var r=display_rect(&ds,i)
+            if(close(r.x,0.0f) && close(r.y,0.0f) && close(r.w,100.0f) && close(r.h,2.0f)) { top=true }
+            if(close(r.x,0.0f) && close(r.y,2.0f) && close(r.w,3.0f) && close(r.h,48.0f)) { left=true }
+            if(close(r.x,97.0f)) { right=true }
+            if(close(r.y,48.0f)) { bottom=true }
+        }
+        i=i+1u32
+    }
+    if(uniform || !top || !left || right || bottom) { return fail("per-side-paint") }
+    return true
+}
 func clip_transform_layers() : bool {
     var b=new_view_builder(64u32,100.0f,100.0f); var root=view_root(&b)
     var sc=b.scroll(key("sc"),Style.new().width(Dim.Px(100.0f)).height(Dim.Px(50.0f)),Axis.Vertical); b.child(root,sc)
@@ -513,6 +540,7 @@ func canvas_splice_clip() : bool {
 }
 func run_display() : bool {
     if(!node_commands()) { return false }
+    if(!per_side_borders()) { return false }
     if(!shadow_extent()) { return false }
     if(!canvas_splice_clip()) { return false }
     if(!edit_overlay_transform()) { return false }

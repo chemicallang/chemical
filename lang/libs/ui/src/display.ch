@@ -161,6 +161,14 @@ public struct PaintProps {
     var foreground : Color
     var border_width : float
     var border_color : Color
+    var border_top_width : float
+    var border_right_width : float
+    var border_bottom_width : float
+    var border_left_width : float
+    var border_top_color : Color
+    var border_right_color : Color
+    var border_bottom_color : Color
+    var border_left_color : Color
     var radius : float
     var shadow : Shadow
     var opacity : float
@@ -179,6 +187,9 @@ func display_empty_paint() : PaintProps {
         background : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
         foreground : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
         border_width : 0.0f, border_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+        border_top_width : 0.0f, border_right_width : 0.0f, border_bottom_width : 0.0f, border_left_width : 0.0f,
+        border_top_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, border_right_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+        border_bottom_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, border_left_color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
         radius : 0.0f, shadow : Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } },
         opacity : 1.0f, overflow : Overflow.Visible, z : 0i32,
         text : layout_text_style_default(), wrap : WrapMode.NoWrap, max_lines : 0u16,
@@ -192,6 +203,10 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
     var p = PaintProps {
         background : r.background, foreground : r.foreground,
         border_width : r.border_width, border_color : r.border_color,
+        border_top_width : r.border_top_width, border_right_width : r.border_right_width,
+        border_bottom_width : r.border_bottom_width, border_left_width : r.border_left_width,
+        border_top_color : r.border_top_color, border_right_color : r.border_right_color,
+        border_bottom_color : r.border_bottom_color, border_left_color : r.border_left_color,
         radius : r.radius, shadow : r.shadow, opacity : r.opacity,
         overflow : r.overflow, z : r.z, text : r.text,
         wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction,
@@ -1040,6 +1055,20 @@ func display_space_clip(t : Transform2D, clip_dev : Rect) : Rect {
     return display_transform_rect(inv, clip_dev)
 }
 
+func display_color_equal(a : Color, b : Color) : bool {
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a
+}
+
+// Content box of a node: border-box minus padding and per-side borders.
+func display_content_rect(n : *mut LayoutNode) : Rect {
+    unsafe {
+        return Rect.new(n.rect.x + n.spec.padding.left + n.spec.border_left,
+            n.rect.y + n.spec.padding.top + n.spec.border_top,
+            n.rect.w - n.spec.padding.left - n.spec.padding.right - n.spec.border_left - n.spec.border_right,
+            n.rect.h - n.spec.padding.top - n.spec.padding.bottom - n.spec.border_top - n.spec.border_bottom)
+    }
+}
+
 func display_clamp_opacity(v : float) : float {
     if(v != v || v < 0.0f) { return 0.0f }
     if(v > 1.0f) { return 1.0f }
@@ -1076,8 +1105,10 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
     shaped_style.size = px_size
     var constraints = TextConstraints { max_width : 0.0f, max_lines : max_lines,
         wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : direction }
-    if(wrap != WrapMode.NoWrap && rect.w > 0.0f) { constraints.max_width = rect.w * scale }
-    else { constraints.max_width = 0.0f }
+    // The final box width bounds wrapped runs and NoWrap runs that ask for an
+    // ellipsis. NoWrap with Clip keeps its natural advance and lets the parent
+    // clip or scroll it (editable fields rely on that).
+    if(rect.w > 0.0f && (wrap != WrapMode.NoWrap || overflow == TextOverflow.Ellipsis)) { constraints.max_width = rect.w * scale }
     var sr=shaper_shape(textctx,text,shaped_style,constraints,0u32)
     var shape:TextShapeResult
     if(sr is Result.Ok){var Ok(sv)=sr else return 0u32; shape=sv}
@@ -1189,8 +1220,9 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     var scale=display_text_scale(tr)
     var rotated=absf32(tr.m[1])>0.0001f || absf32(tr.m[2])>0.0001f
     var px_size=size*scale
-    var origin=tr.transform_point(Point.new(n.rect.x,n.rect.y))
-    if(rotated){scale=1.0f;px_size=size;origin=Point.new(n.rect.x,n.rect.y)}
+    var content=display_content_rect(n)
+    var origin=tr.transform_point(Point.new(content.x,content.y))
+    if(rotated){scale=1.0f;px_size=size;origin=Point.new(content.x,content.y)}
     // Per-span sizes are authored in logical px; scale them with the device
     // transform exactly like the paragraph size. A zero size inherits px_size.
     if(scale != 1.0f) {
@@ -1203,7 +1235,7 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     }
     var styled=rs.text; styled.size=px_size
     var constraints=TextConstraints { max_width:0.0f, max_lines:rs.max_lines, wrap:rs.wrap, overflow:rs.text_overflow, tab_size:styled.tab_size, direction:rs.direction }
-    if(rs.wrap != WrapMode.NoWrap && n.rect.w>0.0f){constraints.max_width=n.rect.w*scale}else{constraints.max_width=0.0f}
+    if(content.w>0.0f && (rs.wrap != WrapMode.NoWrap || rs.text_overflow == TextOverflow.Ellipsis)){constraints.max_width=content.w*scale}
     var shape=text_shape_rich_styled(textctx,richspans.as_span(),styled,constraints)
     var glyph_start=state.list.glyphs.size() as u32
     var groups=vector<RichPaintGroup>()
@@ -1211,7 +1243,7 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
     while(li<shape.lines.size()) {
         var line=shape.lines.get_ptr(li)[0]
         var align_w=shape.metrics.width
-        if(n.rect.w>0.0f && n.rect.w*scale>align_w){align_w=n.rect.w*scale}
+        if(content.w>0.0f && content.w*scale>align_w){align_w=content.w*scale}
         var xoff=0.0f
         if(rs.text_align==TextAlign.Center){xoff=(align_w-line.width)*0.5f}
         else if(rs.text_align==TextAlign.End){xoff=align_w-line.width}
@@ -1557,17 +1589,41 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             bc.transform = tr; bc.clip = command_clip; bc.has_clip = has_clip
             display_emit(&raw mut state.list, bc)
         }
-        if(rs.border_width > 0.0f && rs.border_color.a > 0u8) {
+        var uniform_border = rs.border_width > 0.0f && rs.border_color.a > 0u8 &&
+            rs.border_top_width == rs.border_width && rs.border_right_width == rs.border_width &&
+            rs.border_bottom_width == rs.border_width && rs.border_left_width == rs.border_width &&
+            display_color_equal(rs.border_top_color, rs.border_color) && display_color_equal(rs.border_right_color, rs.border_color) &&
+            display_color_equal(rs.border_bottom_color, rs.border_color) && display_color_equal(rs.border_left_color, rs.border_color)
+        if(uniform_border) {
             var bo = display_empty_command(DisplayCommandKind.Border)
             bo.rect = n.rect; bo.radius = rs.radius; bo.width = rs.border_width
             bo.color = rs.border_color; bo.transform = tr; bo.clip = command_clip; bo.has_clip = has_clip
             display_emit(&raw mut state.list, bo)
+        } else {
+            // Per-side borders paint as one rect per side; corners belong to
+            // the top/bottom rules so adjacent cells never double a shared edge.
+            var rr = n.rect
+            if(rs.border_top_width > 0.0f && rs.border_top_color.a > 0u8) {
+                display_paint_rect(state, Rect.new(rr.x, rr.y, rr.w, rs.border_top_width), rs.border_top_color, tr, command_clip, has_clip)
+            }
+            if(rs.border_bottom_width > 0.0f && rs.border_bottom_color.a > 0u8) {
+                display_paint_rect(state, Rect.new(rr.x, rr.y + rr.h - rs.border_bottom_width, rr.w, rs.border_bottom_width), rs.border_bottom_color, tr, command_clip, has_clip)
+            }
+            var side_h = rr.h - rs.border_top_width - rs.border_bottom_width
+            if(side_h > 0.0f) {
+                if(rs.border_left_width > 0.0f && rs.border_left_color.a > 0u8) {
+                    display_paint_rect(state, Rect.new(rr.x, rr.y + rs.border_top_width, rs.border_left_width, side_h), rs.border_left_color, tr, command_clip, has_clip)
+                }
+                if(rs.border_right_width > 0.0f && rs.border_right_color.a > 0u8) {
+                    display_paint_rect(state, Rect.new(rr.x + rr.w - rs.border_right_width, rr.y + rs.border_top_width, rs.border_right_width, side_h), rs.border_right_color, tr, command_clip, has_clip)
+                }
+            }
         }
         if(n.kind == ViewKind.RichText) {
             var _rglyphs = display_build_rich_run(state, textctx, b, theme, n, &rs, tr, clip, has_clip, opacity)
         } else if(layout_is_text(n.kind)) {
             var paint_start = state.list.commands.size() as u32
-            var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, n.rect,
+            var _glyphs = display_build_text_run(state, textctx, n.text, rs.text, display_content_rect(n),
                 n.baseline, rs.foreground, tr, clip, has_clip, opacity,
                 rs.wrap, rs.max_lines, rs.text_overflow, rs.text_align, rs.direction)
             var paint_end = state.list.commands.size() as u32

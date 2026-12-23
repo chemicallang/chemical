@@ -1463,6 +1463,18 @@ public struct Insets {
 @direct_init
 public struct Border { var width : float; var color : ColorToken }
 
+@direct_init
+public struct BorderSides {
+    var top : Border
+    var right : Border
+    var bottom : Border
+    var left : Border
+    public func none() : BorderSides
+    public func all(b : Border) : BorderSides
+    public func horizontal(b : Border) : BorderSides
+    public func vertical(b : Border) : BorderSides
+}
+
 public struct Style {
     public func new() : Style
 
@@ -1482,6 +1494,11 @@ public struct Style {
     public func background(&self, c : ColorToken) : Style
     public func foreground(&self, c : ColorToken) : Style
     public func border(&self, b : Border) : Style
+    public func border_top(&self, b : Border) : Style
+    public func border_right(&self, b : Border) : Style
+    public func border_bottom(&self, b : Border) : Style
+    public func border_left(&self, b : Border) : Style
+    public func border_sides(&self, s : BorderSides) : Style
     public func radius(&self, r : Radius) : Style
     public func shadow(&self, e : Elevation) : Style
     public func opacity(&self, f : float) : Style

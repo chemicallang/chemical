@@ -145,6 +145,20 @@ func check_merge() : bool {
     var partial = base.merge(Style.new().gap(Space.LG))
     var p = style_resolve(partial, &t)
     if(!close(p.gap, 16.0f) || !close(dim_px(p.width), 11.0f) || !color_eq(p.background, t.color(ColorToken.Surface)) || p.text_role != TextRole.Body) { return fail("merge-inherit") }
+    // Additive per-side borders override one edge and keep the uniform value.
+    var sided = Style.new().border(Border { width : 1.0f, color : ColorToken.Border })
+    sided = sided.border_top(Border { width : 2.0f, color : ColorToken.Danger })
+    sided = sided.border_left(Border { width : 3.0f, color : ColorToken.Primary })
+    var sr = style_resolve(sided, &t)
+    if(!close(sr.border_width, 1.0f) || !close(sr.border_top_width, 2.0f) || !close(sr.border_right_width, 1.0f) ||
+       !close(sr.border_bottom_width, 1.0f) || !close(sr.border_left_width, 3.0f)) { return fail("border-sides-width") }
+    if(!expect_color("border-sides-top", sr.border_top_color, t.color(ColorToken.Danger)) ||
+       !expect_color("border-sides-left", sr.border_left_color, t.color(ColorToken.Primary)) ||
+       !expect_color("border-sides-right", sr.border_right_color, t.color(ColorToken.Border))) { return false }
+    var sm = style_resolve(base.merge(Style.new().border_top(Border { width : 4.0f, color : ColorToken.Success })), &t)
+    if(!close(sm.border_top_width, 4.0f) || !close(sm.border_right_width, 1.0f) || !close(sm.border_bottom_width, 1.0f) || !close(sm.border_left_width, 1.0f)) { return fail("border-sides-merge") }
+    var sh = style_resolve(Style.new().border_sides(BorderSides.horizontal(Border { width : 2.0f, color : ColorToken.Primary })), &t)
+    if(!close(sh.border_left_width, 2.0f) || !close(sh.border_right_width, 2.0f) || !close(sh.border_top_width, 0.0f) || !close(sh.border_bottom_width, 0.0f)) { return fail("border-sides-value") }
     // Compact density changes token-backed padding/gap without rebuilding the style.
     var compact = Theme.light(); compact.set_density(Density.Compact)
     var c = style_resolve(Style.new().padding_all(Space.SM).gap(Space.SM), &compact)

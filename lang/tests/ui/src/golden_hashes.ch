@@ -4,50 +4,50 @@
 using std::string_view;
 
 public func screenshot_expected_hash(path : string_view) : u64 {
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/command_palette.png",53u)){return 0x871f196e43c01c86u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/compact_200.png",49u)){return 0xa1101f14853fa862u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/composer_ime.png",50u)){return 0x8ee27eb9d566f2b4u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_1024.png",55u)){return 0xf57a451aa3e383feu64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_640.png",54u)){return 0x0c342ebe83a0b72du64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_dark.png",55u)){return 0x47999bfd568be6c4u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_high_contrast.png",64u)){return 0xbe86945b1027510eu64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_light.png",56u)){return 0x671cdbc3e3eda286u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/empty_light.png",49u)){return 0x8ab5ca72c15ed8b7u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/error_light.png",49u)){return 0xceb0e03b86ca3c51u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/loading_light.png",51u)){return 0xd041731a94534af4u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/messages_10000.png",52u)){return 0xe92e82d393cfcd16u64}
-    if(path.equals_with_len("lang/examples/ui_chat/screenshots/thread_split.png",50u)){return 0x364c918e69764658u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/command_palette.png",53u)){return 0xeab6fe87e7b7d872u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/compact_200.png",49u)){return 0xe0c4fadcceaea522u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/composer_ime.png",50u)){return 0x0c965bf320dbbc90u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_1024.png",55u)){return 0x3bdb664ade5bd43eu64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_640.png",54u)){return 0xaff5c9b71220eb2du64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_dark.png",55u)){return 0xe8f2e0daf6d3aa44u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_high_contrast.png",64u)){return 0x9d3b64777531c18eu64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/conversation_light.png",56u)){return 0x408eadeba673b286u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/empty_light.png",49u)){return 0x29c8fdb85cafdff7u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/error_light.png",49u)){return 0x858808c94c44a511u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/loading_light.png",51u)){return 0xcc04598fbea9beb4u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/messages_10000.png",52u)){return 0xf9e671f10b152316u64}
+    if(path.equals_with_len("lang/examples/ui_chat/screenshots/thread_split.png",50u)){return 0xb237203581a90298u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/compact_200.png",54u)){return 0x1116d9e638f1362bu64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/empty_light.png",54u)){return 0x28966304838ac7fbu64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/error_light.png",54u)){return 0xe1f451cdf4963b9du64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/loading_light.png",56u)){return 0x64822f8f9e55c587u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_1024.png",56u)){return 0x80cd1e36588feedeu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_1024.png",56u)){return 0x113a4e736b422f73u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_640.png",55u)){return 0xab9631ddf6174a3du64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_640_text_200.png",64u)){return 0x2db3c06cc1d692dcu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_custom_range.png",64u)){return 0x65b8c08b97ec98cfu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_dark.png",56u)){return 0x9289951324261a7au64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_high_contrast.png",65u)){return 0xbbcd378b0a7c4bebu64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_light.png",57u)){return 0xac2f6b11f3742693u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_custom_range.png",64u)){return 0xef1015f0f2faf7e5u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_dark.png",56u)){return 0x168352aedba0772bu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_high_contrast.png",65u)){return 0x3403aa33af6b1cc2u64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_light.png",57u)){return 0x118e3478bb2deaadu64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/overview_text_200.png",60u)){return 0xd71d2318d7e2d967u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/palette_light.png",56u)){return 0x5e870b262230da7eu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/palette_light.png",56u)){return 0x607d38ff727a86f8u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_100k.png",56u)){return 0x59c595e2fa7634a7u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_1024.png",56u)){return 0xba088c88e17ccc79u64}
-    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_640.png",55u)){return 0x875c52c48323446bu64}
+    if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_640.png",55u)){return 0xa9f4dd588fa08a40u64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_table.png",57u)){return 0xf72e30545780a3bau64}
     if(path.equals_with_len("lang/examples/ui_dashboard/screenshots/releases_text_200.png",60u)){return 0x024c68c1458be7a2u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/compact_200.png",50u)){return 0xcd3b2645ccb6dc96u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/context_menu.png",51u)){return 0x5c9bd8b264037ea2u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/empty_light.png",50u)){return 0x5673f3617f8c05d3u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/error_light.png",50u)){return 0x5abb10db3826e362u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_640.png",50u)){return 0xc821097717ec3bf7u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_dark.png",51u)){return 0xe02c61457f042009u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_hc.png",49u)){return 0xe635a61f6e3fc419u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_light.png",52u)){return 0xf4d1fe3cde1572a6u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/loading_light.png",52u)){return 0x4b0a894827cbb27bu64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/now_playing.png",50u)){return 0x0565a3aef8cae4abu64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/playlist_10000.png",53u)){return 0xabe91ed821af7bc8u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/playlist_1024.png",52u)){return 0xf0d57b2f55032283u64}
-    if(path.equals_with_len("lang/examples/ui_media/screenshots/visualizer.png",49u)){return 0x69f0c3189059f2ffu64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/compact_200.png",50u)){return 0x999e234faa5d91e0u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/context_menu.png",51u)){return 0x8d266e110b66b922u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/empty_light.png",50u)){return 0x26917e2e506b9fd3u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/error_light.png",50u)){return 0x2ad89ba809067d62u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_640.png",50u)){return 0xc681db9512473ab7u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_dark.png",51u)){return 0x65d8ac4247a46319u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_hc.png",49u)){return 0x47a1d385b6ee2d59u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/library_light.png",52u)){return 0xc4ef8909aef50ca6u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/loading_light.png",52u)){return 0x1b281414f8ab4c7bu64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/now_playing.png",50u)){return 0x9d91c4964a71a92bu64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/playlist_10000.png",53u)){return 0xb0236875fe390e48u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/playlist_1024.png",52u)){return 0xe993199404bbac03u64}
+    if(path.equals_with_len("lang/examples/ui_media/screenshots/visualizer.png",49u)){return 0x6744e3ef12f23a7fu64}
     if(path.equals_with_len("lang/examples/ui_settings/screenshots/appearance_640_text_200.png",65u)){return 0xe37f4b7673558691u64}
     if(path.equals_with_len("lang/examples/ui_settings/screenshots/appearance_dark.png",57u)){return 0xab02f6d28037a7b9u64}
     if(path.equals_with_len("lang/examples/ui_settings/screenshots/appearance_light.png",58u)){return 0xfd537bb383bfc200u64}

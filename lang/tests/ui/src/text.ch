@@ -210,6 +210,20 @@ func check_wrap_and_rich() : bool {
     spans.push(TextSpan { text : "world", role : TextRole.BodyStrong, color : ColorToken.OnSurface, weight : FontWeight.Bold, italic : false, family : FontFamily.Ui, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, link : Option.None<string_view>(), decoration : 0u8 })
     var rich = ctx.measure_rich(spans.as_span(), st, constraints(0.0f, 0u16, WrapMode.NoWrap))
     if(!close(rich.width, 65.3583984375f) || rich.lines != 1u32) { return fail("rich-spans") }
+    // NoWrap + Ellipsis truncates to the box width instead of painting past it.
+    var ell = TextConstraints { max_width : 40.0f, max_lines : 0u16, wrap : WrapMode.NoWrap,
+        overflow : TextOverflow.Ellipsis, tab_size : 4u8, direction : Direction.Ltr }
+    var nw = sctx.measure("hello world", st, ell)
+    if(nw.lines != 1u32 || !nw.truncated || nw.width > 40.01f) { unsafe { printf("nowrap-ellipsis w=%.4f lines=%u trunc=%d\n", nw.width, nw.lines, nw.truncated as int) }; return fail("nowrap-ellipsis") }
+    var nwr = sctx.measure_rich(run_spans.as_span(), st, ell)
+    if(nwr.lines != 1u32 || !nwr.truncated || nwr.width > 40.01f) { return fail("nowrap-rich-ellipsis") }
+    // NoWrap + Clip keeps the full advance; the parent clips or scrolls it.
+    var nc = sctx.measure("hello world", st, constraints(40.0f, 0u16, WrapMode.NoWrap))
+    if(nc.truncated || !(nc.width > 40.0f)) { return fail("nowrap-clip-overflow") }
+    // max_lines caps explicit newlines even when NoWrap.
+    var ml = sctx.measure("one\ntwo", st, TextConstraints { max_width : 0.0f, max_lines : 1u16,
+        wrap : WrapMode.NoWrap, overflow : TextOverflow.Ellipsis, tab_size : 4u8, direction : Direction.Ltr })
+    if(ml.lines != 1u32 || !ml.truncated) { return fail("nowrap-max-lines") }
     return true
 }
 public func run_text_metrics() : bool {

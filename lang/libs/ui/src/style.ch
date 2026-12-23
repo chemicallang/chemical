@@ -25,6 +25,10 @@ struct StyleData {
     internal var f_background : ColorToken
     internal var f_foreground : ColorToken
     internal var f_border : Border
+    internal var f_border_top : Border
+    internal var f_border_right : Border
+    internal var f_border_bottom : Border
+    internal var f_border_left : Border
     internal var f_radius : Radius
     internal var f_shadow : Elevation
     internal var f_opacity : float
@@ -52,7 +56,7 @@ struct StyleData {
 }
 func make_default_style_data() : StyleData {
     return StyleData {
-        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
+        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
         f_text_style : TextStyle { family : FontFamily.Ui, family_name : "", size : 14.0f, weight : FontWeight.Regular, italic : false, line_height : 20.0f / 14.0f, letter_spacing : 0.0f, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, tab_size : 4u8 },
         f_text_align : TextAlign.Start, f_wrap : WrapMode.NoWrap, f_max_lines : 0u16, f_text_overflow : TextOverflow.Clip, f_tab_size : 4u8, set_mask : 0u64
     }
@@ -83,6 +87,10 @@ func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mas
            a.f_background == b.f_background &&
            a.f_foreground == b.f_foreground &&
            (a.f_border.width == b.f_border.width && a.f_border.color == b.f_border.color) &&
+           (a.f_border_top.width == b.f_border_top.width && a.f_border_top.color == b.f_border_top.color) &&
+           (a.f_border_right.width == b.f_border_right.width && a.f_border_right.color == b.f_border_right.color) &&
+           (a.f_border_bottom.width == b.f_border_bottom.width && a.f_border_bottom.color == b.f_border_bottom.color) &&
+           (a.f_border_left.width == b.f_border_left.width && a.f_border_left.color == b.f_border_left.color) &&
            a.f_radius == b.f_radius &&
            a.f_shadow == b.f_shadow &&
            a.f_opacity == b.f_opacity &&
@@ -223,6 +231,42 @@ public struct Style {
         var d = style_data(self.id)
         d.f_border = b
         d.set_mask = d.set_mask | (1u64 << 14u64)
+        return style_intern(d)
+    }
+
+    // Additive per-side borders. Each side overrides the uniform `border()`
+    // value for that side only; unset sides keep following `border()`.
+    public func border_top(&self, b : Border) : Style {
+        var d = style_data(self.id)
+        d.f_border_top = b
+        d.set_mask = d.set_mask | (1u64 << 38u64)
+        return style_intern(d)
+    }
+    public func border_right(&self, b : Border) : Style {
+        var d = style_data(self.id)
+        d.f_border_right = b
+        d.set_mask = d.set_mask | (1u64 << 39u64)
+        return style_intern(d)
+    }
+    public func border_bottom(&self, b : Border) : Style {
+        var d = style_data(self.id)
+        d.f_border_bottom = b
+        d.set_mask = d.set_mask | (1u64 << 40u64)
+        return style_intern(d)
+    }
+    public func border_left(&self, b : Border) : Style {
+        var d = style_data(self.id)
+        d.f_border_left = b
+        d.set_mask = d.set_mask | (1u64 << 41u64)
+        return style_intern(d)
+    }
+    public func border_sides(&self, s : BorderSides) : Style {
+        var d = style_data(self.id)
+        d.f_border_top = s.top
+        d.f_border_right = s.right
+        d.f_border_bottom = s.bottom
+        d.f_border_left = s.left
+        d.set_mask = d.set_mask | (1u64 << 38u64) | (1u64 << 39u64) | (1u64 << 40u64) | (1u64 << 41u64)
         return style_intern(d)
     }
 
@@ -423,6 +467,10 @@ public struct Style {
         if((overlay_data.set_mask & (1u64 << 35u64)) != 0u64) { merged.f_max_lines = overlay_data.f_max_lines; merged.set_mask = merged.set_mask | (1u64 << 35u64) }
         if((overlay_data.set_mask & (1u64 << 36u64)) != 0u64) { merged.f_text_overflow = overlay_data.f_text_overflow; merged.set_mask = merged.set_mask | (1u64 << 36u64) }
         if((overlay_data.set_mask & (1u64 << 37u64)) != 0u64) { merged.f_tab_size = overlay_data.f_tab_size; merged.set_mask = merged.set_mask | (1u64 << 37u64) }
+        if((overlay_data.set_mask & (1u64 << 38u64)) != 0u64) { merged.f_border_top = overlay_data.f_border_top; merged.set_mask = merged.set_mask | (1u64 << 38u64) }
+        if((overlay_data.set_mask & (1u64 << 39u64)) != 0u64) { merged.f_border_right = overlay_data.f_border_right; merged.set_mask = merged.set_mask | (1u64 << 39u64) }
+        if((overlay_data.set_mask & (1u64 << 40u64)) != 0u64) { merged.f_border_bottom = overlay_data.f_border_bottom; merged.set_mask = merged.set_mask | (1u64 << 40u64) }
+        if((overlay_data.set_mask & (1u64 << 41u64)) != 0u64) { merged.f_border_left = overlay_data.f_border_left; merged.set_mask = merged.set_mask | (1u64 << 41u64) }
         return style_intern(merged)
     }
 }
@@ -484,6 +532,17 @@ public struct ResolvedStyle {
     var max_lines : u16
     var text_overflow : TextOverflow
     var tab_size : u8
+    // Effective per-side borders: the uniform `border_width/color` unless a
+    // side was overridden with `border_top/right/bottom/left` or
+    // `border_sides`.
+    var border_top_width : float
+    var border_right_width : float
+    var border_bottom_width : float
+    var border_left_width : float
+    var border_top_color : Color
+    var border_right_color : Color
+    var border_bottom_color : Color
+    var border_left_color : Color
 }
 
 @direct_init
@@ -527,10 +586,19 @@ public func style_resolve(s : Style, t : &Theme) : ResolvedStyle {
     if((d.set_mask & (1u64 << 21u64)) != 0u64) { text.weight = d.f_weight }
     if((d.set_mask & (1u64 << 37u64)) != 0u64) { text.tab_size = d.f_tab_size }
     var fg = t.color(d.f_foreground)
+    var bt = d.f_border; var br = d.f_border; var bb = d.f_border; var bl = d.f_border
+    if((d.set_mask & (1u64 << 38u64)) != 0u64) { bt = d.f_border_top }
+    if((d.set_mask & (1u64 << 39u64)) != 0u64) { br = d.f_border_right }
+    if((d.set_mask & (1u64 << 40u64)) != 0u64) { bb = d.f_border_bottom }
+    if((d.set_mask & (1u64 << 41u64)) != 0u64) { bl = d.f_border_left }
     return ResolvedStyle {
         background : t.color(d.f_background), foreground : fg,
         padding : padding, gap : t.space(d.f_gap), radius : t.radius(d.f_radius),
         border_width : d.f_border.width, border_color : t.color(d.f_border.color),
+        border_top_width : bt.width, border_right_width : br.width,
+        border_bottom_width : bb.width, border_left_width : bl.width,
+        border_top_color : t.color(bt.color), border_right_color : t.color(br.color),
+        border_bottom_color : t.color(bb.color), border_left_color : t.color(bl.color),
         shadow : t.elevation(d.f_shadow), opacity : d.f_opacity,
         text : text, text_color : fg, text_role : d.f_text, text_weight : text.weight,
         width : d.f_width, height : d.f_height, min_width : d.f_min_width,

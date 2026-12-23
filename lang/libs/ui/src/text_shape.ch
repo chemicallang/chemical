@@ -171,6 +171,9 @@ func text_cjk(cp : u32) : bool {
 }
 func text_no_break(cp : u32) : bool { return cp == 0x00A0u32 || cp == 0x202Fu32 }
 func text_is_hyphen(cp : u32) : bool { return cp == 0x002Du32 || cp == 0x2010u32 || cp == 0x2011u32 }
+// LF and CR terminate a line; a CRLF pair is one terminator. They are control
+// characters, never painted glyphs.
+func text_is_line_terminator(cp : u32) : bool { return cp == 0x0Au32 || cp == 0x0Du32 }
 func text_q(v : float) : i32 { return (v * 64.0f + 0.5f) as i32 }
 
 func text_pick_ctx(ctx : &TextContext, cp : u32) : TextPick {
@@ -242,7 +245,7 @@ func text_shape_clusters(ctx : &TextContext, text : string_view, style : TextSty
         if(text_no_break(cp)) { break_after=false }
         clusters.push(TextClusterRec { byte_start:cluster_start, byte_end:j as u32, cp:cp,
             glyph_start:clusters.size() as u32, glyph_count:1u32, width_q:width_q,
-            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:cp==0x0Au32,
+            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:text_is_line_terminator(cp),
             span:0u32, style:style })
         if(text_no_break(cp)) { bind_next=true } else if(text_is_space(cp)) { bind_next=false }
         i=j
@@ -281,6 +284,13 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         var face_font=pick.font
         if(face_font==null) { face_font=text_font_set_primary(ctx.font_set) }
         var cstart=glyphs.size() as u32
+        if(cl.newline) {
+            // A line terminator owns no glyph: painting its gid-0 fallback is
+            // the tofu box. Line breaking consumes the cluster instead.
+            cl.glyph_start=cstart; cl.glyph_count=0u32; cl.width_q=0i32
+            idx=idx+1u
+            continue
+        }
         var cp_pos=cl.byte_start as size_t
         var first_glyph=true
         while(cp_pos < cl.byte_end as size_t) {
@@ -324,18 +334,28 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     var max_w=text_clamp_finite(c.max_width,0.0f)
     var max_q:i32=0i32; if(max_w>0.0f){max_q=text_q(max_w)}
     var wrap=c.wrap
-    var line_start:size_t=0u; var line_width_q:i32=0i32; var line_count:u32=0u32
+    var line_start:size_t=0u; var line_count:u32=0u32
     var max_lines=c.max_lines
-    var last_break:size_t=0u
     var nowrap_overflow=false
-    while(line_start<clusters.size()) {
-        if(max_lines>0u16 && line_count>=max_lines as u32) { out.truncated=true; break }
+    // A line terminator ends the current line and the next segment starts a
+    // new one, even when that segment is empty: "a\n" has two line boxes and
+    // "a\n\nb" has three. CRLF is a single terminator. Empty text is the one
+    // exception and keeps the zero-line metric.
+    var pending_line:bool=false
+    while(line_start<clusters.size() || pending_line) {
+        var at_end:bool=line_start>=clusters.size()
+        if(max_lines>0u16 && line_count>=max_lines as u32) {
+            // A trailing empty line cut by max_lines is not content worth an
+            // ellipsis; only text that remains is reported as truncated.
+            if(!at_end) { out.truncated=true }
+            break
+        }
         var line_end=line_start; var width_q=0i32; var last_ok:size_t=line_start
         var first_cluster=true
         var hard_truncated=false
         while(line_end<clusters.size()) {
             var cl=clusters.get_ptr(line_end)
-            if(cl.newline && line_end>line_start) { break }
+            if(cl.newline) { break }
             var next_w=width_q+cl.width_q
             if(wrap!=WrapMode.NoWrap && max_q>0 && !first_cluster && next_w>max_q) {
                 if(cl.no_break || (line_end>line_start && clusters.get_ptr(line_end-1u).no_break)) {
@@ -352,16 +372,15 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             if(cl.break_after) { last_ok=line_end+1u }
             line_end=line_end+1u
             first_cluster=false
-            if(cl.newline) { break }
         }
-        if(line_end==line_start) { line_end=line_start+1u }
+        if(line_end==line_start && !at_end && !clusters.get_ptr(line_start).newline) { line_end=line_start+1u }
         // A plain run is one text node: trailing spaces at its end carry no
         // width (CSS trims them at a line end). The rich path keeps them
         // between runs; see text_shape_rich_styled.
         var trim_end=line_end
         while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
         var glyph_start:u32=0u32; var glyph_end:u32=0u32
-        if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start}
+        if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start} else { glyph_start=glyphs.size() as u32 }
         if(trim_end>line_start){
             var lc=clusters.get_ptr(trim_end-1u); glyph_end=lc.glyph_start+lc.glyph_count
         }
@@ -369,15 +388,25 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
         var trim_q:i32=0i32
         while(line_glyphs<glyph_end as size_t && line_glyphs<glyphs.size()) { trim_q=trim_q+glyphs.get_ptr(line_glyphs).advance_q; line_glyphs=line_glyphs+1u }
         var line_w=trim_q as float/64.0f
-        var xoff=0.0f
+        var byte_start:u32=text.size() as u32
+        if(line_start<clusters.size()){byte_start=clusters.get_ptr(line_start).byte_start}
+        var byte_end:u32=byte_start
+        if(line_end>line_start){byte_end=clusters.get_ptr(line_end-1u).byte_end}
         out.lines.push(TextRunLine { start:glyph_start,count:glyph_end-glyph_start,x:0.0f,
             baseline:first_baseline+(line_count as float)*line_box,width:line_w,
-            byte_start:clusters.get_ptr(line_start).byte_start, byte_end:clusters.get_ptr(line_end-1u).byte_end })
+            byte_start:byte_start, byte_end:byte_end })
         if(line_w>out.metrics.width){out.metrics.width=line_w}
         line_count=line_count+1u32
         if(hard_truncated) { out.truncated=true; nowrap_overflow=true }
-        line_start=line_end
-        if(line_end<clusters.size() && clusters.get_ptr(line_end-1u).newline) { line_start=line_end }
+        if(at_end) { pending_line=false; break }
+        if(line_end<clusters.size() && clusters.get_ptr(line_end).newline) {
+            line_start=line_end+1u
+            if(clusters.get_ptr(line_end).cp==0x0Du32 && line_start<clusters.size() && clusters.get_ptr(line_start).cp==0x0Au32) { line_start=line_start+1u }
+            pending_line=line_start>=clusters.size()
+        } else {
+            line_start=line_end
+            pending_line=false
+        }
         if(hard_truncated) { break }
     }
     if(out.truncated && c.overflow == TextOverflow.Ellipsis && out.lines.size() > 0u) {
@@ -551,7 +580,7 @@ func text_rich_clusters(ctx : &TextContext, text : string_view, spans : &[RichSp
         if(text_no_break(cp)) { break_after=false }
         clusters.push(TextClusterRec { byte_start:cluster_start, byte_end:j as u32, cp:cp,
             glyph_start:clusters.size() as u32, glyph_count:1u32, width_q:width_q,
-            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:cp==0x0Au32,
+            break_after:break_after, no_break:text_no_break(cp)||bind_next, space:text_is_space(cp), newline:text_is_line_terminator(cp),
             span:span_i as u32, style:st })
         if(text_no_break(cp)) { bind_next=true } else if(text_is_space(cp)) { bind_next=false }
         i=j
@@ -624,6 +653,13 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
         var face_font=pick.font
         if(face_font==null) { face_font=text_font_set_primary(ctx.font_set) }
         var cstart=glyphs.size() as u32
+        if(cl.newline) {
+            // A line terminator owns no glyph: painting its gid-0 fallback is
+            // the tofu box. Line breaking consumes the cluster instead.
+            cl.glyph_start=cstart; cl.glyph_count=0u32; cl.width_q=0i32
+            idx=idx+1u
+            continue
+        }
         var cp_pos=cl.byte_start as size_t
         var first_glyph=true
         while(cp_pos < cl.byte_end as size_t) {
@@ -665,18 +701,24 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
     var max_w=text_clamp_finite(c.max_width,0.0f)
     var max_q:i32=0i32; if(max_w>0.0f){max_q=text_q(max_w)}
     var wrap=c.wrap
-    var line_start:size_t=0u; var line_width_q:i32=0i32; var line_count:u32=0u32
+    var line_start:size_t=0u; var line_count:u32=0u32
     var max_lines=c.max_lines
-    var last_break:size_t=0u
     var nowrap_overflow=false
-    while(line_start<clusters.size()) {
-        if(max_lines>0u16 && line_count>=max_lines as u32) { out.truncated=true; break }
+    // Line terminators are breaks, not glyphs; each one starts a new segment
+    // (see text_shape_run). CRLF is a single terminator.
+    var pending_line:bool=false
+    while(line_start<clusters.size() || pending_line) {
+        var at_end:bool=line_start>=clusters.size()
+        if(max_lines>0u16 && line_count>=max_lines as u32) {
+            if(!at_end) { out.truncated=true }
+            break
+        }
         var line_end=line_start; var width_q=0i32; var last_ok:size_t=line_start
         var first_cluster=true
         var hard_truncated=false
         while(line_end<clusters.size()) {
             var cl=clusters.get_ptr(line_end)
-            if(cl.newline && line_end>line_start) { break }
+            if(cl.newline) { break }
             var next_w=width_q+cl.width_q
             if(wrap!=WrapMode.NoWrap && max_q>0 && !first_cluster && next_w>max_q) {
                 if(cl.no_break || (line_end>line_start && clusters.get_ptr(line_end-1u).no_break)) {
@@ -693,21 +735,20 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
             if(cl.break_after) { last_ok=line_end+1u }
             line_end=line_end+1u
             first_cluster=false
-            if(cl.newline) { break }
         }
-        if(line_end==line_start) { line_end=line_start+1u }
+        if(line_end==line_start && !at_end && !clusters.get_ptr(line_start).newline) { line_end=line_start+1u }
         // Trim trailing spaces only at a real line boundary (wrap or
         // newline). At the end of the run they are content: separate text
         // nodes are shaped independently, so dropping them loses the space
         // between adjacent runs ("struct" + " " + "Greeting").
         var at_run_end = line_end >= clusters.size()
-        var ended_newline = line_end>line_start && clusters.get_ptr(line_end-1u).newline
+        var ended_line = line_end<clusters.size() && clusters.get_ptr(line_end).newline
         var trim_end=line_end
-        if(!at_run_end || ended_newline) {
+        if(!at_run_end || ended_line) {
             while(trim_end>line_start && clusters.get_ptr(trim_end-1u).space) { trim_end=trim_end-1u }
         }
         var glyph_start:u32=0u32; var glyph_end:u32=0u32
-        if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start}
+        if(line_start<clusters.size()){glyph_start=clusters.get_ptr(line_start).glyph_start} else { glyph_start=glyphs.size() as u32 }
         if(trim_end>line_start){
             var lc=clusters.get_ptr(trim_end-1u); glyph_end=lc.glyph_start+lc.glyph_count
         }
@@ -715,14 +756,25 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
         var trim_q:i32=0i32
         while(line_glyphs<glyph_end as size_t && line_glyphs<glyphs.size()) { trim_q=trim_q+glyphs.get_ptr(line_glyphs).advance_q; line_glyphs=line_glyphs+1u }
         var line_w=trim_q as float/64.0f
+        var byte_start:u32=joined.size() as u32
+        if(line_start<clusters.size()){byte_start=clusters.get_ptr(line_start).byte_start}
+        var byte_end:u32=byte_start
+        if(line_end>line_start){byte_end=clusters.get_ptr(line_end-1u).byte_end}
         out.lines.push(TextRunLine { start:glyph_start,count:glyph_end-glyph_start,x:0.0f,
             baseline:first_baseline+(line_count as float)*line_box,width:line_w,
-            byte_start:clusters.get_ptr(line_start).byte_start, byte_end:clusters.get_ptr(line_end-1u).byte_end })
+            byte_start:byte_start, byte_end:byte_end })
         if(line_w>out.metrics.width){out.metrics.width=line_w}
         line_count=line_count+1u32
         if(hard_truncated) { out.truncated=true; nowrap_overflow=true }
-        line_start=line_end
-        if(line_end<clusters.size() && clusters.get_ptr(line_end-1u).newline) { line_start=line_end }
+        if(at_end) { pending_line=false; break }
+        if(line_end<clusters.size() && clusters.get_ptr(line_end).newline) {
+            line_start=line_end+1u
+            if(clusters.get_ptr(line_end).cp==0x0Du32 && line_start<clusters.size() && clusters.get_ptr(line_start).cp==0x0Au32) { line_start=line_start+1u }
+            pending_line=line_start>=clusters.size()
+        } else {
+            line_start=line_end
+            pending_line=false
+        }
         if(hard_truncated) { break }
     }
     if(out.truncated && c.overflow == TextOverflow.Ellipsis && out.lines.size() > 0u) {

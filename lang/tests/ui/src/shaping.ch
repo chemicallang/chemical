@@ -104,6 +104,45 @@ func check_breaks(ctx : &TextContext) : bool {
     unsafe{printf("shaping breaks long=%u cjk=%u hyphen=%u trunc=%d trailing=%.4f\n",long.lines.size() as int,cjk.lines.size() as int,hy.lines.size() as int,tr.truncated as int,sp.metrics.width)}
     return true
 }
+func check_newline_breaks(ctx : &TextContext) : bool {
+    // A terminator ends a line and starts the next one, even when that
+    // segment is empty. CRLF is a single terminator.
+    var cases : [6]string_view = ["alpha\nbeta", "\n", "a\n", "\na", "a\n\nb", "\r\n"]
+    var want : [6]u32 = [2u32, 2u32, 2u32, 2u32, 3u32, 2u32]
+    var line_box = shape(ctx,"A",c_none()).metrics.height
+    var i : size_t = 0u
+    while(i < 6u) {
+        var r = shape(ctx,cases[i],c_none())
+        if(r.metrics.lines != want[i]) { unsafe{printf("newline case %d lines=%u want=%u\n",i as int,r.metrics.lines as int,want[i] as int)}; return fail("newline-lines") }
+        if(!close(r.metrics.height,(want[i] as float) * line_box)) { return fail("newline-height") }
+        if(r.lines.size() != want[i] as size_t) { return fail("newline-run-lines") }
+        var gi : size_t = 0u
+        while(gi < r.glyphs.size()) {
+            // A painted gid 0 is the tofu box the terminator used to draw.
+            if(unsafe(r.glyphs.get_ptr(gi)[0].glyph_id) == 0u16) { return fail("newline-tofu") }
+            gi = gi + 1u
+        }
+        var li : size_t = 0u
+        while(li < r.lines.size()) {
+            unsafe{ var ln = r.lines.get_ptr(li); if(ln.start + ln.count > r.glyphs.size() as u32) { return fail("newline-line-range") } }
+            li = li + 1u
+        }
+        i = i + 1u
+    }
+    // The terminator is consumed by breaking: alpha\nbeta keeps 9 letters and
+    // its line byte ranges exclude the newline.
+    var ab = shape(ctx,"alpha\nbeta",c_none())
+    if(ab.glyphs.size() != 9u) { return fail("newline-glyph-count") }
+    if(unsafe(ab.lines.get_ptr(0).byte_start) != 0u32 || unsafe(ab.lines.get_ptr(0).byte_end) != 5u32) { return fail("newline-line0-bytes") }
+    if(unsafe(ab.lines.get_ptr(1).byte_start) != 6u32 || unsafe(ab.lines.get_ptr(1).byte_end) != 10u32) { return fail("newline-line1-bytes") }
+    var crlf = shape(ctx,"a\r\nb",c_none())
+    if(crlf.metrics.lines != 2u32 || crlf.glyphs.size() != 2u) { return fail("crlf-one-break") }
+    // max_lines still caps explicit newlines.
+    var ml = shape(ctx,"one\ntwo",TextConstraints{max_width:0.0f,max_lines:1u16,wrap:WrapMode.NoWrap,overflow:TextOverflow.Ellipsis,tab_size:4u8,direction:Direction.Ltr})
+    if(ml.metrics.lines != 1u32 || !ml.truncated) { return fail("newline-max-lines") }
+    unsafe{printf("shaping newline lines=%u glyphs=%u height=%.3f\n",ab.metrics.lines as int,ab.glyphs.size() as int,ab.metrics.height)}
+    return true
+}
 @direct_init
 public struct ParagraphApp { var max_lines : u16; var align : TextAlign }
 impl Application for ParagraphApp {
@@ -509,6 +548,7 @@ public func run_shaping_tests() : bool {
     if(!check_cluster(&ctx)){return false}
     if(!check_fallback(&ctx)){return false}
     if(!check_breaks(&ctx)){return false}
+    if(!check_newline_breaks(&ctx)){return false}
     if(!check_rich()){return false}
     if(!check_rich_display()){return false}
     if(!check_mixed_faces()){return false}

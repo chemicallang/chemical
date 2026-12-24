@@ -1,0 +1,5 @@
+serverInfo {'name': 'chemical-ui-mcp', 'version': '0.1.0'}
+pong {}
+tool_count 29 required_ok True
+capabilities_ok True
+exit 0 stderr_has_build True

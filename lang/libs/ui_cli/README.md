@@ -19,7 +19,9 @@ scripts/ui-cli.sh run path/to/app --audit-fixture
 
 ## Connection
 
-- `--pid N` — read `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` (fallback `/tmp`).
+- `--pid N` — read `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` (fallback `/tmp`)
+  on POSIX; on Windows `%LOCALAPPDATA%\chemical-ui-<pid>.json` with `%TEMP%`
+  fallback (matching `ui_debug`).
 - `--discovery FILE` — read an explicit discovery record.
 - `--port N --token T` — bypass discovery.
 - No selector — use the only discovery record; refuse to guess when several
@@ -84,11 +86,33 @@ stdio server (newline JSON-RPC) driving this CLI. Build output is redirected to
 stderr so it cannot contaminate the MCP stream; tool failures are typed and
 `isError:true`, never fake success. See `lang/docs/ui/AGENT-TOOLS.md` §3.1.
 
+## Windows
+
+On Windows the same build/run flow is provided by PowerShell wrappers:
+
+```powershell
+scripts/ui-cli-windows.ps1 build
+scripts/ui-cli-windows.ps1 hello --pid 1234
+scripts/ui-cli-windows.ps1 diff A.png B.png
+scripts/ui-mcp-windows.ps1 --artifact-dir out\mcp
+scripts/ui-probe-windows.ps1 -WithTempDiscovery
+```
+
+Set `CHEMICAL_UI_COMPILER` (or pass `--compiler PATH`) when the compiler lives
+under another checkout; `--resources DIR` overrides the clang resource directory.
+`run` uses a direct `CreateProcessA` launcher on Windows (`bInheritHandles=FALSE`)
+so the reported pid is the real app pid and stdio pipes are not inherited by the
+debug app. `--inherit` is currently POSIX-only.
+
 ## Test
 
 ```bash
 scripts/ui-cli-probe.sh
 scripts/ui-test.sh --tcc --filter cli
+```
+
+```powershell
+scripts/ui-probe-windows.ps1 -Compiler <path\to\Compiler.exe>
 ```
 
 The probe launches the real debug app through the CLI and exercises

@@ -24,6 +24,60 @@ import threading
 import time
 
 BLOCKED = 3
+IS_WINDOWS = os.name == "nt"
+
+
+def discovery_dir(env):
+    if IS_WINDOWS:
+        base = env.get("LOCALAPPDATA")
+        if base:
+            return base
+        base = env.get("TEMP") or env.get("TMP")
+        if base:
+            return base
+        return tempfile.gettempdir() or "C:/Windows/Temp"
+    return env.get("XDG_RUNTIME_DIR") or "/tmp"
+
+
+def resolve_exe(path):
+    if not path:
+        return path
+    if os.path.isfile(path):
+        return path
+    if IS_WINDOWS and not os.path.splitext(path)[1]:
+        candidate = path + ".exe"
+        if os.path.isfile(candidate):
+            return candidate
+    return path
+
+
+def is_executable(path):
+    if not os.path.isfile(path):
+        return False
+    return IS_WINDOWS or os.access(path, os.X_OK)
+
+
+def kill_pid(pid):
+    if not pid:
+        return
+    if IS_WINDOWS:
+        try:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10)
+            return
+        except Exception:
+            pass
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except Exception:
+            pass
+        return
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except Exception:
+        pass
+
 
 EXPECTED_TOOLS = {
     "ui_launch", "ui_attach", "ui_capabilities", "ui_snapshot", "ui_find",
@@ -142,13 +196,15 @@ def main():
     parser.add_argument("--app", required=True)
     parser.add_argument("--timeout", type=float, default=30.0)
     args = parser.parse_args()
+    args.cli = resolve_exe(args.cli)
+    args.app = resolve_exe(args.app)
 
-    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    if not IS_WINDOWS and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         return blocked("no DISPLAY/WAYLAND_DISPLAY")
     for path, label in ((args.adapter, "adapter"), (args.cli, "ui_cli"), (args.app, "debug app")):
         if not os.path.isfile(path):
             return fail(f"{label} is missing: {path}")
-    if not os.access(args.cli, os.X_OK) or not os.access(args.app, os.X_OK):
+    if not is_executable(args.cli) or not is_executable(args.app):
         return fail("ui_cli/debug app are not executable")
 
     root = tempfile.mkdtemp(prefix="chemical-ui-mcp-probe-")
@@ -159,6 +215,11 @@ def main():
     # Inherit into the adapter so a launched app confines captures here.
     env["CHEMICAL_UI_CAPTURE_ROOT"] = os.path.join(artifacts, "captures")
     os.makedirs(env["CHEMICAL_UI_CAPTURE_ROOT"], exist_ok=True)
+    env["CHEMICAL_UI_DEBUG_TOKEN"] = "chemical-ui-mcp-probe-token-0123456789"
+    if IS_WINDOWS:
+        # Keep discovery inside the probe temp tree and require the host to
+        # create the absent nested directory, matching the Windows flow.
+        env["LOCALAPPDATA"] = os.path.join(root, "lad", "nested")
 
     stderr_path = os.path.join(root, "adapter.stderr.log")
     argv = [sys.executable, args.adapter, "--cli", args.cli,
@@ -223,8 +284,10 @@ def main():
         check(pid > 0, f"ui_launch pid invalid: {lres.get('pid')!r}")
         check(int(lres.get("port", 0) or 0) > 0, "ui_launch port invalid")
         check(len(str(lres.get("token", ""))) >= 16, "ui_launch token missing")
+        check(str(lres.get("token", "")) == env["CHEMICAL_UI_DEBUG_TOKEN"],
+              "ui_launch did not honor CHEMICAL_UI_DEBUG_TOKEN")
         check(lres.get("protocol") == "ui.debug.v1", f"ui_launch protocol={lres.get('protocol')!r}")
-        disc = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", f"chemical-ui-{pid}.json")
+        disc = os.path.join(discovery_dir(env), f"chemical-ui-{pid}.json")
         check(os.path.isfile(disc), f"discovery missing after launch: {disc}")
 
         _, attached, _ = client.call_tool("ui_attach", {"pid": pid})
@@ -460,7 +523,7 @@ def main():
               f"capture.replay result is not real: {rp.get('result')}")
 
         # 9. Real state snapshot/restore through the MCP adapter.
-        state_path = os.path.join(tempfile.mkdtemp(prefix="ui-mcp-state-"), "state.json")
+        state_path = os.path.join(root, "state.json")
         _, state_snap, _ = client.call_tool("ui_state", {"action": "snapshot", "file": state_path})
         ss = payload_ok(state_snap, "ui_state snapshot")
         sres = ss.get("result") or {}
@@ -504,7 +567,7 @@ def main():
             client.call_tool("ui_act", {"action": "click", "test_id": "debug-action",
                                         "window": xid})
             client.call_tool("ui_wait", {"timeout_ms": 3000})
-            sstate = os.path.join(tempfile.mkdtemp(prefix="ui-mcp-win-state-"), "state.json")
+            sstate = os.path.join(root, "win-state.json")
             _, ws, _ = client.call_tool("ui_state", {"action": "snapshot", "file": sstate,
                                                      "window": xid})
             payload_ok(ws, "ui_state window snapshot")
@@ -608,10 +671,7 @@ def main():
                                timeout=5, env=env)
             except Exception:
                 pass
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except Exception:
-                pass
+            kill_pid(pid)
         os.environ.clear()
         os.environ.update(old_env)
         if failures:

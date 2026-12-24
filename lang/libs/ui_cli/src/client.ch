@@ -11,16 +11,122 @@ using std::string;
 using std::string_view;
 using std::vector;
 
+if(def.windows) {
+    // Wide environment lookup so non-ASCII user profile paths (LOCALAPPDATA/
+    // TEMP) match the discovery files written by ui_debug. MultiByteToWideChar,
+    // WideCharToMultiByte, LPWSTR/LPCWSTR/LPCWCH and DWORD come from cstd.
+    @dllimport @stdcall @extern func GetEnvironmentVariableW(name : LPCWSTR, buf : LPWSTR, size : DWORD) : DWORD
+
+    func win_utf8_to_wide(v : string_view, out : *mut u16, cap : size_t) : i32 {
+        if(v.size() == 0u || v.size() > 32766u || cap == 0u || out == null) { return -1 }
+        var n = unsafe(MultiByteToWideChar(65001u32, 0u32, v.data(), v.size() as int, out as LPWSTR, cap as int))
+        if(n <= 0 || (n as size_t) >= cap) { return -1 }
+        unsafe { out[n as size_t] = 0u16 }
+        return n
+    }
+
+    func win_wide_to_utf8(wide : *u16, n_chars : i32) : string {
+        var out = string()
+        if(wide == null || n_chars <= 0) { return out }
+        var need = unsafe(WideCharToMultiByte(65001u32, 0u32, wide as LPCWCH, n_chars, null, 0, null, null))
+        if(need <= 0) { return out }
+        out.resize(need as size_t)
+        var got = unsafe(WideCharToMultiByte(65001u32, 0u32, wide as LPCWCH, n_chars, out.mutable_data(), need, null, null))
+        if(got <= 0) { out.resize(0); return out }
+        out.resize(got as size_t)
+        return out
+    }
+
+    func win_env_utf8(name : string_view) : string {
+        var out = string()
+        var wname : [128]u16
+        var wn = win_utf8_to_wide(name, &raw mut wname[0], 128u)
+        if(wn <= 0) { return out }
+        var wbuf : [4096]u16
+        var n = unsafe(GetEnvironmentVariableW(&raw mut wname[0] as LPCWSTR, &raw mut wbuf[0] as LPWSTR, 4096u32))
+        if(n > 0u32 && n < 4096u32) {
+            out = win_wide_to_utf8(&raw mut wbuf[0], n as i32)
+        }
+        return out
+    }
+
+    func win_temp_dir() : string {
+        var out = win_env_utf8(string_view("TEMP"))
+        if(out.size() == 0u) { out = win_env_utf8(string_view("TMP")) }
+        if(out.size() == 0u) {
+            var wbuf : [1024]u16
+            var n = unsafe(fs::GetTempPathW(1024u32, &raw mut wbuf[0] as LPWSTR))
+            if(n > 0u32 && n < 1024u32) { out = win_wide_to_utf8(&raw mut wbuf[0], n as i32) }
+        }
+        return out
+    }
+
+    func win_is_letter(c : u8) : bool {
+        return (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+    }
+
+    func win_upper_ascii(c : u8) : u8 {
+        if(c >= 97u8 && c <= 122u8) { return c - 32u8 }
+        return c
+    }
+
+    // Forward-slash normalization with an uppercase drive letter, matching the
+    // discovery path normalization used by the debug host.
+    func win_slash_normalize(v : string_view) : string {
+        var out = string()
+        var i : size_t = 0u
+        while(i < v.size()) {
+            var c = unsafe(v.data()[i]) as u8
+            if(c == 92u8) { c = 47u8 }
+            if(i == 0u && win_is_letter(c) && v.size() >= 2u && (unsafe(v.data()[1]) as u8) == 58u8) {
+                c = win_upper_ascii(c)
+            }
+            var skip = false
+            if(c == 47u8 && out.size() > 0u && (unsafe(out.data()[out.size() - 1u]) as u8) == 47u8) {
+                // Preserve a leading UNC "//" but collapse later duplicates.
+                if(!(out.size() == 1u && i == 1u)) { skip = true }
+            }
+            if(!skip) { out.append(c as char) }
+            i = i + 1u
+        }
+        var n = out.size()
+        while(n > 1u) {
+            var c = unsafe(out.data()[n - 1u]) as u8
+            if(c != 47u8) { break }
+            // Keep a drive root ("C:/") intact.
+            if(n == 3u) {
+                var c0 = unsafe(out.data()[0]) as u8
+                if(win_is_letter(c0) && (unsafe(out.data()[1]) as u8) == 58u8) { break }
+            }
+            n = n - 1u
+        }
+        var res = string()
+        res.append_view(out.to_view().subview(0u, n))
+        return res
+    }
+}
+
 func runtime_dir() : string {
     var out = string()
-    var key = string_view("XDG_RUNTIME_DIR")
-    var got = std::get_env(&key)
-    switch(got) {
-        Some(v) => { if(v.size() > 0u) { out.append_string(&v) } }
-        None() => { }
+    comptime if(def.windows) {
+        // Windows discovery lives in the per-user LocalAppData directory, with
+        // the per-user TEMP directory as fallback when LOCALAPPDATA is absent,
+        // matching ui_debug.
+        var local = win_env_utf8(string_view("LOCALAPPDATA"))
+        if(local.size() > 0u) { return win_slash_normalize(local.to_view()) }
+        var temp = win_temp_dir()
+        if(temp.size() > 0u) { return win_slash_normalize(temp.to_view()) }
+        return string("C:/Windows/Temp")
+    } else {
+        var key = string_view("XDG_RUNTIME_DIR")
+        var got = std::get_env(&key)
+        switch(got) {
+            Some(v) => { if(v.size() > 0u) { out.append_string(&v) } }
+            None() => { }
+        }
+        if(out.size() == 0u) { out.append_view("/tmp") }
+        return out
     }
-    if(out.size() == 0u) { out.append_view("/tmp") }
-    return out
 }
 
 public func discovery_dir() : string {
@@ -101,7 +207,8 @@ public func load_discovery(path_text : string_view) : Result<Discovery, UiCliErr
     })
 }
 
-/// Discovery by pid (`$XDG_RUNTIME_DIR/chemical-ui-<pid>.json`).
+/// Discovery by pid (`$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` on POSIX,
+/// `%LOCALAPPDATA%/chemical-ui-<pid>.json` with `%TEMP%` fallback on Windows).
 public func find_discovery(pid : int) : Result<Discovery, UiCliError> {
     if(pid <= 0) {
         return Result.Err<Discovery, UiCliError>(UiCliError.Usage("--pid must be a positive process id"))

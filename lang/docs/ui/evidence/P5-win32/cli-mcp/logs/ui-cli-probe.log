@@ -1,0 +1,2 @@
+﻿=== python C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\scripts\ui_cli_probe.py --cli C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\cli\ui_cli.exe --app C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\win-probe\ui_windows_debug_app.exe --diff-cli C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\scripts\ui-cli-windows.ps1 --timeout 30 ===
+ui-cli PASS checks=117 calls=70

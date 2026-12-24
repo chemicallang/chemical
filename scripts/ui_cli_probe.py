@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -23,7 +24,75 @@ import time
 import zlib
 
 BLOCKED = 3
+IS_WINDOWS = os.name == "nt"
 NODE_ID = re.compile(r"^n[0-9]+:[0-9]+$")
+
+
+def discovery_dir(env):
+    """Directory where the debug host writes chemical-ui-<pid>.json.
+
+    Matches ui_debug: XDG_RUNTIME_DIR or /tmp on POSIX; LOCALAPPDATA, then
+    TEMP/TMP/tempdir, on Windows.
+    """
+    if IS_WINDOWS:
+        base = env.get("LOCALAPPDATA")
+        if base:
+            return base
+        base = env.get("TEMP") or env.get("TMP")
+        if base:
+            return base
+        return tempfile.gettempdir() or "C:/Windows/Temp"
+    return env.get("XDG_RUNTIME_DIR") or "/tmp"
+
+
+def resolve_exe(path):
+    if not path:
+        return path
+    if os.path.isfile(path):
+        return path
+    if IS_WINDOWS and not os.path.splitext(path)[1]:
+        candidate = path + ".exe"
+        if os.path.isfile(candidate):
+            return candidate
+    return path
+
+
+def is_executable(path):
+    if not os.path.isfile(path):
+        return False
+    return IS_WINDOWS or os.access(path, os.X_OK)
+
+
+def wrapper_argv(path):
+    """Commands that need an interpreter on Windows (.ps1/.cmd/.bat)."""
+    low = path.lower()
+    if IS_WINDOWS and low.endswith(".ps1"):
+        return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path]
+    if IS_WINDOWS and (low.endswith(".cmd") or low.endswith(".bat")):
+        return ["cmd", "/c", path]
+    return [path]
+
+
+def kill_pid(pid):
+    if not pid:
+        return
+    if IS_WINDOWS:
+        try:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10)
+            return
+        except Exception:
+            pass
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except Exception:
+            pass
+        return
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except Exception:
+        pass
 
 
 def fail(msg):
@@ -76,21 +145,51 @@ def fnv1a64(data):
 
 
 class Cli:
-    def __init__(self, path, env):
+    def __init__(self, path, env, scratch_dir=None):
         self.path = path
         self.env = env
+        self.scratch_dir = scratch_dir
         self.calls = 0
 
     def run(self, *args, timeout=30):
         self.calls += 1
-        proc = subprocess.run(
-            [self.path, *map(str, args)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            timeout=timeout,
-            env=self.env,
-        )
+        argv = [*wrapper_argv(self.path), *map(str, args)]
+        if IS_WINDOWS:
+            # `ui_cli run` leaves the debug app alive. On Windows the process
+            # library spawns children with handle inheritance enabled, so the
+            # app inherits a PIPE write handle and pipe-based capture would
+            # block until the app exits. Use temp files instead of pipes for
+            # every command so `run` returns as soon as the CLI exits.
+            fd_out, out_path = tempfile.mkstemp(prefix="ui-cli-out-", suffix=".log",
+                                                dir=self.scratch_dir)
+            os.close(fd_out)
+            fd_err, err_path = tempfile.mkstemp(prefix="ui-cli-err-", suffix=".log",
+                                                dir=self.scratch_dir)
+            os.close(fd_err)
+            try:
+                with open(out_path, "wb") as fo, open(err_path, "wb") as fe:
+                    done = subprocess.run(argv, stdout=fo, stderr=fe, timeout=timeout,
+                                          env=self.env)
+                with open(out_path, "rb") as fo:
+                    stdout = fo.read().decode("utf-8", "replace")
+                with open(err_path, "rb") as fe:
+                    stderr = fe.read().decode("utf-8", "replace")
+                proc = subprocess.CompletedProcess(argv, done.returncode, stdout, stderr)
+            finally:
+                for path in (out_path, err_path):
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
+        else:
+            proc = subprocess.run(
+                argv,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=timeout,
+                env=self.env,
+            )
         obj = None
         out = proc.stdout.strip()
         if out:
@@ -119,13 +218,17 @@ def main():
     parser.add_argument("--diff-cli", default="",
                         help="Optional ui-cli wrapper used for a real CLI diff check")
     parser.add_argument("--timeout", type=float, default=25.0)
+    parser.add_argument("--discovery-mode", choices=["localappdata", "temp"], default="localappdata",
+                        help="Windows only: isolate discovery under LOCALAPPDATA (default) or TEMP fallback")
     args = parser.parse_args()
+    args.cli = resolve_exe(args.cli)
+    args.app = resolve_exe(args.app)
 
-    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    if not IS_WINDOWS and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         return blocked("no DISPLAY/WAYLAND_DISPLAY")
-    if not os.path.isfile(args.cli) or not os.access(args.cli, os.X_OK):
+    if not is_executable(args.cli):
         return fail(f"CLI not executable: {args.cli}")
-    if not os.path.isfile(args.app) or not os.access(args.app, os.X_OK):
+    if not is_executable(args.app):
         return fail(f"debug app not executable: {args.app}")
 
     root = tempfile.mkdtemp(prefix="chemical-ui-cli-probe-")
@@ -133,8 +236,21 @@ def main():
     os.makedirs(capture_root, exist_ok=True)
     env = dict(os.environ)
     env["CHEMICAL_UI_CAPTURE_ROOT"] = capture_root
-    cli = Cli(args.cli, env)
-    diff_cli = Cli(args.diff_cli, env) if args.diff_cli else None
+    env["CHEMICAL_UI_DEBUG_TOKEN"] = "chemical-ui-cli-probe-token-0123456789"
+    if IS_WINDOWS:
+        # Isolate discovery in the probe's temp tree instead of the real user
+        # profile. Leave the target directory absent so the host has to create
+        # it (same requirement as the real LOCALAPPDATA flow). In temp mode,
+        # unset LOCALAPPDATA and exercise the %TEMP% fallback instead.
+        lad = os.path.join(root, "lad", "nested")
+        if args.discovery_mode == "temp":
+            env.pop("LOCALAPPDATA", None)
+            env["TEMP"] = lad
+            env["TMP"] = lad
+        else:
+            env["LOCALAPPDATA"] = lad
+    cli = Cli(args.cli, env, scratch_dir=root)
+    diff_cli = Cli(args.diff_cli, env, scratch_dir=root) if args.diff_cli else None
     pid = None
     failures = []
     checks = 0
@@ -158,8 +274,10 @@ def main():
         check(pid > 0, "run did not report a pid")
         check(0 < port <= 65535, f"run did not report a usable port: {port}")
         check(len(token) >= 16, "run did not report a usable token")
+        check(token == env["CHEMICAL_UI_DEBUG_TOKEN"],
+              "run did not honor CHEMICAL_UI_DEBUG_TOKEN")
         check(info.get("protocol") == "ui.debug.v1", f"run protocol={info.get('protocol')!r}")
-        disc = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", f"chemical-ui-{pid}.json")
+        disc = os.path.join(discovery_dir(env), f"chemical-ui-{pid}.json")
         check(os.path.isfile(disc), f"discovery file missing: {disc}")
 
         # 2. hello/app.info/snapshot/find/inspect/action.
@@ -542,10 +660,7 @@ def main():
                                timeout=5, env=env)
             except Exception:
                 pass
-            try:
-                os.kill(pid, 9)
-            except Exception:
-                pass
+            kill_pid(pid)
         shutil.rmtree(root, ignore_errors=True)
 
     if failures:

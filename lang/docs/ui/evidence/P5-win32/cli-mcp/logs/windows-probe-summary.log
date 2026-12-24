@@ -1,0 +1,10 @@
+﻿== Windows UI CLI/MCP probe ==
+cli=C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\cli\ui_cli.exe
+app=C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\win-probe\ui_windows_debug_app.exe
+python=python
+smoke: PASS (explicit token/port launch, ui_cli commands, ui-diff over real PNGs, shutdown)
+ui-cli-probe.log: PASS ui-cli PASS checks=117 calls=70
+ui-cli-probe-temp.log: PASS ui-cli PASS checks=113 calls=69
+ui-mcp-probe.log: PASS ui-mcp PASS checks=147 tools=29
+ui-windows-debug-probe.log: PASS WINDOWS DEBUG PROBE PASS (218 checks)
+WINDOWS UI CLI/MCP PROBE PASS

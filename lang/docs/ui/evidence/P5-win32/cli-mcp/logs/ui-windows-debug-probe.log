@@ -1,0 +1,229 @@
+﻿=== python C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui_windows_debug\probe.py --exe C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\win-probe\ui_windows_debug_app.exe --artifact-dir C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\docs\ui\evidence\P5-win32\cli-mcp\raw ===
+== Windows debug probe exe=C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\win-probe\ui_windows_debug_app.exe base=C:\Users\ACER\AppData\Local\Temp\chem-win-ui-debug-kth0ti_s ==
+  ok 1: discovery pid matches app pid
+  ok 2: discovery port matches requested port
+  ok 3: discovery token matches env token
+  ok 4: discovery protocol ui.debug.v1
+  ok 5: discovery protocol_version 1
+  ok 6: discovery started_ms is unix-ms
+  ok 7: discovery file exists and schema matches
+  ok 8: discovery file freshly written
+  ok 9: wrong token is typed Unauthorized (-32001)
+  ok 10: malformed JSON returns ParseError (-32700)
+  ok 11: hello protocol/version
+  ok 12: hello pid/backend=win32
+  ok 13: hello capabilities honest (multi_window true, a11y false)
+  ok 14: unknown method returns -32601
+  ok 15: app.info
+  ok 16: app.info host backend win32
+  ok 17: app.info scale 1.0
+  ok 18: app.info primary window mapped
+  ok 19: app.info initial focus null
+  ok 20: tree.snapshot has 30 real nodes
+  ok 21: tree node debug-heading role/name/id/bounds
+  ok 22: tree node debug-action role/name/id/bounds
+  ok 23: tree node debug-entry role/name/id/bounds
+  ok 24: tree node debug-gesture role/name/id/bounds
+  ok 25: tree node debug-scroll role/name/id/bounds
+  ok 26: tree node debug-status role/name/id/bounds
+  ok 27: tree node debug-error role/name/id/bounds
+  ok 28: tree node source is explicit null
+  ok 29: tree publishes real DebugPanel component metadata
+  ok 30: tree.find test_id
+  ok 31: tree.find returns the same live node id
+  ok 32: tree.find role
+  ok 33: tree.find role finds Heading
+  ok 34: node.inspect
+  ok 35: node.inspect returns node + parent/children: id=n6:4 parent_id=None children=['n7:4']
+  ok 36: node.inspect component_stack=['DebugPanel']
+  ok 37: node.inspect source null
+  ok 38: node.inspect action verbs
+  ok 39: node.inspect includes key identity
+  ok 40: perf.stats
+  ok 41: perf.stats bounded ring with real frames
+  ok 42: perf.stats has real samples
+  ok 43: perf.stats host win32
+  ok 44: perf.stats p50/p95/p99 summary
+  ok 45: perf.stats bad window -32602
+  ok 46: audit.run
+  ok 47: audit.run reports real fixture errors
+  ok 48: audit.run detects low contrast on real semantics
+  ok 49: audit.run detects small target
+  ok 50: audit.run detects missing accessible name
+  ok 51: audit.run detects skipped heading level
+  ok 52: audit.run options disable contrast/min-target rules
+  ok 53: window.list
+  ok 54: window.list shows primary + real extra Win32 window
+  ok 55: window ids stable w<idx>:<gen>, primary field set
+  ok 56: extra window mapped/non-primary
+  ok 57: extra window title
+  ok 58: primary window title matches native title: 'Chemical Win32 Debug'
+  ok 59: audit.run target=w2:1
+  ok 60: window-targeted audit uses extra tree (debug-extra-tiny)
+  ok 61: window-targeted tree.snapshot validated/annotated target_window: {'id': 'w2:1', 'index': 2, 'generation': 1, 'title': 'Debug Extra', 'primary': False, 'mapped': True, 'focused': False, 'scale': 1.0, 'bounds': {'x': 0, 'y': 0, 'w': 220.0, 'h': 140.0}, 'device': {'w': 550, 'h': 350}}
+  ok 62: input.click debug-action target=extra
+  ok 63: window-targeted input reached extra window: {'saved': 1, 'clicks': 0, 'keys': 0, 'moves': 0, 'scrolls': 0, 'extra_commands': 1, 'text': 'sample value'}
+  ok 64: window.focus primary applied
+  ok 65: window.focus updated focused=primary
+  ok 66: window.focus extra applied
+  ok 67: window.focus updated focused=extra
+  ok 68: primary screenshot dimensions match window device
+  ok 69: extra screenshot dimensions match extra device
+  ok 70: extra screenshot hash verified and distinct from primary
+  ok 71: window.open is typed Unsupported
+  ok 72: primary window.close is typed Unsupported
+  ok 73: frame.step presented real frame 10
+  ok 74: clock.get
+  ok 75: clock.get virtual clock
+  ok 76: clock.pause
+  ok 77: clock.pause applied
+  ok 78: clock.get paused
+  ok 79: clock reports paused
+  ok 80: clock.resume
+  ok 81: clock.resume applied
+  ok 82: clock.step
+  ok 83: clock.step advanced virtual time
+  ok 84: clock.set
+  ok 85: clock.set sought virtual time
+  ok 86: animation.state
+  ok 87: animation.state real host fields
+  ok 88: animation.pause
+  ok 89: animation.pause applied
+  ok 90: animation.resume
+  ok 91: animation.resume applied
+  ok 92: animation.seek
+  ok 93: animation.seek applied
+  ok 94: animation.step
+  ok 95: animation.step applied
+  ok 96: wait.idle settled
+  ok 97: debug-status label readable: saved=1 clicks=0 keys=0 moves=0 scrolls=0 extra=1 text=sample value
+  ok 98: action.invoke debug-action
+  ok 99: action.invoke queued for live node
+  ok 100: action.invoke executed command in app: saved=2 clicks=0 keys=0 moves=0 scrolls=0 extra=1 text=sample value
+  ok 101: input.click gesture
+  ok 102: input.click reached app hit-test/command path
+  ok 103: input.double_click gesture
+  ok 104: input.move gesture
+  ok 105: input.move updated app state
+  ok 106: input.drag gesture
+  ok 107: input.drag produced move events
+  ok 108: input.scroll gesture
+  ok 109: input.scroll updated app state
+  ok 110: input.press gesture
+  ok 111: input.release gesture
+  ok 112: input.text entry
+  ok 113: input.text changed entry value: 'sample valuehello'
+  ok 114: input.text updated app-owned state
+  ok 115: input.status confirms completed sequence
+  ok 116: input.key Backspace
+  ok 117: input.key reached app
+  ok 118: input.ime commit
+  ok 119: input.ime commit edited live edit model
+  ok 120: input.ime preedit
+  ok 121: input.ime cancel
+  ok 122: input.ime focus returns applied or typed Unsupported
+  ok 123: input.touch typed Unsupported
+  ok 124: input.click stale node NotFound
+  ok 125: clock.pause before deterministic screenshots
+  ok 126: screenshot PNG dimensions match result
+  ok 127: screenshot FNV hash matches decoded RGBA
+  ok 128: screenshot png_bytes matches
+  ok 129: screenshot has real non-uniform UI pixels (6 sampled colors)
+  ok 130: screenshot region dims clipped exact
+  ok 131: region screenshot hash verified
+  ok 132: screenshot region scale=2 doubles dimensions
+  ok 133: scale=2 region screenshot hash verified
+  ok 134: overlay.get initially empty
+  ok 135: overlay mask initially 0
+  ok 136: overlay.set boxes
+  ok 137: overlay boxes enabled
+  ok 138: overlay screenshot differs from live frame
+  ok 139: overlay changed 18593 real pixels on screenshot copy
+  ok 140: overlay.set boxes off
+  ok 141: overlay off restores exact baseline screenshot hash
+  ok 142: node.highlight applied on live Win32 frame: None
+  ok 143: node.highlight changed real presented frame pixels
+  ok 144: node.highlight changed only inside node bounds (7920/7920)
+  ok 145: node.highlight clear status cleared
+  ok 146: node.highlight clear restores exact baseline frame hash
+  ok 147: theme.set dark
+  ok 148: density.set compact
+  ok 149: scale.set 1.25
+  ok 150: state.snapshot version/hash
+  ok 151: state.snapshot reflects host theme/density/text_scale setters
+  ok 152: state.snapshot includes both windows
+  ok 153: state.snapshot captures active edit buffer: [{'key': {'hash': 9024163078411360386, 'tag': 0, 'id': 0, 'test_id': ''}, 'value': 'sample valuehellZ', 'anchor': 17, 'caret': 17, 'secure': False, 'read_only': False, 'max_len': 64}]
+  ok 154: state.snapshot real app hook payload: {'saved': 2, 'clicks': 3, 'keys': 1, 'moves': 3, 'scrolls': 1, 'extra_commands': 1, 'text': 'sample valuehellZ'}
+  ok 155: input.click before restore
+  ok 156: state.restore
+  ok 157: state.restore roundtrip theme
+  ok 158: state.restore roundtrip density
+  ok 159: state.restore roundtrip text_scale
+  ok 160: state.restore roundtrip reduced_motion
+  ok 161: state.restore roundtrip windows
+  ok 162: state.restore roundtrip scroll
+  ok 163: state.restore roundtrip texts
+  ok 164: state.restore roundtrip app
+  ok 165: state.restore scroll applied: None
+  ok 166: state.restore applied scroll y=40: [{'key': {'hash': 12610287511698434578, 'tag': 0, 'id': 0, 'test_id': 'debug-scroll'}, 'x': 0.0, 'y': 40.0}]
+  ok 167: stale focus restore typed NotFound (-32002)
+  ok 168: bad state version typed InvalidArgument (-32602)
+  ok 169: capture.start traversal rejected
+  ok 170: capture.start absolute outside root rejected
+  ok 171: capture.start without path -32602
+  ok 172: capture.start rejects Windows junction (reparse point) component
+  ok 173: capture.start rejects regular file as destination dir
+  ok 174: capture.start real capture
+  ok 175: capture.start returned real id
+  ok 176: second capture.start typed Busy
+  ok 177: input.click during capture
+  ok 178: capture.stop
+  ok 179: capture wrote 3 real frames/PNGs
+  ok 180: capture wrote manifest/inputs with real input records
+  ok 181: capture directory exists: C:/Users/ACER/AppData/Local/Temp/chem-win-ui-debug-kth0ti_s/captures/win-capture-51692
+  ok 182: capture manifest frame count matches
+  ok 183: capture frame PNGs decode with matching dimensions/hashes
+  ok 184: capture inputs.jsonl records real input events (2)
+  ok 185: capture.start targeted extra
+  ok 186: capture.start echoes target extra window
+  ok 187: targeted input during extra capture
+  ok 188: capture.stop targeted extra
+  ok 189: targeted extra capture recorded 2 frames
+  ok 190: targeted extra capture frames use extra device size
+  ok 191: targeted extra capture inputs record extra window index
+  ok 192: log.tail
+  ok 193: log.tail has real frame.present records
+  ok 194: log.tail has latest_seq
+  ok 195: events.subscribe
+  ok 196: events.subscribe subscribed
+  ok 197: events.event frame delivered over real socket
+  ok 198: window.close extra
+  ok 199: window.close closed extra window
+  ok 200: window.list after close shows primary only
+  ok 201: closed extra window.close typed NotFound (-32002): {'jsonrpc': '2.0', 'id': 202, 'error': {'code': -32002, 'message': 'window not found', 'data': {'ui_code': 'NotFound', 'detail': 'window id is not in the live registry'}}}
+  ok 202: input.key F12
+  ok 203: F12 enabled live inspector
+  ok 204: live inspector changed real frame pixels
+  ok 205: inspector pick click
+  ok 206: live inspector pointer pick selected debug-entry: debug-entry
+  ok 207: input.key Escape
+  ok 208: Escape closed live inspector
+  ok 209: inspector off restored baseline frame hash
+  ok 210: real host UiError delivered as error event
+  ok 211: log.tail records real PermissionDenied host error
+  ok 212: events.unsubscribe
+  ok 213: events.unsubscribe opt-out
+  ok 214: second process cannot bind the owned debug port (no discovery file)
+  ok 215: second process still exits cleanly without a fake debug server
+  ok 216: shutdown
+  ok 217: clean process exit 0 after shutdown
+  ok 218: discovery file removed on clean exit
+
+WINDOWS DEBUG PROBE PASS (218 checks)
+
+== fallback discovery (%TEMP%, LOCALAPPDATA unset) ==
+  ok: fallback discovery at %TEMP% schema/pid/port/token
+  ok: fallback hello over real TCP backend=win32
+  ok: fallback shutdown
+  ok: fallback clean exit + discovery removed
+WINDOWS DEBUG FALLBACK PASS

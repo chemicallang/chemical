@@ -1,0 +1,2 @@
+﻿=== python C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\scripts\ui-mcp-probe.py --adapter C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\scripts\ui-mcp.py --cli C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\cli\ui_cli.exe --app C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-cli\lang\tests\ui\build\win-probe\ui_windows_debug_app.exe --timeout 30 ===
+ui-mcp PASS checks=147 tools=29

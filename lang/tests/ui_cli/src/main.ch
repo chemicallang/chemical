@@ -1698,6 +1698,83 @@ func discovery_exists(pid : int) : bool {
     return fs::exists(&pb.as_path())
 }
 
+func cmd_run_windows(app_path : string, app_args : vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+    var res : Result<Outcome, UiCliError> = Result.Err<Outcome, UiCliError>(UiCliError.Usage(string("run is not supported on this platform")))
+    comptime if(def.windows) {
+        res = cmd_run_windows_impl(app_path, app_args, g)
+    }
+    return res
+}
+
+if(def.windows) {
+    func cmd_run_windows_impl(app_path : string, app_args : vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
+        var spawned = spawn_detached(app_path.to_view(), &app_args)
+        if(spawned is Result.Err) {
+            var Err(e) = spawned else return usage_error("cannot launch app")
+            return Result.Err<Outcome, UiCliError>(e)
+        }
+        var Ok(child) = spawned else return usage_error("cannot launch app")
+        var pid = child.pid()
+        var deadline = now_ms() + g.timeout_ms as i64
+        var ready = false
+        var exited : i64 = -1i64
+        var has_exited = false
+        while(now_ms() < deadline) {
+            if(discovery_exists(pid)) {
+                var loaded = find_discovery(pid)
+                if(loaded is Result.Ok) { ready = true; break }
+            }
+            var ended = child.try_exit_code()
+            if(ended is Option.Some) {
+                var Some(code) = ended else return usage_error("no exit code")
+                exited = code as i64
+                has_exited = true
+                break
+            }
+            process::sleep_ms(25)
+        }
+        if(has_exited) {
+            var msg = string("app exited before writing discovery (exit ")
+            msg.append_integer(exited as bigint)
+            msg.append(')')
+            return Result.Err<Outcome, UiCliError>(UiCliError.App(0, string("LaunchFailed"), msg, string()))
+        }
+        if(!ready) {
+            child.kill()
+            var msg = string("no discovery for app pid ")
+            msg.append_integer(pid as bigint)
+            msg.append_view(" within the timeout (does the app understand --ui-debug-port?)")
+            return Result.Err<Outcome, UiCliError>(UiCliError.Timeout(msg))
+        }
+        var loaded = find_discovery(pid)
+        if(loaded is Result.Err) { var Err(e) = loaded else return usage_error("discovery failed"); return Result.Err<Outcome, UiCliError>(e) }
+        var Ok(d) = loaded else return usage_error("discovery failed")
+        var opened_run = open_from_discovery(&d, g.rpc_timeout_ms)
+        var ready_run = await_client(opened_run, g)
+        if(ready_run is Result.Err) {
+            child.kill()
+            var Err(e) = ready_run else return usage_error("debug server not ready")
+            return Result.Err<Outcome, UiCliError>(e)
+        }
+        var raw = string()
+        raw.append('{')
+        var rf = true
+        json_add_i64(&mut raw, &mut rf, string_view("pid"), d.pid as i64)
+        json_add_i64(&mut raw, &mut rf, string_view("port"), d.port as i64)
+        json_add_string(&mut raw, &mut rf, string_view("token"), d.token.to_view())
+        json_add_string(&mut raw, &mut rf, string_view("protocol"), d.protocol.to_view())
+        json_add_i64(&mut raw, &mut rf, string_view("protocol_version"), d.protocol_version as i64)
+        json_add_i64(&mut raw, &mut rf, string_view("started_ms"), d.started_ms)
+        json_add_string(&mut raw, &mut rf, string_view("exe"), app_path.to_view())
+        raw.append('}')
+        var human = string("launched pid=")
+        human.append_integer(pid as bigint)
+        human.append_view(" port=")
+        human.append_uinteger(d.port as ubigint)
+        return Result.Ok<Outcome, UiCliError>(ok_raw(raw, human))
+    }
+}
+
 func cmd_run(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCliError> {
     var debug_port = 0u16
     var auto_port = true
@@ -1747,6 +1824,9 @@ func cmd_run(rest : &vector<string>, g : &mut GlobalOpts) : Result<Outcome, UiCl
         var arg = string("--ui-debug-port=")
         arg.append_uinteger(debug_port as ubigint)
         app_args.push(arg)
+    }
+    if(def.windows) {
+        return cmd_run_windows(app_path, app_args, g)
     }
     var command = process::Command.new(std::str.make_view(app_path.to_view()))
     j = 0u

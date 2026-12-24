@@ -30,6 +30,7 @@ FUZZ = {"protocol_cases": 0, "protocol_corpus_cases": 0, "transport_cases": 0,
         "protocol_seed": 0x5EED, "state_seed": 0xF00D, "path_seed": 0xA11CE}
 
 BLOCKED = 3
+IS_WINDOWS = os.name == "nt"
 NODE_ID = re.compile(r"^n[0-9]+:[0-9]+$")
 
 
@@ -57,9 +58,30 @@ def blocked(msg):
     return BLOCKED
 
 
-def discovery_path(pid):
-    base = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+def discovery_path(pid, env=None):
+    env = os.environ if env is None else env
+    if IS_WINDOWS:
+        base = env.get("LOCALAPPDATA")
+        if not base:
+            base = env.get("TEMP") or env.get("TMP") or tempfile.gettempdir() or "C:/Windows/Temp"
+    else:
+        base = env.get("XDG_RUNTIME_DIR") or "/tmp"
     return os.path.join(base, f"chemical-ui-{pid}.json")
+
+
+def kill_process_tree(proc):
+    if IS_WINDOWS:
+        try:
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10)
+            return
+        except Exception:
+            pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
 
 
 def free_port():
@@ -360,7 +382,7 @@ def protocol_fuzz(rpc, token, failures, cases=96, capture_root=""):
                 next_id += 1
                 raw = (raw.replace("{TOKEN}", token)
                           .replace("{ID}", str(next_id))
-                          .replace("{ROOT}", capture_root or "/tmp/chemical-ui-corpus-root"))
+                          .replace("{ROOT}", capture_root or tempfile.gettempdir() + "/chemical-ui-corpus-root"))
             _, resp = rpc.call(None, raw=raw)
             sent += 1
             if not isinstance(resp, dict) or ("result" not in resp and "error" not in resp):
@@ -592,15 +614,24 @@ def main():
     parser.add_argument("--timeout", type=float, default=20.0, help="startup/request timeout seconds")
     parser.add_argument("--artifact-dir", default="",
                         help="optional directory for real inspector screenshots")
+    parser.add_argument("--skip-bench", action="store_true",
+                        help="skip the external --snapshot-bench run (apps without the bench flag)")
     args = parser.parse_args()
+    if IS_WINDOWS and not os.path.isfile(args.exe) and not os.path.splitext(args.exe)[1]:
+        if os.path.isfile(args.exe + ".exe"):
+            args.exe = args.exe + ".exe"
 
-    if not os.path.isfile(args.exe) or not os.access(args.exe, os.X_OK):
+    if not os.path.isfile(args.exe) or (not IS_WINDOWS and not os.access(args.exe, os.X_OK)):
         print(f"debug FAIL executable not found or not executable: {args.exe}", file=sys.stderr)
         return 1
-    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    if not IS_WINDOWS and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         return blocked("no DISPLAY/WAYLAND_DISPLAY")
 
-    perf, perf_err = run_snapshot_bench(args.exe, max(30.0, args.timeout))
+    if args.skip_bench:
+        perf = (0, 0.0, 0.0, 0)
+        perf_err = None
+    else:
+        perf, perf_err = run_snapshot_bench(args.exe, max(30.0, args.timeout))
     if perf_err:
         print(f"debug FAIL {perf_err}", file=sys.stderr)
         return 1
@@ -609,6 +640,8 @@ def main():
     env = dict(os.environ)
     capture_root = tempfile.mkdtemp(prefix="chemical-ui-capture-")
     env["CHEMICAL_UI_CAPTURE_ROOT"] = capture_root
+    if IS_WINDOWS:
+        env["LOCALAPPDATA"] = os.path.join(capture_root + "-lad", "nested")
     proc = subprocess.Popen(
         [args.exe, f"--ui-debug-port={port}", "--audit-fixture"],
         stdout=subprocess.PIPE,
@@ -617,7 +650,7 @@ def main():
         bufsize=1,
         env=env,
     )
-    disc = discovery_path(proc.pid)
+    disc = discovery_path(proc.pid, env)
     deadline = time.monotonic() + args.timeout
     failures = []
     audit_codes = []
@@ -1604,7 +1637,8 @@ def main():
         trav = rpc.call("capture.start", {"path": "../escape"}, token)[1]
         if trav.get("error", {}).get("code") not in (-32001, -32602):
             failures.append(f"capture.start traversal was not rejected: {trav}")
-        outside = rpc.call("capture.start", {"path": "/tmp/chemical-ui-outside"}, token)[1]
+        outside_path = "C:/Windows/Temp/chemical-ui-outside" if IS_WINDOWS else "/tmp/chemical-ui-outside"
+        outside = rpc.call("capture.start", {"path": outside_path}, token)[1]
         if outside.get("error", {}).get("code") not in (-32001, -32602):
             failures.append(f"capture.start absolute outside root was not rejected: {outside}")
         missing = rpc.call("capture.start", {}, token)[1]
@@ -1958,11 +1992,18 @@ def main():
             except Exception:
                 pass
         if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=3)
-            except Exception:
-                proc.kill()
+            if IS_WINDOWS:
+                kill_process_tree(proc)
+                try:
+                    proc.wait(timeout=3)
+                except Exception:
+                    proc.kill()
+            else:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except Exception:
+                    proc.kill()
 
     if failures:
         print("debug FAIL " + "; ".join(failures), file=sys.stderr)

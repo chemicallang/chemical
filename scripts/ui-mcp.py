@@ -31,8 +31,10 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
+IS_WINDOWS = os.name == "nt"
 SERVER_NAME = "chemical-ui-mcp"
 SERVER_VERSION = "0.1.0"
 PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18")
@@ -360,8 +362,35 @@ class McpServer:
     def _run_proc(self, argv, timeout=None):
         timeout = self.cli_timeout if timeout is None else timeout
         try:
-            proc = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  text=True, timeout=timeout, env=self.env)
+            if IS_WINDOWS:
+                # ui_cli run leaves the app alive, and the Windows process
+                # spawn inherits handles; a stdout PIPE would stay open in the
+                # app and block communicate(). Capture through temp files in
+                # the artifact directory instead.
+                fd_out, out_path = tempfile.mkstemp(prefix="ui-cli-out-", suffix=".log",
+                                                    dir=self.artifact_dir)
+                os.close(fd_out)
+                fd_err, err_path = tempfile.mkstemp(prefix="ui-cli-err-", suffix=".log",
+                                                    dir=self.artifact_dir)
+                os.close(fd_err)
+                try:
+                    with open(out_path, "wb") as fo, open(err_path, "wb") as fe:
+                        done = subprocess.run(argv, stdout=fo, stderr=fe, timeout=timeout,
+                                              env=self.env)
+                    with open(out_path, "rb") as fo:
+                        stdout = fo.read().decode("utf-8", "replace")
+                    with open(err_path, "rb") as fe:
+                        stderr = fe.read().decode("utf-8", "replace")
+                    proc = subprocess.CompletedProcess(argv, done.returncode, stdout, stderr)
+                finally:
+                    for path in (out_path, err_path):
+                        try:
+                            os.remove(path)
+                        except OSError:
+                            pass
+            else:
+                proc = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                      text=True, timeout=timeout, env=self.env)
         except subprocess.TimeoutExpired:
             return None, None, f"subprocess timed out after {timeout:.1f}s"
         except OSError as exc:
@@ -441,6 +470,9 @@ class McpServer:
     def tool_ui_launch(self, args):
         app = args.get("app") or os.environ.get("CHEMICAL_UI_APP")
         app = _as_str(app, "app")
+        if IS_WINDOWS and not os.path.isfile(app) and not os.path.splitext(app)[1]:
+            if os.path.isfile(app + ".exe"):
+                app = app + ".exe"
         app_args = args.get("app_args", [])
         if not isinstance(app_args, list) or not all(isinstance(x, str) for x in app_args):
             raise InvalidParams("app_args must be an array of strings")
@@ -930,17 +962,19 @@ def main(argv):
         print(f"{SERVER_NAME} {SERVER_VERSION}")
         return 0
     if not args.cli:
+        exe_name = "ui_cli.exe" if IS_WINDOWS else "ui_cli"
         default_cli = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                   "lang", "tests", "ui", "build", "cli", "ui_cli")
+                                   "lang", "tests", "ui", "build", "cli", exe_name)
         args.cli = default_cli
-    if not os.path.isfile(args.cli) or not os.access(args.cli, os.X_OK):
+    if not os.path.isfile(args.cli) or (not IS_WINDOWS and not os.access(args.cli, os.X_OK)):
         log(f"ui_cli is not executable: {args.cli}")
         return 1
     if not os.path.isfile(args.diff_script):
         log(f"ui-diff.py is missing: {args.diff_script}")
         return 1
+    scratch = os.environ.get("TMPDIR") or ("/tmp" if not IS_WINDOWS else tempfile.gettempdir())
     artifact_dir = args.artifact_dir or os.path.join(
-        os.environ.get("TMPDIR") or "/tmp", f"chemical-ui-mcp-{os.getpid()}")
+        scratch, f"chemical-ui-mcp-{os.getpid()}")
     os.makedirs(artifact_dir, exist_ok=True)
     server = McpServer(args.cli, args.diff_script, artifact_dir, args.timeout)
     return server.serve(sys.stdin, sys.stdout)

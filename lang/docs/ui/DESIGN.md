@@ -42,6 +42,9 @@ invent a second token set. A token change after P1.5 requires a
 | `Selection` | `#DBEAFE` | text selection |
 | `Scrim` | `rgba(15,23,42,0.45)` | modal backdrop |
 | `Chart1..6` | `#2563EB #0D9488 #D97706 #7C3AED #DB2777 #64748B` | data viz |
+| `SuccessSoft` | `#DCFCE7` | soft success pill/panel |
+| `DangerSoft` | `#FEE2E2` | soft danger pill/panel |
+| `WarningSoft` | `#FEF3C7` | soft warning pill/panel |
 
 ### Dark
 
@@ -72,6 +75,9 @@ invent a second token set. A token change after P1.5 requires a
 | `Selection` | `#1E3A8A` |
 | `Scrim` | `rgba(0,0,0,0.6)` |
 | `Chart1..6` | `#60A5FA #2DD4BF #FBBF24 #A78BFA #F472B6 #94A3B8` |
+| `SuccessSoft` | `#052E16` |
+| `DangerSoft` | `#450A0A` |
+| `WarningSoft` | `#451A03` |
 
 ### High contrast
 

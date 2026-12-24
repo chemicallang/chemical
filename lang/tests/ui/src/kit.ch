@@ -737,7 +737,9 @@ func parity_fix_checks() : bool {
     if(!switch_close(ib36irv.w,16.0f)){return fail("reg-ib36-glyph-16")}
     var btnlgr=ui_internal::layout_rect_for_key(&ls,key("reg_btn_lg"))
     if(btnlgr is Option.None){return fail("reg-btn-lg-rect")};var Some(btnlgrv)=btnlgr else return false
-    if(!switch_close(btnlgrv.h,48.0f)){return fail("reg-btn-lg-48")}
+    // Lg follows the theme control token (40 px) so a form's action lines up
+    // with its Lg fields.
+    if(!switch_close(btnlgrv.h,40.0f)){return fail("reg-btn-lg-40")}
     if(ui_internal::view_node_for_key(&b,key_of("stat_unit",key("reg_stat_unit").id())) is Option.None){return fail("reg-stat-unit")}
     if(ui_internal::view_node_for_key(&b,key_of("leading_icon",key("reg_tf_icon").id())) is Option.None){return fail("reg-text-input-leading-icon")}
     var sw_min=100000.0f;var sw_max=0.0f;var si:size_t=0u
@@ -792,6 +794,35 @@ func parity_fix_checks() : bool {
     var Some(dotrv)=dotmr else return false;var Some(dlblrv)=dlblr else return false
     if(!switch_close(dotbrv.w,10.0f)){return fail("reg-badge-dot-box")}
     if(!switch_close(dlblrv.x-(dotrv.x+dotrv.w),6.0f)){return fail("reg-badge-dot-gap")}
+    return true
+}
+// Regressions from the HTML-parity apps: a secure field longer than the string
+// SSO buffer used to read freed heap (garbage glyphs), and there was no bordered
+// on-surface button variant for secondary form actions.
+func password_and_variant_checks() : bool {
+    var b=ui_internal::new_view_builder(256u32,520.0f,480.0f);var root=ui_internal::view_root(&b)
+    var col=b.column(key("pv_col"),Style.new().width(Dim.Fill()).gap(Space.SM));b.child(root,col)
+    var secret=string_view("correct-horse-battery")
+    var pf=password_field(&mut b,key("pv_secret"),TextInputProps.make("Password",secret,CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"password"))
+    b.child(col,pf)
+    var ob=button(&mut b,key("pv_outline"),ButtonProps.make("Continue with GitHub",CommandId.make(41u32),ButtonVariant.Outline,ControlSize.Lg));b.child(col,ob)
+    var ls=ui_internal::new_layout_state(256u32);var lc=ui_internal::new_layout_context(ui_internal::empty_text_context(),520.0f,480.0f)
+    var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
+    var vk=key_of("value",key("pv_secret").id())
+    var vn=ui_internal::view_node_for_key(&b,vk)
+    if(vn is Option.None){return fail("pv-value-node")};var Some(vnv)=vn else return false
+    var vt=ui_internal::view_text(&b,vnv)
+    if(vt is Option.None){return fail("pv-value-text")};var Some(vtv)=vt else return false
+    if(vtv.size()!=secret.size()*3u){return fail("pv-mask-length")}
+    var i:size_t=0u
+    while(i<vtv.size()) {
+        var c=unsafe(vtv.data()[i]) as u8
+        if(c!=0xE2u8 && c!=0x80u8 && c!=0xA2u8){return fail("pv-mask-bullet")}
+        i=i+1u
+    }
+    var orr=ui_internal::layout_rect_for_key(&ls,key("pv_outline"))
+    if(orr is Option.None){return fail("pv-outline-rect")};var Some(orr2)=orr else return false
+    if(!switch_close(orr2.h,40.0f)){return fail("pv-outline-h40")}
     return true
 }
 func round_fix_checks() : bool {
@@ -849,6 +880,7 @@ func table_padding_check() : bool {
     return true
 }
 public func run() : bool {
+    if(!password_and_variant_checks()){return false}
     if(!parity_fix_checks()){return false}
     if(!round_fix_checks()){return false}
     if(!table_padding_check()){return false}

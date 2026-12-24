@@ -20,9 +20,10 @@ COLOR_TOKENS = [
     "OnDanger", "Success", "OnSuccess", "Warning", "OnWarning", "Border",
     "BorderStrong", "BorderFocus", "FocusRing", "Selection", "Scrim",
     "Chart1", "Chart2", "Chart3", "Chart4", "Chart5", "Chart6",
+    "SuccessSoft", "DangerSoft", "WarningSoft",
 ]
 SPACES = ["None", "XXS", "XS", "SM", "MD", "LG", "XL", "XXL", "XXXL"]
-RADII = ["None", "XS", "SM", "MD", "LG", "XL", "Full"]
+RADII = ["None", "XS", "SM", "MD", "LG", "XL", "XXL", "Full"]
 TEXT_ROLES = ["Display", "H1", "H2", "H3", "H4", "Body", "BodyStrong", "Label", "Caption", "Code"]
 ELEVATIONS = ["None", "Low", "Medium", "High"]
 MOTIONS = ["Fast", "Base", "Slow", "Spring"]
@@ -246,10 +247,10 @@ def generate():
     lines.append("}")
     lines.append("")
     lines.append("public struct Theme {")
-    lines.append("    var colors : [32]Color")
-    lines.append("    var spaces : [9]float")
-    lines.append("    var compact_spaces : [9]float")
-    lines.append("    var radii : [7]float")
+    lines.append(f"    var colors : [{len(COLOR_TOKENS)}]Color")
+    lines.append(f"    var spaces : [{len(SPACES)}]float")
+    lines.append(f"    var compact_spaces : [{len(SPACES)}]float")
+    lines.append(f"    var radii : [{len(RADII)}]float")
     lines.append("    var text_sizes : [10]float")
     lines.append("    var text_lines : [10]float")
     lines.append("    var text_weights : [10]FontWeight")

@@ -97,10 +97,17 @@ func badge_fg(t : BadgeTone) : ColorToken {
     return ColorToken.OnSecondary
 }
 func badge_soft_bg(t : BadgeTone) : ColorToken {
-    if(t==BadgeTone.Primary){return ColorToken.Selection}
-    // Soft status pills sit on a white/raised surface, not a grey sunken one:
-    // the tone is carried by the text and (optional) icon.
-    return ColorToken.SurfaceRaised
+    // Status pills carry a tinted surface (green/amber/red wash) so a Paid /
+    // Overdue / +12% pill reads at a glance. High contrast resolves the three
+    // soft tokens to the page colour, where the tone belongs on the text.
+    switch(t) {
+        BadgeTone.Primary=>{return ColorToken.Selection}
+        BadgeTone.Success=>{return ColorToken.SuccessSoft}
+        BadgeTone.Danger=>{return ColorToken.DangerSoft}
+        BadgeTone.Warning=>{return ColorToken.WarningSoft}
+        BadgeTone.Neutral=>{return ColorToken.SurfaceSunken}
+    }
+    return ColorToken.SurfaceSunken
 }
 func badge_soft_fg(t : BadgeTone) : ColorToken {
     switch(t) {
@@ -135,7 +142,9 @@ public func badge(b : &mut ViewBuilder, key : Key, props : BadgeProps) : NodeId 
         var isz=Space.XXS;if(props.size==BadgeSize.Sm){isz=Space.XXS}
         var ic=icon(b,key_of("badge_icon",key.id()),IconProps.make(IconId.make(props.icon),"",isz,fg));b.child(n,ic)
     }
-    var t=b.text(key_of("badge_label",key.id()),props.label,Style.new().height(Dim.Px(th*ts)).text(TextRole.Caption).foreground(fg))
+    // Caption is Regular; a badge label is a semibold tag, and the weight gap
+    // showed as a visibly narrower pill next to the same text in CSS.
+    var t=b.text(key_of("badge_label",key.id()),props.label,Style.new().height(Dim.Px(th*ts)).text(TextRole.Caption).weight(FontWeight.Semibold).foreground(fg))
     b.child(n,t)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     b.semantics(n,kit_sem(Role.Status,props.label))
@@ -470,7 +479,11 @@ public func code(b : &mut ViewBuilder, key : Key, props : CodeProps) : NodeId {
 
 // P4.3 controls. Builders publish CommandId and semantics; the host dispatches
 // CommandPayload on click/Space/Enter. No hidden control state.
-public enum ButtonVariant { Primary, Secondary, Ghost, Danger, GhostDanger, GhostNeutral }
+// `Outline` is the bordered-on-surface secondary action (white surface + 1 px
+// border). `Secondary` stays the filled grey chip; forms that pair a submit
+// with GitHub/Google-style buttons need the outline shape and had no way to
+// express it before.
+public enum ButtonVariant { Primary, Secondary, Ghost, Danger, GhostDanger, GhostNeutral, Outline }
 public enum ControlSize { Sm, Md, Lg }
 @direct_init public struct ButtonProps {
     var label : string_view
@@ -486,15 +499,22 @@ public enum ControlSize { Sm, Md, Lg }
     }
 }
 func button_bg(v : ButtonVariant) : ColorToken {
-    switch(v){ButtonVariant.Primary=>{return ColorToken.Primary}ButtonVariant.Danger=>{return ColorToken.Danger}ButtonVariant.Ghost=>{return ColorToken.Transparent}ButtonVariant.GhostDanger=>{return ColorToken.Transparent}ButtonVariant.GhostNeutral=>{return ColorToken.Transparent}ButtonVariant.Secondary=>{return ColorToken.Secondary}}
+    switch(v){ButtonVariant.Primary=>{return ColorToken.Primary}ButtonVariant.Danger=>{return ColorToken.Danger}ButtonVariant.Ghost=>{return ColorToken.Transparent}ButtonVariant.GhostDanger=>{return ColorToken.Transparent}ButtonVariant.GhostNeutral=>{return ColorToken.Transparent}ButtonVariant.Secondary=>{return ColorToken.Secondary}ButtonVariant.Outline=>{return ColorToken.SurfaceRaised}}
     return ColorToken.Secondary
 }
 func button_fg(v : ButtonVariant) : ColorToken {
-    switch(v){ButtonVariant.Primary=>{return ColorToken.OnPrimary}ButtonVariant.Danger=>{return ColorToken.OnDanger}ButtonVariant.Ghost=>{return ColorToken.Primary}ButtonVariant.GhostDanger=>{return ColorToken.Danger}ButtonVariant.GhostNeutral=>{return ColorToken.OnSurfaceMuted}ButtonVariant.Secondary=>{return ColorToken.OnSecondary}}
+    switch(v){ButtonVariant.Primary=>{return ColorToken.OnPrimary}ButtonVariant.Danger=>{return ColorToken.OnDanger}ButtonVariant.Ghost=>{return ColorToken.Primary}ButtonVariant.GhostDanger=>{return ColorToken.Danger}ButtonVariant.GhostNeutral=>{return ColorToken.OnSurfaceMuted}ButtonVariant.Secondary=>{return ColorToken.OnSecondary}ButtonVariant.Outline=>{return ColorToken.OnSurface}}
     return ColorToken.OnSecondary
 }
-func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.MD};if(s==ControlSize.Lg){return Space.XL};return Space.MD }
-func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 24.0f};if(s==ControlSize.Lg){return 40.0f};return 28.0f }
+func button_border(v : ButtonVariant) : Border {
+    if(v==ButtonVariant.Outline) { return Border{width:1.0f,color:ColorToken.Border} }
+    return Border{width:0.0f,color:ColorToken.Transparent}
+}
+func control_pad(s : ControlSize) : Space { if(s==ControlSize.Sm){return Space.MD};if(s==ControlSize.Lg){return Space.LG};return Space.MD }
+// Box heights follow the theme's control tokens (32 / 36 / 40). The old Lg
+// value made a 48 px button next to 40 px Lg inputs, so no form could align
+// its submit action with its fields.
+func control_h(s : ControlSize) : float { if(s==ControlSize.Sm){return 24.0f};if(s==ControlSize.Lg){return 32.0f};return 28.0f }
 // Glyph size tracks the control box rather than a fixed token. Buckets are
 // monotonic in box size: 32/36 -> 16, 40 -> 20, 48+ -> 24, and smaller boxes
 // step down without the old 28->16 / 34->14 discontinuity.
@@ -530,6 +550,9 @@ func control_states_variant(b : &mut ViewBuilder, n : NodeId, variant : ButtonVa
     } else if(variant==ButtonVariant.GhostDanger){
         b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.SurfaceSunken),spec)
         b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.Selection),spec)
+    } else if(variant==ButtonVariant.Outline){
+        b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.SurfaceSunken).border(Border{width:1.0f,color:ColorToken.BorderStrong}),spec)
+        b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.SurfaceSunken),spec)
     } else {
         b.animate_state(n,WidgetState.Hover,Style.new().background(ColorToken.Secondary).border(Border{width:1.0f,color:ColorToken.BorderStrong}),spec)
         b.animate_state(n,WidgetState.Pressed,Style.new().background(ColorToken.SurfaceSunken),spec)
@@ -542,15 +565,16 @@ public func control_sem(role : Role, label : string_view, disabled : bool, check
 public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var box_h=(control_h(props.size)+8.0f)*ts
-    var st=Style.new().height(Dim.Px(box_h)).padding_all(control_pad(props.size)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).radius(Radius.MD)
+    var st=Style.new().height(Dim.Px(box_h)).padding_all(control_pad(props.size)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).border(button_border(props.variant)).radius(Radius.LG)
     var n=b.row(key,st)
     if(props.icon!=0u32){var i=icon(b,key_of("btn_icon",key.id()),IconProps.make(IconId.make(props.icon),"",icon_space_for_box(box_h),button_fg(props.variant)));b.child(n,i)}
     var text=props.label
     if(props.loading){text="…"}
-    // Label typography scales with the control: the 48 px CTA uses 16/24
-    // semibold, while Sm/Md keep the compact 13/18 label.
+    // Label typography scales with the control: the Lg (40 px) action uses the
+    // 14/20 semibold body-strong role, Sm/Md keep the compact 13/18 label.
+    // (16/24 H4 overflowed the 40 px box once Lg followed the control token.)
     var trole=TextRole.Label;var th=18.0f
-    if(props.size==ControlSize.Lg){trole=TextRole.H4;th=24.0f}
+    if(props.size==ControlSize.Lg){trole=TextRole.BodyStrong;th=20.0f}
     var tst=Style.new().height(Dim.Px(th*ts)).max_width(160.0f*ts).text(trole).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis)
     // The design uses a 6px icon/text gap; Space has no 6px step, so add the
     // missing 2px as a leading margin on the label.
@@ -850,7 +874,7 @@ func text_mask_secret(value : string_view) : string {
     var i:size_t=0u
     while(i<value.size()) {
         var b=unsafe(value.data()[i]) as u8
-        if((b & 0xC0u8) != 0x80u8) { out.append_view("*") }
+        if((b & 0xC0u8) != 0x80u8) { out.append_view("•") }
         i=i+1u
     }
     return out
@@ -899,7 +923,7 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     if(props.size==ControlSize.Sm){field_h=(32.0f*ts)} else if(props.size==ControlSize.Lg){field_h=(40.0f*ts)}
     if(rows>1u32){field_h=(rows as float*20.0f+16.0f)*ts}
     var border_color=ColorToken.Border;if(bad){border_color=ColorToken.Danger}
-    var row_style=Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.SM)
+    var row_style=Style.new().width(Dim.Fill()).height(Dim.Px(field_h)).padding(Insets{left:12.0f*ts,top:0.0f,right:12.0f*ts,bottom:0.0f}).gap(Space.XS).align_items(Align.Center).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:border_color}).radius(Radius.LG)
     row_style=row_style.merge(props.field_style)
     var row=b.row(key,row_style)
     // The value lives in a clipping content box: single-line text can never
@@ -908,7 +932,11 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     if(props.leading_icon!=0u32) { var li=icon(b,key_of("leading_icon",key.id()),IconProps.make(IconId.make(props.leading_icon),"",Space.SM,ColorToken.OnSurfaceMuted));b.child(row,li) }
     if(props.prefix.size()>0u) { var p=b.text(key_of("prefix",key.id()),props.prefix,Style.new().height(Dim.Px(22.0f*ts)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(row,p) }
     var shown=props.value
-    if(secure && shown.size()>0u) { var mask=text_mask_secret(shown);shown=mask.to_view() }
+    // The masked value must outlive the builder call: copy_text runs after the
+    // edit-key node is created, and a short-lived local made every password
+    // longer than SSO read freed heap (garbage glyphs in the field).
+    var masked=string()
+    if(secure && shown.size()>0u) { masked=text_mask_secret(shown);shown=masked.to_view() }
     var placeholder=false
     if(shown.size()==0u && props.placeholder.size()>0u) { shown=props.placeholder;placeholder=true }
     var value_color=ColorToken.OnSurface;if(placeholder){value_color=ColorToken.OnSurfaceFaint}

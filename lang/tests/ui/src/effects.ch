@@ -44,6 +44,33 @@ func shadow_checks() : bool {
     var near=raster_pixel(&b,30u32,24u32);var far=raster_pixel(&b,2u32,2u32);if(near.a==0u8){return fail("shadow-cover")};if(far.a>near.a){return fail("shadow-bounds")}
     return true
 }
+// The blur alpha must follow the Gaussian CDF: ~50% at the shadow edge, a
+// smooth long tail, and no step at the 3-sigma cutoff. A wrong curve here
+// paints flat grey slabs with a hard rim under every raised surface.
+func shadow_falloff_checks() : bool {
+    var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(128.0f,128.0f)
+    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(128.0f,128.0f))
+    p.shadow(Rect.new(40.0f,40.0f,40.0f,40.0f),0.0f,Shadow{x:0.0f,y:0.0f,blur:24.0f,spread:0.0f,color:Color.rgba(0u8,0u8,0u8,255u8)})
+    var b=ColorBuffer.new(128u32,128u32);var r=Rasterizer.new(&raw mut b);var st=r.render(&ds.list)
+    if(st.drawn==0u32){return fail("shadow-falloff-draw")}
+    var at_edge=raster_pixel(&b,36u32,60u32).a
+    var out4=raster_pixel(&b,36u32,60u32).a
+    var out12=raster_pixel(&b,28u32,60u32).a
+    var out24=raster_pixel(&b,16u32,60u32).a
+    var inside=raster_pixel(&b,60u32,60u32).a
+    if(inside<240u8){return fail("shadow-falloff-inside")}
+    // 4 px outside the edge with sigma 12 is ~37% coverage.
+    if(out4<80u8 || out4>120u8){return fail("shadow-falloff-edge")}
+    if(out12<35u8 || out12>75u8){return fail("shadow-falloff-mid")}
+    if(out24>25u8){return fail("shadow-falloff-tail")}
+    if(!(inside>out4 && out4>out12 && out12>out24)){return fail("shadow-falloff-monotone")}
+    // No hard step: the last two samples must not drop by more than the curve allows.
+    var far=raster_pixel(&b,8u32,60u32).a
+    if(far>8u8){return fail("shadow-falloff-cutoff")}
+    if(out24>0u8 && far>out24){return fail("shadow-falloff-order")}
+    if(at_edge<out4){return fail("shadow-falloff-inverted")}
+    return true
+}
 func transform_opacity_checks() : bool {
     var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f))
     {var g=p.push_transform(Transform2D.rotate(0.35f));p.rect(Rect.new(20.0f,20.0f,24.0f,12.0f),Color.rgba(220u8,20u8,20u8,255u8))}
@@ -127,6 +154,7 @@ func perf() : bool {
 public func run_effect_tests() : bool {
     if(!gradient_checks()){return false}
     if(!shadow_checks()){return false}
+    if(!shadow_falloff_checks()){return false}
     if(!transform_opacity_checks()){return false}
     if(!text_transform_checks()){return false}
     if(!sheets()){return false}

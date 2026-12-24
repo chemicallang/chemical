@@ -14,7 +14,7 @@ Compact status/category label.
 |---|---|---|---|---|
 | `label` | `string_view` | true | `` |  |
 | `tone` | `BadgeTone` | false | `Neutral` | Neutral, Primary, Success, Danger, Warning |
-| `size` | `BadgeSize` | false | `Md` | Sm, Md |
+| `size` | `BadgeSize` | false | `Md` | Sm, Md, Lg |
 | `test_id` | `string_view` | false | `` |  |
 | `dot` | `bool` | false | `false` |  |
 | `dot_tone` | `ColorToken` | false | `Danger` |  |

@@ -823,6 +823,26 @@ public struct Rasterizer {
         return true
         }
     }
+    // Gaussian falloff for a blur. `sdf` is the signed distance from the
+    // shadow shape edge (positive outside), `sigma` the blur's standard
+    // deviation. The previous parabola was discontinuous at its 3-sigma
+    // cutoff (0.25 -> 0), which painted flat grey slabs with a hard rim
+    // around every raised surface. This is the error-function CDF, so the
+    // alpha reaches 1 deep inside and 0 smoothly at the cutoff.
+    func shadow_coverage(sdf : float, sigma : float) : float {
+        if(sigma<=0.0001f) { if(sdf<=0.0f) { return 1.0f }; return 0.0f }
+        // Abramowitz & Stegun 7.1.27 (|error| <= 3e-7): erf(x) = 1 - P(x)^-16.
+        // Coverage is the blur CDF: inside (negative sdf) -> 1.
+        var x=(0.0f-sdf)/(sigma*1.41421356f)
+        var ax=absf32(x)
+        var p=1.0f+ax*(0.0705230784f+ax*(0.0422820123f+ax*(0.0092705272f+ax*(0.0001520143f+ax*(0.0002765672f+ax*0.0000430638f)))))
+        var p2=p*p;var p4=p2*p2;var p8=p4*p4;var p16=p8*p8
+        var er=1.0f-1.0f/p16
+        if(x<0.0f) { er=0.0f-er }
+        var cov=0.5f+0.5f*er
+        if(cov<0.0f) { cov=0.0f }; if(cov>1.0f) { cov=1.0f }
+        return cov
+    }
     func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32) : u64 {
         var hh:u64=1469598103934665603u64
         hh=mask_mix(hh,w as u64);hh=mask_mix(hh,h as u64)
@@ -856,8 +876,7 @@ public struct Rasterizer {
                     var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
                     var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
                     var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f));var inside=min32(max32(qx,qy),0.0f);var sdf=outside+inside-rad
-                    var cov=0.0f
-                    if(sigma<=0.0001f){if(sdf<=0.0f){cov=1.0f}}else{var v=0.0f-sdf/sigma;if(v>3.0f){cov=1.0f}else if(v> -3.0f){cov=0.5f+0.5f*(v/3.0f)*(1.0f-0.5f*absf32(v/3.0f))};if(cov<0.0f){cov=0.0f};if(cov>1.0f){cov=1.0f}}
+                    var cov=self.shadow_coverage(sdf,sigma)
                     alpha.push((cov*255.0f) as u8);xx=xx+1u32}
                 yy=yy+1u32}
             var _=self.mask_cache.put(key,alpha,mw as u32,mh as u32,0,0)
@@ -875,8 +894,7 @@ public struct Rasterizer {
                 var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
                 var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
                 var ox2=max32(qx,0.0f);var oy2=max32(qy,0.0f);var outside=sqrt32(ox2*ox2+oy2*oy2);var inside=min32(max32(qx,qy),0.0f);sdf=outside+inside-rad
-                var cov=0.0f
-                if(sigma<=0.0001f){if(sdf<=0.0f){cov=1.0f}}else{var v=0.0f-sdf/sigma;if(v>3.0f){cov=1.0f}else if(v> -3.0f){cov=0.5f+0.5f*(v/3.0f)*(1.0f-0.5f*absf32(v/3.0f))};if(cov<0.0f){cov=0.0f};if(cov>1.0f){cov=1.0f}}
+                var cov=self.shadow_coverage(sdf,sigma)
                 if(cov>0.0f){raster_blend(self.buffer,x,y,c.color,(cov*255.0f) as u8,c.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}
                 x=x+1u32};y=y+1u32}
         return true

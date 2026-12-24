@@ -42,9 +42,9 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Card (ui_kit)
 Token-styled raised surface with free-form children.
-Props: label:string_view, padding:Space, elevation:Elevation, width:Dim, gap:Space, test_id:string_view
+Props: label:string_view, padding:Space, elevation:Elevation, width:Dim, gap:Space, surface:ColorToken, test_id:string_view
 Children: free-form children accepted.
-Defaults: padding=LG, elevation=Low
+Defaults: padding=LG, elevation=Low, surface=SurfaceRaised
 A11y: role=Group; required=name
 Usage:
 - Basic: `let c = card(b, key("card"), CardProps.make("Account")); b.child(c, b.text(key("t"), "Ada", Style.new().text(TextRole.Body)))`
@@ -227,8 +227,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Toggle (ui_kit)
 Command-backed toggle row.
-Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
-Defaults: checked=false, disabled=false
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view, label_tone:ColorToken, label_strike:bool
+Defaults: checked=false, disabled=false, label_tone=OnSurface, label_strike=false
 A11y: role=Switch; states=checked,disabled; required=name
 Keyboard: Space/Enter toggles; Tab focuses
 Usage:
@@ -241,8 +241,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Checkbox (ui_kit)
 Command-backed checkbox.
-Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view
-Defaults: checked=false, disabled=false
+Props: label:string_view, command:CommandId, checked:bool, disabled:bool, test_id:string_view, label_tone:ColorToken, label_strike:bool
+Defaults: checked=false, disabled=false, label_tone=OnSurface, label_strike=false
 A11y: role=Checkbox; states=checked,disabled; required=name
 Keyboard: Space/Enter toggles; Tab focuses
 Usage:
@@ -255,8 +255,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## Radio (ui_kit)
 Single radio option; RadioGroup coordinates selection.
-Props: label:string_view, command:CommandId, selected:bool, disabled:bool, test_id:string_view
-Defaults: selected=false, disabled=false
+Props: label:string_view, command:CommandId, selected:bool, disabled:bool, test_id:string_view, label_tone:ColorToken, label_strike:bool
+Defaults: selected=false, disabled=false, label_tone=OnSurface, label_strike=false
 A11y: role=Radio; states=selected,disabled; required=name
 Keyboard: Space/Enter selects; Tab focuses
 Usage:
@@ -311,8 +311,8 @@ Test: `scripts/ui-test.sh --tcc --filter kit`; golden `lang/tests/ui/fixtures/ki
 
 ## SegmentedControl (ui_kit)
 Horizontal exclusive segmented options.
-Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view, height:float
-Defaults: selected=0, disabled=false, height=0
+Props: options:&[string_view], selected:u32, command_base:CommandId, disabled:bool, test_id:string_view, height:float, icons:Option<SegmentedIconList>, option_test_ids:Option<SegmentedIdList>, width:Dim
+Defaults: selected=0, disabled=false, height=0, width=Auto
 A11y: role=Group; states=disabled; required=name
 Keyboard: Space/Enter selects; Arrow keys move
 Usage:

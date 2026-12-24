@@ -18,6 +18,9 @@ Horizontal exclusive segmented options.
 | `disabled` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
 | `height` | `float` | false | `0` |  |
+| `icons` | `Option<SegmentedIconList>` | false | `` |  |
+| `option_test_ids` | `Option<SegmentedIdList>` | false | `` |  |
+| `width` | `Dim` | false | `Auto` |  |
 
 ## Minimal usage
 

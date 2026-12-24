@@ -18,7 +18,7 @@ Compact status/category label.
 |---|---|---|---|
 | `label` | `string_view` | true | `` |
 | `tone` | `BadgeTone` (Neutral, Primary, Success, Danger, Warning) | false | `Neutral` |
-| `size` | `BadgeSize` (Sm, Md) | false | `Md` |
+| `size` | `BadgeSize` (Sm, Md, Lg) | false | `Md` |
 | `test_id` | `string_view` | false | `` |
 | `dot` | `bool` | false | `false` |
 | `dot_tone` | `ColorToken` | false | `Danger` |
@@ -106,6 +106,7 @@ Token-styled raised surface with free-form children.
 | `elevation` | `Elevation` (None, Low, Medium, High) | false | `Low` |
 | `width` | `Dim` | false | `Auto` |
 | `gap` | `Space` (None, XXS, XS, SM, MD, LG, XL, XXL, XXXL) | false | `SM` |
+| `surface` | `ColorToken` | false | `SurfaceRaised` |
 | `test_id` | `string_view` | false | `` |
 
 Free-form children accepted.
@@ -708,6 +709,8 @@ Command-backed toggle row.
 | `checked` | `bool` | false | `false` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `label_tone` | `ColorToken` | false | `OnSurface` |
+| `label_strike` | `bool` | false | `false` |
 
 A11y: role=Switch; states=checked,disabled; required=name
 
@@ -750,6 +753,8 @@ Command-backed checkbox.
 | `checked` | `bool` | false | `false` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `label_tone` | `ColorToken` | false | `OnSurface` |
+| `label_strike` | `bool` | false | `false` |
 
 A11y: role=Checkbox; states=checked,disabled; required=name
 
@@ -792,6 +797,8 @@ Single radio option; RadioGroup coordinates selection.
 | `selected` | `bool` | false | `false` |
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
+| `label_tone` | `ColorToken` | false | `OnSurface` |
+| `label_strike` | `bool` | false | `false` |
 
 A11y: role=Radio; states=selected,disabled; required=name
 
@@ -970,6 +977,9 @@ Horizontal exclusive segmented options.
 | `disabled` | `bool` | false | `false` |
 | `test_id` | `string_view` | false | `` |
 | `height` | `float` | false | `0` |
+| `icons` | `Option<SegmentedIconList>` | false | `` |
+| `option_test_ids` | `Option<SegmentedIdList>` | false | `` |
+| `width` | `Dim` | false | `Auto` |
 
 A11y: role=Group; states=disabled; required=name
 

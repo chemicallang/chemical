@@ -17,6 +17,8 @@ Command-backed toggle row.
 | `checked` | `bool` | false | `false` |  |
 | `disabled` | `bool` | false | `false` |  |
 | `test_id` | `string_view` | false | `` |  |
+| `label_tone` | `ColorToken` | false | `OnSurface` |  |
+| `label_strike` | `bool` | false | `false` |  |
 
 ## Minimal usage
 

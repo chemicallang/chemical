@@ -148,3 +148,53 @@ public func tls_p384_verified_tls13_e2e(env : &mut TestEnv) {
     unsafe(tls::raw::cert_free(cert))
     test_kill_port(20140u)
 }
+
+// Shamir's trick (R = k1*P1 + k2*P2) must agree with two scalar
+// multiplications and an addition. Checked on both curves so a change to
+// ecp_mul_sum_c cannot silently alter ECDSA verification.
+@test
+public func tls_ecp_mul_sum_matches_two_scalars(env : &mut TestEnv) {
+    unsafe {
+        var curve : int = 0
+        while(curve <= 1) {
+            var G : tls::raw::ECPPoint; tls::raw::ecp_point_init(&raw mut G)
+            tls::raw::ecp_curve_gx_c(curve, &raw mut G.X)
+            tls::raw::ecp_curve_gy_c(curve, &raw mut G.Y)
+            tls::raw::mpi_lset(&raw mut G.Z, 1)
+
+            var k11 : tls::raw::Mpi; tls::raw::mpi_init(&raw mut k11)
+            tls::raw::mpi_lset(&raw mut k11, 11)
+            var Q : tls::raw::ECPPoint; tls::raw::ecp_point_init(&raw mut Q)
+            var r = tls::raw::ecp_mul_c(curve, &raw mut Q, &raw mut k11, &raw mut G)
+            if(r < 0) { env.error("11*G failed"); return }
+            r = tls::raw::ecp_normalize_jac_c(curve, &raw mut Q)
+            if(r < 0) { env.error("normalizing 11*G failed"); return }
+
+            var k5 : tls::raw::Mpi; tls::raw::mpi_init(&raw mut k5)
+            tls::raw::mpi_lset(&raw mut k5, 5)
+            var k7 : tls::raw::Mpi; tls::raw::mpi_init(&raw mut k7)
+            tls::raw::mpi_lset(&raw mut k7, 7)
+
+            var R : tls::raw::ECPPoint; tls::raw::ecp_point_init(&raw mut R)
+            r = tls::raw::ecp_mul_sum_c(curve, &raw mut R, &raw mut k5, &raw mut G, &raw mut k7, &raw mut Q)
+            if(r < 0) { env.error("ecp_mul_sum_c failed"); return }
+            r = tls::raw::ecp_normalize_jac_c(curve, &raw mut R)
+            if(r < 0) { env.error("normalizing the sum failed"); return }
+
+            // 5*G + 7*(11*G) = 82*G
+            var k82 : tls::raw::Mpi; tls::raw::mpi_init(&raw mut k82)
+            tls::raw::mpi_lset(&raw mut k82, 82)
+            var E : tls::raw::ECPPoint; tls::raw::ecp_point_init(&raw mut E)
+            r = tls::raw::ecp_mul_c(curve, &raw mut E, &raw mut k82, &raw mut G)
+            if(r < 0) { env.error("82*G failed"); return }
+            r = tls::raw::ecp_normalize_jac_c(curve, &raw mut E)
+            if(r < 0) { env.error("normalizing 82*G failed"); return }
+
+            if(tls::raw::mpi_cmp(&raw mut R.X, &raw mut E.X) != 0 ||
+               tls::raw::mpi_cmp(&raw mut R.Y, &raw mut E.Y) != 0) {
+                env.error("ecp_mul_sum_c must equal 5*G + 7*(11*G) = 82*G")
+            }
+            curve += 1
+        }
+    }
+}

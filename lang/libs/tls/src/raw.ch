@@ -9750,27 +9750,11 @@ public namespace raw {
         mpi_copy(unsafe(&raw mut Q.Y), &raw mut ctx.pub_y)
         mpi_lset(unsafe(&raw mut Q.Z), 1)
 
-        // R1 = u1 * G
-        var R1 : ECPPoint; ecp_point_init(unsafe(&raw mut R1))
-        ret = ecp_mul_c(curve_select, unsafe(&raw mut R1), unsafe(&raw mut u1), unsafe(&raw mut G))
+        // R = u1*G + u2*Q with Shamir's trick (one doubling chain, one
+        // normalization instead of two scalar multiplications).
+        var R : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut R))
+        ret = ecp_mul_sum_c(curve_select, unsafe(&raw mut R), unsafe(&raw mut u1), unsafe(&raw mut G), unsafe(&raw mut u2), unsafe(&raw mut Q))
         if(ret < 0) { return ret }
-
-        // R2 = u2 * Q
-        var R2 : ECPPoint; ecp_point_init(unsafe(&raw mut R2))
-        ret = ecp_mul_c(curve_select, unsafe(&raw mut R2), unsafe(&raw mut u2), unsafe(&raw mut Q))
-        if(ret < 0) { return ret }
-
-        // R = R1 + R2
-        // ecp_add_jac is a mixed Jacobian-affine addition and requires the
-        // second operand to be in affine coordinates (Z = 1). R2 is the
-        // un-normalized Jacobian result of ecp_mul, so normalize it first.
-        var R : ECPPoint; ecp_point_init(unsafe(&raw mut R))
-        ret = ecp_normalize_jac_c(curve_select, unsafe(&raw mut R2))
-        if(ret < 0) { return ret }
-        ret = ecp_add_jac_c(curve_select, unsafe(&raw mut R), unsafe(&raw mut R1), unsafe(&raw mut R2))
-        if(ret < 0) { return ret }
-
-        // Normalize R to affine
         ret = ecp_normalize_jac_c(curve_select, unsafe(&raw mut R))
         if(ret < 0) { return ret }
 
@@ -9885,11 +9869,11 @@ public namespace raw {
         unsafe {
 
         if(curve == 1) {
-            mpi_init(gx); gx.n = 12
+            mpi_init_tmp(gx); gx.n = 12
             var i : size_t = 0; while(i < 12) { gx.p[i] = P384_GX[i]; i += 1 }
             return
         }
-        mpi_init(gx); gx.n = 8
+        mpi_init_tmp(gx); gx.n = 8
         var i : size_t = 0; while(i < 8) { gx.p[i] = P256_GX[i]; i += 1 }
 
     }
@@ -9902,11 +9886,11 @@ public namespace raw {
         unsafe {
 
         if(curve == 1) {
-            mpi_init(gy); gy.n = 12
+            mpi_init_tmp(gy); gy.n = 12
             var i : size_t = 0; while(i < 12) { gy.p[i] = P384_GY[i]; i += 1 }
             return
         }
-        mpi_init(gy); gy.n = 8
+        mpi_init_tmp(gy); gy.n = 8
         var i : size_t = 0; while(i < 8) { gy.p[i] = P256_GY[i]; i += 1 }
 
     }
@@ -9919,11 +9903,11 @@ public namespace raw {
         unsafe {
 
         if(curve == 1) {
-            mpi_init(b); b.n = 12
+            mpi_init_tmp(b); b.n = 12
             var i : size_t = 0; while(i < 12) { b.p[i] = P384_B[i]; i += 1 }
             return
         }
-        mpi_init(b); b.n = 8
+        mpi_init_tmp(b); b.n = 8
         var i : size_t = 0; while(i < 8) { b.p[i] = P256_B[i]; i += 1 }
 
     }
@@ -9994,13 +9978,13 @@ public namespace raw {
         unsafe {
 
         if(curve == 1) {
-            mpi_init(p)
+            mpi_init_tmp(p)
             p.n = 12
             var i : size_t = 0
             while(i < 12) { p.p[i] = P384_P[i]; i += 1 }
             return
         }
-        mpi_init(p)
+        mpi_init_tmp(p)
         p.n = 8
         var i : size_t = 0
         while(i < 8) { p.p[i] = P256_P[i]; i += 1 }
@@ -10016,13 +10000,13 @@ public namespace raw {
         unsafe {
 
         if(curve == 1) {
-            mpi_init(p)
+            mpi_init_tmp(p)
             p.n = 12
             var i : size_t = 0
             while(i < 12) { p.p[i] = P384_N[i]; i += 1 }
             return
         }
-        mpi_init(p)
+        mpi_init_tmp(p)
         p.n = 8
         var i : size_t = 0
         while(i < 8) { p.p[i] = P256_N[i]; i += 1 }
@@ -10058,15 +10042,15 @@ public namespace raw {
         // Using formulas from http://www.hyperelliptic.org/EFD/g1p/auto-shortw-jacobian-3.html#doubling-dbl-2007-bl
         // For a = -3 (P-256): optimized formulas
         var p : Mpi; ecp_curve_p_c(curve, unsafe(&raw mut p))
-        var XX : Mpi; mpi_init(unsafe(&raw mut XX))
-        var YY : Mpi; mpi_init(unsafe(&raw mut YY))
-        var ZZ : Mpi; mpi_init(unsafe(&raw mut ZZ))
-        var S : Mpi; mpi_init(unsafe(&raw mut S))
-        var M : Mpi; mpi_init(unsafe(&raw mut M))
-        var T : Mpi; mpi_init(unsafe(&raw mut T))
-        var X3 : Mpi; mpi_init(unsafe(&raw mut X3))
-        var Y3 : Mpi; mpi_init(unsafe(&raw mut Y3))
-        var Z3 : Mpi; mpi_init(unsafe(&raw mut Z3))
+        var XX : Mpi; mpi_init_tmp(unsafe(&raw mut XX))
+        var YY : Mpi; mpi_init_tmp(unsafe(&raw mut YY))
+        var ZZ : Mpi; mpi_init_tmp(unsafe(&raw mut ZZ))
+        var S : Mpi; mpi_init_tmp(unsafe(&raw mut S))
+        var M : Mpi; mpi_init_tmp(unsafe(&raw mut M))
+        var T : Mpi; mpi_init_tmp(unsafe(&raw mut T))
+        var X3 : Mpi; mpi_init_tmp(unsafe(&raw mut X3))
+        var Y3 : Mpi; mpi_init_tmp(unsafe(&raw mut Y3))
+        var Z3 : Mpi; mpi_init_tmp(unsafe(&raw mut Z3))
         var ret : int = 0
 
         // XX = X1^2
@@ -10094,11 +10078,11 @@ public namespace raw {
 
         // For a=-3: M = 3*(X1 + ZZ)*(X1 - ZZ)
         // = 3*(X1^2 - Z1^4) = 3*X1^2 + a*Z1^4 (where a=-3)
-        var X_plus_ZZ : Mpi; mpi_init(unsafe(&raw mut X_plus_ZZ))
+        var X_plus_ZZ : Mpi; mpi_init_tmp(unsafe(&raw mut X_plus_ZZ))
         ret = mpi_add(unsafe(&raw mut X_plus_ZZ), &raw mut P.X, unsafe(&raw mut ZZ))
         if(ret < 0) { return ret }
         ret = mpi_mod(unsafe(&raw mut X_plus_ZZ), unsafe(&raw mut X_plus_ZZ), unsafe(&raw mut p))
-        var X_minus_ZZ : Mpi; mpi_init(unsafe(&raw mut X_minus_ZZ))
+        var X_minus_ZZ : Mpi; mpi_init_tmp(unsafe(&raw mut X_minus_ZZ))
         ret = mpi_sub(unsafe(&raw mut X_minus_ZZ), &raw mut P.X, unsafe(&raw mut ZZ))
         if(ret < 0) { return ret }
         ret = mpi_mod(unsafe(&raw mut X_minus_ZZ), unsafe(&raw mut X_minus_ZZ), unsafe(&raw mut p))
@@ -10147,9 +10131,9 @@ public namespace raw {
         ret = mpi_mod(unsafe(&raw mut Z3), unsafe(&raw mut Z3), unsafe(&raw mut p))
 
         // Copy result
-        mpi_copy(&raw mut R.X, unsafe(&raw mut X3))
-        mpi_copy(&raw mut R.Y, unsafe(&raw mut Y3))
-        mpi_copy(&raw mut R.Z, unsafe(&raw mut Z3))
+        mpi_copy_n(&raw mut R.X, unsafe(&raw mut X3))
+        mpi_copy_n(&raw mut R.Y, unsafe(&raw mut Y3))
+        mpi_copy_n(&raw mut R.Z, unsafe(&raw mut Z3))
 
         return 0
 
@@ -10171,25 +10155,25 @@ public namespace raw {
 
         // Handle P = infinity: return Q
         if(mpi_is_zero(&raw mut P.Z)) {
-            mpi_copy(&raw mut R.X, &raw mut Q.X)
-            mpi_copy(&raw mut R.Y, &raw mut Q.Y)
-            mpi_copy(&raw mut R.Z, &raw mut Q.Z)
+            mpi_copy_n(&raw mut R.X, &raw mut Q.X)
+            mpi_copy_n(&raw mut R.Y, &raw mut Q.Y)
+            mpi_copy_n(&raw mut R.Z, &raw mut Q.Z)
             return 0
         }
 
         var p : Mpi; ecp_curve_p_c(curve, unsafe(&raw mut p))
-        var Z1Z1 : Mpi; mpi_init(unsafe(&raw mut Z1Z1))
-        var U2 : Mpi; mpi_init(unsafe(&raw mut U2))
-        var S2 : Mpi; mpi_init(unsafe(&raw mut S2))
-        var H : Mpi; mpi_init(unsafe(&raw mut H))
-        var HH : Mpi; mpi_init(unsafe(&raw mut HH))
-        var I : Mpi; mpi_init(unsafe(&raw mut I))
-        var R_val : Mpi; mpi_init(unsafe(&raw mut R_val))
-        var J : Mpi; mpi_init(unsafe(&raw mut J))
-        var V : Mpi; mpi_init(unsafe(&raw mut V))
-        var X3 : Mpi; mpi_init(unsafe(&raw mut X3))
-        var Y3 : Mpi; mpi_init(unsafe(&raw mut Y3))
-        var Z3 : Mpi; mpi_init(unsafe(&raw mut Z3))
+        var Z1Z1 : Mpi; mpi_init_tmp(unsafe(&raw mut Z1Z1))
+        var U2 : Mpi; mpi_init_tmp(unsafe(&raw mut U2))
+        var S2 : Mpi; mpi_init_tmp(unsafe(&raw mut S2))
+        var H : Mpi; mpi_init_tmp(unsafe(&raw mut H))
+        var HH : Mpi; mpi_init_tmp(unsafe(&raw mut HH))
+        var I : Mpi; mpi_init_tmp(unsafe(&raw mut I))
+        var R_val : Mpi; mpi_init_tmp(unsafe(&raw mut R_val))
+        var J : Mpi; mpi_init_tmp(unsafe(&raw mut J))
+        var V : Mpi; mpi_init_tmp(unsafe(&raw mut V))
+        var X3 : Mpi; mpi_init_tmp(unsafe(&raw mut X3))
+        var Y3 : Mpi; mpi_init_tmp(unsafe(&raw mut Y3))
+        var Z3 : Mpi; mpi_init_tmp(unsafe(&raw mut Z3))
         var ret : int = 0
 
         // Z1Z1 = Z1^2
@@ -10263,7 +10247,7 @@ public namespace raw {
 
         // Y3 = R_val * (V - X3) - 2 * Y1 * J
         // temp = V - X3
-        var tmp_vy : Mpi; mpi_init(unsafe(&raw mut tmp_vy))
+        var tmp_vy : Mpi; mpi_init_tmp(unsafe(&raw mut tmp_vy))
         ret = mpi_sub(unsafe(&raw mut tmp_vy), unsafe(&raw mut V), unsafe(&raw mut X3))
         if(ret < 0) { return ret }
         ret = mpi_mod(unsafe(&raw mut tmp_vy), unsafe(&raw mut tmp_vy), unsafe(&raw mut p))
@@ -10293,7 +10277,7 @@ public namespace raw {
         }
 
         // Y1J = Y1 * J
-        var Y1J : Mpi; mpi_init(unsafe(&raw mut Y1J))
+        var Y1J : Mpi; mpi_init_tmp(unsafe(&raw mut Y1J))
         ret = mpi_mul(unsafe(&raw mut Y1J), &raw mut P.Y, unsafe(&raw mut J))
         if(ret < 0) { return ret }
         mpi_mod(unsafe(&raw mut Y1J), unsafe(&raw mut Y1J), unsafe(&raw mut p))
@@ -10319,9 +10303,9 @@ public namespace raw {
         ret = mpi_mod(unsafe(&raw mut Z3), unsafe(&raw mut Z3), unsafe(&raw mut p))
 
         // Copy result
-        mpi_copy(&raw mut R.X, unsafe(&raw mut X3))
-        mpi_copy(&raw mut R.Y, unsafe(&raw mut Y3))
-        mpi_copy(&raw mut R.Z, unsafe(&raw mut Z3))
+        mpi_copy_n(&raw mut R.X, unsafe(&raw mut X3))
+        mpi_copy_n(&raw mut R.Y, unsafe(&raw mut Y3))
+        mpi_copy_n(&raw mut R.Z, unsafe(&raw mut Z3))
 
         return 0
 
@@ -10343,16 +10327,16 @@ public namespace raw {
         // P starts affine (from generator or normalized point) and is
         // kept affine throughout by only doubling the accumulator.
 
-        var R0 : ECPPoint; ecp_point_init(unsafe(&raw mut R0))
-        mpi_lset(unsafe(&raw mut R0.X), 1)
-        mpi_lset(unsafe(&raw mut R0.Y), 1)
-        mpi_lset(unsafe(&raw mut R0.Z), 0)
+        var R0 : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut R0))
+        mpi_lset_tmp(unsafe(&raw mut R0.X), 1)
+        mpi_lset_tmp(unsafe(&raw mut R0.Y), 1)
+        mpi_lset_tmp(unsafe(&raw mut R0.Z), 0)
 
         // Keep a normalized copy of P that stays affine (Z=1)
-        var P_affine : ECPPoint; ecp_point_init(unsafe(&raw mut P_affine))
-        mpi_copy(unsafe(&raw mut P_affine.X), &raw mut P.X)
-        mpi_copy(unsafe(&raw mut P_affine.Y), &raw mut P.Y)
-        mpi_lset(unsafe(&raw mut P_affine.Z), 1)
+        var P_affine : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut P_affine))
+        mpi_copy_n(unsafe(&raw mut P_affine.X), &raw mut P.X)
+        mpi_copy_n(unsafe(&raw mut P_affine.Y), &raw mut P.Y)
+        mpi_lset_tmp(unsafe(&raw mut P_affine.Z), 1)
 
         var bitlen = mpi_bitlen(k)
         var i = bitlen
@@ -10373,9 +10357,9 @@ public namespace raw {
             }
         }
 
-        mpi_copy(&raw mut R.X, unsafe(&raw mut R0.X))
-        mpi_copy(&raw mut R.Y, unsafe(&raw mut R0.Y))
-        mpi_copy(&raw mut R.Z, unsafe(&raw mut R0.Z))
+        mpi_copy_n(&raw mut R.X, unsafe(&raw mut R0.X))
+        mpi_copy_n(&raw mut R.Y, unsafe(&raw mut R0.Y))
+        mpi_copy_n(&raw mut R.Z, unsafe(&raw mut R0.Z))
 
         return 0
 
@@ -10383,6 +10367,87 @@ public namespace raw {
 }
 
     // ─── Public Key Validation ───────────────────────────────────────────
+
+    func ecp_point_init_tmp(P : *mut ECPPoint) {
+        unsafe {
+            mpi_init_tmp(&raw mut P.X)
+            mpi_init_tmp(&raw mut P.Y)
+            mpi_init_tmp(&raw mut P.Z)
+        }
+    }
+
+    // R = k1*P1 + k2*P2 (P1, P2 affine) with Shamir's trick: one doubling
+    // chain instead of two. Used by ECDSA verification, where the two scalar
+    // multiplications were the whole cost of a signature check.
+    public unsafe func ecp_mul_sum_c(curve : int, R : *mut ECPPoint, k1 : *mut Mpi, P1 : *mut ECPPoint, k2 : *mut Mpi, P2 : *mut ECPPoint) : int {
+        unsafe {
+
+        var R0 : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut R0))
+        mpi_lset_tmp(unsafe(&raw mut R0.X), 1)
+        mpi_lset_tmp(unsafe(&raw mut R0.Y), 1)
+        mpi_lset_tmp(unsafe(&raw mut R0.Z), 0)
+
+        var P1a : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut P1a))
+        mpi_copy_n(unsafe(&raw mut P1a.X), &raw mut P1.X)
+        mpi_copy_n(unsafe(&raw mut P1a.Y), &raw mut P1.Y)
+        mpi_lset_tmp(unsafe(&raw mut P1a.Z), 1)
+
+        var P2a : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut P2a))
+        mpi_copy_n(unsafe(&raw mut P2a.X), &raw mut P2.X)
+        mpi_copy_n(unsafe(&raw mut P2a.Y), &raw mut P2.Y)
+        mpi_lset_tmp(unsafe(&raw mut P2a.Z), 1)
+
+        var P12 : ECPPoint; ecp_point_init_tmp(unsafe(&raw mut P12))
+        var ret = ecp_add_jac_c(curve, unsafe(&raw mut P12), unsafe(&raw mut P1a), unsafe(&raw mut P2a))
+        if(ret < 0) { return ret }
+        var have_both = !mpi_is_zero(unsafe(&raw mut P12.Z))
+        if(have_both) {
+            ret = ecp_normalize_jac_c(curve, unsafe(&raw mut P12))
+            if(ret < 0) { return ret }
+        }
+
+        mpi_trim(k1); mpi_trim(k2)
+        var b1 = mpi_bitlen(k1)
+        var b2 = mpi_bitlen(k2)
+        var top = b1
+        if(b2 > top) { top = b2 }
+        var i = top
+        while(i > 0) {
+            i -= 1
+            ret = ecp_double_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0))
+            if(ret < 0) { return ret }
+            var limb_idx = i / BITS_PER_LIMB
+            var bit_idx = i % BITS_PER_LIMB
+            var bit1 : u32 = 0
+            var bit2 : u32 = 0
+            if(limb_idx < k1.n) { bit1 = (k1.p[limb_idx] >> bit_idx) & 1u32 }
+            if(limb_idx < k2.n) { bit2 = (k2.p[limb_idx] >> bit_idx) & 1u32 }
+            if(bit1 != 0u && bit2 != 0u) {
+                if(have_both) {
+                    ret = ecp_add_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P12))
+                    if(ret < 0) { return ret }
+                } else {
+                    ret = ecp_add_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P1a))
+                    if(ret < 0) { return ret }
+                    ret = ecp_add_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P2a))
+                    if(ret < 0) { return ret }
+                }
+            } else if(bit1 != 0u) {
+                ret = ecp_add_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P1a))
+                if(ret < 0) { return ret }
+            } else if(bit2 != 0u) {
+                ret = ecp_add_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P2a))
+                if(ret < 0) { return ret }
+            }
+        }
+
+        mpi_copy_n(&raw mut R.X, unsafe(&raw mut R0.X))
+        mpi_copy_n(&raw mut R.Y, unsafe(&raw mut R0.Y))
+        mpi_copy_n(&raw mut R.Z, unsafe(&raw mut R0.Z))
+        return 0
+
+        }
+    }
 
     // Check that the affine point (x, y) really lies on the active curve.
     //
@@ -10477,8 +10542,8 @@ public namespace raw {
         }
 
         var p : Mpi; ecp_curve_p_c(curve, unsafe(&raw mut p))
-        var zi : Mpi; mpi_init(unsafe(&raw mut zi))
-        var zi2 : Mpi; mpi_init(unsafe(&raw mut zi2))
+        var zi : Mpi; mpi_init_tmp(unsafe(&raw mut zi))
+        var zi2 : Mpi; mpi_init_tmp(unsafe(&raw mut zi2))
         var ret : int = 0
 
         // zi = Z^-1 mod p
@@ -10503,7 +10568,7 @@ public namespace raw {
         if(ret < 0) { return ret }
         ret = mpi_mod(&raw mut P.Y, &raw mut P.Y, unsafe(&raw mut p))
 
-        mpi_lset(&raw mut P.Z, 1)
+        mpi_lset_tmp(&raw mut P.Z, 1)
 
         return 0
 
@@ -10670,6 +10735,37 @@ public namespace raw {
     }
 }
 
+    // Internal hot-path initialisers. Limbs at [n, MAX_LIMBS) are never read
+    // (every reader walks to .n), so a temporary only needs s/n set. Working
+    // to MAX_LIMBS for every local temp was pure bookkeeping on the EC path.
+    func mpi_init_tmp(m : *mut Mpi) {
+        unsafe {
+            m.s = 1; m.n = 0
+        }
+    }
+
+    func mpi_copy_n(dst : *mut Mpi, src : *mut Mpi) {
+        unsafe {
+            dst.s = src.s; dst.n = src.n
+            var i : size_t = 0
+            while(i < src.n) { dst.p[i] = src.p[i]; i += 1 }
+        }
+    }
+
+    func mpi_lset_tmp(m : *mut Mpi, val : i64) {
+        unsafe {
+            if(val < 0) { m.s = -1 } else { m.s = 1 }
+            var uv : u64 = 0
+            if(val >= 0) { uv = val as u64 } else { uv = 0u64 - (val as u64) }
+            m.p[0] = (uv & 0xFFFFFFFFu64) as u32
+            m.n = 1
+            if(uv > 0xFFFFFFFFu64) {
+                m.p[1] = (uv >> 32) as u32
+                m.n = 2
+            }
+        }
+    }
+
     public unsafe func mpi_lset(m : *mut Mpi, val : i64) {
         unsafe {
 
@@ -10777,7 +10873,7 @@ public namespace raw {
 }
 
     public unsafe func mpi_cmp_int(m : *mut Mpi, val : i64) : int {
-        var tmp : Mpi; unsafe(mpi_init(unsafe(&raw mut tmp))); unsafe(mpi_lset(unsafe(&raw mut tmp), val))
+        var tmp : Mpi; unsafe(mpi_init_tmp(unsafe(&raw mut tmp))); unsafe(mpi_lset_tmp(unsafe(&raw mut tmp), val))
         return unsafe(mpi_cmp(m, unsafe(&raw mut tmp)))
     }
 
@@ -10895,28 +10991,40 @@ public namespace raw {
         unsafe {
 
         mpi_trim(a); mpi_trim(b)
-        if(a.n == 0 || b.n == 0) { mpi_lset(x, 0); return 0 }
-        // Handle input/output aliasing: save a and b before zeroing x
-        var a_sav : Mpi; mpi_init(unsafe(&raw mut a_sav))
-        var b_sav : Mpi; mpi_init(unsafe(&raw mut b_sav))
-        if(a == x) { mpi_copy(unsafe(&raw mut a_sav), a); a = unsafe(&raw mut a_sav) }
-        if(b == x) { mpi_copy(unsafe(&raw mut b_sav), b); b = unsafe(&raw mut b_sav) }
-        // a * b = sum over j of (a * b.p[j]) * 2^(32*j)
-        mpi_lset(x, 0)
-        var tmp : Mpi; mpi_init(unsafe(&raw mut tmp))
-        var j : size_t = 0
-        while(j < b.n) {
-            var ret = mpi_mul_int(unsafe(&raw mut tmp), a, b.p[j])
-            if(ret < 0) { return ret }
-            if(j > 0) {
-                ret = mpi_shift_l(unsafe(&raw mut tmp), j * BITS_PER_LIMB)
-                if(ret < 0) { return ret }
+        if(a.n == 0 || b.n == 0) { x.s = 1; x.n = 0; return 0 }
+        // Handle input/output aliasing: save the operand before touching x.
+        var a_sav : Mpi; mpi_init_tmp(unsafe(&raw mut a_sav))
+        var b_sav : Mpi; mpi_init_tmp(unsafe(&raw mut b_sav))
+        var a_src = a; var b_src = b
+        if(a == x) { mpi_copy_n(unsafe(&raw mut a_sav), a); a_src = unsafe(&raw mut a_sav) }
+        if(b == x) { mpi_copy_n(unsafe(&raw mut b_sav), b); b_src = unsafe(&raw mut b_sav) }
+        var an = a_src.n; var bn = b_src.n
+        var total = an + bn
+        if(total > MAX_LIMBS) { return ERR_MPI_ALLOC_FAILED }
+        var k : size_t = 0
+        while(k < total) { x.p[k] = 0; k += 1 }
+        var i : size_t = 0
+        while(i < bn) {
+            var bi = b_src.p[i] as u64
+            var carry : u64 = 0
+            var j : size_t = 0
+            while(j < an) {
+                var prod = (x.p[i + j] as u64) + (a_src.p[j] as u64) * bi + carry
+                x.p[i + j] = (prod & 0xFFFFFFFFu64) as u32
+                carry = prod >> 32
+                j += 1
             }
-            ret = mpi_add(x, x, unsafe(&raw mut tmp))
-            if(ret < 0) { return ret }
-            j += 1
+            var pos = i + an
+            while(carry != 0 && pos < total) {
+                var sum = (x.p[pos] as u64) + carry
+                x.p[pos] = (sum & 0xFFFFFFFFu64) as u32
+                carry = sum >> 32
+                pos += 1
+            }
+            i += 1
         }
-        x.s = a.s * b.s
+        x.n = total
+        x.s = a_src.s * b_src.s
         mpi_trim(x)
         return 0
 
@@ -10958,20 +11066,20 @@ public namespace raw {
         }
 
         var sign = a.s * b.s
-        var A : Mpi; mpi_init(unsafe(&raw mut A)); mpi_copy(unsafe(&raw mut A), a); A.s = 1
-        var B : Mpi; mpi_init(unsafe(&raw mut B)); mpi_copy(unsafe(&raw mut B), b); B.s = 1
+        var A : Mpi; mpi_init_tmp(unsafe(&raw mut A)); mpi_copy_n(unsafe(&raw mut A), a); A.s = 1
+        var B : Mpi; mpi_init_tmp(unsafe(&raw mut B)); mpi_copy_n(unsafe(&raw mut B), b); B.s = 1
 
         if(mpi_cmp_abs(unsafe(&raw mut A), unsafe(&raw mut B)) < 0) {
-            if(q != null) { mpi_lset(q, 0) }
+            if(q != null) { q.s = 1; q.n = 0 }
             if(r != null) {
                 var a_sign = a.s
-                mpi_copy(r, unsafe(&raw mut A))
+                mpi_copy_n(r, unsafe(&raw mut A))
                 r.s = a_sign
             }
             return 0
         }
 
-        var Q : Mpi; mpi_init(unsafe(&raw mut Q))
+        var Q : Mpi; mpi_init_tmp(unsafe(&raw mut Q))
         var a_bits = mpi_bitlen(unsafe(&raw mut A))
         var b_bits = mpi_bitlen(unsafe(&raw mut B))
         var shift = a_bits - b_bits
@@ -11061,17 +11169,17 @@ public namespace raw {
         var top = v.p[n - 1]
         while((top & 0x80000000u32) == 0) { top = top << 1; shift += 1 }
 
-        var V : Mpi; mpi_init(unsafe(&raw mut V))
-        mpi_copy(unsafe(&raw mut V), v)
+        var V : Mpi; mpi_init_tmp(unsafe(&raw mut V))
+        mpi_copy_n(unsafe(&raw mut V), v)
         if(shift > 0) { mpi_shift_l(unsafe(&raw mut V), shift) }
 
-        var U : Mpi; mpi_init(unsafe(&raw mut U))
-        mpi_copy(unsafe(&raw mut U), u)
+        var U : Mpi; mpi_init_tmp(unsafe(&raw mut U))
+        mpi_copy_n(unsafe(&raw mut U), u)
         if(shift > 0) { mpi_shift_l(unsafe(&raw mut U), shift) }
         if(U.n < u.n + 1) { mpi_grow(unsafe(&raw mut U), u.n + 1) }
         U.n = u.n + 1
 
-        var Qd : Mpi; mpi_init(unsafe(&raw mut Qd))
+        var Qd : Mpi; mpi_init_tmp(unsafe(&raw mut Qd))
         var ret = mpi_grow(unsafe(&raw mut Qd), m + 1)
         if(ret < 0) { return ret }
 
@@ -11145,13 +11253,13 @@ public namespace raw {
 
         // Un-normalise the remainder (U[0 .. n-1] >> shift) and the quotient.
         mpi_trim(unsafe(&raw mut Qd))
-        mpi_copy(Q, unsafe(&raw mut Qd))
-        var Rr : Mpi; mpi_init(unsafe(&raw mut Rr))
+        mpi_copy_n(Q, unsafe(&raw mut Qd))
+        var Rr : Mpi; mpi_init_tmp(unsafe(&raw mut Rr))
         var ri : size_t = 0
         while(ri < n) { Rr.p[ri] = U.p[ri]; ri += 1 }
         Rr.n = n
         if(shift > 0) { mpi_shift_r(unsafe(&raw mut Rr), shift) }
-        mpi_copy(R, unsafe(&raw mut Rr))
+        mpi_copy_n(R, unsafe(&raw mut Rr))
         return 0
 
     }
@@ -11204,13 +11312,13 @@ public namespace raw {
         if(ret < 0) { return ret }
 
         Q.s = sign
-        if(q != null) { mpi_copy(q, unsafe(&raw mut Q)) }
+        if(q != null) { mpi_copy_n(q, unsafe(&raw mut Q)) }
         if(r != null) {
             // A zero remainder is canonically positive: mpi_mod tests r.s < 0 to
             // decide whether to add |b|, and a negative zero there would make an
             // exact multiple of |b| come back as |b| instead of 0.
-            if(R.n != 0) { R.s = a.s }
-            mpi_copy(r, unsafe(&raw mut R))
+            if(R.n != 0) { R.s = a.s } else { R.s = 1 }
+            mpi_copy_n(r, unsafe(&raw mut R))
         }
         return 0
 

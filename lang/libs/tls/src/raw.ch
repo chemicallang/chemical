@@ -812,6 +812,12 @@ public namespace raw {
         var x25519_public_len : u16
         var x25519_private : *mut u8
 
+        // P-384 parameters
+        var p384_public : *mut u8
+        var p384_public_len : u16
+        var p384_private : *mut u8
+        var p384_private_len : u16
+
         // PSK
         var psk : [32]u8
         var psk_len : u8
@@ -856,6 +862,10 @@ public namespace raw {
         hs.x25519_public = null
         hs.x25519_public_len = 0
         hs.x25519_private = null
+        hs.p384_public = null
+        hs.p384_public_len = 0
+        hs.p384_private = null
+        hs.p384_private_len = 0
         i = 0
         while(i < 32) {
             hs.psk[i] = 0
@@ -3039,6 +3049,18 @@ public namespace raw {
                     }
                 }
 
+                // P-384 key share (generated with the handshake keys)
+                if(ssl.handshake.p384_public != null && ssl.handshake.p384_public_len == 97) {
+                    buf[pos] = ((TLS_GROUP_SECP384R1 >> 8) & 0xFF) as u8; pos += 1
+                    buf[pos] = (TLS_GROUP_SECP384R1 & 0xFF) as u8; pos += 1
+                    buf[pos] = 0 as u8; pos += 1; buf[pos] = 97 as u8; pos += 1
+                    var ki3 : size_t = 0
+                    while(ki3 < 97) {
+                        buf[pos] = ssl.handshake.p384_public[ki3]
+                        pos += 1; ki3 += 1
+                    }
+                }
+
                 var cs_len_key = pos - cs_len_pos - 2
                 buf[cs_len_pos] = ((cs_len_key >> 8) & 0xFF) as u8
                 buf[cs_len_pos + 1] = (cs_len_key & 0xFF) as u8
@@ -4561,6 +4583,31 @@ public namespace raw {
             }
         }
 
+        // Also generate a P-384 keypair: servers whose certificate uses
+        // secp384r1 (e.g. a P-384 ECDSA leaf) may prefer the matching group.
+        var p384_priv_k : [48]u8
+        var p384_pub_k : [97]u8
+        var p384_ctx_k : ECDHContext
+        ecdh_init(unsafe(&raw mut p384_ctx_k))
+        p384_ctx_k.curve_id = TLS_GROUP_SECP384R1 as u16
+        var p384_kret = ecdh_generate_keypair(unsafe(&raw mut p384_ctx_k),
+                                              &raw mut p384_priv_k[0], 48,
+                                              &raw mut p384_pub_k[0], 97)
+        if(p384_kret == 0) {
+            var p384_priv_mem = unsafe(malloc(48)) as *mut u8
+            var p384_pub_mem = unsafe(malloc(97)) as *mut u8
+            if(p384_priv_mem != null && p384_pub_mem != null) {
+                var pki : size_t = 0
+                while(pki < 48) { p384_priv_mem[pki] = p384_priv_k[pki]; pki += 1 }
+                pki = 0
+                while(pki < 97) { p384_pub_mem[pki] = p384_pub_k[pki]; pki += 1 }
+                ssl.handshake.p384_private = p384_priv_mem
+                ssl.handshake.p384_private_len = 48 as u16
+                ssl.handshake.p384_public = p384_pub_mem
+                ssl.handshake.p384_public_len = 97 as u16
+            }
+        }
+
         // ── ClientHello ───────────────────────────────────────────────
         ssl.state = SSLState.CLIENT_HELLO()
         ssl.major_ver = 0x03
@@ -4756,10 +4803,11 @@ public namespace raw {
         var sh_ext_len = read_u16_be(&raw hs_buf[sh_pos]) as size_t; sh_pos += 2
 
         // Parse extensions to find key_share
-        var server_public_key : [65]u8
+        var server_public_key : [97]u8
         var server_x25519_key : [32]u8
         var found_key_share = false
         var using_x25519 = false
+        var using_p384 = false
         var ext_end = sh_pos + sh_ext_len
 
         while(sh_pos + 4 <= ext_end) {
@@ -4785,6 +4833,14 @@ public namespace raw {
                         ki += 1
                     }
                     found_key_share = true
+                } else if(ks_group == TLS_GROUP_SECP384R1 as u16 && ks_key_len == 97 && ks_key_len <= ext_data_len - 4) {
+                    var ki : size_t = 0
+                    while(ki < 97) {
+                        server_public_key[ki] = hs_buf[sh_pos + 4 + ki]
+                        ki += 1
+                    }
+                    found_key_share = true
+                    using_p384 = true
                 }
             } else if(ext_type == TLS_EXT_PRE_SHARED_KEY as u16 && ext_data_len >= 2) {
                 // Server selected our offered identity (selected_identity = 0).
@@ -4804,11 +4860,24 @@ public namespace raw {
         tls13_transcript_update(unsafe(&raw mut transcript), &raw hs_buf[0], 4 + hs_body_len)
 
         // ── Compute ECDHE shared secret ──────────────────────────────
-        var shared_secret : [32]u8
+        var shared_secret : [48]u8
+        var shared_len : size_t = 32
         if(using_x25519 && ssl.handshake.x25519_private != null) {
             ret = x25519_compute_shared(ssl.handshake.x25519_private,
                                         &raw server_x25519_key[0],
                                         &raw mut shared_secret[0])
+        } else if(using_p384 && ssl.handshake.p384_private != null && ssl.handshake.p384_private_len == 48) {
+            var p384_peer_ctx : ECDHContext
+            ecdh_init(unsafe(&raw mut p384_peer_ctx))
+            p384_peer_ctx.curve_id = TLS_GROUP_SECP384R1 as u16
+            ret = mpi_read_binary(unsafe(&raw mut p384_peer_ctx.priv_key), ssl.handshake.p384_private, 48)
+            if(ret >= 0) { p384_peer_ctx.is_init = true }
+            if(ret >= 0) {
+                ret = ecdh_compute_shared(unsafe(&raw mut p384_peer_ctx),
+                                          &raw server_public_key[0], 97,
+                                          &raw mut shared_secret[0], 48)
+            }
+            shared_len = 48
         } else {
             ret = ecdh_compute_shared(unsafe(&raw mut ecdh_ctx),
                                       &raw server_public_key[0], 65,
@@ -4828,13 +4897,13 @@ public namespace raw {
         var use_psk : bool = (ssl.handshake != null && ssl.handshake.psk_accepted &&
                               ssl.handshake.psk_len > 0)
         if(use_psk) {
-            ret = tls13_derive_handshake_keys(ssl, &raw shared_secret[0], 32,
+            ret = tls13_derive_handshake_keys(ssl, &raw shared_secret[0], shared_len,
                                                &raw sh_hash[0],
                                                &raw ssl.handshake.psk[0],
                                                ssl.handshake.psk_len as size_t,
                                                tls13_hash_len, tls13_key_len, tls13_cipher_type)
         } else {
-            ret = tls13_derive_handshake_keys(ssl, &raw shared_secret[0], 32,
+            ret = tls13_derive_handshake_keys(ssl, &raw shared_secret[0], shared_len,
                                                &raw sh_hash[0],
                                                null, 0,
                                                tls13_hash_len, tls13_key_len, tls13_cipher_type)
@@ -5051,13 +5120,29 @@ public namespace raw {
                         }
                         sc_pos += tls13_hash_len
 
-                        // Hash of signed_content (SHA-256 or SHA-384)
-                        var signed_hash : [48]u8
-                        if(use_sha384) {
+                        // Hash signed_content with the hash the signature scheme names.
+                        // The scheme's hash is independent of the ciphersuite hash: an
+                        // AES-256-GCM-SHA384 suite may carry an ecdsa_secp256r1_sha256
+                        // signature, so hashing with use_sha384 would break verification.
+                        var signed_hash : [64]u8
+                        var signed_hash_len : size_t = 32
+                        var sig_sha384 : bool = (sig_alg == TLS1_3_SIG_ECDSA_SECP384R1_SHA384 ||
+                                                 sig_alg == TLS1_3_SIG_RSA_PKCS1_SHA384 ||
+                                                 sig_alg == TLS1_3_SIG_RSA_PSS_RSAE_SHA384)
+                        var sig_sha512 : bool = (sig_alg == TLS1_3_SIG_ECDSA_SECP521R1_SHA512 ||
+                                                 sig_alg == TLS1_3_SIG_RSA_PKCS1_SHA512)
+                        if(sig_sha512) {
+                            var sig_hash_ctx : crypto::raw::Sha512Context
+                            crypto::raw::sha512_init(unsafe(&raw mut sig_hash_ctx))
+                            crypto::raw::sha512_update(unsafe(&raw mut sig_hash_ctx), &raw signed_content[0], sc_pos)
+                            crypto::raw::sha512_final(unsafe(&raw mut sig_hash_ctx), &raw mut signed_hash[0])
+                            signed_hash_len = 64
+                        } else if(sig_sha384) {
                             var sig_hash_ctx : crypto::raw::Sha512Context
                             crypto::raw::sha384_init(unsafe(&raw mut sig_hash_ctx))
                             crypto::raw::sha384_update(unsafe(&raw mut sig_hash_ctx), &raw signed_content[0], sc_pos)
                             crypto::raw::sha384_final(unsafe(&raw mut sig_hash_ctx), &raw mut signed_hash[0])
+                            signed_hash_len = 48
                         } else {
                             var sig_hash_ctx : crypto::raw::Sha256Context
                             crypto::raw::sha256_init(unsafe(&raw mut sig_hash_ctx))
@@ -5069,19 +5154,19 @@ public namespace raw {
                         var verify_ret : int = 0
                         if(sig_alg == TLS1_3_SIG_RSA_PKCS1_SHA256 && has_server_rsa) {
                             verify_ret = rsa_pkcs1_verify(unsafe(&raw mut server_rsa_ctx),
-                                                          &raw signed_hash[0], 32,
+                                                          &raw signed_hash[0], signed_hash_len,
                                                           sig_data, sig_len)
                         } else if(sig_alg == TLS1_3_SIG_ECDSA_SECP256R1_SHA256 && has_server_ecdsa) {
                             verify_ret = ecdsa_verify(unsafe(&raw mut server_ecdsa_ctx),
-                                                      &raw signed_hash[0], 32,
+                                                      &raw signed_hash[0], signed_hash_len,
                                                       sig_data, sig_len)
                         } else if(sig_alg == TLS1_3_SIG_RSA_PKCS1_SHA384 && has_server_rsa) {
                             verify_ret = rsa_pkcs1_verify(unsafe(&raw mut server_rsa_ctx),
-                                                          &raw signed_hash[0], 48,
+                                                          &raw signed_hash[0], signed_hash_len,
                                                           sig_data, sig_len)
                         } else if(sig_alg == TLS1_3_SIG_ECDSA_SECP384R1_SHA384 && has_server_ecdsa) {
                             verify_ret = ecdsa_verify(unsafe(&raw mut server_ecdsa_ctx),
-                                                      &raw signed_hash[0], 48,
+                                                      &raw signed_hash[0], signed_hash_len,
                                                       sig_data, sig_len)
                         }
                         // If we don't recognize the signature algorithm, allow pass
@@ -6999,6 +7084,12 @@ public namespace raw {
             }
             if(ssl.handshake.x25519_private != null) {
                 unsafe { dealloc ssl.handshake.x25519_private }
+            }
+            if(ssl.handshake.p384_public != null) {
+                unsafe { dealloc ssl.handshake.p384_public }
+            }
+            if(ssl.handshake.p384_private != null) {
+                unsafe { dealloc ssl.handshake.p384_private }
             }
             if(ssl.handshake.psk_identity != null) {
                 unsafe { dealloc ssl.handshake.psk_identity }
@@ -9288,18 +9379,13 @@ public namespace raw {
             return ERR_ECP_FEATURE_UNAVAILABLE
         }
 
-        var prev_curve = ecp_curve_id()
-        ecp_select_curve(curve_select)
-
         var ret = mpi_read_binary(&raw mut ctx.pub_x, &raw pub_key[1], coord)
         if(ret >= 0) {
             ret = mpi_read_binary(&raw mut ctx.pub_y, &raw pub_key[1 + coord], coord)
         }
         if(ret == 0) {
-            ret = ecp_check_affine(&raw mut ctx.pub_x, &raw mut ctx.pub_y)
+            ret = ecp_check_affine_c(curve_select, &raw mut ctx.pub_x, &raw mut ctx.pub_y)
         }
-
-        ecp_select_curve(prev_curve)
 
         if(ret < 0) {
             // Do not leave a rejected point behind in the context. `is_init`
@@ -9349,17 +9435,16 @@ public namespace raw {
         } else if(ctx.curve_id != TLS_GROUP_SECP256R1 as u16) {
             return ERR_ECP_FEATURE_UNAVAILABLE
         }
-        ecp_select_curve(curve_select)
 
-        var n : Mpi; ecp_curve_n(unsafe(&raw mut n))
+        var n : Mpi; ecp_curve_n_c(curve_select, unsafe(&raw mut n))
         var e : Mpi; mpi_init(unsafe(&raw mut e))
         var ret = mpi_read_binary(unsafe(&raw mut e), hash, hash_len)
         if(tls_config::DEBUG_LOG) printf("[ECDSA_DBG] read_hash=%d\n", ret)
         if(ret < 0) { return ret }
 
         var G : ECPPoint; ecp_point_init(unsafe(&raw mut G))
-        ecp_curve_gx(unsafe(&raw mut G.X))
-        ecp_curve_gy(unsafe(&raw mut G.Y))
+        ecp_curve_gx_c(curve_select, unsafe(&raw mut G.X))
+        ecp_curve_gy_c(curve_select, unsafe(&raw mut G.Y))
         mpi_lset(unsafe(&raw mut G.Z), 1)
         if(tls_config::DEBUG_LOG) printf("[ECDSA_DBG] G_ok\n")
 
@@ -9387,9 +9472,9 @@ public namespace raw {
             if(ret < 0) { return ret }
             if(mpi_cmp_int(unsafe(&raw mut k), 1) < 0) { attempts += 1; continue }
 
-            ret = ecp_mul(unsafe(&raw mut R), unsafe(&raw mut k), unsafe(&raw mut G))
+            ret = ecp_mul_c(curve_select, unsafe(&raw mut R), unsafe(&raw mut k), unsafe(&raw mut G))
             if(ret < 0) { return ret }
-            ret = ecp_normalize_jac(unsafe(&raw mut R))
+            ret = ecp_normalize_jac_c(curve_select, unsafe(&raw mut R))
             if(ret < 0) { return ret }
 
             ret = mpi_mod(unsafe(&raw mut r_val), unsafe(&raw mut R.X), unsafe(&raw mut n))
@@ -9586,7 +9671,6 @@ public namespace raw {
             return ERR_ECP_FEATURE_UNAVAILABLE
         }
         // Activate the matching curve constants for the ecp_* helpers.
-        ecp_select_curve(curve_select)
 
         var sig_r : [64]u8
         var sig_s : [64]u8
@@ -9602,7 +9686,7 @@ public namespace raw {
         if(ret < 0) { return ret }
 
         // Get curve order n
-        var n : Mpi; ecp_curve_n(unsafe(&raw mut n))
+        var n : Mpi; ecp_curve_n_c(curve_select, unsafe(&raw mut n))
 
         // Verify 1 <= r, s <= n-1
         if(mpi_cmp_int(unsafe(&raw mut r), 1) < 0 || mpi_cmp(unsafe(&raw mut r), unsafe(&raw mut n)) >= 0) {
@@ -9656,8 +9740,8 @@ public namespace raw {
         // R = u1 * G + u2 * Q
         // Build generator point G from the active curve constants.
         var G : ECPPoint; ecp_point_init(unsafe(&raw mut G))
-        ecp_curve_gx(unsafe(&raw mut G.X))
-        ecp_curve_gy(unsafe(&raw mut G.Y))
+        ecp_curve_gx_c(curve_select, unsafe(&raw mut G.X))
+        ecp_curve_gy_c(curve_select, unsafe(&raw mut G.Y))
         mpi_lset(unsafe(&raw mut G.Z), 1)
 
         // Build public key point Q from context
@@ -9668,12 +9752,12 @@ public namespace raw {
 
         // R1 = u1 * G
         var R1 : ECPPoint; ecp_point_init(unsafe(&raw mut R1))
-        ret = ecp_mul(unsafe(&raw mut R1), unsafe(&raw mut u1), unsafe(&raw mut G))
+        ret = ecp_mul_c(curve_select, unsafe(&raw mut R1), unsafe(&raw mut u1), unsafe(&raw mut G))
         if(ret < 0) { return ret }
 
         // R2 = u2 * Q
         var R2 : ECPPoint; ecp_point_init(unsafe(&raw mut R2))
-        ret = ecp_mul(unsafe(&raw mut R2), unsafe(&raw mut u2), unsafe(&raw mut Q))
+        ret = ecp_mul_c(curve_select, unsafe(&raw mut R2), unsafe(&raw mut u2), unsafe(&raw mut Q))
         if(ret < 0) { return ret }
 
         // R = R1 + R2
@@ -9681,13 +9765,13 @@ public namespace raw {
         // second operand to be in affine coordinates (Z = 1). R2 is the
         // un-normalized Jacobian result of ecp_mul, so normalize it first.
         var R : ECPPoint; ecp_point_init(unsafe(&raw mut R))
-        ret = ecp_normalize_jac(unsafe(&raw mut R2))
+        ret = ecp_normalize_jac_c(curve_select, unsafe(&raw mut R2))
         if(ret < 0) { return ret }
-        ret = ecp_add_jac(unsafe(&raw mut R), unsafe(&raw mut R1), unsafe(&raw mut R2))
+        ret = ecp_add_jac_c(curve_select, unsafe(&raw mut R), unsafe(&raw mut R1), unsafe(&raw mut R2))
         if(ret < 0) { return ret }
 
         // Normalize R to affine
-        ret = ecp_normalize_jac(unsafe(&raw mut R))
+        ret = ecp_normalize_jac_c(curve_select, unsafe(&raw mut R))
         if(ret < 0) { return ret }
 
         // If R is point at infinity, reject
@@ -9794,9 +9878,13 @@ public namespace raw {
     }
 
     public unsafe func ecp_curve_gx(gx : *mut Mpi) {
+        unsafe { ecp_curve_gx_c(GLOBAL_CURVE, gx) }
+    }
+
+    public unsafe func ecp_curve_gx_c(curve : int, gx : *mut Mpi) {
         unsafe {
 
-        if(GLOBAL_CURVE == 1) {
+        if(curve == 1) {
             mpi_init(gx); gx.n = 12
             var i : size_t = 0; while(i < 12) { gx.p[i] = P384_GX[i]; i += 1 }
             return
@@ -9807,9 +9895,13 @@ public namespace raw {
     }
 }
     public unsafe func ecp_curve_gy(gy : *mut Mpi) {
+        unsafe { ecp_curve_gy_c(GLOBAL_CURVE, gy) }
+    }
+
+    public unsafe func ecp_curve_gy_c(curve : int, gy : *mut Mpi) {
         unsafe {
 
-        if(GLOBAL_CURVE == 1) {
+        if(curve == 1) {
             mpi_init(gy); gy.n = 12
             var i : size_t = 0; while(i < 12) { gy.p[i] = P384_GY[i]; i += 1 }
             return
@@ -9820,9 +9912,13 @@ public namespace raw {
     }
 }
     public unsafe func ecp_curve_b(b : *mut Mpi) {
+        unsafe { ecp_curve_b_c(GLOBAL_CURVE, b) }
+    }
+
+    public unsafe func ecp_curve_b_c(curve : int, b : *mut Mpi) {
         unsafe {
 
-        if(GLOBAL_CURVE == 1) {
+        if(curve == 1) {
             mpi_init(b); b.n = 12
             var i : size_t = 0; while(i < 12) { b.p[i] = P384_B[i]; i += 1 }
             return
@@ -9873,6 +9969,7 @@ public namespace raw {
         var priv_key : Mpi         // Private key (scalar)
         var pub_key : ECPPoint     // Public key (point)
         var is_init : bool
+        var curve_id : u16         // TLS_GROUP_SECP256R1 or TLS_GROUP_SECP384R1
     }
 
     public unsafe func ecdh_init(ctx : *mut ECDHContext) {
@@ -9881,6 +9978,7 @@ public namespace raw {
         mpi_init(&raw mut ctx.priv_key)
         ecp_point_init(&raw mut ctx.pub_key)
         ctx.is_init = false
+        ctx.curve_id = TLS_GROUP_SECP256R1 as u16
 
     }
 }
@@ -9889,9 +9987,13 @@ public namespace raw {
 
     // Load curve parameter p into an Mpi
     public unsafe func ecp_curve_p(p : *mut Mpi) {
+        unsafe { ecp_curve_p_c(GLOBAL_CURVE, p) }
+    }
+
+    public unsafe func ecp_curve_p_c(curve : int, p : *mut Mpi) {
         unsafe {
 
-        if(GLOBAL_CURVE == 1) {
+        if(curve == 1) {
             mpi_init(p)
             p.n = 12
             var i : size_t = 0
@@ -9907,9 +10009,13 @@ public namespace raw {
 }
 
     public unsafe func ecp_curve_n(p : *mut Mpi) {
+        unsafe { ecp_curve_n_c(GLOBAL_CURVE, p) }
+    }
+
+    public unsafe func ecp_curve_n_c(curve : int, p : *mut Mpi) {
         unsafe {
 
-        if(GLOBAL_CURVE == 1) {
+        if(curve == 1) {
             mpi_init(p)
             p.n = 12
             var i : size_t = 0
@@ -9936,6 +10042,10 @@ public namespace raw {
 
     // Point double: R = 2 * P on the P-256 curve
     func ecp_double_jac(R : *mut ECPPoint, P : *mut ECPPoint) : int {
+        return unsafe(ecp_double_jac_c(GLOBAL_CURVE, R, P))
+    }
+
+    func ecp_double_jac_c(curve : int, R : *mut ECPPoint, P : *mut ECPPoint) : int {
         unsafe {
 
         // Handle point-at-infinity
@@ -9947,7 +10057,7 @@ public namespace raw {
         }
         // Using formulas from http://www.hyperelliptic.org/EFD/g1p/auto-shortw-jacobian-3.html#doubling-dbl-2007-bl
         // For a = -3 (P-256): optimized formulas
-        var p : Mpi; ecp_curve_p(unsafe(&raw mut p))
+        var p : Mpi; ecp_curve_p_c(curve, unsafe(&raw mut p))
         var XX : Mpi; mpi_init(unsafe(&raw mut XX))
         var YY : Mpi; mpi_init(unsafe(&raw mut YY))
         var ZZ : Mpi; mpi_init(unsafe(&raw mut ZZ))
@@ -10048,6 +10158,10 @@ public namespace raw {
 
     // Point addition: R = P + Q (with Q in affine coordinates, Z=1)
     public unsafe func ecp_add_jac(R : *mut ECPPoint, P : *mut ECPPoint, Q : *mut ECPPoint) : int {
+        return unsafe(ecp_add_jac_c(GLOBAL_CURVE, R, P, Q))
+    }
+
+    public unsafe func ecp_add_jac_c(curve : int, R : *mut ECPPoint, P : *mut ECPPoint, Q : *mut ECPPoint) : int {
         unsafe {
 
         // Mixed Jacobian-affine addition
@@ -10063,7 +10177,7 @@ public namespace raw {
             return 0
         }
 
-        var p : Mpi; ecp_curve_p(unsafe(&raw mut p))
+        var p : Mpi; ecp_curve_p_c(curve, unsafe(&raw mut p))
         var Z1Z1 : Mpi; mpi_init(unsafe(&raw mut Z1Z1))
         var U2 : Mpi; mpi_init(unsafe(&raw mut U2))
         var S2 : Mpi; mpi_init(unsafe(&raw mut S2))
@@ -10218,6 +10332,10 @@ public namespace raw {
 
     // R = k * P on P-256 using Montgomery ladder for safety
     public unsafe func ecp_mul(R : *mut ECPPoint, k : *mut Mpi, P : *mut ECPPoint) : int {
+        return unsafe(ecp_mul_c(GLOBAL_CURVE, R, k, P))
+    }
+
+    public unsafe func ecp_mul_c(curve : int, R : *mut ECPPoint, k : *mut Mpi, P : *mut ECPPoint) : int {
         unsafe {
 
         // Double-and-add: R = k * P
@@ -10245,12 +10363,12 @@ public namespace raw {
             var bit = (k.p[limb_idx] >> bit_idx) & 1
 
             // R0 = 2 * R0
-            var ret = ecp_double_jac(unsafe(&raw mut R0), unsafe(&raw mut R0))
+            var ret = ecp_double_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0))
             if(ret < 0) { return ret }
 
             if(bit == 1) {
                 // R0 = R0 + P (P stays affine, so mixed addition works)
-                ret = ecp_add_jac(unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P_affine))
+                ret = ecp_add_jac_c(curve, unsafe(&raw mut R0), unsafe(&raw mut R0), unsafe(&raw mut P_affine))
                 if(ret < 0) { return ret }
             }
         }
@@ -10284,9 +10402,13 @@ public namespace raw {
     //
     // Returns 0 when the point is valid, ERR_ECP_INVALID_KEY when it is not.
     public unsafe func ecp_check_affine(x : *mut Mpi, y : *mut Mpi) : int {
+        return unsafe(ecp_check_affine_c(GLOBAL_CURVE, x, y))
+    }
+
+    public unsafe func ecp_check_affine_c(curve : int, x : *mut Mpi, y : *mut Mpi) : int {
         var ret : int = 0
-        var p : Mpi; unsafe(ecp_curve_p(unsafe(&raw mut p)))
-        var b : Mpi; unsafe(ecp_curve_b(unsafe(&raw mut b)))
+        var p : Mpi; unsafe(ecp_curve_p_c(curve, unsafe(&raw mut p)))
+        var b : Mpi; unsafe(ecp_curve_b_c(curve, unsafe(&raw mut b)))
 
         // 1. Range check. mpi_read_binary yields a non-negative value, so only
         //    the upper bound needs testing here.
@@ -10341,6 +10463,10 @@ public namespace raw {
 
     // Convert Jacobian coordinates to affine: (X/Z^2, Y/Z^3, 1)
     public unsafe func ecp_normalize_jac(P : *mut ECPPoint) : int {
+        return unsafe(ecp_normalize_jac_c(GLOBAL_CURVE, P))
+    }
+
+    public unsafe func ecp_normalize_jac_c(curve : int, P : *mut ECPPoint) : int {
         unsafe {
 
         if(mpi_is_zero(&raw mut P.Z)) {
@@ -10350,7 +10476,7 @@ public namespace raw {
             return 0
         }
 
-        var p : Mpi; ecp_curve_p(unsafe(&raw mut p))
+        var p : Mpi; ecp_curve_p_c(curve, unsafe(&raw mut p))
         var zi : Mpi; mpi_init(unsafe(&raw mut zi))
         var zi2 : Mpi; mpi_init(unsafe(&raw mut zi2))
         var ret : int = 0
@@ -10394,59 +10520,72 @@ public namespace raw {
                                        pub : *mut u8, pub_len : size_t) : int {
                                            unsafe {
 
-        if(priv_len < 32 || pub_len < 65) { return ERR_ECP_BUFFER_TOO_SMALL }
+        var is_384 : bool = (ctx.curve_id == TLS_GROUP_SECP384R1 as u16)
+        var curve_sel : int = if(is_384) 1 else 0
+        var coord_size : size_t = if(is_384) 48u else 32u
+        var pub_size : size_t = if(is_384) 97u else 65u
+
+        if(priv_len < coord_size || pub_len < pub_size) { return ERR_ECP_BUFFER_TOO_SMALL }
 
         // Generate private key from CSPRNG
         var priv_mpi : Mpi; mpi_init(unsafe(&raw mut priv_mpi))
-        var rng_ret = random_fill(priv, 32)
+        var rng_ret = random_fill(priv, coord_size)
         if(rng_ret < 0) { return rng_ret }
 
         // Import private key and reduce modulo group order
-        var ret = mpi_read_binary(unsafe(&raw mut priv_mpi), priv, 32)
+        var ret = mpi_read_binary(unsafe(&raw mut priv_mpi), priv, coord_size)
         if(ret < 0) { return ret }
-        var n : Mpi; ecp_curve_n(unsafe(&raw mut n))
+        var n : Mpi; ecp_curve_n_c(curve_sel, unsafe(&raw mut n))
         ret = mpi_mod(unsafe(&raw mut priv_mpi), unsafe(&raw mut priv_mpi), unsafe(&raw mut n))
         if(ret < 0) { return ret }
-        ret = mpi_write_binary(unsafe(&raw mut priv_mpi), priv, 32)
+        ret = mpi_write_binary(unsafe(&raw mut priv_mpi), priv, coord_size)
         if(ret < 0) { return ret }
 
         // Compute public key = private * G
         var G : ECPPoint; ecp_point_init(unsafe(&raw mut G))
-        // Set generator point directly from pre-computed P-256 Gx, Gy
-        mpi_grow(unsafe(&raw mut G.X), 8); G.X.n = 8
-        mpi_grow(unsafe(&raw mut G.Y), 8); G.Y.n = 8
-        var j : size_t = 0
-        while(j < 8) { G.X.p[j] = P256_GX[j]; j += 1 }
-        j = 0
-        while(j < 8) { G.Y.p[j] = P256_GY[j]; j += 1 }
+        if(is_384) {
+            mpi_grow(unsafe(&raw mut G.X), 12); G.X.n = 12
+            mpi_grow(unsafe(&raw mut G.Y), 12); G.Y.n = 12
+            var j : size_t = 0
+            while(j < 12) { G.X.p[j] = P384_GX[j]; j += 1 }
+            j = 0
+            while(j < 12) { G.Y.p[j] = P384_GY[j]; j += 1 }
+        } else {
+            mpi_grow(unsafe(&raw mut G.X), 8); G.X.n = 8
+            mpi_grow(unsafe(&raw mut G.Y), 8); G.Y.n = 8
+            var j : size_t = 0
+            while(j < 8) { G.X.p[j] = P256_GX[j]; j += 1 }
+            j = 0
+            while(j < 8) { G.Y.p[j] = P256_GY[j]; j += 1 }
+        }
         mpi_lset(unsafe(&raw mut G.Z), 1)
 
         var pub_point : ECPPoint; ecp_point_init(unsafe(&raw mut pub_point))
 
-        ret = ecp_mul(unsafe(&raw mut pub_point), unsafe(&raw mut priv_mpi), unsafe(&raw mut G))
+        ret = ecp_mul_c(curve_sel, unsafe(&raw mut pub_point), unsafe(&raw mut priv_mpi), unsafe(&raw mut G))
         if(ret < 0) { return ret }
 
         // Normalize to affine
-        ret = ecp_normalize_jac(unsafe(&raw mut pub_point))
+        ret = ecp_normalize_jac_c(curve_sel, unsafe(&raw mut pub_point))
         if(ret < 0) { return ret }
 
-        // Export public key in uncompressed format: 04 || X (32 bytes) || Y (32 bytes)
+        // Export public key in uncompressed format: 04 || X || Y
         pub[0] = 0x04
-        ret = mpi_write_binary(unsafe(&raw mut pub_point.X), &raw mut pub[1], 32)
+        ret = mpi_write_binary(unsafe(&raw mut pub_point.X), &raw mut pub[1], coord_size)
         if(ret < 0) { return ret }
-        ret = mpi_write_binary(unsafe(&raw mut pub_point.Y), &raw mut pub[33], 32)
+        ret = mpi_write_binary(unsafe(&raw mut pub_point.Y), &raw mut pub[1 + coord_size], coord_size)
         if(ret < 0) { return ret }
 
         // Store in context
-        mpi_copy(&raw mut ctx.priv_key, unsafe(&raw mut priv_mpi))
-        mpi_copy(&raw mut ctx.pub_key.X, unsafe(&raw mut pub_point.X))
-        mpi_copy(&raw mut ctx.pub_key.Y, unsafe(&raw mut pub_point.Y))
-        mpi_copy(&raw mut ctx.pub_key.Z, unsafe(&raw mut pub_point.Z))
+        mpi_copy(unsafe(&raw mut ctx.priv_key), unsafe(&raw mut priv_mpi))
+        mpi_copy(unsafe(&raw mut ctx.pub_key.X), unsafe(&raw mut pub_point.X))
+        mpi_copy(unsafe(&raw mut ctx.pub_key.Y), unsafe(&raw mut pub_point.Y))
+        mpi_copy(unsafe(&raw mut ctx.pub_key.Z), unsafe(&raw mut pub_point.Z))
         ctx.is_init = true
 
         return 0
 
-                                       }
+                                     }
 }
 
     // ─── ECDH Shared Secret ─────────────────────────────────────────────
@@ -10460,40 +10599,41 @@ public namespace raw {
                                          unsafe {
 
         if(!ctx.is_init) { return ERR_ECP_INVALID_KEY }
-        if(peer_pub_len < 65 || peer_pub[0] != 0x04) {
+        var is_384 : bool = (ctx.curve_id == TLS_GROUP_SECP384R1 as u16)
+        var curve_sel : int = if(is_384) 1 else 0
+        var coord_size : size_t = if(is_384) 48u else 32u
+        var pub_size : size_t = if(is_384) 97u else 65u
+        var shared_size : size_t = if(is_384) 48u else 32u
+
+        if(peer_pub_len < pub_size || peer_pub[0] != 0x04) {
             return ERR_ECP_BAD_INPUT_DATA
         }
-        if(shared_len < 32) { return ERR_ECP_BUFFER_TOO_SMALL }
+        if(shared_len < shared_size) { return ERR_ECP_BUFFER_TOO_SMALL }
 
         // Import peer's public key
         var peer_point : ECPPoint; ecp_point_init(unsafe(&raw mut peer_point))
-        var ret = mpi_read_binary(unsafe(&raw mut peer_point.X), &raw peer_pub[1], 32)
+        var ret = mpi_read_binary(unsafe(&raw mut peer_point.X), &raw peer_pub[1], coord_size)
         if(ret < 0) { return ret }
-        ret = mpi_read_binary(unsafe(&raw mut peer_point.Y), &raw peer_pub[33], 32)
+        ret = mpi_read_binary(unsafe(&raw mut peer_point.Y), &raw peer_pub[1 + coord_size], coord_size)
         if(ret < 0) { return ret }
         mpi_lset(unsafe(&raw mut peer_point.Z), 1)
 
         // Reject the point-at-infinity encoding, then check the point is on the
-        // curve. The check reads the curve constants from the thread-local
-        // selection, so pin P-256 (this function only handles P-256 peers) for
-        // the duration and restore what the caller had active.
+        // curve. The wrapper selected the matching curve for the whole body.
         if(peer_point.X.n == 0 && peer_point.Y.n == 0) { return ERR_ECP_INVALID_KEY }
-        var prev_curve = ecp_curve_id()
-        ecp_select_curve(0)
-        ret = ecp_check_affine(unsafe(&raw mut peer_point.X), unsafe(&raw mut peer_point.Y))
-        ecp_select_curve(prev_curve)
+        ret = ecp_check_affine_c(curve_sel, unsafe(&raw mut peer_point.X), unsafe(&raw mut peer_point.Y))
         if(ret < 0) { return ret }
 
         // Compute shared = private * peer_point
         var shared_point : ECPPoint; ecp_point_init(unsafe(&raw mut shared_point))
-        ret = ecp_mul(unsafe(&raw mut shared_point), &raw mut ctx.priv_key, unsafe(&raw mut peer_point))
+        ret = ecp_mul_c(curve_sel, unsafe(&raw mut shared_point), &raw mut ctx.priv_key, unsafe(&raw mut peer_point))
         if(ret < 0) { return ret }
 
         // Normalize and extract X coordinate as shared secret
-        ret = ecp_normalize_jac(unsafe(&raw mut shared_point))
+        ret = ecp_normalize_jac_c(curve_sel, unsafe(&raw mut shared_point))
         if(ret < 0) { return ret }
 
-        ret = mpi_write_binary(unsafe(&raw mut shared_point.X), shared, 32)
+        ret = mpi_write_binary(unsafe(&raw mut shared_point.X), shared, shared_size)
         if(ret < 0) { return ret }
 
         return 0

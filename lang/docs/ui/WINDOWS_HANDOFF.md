@@ -38,6 +38,13 @@ not a status ledger.
     `scripts/windows-env.ps1`, `setup.ps1`, `build.ps1`, `ui-test.ps1`,
     `ui-ci-windows.ps1` plus the `.github/workflows/ui.yml` `windows-native`
     job.
+  - Windows runtime debug server/inspector (`c9b546ad4`): `ui_debug::start()`
+    runs the real TCP JSON-RPC server on Win32 (`%LOCALAPPDATA%`
+    `chemical-ui-<pid>.json` discovery with `%TEMP%` fallback, exclusive
+    `CREATE_NEW` + reparse safety, `SO_EXCLUSIVEADDRUSE` bind, capture
+    confinement with real-path checks), full `win32_debug.ch` host bridge, and
+    live inspector F12/Escape/pick wiring. Real Win32 probe PASS 218 checks +
+    fallback (`evidence/P5-win32/`).
 - There is still **no full GPU display-list UI renderer**: `ui_gpu` has partial
   Vulkan primitives and the single-pass scene compositor,
   `renderer_implemented=false`, and functional GPU UI render CI remains
@@ -123,6 +130,9 @@ All UI test scripts write executables, scratch builds and logs under the ignored
 ./scripts/ui-ci-windows.ps1 -Compiler llvm           # full Windows CI gate
 ./scripts/ui-p82b-windows.ps1 -Compiler cmake-build-debug\Compiler.exe   # 67-check release harness
 ./scripts/ui-bundle-windows.ps1 -App settings -Version 0.6.0 -Binary <ui_settings.exe> -NoBuild
+# Windows debug probe (real TCP; not in the default ui-ci-windows module list):
+cmake-build-debug\Compiler.exe lang\tests\ui_windows_debug\chemical.mod -o <app.exe> --mode debug_quick --no-cache
+python lang\tests\ui_windows_debug\probe.py --exe <app.exe> --artifact-dir <artifacts-dir>
 ```
 
 - `ui-test.ps1` supports `-Compiler llvm|tcc` (using
@@ -160,7 +170,10 @@ All UI test scripts write executables, scratch builds and logs under the ignored
   `if-no-files-found: warn` (early setup/build failures may precede logs); the
   step exit codes are the gate. The standalone release module
   `lang/tests/ui_windows_release` is validated by `scripts/ui-p82b-windows.ps1`
-  (harness 67/67 PASS) rather than the default module list.
+  (harness 67/67 PASS) rather than the default module list. The Win32 debug
+  probe `lang/tests/ui_windows_debug` is driven by `probe.py` against a built
+  app and is likewise not in the default `ui-ci-windows.ps1` module list (it is
+  validated manually, not gated by `windows-native`).
 
 ## Verified on this Windows host
 
@@ -189,6 +202,15 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
     PASS 67/67 (pure-Chemical Ed25519 verify, update download/atomic rename,
     crash handler + minidump fallback, `ui_assets` Windows paths, relocatable
     bundle launcher).
+  - `lang/tests/ui_windows_debug` via `probe.py`: `WINDOWS DEBUG PROBE PASS
+    (218 checks)` and `WINDOWS DEBUG FALLBACK PASS` over real localhost TCP
+    (discovery/auth, tree/find/inspect, audit primary+extra, screenshots/
+    overlay/highlight, all input gestures + edit-model IME verbs,
+    action.invoke, clock/animation/frame.step/wait.idle, theme/density/scale/
+    state roundtrip, capture confinement + frames/manifest/inputs + extra
+    capture, logs/events/error, window list/focus/close, live inspector
+    F12/pick/Escape, clean shutdown + discovery removal). Existing
+    `lang/tests/ui_win32` ALL PASS regression and static gates pass.
 - Real apps: `ui_settings` compiles with LLVM `Compiler.exe`, launches a real
   Win32 window with timed exit `0` (`CHEMICAL_UI_QUIT_AFTER_MS`), and
   `--ui-headless` exits `0`; `ui_chat` launches and exits cleanly. The Windows
@@ -212,8 +234,7 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
     automated, and the multi-window IME test covers the primary window;
   - file-dialog validation/state and modal message-dialog actions are automated;
     live OS file-dialog interaction is manual;
-  - debug server `start()` is a typed runtime `Unsupported` on Windows (it
-    compiles/links); `on_close` veto is ignored as on GTK.
+  - `on_close` veto is ignored as on GTK.
 - **Windows text/fonts (P2.5b Win32, `cb229aa0c`, `6cac64afb`)**: DirectWrite
   shaper, ABI layout guard, font discovery/registry and deterministic ordering
   verified; `caps.bidi` is true only when the DirectWrite probe and layout guard
@@ -227,6 +248,28 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
   only), `renderer_implemented=false`, no software ICD was installed on this
   host, `VK_EXT_headless_surface` is absent (hidden Win32 surface fallback is
   used), and TCC-built binaries crash in `vkCreateInstance` (`e06d7363`).
+- **Windows debug/inspector (P5 Win32, `c9b546ad4`, `evidence/P5-win32/`)**:
+  real TCP JSON-RPC debug server, Win32 host debug bridge, capture/screenshot
+  from DIB, input/IME edit-model dispatch, state snapshot/restore, window
+  targeting and live inspector F12/Escape/pick are implemented and verified on
+  real localhost TCP (`WINDOWS DEBUG PROBE PASS (218 checks)` + `WINDOWS DEBUG
+  FALLBACK PASS`). Security notes: discovery uses `%LOCALAPPDATA%` with
+  `%TEMP%`/`GetTempPathW` fallback, exclusive `CREATE_NEW`/reparse rejection,
+  inherits per-user directory ACL (no POSIX `0600` mode bits); Windows bind uses
+  `SO_EXCLUSIVEADDRUSE`; capture confinement rejects `..`/outside/directory
+  junctions/regular-file destinations via real-path checks. Remaining gaps:
+  - UIA accessibility remains `false`;
+  - live physical Imm32 composition is not automated (edit-model IME verbs and
+    bridge focus/blur are exercised);
+  - MCP adapter and `ui_cli` Windows probes are not ported/tested (raw TCP +
+    Python probe driven); `ui-test.ps1 -Filter debug` remains an unported bash
+    probe mode (`BLOCKED`);
+  - `capture.replay` was not exercised on Win32 (capture start/stop/manifest/
+    frame hashes/inputs were verified; replay server logic is shared with GTK);
+  - OS physical input injection recording is wired in host paths, but probe
+    capture input records came from the real debug input dispatch path;
+  - `events.event` window subscription path was not explicitly probed;
+  - WebSocket/WASM relay, macOS and GPU debug parity are out of scope.
 - **Windows release slice (`066a82d2e`)**: pure-Chemical Ed25519 verifier,
   Windows crash handling and `ui_assets` paths work; minidump exception stream
   is absent on this host due to a `dbghelp` failure and falls back to a real
@@ -257,15 +300,16 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
 1. Run the full local `scripts/ui-ci-windows.ps1 -Compiler llvm` gate to
    completion and let GitHub Actions run the `windows-native` job; publish only
    real runner results in `STATUS.md`/`CI.md` (the job has not run on GitHub
-   yet). Consider wiring `ui_windows_release`/`ui-p82b-windows.ps1` into CI as
-   an explicit module gate.
+   yet). Consider wiring `ui_windows_release`/`ui-p82b-windows.ps1` and the
+   `ui_windows_debug`/`probe.py` flow into CI as explicit module gates.
 2. Fix TCC Windows app linking (`unresolved reference to main`) and the
    TCC-built `ui_gpu::resolve`/`vkCreateInstance` `e06d7363` crash so TCC-native
    UI binaries and TCC GPU/contract/app gates can be claimed.
 3. Close Windows host/feature gaps: UIA/MSAA accessibility, notifications
    (Shell_NotifyIcon/toast), vsync/partial present, Unicode clipboard/drop
    files, live third-party IME and OS file-dialog automation, multi-window IME
-   coverage, debug server on Windows if needed.
+   coverage; port/test `ui_cli`/MCP probes on Windows and add Windows
+   `capture.replay`/`events.event` window-subscription coverage.
 4. Continue GPU work toward a full renderer: rounded rect/border/line/path/
    gradient/shadow primitives, full CPU-GPU corpus parity, real hardware
    device-loss validation, GPU benchmarks/CI; then macOS/WASM hosts.
@@ -277,8 +321,11 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
 
 - Do not claim Windows/macOS/GPU parity until the corresponding host runs and
   the gate is actually executed on the claimed platform. The Windows host
-  implementation is verified locally; GitHub Actions `windows-native` has not
-  been run yet.
+  implementation (including the P5 debug server/inspector probe) is verified
+  locally; GitHub Actions `windows-native` has not been run yet.
+- Do not claim Windows MCP/`ui_cli` probes, Win32 `capture.replay`, Windows UIA
+  accessibility, or physical IME composition: they remain unported or
+  unexercised as listed above.
 - Keep the no-panic whitelist and run ASAN/UBSAN on Linux-equivalent paths.
 - Do not lower the 100k scroll or memory gates; report full-frame vs event path
   separately.

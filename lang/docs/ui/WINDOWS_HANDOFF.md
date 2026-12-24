@@ -74,9 +74,9 @@ not a status ledger.
   main`. Use the LLVM `Compiler.exe` for Windows UI binaries until those are
   fixed.
 - `windows-native` is structured and validated locally/structurally, but the
-  GitHub Actions job **has not been run on GitHub yet**. Local components pass;
-  the final aggregate local CI/probe verification was still running at the time
-  of this update; component checks and probes listed below passed individually.
+  GitHub Actions job **has not been run on GitHub yet** (local Windows host
+  only). Final integrated local CI/probe verification **PASSED on final merged
+  main** (see the verified section below).
 
 ## Windows prerequisites
 
@@ -206,6 +206,18 @@ python lang\tests\ui_windows_debug\probe.py --exe <app.exe> --artifact-dir <arti
 Host: Windows 11 x64, MSVC 14.44, rebuilt LLVM `Compiler.exe`, Python 3.12,
 NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
 
+- Final integrated main: `scripts/ui-ci-windows.ps1 -Compiler llvm` exit 0 —
+  static checks PASS, contract PASS, default suite PASS (`scaffold`, `headless`,
+  `uitest`, `semantics`, `audit`, `windows`), modules PASS (`ui_win32` incl.
+  clipboard/unicode, partial present/vsync/notifications/MSAA caps,
+  multiwindow/IME/shell; `ui_windows_text` incl. DirectWrite `layout_ok=1
+  bidi=1`; `ui_windows_gpu` incl. effects/display parity + recovery/fallback).
+  `scripts/ui-probe-windows.ps1 -SkipBuild -WithTempDiscovery -WithRawProbe`
+  exit 0 after updating one stale probe assertion to expect
+  `HostCaps.a11y=true` (MSAA implemented): smoke PASS, `ui_cli_probe.py` 117
+  checks/70 calls, temp discovery 113/69, `ui-mcp-probe.py` 147 checks/29
+  tools, raw debug probe 266 checks + fallback PASS. This is local Windows-host
+  verification only; GitHub Actions `windows-native` has not been run.
 - Static gates: `python scripts/ui_lint.py` 0 findings (30 hits, 30
   whitelisted); `python scripts/ui_api_index.py --check` OK; `python
   scripts/ui_chemical_only.py` PASS and `--self-test` PASS; `bash
@@ -392,10 +404,11 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
 
 ## Remaining Windows work (in suggested order)
 
-1. Finish the running final aggregate local CI/probe verification and let
-   GitHub Actions run the `windows-native` job; publish only real runner results
-   in `STATUS.md`/`CI.md` (local components pass; GitHub Actions has not run
-   yet). Consider wiring `ui_windows_release`/`ui-p82b-windows.ps1`, the
+1. Let GitHub Actions run the `windows-native` job; final integrated local
+   CI/probe verification has PASSED on final merged main, but GitHub Actions
+   has not run yet — publish only real GitHub runner results in
+   `STATUS.md`/`CI.md`. Consider wiring
+   `ui_windows_release`/`ui-p82b-windows.ps1`, the
    `ui_windows_debug`/`probe.py` flow and the `ui-probe-windows.ps1` CLI/MCP
    probes into CI as explicit gates.
 2. Fix TCC Windows app linking (`unresolved reference to main`), the
@@ -420,9 +433,9 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
 - Do not claim Windows/macOS/GPU parity until the corresponding host runs and
   the gate is actually executed on the claimed platform. The Windows host
   implementation (including the P5 debug/inspector probe, Windows
-  `ui_cli`/MCP probes, MSAA probe, and GPU `win_gpu`) is verified locally;
-  final aggregate local CI was still running, and GitHub Actions
-  `windows-native` has not been run yet.
+  `ui_cli`/MCP probes, MSAA probe, and GPU `win_gpu`) and the final integrated
+  local CI/probe runs PASSED on final merged main on a local Windows host;
+  GitHub Actions `windows-native` has not been run yet.
 - Do not claim native Windows UIA accessibility (MSAA only), physical IME
   composition, real hardware device loss, Win32 `capture.replay` beyond the
   deterministic action subset, full GPU renderer/golden parity, or a Windows

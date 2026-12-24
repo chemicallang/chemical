@@ -165,12 +165,17 @@ native UIA remains unimplemented (`18b74043d`); and `win_gpu PASS` covers the
 new shape/effect shaders, display-list conversion parity and bounded
 recovery/CPU fallback (`89044bfc4`, injected only, `renderer_implemented`
 still false). `scripts/ui-ci-check.sh --check/--self-test/--matrix/--json`
-passes for the workflow. At the time of this update local components pass and
-the final aggregate local CI/probe verification was still running, and the
-`windows-native` GitHub Actions job has not yet run on GitHub Actions; do not
-report that job as green until it does. Native Windows UIA, live physical IME
-composition, real hardware device loss and full GPU renderer/golden parity
-remain open.
+passes for the workflow. On final merged main the integrated local verification
+PASSED: `scripts/ui-ci-windows.ps1 -Compiler llvm` exit 0 (static checks,
+contract, default suite, `ui_win32`/`ui_windows_text`/`ui_windows_gpu` modules)
+and `scripts/ui-probe-windows.ps1 -SkipBuild -WithTempDiscovery -WithRawProbe`
+exit 0 (smoke, `ui_cli_probe.py` 117 checks/70 calls, temp discovery 113/69,
+`ui-mcp-probe.py` 147 checks/29 tools, raw debug probe 266 checks + fallback;
+one stale probe a11y assertion updated to expect `HostCaps.a11y=true` for
+MSAA). The `windows-native` GitHub Actions job has not yet run on GitHub
+Actions (local Windows host only); do not report that job as green until it
+does. Native Windows UIA, live physical IME composition, real hardware device
+loss and full GPU renderer/golden parity remain open.
 `TCCCompiler.exe` builds and passes the contract check locally, but direct TCC
 app/hello linking on Windows still reports `unresolved reference to main`,
 TCC-built apps crash in `ui_gpu::resolve`/`vkCreateInstance` (`e06d7363`,

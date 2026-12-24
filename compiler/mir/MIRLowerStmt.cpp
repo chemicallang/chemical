@@ -2428,6 +2428,7 @@ bool MIRLowerer::lower_switch_dispatch(SwitchStatement& sw,
         MIR_INVALID_ID, tag_name.data(), static_cast<uint32_t>(tag_name.size()));
     const TypeId tag_t = types_.u32_type();
     bool variant_switch = false;
+    PlaceId variant_place = MIR_INVALID_ID;
     if (sw.expression && sw.expression->getType()) {
         BaseType* ct = sw.expression->getType()->canonical();
         if (ct && ct->kind() == BaseTypeKind::Reference) {
@@ -2448,8 +2449,28 @@ bool MIRLowerer::lower_switch_dispatch(SwitchStatement& sw,
                 error = "variant switch expression is not a variant lvalue";
                 return false;
             }
+            if (scrut.kind == MIRExprKind::Place) {
+                variant_place = static_cast<PlaceId>(scrut.id);
+            }
             scrut = MIRExprResult::value(tag, tag_t);
             variant_switch = true;
+        }
+    }
+    if (variant_place != MIR_INVALID_ID) {
+        // Reserve the payload slots of every arm here, in the switch's own
+        // scope: an arm binding is resolved lazily at its first use, which may
+        // be inside a nested block.
+        for (auto& c : sw.cases) {
+            if (!c.first || c.first->val_kind() != ValueKind::VariantCase) continue;
+            auto* vc = c.first->as_variant_case_unsafe();
+            if (vc->member == nullptr) continue;
+            std::vector<ASTNode*> ids;
+            for (VariantCaseVariable* id : vc->identifier_list) {
+                if (id != nullptr) ids.push_back(id);
+            }
+            if (!ids.empty()) {
+                reserve_pattern_payload(ids.front(), variant_place, vc->member);
+            }
         }
     }
 

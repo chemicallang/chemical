@@ -562,11 +562,16 @@ void MIRLowerer::set_impls(ImplementationsIndex* idx, CoreNodes* core) {
 
 void MIRLowerer::mark_moved(PlaceId place) {
     for (auto& d : destructibles_) {
+        if (d.pattern_source == place) {
+            // A payload materialized out of this value moves with it: its
+            // slots must not drop what the destination now owns.
+            builder_->set_drop(d.flag, false);
+            set_drop_fields(d.fields, false);
+        }
         if (d.place == place) {
             d.field_moved = true;
             builder_->set_drop(d.flag, false);
             set_drop_fields(d.fields, false);
-            return;
         }
     }
 }

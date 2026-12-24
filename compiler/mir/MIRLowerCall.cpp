@@ -4386,6 +4386,23 @@ void MIRLowerer::set_drop_fields(std::vector<MIRDropField>& fields, bool value) 
     }
 }
 
+MIRLowerer::MIRDestructible* MIRLowerer::pattern_payload_slot(
+        ASTNode* owner, VariantMemberParam* param) {
+    if (owner == nullptr || param == nullptr) return nullptr;
+    for (auto& d : destructibles_) {
+        if (d.pattern_owner == owner && d.pattern_param == param) return &d;
+    }
+    return nullptr;
+}
+
+MIRLowerer::MIRDestructible* MIRLowerer::find_destructible(PlaceId place) {
+    if (place == MIR_INVALID_ID) return nullptr;
+    for (auto& d : destructibles_) {
+        if (d.place == place) return &d;
+    }
+    return nullptr;
+}
+
 MIRLowerer::MIRDropField* MIRLowerer::drop_field_for_path(
         PlaceId place, const std::vector<std::string>& path) {
     if (path.empty()) return nullptr;
@@ -4408,6 +4425,235 @@ MIRLowerer::MIRDropField* MIRLowerer::drop_field_for_path(
         return node;
     }
     return nullptr;
+}
+
+namespace {
+// The pattern-bound node at the root of a member chain (`h` in `h.items`):
+// a PatternMatchId for `var Some(h) = ...` / `if(var Some(h) = ...)`, or a
+// VariantCaseVariable for a `switch` arm. Null when the chain is not rooted in
+// a pattern binding.
+ASTNode* pattern_root_binding(Value* value) {
+    Value* t = value;
+    for (int guard = 0; guard < 8 && t; ++guard) {
+        if (t->val_kind() == ValueKind::AccessChain) {
+            auto* c = t->as_access_chain_unsafe();
+            if (c->values.empty()) return nullptr;
+            t = c->values[0];
+            continue;
+        }
+        if (t->val_kind() == ValueKind::UnsafeValue) {
+            auto* u = static_cast<UnsafeValue*>(t);
+            if (u->getValue()) { t = u->getValue(); continue; }
+            return nullptr;
+        }
+        break;
+    }
+    if (!t || t->val_kind() != ValueKind::Identifier) return nullptr;
+    ASTNode* linked = t->as_identifier_unsafe()->linked;
+    if (!linked) return nullptr;
+    if (linked->kind() == ASTNodeKind::PatternMatchId) {
+        auto* pid = linked->as_patt_match_id_unsafe();
+        if (!pid->matchExpr || !pid->matchExpr->member || !pid->member_param) {
+            return nullptr;
+        }
+        return linked;
+    }
+    if (linked->kind() == ASTNodeKind::VariantCaseVariable) {
+        auto* vcv = linked->as_variant_case_var_unsafe();
+        if (!vcv->member_param) return nullptr;
+        return linked;
+    }
+    return nullptr;
+}
+
+VariantMemberParam* binding_param(ASTNode* binding) {
+    if (!binding) return nullptr;
+    if (binding->kind() == ASTNodeKind::PatternMatchId) {
+        return binding->as_patt_match_id_unsafe()->member_param;
+    }
+    if (binding->kind() == ASTNodeKind::VariantCaseVariable) {
+        return binding->as_variant_case_var_unsafe()->member_param;
+    }
+    return nullptr;
+}
+
+chem::string_view binding_name(ASTNode* binding) {
+    if (!binding) return chem::string_view();
+    if (binding->kind() == ASTNodeKind::PatternMatchId) {
+        return binding->as_patt_match_id_unsafe()->identifier;
+    }
+    if (binding->kind() == ASTNodeKind::VariantCaseVariable) {
+        return binding->as_variant_case_var_unsafe()->name;
+    }
+    return chem::string_view();
+}
+} // namespace
+
+bool MIRLowerer::materialize_pattern_payload(ASTNode* binding,
+                                             PlaceId variant_place,
+                                             PlaceId& root_place,
+                                             std::string& error) {
+    root_place = MIR_INVALID_ID;
+    if (!binding) return false;
+    // A binding is rebound once: every later move of a field goes through the
+    // reserved payload slot, whose flags track the fields individually.
+    const PlaceId bound = place_for_linked(binding);
+    if (bound != MIR_INVALID_ID) {
+        root_place = bound;
+        return true;
+    }
+    VariantMember* member = nullptr;
+    std::vector<ASTNode*> identifiers;
+    if (binding->kind() == ASTNodeKind::PatternMatchId) {
+        PatternMatchExpr* pm = binding->as_patt_match_id_unsafe()->matchExpr;
+        if (!pm || !pm->member) return false;
+        member = pm->member;
+        for (PatternMatchIdentifier* other : pm->param_names) {
+            if (other != nullptr) identifiers.push_back(other);
+        }
+    } else if (binding->kind() == ASTNodeKind::VariantCaseVariable) {
+        auto* vcv = binding->as_variant_case_var_unsafe();
+        member = vcv->member_param ? vcv->member_param->parent() : nullptr;
+        SwitchStatement* sw = vcv->parent();
+        if (sw != nullptr) {
+            for (auto& c : sw->cases) {
+                if (!c.first || c.first->val_kind() != ValueKind::VariantCase) continue;
+                auto* vc = c.first->as_variant_case_unsafe();
+                if (vc->member != member) continue;
+                for (VariantCaseVariable* other : vc->identifier_list) {
+                    if (other != nullptr) identifiers.push_back(other);
+                }
+                break;
+            }
+        }
+        if (identifiers.empty()) identifiers.push_back(binding);
+    } else {
+        return false;
+    }
+    if (member == nullptr) return false;
+    // The materialized locals are ordinary poll-function places, but the async
+    // plan only spills the named slots it knows about - they would not survive
+    // an await. Refuse instead of losing the payload across a suspension; moving
+    // the payload into a named local first goes through the normal slot plan.
+    if (async_) {
+        error = "SAFE-MOVE-004: cannot move a field out of a pattern-bound "
+                "payload inside an async function; move the payload into a "
+                "local first (`var p = h`)";
+        return false;
+    }
+    // The slots were reserved where the pattern binding lives, so they outlive
+    // every nested block. Validate the whole binding before emitting anything.
+    ASTNode* owner = identifiers.front();
+    for (auto& entry : member->values) {
+        const VariantMemberParam* param = entry.second;
+        if (!param || destructor_symbol(param->type) == MIR_INVALID_ID) continue;
+        if (pattern_payload_slot(owner, entry.second) == nullptr) {
+            error = "SAFE-MOVE-004: cannot move a field out of a pattern-bound "
+                    "payload whose source variant is not an owned local; move "
+                    "the variant into a local first";
+            return false;
+        }
+    }
+    // The variant no longer owns the payload: clear its drop flag (and any
+    // earlier payload taken from it) before arming the slots below.
+    mark_moved(variant_place);
+    cancel_stmt_temp(variant_place);
+    for (size_t i = 0; i < call_temps_.size(); ++i) {
+        if (call_temps_[i].first == variant_place) {
+            call_temps_.erase(call_temps_.begin() + static_cast<long>(i));
+            break;
+        }
+    }
+    for (auto& entry : member->values) {
+        VariantMemberParam* param = entry.second;
+        if (!param || destructor_symbol(param->type) == MIR_INVALID_ID) continue;
+        MIRDestructible* slot = pattern_payload_slot(owner, param);
+        const TypeId pt = types_.map(param->type);
+        std::string fname(member->name.data(), member->name.size());
+        fname.push_back('.');
+        fname.append(param->name.data(), param->name.size());
+        const ConstantId fc = module_.constants.add_string(
+            MIR_INVALID_ID, fname.data(), static_cast<uint32_t>(fname.size()));
+        const ValueId addr = builder_->field_addr(variant_place, fc, pt);
+        builder_->copy_ptr_to_place(slot->place, addr);
+        builder_->set_drop(slot->flag, true);
+        set_drop_fields(slot->fields, true);
+        for (ASTNode* other : identifiers) {
+            if (binding_param(other) != param) continue;
+            bind(other, slot->place);
+            const chem::string_view name = binding_name(other);
+            if (!name.empty()) bind_name(name, slot->place);
+            if (other == binding) root_place = slot->place;
+        }
+    }
+    return root_place != MIR_INVALID_ID;
+}
+
+void MIRLowerer::reserve_pattern_payload(ASTNode* owner, PlaceId variant_place,
+                                         VariantMember* member) {
+    if (owner == nullptr || member == nullptr) return;
+    // In an async function the slot and its flag would be poll-function locals
+    // that do not survive a suspension, while the drop runs after the await.
+    // Moving out of a pattern payload is rejected there anyway
+    // (materialize_pattern_payload), so reserve nothing.
+    if (async_) return;
+    for (auto& entry : member->values) {
+        VariantMemberParam* param = entry.second;
+        if (!param || !param->type) continue;
+        if (destructor_symbol(param->type) == MIR_INVALID_ID) continue;
+        if (pattern_payload_slot(owner, param) != nullptr) continue;
+        const TypeId pt = types_.map(param->type);
+        if (pt == MIR_INVALID_ID) continue;
+        const PlaceId place = builder_->alloc_place(pt, MIRStorageClass::Local);
+        if (place == MIR_INVALID_ID) return;
+        builder_->storage_live(place);
+        const size_t before = destructibles_.size();
+        register_destructible(place, param->type, false);
+        if (destructibles_.size() == before) continue;
+        MIRDestructible& slot = destructibles_.back();
+        slot.pattern_owner = owner;
+        slot.pattern_param = param;
+        slot.pattern_source = variant_place;
+        // The root flag was initialized by register_destructible(false); the
+        // per-field flags are read by the scope drop, so initialize them too.
+        set_drop_fields(slot.fields, false);
+    }
+}
+
+MIRExprResult MIRLowerer::payload_field_address(
+        PlaceId payload, const std::vector<std::string>& path,
+        BaseType* leaf_type, std::string& error) {
+    MIRDestructible* d = find_destructible(payload);
+    if (d == nullptr || path.empty()) {
+        error = "SAFE-MOVE-004: cannot resolve the moved field of a "
+                "destructured payload";
+        return MIRExprResult::error();
+    }
+    std::vector<MIRDropField>* list = &d->fields;
+    ValueId cur = MIR_INVALID_ID;
+    for (const std::string& name : path) {
+        MIRDropField* node = nullptr;
+        const chem::string_view key(name.data(), name.size());
+        for (auto& f : *list) {
+            if (f.name == key) {
+                node = &f;
+                break;
+            }
+        }
+        if (node == nullptr || node->type == nullptr) {
+            error = "SAFE-MOVE-004: cannot resolve the moved field of a "
+                    "destructured payload";
+            return MIRExprResult::error();
+        }
+        const TypeId nt = types_.map(node->type);
+        const ConstantId fc = module_.constants.add_string(
+            MIR_INVALID_ID, name.data(), static_cast<uint32_t>(name.size()));
+        cur = cur == MIR_INVALID_ID ? builder_->field_addr(payload, fc, nt)
+                                    : builder_->field_addr_ptr(cur, fc, nt);
+        list = &node->children;
+    }
+    const TypeId lt = leaf_type != nullptr ? types_.map(leaf_type) : MIR_INVALID_ID;
+    return MIRExprResult::address(cur, lt);
 }
 
 static PlaceId address_root_place(const MIRFunction& fn, ValueId value) {
@@ -4475,9 +4721,12 @@ bool MIRLowerer::field_move_target(Value* value, PlaceId& base,
         auto* bid = b->as_identifier_unsafe();
         base = place_for_linked(bid->linked);
         if (base == MIR_INVALID_ID) base = place_for_name(bid->value);
-    } else if (address.kind == MIRExprKind::Address) {
-        // A temporary/expression base (`make().field`) has no identifier place.
-        // Recover the materialized temporary from the lowered field address.
+    }
+    if (base == MIR_INVALID_ID && address.kind == MIRExprKind::Address) {
+        // A temporary/expression base (`make().field`) has no identifier place,
+        // and neither has a pattern-bound payload: `h` in `h.items` aliases a
+        // field of the source variant instead of owning a place of its own.
+        // Recover the materialized root from the lowered field address.
         base = address_root_place(builder_->function(), static_cast<ValueId>(address.id));
     }
     if (base == MIR_INVALID_ID) return false;
@@ -7311,10 +7560,42 @@ bool MIRLowerer::mark_field_moved(Value* value, MIRExprResult result,
             }
         }
     }
-    MIRDestructible* dest = nullptr;
-    for (auto& d : destructibles_) {
-        if (d.place == base) { dest = &d; break; }
+    if (!copying && needs_drop && base < builder_->function().places.size()) {
+        const TypeId bt = builder_->function().places[base].type;
+        if (bt < module_.types.types.size() &&
+            module_.types.get(bt).kind == MIRTypeKind::Variant) {
+            // A pattern-bound payload aliases its variant, so the variant owns
+            // the whole payload and has no per-field flag to clear. Copy the
+            // payload into its reserved slots first (they live in the pattern's
+            // scope): the variant is then moved, nothing can double-free, and
+            // each slot tracks its fields - including the one taken here.
+            ASTNode* binding = pattern_root_binding(value);
+            if (binding != nullptr) {
+                const MIRExprResult source = result;
+                PlaceId payload_place = MIR_INVALID_ID;
+                if (!materialize_pattern_payload(binding, base, payload_place, error)) {
+                    return false;
+                }
+                // The payload now belongs to the materialized locals: mark the
+                // whole source variant moved so it can never be moved again
+                // while the same payload bits are still inside it.
+                builder_->emit(MIROpcode::MoveOut, MIR_NULL,
+                               {MIROperand::value(source.id, source.type)});
+                base = payload_place;
+                VariantMemberParam* param = binding_param(binding);
+                if (param != nullptr) base_type = param->type;
+                // Track the move against the payload local's own move path (the
+                // address above was computed while `binding` still aliased the
+                // variant). A second move of the same field is then a move
+                // error in the checker instead of a second ownership transfer.
+                MIRExprResult fresh =
+                    payload_field_address(base, path, field_type, error);
+                if (!fresh.ok()) return false;
+                result = fresh;
+            }
+        }
     }
+    MIRDestructible* dest = find_destructible(base);
     if (dest == nullptr && needs_drop && !copying && base_type != nullptr &&
         base < builder_->function().places.size()) {
         const auto storage = static_cast<MIRStorageClass>(
@@ -8076,6 +8357,21 @@ MIRExprResult MIRLowerer::lower_pattern_base(PatternMatchExpr* pm, std::string& 
     MIRExprResult base = lower_expr(pm->expression, error);
     if (!base.ok()) return base;
     pattern_bases_[pm] = base;
+    // Reserve the payload slots where the binding lives (not where a field is
+    // later moved out of it), so their drop outlives every nested block.
+    if (pm->member != nullptr && !pm->is_tuple && !pm->is_array_pattern &&
+        base.kind == MIRExprKind::Place) {
+        const PlaceId bp = static_cast<PlaceId>(base.id);
+        const TypeId bt = builder_->function().places[bp].type;
+        if (bt < module_.types.types.size() &&
+            module_.types.get(bt).kind == MIRTypeKind::Variant) {
+            std::vector<ASTNode*> ids;
+            for (PatternMatchIdentifier* id : pm->param_names) {
+                if (id != nullptr) ids.push_back(id);
+            }
+            if (!ids.empty()) reserve_pattern_payload(ids.front(), bp, pm->member);
+        }
+    }
     return base;
 }
 

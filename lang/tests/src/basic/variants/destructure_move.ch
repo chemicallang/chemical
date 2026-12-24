@@ -1,4 +1,5 @@
 using std::Option;
+using std::Result;
 using std::string;
 using std::vector;
 
@@ -59,7 +60,106 @@ public func destructure_reference_receiver_uses_the_pointer(env : &mut TestEnv) 
     }
 }
 
+// A field moved out of a pattern-bound payload leaves the payload's variant
+// owning the rest of the payload. The variant must not free the moved field
+// too (double free), and the remaining fields must still be freed - exactly
+// once, even when the move happens inside a nested block.
+var destructure_field_drops = 0
+
+struct DestructureCounted {
+    var value : int
+    @delete
+    func delete(&mut self) {
+        unsafe { destructure_field_drops = destructure_field_drops + 1 }
+    }
+}
+
+struct DestructureCountedPayload {
+    var items : vector<string>
+    var other : DestructureCounted
+}
+
+struct DestructurePayload {
+    var items : vector<string>
+    var other : string
+}
+
+struct DestructureNested {
+    var inner : DestructurePayload
+}
+
+// `other` is long enough to live on the heap, so reading it after the payload
+// was dropped is a real heap-use-after-free (a short string would be inline).
+func make_destructure_payload() : Result<DestructurePayload, string> {
+    var v = vector<string>()
+    v.push(string("alpha"))
+    return Result.Ok(DestructurePayload { items : v, other : destructure_long_text() })
+}
+
+func make_destructure_nested() : Result<DestructureNested, string> {
+    var v = vector<string>()
+    v.push(string("alpha"))
+    return Result.Ok(DestructureNested {
+        inner : DestructurePayload { items : v, other : string("world") }
+    })
+}
+
+func make_destructure_counted() : Result<DestructureCountedPayload, string> {
+    var v = vector<string>()
+    v.push(string("alpha"))
+    return Result.Ok(DestructureCountedPayload {
+        items : v,
+        other : DestructureCounted { value : 7 }
+    })
+}
+
 func test_destructure_move() {
+    test("a field moved out of a destructured payload is freed once", () => {
+        var r = make_destructure_payload()
+        var Ok(h) = r else return false
+        var moved = h.items
+        return moved.size() == 1u
+    })
+
+    test("moving a field drops the remaining payload fields exactly once", () => {
+        unsafe { destructure_field_drops = 0 }
+        {
+            var r = make_destructure_counted()
+            var Ok(h) = r else return false
+            var moved = h.items
+            if(moved.size() != 1u) { return false }
+        }
+        var drops = unsafe(destructure_field_drops)
+        return drops == 1
+    })
+
+    // The payload slots are owned by the pattern's scope, not by the `if` block
+    // where the move happens: reading the other field afterwards stays valid.
+    test("a destructured payload stays usable after a move in a nested block", () => {
+        var r = make_destructure_payload()
+        var Ok(h) = r else return false
+        if(true) {
+            var moved = h.items
+            if(moved.size() != 1u) { return false }
+        }
+        return h.other.equals_view("0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdef")
+    })
+
+    test("a nested field moved out of a destructured payload is freed once", () => {
+        var r = make_destructure_nested()
+        var Ok(h) = r else return false
+        var moved = h.inner.items
+        return moved.size() == 1u
+    })
+
+    test("a field moved out of a switch payload is freed once", () => {
+        var r = make_destructure_payload()
+        switch(r) {
+            Ok(h) => { var moved = h.items; return moved.size() == 1u }
+            Err(e) => { return false }
+        }
+    })
+
     test("a destructured payload moved into a struct field stays intact", () => {
         var o = Option.Some<string>(destructure_long_text())
         var Some(id) = o else unsafe { unreachable }

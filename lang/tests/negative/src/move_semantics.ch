@@ -470,3 +470,25 @@ func move_local_field_through_a_pointer_compiles(env : &mut TestEnv) {
     var ch = "using std::string\nstruct P {\n    var text : string\n}\npublic func main() : int {\n    var dst = P { text : string() }\n    var p = &raw mut dst\n    unsafe {\n        var local = P { text : string(\"abcdefghij\") }\n        p.text = local.text\n    }\n    return dst.text.size() as int\n}\n"
     expect_compile_success_with_mod(env, "move_local_field_through_pointer", ch, NEG_MOD_STD_CORE)
 }
+
+@test
+func neg_move_destructured_payload_field_twice(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // A field moved out of a pattern-bound payload is tracked on the payload's
+    // own move path; moving the same field again would transfer the same value
+    // twice (a double free at scope exit).
+    var ch = "struct Owned {\n    var x : int\n    @delete\n    func delete(&mut self) { }\n}\nstruct Payload {\n    var owned : Owned\n    var count : int\n}\nvariant Holder {\n    Full(p : Payload)\n    Empty()\n}\npublic func main() : int {\n    var b = Holder.Full(Payload { owned : Owned { x : 1 }, count : 2 })\n    var Full(h) = b else return 1\n    var a = h.owned\n    var c = h.owned\n    return a.x + c.x\n}\n"
+    expect_compile_error(env, "move_payload_field_twice", ch, "SAFE-MOVE-001")
+}
+
+@test
+func neg_move_field_of_nested_variant_payload(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // Documented limitation: when the source variant is reached through another
+    // aggregate's field (`wrapper.h`), the payload has no single owned-local
+    // scope entry to belong to, so moving one of its fields is rejected with
+    // SAFE-MOVE-004 instead of being lowered unsafely. Moving the variant into
+    // a local first (`var v = wrapper.h`) is the supported shape.
+    var ch = "struct Owned {\n    var x : int\n    @delete\n    func delete(&mut self) { }\n}\nstruct Payload {\n    var owned : Owned\n    var count : int\n}\nvariant Holder {\n    Full(p : Payload)\n    Empty()\n}\nstruct Wrapper {\n    var h : Holder\n}\npublic func main() : int {\n    var w = Wrapper { h : Holder.Full(Payload { owned : Owned { x : 1 }, count : 2 }) }\n    var Full(h) = w.h else return 1\n    var a = h.owned\n    return a.x\n}\n"
+    expect_compile_error(env, "move_field_nested_variant_payload", ch, "SAFE-MOVE-004")
+}

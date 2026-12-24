@@ -916,9 +916,38 @@ private:
         // A field (or the whole value) was moved before a raw pointer escaped.
         // Whole-value drop would double-drop it, so keep field-wise flags.
         bool field_moved = false;
+        // A payload slot reserved where a pattern binding lives (see
+        // reserve_pattern_payload): `pattern_owner` is the binding identifier,
+        // `pattern_param` the member parameter it captures, `pattern_source`
+        // the matched variant. The place and drop tree stay registered in this
+        // entry's scope from the pattern onward, so they outlive every nested
+        // block that uses the binding; only their flags wait for a move.
+        ASTNode* pattern_owner = nullptr;
+        VariantMemberParam* pattern_param = nullptr;
+        PlaceId pattern_source = MIR_INVALID_ID;
     };
     void register_destructible(PlaceId place, BaseType* type,
                                bool whole_value_initialized = true);
+    /**
+     * Reserve one drop slot per destructible parameter of `member` at the
+     * current scope, keyed by `owner` (the binding's first identifier). The
+     * flags start disarmed, so an unused pattern costs only the guarded drop.
+     */
+    void reserve_pattern_payload(ASTNode* owner, PlaceId variant_place,
+                                 VariantMember* member);
+    /** The reserved slot for (`owner`, `param`), or nullptr. */
+    MIRDestructible* pattern_payload_slot(ASTNode* owner, VariantMemberParam* param);
+    /** The destructible entry for `place`, or nullptr. */
+    MIRDestructible* find_destructible(PlaceId place);
+    /**
+     * The address of `path` under the materialized payload `payload`, built
+     * from the payload's own place so the move checker tracks the payload's
+     * move path (not the source variant's).
+     */
+    MIRExprResult payload_field_address(PlaceId payload,
+                                        const std::vector<std::string>& path,
+                                        BaseType* leaf_type,
+                                        std::string& error);
     /** Destroy one member of `self` (used to lower a `@delete` method). */
     void emit_member_dtor(ValueId self_ptr, const chem::string_view& member, BaseType* mt,
                           std::string& error);
@@ -1181,6 +1210,22 @@ private:
      * destructor or an async frame value).
      */
     bool mark_field_moved(Value* value, MIRExprResult result, std::string& error);
+    /**
+     * Take a variant's active payload into the slots reserved where the pattern
+     * binding lives, so a field of the payload can be moved without leaving the
+     * variant's whole-value drop flag armed. Every parameter of the matched
+     * member is copied out, each pattern identifier is rebound to its slot, and
+     * the variant is marked moved. Because the slots belong to the pattern's
+     * scope - not the (possibly nested) block where the move happens - a later
+     * use of the binding still reads live storage. `root_place` is the slot of
+     * `id`'s parameter.
+     *
+     * A variant reached through another aggregate's field (`wrapper.h`) has no
+     * slot to belong to and is rejected with SAFE-MOVE-004, as is an async
+     * function, where the slots would not survive an await.
+     */
+    bool materialize_pattern_payload(ASTNode* binding, PlaceId variant_place,
+                                     PlaceId& root_place, std::string& error);
     /** Clear one leaf of a runtime-indexed generated-glue element's field. */
     bool mark_indexed_field_moved(Value* value, MIRExprResult result,
                                   std::string& error);

@@ -11,18 +11,47 @@ not a status ledger.
   components, Stage 5/6 debug/a11y/golden/bench tooling and the four example apps
   are tracked in `STATUS.md`; Linux CI jobs in `.github/workflows/ui.yml` are
   hard gates (see [`CI.md`](CI.md)).
-- The base tree has partial Linux Vulkan primitives and a scene compositor in
-  `ui_gpu`, but no full GPU display-list UI renderer; functional GPU *UI render*
-  CI remains `not-applicable` until a real renderer/runner exists. Do not claim
-  GPU parity.
-- Windows packets (Win32 host/window/input/DPI/IME, Windows text/fonts, Windows
-  Vulkan) are being completed in parallel workstreams in this session. Treat
-  them as **in progress** until their worktrees are merged and tested; this file
-  does not claim they are landed in the base tree.
-- Windows build tooling and a `windows-native` CI job are implemented by
-  `scripts/setup.ps1`, `scripts/build.ps1`, `scripts/ui-test.ps1`,
-  `scripts/ui-ci-windows.ps1`, `scripts/windows-env.ps1` and
-  `.github/workflows/ui.yml`. See `CI.md` for exactly what the job gates.
+- The Windows slice is **merged to `main`** and verified on a real Windows 11
+  x64 host (MSVC 14.44, rebuilt LLVM `Compiler.exe`, Python 3.12, NVIDIA RTX
+  A2000 + Intel UHD, Vulkan loader 1.4.341):
+  - Win32 native UI host (`d7209fc9b`): real Win32 window/DIB/GDI present on
+    the shared UI pipeline, pointer/key/Unicode text input, close/DPI/timers.
+  - P3.3 follow-up (`9211f2a32`): real multi-window host, Imm32 IME bridge
+    (composition/commit/cancel + candidate positioning), native popup menus,
+    file dialogs and modal message dialogs.
+  - Windows text/fonts (`cb229aa0c`, `6cac64afb`): pure-Chemical DirectWrite
+    shaper/COM, Windows font registry/directory discovery, ABI layout guard,
+    AnalyzeBidi + UAX #9 L2 maps, script/fallback hardening. Windows DirectWrite
+    is done; macOS CoreText remains blocked.
+  - Windows Vulkan (`7fd5baaff`, `9d9a463bc`): `vulkan-1.dll` `LoadLibrary`
+    loader, `VK_KHR_win32_surface` real Win32 window present/readback/resize,
+    hidden Win32 surface fallback (no `VK_EXT_headless_surface` on this host),
+    resize/device-loss supervision, multi-page/multi-source batches and
+    nine-slice decomposition.
+  - Release/platform slice (`066a82d2e`): pure-Chemical RFC 8032 Ed25519
+    verifier, Windows pid/exe + crash handler with minidump fallback, Windows
+    `ui_assets` paths, relocatable `.cmd`/ZIP bundle packager.
+  - Shared UI test suite compatibility (`552f6fbd2`) and dlopen stub cleanup /
+    panic whitelist refresh (`8e3fd30c6`).
+  - Tooling/CI (`ff6af6506`, `0049d270a`): cross-platform Python
+    `ui_lint.py`/`ui_api_index.py`/`ui_chemical_only.py` ports, and
+    `scripts/windows-env.ps1`, `setup.ps1`, `build.ps1`, `ui-test.ps1`,
+    `ui-ci-windows.ps1` plus the `.github/workflows/ui.yml` `windows-native`
+    job.
+- There is still **no full GPU display-list UI renderer**: `ui_gpu` has partial
+  Vulkan primitives and the single-pass scene compositor,
+  `renderer_implemented=false`, and functional GPU UI render CI remains
+  `not-applicable`. Do not claim GPU parity or acceleration.
+- The base tree's `TCCCompiler.exe` builds, but TCC-native example apps on
+  Windows still fail at startup in `ui_gpu::resolve`/`vkCreateInstance`
+  (`RUNTIME ERROR: caught exception e06d7363`, reproduced in reduced C under
+  TCC), and direct TCC app/hello linking still reports `unresolved reference to
+  main`. Use the LLVM `Compiler.exe` for Windows UI binaries until those are
+  fixed.
+- `windows-native` is structured and validated locally/structurally, but the
+  GitHub Actions job **has not been run on GitHub yet**. At the time of this
+  update the aggregate local `scripts/ui-ci-windows.ps1 -Compiler llvm` gate was
+  still running; component checks and modules listed below passed individually.
 
 ## Windows prerequisites
 
@@ -85,10 +114,15 @@ All UI test scripts write executables, scratch builds and logs under the ignored
 ./scripts/ui-test.ps1 -Compiler llvm -Filter contract
 ./scripts/ui-test.ps1 -Filter lint                  # cross-platform Python lint + fixtures + JSON
 ./scripts/ui-test.ps1 -Compiler llvm                 # default suite: scaffold headless uitest semantics audit windows
+./scripts/ui-test.ps1 -Compiler llvm -Filter host
+./scripts/ui-test.ps1 -Compiler llvm -Filter shaper
+./scripts/ui-test.ps1 -Compiler llvm -Filter gpu
 ./scripts/ui-test.ps1 -Compiler llvm -BuildOnly      # build the test exe only
 ./scripts/ui-test.ps1 -Compiler llvm -NoBuild -Filter headless
 ./scripts/ui-test.ps1 -Compiler llvm -Smoke -Example ui_settings   # compile + --ui-headless run
 ./scripts/ui-ci-windows.ps1 -Compiler llvm           # full Windows CI gate
+./scripts/ui-p82b-windows.ps1 -Compiler cmake-build-debug\Compiler.exe   # 67-check release harness
+./scripts/ui-bundle-windows.ps1 -App settings -Version 0.6.0 -Binary <ui_settings.exe> -NoBuild
 ```
 
 - `ui-test.ps1` supports `-Compiler llvm|tcc` (using
@@ -124,60 +158,127 @@ All UI test scripts write executables, scratch builds and logs under the ignored
   `0`, and not print `FAIL`/`BLOCKED`/`SKIPPED`. Logs under
   `lang/tests/ui/build/windows/logs/` are uploaded as a diagnostic artifact with
   `if-no-files-found: warn` (early setup/build failures may precede logs); the
-  step exit codes are the gate.
+  step exit codes are the gate. The standalone release module
+  `lang/tests/ui_windows_release` is validated by `scripts/ui-p82b-windows.ps1`
+  (harness 67/67 PASS) rather than the default module list.
+
+## Verified on this Windows host
+
+Host: Windows 11 x64, MSVC 14.44, rebuilt LLVM `Compiler.exe`, Python 3.12,
+NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
+
+- Static gates: `python scripts/ui_lint.py` 0 findings (30 hits, 30
+  whitelisted); `python scripts/ui_api_index.py --check` OK; `python
+  scripts/ui_chemical_only.py` PASS and `--self-test` PASS; `bash
+  scripts/ui-ci-check.sh --check`, `--self-test`, `--matrix`, `--json` PASS.
+- `scripts/ui-test.ps1 -Compiler llvm` default suite (`scaffold`, `headless`,
+  `uitest`, `semantics`, `audit`, `windows`) PASS; additional `-Filter host`,
+  `-Filter shaper` and `-Filter gpu` PASS (real DirectWrite + real Win32 Vulkan
+  WSI). `-Filter contract` passes on LLVM.
+- Standalone modules (LLVM `Compiler.exe`, also exercised in worktrees and on
+  main integration):
+  - `lang/tests/ui_win32`: `headless`, `smoke-click`, `smoke-close`,
+    `multiwindow`, `ime`, `shell` ALL PASS.
+  - `lang/tests/ui_windows_text`: `UI WINDOWS TEXT PASS` (DirectWrite
+    `layout_ok=1 bidi=1`; Latin/kerning/Arabic/Hebrew/Devanagari/CJK/tnum/wrap/
+    fallback; font discovery registry/dirs with English names).
+  - `lang/tests/ui_windows_gpu`: `win_gpu PASS` (real Win32 window
+    present/readback/resize, multi-page/multi-source, nine-slice, injected
+    device-loss/OOD mapping; NVIDIA RTX A2000 hardware path).
+  - `lang/tests/ui_windows_release` via `scripts/ui-p82b-windows.ps1`: harness
+    PASS 67/67 (pure-Chemical Ed25519 verify, update download/atomic rename,
+    crash handler + minidump fallback, `ui_assets` Windows paths, relocatable
+    bundle launcher).
+- Real apps: `ui_settings` compiles with LLVM `Compiler.exe`, launches a real
+  Win32 window with timed exit `0` (`CHEMICAL_UI_QUIT_AFTER_MS`), and
+  `--ui-headless` exits `0`; `ui_chat` launches and exits cleanly. The Windows
+  bundler (`scripts/ui-bundle-windows.ps1`) produced a relocatable ZIP + `.cmd`
+  launcher for the real `ui_settings` binary.
 
 ## Windows platform status / known limitations
 
-- The rebuilt LLVM `Compiler.exe --version` reports `Chemical v0.6.10` and
-  compiles simple programs on Windows. `scripts/ui-test.ps1 -Filter contract`
-  (LLVM contract module) passes locally. The cross-platform static gates also
-  pass locally: `python scripts/ui_lint.py` (`pass`, 0 findings, 30/30
-  whitelisted), `python scripts/ui_lint.py --fixtures`, `python
-  scripts/ui_api_index.py --check`, `python scripts/ui_chemical_only.py` (18 UI
-  trees) and `--self-test`.
-- `TCCCompiler.exe` builds and reports its version, but direct TCC app/hello
-  linking on Windows currently reports `unresolved reference to main` in the
-  base compiler. Do not rely on TCC-native apps on Windows until that is fixed;
-  the Windows CI job builds/validates `TCCCompiler.exe` but uses the LLVM
-  `Compiler.exe` for UI test binaries.
-- The base tree's full `lang/tests/ui` build on Windows stops in `ui_debug`
-  (`pthread_*` unresolved and missing default switch diagnostics). The parallel
-  Windows host/text workstreams are fixing this; the headless suite and
-  standalone Windows modules become runnable once those land.
-- The Win32 host (`window/win/win.ch` + `ui_native` Win32), Windows fonts/text
-  (DirectWrite/system fonts where applicable) and Windows Vulkan WSI/backend are
-  **in progress in this session**. No fake stubs are accepted; report typed
-  `PlatformNotSupported`/`BLOCKED` until a real implementation lands.
-- `P3.3` Win32 host still has to prove: window creation, DIB present,
-  `WM_INPUT`/pointer/wheel, DPI, clipboard, timers, focus, IME, menus/dialogs/
-  notifications, and multi-window registry on real Windows.
-- `lang/libs/ui_assets` executable-relative asset resolution (`exe_dir` /
-  `parent_dir`) currently assumes POSIX `/` paths and leading `/`; packaged
-  Windows app asset lookup needs follow-up (not changed by this tooling packet).
-- macOS remains **blocked** (no Cocoa host/SDK/runner; do not fake Darling).
-- Remaining cross-platform gaps tracked in `STATUS.md`: native Wayland
-  (blocked by missing headers), full GPU UI renderer/parity/device-loss and GPU
+- **Win32 host (P3.3, `d7209fc9b`, `9211f2a32`)**: real Win32 window, DIB/GDI
+  full-frame present, shared UI pipeline, pointer/wheel/key/Unicode input,
+  close/DPI/timers, multi-window registry with real extra top-level windows,
+  Imm32 IME bridge, native popup menus, modal file/message dialogs.
+  Honest gaps:
+  - notifications are typed `Unsupported` (no Shell_NotifyIcon/toast);
+  - accessibility (`a11y`/UIA/MSAA) is `false`;
+  - `vsync` and `partial_present` are `false` (GDI full-frame BitBlt only);
+  - clipboard uses the existing CF_TEXT API (ASCII/ANSI text; Unicode
+    clipboard not verified); `clipboard_images`/`drop_files` are `false`;
+  - IME tests inject composition/commit/cancel through the public bridge and
+    exercise real `WM_IME_*` routing; live third-party IME candidate UI is not
+    automated, and the multi-window IME test covers the primary window;
+  - file-dialog validation/state and modal message-dialog actions are automated;
+    live OS file-dialog interaction is manual;
+  - debug server `start()` is a typed runtime `Unsupported` on Windows (it
+    compiles/links); `on_close` veto is ignored as on GTK.
+- **Windows text/fonts (P2.5b Win32, `cb229aa0c`, `6cac64afb`)**: DirectWrite
+  shaper, ABI layout guard, font discovery/registry and deterministic ordering
+  verified; `caps.bidi` is true only when the DirectWrite probe and layout guard
+  pass; POSIX/Linux shaping paths are unchanged. macOS CoreText remains blocked
+  by the missing macOS SDK/runner.
+- **Windows Vulkan (`7fd5baaff`, `9d9a463bc`)**: loader/Win32 surface/WSI and
+  primitives work on hardware, but there is no full renderer or parity claim:
+  GPU primitives for rounded rect/border/line/path/gradient/shadow are still
+  missing, full CPU-GPU corpus parity and GPU benchmarks/CI are open, real
+  hardware device loss is not simulated (injected OOD/device-lost mappings
+  only), `renderer_implemented=false`, no software ICD was installed on this
+  host, `VK_EXT_headless_surface` is absent (hidden Win32 surface fallback is
+  used), and TCC-built binaries crash in `vkCreateInstance` (`e06d7363`).
+- **Windows release slice (`066a82d2e`)**: pure-Chemical Ed25519 verifier,
+  Windows crash handling and `ui_assets` paths work; minidump exception stream
+  is absent on this host due to a `dbghelp` failure and falls back to a real
+  process/thread/module snapshot (documented); backtrace frames are raw, not
+  symbolized; Linux OpenSSL verifier/Linux crash paths are unchanged. Bundling
+  is a relocatable folder/ZIP + `.cmd`, not MSI/MSIX.
+- **Shared tests/CI**: the shared `lang/tests/ui` suite compiles and runs on
+  Windows for the default/headless/device-independent filters and real Win32
+  Vulkan WSI paths; GTK-only tests and unported bash probe filters report
+  `BLOCKED` honestly (exit `3`). GitHub Actions `windows-native` has not run
+  yet; macOS/WASM jobs are not present.
+- **TCC on Windows**: `TCCCompiler.exe` builds and version-checks, but direct
+  TCC app/hello linking fails with `unresolved reference to main`, and
+  TCC-built example apps/lib tests that enter `ui_gpu::resolve` crash with
+  `e06d7363` (reproduced in reduced C under TCC). The standalone `ui_win32`
+  suite also passes under TCC using `Renderer.Cpu`; use LLVM `Compiler.exe` for
+  UI binaries and GPU execution.
+- **macOS**: remains **blocked** (no Cocoa host/SDK/runner, no CoreText
+  shaper; do not fake Darling). **WASM**: host/GPU/backend todo.
+- Remaining cross-platform gaps tracked in `STATUS.md`: native Wayland (blocked
+  by missing headers), full GPU UI renderer/parity/real device loss and GPU
   benchmarks/CI, Windows/macOS accessibility, P8.1 release audit (blocked by
-  TCC size), and making `ui-examples` public only after P8.1.
+  TCC size, LLVM stripped ceiling, GTK PSS, static-1k/components-1k full-frame
+  and TCC startup), and making `ui-examples` public only after P8.1.
 
 ## Remaining Windows work (in suggested order)
 
-1. Merge and validate the parallel Windows packets: Win32 `ui_native` host,
-   Windows text/fonts, Windows Vulkan. Run `ui-ci-windows.ps1` and the
-   standalone `lang/tests/ui_win32`, `ui_windows_text`, `ui_windows_gpu` modules
-   on a real Windows host.
-2. Fix TCCCompiler Windows app linking (`unresolved reference to main`) so
-   TCC-native UI binaries and TCC contract/app gates can be claimed.
-3. Wire/verify live Windows IME, multi-window host manager, damage-only present
-   and per-window content equivalent to Linux `P3.6c`.
-4. Add Windows golden/headless parity evidence and update `STATUS.md`/`CI.md`
-   only with real runner results; keep GPU functional WARP/CI not-applicable
+1. Run the full local `scripts/ui-ci-windows.ps1 -Compiler llvm` gate to
+   completion and let GitHub Actions run the `windows-native` job; publish only
+   real runner results in `STATUS.md`/`CI.md` (the job has not run on GitHub
+   yet). Consider wiring `ui_windows_release`/`ui-p82b-windows.ps1` into CI as
+   an explicit module gate.
+2. Fix TCC Windows app linking (`unresolved reference to main`) and the
+   TCC-built `ui_gpu::resolve`/`vkCreateInstance` `e06d7363` crash so TCC-native
+   UI binaries and TCC GPU/contract/app gates can be claimed.
+3. Close Windows host/feature gaps: UIA/MSAA accessibility, notifications
+   (Shell_NotifyIcon/toast), vsync/partial present, Unicode clipboard/drop
+   files, live third-party IME and OS file-dialog automation, multi-window IME
+   coverage, debug server on Windows if needed.
+4. Continue GPU work toward a full renderer: rounded rect/border/line/path/
+   gradient/shadow primitives, full CPU-GPU corpus parity, real hardware
+   device-loss validation, GPU benchmarks/CI; then macOS/WASM hosts.
+5. Add Windows golden/headless parity evidence and update `STATUS.md`/`CI.md`
+   only with real runner results; keep GPU functional/WARP CI not-applicable
    until a real renderer exists.
 
 ## Safety / claims rules
 
 - Do not claim Windows/macOS/GPU parity until the corresponding host runs and
-  the gate is actually executed.
+  the gate is actually executed on the claimed platform. The Windows host
+  implementation is verified locally; GitHub Actions `windows-native` has not
+  been run yet.
 - Keep the no-panic whitelist and run ASAN/UBSAN on Linux-equivalent paths.
 - Do not lower the 100k scroll or memory gates; report full-frame vs event path
   separately.

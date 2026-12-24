@@ -504,6 +504,9 @@ func win32_debug_after_dispatch(hp : *mut Win32Host, st : *mut HeadlessState, ta
         var reported = ui_ctx_reported(&mut hp.ctx)
         if(reported.is_some()) { st.last_error = reported }
         if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
+        // Debug input bypasses win32_host_dispatch_pending; an app command can
+        // still open/close a toplevel, so let the host sync native windows.
+        hp.windows_dirty = true
         st.dirty = true
         win32_invalidate_window(hp, target)
     }
@@ -1026,6 +1029,9 @@ func win32_debug_activate_action(hp : *mut Win32Host, index : u32) {
             if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
             hp.debug.action_done()
         }
+        // Invoking a semantics action through the debug RPC can dispatch an
+        // app command that opens/closes a window; sync native toplevels.
+        hp.windows_dirty = true
         win32_invalidate(hp)
     }
 }

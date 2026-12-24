@@ -5139,12 +5139,21 @@ func now_ms() : i64 {
 // Explicit capture root. Set by the embedding app/probe; never defaults to the
 // current directory, so a debug client cannot pick an arbitrary write target.
 func capture_root_env() : string {
-    var v = std::get_env(&string_view("CHEMICAL_UI_CAPTURE_ROOT"))
-    switch(v) {
-        Some(s) => { if(s.size() > 0u) { return s.copy() } }
-        None() => { }
+    comptime if(def.windows) {
+        // Wide environment lookup so non-ASCII capture root directories
+        // survive UTF-16 -> UTF-8 conversion (narrow get_env uses the ANSI
+        // code page and would corrupt/miss them).
+        var wide = win_env_utf8(string_view("CHEMICAL_UI_CAPTURE_ROOT"))
+        if(wide.size() > 0u) { return wide }
+        return string()
+    } else {
+        var v = std::get_env(&string_view("CHEMICAL_UI_CAPTURE_ROOT"))
+        switch(v) {
+            Some(s) => { if(s.size() > 0u) { return s.copy() } }
+            None() => { }
+        }
+        return string()
     }
-    return string()
 }
 
 func random_token() : Result<string, UiError> {

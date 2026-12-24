@@ -1977,14 +1977,17 @@ func win32_extra_create(hp : *mut Win32Host, id : WindowId) : *mut Win32ExtraWin
         }
         hp.extra_created = true
         hp.multi_window = true
-        window::raw::window_show(ew.nw)
-        ew.mapped = true
+        // Publish window.open before showing the window: window_show can
+        // deliver WM_SETFOCUS synchronously, and the focus event must follow
+        // the open event that introduced the window id.
         if(hp.debug != null) {
             hp.debug.note_window(string_view("window.open"), ew.title.to_view(), hp.frames as u64)
             hp.debug.record_event(ui_debug::IN_WINDOW, 0.0f, 0.0f, 0u8, 0,
                 string_view(""), 2u32, ew.id.index(), string_view(""), 0u32, 0u32,
                 hp.state.frame.frame)
         }
+        window::raw::window_show(ew.nw)
+        ew.mapped = true
         return ew
     }
 }
@@ -2042,6 +2045,18 @@ func win32_host_sync_windows(hp : *mut Win32Host) {
     }
 }
 
+func win32_note_focus_event(hp : *mut Win32Host, id : WindowId) {
+    unsafe {
+        if(hp == null || hp.debug == null) { return }
+        var msg = string()
+        msg.append_view(&string_view("w"))
+        msg.append_uinteger(id.index() as ubigint)
+        msg.append_view(&string_view(":"))
+        msg.append_uinteger(id.generation() as ubigint)
+        hp.debug.note_window(string_view("window.focus"), msg.to_view(), hp.frames as u64)
+    }
+}
+
 @retained
 public func win32_host_set_window_focus(host : *mut Win32Host, id : WindowId, focused : bool) {
     unsafe {
@@ -2063,6 +2078,7 @@ public func win32_host_set_window_focus(host : *mut Win32Host, id : WindowId, fo
                 if(ew != null) { ew.force_full = true }
             }
             if(changed) {
+                win32_note_focus_event(hp, id)
                 var pst = win32_host_window_state(hp, prev)
                 if(pst != null && !prev.equals_window(id)) { pst.dirty = true }
                 hp.state.dirty = true

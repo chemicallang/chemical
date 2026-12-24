@@ -9,6 +9,8 @@ and/or file on disk. Linux-only paths are never used.
 """
 import argparse
 import base64
+import ctypes
+from ctypes import wintypes
 import json
 import os
 import re
@@ -31,6 +33,88 @@ def free_port():
     port = s.getsockname()[1]
     s.close()
     return port
+
+
+def makelparam(x, y):
+    return ((int(y) & 0xFFFF) << 16) | (int(x) & 0xFFFF)
+
+
+def find_window_hwnd(pid, title=None):
+    """Find the primary chem_window HWND owned by pid (largest visible one)."""
+    user32 = ctypes.windll.user32
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetClientRect.restype = wintypes.BOOL
+    user32.EnumWindows.argtypes = [WNDENUMPROC, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+
+    candidates = []
+
+    def _cb(hwnd, _lparam):
+        wpid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(wpid))
+        if wpid.value == pid and user32.IsWindowVisible(hwnd):
+            cls = ctypes.create_unicode_buffer(64)
+            user32.GetClassNameW(hwnd, cls, 64)
+            if cls.value == "chem_window":
+                buf = ctypes.create_unicode_buffer(256)
+                user32.GetWindowTextW(hwnd, buf, 256)
+                rc = wintypes.RECT()
+                user32.GetClientRect(hwnd, ctypes.byref(rc))
+                area = max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
+                candidates.append((area, buf.value, int(hwnd)))
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_cb), 0)
+    if title is not None:
+        for _area, text, hwnd in candidates:
+            if text == title:
+                return hwnd
+    if candidates:
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        return candidates[0][2]
+    return None
+
+
+def post_message(hwnd, msg, wp=0, lp=0):
+    user32 = ctypes.windll.user32
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostMessageW.restype = wintypes.BOOL
+    return bool(user32.PostMessageW(hwnd, msg, wp, lp))
+
+
+def set_thread_dpi_awareness(context):
+    """Set thread DPI context so PostMessage coordinates are not virtualized."""
+    try:
+        fn = getattr(ctypes.windll.user32, "SetThreadDpiAwarenessContext", None)
+        if fn is None:
+            return None
+        fn.argtypes = [ctypes.c_void_p]
+        fn.restype = ctypes.c_void_p
+        return fn(ctypes.c_void_p(context))
+    except Exception:
+        return None
+
+
+def restore_thread_dpi_awareness(old):
+    if old is None:
+        return
+    try:
+        fn = getattr(ctypes.windll.user32, "SetThreadDpiAwarenessContext", None)
+        if fn is not None:
+            fn.argtypes = [ctypes.c_void_p]
+            fn.restype = ctypes.c_void_p
+            fn(ctypes.c_void_p(old))
+    except Exception:
+        pass
 
 
 class Rpc:
@@ -78,13 +162,15 @@ class Rpc:
                 return self.notifications.pop(i).get("params", {})
         return None
 
-    def wait_notification(self, kind, timeout):
+    def wait_notification(self, kind, timeout, match=None):
         deadline = time.monotonic() + timeout
         try:
             while time.monotonic() < deadline:
-                got = self.take_notification(kind)
-                if got is not None:
-                    return got
+                for i, msg in enumerate(self.notifications):
+                    if (msg.get("method") == "events.event" and
+                            msg.get("params", {}).get("kind") == kind and
+                            (match is None or match(msg.get("params", {})))):
+                        return self.notifications.pop(i).get("params", {})
                 remaining = max(0.05, min(0.25, deadline - time.monotonic()))
                 self.sock.settimeout(remaining)
                 try:
@@ -157,7 +243,9 @@ class Probe:
         # Deliberately leave LOCALAPPDATA's target absent: the host must create
         # the per-user directory (and never follow a reparse point) itself.
         self.lad = os.path.join(self.base, "lad", "nested")
-        self.capture_root = os.path.join(self.base, "captures")
+        # Non-ASCII capture root: CHEMICAL_UI_CAPTURE_ROOT must be read through
+        # the wide Windows environment API, not the ANSI code page.
+        self.capture_root = os.path.join(self.base, "captures-ü")
         os.makedirs(self.capture_root, exist_ok=True)
         self.proc = None
         self.sock = None
@@ -189,7 +277,7 @@ class Probe:
             env["TMP"] = self.lad
         env["CHEMICAL_UI_DEBUG_TOKEN"] = self.token
         env["CHEMICAL_UI_CAPTURE_ROOT"] = self.capture_root
-        env["CHEMICAL_UI_QUIT_AFTER_MS"] = "45000"
+        env["CHEMICAL_UI_QUIT_AFTER_MS"] = "120000"
         args = [self.exe, f"--ui-debug-port={self.port}"] + (extra_args or [])
         self.proc = subprocess.Popen(args, env=env, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True)
@@ -858,7 +946,7 @@ class Probe:
                    "capture.start rejects regular file as destination dir")
 
         self.wait_idle()
-        cap_dir = f"win-capture-{self.proc.pid}"
+        cap_dir = f"win-capture-ü-{self.proc.pid}"
         cap_start = self.ok_result("capture.start",
                                    {"path": cap_dir, "max_frames": 4, "include_input": True,
                                     "include_screenshots": True},
@@ -866,6 +954,10 @@ class Probe:
         if cap_start:
             self.check(str(cap_start.get("capture_id", "")).startswith("cap-"),
                        "capture.start returned real id")
+            self.check("ü" in str(cap_start.get("path", "")) and
+                       os.path.normcase(os.path.realpath(str(cap_start.get("path", "")))).startswith(
+                           os.path.normcase(os.path.realpath(self.capture_root))),
+                       f"capture.start resolved non-ASCII root/subdir: {cap_start.get('path')!r}")
             busy = self.call("capture.start", {"path": cap_dir + "-busy", "max_frames": 2})
             self.check(busy.get("error", {}).get("code") == -32007, "second capture.start typed Busy")
             self.input_call("input.click", {"test_id": "debug-gesture"}, "input.click during capture")
@@ -885,6 +977,10 @@ class Probe:
                 cap_path = cap_stop.get("path", "")
                 self.check(cap_path != "" and os.path.isdir(cap_path),
                            f"capture directory exists: {cap_path}")
+                self.check("ü" in cap_path and
+                           os.path.isfile(os.path.join(cap_path, "manifest.json")) and
+                           os.path.isfile(os.path.join(cap_path, "inputs.jsonl")),
+                           "non-ASCII capture root wrote manifest.json + inputs.jsonl under temp")
                 if cap_path and os.path.isdir(cap_path):
                     manifest_path = os.path.join(cap_path, "manifest.json")
                     try:
@@ -923,6 +1019,210 @@ class Probe:
                         os.makedirs(self.artifact_dir, exist_ok=True)
                         # keep manifest + inputs summary as evidence
                         shutil.copyfile(manifest_path, os.path.join(self.artifact_dir, "capture-manifest.json"))
+
+        # ---------- capture.replay on Win32 (retained action input) ----------
+        self.wait_idle()
+        self.frame_step()
+        self.wait_idle()
+        stable_node = find_node(self.tree_nodes(), test_id="debug-stable")
+        self.check(stable_node is not None, "debug-stable node exists for capture.replay")
+        if stable_node:
+            # Focus the stable node first so action.invoke does not change the
+            # snapshot's focus field, leaving only the action result frame.
+            self.input_call("input.click", {"test_id": "debug-stable"},
+                            "pre-capture focus click debug-stable")
+            self.wait_idle()
+            self.frame_step()
+            self.wait_idle()
+            stable_node = find_node(self.tree_nodes(), test_id="debug-stable")
+        replay_state_before = self.snapshot_state()
+        replay_start = self.ok_result(
+            "capture.start",
+            {"path": f"win-replay-ü-{self.proc.pid}", "max_frames": 8,
+             "include_input": True, "include_screenshots": True},
+            "capture.start replay capture")
+        if replay_start and stable_node:
+            inv_rep = self.call("action.invoke", {"node_id": stable_node["id"]})
+            self.check("error" not in inv_rep and inv_rep.get("result", {}).get("queued") is True,
+                       f"action.invoke debug-stable during capture: {inv_rep}")
+            self.wait_idle()
+            self.frame_step()
+            self.wait_idle()
+            replay_stop = self.ok_result("capture.stop", {}, "capture.stop replay capture")
+            if replay_stop:
+                rep_id = replay_stop.get("capture_id", "")
+                rep_path = replay_stop.get("path", "")
+                rep_frames = int(replay_stop.get("frames", 0))
+                rep_inputs = int(replay_stop.get("inputs", 0))
+                self.check(rep_frames >= 1 and rep_inputs >= 1 and
+                           replay_stop.get("manifest") is True and replay_stop.get("inputs_file") is True,
+                           f"replay capture wrote {rep_frames} frames and {rep_inputs} inputs")
+                try:
+                    rep_man = json.load(open(os.path.join(rep_path, "manifest.json"), encoding="utf-8"))
+                except Exception as exc:
+                    rep_man = {}
+                    self.failures.append(f"replay capture manifest unreadable: {exc}")
+                rep_mframes = rep_man.get("frames", [])
+                rep_frame_hashes = {fr.get("hash") for fr in rep_mframes}
+                rep_action_recs = [r for r in rep_man.get("inputs", []) if r.get("kind") == "action"]
+                self.check(len(rep_action_recs) >= 1 and
+                           all(r.get("test_id") == "debug-stable" for r in rep_action_recs) and
+                           any(r.get("result_hash") and r.get("result_hash") in rep_frame_hashes
+                               for r in rep_action_recs),
+                           f"replay capture action records carry test_id/result_hash: {rep_action_recs}")
+                state_after_capture = self.snapshot_state()
+                if replay_state_before and state_after_capture:
+                    self.check(replay_state_before.get("state") == state_after_capture.get("state"),
+                               "stable action capture leaves state.snapshot unchanged")
+                bad_rep = self.call("capture.replay", {"capture_id": "cap-not-retained"})
+                self.check(bad_rep.get("error", {}).get("code") == -32002,
+                           "capture.replay with unknown capture_id typed NotFound")
+                self.wait_idle()
+                rep_resp = self.ok_result("capture.replay", {}, "capture.replay")
+                if rep_resp:
+                    cases = rep_resp.get("cases") or []
+                    exact_cases = [c for c in cases if c.get("status") == "exact"]
+                    self.check(rep_resp.get("capture_id") == rep_id and
+                               int(rep_resp.get("replayed", 0)) >= 1 and
+                               int(rep_resp.get("exact", 0)) == int(rep_resp.get("replayed", -1)) and
+                               int(rep_resp.get("mismatched", -1)) == 0 and
+                               int(rep_resp.get("skipped", -1)) == 0 and
+                               rep_resp.get("deterministic_subset") == rep_resp.get("exact") and
+                               rep_resp.get("review") is False,
+                               f"capture.replay exact deterministic frames: {rep_resp}")
+                    self.check(len(exact_cases) >= 1 and all(
+                        c.get("kind") == "action" and c.get("test_id") == "debug-stable" and
+                        c.get("expected") == c.get("actual") and c.get("expected") in rep_frame_hashes
+                        for c in exact_cases),
+                        f"capture.replay case hashes match captured manifest: {exact_cases}")
+                    self.check(int(rep_resp.get("frames", 0)) == rep_frames and
+                               int(rep_resp.get("hashes", 0)) == rep_frames,
+                               "capture.replay reports retained frame hashes")
+                state_after_replay = self.snapshot_state()
+                if replay_state_before and state_after_replay:
+                    self.check(replay_state_before.get("state") == state_after_replay.get("state"),
+                               "capture.replay stable action preserves state.snapshot")
+                if self.artifact_dir and os.path.isfile(os.path.join(rep_path, "manifest.json")):
+                    os.makedirs(self.artifact_dir, exist_ok=True)
+                    shutil.copyfile(os.path.join(rep_path, "manifest.json"),
+                                    os.path.join(self.artifact_dir, "capture-replay-manifest.json"))
+
+        # ---------- real OS Win32 input messages recorded into capture ----------
+        self.wait_idle()
+        self.frame_step()
+        self.wait_idle()
+        if primary:
+            self.call("window.focus", {"window": primary.get("id")})
+            self.wait_idle()
+            self.frame_step()
+            self.wait_idle()
+        primary_hwnd = find_window_hwnd(self.proc.pid, "Chemical Win32 Debug")
+        self.check(primary_hwnd is not None and primary_hwnd != 0,
+                   f"found real primary Win32 HWND for OS input injection: {primary_hwnd}")
+        gesture = find_node(self.tree_nodes(), test_id="debug-gesture")
+        if primary_hwnd and gesture:
+            gb = gesture.get("bounds") or {}
+            gx = int(float(gb.get("x", 0)) + float(gb.get("w", 0)) / 2.0)
+            gy = int(float(gb.get("y", 0)) + float(gb.get("h", 0)) / 2.0)
+            base_label = self.status_label()
+            base_moves = self.counter(base_label, "moves")
+            base_clicks = self.counter(base_label, "clicks")
+            base_keys = self.counter(base_label, "keys")
+            os_cap_start = self.ok_result(
+                "capture.start",
+                {"path": f"win-os-input-ü-{self.proc.pid}", "max_frames": 8,
+                 "include_input": True, "include_screenshots": True},
+                "capture.start OS input capture")
+            if os_cap_start:
+                lp = makelparam(gx, gy)
+                # The probe process can be DPI-unaware while the app is
+                # per-monitor aware; without this, Windows virtualizes posted
+                # mouse coordinates by the system DPI scale.
+                old_dpi_ctx = set_thread_dpi_awareness(-4)
+                try:
+                    posted = [
+                        post_message(primary_hwnd, 0x0200, 0, lp),        # WM_MOUSEMOVE
+                        post_message(primary_hwnd, 0x0201, 1, lp),        # WM_LBUTTONDOWN
+                        post_message(primary_hwnd, 0x0202, 0, lp),        # WM_LBUTTONUP
+                        post_message(primary_hwnd, 0x0100, 0x41, 0),      # WM_KEYDOWN VK_A
+                        post_message(primary_hwnd, 0x0102, ord("a"), 0),  # WM_CHAR 'a'
+                        post_message(primary_hwnd, 0x0101, 0x41, 0),      # WM_KEYUP VK_A
+                    ]
+                finally:
+                    restore_thread_dpi_awareness(old_dpi_ctx)
+                self.check(all(posted), "PostMessageW delivered OS mouse/key messages to HWND")
+                time.sleep(0.25)
+                self.frame_step()
+                self.wait_idle()
+                self.frame_step()
+                self.wait_idle()
+                os_cap_stop = self.ok_result("capture.stop", {}, "capture.stop OS input capture")
+                if os_cap_stop:
+                    oframes = int(os_cap_stop.get("frames", 0))
+                    oinputs = int(os_cap_stop.get("inputs", 0))
+                    self.check(oframes >= 1 and int(os_cap_stop.get("png_files", 0)) == oframes and
+                               os_cap_stop.get("manifest") is True and os_cap_stop.get("inputs_file") is True,
+                               f"OS input capture wrote {oframes} frames/PNGs + manifest")
+                    self.check(oinputs >= 6 and int(os_cap_stop.get("input_dropped", -1)) == 0 and
+                               int(os_cap_stop.get("dropped", -1)) == 0,
+                               f"OS input capture recorded {oinputs} inputs without drops")
+                    opath = os_cap_stop.get("path", "")
+                    try:
+                        oman = json.load(open(os.path.join(opath, "manifest.json"), encoding="utf-8"))
+                    except Exception as exc:
+                        oman = {}
+                        self.failures.append(f"OS capture manifest unreadable: {exc}")
+                    omf = oman.get("frames", [])
+                    oframe_hashes = {fr.get("hash") for fr in omf}
+                    orecs = oman.get("inputs", [])
+                    okinds = {r.get("kind") for r in orecs}
+                    self.check({"move", "press", "release", "key_down", "text", "key_up"}.issubset(okinds),
+                               f"OS-message-derived capture inputs include mouse/key/text kinds: {sorted(okinds)}")
+                    press_recs = [r for r in orecs if r.get("kind") == "press"]
+                    release_recs = [r for r in orecs if r.get("kind") == "release"]
+                    # window::MOUSE_LEFT is 0 (the window library's event
+                    # convention), so real WM_LBUTTON* records carry button 0.
+                    self.check(bool(press_recs) and bool(release_recs) and all(
+                        int(round(float(r.get("x", -1)))) == gx and
+                        int(round(float(r.get("y", -1)))) == gy and
+                        int(r.get("button", -1)) == 0 for r in press_recs + release_recs),
+                        f"OS mouse press/release kept HWND coordinates ({gx},{gy})/button=0: {press_recs + release_recs}")
+                    text_recs = [r for r in orecs if r.get("kind") == "text"]
+                    self.check(any(r.get("text") == "a" for r in text_recs),
+                               f"OS WM_CHAR produced text capture record: {text_recs}")
+                    key_recs = [r for r in orecs if r.get("kind") == "key_down"]
+                    self.check(bool(key_recs) and all(int(r.get("key_code", 0)) != 0 for r in key_recs),
+                               f"OS WM_KEYDOWN mapped to real key code: {key_recs}")
+                    self.check(any(r.get("result_hash") and r.get("result_hash") in oframe_hashes
+                                   for r in orecs),
+                               "OS input records linked to a real captured result frame hash")
+                    all_png_ok = True
+                    for fr in omf:
+                        pp = os.path.join(opath, fr.get("png", ""))
+                        if not os.path.isfile(pp):
+                            all_png_ok = False
+                            continue
+                        try:
+                            cw, ch, crgba = decode_png_rgba(open(pp, "rb").read())
+                            if (cw, ch) != (int(fr.get("width", -1)), int(fr.get("height", -1))) or \
+                               fnv1a64(crgba) != fr.get("hash"):
+                                all_png_ok = False
+                        except Exception:
+                            all_png_ok = False
+                    self.check(all_png_ok and len(omf) == oframes,
+                               "OS capture frame PNGs decode with matching hashes")
+                    after_label = self.status_label()
+                    self.check(self.counter(after_label, "moves") > base_moves and
+                               self.counter(after_label, "clicks") > base_clicks and
+                               self.counter(after_label, "keys") > base_keys,
+                               f"real OS messages reached app state: {after_label}")
+                    if self.artifact_dir and os.path.isfile(os.path.join(opath, "inputs.jsonl")):
+                        os.makedirs(self.artifact_dir, exist_ok=True)
+                        shutil.copyfile(os.path.join(opath, "inputs.jsonl"),
+                                        os.path.join(self.artifact_dir, "os-input-records.jsonl"))
+        else:
+            self.failures.append("OS input capture setup missing HWND or debug-gesture node")
+
         # window-targeted capture uses the extra window's real device allocation
         if extra_id and extra:
             ecap_start = self.ok_result("capture.start",
@@ -963,21 +1263,131 @@ class Probe:
                        any(r.get("code") == "frame.present" for r in logtail.get("records", [])),
                        "log.tail has real frame.present records")
             self.check(int(logtail.get("latest_seq", 0)) >= 1, "log.tail has latest_seq")
-        sub = self.ok_result("events.subscribe", {"kinds": ["frame", "error"]}, "events.subscribe")
-        if sub:
-            self.check(sub.get("subscribed") is True and sub.get("kinds") == ["frame", "error"],
-                       "events.subscribe subscribed")
+        # ---------- events: window kind filtering + real focus/open/close ----------
+        sub_win = self.ok_result("events.subscribe", {"kinds": ["window"]}, "events.subscribe window events")
+        if sub_win:
+            self.check(sub_win.get("subscribed") is True and sub_win.get("kinds") == ["window"],
+                       "events.subscribe window kind filtering selected")
+            primary_id = primary.get("id") if primary else None
+            cur_wl = self.call("window.list", {}).get("result") or {}
+            focused_now = cur_wl.get("focused")
+            if extra_id and primary_id:
+                target_a = primary_id if focused_now == extra_id else extra_id
+                target_b = extra_id if target_a == primary_id else primary_id
+                fa = self.call("window.focus", {"window": target_a})
+                self.check("error" not in fa and fa.get("result", {}).get("applied") is True,
+                           f"window.focus {target_a} applied for event test")
+                try:
+                    fev = self.rpc.wait_notification(
+                        "window", 4.0,
+                        lambda p, ta=target_a: p.get("code") == "window.focus" and p.get("message") == ta)
+                    self.check(fev.get("code") == "window.focus" and fev.get("message") == target_a,
+                               f"events.event window.focus delivered for {target_a}: {fev}")
+                except Exception as exc:
+                    self.failures.append(f"window.focus notification missing for {target_a}: {exc}")
+                fb = self.call("window.focus", {"window": target_b})
+                self.check("error" not in fb and fb.get("result", {}).get("applied") is True,
+                           f"window.focus {target_b} applied for event test")
+                try:
+                    fev2 = self.rpc.wait_notification(
+                        "window", 4.0,
+                        lambda p, tb=target_b: p.get("code") == "window.focus" and p.get("message") == tb)
+                    self.check(fev2.get("code") == "window.focus" and fev2.get("message") == target_b,
+                               f"events.event window.focus delivered for {target_b}: {fev2}")
+                except Exception as exc:
+                    self.failures.append(f"window.focus notification missing for {target_b}: {exc}")
+            # Filtering: frame.step publishes real frames, but only window is selected.
+            self.wait_idle()
             self.frame_step()
-            try:
-                fev = self.rpc.wait_notification("frame", 4.0)
-                self.check(isinstance(fev.get("frame"), int) and "damaged_pixels" in fev,
-                           "events.event frame delivered over real socket")
-            except Exception as exc:
-                self.failures.append(f"frame notification missing: {exc}")
+            self.wait_idle()
+            time.sleep(0.05)
+            stray_frames = [n for n in self.rpc.notifications
+                            if n.get("params", {}).get("kind") == "frame"]
+            self.check(len(stray_frames) == 0,
+                       "events.subscribe kinds=['window'] filters out frame notifications")
+            # App-owned runtime extra window open/close/focus through real actions.
+            open_node = find_node(self.tree_nodes(), test_id="debug-open")
+            if self.check(open_node is not None, "debug-open node exists for runtime window.open"):
+                inv_open = self.call("action.invoke", {"node_id": open_node["id"]})
+                self.check("error" not in inv_open and inv_open.get("result", {}).get("queued") is True,
+                           "action.invoke debug-open queues app extra-window creation")
+                self.wait_idle()
+                self.frame_step()
+                self.wait_idle()
+                try:
+                    oev = self.rpc.wait_notification(
+                        "window", 4.0,
+                        lambda p: p.get("code") == "window.open" and p.get("message") == "Debug Extra Two")
+                    self.check(oev.get("code") == "window.open" and oev.get("message") == "Debug Extra Two",
+                               f"events.event window.open delivered for app-created extra: {oev}")
+                except Exception as exc:
+                    self.failures.append(f"window.open notification missing: {exc}")
+                wl3 = self.call("window.list", {}).get("result") or {}
+                win3 = next((w for w in wl3.get("windows", []) if w.get("title") == "Debug Extra Two"), None)
+                self.check(win3 is not None and bool(WINDOW_ID.match(str((win3 or {}).get("id", "")))),
+                           f"window.list includes runtime app-created extra: {win3}")
+                if win3:
+                    new_extra_id = win3.get("id")
+                    # Showing the new window may focus it automatically. Move
+                    # focus back to primary first so the explicit window.focus
+                    # RPC below is a real transition; discard the creation-time
+                    # focus event so it cannot satisfy the check in its place.
+                    wl3b = self.call("window.list", {}).get("result") or {}
+                    if primary_id and wl3b.get("focused") != primary_id:
+                        fp = self.call("window.focus", {"window": primary_id})
+                        if "error" not in fp:
+                            try:
+                                self.rpc.wait_notification(
+                                    "window", 4.0,
+                                    lambda p, pi=primary_id: p.get("code") == "window.focus" and p.get("message") == pi)
+                            except Exception as exc:
+                                self.failures.append(
+                                    f"primary refocus notification missing before app-created extra focus: {exc}")
+                        self.rpc.notifications = [
+                            n for n in self.rpc.notifications
+                            if not (n.get("method") == "events.event" and
+                                    n.get("params", {}).get("kind") == "window" and
+                                    n.get("params", {}).get("code") == "window.focus" and
+                                    n.get("params", {}).get("message") == new_extra_id)]
+                    fn = self.call("window.focus", {"window": new_extra_id})
+                    self.check("error" not in fn and fn.get("result", {}).get("applied") is True,
+                               "window.focus app-created extra applied")
+                    try:
+                        nfev = self.rpc.wait_notification(
+                            "window", 4.0,
+                            lambda p, ne=new_extra_id: p.get("code") == "window.focus" and p.get("message") == ne)
+                        self.check(nfev.get("code") == "window.focus" and nfev.get("message") == new_extra_id,
+                                   f"events.event window.focus delivered for app-created extra: {nfev}")
+                    except Exception as exc:
+                        self.failures.append(f"app-created extra focus notification missing: {exc}")
+                    cnew = self.call("window.close", {"window": new_extra_id})
+                    self.check("error" not in cnew and cnew.get("result", {}).get("closed") is True,
+                               "window.close closed app-created extra")
+                    try:
+                        cev = self.rpc.wait_notification(
+                            "window", 4.0, lambda p: p.get("code") == "window.close")
+                        self.check(cev.get("code") == "window.close",
+                                   f"events.event window.close delivered for app-created extra: {cev}")
+                    except Exception as exc:
+                        self.failures.append(f"app-created extra close notification missing: {exc}")
+                    self.wait_idle()
+                    self.frame_step()
+                    self.wait_idle()
+                    wl_after_new = self.call("window.list", {}).get("result") or {}
+                    self.check(len(wl_after_new.get("windows", [])) == 2,
+                               "window.list after closing app-created extra shows 2 windows")
         if extra_id:
             wclose = self.ok_result("window.close", {"window": extra_id}, "window.close extra")
             if wclose:
                 self.check(wclose.get("closed") is True, "window.close closed extra window")
+                if sub_win:
+                    try:
+                        wcev = self.rpc.wait_notification(
+                            "window", 4.0, lambda p: p.get("code") == "window.close")
+                        self.check(wcev.get("code") == "window.close",
+                                   f"events.event window.close delivered for initial extra: {wcev}")
+                    except Exception as exc:
+                        self.failures.append(f"initial extra close notification missing: {exc}")
                 self.wait_idle()
                 self.frame_step()
                 self.wait_idle()
@@ -986,6 +1396,27 @@ class Probe:
                 stale_w = self.call("window.close", {"window": extra_id})
                 self.check(stale_w.get("error", {}).get("code") == -32002,
                            f"closed extra window.close typed NotFound (-32002): {stale_w}")
+        if sub_win:
+            wunsub = self.ok_result("events.unsubscribe", {}, "events.unsubscribe window")
+            if wunsub:
+                self.check(wunsub.get("subscribed") is False and
+                           wunsub.get("was_subscribed") is True and
+                           int(wunsub.get("delivered", 0)) >= 3,
+                           f"window subscription delivered and unsubscribed: {wunsub}")
+
+        # frame/error subscription for the remaining socket notification checks
+        sub = self.ok_result("events.subscribe", {"kinds": ["frame", "error"]}, "events.subscribe")
+        if sub:
+            self.check(sub.get("subscribed") is True and sub.get("kinds") == ["frame", "error"],
+                       "events.subscribe subscribed")
+            self.wait_idle()
+            self.frame_step()
+            try:
+                fev = self.rpc.wait_notification("frame", 4.0)
+                self.check(isinstance(fev.get("frame"), int) and "damaged_pixels" in fev,
+                           "events.event frame delivered over real socket")
+            except Exception as exc:
+                self.failures.append(f"frame notification missing: {exc}")
 
         # ---------- inspector live overlay (F12 / pick / Escape) ----------
         if self.call("inspector.get").get("result", {}).get("enabled") is False:
@@ -1005,7 +1436,9 @@ class Probe:
                 pick_node = find_node(self.tree_nodes(), test_id="debug-entry")
                 if pick_node:
                     pb = pick_node.get("bounds", {})
-                    cx = float(pb.get("x", 0)) + float(pb.get("w", 0)) / 2.0
+                    # Pick in the field's right-side padding, clear of the
+                    # child Text node whose width follows the edited value.
+                    cx = float(pb.get("x", 0)) + float(pb.get("w", 0)) * 0.85
                     cy = float(pb.get("y", 0)) + float(pb.get("h", 0)) / 2.0
                     self.input_call("input.click", {"x": cx, "y": cy}, "inspector pick click")
                     igsel = self.call("inspector.get").get("result", {})
@@ -1087,7 +1520,7 @@ class Probe:
         if self.artifact_dir and exited:
             try:
                 os.makedirs(self.artifact_dir, exist_ok=True)
-                open(os.path.join(self.artifact_dir, "discovery.json"), "w", encoding="utf-8").write(
+                open(os.path.join(self.artifact_dir, "discovery.json"), "w", encoding="utf-8", newline="\n").write(
                     json.dumps({k: v for k, v in self.info.items() if k != "token"}, indent=2) +
                     "\n{\"token\":\"<redacted>\",\"discovery_removed\":true}\n")
             except Exception:

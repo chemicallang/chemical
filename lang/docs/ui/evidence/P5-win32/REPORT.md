@@ -1,16 +1,20 @@
 # P5 Windows runtime debug server integration
 
 **State:** implemented and verified on a real Windows host (uncommitted work in
-`C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-debug`, branch
-`ui/windows-debug`, based on `552f6fbd2`).
-**Raw probe output:** `logs/probe-run.log` (`WINDOWS DEBUG PROBE PASS (218 checks)`
+`C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-debug2`, branch
+`ui/windows-debug-gaps`, based on `764aaf6b7`).
+**Raw probe output:** `logs/probe-run.log` (`WINDOWS DEBUG PROBE PASS (266 checks)`
 and `WINDOWS DEBUG FALLBACK PASS`, exit 0).
-**Regression/static logs:** `logs/ui_win32-run.log`, `logs/lint.log`,
+**Regression/static logs:** `logs/ui_win32-run.log` (prior slice baseline; this
+slice's rebuild attempt stalled in the compiler, see below), `logs/lint.log`,
 `logs/chemical-only.log`, `logs/api-index.log`, `logs/summary.log`.
 
 ## What changed
 
-- `lang/libs/ui_debug/src/debug.ch`
+- `lang/libs/ui_debug/src/debug.ch` (this slice: `CHEMICAL_UI_CAPTURE_ROOT` on
+  Windows is read through `win_env_utf8`/`GetEnvironmentVariableW` and converted
+  UTF-16 to UTF-8, so non-ASCII capture roots work; the POSIX `std::get_env`
+  branch is unchanged)
   - Removed the Windows `start()` `Unsupported` guard; the existing real TCP
     NDJSON server now starts on Win32 (Winsock `try_listen_addr`, nonblocking
     accept loop, 100 ms recv timeout, `CreateThread`/`WaitForSingleObject`/
@@ -43,7 +47,11 @@ and `WINDOWS DEBUG FALLBACK PASS`, exit 0).
     live listening port. A second process binding the same debug port now fails
     honestly instead of creating a second discovery entry. POSIX
     `SO_REUSEADDR` is unchanged.
-- `lang/libs/ui_native/src/win32.ch`
+- `lang/libs/ui_native/src/win32.ch` (this slice: minimal focus-event edit only)
+  - Real primary/extra focus transitions now emit a `window` debug event
+    (`code:"window.focus"`, `message:"w<index>:<generation>"`) so
+    `events.subscribe {kinds:["window"]}` delivers focus changes alongside
+    open/close.
   - `Win32Host`/`Win32ExtraWindow` gained real per-window `SemanticsTree`,
     `DebugServer`, inspector cache and error-log state; primary initial title is
     published into the `UiCtx` registry so `window.list`/`app.info.window.title`
@@ -56,7 +64,9 @@ and `WINDOWS DEBUG FALLBACK PASS`, exit 0).
     window open/close log/events; `F12`/`Escape` raw-key interception and
     pick-mode pointer consumption; extra-window paint refreshes the primary
     published snapshot.
-- `lang/libs/ui_native/src/win32_debug.ch` (new, `if windows`)
+- `lang/libs/ui_native/src/win32_debug.ch` (new, `if windows`; this slice marks
+  `windows_dirty` after debug input/action dispatch so an app command invoked
+  through the debug RPC that opens a window gets a real native toplevel sync)
   - Full Win32 host debug bridge: lifecycle, `snapshot_from_tree` publication
     including extra-window nodes/layout/damage, screenshot grabs/capture buffers,
     input command dispatch through the normal `headless_dispatch_event` path
@@ -72,17 +82,25 @@ and `WINDOWS DEBUG FALLBACK PASS`, exit 0).
   - `chemical.mod` + `src/main.ch`: normal Win32 app with heading/button/
     editable field/list/scroll/gesture pad/error button, optional second
     app-owned window (`--extra-window`), optional audit fixture
-    (`--audit-fixture`) and an opt-in `StateHook`.
+    (`--audit-fixture`) and an opt-in `StateHook`; this slice adds a pixel-stable
+    command target (`debug-stable`) for capture.replay and a runtime app-owned
+    window opener (`debug-open`) for real `window.open`.
   - `probe.py`: real localhost TCP JSON-RPC probe (no mock) launching the app
-    with `CHEMICAL_UI_DEBUG_TOKEN`, `CHEMICAL_UI_CAPTURE_ROOT`,
-    `--ui-debug-port=N` and a `%LOCALAPPDATA%` override (also tests the
-    `%TEMP%` fallback with `LOCALAPPDATA` unset).
+    with `CHEMICAL_UI_DEBUG_TOKEN`, `CHEMICAL_UI_CAPTURE_ROOT` pointing at a
+    non-ASCII temp directory (`captures-ü`), `--ui-debug-port=N` and a
+    `%LOCALAPPDATA%` override (also tests the `%TEMP%` fallback with
+    `LOCALAPPDATA` unset). This slice adds capture.replay, non-ASCII subdir
+    capture, real Win32 `PostMessageW` OS input injection during capture
+    (DPI-awareness context set so posted client coordinates are not
+    virtualized), and `events.subscribe` `window`-kind filtering plus real
+    focus/open/close event checks.
 - `lang/docs/ui/PROTOCOL.md`
-  - Documented the real Windows LocalAppData/TEMP discovery and Win32 debug
-    host/inspector support (removed stale “future work”/GTK-only claims).
+  - Documented the real Windows LocalAppData/TEMP discovery, Win32 debug
+    host/inspector support, wide capture-root env lookup and Win32
+    `window.focus` event delivery.
 - `lang/docs/ui/evidence/P5-win32/`
   - This report, probe/static/regression logs, discovery record (token
-    redacted), and a real capture manifest.
+    redacted), real capture/replay manifests and real OS-input capture records.
 
 ## Deliberate behavior / security notes
 
@@ -98,26 +116,35 @@ and `WINDOWS DEBUG FALLBACK PASS`, exit 0).
   rejected; `GetFinalPathNameByHandleW` real-path containment checked).
 - No C shims were added; all code is pure Chemical using existing `cstd`/`fs`/
   `std` extern declarations and the shared `net::raw` APIs.
+- The probe's OS-input check sets a per-monitor DPI awareness context on its own
+  thread around `PostMessageW` so a DPI-unaware Python process does not have
+  mouse coordinates virtualized by Windows before they reach the HWND. The host
+  event path records the raw client coordinates and maps left mouse (window
+  library `MOUSE_LEFT == 0`) normally; debug input clicks continue to use the
+  UI's 1..3 button numbering.
 
 ## Exact commands and results
 
-Build the probe app (temp compiler shim with `libs` junction -> this worktree):
+Build the probe app (temp compiler shim with `libs` junction -> this worktree
+and `--res` pointing at the rebuilt LLVM clang resource tree):
 
 ```powershell
-C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-debug-compiler\Compiler.exe `
+C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-debug2-compiler\Compiler.exe `
   lang\tests\ui_windows_debug\chemical.mod `
-  -o C:\Users\ACER\AppData\Local\Temp\opencode\ui_windows_debug_app.exe `
-  --mode debug_quick --no-cache
+  -o C:\Users\ACER\AppData\Local\Temp\opencode\ui_windows_debug_gaps.exe `
+  --mode debug_quick --no-cache `
+  --res D:\Programming\Chemical\chemical\out\host\lib\clang\22
 # exit 0
 ```
 
-Run the real socket probe (218 checks + fallback):
+Run the real socket probe (266 checks + fallback):
 
 ```powershell
+$env:PYTHONIOENCODING='utf-8'
 python lang\tests\ui_windows_debug\probe.py `
-  --exe C:\Users\ACER\AppData\Local\Temp\opencode\ui_windows_debug_app.exe `
-  --artifact-dir C:\Users\ACER\AppData\Local\Temp\opencode\ui_debug_artifacts
-# WINDOWS DEBUG PROBE PASS (218 checks)
+  --exe C:\Users\ACER\AppData\Local\Temp\opencode\ui_windows_debug_gaps.exe `
+  --artifact-dir C:\Users\ACER\AppData\Local\Temp\opencode\ui_debug_artifacts_gaps
+# WINDOWS DEBUG PROBE PASS (266 checks)
 # WINDOWS DEBUG FALLBACK PASS
 # exit 0
 ```
@@ -152,10 +179,22 @@ The probe verified, over real TCP and real files:
 - capture root confinement (traversal, absolute outside, Windows directory
   junction/reparse point, regular-file destination rejected), real capture
   frames/PNGs/manifest/inputs with hash verification, Busy second capture,
-  window-targeted extra capture frames at extra device size and input window
-  index;
-- `log.tail` real frame/error records, `events.subscribe` real frame + real
-  `PermissionDenied` host error notifications, unsubscribe;
+  non-ASCII `CHEMICAL_UI_CAPTURE_ROOT` + non-ASCII capture subdir writing real
+  manifest/inputs/frames under temp, window-targeted extra capture frames at
+  extra device size and input window index;
+- `capture.replay` on Win32: retained real action record (`debug-stable`,
+  test_id + result_hash), replayed exact deterministic frame hash equal to the
+  captured manifest hash, zero mismatch/skip/review, unknown capture_id typed
+  NotFound, state.snapshot unchanged;
+- real Win32 OS input injection (`PostMessageW` WM_MOUSEMOVE/LBUTTONDOWN/UP,
+  WM_KEYDOWN/WM_CHAR/WM_KEYUP to the real primary HWND during capture) recorded
+  as move/press/release/key_down/text/key_up inputs with matching HWND
+  coordinates, real key code/text, result frame hashes, decoded PNG hashes and
+  app state changes;
+- `log.tail` real frame/error records, `events.subscribe {kinds:["window"]}`
+  filtering out frame notifications and delivering real `window.focus`
+  (primary/extra/app-created extra), `window.open` (runtime app-owned extra) and
+  `window.close` events, plus `frame`/`error` notifications and unsubscribe;
 - `window.list` primary + real extra window ids/titles/mapped/device,
   `window.focus` primary/extra, extra screenshot dims/hash distinct from
   primary, window-targeted input, `window.close` extra + stale `NotFound`,
@@ -164,30 +203,22 @@ The probe verified, over real TCP and real files:
   live node, Escape closes and restores exact baseline frame hash;
 - clean `shutdown` result, process exit 0, discovery removed.
 
-Regression and static gates:
+Regression and static gates (this slice):
 
 ```powershell
-# existing standalone Win32 suite (compiled against this worktree's libs)
-Compiler.exe lang\tests\ui_win32\chemical.mod -o <temp>\ui_win32_tests.exe --mode debug_quick --no-cache
-<temp>\ui_win32_tests.exe
-# ui_win32 headless PASS
-# ui_win32 smoke-click PASS ...
-# ui_win32 smoke-close PASS ...
-# ui_win32 multiwindow PASS ...
-# ui_win32 ime PASS ...
-# ui_win32 shell PASS ...
-# ui_win32 ALL PASS (exit 0)
-
 python scripts\ui_lint.py                  # pass, 0 findings, 30/30 whitelisted
-python scripts\ui_lint.py --fixtures       # PASS
 python scripts\ui_chemical_only.py         # PASS (18 trees, 0 forbidden, 0 link c)
 python scripts\ui_api_index.py --check     # OK (matches baseline)
-
-# cross-translate POSIX app (no Linux linker installed on this host)
-Compiler.exe lang\tests\ui\debug_app\chemical.mod -o <temp>\cross-linux.o `
-  --mode debug_quick --no-cache --target x86_64-unknown-linux-gnu
-# all modules typechecked/emitted to the link step; only linker failed (no Linux linker)
+git diff --check                           # clean
 ```
+
+The prior slice's `ui_win32` suite log (`logs/ui_win32-run.log`, ALL PASS)
+remains in this evidence directory. Rebuilding that suite in this worktree this
+slice was attempted with `wt-win32-debug2-compiler\Compiler.exe` (with and
+without `FILE_ORDER_SEED`); the compiler stalled indefinitely while building the
+unrelated `ui_gpu` module (0-byte `object.o`), so that rebuild was terminated
+and is not reported as a pass here. The probe app built and exercised the same
+`ui_native`/`win32.ch`/`win32_debug.ch` sources instead.
 
 ## Remaining gaps / scope honesty
 
@@ -199,13 +230,13 @@ Compiler.exe lang\tests\ui\debug_app\chemical.mod -o <temp>\cross-linux.o `
   unsupported cases typed `Unsupported`.
 - **MCP adapter / `ui_cli` Windows probes** are not ported/tested here; only the
   raw TCP/JSON-RPC endpoint and Python probe were driven on Windows.
-- **Capture replay** (`capture.replay`) was not exercised on Win32 (capture
-  start/stop/manifest/frame PNG hashes/inputs were verified); the replay server
-  logic is shared with GTK.
-- **Real OS keyboard/mouse event injection** recording into capture was wired
-  in the host event paths; the probe's capture input records came from the real
-  debug input dispatch path, not from synthesized `PostMessage` OS events.
-- Window open/close debug events are emitted by the Win32 host; the probe tested
-  `window.list/focus/close` and targeted input/screenshot/audit/capture, but not
-  the `events.event` kind `window` subscription.
+- `capture.replay` exactness is verified for the deterministic action subset
+  (`action.invoke` on a pixel-stable node). Pointer/key/text records without a
+  stable replayable action target are still reported as `skipped` by the shared
+  protocol contract, not fabricated as exact.
+- GTK/Linux runtime behavior was preserved in source (POSIX capture-root branch
+  unchanged; GTK focus event semantics unchanged), but no Linux runtime probe was
+  run on this Windows host; the `win32.ch` focus event addition is Win32-specific.
+- The `ui_win32` regression suite was not re-run in this slice because the
+  compiler stalled on the unrelated `ui_gpu` module (see Regression above).
 - WebSocket/WASM relay, macOS, and GPU debug parity remain outside this slice.

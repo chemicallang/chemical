@@ -191,6 +191,37 @@ impl Application for WinDebugApp {
             Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnDanger))
         b.child(err_btn, ebl)
 
+        // Pixel-stable command target used by capture.replay: invoking it
+        // dispatches a real press/release/command but does not mutate app state.
+        var stable_btn = b.row(key("wd_stable_button"),
+            Style.new().width(Dim.Px(180.0f)).height(Dim.Px(44.0f)).padding_all(Space.SM).background(ColorToken.Primary).radius(Radius.SM))
+        b.focusable(stable_btn, 0i32)
+        b.command(stable_btn, CommandId.make(79u32))
+        var sbs = sem(Role.Button, "Stable Action")
+        sbs.actions.focus = true
+        sbs.actions.press = true
+        b.semantics(stable_btn, sbs)
+        b.test_id(stable_btn, "debug-stable")
+        b.child(col, stable_btn)
+        var sbl = b.text(key("wd_stable_label"), "Stable Action",
+            Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnPrimary))
+        b.child(stable_btn, sbl)
+
+        // Runtime app-owned extra window creation for real window.open events.
+        var open_btn = b.row(key("wd_open_button"),
+            Style.new().width(Dim.Px(180.0f)).height(Dim.Px(44.0f)).padding_all(Space.SM).background(ColorToken.SurfaceRaised).radius(Radius.SM))
+        b.focusable(open_btn, 0i32)
+        b.command(open_btn, CommandId.make(80u32))
+        var obs = sem(Role.Button, "Open Extra")
+        obs.actions.focus = true
+        obs.actions.press = true
+        b.semantics(open_btn, obs)
+        b.test_id(open_btn, "debug-open")
+        b.child(col, open_btn)
+        var obl = b.text(key("wd_open_label"), "Open Extra",
+            Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.OnSurface))
+        b.child(open_btn, obl)
+
         if(self.audit_fixture) {
             var low = b.text(key("wd_low_contrast"), "Low Contrast",
                 Style.new().height(Dim.Px(22.0f)).text(TextRole.Body).foreground(ColorToken.Surface))
@@ -277,6 +308,14 @@ impl Application for WinDebugApp {
                 ctx.request_view()
             } else if(id == 78u32) {
                 ctx.report_error(key("wd_error"), UiError.make(ErrorCode.PermissionDenied, "deliberate debug error"))
+            } else if(id == 79u32) {
+                // Stable action: real command dispatch with no state change.
+            } else if(id == 80u32) {
+                var spec = WindowSpec.make()
+                spec.title = "Debug Extra Two"
+                spec.size = Size.new(180.0f, 120.0f)
+                var opened = ctx.open_window(spec)
+                if(opened is Result.Ok) { ctx.request_view() }
             }
         }
         return Result.Ok<Unit,UiError>(Unit{})

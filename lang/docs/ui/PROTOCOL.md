@@ -315,8 +315,9 @@ immediately. Notifications are newline-delimited JSON-RPC notifications:
 ```
 
 `error` events carry the real host `UiError` code/message and a `node` only when
-the host has one. `window` events carry `code` (`window.open|window.close`) and
-`message`; `a11y` events add `mirrored`/`total`; `log` events add `level`.
+the host has one. `window` events carry `code` (`window.open|window.close`, plus
+`window.focus` with the focused `w<index>:<generation>` as `message` on Win32)
+and `message`; `a11y` events add `mirrored`/`total`; `log` events add `level`.
 The event ring is bounded at 256. If a slow client misses entries, the server
 emits one `events.dropped` notification `{count, next_seq}` and continues from
 the oldest retained event. `events.unsubscribe` (alias `events.close`) returns
@@ -334,7 +335,9 @@ real native toplevel); closing the primary quits the app, so that combination is
 a typed `Unsupported` instead of an RPC that would kill the connection.
 `window.open` is typed `Unsupported` because a new window needs app-provided
 `WindowSpec`/content, not a host-invented empty toplevel. `window.focus` raises
-the real native window and updates the host registry focused flag; on GTK the
+the real native window and updates the host registry focused flag; on Win32 a
+real primary/extra focus transition also emits a `window` event with code
+`window.focus` and the focused window id as `message`; on GTK the
 compositor may still choose not to hand keyboard focus to a background app on
 some Wayland/X11 policies (the registry/event target is still deterministic).
 
@@ -471,7 +474,8 @@ writes the real `inspector-on.png`, `inspector-picked.png`, and
 
 `capture.start {path, fps?, max_frames?, include_input?, include_screenshots?}`.
 Writes are confined to the configured root (`CHEMICAL_UI_CAPTURE_ROOT`, an
-absolute path). Relative paths are resolved under the root; absolute paths and
+absolute path; on Windows read through the wide UTF-16 environment API so
+non-ASCII directory names work). Relative paths are resolved under the root; absolute paths and
 `..` segments must stay under it; escapes return `PermissionDenied`. Existing
 symlink components (including the final capture/frames directory) are rejected
 with `PermissionDenied`, and the created directory is re-checked with

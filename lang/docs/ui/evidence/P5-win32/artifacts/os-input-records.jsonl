@@ -1,0 +1,8 @@
+{"seq":1,"ts_ms":1798124625888,"frame":72,"kind":"move","x":118.00,"y":244.00,"button":0,"key_code":0,"command":0,"window":1,"text":"","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":2,"ts_ms":1798124625888,"frame":72,"kind":"press","x":118.00,"y":244.00,"button":0,"key_code":0,"command":0,"window":1,"text":"","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":3,"ts_ms":1798124625888,"frame":72,"kind":"release","x":118.00,"y":244.00,"button":0,"key_code":0,"command":0,"window":1,"text":"","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":4,"ts_ms":1798124625888,"frame":72,"kind":"key_down","x":0.00,"y":0.00,"button":0,"key_code":16,"command":0,"window":1,"text":"","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":5,"ts_ms":1798124625888,"frame":72,"kind":"text","x":0.00,"y":0.00,"button":0,"key_code":0,"command":0,"window":1,"text":"a","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":6,"ts_ms":1798124625888,"frame":72,"kind":"key_up","x":0.00,"y":0.00,"button":0,"key_code":16,"command":0,"window":1,"text":"","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":7,"ts_ms":1798124625888,"frame":72,"kind":"text","x":0.00,"y":0.00,"button":0,"key_code":0,"command":0,"window":1,"text":"a","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}
+{"seq":8,"ts_ms":1798124625888,"frame":72,"kind":"text","x":0.00,"y":0.00,"button":0,"key_code":0,"command":0,"window":1,"text":"a","test_id":"","node":"n0:0","result_frame":73,"result_hash":"9ea90f1c321b3581"}

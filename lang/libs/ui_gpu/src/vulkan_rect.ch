@@ -34,7 +34,7 @@ public enum GpuRectStatus {
     CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument,
     ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed,
     ShaderInvalid, VertexBufferFailed, IndexBufferFailed, CountTooLarge,
-    Overflow
+    Overflow, DeviceLost, OutOfMemory
 }
 
 const RECT_MAX_DIMENSION : u32 = 16384u32
@@ -1544,7 +1544,13 @@ public func rect_batch_draw(desc : &GpuRectBatchDesc, rects : &[GpuRect]) : GpuR
     result = unsafe(ctx.fns.queue_submit(queue, 1u32, &raw mut submit, ctx.fence))
     if(result != VkResult.Success) {
         var msg = rect_vk_message("vkQueueSubmit failed", result as i32)
-        rect_fail(&mut out, GpuRectStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            rect_fail(&mut out, GpuRectStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            rect_fail(&mut out, GpuRectStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            rect_fail(&mut out, GpuRectStatus.SubmitFailed, msg.to_view(), &started)
+        }
         return out
     }
     result = unsafe(ctx.fns.wait_for_fences(device, 1u32, &raw mut ctx.fence, VK_TRUE,
@@ -1552,7 +1558,13 @@ public func rect_batch_draw(desc : &GpuRectBatchDesc, rects : &[GpuRect]) : GpuR
     if(result != VkResult.Success) {
         unsafe { var _ = ctx.fns.device_wait_idle(device) }
         var msg = rect_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-        rect_fail(&mut out, GpuRectStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            rect_fail(&mut out, GpuRectStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            rect_fail(&mut out, GpuRectStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            rect_fail(&mut out, GpuRectStatus.FenceFailed, msg.to_view(), &started)
+        }
         return out
     }
     out.draw_micros = rect_elapsed_micros(&draw_started)

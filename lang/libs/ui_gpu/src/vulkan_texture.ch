@@ -32,7 +32,7 @@ public enum GpuTextureStatus {
     RenderPassFailed, FramebufferFailed, CommandFailed, SubmitFailed,
     FenceFailed, ReadbackFailed, InvalidArgument, UploadFailed, SurfaceFailed,
     SwapchainFailed, ExtensionUnavailable, PresentUnsupported, AcquireFailed,
-    PresentFailed, DrawFailed, ShaderInvalid, BufferTooSmall
+    PresentFailed, DrawFailed, ShaderInvalid, BufferTooSmall, DeviceLost, OutOfMemory
 }
 
 public enum GpuTextureFormat { Auto, Rgba8Unorm, Bgra8Unorm }
@@ -162,6 +162,9 @@ public struct GpuTextureDesc {
     var inject_bad_draw : bool
     var inject_no_present : bool
     var loader_path : string
+    // Test/diagnostic hooks: injected driver result codes, never hardware loss.
+    var inject_out_of_date_count : u8
+    var inject_device_lost : bool
 
     @make
     public func make(width_ : u32, height_ : u32) : GpuTextureDesc {
@@ -183,7 +186,8 @@ public struct GpuTextureDesc {
             inject_bad_shader : false, inject_bad_sampler : false,
             inject_bad_descriptor : false, inject_bad_pipeline : false,
             inject_bad_draw : false, inject_no_present : false,
-            loader_path : string()
+            loader_path : string(), inject_out_of_date_count : 0u8,
+            inject_device_lost : false
         }
     }
 }
@@ -221,6 +225,8 @@ public struct GpuTextureImage {
     var present_mode : GpuSwapchainPresentMode
     var composite_alpha : u32
     var last_present_result : i32
+    var out_of_date_count : u32
+    var recreated_count : u32
     var upload_micros : u64
     var init_micros : u64
     var draw_micros : u64
@@ -250,6 +256,7 @@ public struct GpuTextureImage {
             readback_available : false,
             present_mode : GpuSwapchainPresentMode.Auto,
             composite_alpha : 0u32, last_present_result : 0i32,
+            out_of_date_count : 0u32, recreated_count : 0u32,
             upload_micros : 0u64, init_micros : 0u64, draw_micros : 0u64,
             readback_micros : 0u64, present_micros : 0u64,
             total_micros : 0u64, pixels : vector<u8>(), message : string()
@@ -379,6 +386,23 @@ struct VkTextureContext {
     var mapped : *mut void
     var mapped_memory : *mut void
     var win32_window : *mut void
+
+    // Surface/swapchain supervision state (stored for resize/OOD recreation).
+    var physical : *mut void
+    var get_surface_caps : PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR
+    var memory_properties : VkPhysicalDeviceMemoryProperties
+    var image_format : u32
+    var color_space : u32
+    var present_mode : u32
+    var composite_alpha : u32
+    var current_transform : u32
+    var graphics_family : u32
+    var present_family : u32
+    var extent_width : u32
+    var extent_height : u32
+    var swapchain_usage : VkFlags
+    var readback_available : bool
+    var readback_bytes : u32
 
     var destroy_surface : PFN_vkDestroySurfaceKHR
     var fns : VkDeviceFunctions
@@ -581,6 +605,259 @@ func texture_image_barrier(ctx : &VkTextureContext, cmd : *mut void, image : *mu
     }
 }
 
+func texture_set_msg(msg : &mut string, value : string) {
+    msg.clear()
+    msg.append_string(&value)
+}
+
+func texture_destroy_swapchain_frames(ctx : &mut VkTextureContext) {
+    var k : u32 = 0u32
+    while(k < ctx.image_count) {
+        if(ctx.swapchain_framebuffers[k as usize] != null &&
+           ctx.fns.destroy_framebuffer != null) {
+            unsafe {
+                ctx.fns.destroy_framebuffer(ctx.device,
+                    ctx.swapchain_framebuffers[k as usize], null)
+            }
+        }
+        ctx.swapchain_framebuffers[k as usize] = null
+        if(ctx.swapchain_views[k as usize] != null &&
+           ctx.fns.destroy_image_view != null) {
+            unsafe {
+                ctx.fns.destroy_image_view(ctx.device,
+                    ctx.swapchain_views[k as usize], null)
+            }
+        }
+        ctx.swapchain_views[k as usize] = null
+        k = k + 1u32
+    }
+    ctx.image_count = 0u32
+}
+
+func texture_destroy_readback_buffer(ctx : &mut VkTextureContext) {
+    if(ctx.readback_buffer != null && ctx.fns.destroy_buffer != null) {
+        unsafe { ctx.fns.destroy_buffer(ctx.device, ctx.readback_buffer, null) }
+    }
+    ctx.readback_buffer = null
+    if(ctx.readback_memory != null && ctx.fns.free_memory != null) {
+        unsafe { ctx.fns.free_memory(ctx.device, ctx.readback_memory, null) }
+    }
+    ctx.readback_memory = null
+}
+
+// Recreate the swapchain, image views/framebuffers and readback buffer after
+// OUT_OF_DATE or a window resize. Queries fresh surface capabilities so the new
+// extent tracks the actual window size. Caller must have idled the device.
+func texture_recreate_swapchain(ctx : &mut VkTextureContext,
+                                msg : &mut string) : GpuTextureStatus {
+    if(ctx.get_surface_caps == null || ctx.physical == null || ctx.surface == 0u64) {
+        texture_set_msg(msg, string("texture swapchain recreation needs a live surface"))
+        return GpuTextureStatus.SurfaceFailed
+    }
+    var caps = zeroed<VkSurfaceCapabilitiesKHR>()
+    var result = unsafe(ctx.get_surface_caps(ctx.physical, ctx.surface, &raw mut caps))
+    if(result != VkResult.Success) {
+        texture_set_msg(msg, texture_vk_message("vkGetPhysicalDeviceSurfaceCapabilitiesKHR failed during recreation", result as i32))
+        return GpuTextureStatus.SurfaceFailed
+    }
+    var nw = ctx.extent_width
+    var nh = ctx.extent_height
+    if(caps.current_extent.width != 0xFFFFFFFFu32 && caps.current_extent.width != 0u32) {
+        nw = caps.current_extent.width
+        nh = caps.current_extent.height
+    }
+    if(nw < caps.min_image_extent.width) { nw = caps.min_image_extent.width }
+    if(nw > caps.max_image_extent.width) { nw = caps.max_image_extent.width }
+    if(nh < caps.min_image_extent.height) { nh = caps.min_image_extent.height }
+    if(nh > caps.max_image_extent.height) { nh = caps.max_image_extent.height }
+    if(nw == 0u32 || nh == 0u32) {
+        texture_set_msg(msg, string("target surface produced a zero swapchain extent during recreation"))
+        return GpuTextureStatus.SurfaceFailed
+    }
+    ctx.extent_width = nw
+    ctx.extent_height = nh
+
+    texture_destroy_swapchain_frames(ctx)
+    if(ctx.swapchain != 0u64 && ctx.fns.destroy_swapchain != null) {
+        unsafe { ctx.fns.destroy_swapchain(ctx.device, ctx.swapchain, null) }
+    }
+    ctx.swapchain = 0u64
+    // The caller idled the device before recreation. Recreate the binary
+    // semaphores too: an OUT_OF_DATE acquire/present wait may leave them in
+    // an indeterminate signaled state (same reason as window_recreate_swapchain).
+    if(ctx.image_available != 0u64 && ctx.fns.destroy_semaphore != null) {
+        unsafe { ctx.fns.destroy_semaphore(ctx.device, ctx.image_available, null) }
+    }
+    ctx.image_available = 0u64
+    if(ctx.render_finished != 0u64 && ctx.fns.destroy_semaphore != null) {
+        unsafe { ctx.fns.destroy_semaphore(ctx.device, ctx.render_finished, null) }
+    }
+    ctx.render_finished = 0u64
+
+    var image_count = caps.min_image_count + 1u32
+    if(caps.max_image_count != 0u32 && image_count > caps.max_image_count) {
+        image_count = caps.max_image_count
+    }
+    if(image_count < 1u32) { image_count = 1u32 }
+    var family_indices = zeroed<[2]u32>()
+    var swapchain_info = zeroed<VkSwapchainCreateInfoKHR>()
+    swapchain_info.s_type = VkStructureType.SwapchainCreateInfoKhr
+    swapchain_info.surface = ctx.surface
+    swapchain_info.min_image_count = image_count
+    swapchain_info.image_format = ctx.image_format
+    swapchain_info.image_color_space = ctx.color_space
+    swapchain_info.image_extent.width = nw
+    swapchain_info.image_extent.height = nh
+    swapchain_info.image_array_layers = 1u32
+    swapchain_info.image_usage = ctx.swapchain_usage
+    if(ctx.present_family == ctx.graphics_family) {
+        swapchain_info.image_sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+        swapchain_info.queue_family_index_count = 0u32
+        swapchain_info.p_queue_family_indices = null
+    } else {
+        family_indices[0] = ctx.graphics_family
+        family_indices[1] = ctx.present_family
+        swapchain_info.image_sharing_mode = VK_SHARING_MODE_CONCURRENT
+        swapchain_info.queue_family_index_count = 2u32
+        swapchain_info.p_queue_family_indices = &raw mut family_indices[0]
+    }
+    swapchain_info.pre_transform = ctx.current_transform
+    swapchain_info.composite_alpha = ctx.composite_alpha
+    swapchain_info.present_mode = ctx.present_mode
+    swapchain_info.clipped = VK_TRUE
+    swapchain_info.old_swapchain = 0u64
+    result = unsafe(ctx.fns.create_swapchain(ctx.device, &raw mut swapchain_info, null,
+                                             &raw mut ctx.swapchain))
+    if(result != VkResult.Success || ctx.swapchain == 0u64) {
+        ctx.swapchain = 0u64
+        texture_set_msg(msg, texture_vk_message("vkCreateSwapchainKHR failed during recreation", result as i32))
+        return GpuTextureStatus.SwapchainFailed
+    }
+    var image_total : u32 = 0u32
+    result = unsafe(ctx.fns.get_swapchain_images(ctx.device, ctx.swapchain,
+                                                 &raw mut image_total, null))
+    if(result != VkResult.Success && result != VkResult.Incomplete) {
+        texture_set_msg(msg, texture_vk_message("vkGetSwapchainImagesKHR(count) failed during recreation", result as i32))
+        return GpuTextureStatus.SwapchainFailed
+    }
+    if(image_total == 0u32) {
+        texture_set_msg(msg, string("swapchain exposed zero images during recreation"))
+        return GpuTextureStatus.SwapchainFailed
+    }
+    if(image_total > VK_SC_MAX_SWAPCHAIN_IMAGES) { image_total = VK_SC_MAX_SWAPCHAIN_IMAGES }
+    result = unsafe(ctx.fns.get_swapchain_images(ctx.device, ctx.swapchain,
+                                                 &raw mut image_total,
+                                                 &raw mut ctx.swapchain_images[0]))
+    if(result != VkResult.Success && result != VkResult.Incomplete) {
+        texture_set_msg(msg, texture_vk_message("vkGetSwapchainImagesKHR(list) failed during recreation", result as i32))
+        return GpuTextureStatus.SwapchainFailed
+    }
+    ctx.image_count = image_total
+    var k : u32 = 0u32
+    while(k < image_total) {
+        ctx.swapchain_layouts[k as usize] = VK_IMAGE_LAYOUT_UNDEFINED
+        var view_info = zeroed<VkImageViewCreateInfo>()
+        view_info.s_type = VkStructureType.ImageViewCreateInfo
+        view_info.image = ctx.swapchain_images[k as usize]
+        view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
+        view_info.format = ctx.image_format
+        view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+        view_info.subresource_range.level_count = 1u32
+        view_info.subresource_range.layer_count = 1u32
+        result = unsafe(ctx.fns.create_image_view(ctx.device, &raw mut view_info, null,
+                                                  &raw mut ctx.swapchain_views[k as usize]))
+        if(result != VkResult.Success || ctx.swapchain_views[k as usize] == null) {
+            texture_set_msg(msg, texture_vk_message("vkCreateImageView(swapchain) failed during recreation", result as i32))
+            return GpuTextureStatus.ImageFailed
+        }
+        var fb_info = zeroed<VkFramebufferCreateInfo>()
+        fb_info.s_type = VkStructureType.FramebufferCreateInfo
+        fb_info.render_pass = ctx.render_pass
+        fb_info.attachment_count = 1u32
+        fb_info.p_attachments = &raw mut ctx.swapchain_views[k as usize]
+        fb_info.width = nw
+        fb_info.height = nh
+        fb_info.layers = 1u32
+        result = unsafe(ctx.fns.create_framebuffer(ctx.device, &raw mut fb_info, null,
+                                                   &raw mut ctx.swapchain_framebuffers[k as usize]))
+        if(result != VkResult.Success || ctx.swapchain_framebuffers[k as usize] == null) {
+            texture_set_msg(msg, texture_vk_message("vkCreateFramebuffer(swapchain) failed during recreation", result as i32))
+            return GpuTextureStatus.FramebufferFailed
+        }
+        k = k + 1u32
+    }
+
+    if(ctx.readback_available) {
+        texture_destroy_readback_buffer(ctx)
+        var rb_bytes64 = (nw as u64) * (nh as u64) * 4u64
+        if(rb_bytes64 > 0xFFFFFFFFu64) {
+            texture_set_msg(msg, string("resized swapchain byte count exceeds the 32-bit bound"))
+            return GpuTextureStatus.InvalidArgument
+        }
+        var rb_info = zeroed<VkBufferCreateInfo>()
+        rb_info.s_type = VkStructureType.BufferCreateInfo
+        rb_info.size = rb_bytes64
+        rb_info.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT
+        rb_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+        result = unsafe(ctx.fns.create_buffer(ctx.device, &raw mut rb_info, null,
+                                              &raw mut ctx.readback_buffer))
+        if(result != VkResult.Success || ctx.readback_buffer == null) {
+            texture_set_msg(msg, texture_vk_message("vkCreateBuffer(readback) failed during recreation", result as i32))
+            return GpuTextureStatus.MemoryFailed
+        }
+        var rb_req = zeroed<VkMemoryRequirements>()
+        unsafe { ctx.fns.get_buffer_memory_requirements(ctx.device, ctx.readback_buffer,
+                                                        &raw mut rb_req) }
+        var rb_type = vulkan_memory_type(&ctx.memory_properties, rb_req.memory_type_bits,
+                                         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
+        if(rb_type < 0i32) {
+            rb_type = vulkan_memory_type(&ctx.memory_properties, rb_req.memory_type_bits,
+                                         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+        }
+        if(rb_type < 0i32) {
+            texture_set_msg(msg, string("no HOST_VISIBLE memory type satisfies the resized readback buffer"))
+            return GpuTextureStatus.MemoryFailed
+        }
+        var rb_alloc = zeroed<VkMemoryAllocateInfo>()
+        rb_alloc.s_type = VkStructureType.MemoryAllocateInfo
+        rb_alloc.allocation_size = rb_req.size
+        rb_alloc.memory_type_index = rb_type as u32
+        result = unsafe(ctx.fns.allocate_memory(ctx.device, &raw mut rb_alloc, null,
+                                                &raw mut ctx.readback_memory))
+        if(result != VkResult.Success || ctx.readback_memory == null) {
+            texture_set_msg(msg, texture_vk_message("vkAllocateMemory(readback) failed during recreation", result as i32))
+            return GpuTextureStatus.MemoryFailed
+        }
+        result = unsafe(ctx.fns.bind_buffer_memory(ctx.device, ctx.readback_buffer,
+                                                   ctx.readback_memory, 0u64))
+        if(result != VkResult.Success) {
+            texture_set_msg(msg, texture_vk_message("vkBindBufferMemory(readback) failed during recreation", result as i32))
+            return GpuTextureStatus.MemoryFailed
+        }
+        ctx.readback_bytes = rb_bytes64 as u32
+    }
+    var semaphore_info = zeroed<VkSemaphoreCreateInfo>()
+    semaphore_info.s_type = VkStructureType.SemaphoreCreateInfo
+    result = unsafe(ctx.fns.create_semaphore(ctx.device, &raw mut semaphore_info, null,
+                                              &raw mut ctx.image_available))
+    if(result != VkResult.Success || ctx.image_available == 0u64) {
+        texture_set_msg(msg, texture_vk_message("vkCreateSemaphore(image available) failed during recreation", result as i32))
+        return GpuTextureStatus.SwapchainFailed
+    }
+    result = unsafe(ctx.fns.create_semaphore(ctx.device, &raw mut semaphore_info, null,
+                                              &raw mut ctx.render_finished))
+    if(result != VkResult.Success || ctx.render_finished == 0u64) {
+        texture_set_msg(msg, texture_vk_message("vkCreateSemaphore(render finished) failed during recreation", result as i32))
+        return GpuTextureStatus.SwapchainFailed
+    }
+    return GpuTextureStatus.Ok
+}
+
 func texture_device_functions_ok(fns : &VkDeviceFunctions) : bool {
     return fns.destroy_device != null && fns.get_device_queue != null &&
            fns.device_wait_idle != null && fns.create_image != null &&
@@ -609,7 +886,8 @@ func texture_device_functions_ok(fns : &VkDeviceFunctions) : bool {
            fns.create_pipeline_layout != null && fns.destroy_pipeline_layout != null &&
            fns.create_graphics_pipelines != null && fns.destroy_pipeline != null &&
            fns.cmd_bind_pipeline != null && fns.cmd_bind_descriptor_sets != null &&
-           fns.cmd_draw != null
+           fns.cmd_draw != null && fns.cmd_set_viewport != null &&
+           fns.cmd_set_scissor != null
 }
 
 // ── real texture upload + sample + writeback/present ────────────────────────
@@ -2072,6 +2350,15 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     viewport_state.p_viewports = &raw mut viewport
     viewport_state.scissor_count = 1u32
     viewport_state.p_scissors = &raw mut scissor
+    // Viewport/scissor are dynamic so a swapchain resize/OUT_OF_DATE
+    // recreation can render at the new extent without rebuilding the pipeline.
+    var dyn_states = zeroed<[2]u32>()
+    dyn_states[0] = VK_DYNAMIC_STATE_VIEWPORT
+    dyn_states[1] = VK_DYNAMIC_STATE_SCISSOR
+    var dyn_info = zeroed<VkPipelineDynamicStateCreateInfo>()
+    dyn_info.s_type = VkStructureType.PipelineDynamicStateCreateInfo
+    dyn_info.dynamic_state_count = 2u32
+    dyn_info.p_dynamic_states = &raw mut dyn_states[0]
     var raster_state = zeroed<VkPipelineRasterizationStateCreateInfo>()
     raster_state.s_type = VkStructureType.PipelineRasterizationStateCreateInfo
     raster_state.polygon_mode = VK_POLYGON_MODE_FILL
@@ -2103,6 +2390,7 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     pipeline_info.p_multisample_state = &raw mut multisample_state
     pipeline_info.p_depth_stencil_state = &raw mut depth_state
     pipeline_info.p_color_blend_state = &raw mut blend_state
+    pipeline_info.p_dynamic_state = &raw mut dyn_info as *void
     pipeline_info.layout = ctx.pipeline_layout
     pipeline_info.render_pass = ctx.render_pass
     pipeline_info.subpass = 0u32
@@ -2323,10 +2611,32 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
         return out
     }
 
+    ctx.physical = chosen
+    ctx.get_surface_caps = surface_caps_raw as PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR
+    ctx.memory_properties = chosen_memory
+    ctx.image_format = image_format
+    ctx.color_space = color_space
+    ctx.present_mode = chosen_present_mode
+    ctx.composite_alpha = composite_alpha
+    ctx.current_transform = current_transform
+    ctx.graphics_family = graphics_family
+    ctx.present_family = present_family
+    ctx.extent_width = extent_width
+    ctx.extent_height = extent_height
+    ctx.swapchain_usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
+    if(readback_available) {
+        ctx.swapchain_usage = ctx.swapchain_usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+    }
+    ctx.readback_available = readback_available
+    ctx.readback_bytes = actual_bytes
+
     var target_layout : u32 = VK_IMAGE_LAYOUT_UNDEFINED
     var draw_started = std::chrono::Instant.now()
     out.init_micros = texture_elapsed_micros(&started)
 
+    const TEXTURE_MAX_RECREATIONS : u32 = 8u32
+    var recreations : u32 = 0u32
+    var injected_ood : u32 = 0u32
     var frame : u32 = 0u32
     while(frame < desc.frames) {
         var image_index : u32 = 0u32
@@ -2334,14 +2644,53 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
         var frame_framebuffer : *mut void = null
         var frame_layout : u32 = target_layout
         if(wants_surface) {
-            result = unsafe(ctx.fns.acquire_next_image(device, ctx.swapchain,
+            var acquire_result = unsafe(ctx.fns.acquire_next_image(device, ctx.swapchain,
                                                        VK_ACQUIRE_TIMEOUT_NS,
                                                        ctx.image_available, null,
                                                        &raw mut image_index))
+            if(desc.inject_device_lost) {
+                acquire_result = VkResult.ErrorDeviceLost
+            } else if(injected_ood < (desc.inject_out_of_date_count as u32)) {
+                injected_ood = injected_ood + 1u32
+                acquire_result = VkResult.ErrorOutOfDate
+            }
+            result = acquire_result
             if(result == VkResult.ErrorOutOfDate) {
-                var msg = texture_vk_message("vkAcquireNextImageKHR returned OUT_OF_DATE",
+                out.out_of_date_count = out.out_of_date_count + 1u32
+                if(recreations >= TEXTURE_MAX_RECREATIONS) {
+                    var msg = texture_vk_message("vkAcquireNextImageKHR reported persistent OUT_OF_DATE",
+                                                 result as i32)
+                    texture_fail(&mut out, GpuTextureStatus.SwapchainFailed, msg.to_view(), &started)
+                    return out
+                }
+                unsafe { var idle = ctx.fns.device_wait_idle(device) }
+                var rec_msg = string()
+                var rec_status = texture_recreate_swapchain(&mut ctx, &mut rec_msg)
+                if(rec_status != GpuTextureStatus.Ok) {
+                    texture_fail(&mut out, rec_status, rec_msg.to_view(), &started)
+                    return out
+                }
+                recreations = recreations + 1u32
+                out.recreated_count = recreations
+                out.image_count = ctx.image_count
+                out.width = ctx.extent_width
+                out.height = ctx.extent_height
+                out.bytes = ctx.readback_bytes
+                if(readback_available) {
+                    out.pixels.resize(ctx.readback_bytes as usize)
+                }
+                continue
+            }
+            if(vulkan_result_is_device_lost(result)) {
+                var msg = texture_vk_message("vkAcquireNextImageKHR reported VK_ERROR_DEVICE_LOST",
                                              result as i32)
-                texture_fail(&mut out, GpuTextureStatus.SwapchainFailed, msg.to_view(), &started)
+                texture_fail(&mut out, GpuTextureStatus.DeviceLost, msg.to_view(), &started)
+                return out
+            }
+            if(vulkan_result_is_out_of_memory(result)) {
+                var msg = texture_vk_message("vkAcquireNextImageKHR reported out-of-memory",
+                                             result as i32)
+                texture_fail(&mut out, GpuTextureStatus.OutOfMemory, msg.to_view(), &started)
                 return out
             }
             if(result != VkResult.Success && result != VkResult.Suboptimal) {
@@ -2413,13 +2762,27 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
         pass_begin.s_type = VkStructureType.RenderPassBeginInfo
         pass_begin.render_pass = ctx.render_pass
         pass_begin.framebuffer = frame_framebuffer
-        pass_begin.render_area.extent.width = extent_width
-        pass_begin.render_area.extent.height = extent_height
+        pass_begin.render_area.extent.width = ctx.extent_width
+        pass_begin.render_area.extent.height = ctx.extent_height
         pass_begin.clear_value_count = 1u32
         pass_begin.p_clear_values = &raw mut clear_value
+        var draw_vp = zeroed<VkViewport>()
+        draw_vp.x = 0.0f
+        draw_vp.y = 0.0f
+        draw_vp.width = ctx.extent_width as float
+        draw_vp.height = ctx.extent_height as float
+        draw_vp.min_depth = 0.0f
+        draw_vp.max_depth = 1.0f
+        var draw_sc = zeroed<VkRect2D>()
+        draw_sc.offset.x = 0i32
+        draw_sc.offset.y = 0i32
+        draw_sc.extent.width = ctx.extent_width
+        draw_sc.extent.height = ctx.extent_height
         unsafe {
             ctx.fns.cmd_begin_render_pass(ctx.cmd, &raw mut pass_begin,
                                           VK_SUBPASS_CONTENTS_INLINE)
+            ctx.fns.cmd_set_viewport(ctx.cmd, 0u32, 1u32, &raw mut draw_vp)
+            ctx.fns.cmd_set_scissor(ctx.cmd, 0u32, 1u32, &raw mut draw_sc)
             ctx.fns.cmd_bind_pipeline(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                       ctx.pipeline)
             ctx.fns.cmd_bind_descriptor_sets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -2453,8 +2816,8 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             var readback_region = zeroed<VkBufferImageCopy>()
             readback_region.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
             readback_region.image_subresource.layer_count = 1u32
-            readback_region.image_extent.width = extent_width
-            readback_region.image_extent.height = extent_height
+            readback_region.image_extent.width = ctx.extent_width
+            readback_region.image_extent.height = ctx.extent_height
             readback_region.image_extent.depth = 1u32
             unsafe {
                 ctx.fns.cmd_copy_image_to_buffer(ctx.cmd, frame_image,
@@ -2507,16 +2870,32 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
         }
         result = unsafe(ctx.fns.queue_submit(graphics_queue, 1u32, &raw mut submit, ctx.fence))
         if(result != VkResult.Success) {
-            var msg = texture_vk_message("vkQueueSubmit failed", result as i32)
-            texture_fail(&mut out, GpuTextureStatus.SubmitFailed, msg.to_view(), &started)
+            if(vulkan_result_is_device_lost(result)) {
+                var msg = texture_vk_message("vkQueueSubmit reported VK_ERROR_DEVICE_LOST", result as i32)
+                texture_fail(&mut out, GpuTextureStatus.DeviceLost, msg.to_view(), &started)
+            } else if(vulkan_result_is_out_of_memory(result)) {
+                var msg = texture_vk_message("vkQueueSubmit reported out-of-memory", result as i32)
+                texture_fail(&mut out, GpuTextureStatus.OutOfMemory, msg.to_view(), &started)
+            } else {
+                var msg = texture_vk_message("vkQueueSubmit failed", result as i32)
+                texture_fail(&mut out, GpuTextureStatus.SubmitFailed, msg.to_view(), &started)
+            }
             return out
         }
         result = unsafe(ctx.fns.wait_for_fences(device, 1u32, &raw mut ctx.fence,
                                                 VK_TRUE, VK_FENCE_TIMEOUT_NS))
         if(result != VkResult.Success) {
             unsafe { var idled = ctx.fns.device_wait_idle(device) }
-            var msg = texture_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-            texture_fail(&mut out, GpuTextureStatus.FenceFailed, msg.to_view(), &started)
+            if(vulkan_result_is_device_lost(result)) {
+                var msg = texture_vk_message("vkWaitForFences reported VK_ERROR_DEVICE_LOST", result as i32)
+                texture_fail(&mut out, GpuTextureStatus.DeviceLost, msg.to_view(), &started)
+            } else if(vulkan_result_is_out_of_memory(result)) {
+                var msg = texture_vk_message("vkWaitForFences reported out-of-memory", result as i32)
+                texture_fail(&mut out, GpuTextureStatus.OutOfMemory, msg.to_view(), &started)
+            } else {
+                var msg = texture_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
+                texture_fail(&mut out, GpuTextureStatus.FenceFailed, msg.to_view(), &started)
+            }
             return out
         }
         if(wants_surface) {
@@ -2552,7 +2931,7 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             var dst = out.pixels.data() as *mut u8
             var src = readback_mapped as *u8
             if(texture_format_is_bgra(image_format)) {
-                var count = extent_width * extent_height
+                var count = ctx.extent_width * ctx.extent_height
                 var j : u32 = 0u32
                 while(j < count) {
                     var k : u32 = j * 4u32
@@ -2567,7 +2946,7 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             } else {
                 unsafe {
                     var copied_readback = memcpy(dst as *mut void, src as *void,
-                                                 actual_bytes as usize)
+                                                 ctx.readback_bytes as usize)
                 }
             }
             unsafe { ctx.fns.unmap_memory(device, ctx.readback_memory) }
@@ -2594,14 +2973,61 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             var present_started = std::chrono::Instant.now()
             result = unsafe(ctx.fns.queue_present(present_queue, &raw mut present_info))
             out.present_micros = texture_elapsed_micros(&present_started)
-            out.last_present_result = result as i32
-            if(result == VkResult.ErrorOutOfDate) {
-                var msg = texture_vk_message("vkQueuePresentKHR returned OUT_OF_DATE", result as i32)
-                texture_fail(&mut out, GpuTextureStatus.SwapchainFailed, msg.to_view(), &started)
+            out.last_present_result = present_result
+            if(result != VkResult.Success && present_result == 0i32) {
+                out.last_present_result = result as i32
+            }
+            if(result == VkResult.ErrorOutOfDate ||
+               present_result == (VkResult.ErrorOutOfDate as i32)) {
+                out.out_of_date_count = out.out_of_date_count + 1u32
+                if(recreations >= TEXTURE_MAX_RECREATIONS) {
+                    var msg = texture_vk_message("vkQueuePresentKHR reported persistent OUT_OF_DATE",
+                                                 result as i32)
+                    texture_fail(&mut out, GpuTextureStatus.SwapchainFailed, msg.to_view(), &started)
+                    return out
+                }
+                unsafe { var idle = ctx.fns.device_wait_idle(device) }
+                var rec_msg = string()
+                var rec_status = texture_recreate_swapchain(&mut ctx, &mut rec_msg)
+                if(rec_status != GpuTextureStatus.Ok) {
+                    texture_fail(&mut out, rec_status, rec_msg.to_view(), &started)
+                    return out
+                }
+                recreations = recreations + 1u32
+                out.recreated_count = recreations
+                out.image_count = ctx.image_count
+                out.width = ctx.extent_width
+                out.height = ctx.extent_height
+                out.bytes = ctx.readback_bytes
+                if(readback_available) {
+                    out.pixels.resize(ctx.readback_bytes as usize)
+                }
+                continue
+            }
+            if(vulkan_result_is_device_lost(result) ||
+               vulkan_result_is_device_lost(present_result as VkResult)) {
+                var fail_code = result as i32
+                if(result == VkResult.Success) { fail_code = present_result }
+                var msg = texture_vk_message("vkQueuePresentKHR reported VK_ERROR_DEVICE_LOST",
+                                             fail_code)
+                texture_fail(&mut out, GpuTextureStatus.DeviceLost, msg.to_view(), &started)
                 return out
             }
-            if(result != VkResult.Success && result != VkResult.Suboptimal) {
-                var msg = texture_vk_message("vkQueuePresentKHR failed", result as i32)
+            if(vulkan_result_is_out_of_memory(result) ||
+               vulkan_result_is_out_of_memory(present_result as VkResult)) {
+                var fail_code = result as i32
+                if(result == VkResult.Success) { fail_code = present_result }
+                var msg = texture_vk_message("vkQueuePresentKHR reported out-of-memory",
+                                             fail_code)
+                texture_fail(&mut out, GpuTextureStatus.OutOfMemory, msg.to_view(), &started)
+                return out
+            }
+            var suboptimal_result_i32 = VkResult.Suboptimal as i32
+            if((result != VkResult.Success && result != VkResult.Suboptimal) ||
+               (present_result != 0i32 && present_result != suboptimal_result_i32)) {
+                var fail_code = result as i32
+                if(result == VkResult.Success) { fail_code = present_result }
+                var msg = texture_vk_message("vkQueuePresentKHR failed", fail_code)
                 texture_fail(&mut out, GpuTextureStatus.PresentFailed, msg.to_view(), &started)
                 return out
             }

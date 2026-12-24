@@ -26,7 +26,7 @@ public enum GpuPipelineStatus {
     MemoryFailed, ImageFailed, RenderPassFailed, FramebufferFailed,
     CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument,
     ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed,
-    ShaderInvalid
+    ShaderInvalid, DeviceLost, OutOfMemory
 }
 
 public enum GpuPipelineSelection { Auto, Hardware, Software, Index }
@@ -1096,7 +1096,13 @@ public func pipeline_draw(desc : &GpuPipelineDesc) : GpuPipelineImage {
     result = unsafe(ctx.fns.queue_submit(queue, 1u32, &raw mut submit, fence))
     if(result != VkResult.Success) {
         var msg = pipeline_vk_message("vkQueueSubmit failed", result as i32)
-        pipeline_fail(&mut out, GpuPipelineStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            pipeline_fail(&mut out, GpuPipelineStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            pipeline_fail(&mut out, GpuPipelineStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            pipeline_fail(&mut out, GpuPipelineStatus.SubmitFailed, msg.to_view(), &started)
+        }
         out.pixels.clear()
         return out
     }
@@ -1106,7 +1112,13 @@ public func pipeline_draw(desc : &GpuPipelineDesc) : GpuPipelineImage {
         // A timed-out submission may still touch the resources: idle before destroy.
         unsafe { var _ = ctx.fns.device_wait_idle(device) }
         var msg = pipeline_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-        pipeline_fail(&mut out, GpuPipelineStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            pipeline_fail(&mut out, GpuPipelineStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            pipeline_fail(&mut out, GpuPipelineStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            pipeline_fail(&mut out, GpuPipelineStatus.FenceFailed, msg.to_view(), &started)
+        }
         out.pixels.clear()
         return out
     }

@@ -48,6 +48,10 @@ public struct GpuWindowDesc {
     var skip_backend_ext : bool
     var skip_swapchain_ext : bool
     var loader_path : string
+    // Test/diagnostic hooks: simulate explicit driver results without
+    // fabricating hardware loss. Normal callers leave both at 0/false.
+    var inject_out_of_date_count : u8
+    var inject_device_lost : bool
 
     @make
     public func make(width_ : u32, height_ : u32, clear_ : Color) : GpuWindowDesc {
@@ -63,7 +67,8 @@ public struct GpuWindowDesc {
             x11_display : 0u64, x11_window : 0u64,
             win32_hinstance : 0u64, win32_hwnd : 0u64,
             skip_surface_ext : false, skip_backend_ext : false,
-            skip_swapchain_ext : false, loader_path : string()
+            skip_swapchain_ext : false, loader_path : string(),
+            inject_out_of_date_count : 0u8, inject_device_lost : false
         }
     }
 }
@@ -307,6 +312,9 @@ struct VkWindowContext {
     var image_available : VkSemaphore
     var render_finished : VkSemaphore
     var mapped : *mut void
+    var readback_coherent : bool
+    var memory_properties : VkPhysicalDeviceMemoryProperties
+    var get_surface_caps : PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR
     var destroy_surface : PFN_vkDestroySurfaceKHR
     var fns : VkDeviceFunctions
 
@@ -488,10 +496,31 @@ func window_create_swapchain(ctx : &mut VkWindowContext,
     return window_create_render_pass(ctx)
 }
 
-// Recreate the swapchain once after OUT_OF_DATE. The failed acquire/present may
-// still be using the old handles, so idle first, then destroy the per-frame and
-// swapchain objects and recreate the semaphores (the present wait may be in an
-// indeterminate state).
+// Apply a freshly queried surface caps extent to the context. Returns false
+// only when the surface reports a zero/invalid extent.
+func window_update_extent_from_caps(ctx : &mut VkWindowContext,
+                                    caps : &VkSurfaceCapabilitiesKHR) : bool {
+    var w = ctx.extent_width
+    var h = ctx.extent_height
+    if(caps.current_extent.width != 0xFFFFFFFFu32 && caps.current_extent.width != 0u32) {
+        w = caps.current_extent.width
+        h = caps.current_extent.height
+    }
+    if(w < caps.min_image_extent.width) { w = caps.min_image_extent.width }
+    if(w > caps.max_image_extent.width) { w = caps.max_image_extent.width }
+    if(h < caps.min_image_extent.height) { h = caps.min_image_extent.height }
+    if(h > caps.max_image_extent.height) { h = caps.max_image_extent.height }
+    if(w == 0u32 || h == 0u32) { return false }
+    ctx.extent_width = w
+    ctx.extent_height = h
+    return true
+}
+
+// Recreate the swapchain after OUT_OF_DATE. Continuous resizes are supported:
+// the caller may invoke this repeatedly (bounded by the frame loop). The failed
+// acquire/present may still be using the old handles, so idle first, then
+// destroy per-frame/swapchain objects, refresh the surface caps/extent, grow the
+// readback allocation if needed, and recreate the semaphores.
 func window_recreate_swapchain(ctx : &mut VkWindowContext,
                                caps : &VkSurfaceCapabilitiesKHR,
                                phase : string_view) : WindowStep {
@@ -516,6 +545,89 @@ func window_recreate_swapchain(ctx : &mut VkWindowContext,
     }
     ctx.render_finished = 0u64
 
+    var fresh_caps = zeroed<VkSurfaceCapabilitiesKHR>()
+    var have_caps = false
+    if(ctx.get_surface_caps != null && ctx.physical != null) {
+        var cr = unsafe(ctx.get_surface_caps(ctx.physical, ctx.surface, &raw mut fresh_caps))
+        if(cr == VkResult.Success) { have_caps = true }
+    }
+    if(have_caps) {
+        if(!window_update_extent_from_caps(ctx, &fresh_caps)) {
+            return WindowStep {
+                ok : false, status : GpuSwapchainStatus.SurfaceFailed,
+                message : window_phase_message("surface produced zero extent after ", phase)
+            }
+        }
+    } else {
+        if(!window_update_extent_from_caps(ctx, caps)) {
+            return WindowStep {
+                ok : false, status : GpuSwapchainStatus.SurfaceFailed,
+                message : window_phase_message("surface produced zero extent after ", phase)
+            }
+        }
+    }
+
+    if(ctx.readback_available) {
+        if(ctx.readback_buffer != null && ctx.fns.destroy_buffer != null) {
+            unsafe { ctx.fns.destroy_buffer(ctx.device, ctx.readback_buffer, null) }
+        }
+        ctx.readback_buffer = null
+        if(ctx.readback_memory != null && ctx.fns.free_memory != null) {
+            unsafe { ctx.fns.free_memory(ctx.device, ctx.readback_memory, null) }
+        }
+        ctx.readback_memory = null
+        var rb_info = zeroed<VkBufferCreateInfo>()
+        rb_info.s_type = VkStructureType.BufferCreateInfo
+        rb_info.size = (ctx.extent_width as u64) * (ctx.extent_height as u64) * 4u64
+        rb_info.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT
+        rb_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+        var rb_result = unsafe(ctx.fns.create_buffer(ctx.device, &raw mut rb_info, null,
+                                                     &raw mut ctx.readback_buffer))
+        if(rb_result != VkResult.Success || ctx.readback_buffer == null) {
+            return WindowStep {
+                ok : false, status : GpuSwapchainStatus.MemoryFailed,
+                message : window_phase_message("readback buffer recreation failed after ", phase)
+            }
+        }
+        var rb_req = zeroed<VkMemoryRequirements>()
+        unsafe { ctx.fns.get_buffer_memory_requirements(ctx.device, ctx.readback_buffer,
+                                                        &raw mut rb_req) }
+        var rb_type = vulkan_memory_type(&ctx.memory_properties, rb_req.memory_type_bits,
+                                         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
+        if(rb_type < 0i32) {
+            rb_type = vulkan_memory_type(&ctx.memory_properties, rb_req.memory_type_bits,
+                                         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+        }
+        if(rb_type < 0i32) {
+            return WindowStep {
+                ok : false, status : GpuSwapchainStatus.MemoryFailed,
+                message : window_phase_message("no HOST_VISIBLE memory for resized readback after ", phase)
+            }
+        }
+        ctx.readback_coherent = (ctx.memory_properties.memory_types[rb_type as usize].property_flags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0u32
+        var rb_alloc = zeroed<VkMemoryAllocateInfo>()
+        rb_alloc.s_type = VkStructureType.MemoryAllocateInfo
+        rb_alloc.allocation_size = rb_req.size
+        rb_alloc.memory_type_index = rb_type as u32
+        rb_result = unsafe(ctx.fns.allocate_memory(ctx.device, &raw mut rb_alloc, null,
+                                                   &raw mut ctx.readback_memory))
+        if(rb_result != VkResult.Success || ctx.readback_memory == null) {
+            return WindowStep {
+                ok : false, status : GpuSwapchainStatus.MemoryFailed,
+                message : window_phase_message("readback memory recreation failed after ", phase)
+            }
+        }
+        rb_result = unsafe(ctx.fns.bind_buffer_memory(ctx.device, ctx.readback_buffer,
+                                                      ctx.readback_memory, 0u64))
+        if(rb_result != VkResult.Success) {
+            return WindowStep {
+                ok : false, status : GpuSwapchainStatus.MemoryFailed,
+                message : window_phase_message("readback bind recreation failed after ", phase)
+            }
+        }
+    }
+
     var semaphore_info = zeroed<VkSemaphoreCreateInfo>()
     semaphore_info.s_type = VkStructureType.SemaphoreCreateInfo
     var result = unsafe(ctx.fns.create_semaphore(ctx.device, &raw mut semaphore_info, null,
@@ -534,7 +646,12 @@ func window_recreate_swapchain(ctx : &mut VkWindowContext,
             message : window_phase_message("semaphore recreation failed after ", phase)
         }
     }
-    var swap_result = window_create_swapchain(ctx, caps)
+    var swap_result = 0i32
+    if(have_caps) {
+        swap_result = window_create_swapchain(ctx, &fresh_caps)
+    } else {
+        swap_result = window_create_swapchain(ctx, caps)
+    }
     if(swap_result != 0i32) {
         return WindowStep {
             ok : false, status : GpuSwapchainStatus.SwapchainFailed,
@@ -1284,6 +1401,8 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
     ctx.present_family = present_family
     ctx.readback_available = readback_available
     ctx.physical = chosen
+    ctx.get_surface_caps = get_surface_caps
+    ctx.memory_properties = chosen_memory
 
     var queue_priorities = zeroed<[2]float>()
     queue_priorities[0] = 1.0f
@@ -1465,6 +1584,7 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         out.memory_type_index = memory_type as u32
         readback_coherent = (chosen_memory.memory_types[memory_type as usize].property_flags &
                              VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0u32
+        ctx.readback_coherent = readback_coherent
         var alloc_info = zeroed<VkMemoryAllocateInfo>()
         alloc_info.s_type = VkStructureType.MemoryAllocateInfo
         alloc_info.allocation_size = buffer_req.size
@@ -1493,9 +1613,11 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
     }
 
     // Real frame loop: acquire -> clear -> optional readback -> submit ->
-    // vkQueuePresentKHR, with one honest OUT_OF_DATE recreation.
+    // vkQueuePresentKHR, with continuous (bounded) OUT_OF_DATE recreation.
+    const WINDOW_MAX_RECREATIONS : u32 = 8u32
     var frame : u32 = 0u32
-    var recreated = false
+    var recreations : u32 = 0u32
+    var injected_ood : u32 = 0u32
     while(frame < desc.frames) {
         var acquire_mark = std::chrono::Instant.now()
         var acquired_index : u32 = 0u32
@@ -1503,10 +1625,16 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                                                              VK_ACQUIRE_TIMEOUT_NS,
                                                              ctx.image_available, null,
                                                              &raw mut acquired_index))
+        if(desc.inject_device_lost) {
+            frame_result = VkResult.ErrorDeviceLost
+        } else if(injected_ood < (desc.inject_out_of_date_count as u32)) {
+            injected_ood = injected_ood + 1u32
+            frame_result = VkResult.ErrorOutOfDate
+        }
         if(frame_result == VkResult.ErrorOutOfDate) {
             out.out_of_date_count = out.out_of_date_count + 1u32
-            if(recreated) {
-                var msg = swapchain_vk_message("vkAcquireNextImageKHR reported an out-of-date swapchain twice",
+            if(recreations >= WINDOW_MAX_RECREATIONS) {
+                var msg = swapchain_vk_message("vkAcquireNextImageKHR reported persistent OUT_OF_DATE",
                                                frame_result as i32)
                 window_fail(&mut out, GpuSwapchainStatus.AcquireFailed, msg.to_view(), &started)
                 return out
@@ -1516,8 +1644,8 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                 window_fail(&mut out, rec.status, rec.message.to_view(), &started)
                 return out
             }
-            recreated = true
-            out.recreated_count = 1u32
+            recreations = recreations + 1u32
+            out.recreated_count = recreations
             out.image_count = ctx.image_total
             out.width = ctx.extent_width
             out.height = ctx.extent_height
@@ -1526,6 +1654,18 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                 out.readback_bytes = ctx.extent_width * ctx.extent_height * 4u32
             }
             continue
+        }
+        if(vulkan_result_is_device_lost(frame_result)) {
+            var msg = swapchain_vk_message("vkAcquireNextImageKHR reported VK_ERROR_DEVICE_LOST",
+                                           frame_result as i32)
+            window_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+            return out
+        }
+        if(vulkan_result_is_out_of_memory(frame_result)) {
+            var msg = swapchain_vk_message("vkAcquireNextImageKHR reported out-of-memory",
+                                           frame_result as i32)
+            window_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+            return out
         }
         if(frame_result == VkResult.Suboptimal) {
             out.suboptimal_count = out.suboptimal_count + 1u32
@@ -1675,8 +1815,16 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         submit.p_signal_semaphores = &raw mut ctx.render_finished as *void
         result = unsafe(ctx.fns.queue_submit(ctx.graphics_queue, 1u32, &raw mut submit, ctx.fence))
         if(result != VkResult.Success) {
-            var msg = swapchain_vk_message("vkQueueSubmit failed", result as i32)
-            window_fail(&mut out, GpuSwapchainStatus.SubmitFailed, msg.to_view(), &started)
+            if(vulkan_result_is_device_lost(result)) {
+                var msg = swapchain_vk_message("vkQueueSubmit reported VK_ERROR_DEVICE_LOST", result as i32)
+                window_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+            } else if(vulkan_result_is_out_of_memory(result)) {
+                var msg = swapchain_vk_message("vkQueueSubmit reported out-of-memory", result as i32)
+                window_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+            } else {
+                var msg = swapchain_vk_message("vkQueueSubmit failed", result as i32)
+                window_fail(&mut out, GpuSwapchainStatus.SubmitFailed, msg.to_view(), &started)
+            }
             return out
         }
         result = unsafe(ctx.fns.wait_for_fences(ctx.device, 1u32, &raw mut ctx.fence,
@@ -1684,8 +1832,16 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         if(result != VkResult.Success) {
             // A timed-out submission may still touch the resources: idle first.
             unsafe { var _ = ctx.fns.device_wait_idle(ctx.device) }
-            var msg = swapchain_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-            window_fail(&mut out, GpuSwapchainStatus.FenceFailed, msg.to_view(), &started)
+            if(vulkan_result_is_device_lost(result)) {
+                var msg = swapchain_vk_message("vkWaitForFences reported VK_ERROR_DEVICE_LOST", result as i32)
+                window_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+            } else if(vulkan_result_is_out_of_memory(result)) {
+                var msg = swapchain_vk_message("vkWaitForFences reported out-of-memory", result as i32)
+                window_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+            } else {
+                var msg = swapchain_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
+                window_fail(&mut out, GpuSwapchainStatus.FenceFailed, msg.to_view(), &started)
+            }
             return out
         }
         out.submit_micros = out.submit_micros + window_elapsed_micros(&submit_mark)
@@ -1701,7 +1857,7 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                 return out
             }
             ctx.mapped = mapped
-            if(!readback_coherent) {
+            if(!ctx.readback_coherent) {
                 var range = zeroed<VkMappedMemoryRange>()
                 range.s_type = VkStructureType.MappedMemoryRange
                 range.memory = ctx.readback_memory
@@ -1755,8 +1911,8 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         }
         if(result == VkResult.ErrorOutOfDate || present_result == (VkResult.ErrorOutOfDate as i32)) {
             out.out_of_date_count = out.out_of_date_count + 1u32
-            if(recreated) {
-                var msg = swapchain_vk_message("vkQueuePresentKHR reported an out-of-date swapchain twice",
+            if(recreations >= WINDOW_MAX_RECREATIONS) {
+                var msg = swapchain_vk_message("vkQueuePresentKHR reported persistent OUT_OF_DATE",
                                                result as i32)
                 window_fail(&mut out, GpuSwapchainStatus.PresentFailed, msg.to_view(), &started)
                 return out
@@ -1766,8 +1922,8 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                 window_fail(&mut out, rec.status, rec.message.to_view(), &started)
                 return out
             }
-            recreated = true
-            out.recreated_count = 1u32
+            recreations = recreations + 1u32
+            out.recreated_count = recreations
             out.image_count = ctx.image_total
             out.width = ctx.extent_width
             out.height = ctx.extent_height
@@ -1776,6 +1932,16 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                 out.readback_bytes = ctx.extent_width * ctx.extent_height * 4u32
             }
             continue
+        }
+        if(result == VkResult.ErrorDeviceLost || present_result == (VkResult.ErrorDeviceLost as i32)) {
+            var msg = swapchain_vk_message("vkQueuePresentKHR reported VK_ERROR_DEVICE_LOST", result as i32)
+            window_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+            return out
+        }
+        if(vulkan_result_is_out_of_memory(result) || vulkan_result_is_out_of_memory(present_result as VkResult)) {
+            var msg = swapchain_vk_message("vkQueuePresentKHR reported out-of-memory", result as i32)
+            window_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+            return out
         }
         if(result == VkResult.ErrorSurfaceLost || present_result == (VkResult.ErrorSurfaceLost as i32)) {
             var msg = swapchain_vk_message("vkQueuePresentKHR reported a lost surface", result as i32)

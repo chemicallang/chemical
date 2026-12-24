@@ -26,7 +26,7 @@ public enum GpuSwapchainStatus {
     SwapchainFailed, ExtensionUnavailable, PresentUnsupported, AcquireFailed,
     PresentFailed, MemoryFailed, ImageFailed, RenderPassFailed,
     FramebufferFailed, CommandFailed, SubmitFailed, FenceFailed,
-    ReadbackFailed, InvalidArgument, BufferTooSmall
+    ReadbackFailed, InvalidArgument, BufferTooSmall, DeviceLost, OutOfMemory
 }
 
 public enum GpuSwapchainSelection { Auto, Hardware, Software, Index }
@@ -202,6 +202,8 @@ public struct GpuSwapchainDesc {
     var skip_swapchain_ext : bool
     var inject_no_present : bool
     var loader_path : string
+    // Test/diagnostic hook: inject a driver VK_ERROR_DEVICE_LOST result.
+    var inject_device_lost : bool
 
     @make
     public func make(width_ : u32, height_ : u32, clear_ : Color) : GpuSwapchainDesc {
@@ -213,7 +215,8 @@ public struct GpuSwapchainDesc {
             present_mode : GpuSwapchainPresentMode.Auto,
             readback : true, skip_surface_ext : false,
             skip_headless_ext : false, skip_swapchain_ext : false,
-            inject_no_present : false, loader_path : string()
+            inject_no_present : false, loader_path : string(),
+            inject_device_lost : false
         }
     }
 }
@@ -1357,8 +1360,15 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     var acquired_index : u32 = 0u32
     result = unsafe(ctx.fns.acquire_next_image(device, swapchain, VK_ACQUIRE_TIMEOUT_NS,
                                                image_available, null, &raw mut acquired_index))
+    if(desc.inject_device_lost) { result = VkResult.ErrorDeviceLost }
     if(result != VkResult.Success && result != VkResult.Suboptimal) {
-        if(result == VkResult.ErrorOutOfDate) {
+        if(vulkan_result_is_device_lost(result)) {
+            var msg = swapchain_vk_message("vkAcquireNextImageKHR reported VK_ERROR_DEVICE_LOST", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            var msg = swapchain_vk_message("vkAcquireNextImageKHR reported out-of-memory", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+        } else if(result == VkResult.ErrorOutOfDate) {
             var msg = swapchain_vk_message("vkAcquireNextImageKHR reported an out-of-date swapchain", result as i32)
             swapchain_fail(&mut out, GpuSwapchainStatus.AcquireFailed, msg.to_view(), &started)
         } else if(result == VkResult.Timeout || result == VkResult.NotReady) {
@@ -1563,16 +1573,32 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     submit.p_signal_semaphores = &raw mut render_finished as *void
     result = unsafe(ctx.fns.queue_submit(graphics_queue, 1u32, &raw mut submit, fence))
     if(result != VkResult.Success) {
-        var msg = swapchain_vk_message("vkQueueSubmit failed", result as i32)
-        swapchain_fail(&mut out, GpuSwapchainStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            var msg = swapchain_vk_message("vkQueueSubmit reported VK_ERROR_DEVICE_LOST", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            var msg = swapchain_vk_message("vkQueueSubmit reported out-of-memory", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            var msg = swapchain_vk_message("vkQueueSubmit failed", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.SubmitFailed, msg.to_view(), &started)
+        }
         return out
     }
     result = unsafe(ctx.fns.wait_for_fences(device, 1u32, &raw mut fence, VK_TRUE, VK_FENCE_TIMEOUT_NS))
     if(result != VkResult.Success) {
         // A timed-out submission may still touch the resources: idle before destroy.
         unsafe { var _ = ctx.fns.device_wait_idle(device) }
-        var msg = swapchain_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-        swapchain_fail(&mut out, GpuSwapchainStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            var msg = swapchain_vk_message("vkWaitForFences reported VK_ERROR_DEVICE_LOST", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            var msg = swapchain_vk_message("vkWaitForFences reported out-of-memory", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            var msg = swapchain_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.FenceFailed, msg.to_view(), &started)
+        }
         return out
     }
     out.submit_micros = swapchain_elapsed_micros(&submit_mark)
@@ -1639,7 +1665,13 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     var suboptimal_result = VkResult.Suboptimal as i32
     if((result != VkResult.Success && result != VkResult.Suboptimal) ||
        (present_result != 0i32 && present_result != suboptimal_result)) {
-        if(result == VkResult.ErrorOutOfDate || present_result == (VkResult.ErrorOutOfDate as i32)) {
+        if(result == VkResult.ErrorDeviceLost || present_result == (VkResult.ErrorDeviceLost as i32)) {
+            var msg = swapchain_vk_message("vkQueuePresentKHR reported VK_ERROR_DEVICE_LOST", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result) || vulkan_result_is_out_of_memory(present_result as VkResult)) {
+            var msg = swapchain_vk_message("vkQueuePresentKHR reported out-of-memory", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.OutOfMemory, msg.to_view(), &started)
+        } else if(result == VkResult.ErrorOutOfDate || present_result == (VkResult.ErrorOutOfDate as i32)) {
             var msg = swapchain_vk_message("vkQueuePresentKHR reported an out-of-date swapchain", result as i32)
             swapchain_fail(&mut out, GpuSwapchainStatus.PresentFailed, msg.to_view(), &started)
         } else if(result == VkResult.ErrorSurfaceLost) {

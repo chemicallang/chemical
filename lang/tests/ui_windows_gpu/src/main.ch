@@ -48,6 +48,32 @@ public func probe_tests() : bool {
              offsetof(VkWin32SurfaceCreateInfoKHR, hinstance) == 24 &&
              offsetof(VkWin32SurfaceCreateInfoKHR, hwnd) == 32) && ok
 
+    var dl = ui_gpu::vulkan_result_device_loss(VkResult.ErrorDeviceLost)
+    ok = chk("device-loss-map-lost", dl is Option.Some) && ok
+    if(dl is Option.Some) {
+        var Some(reason) = dl else return ok
+        ok = chk("device-loss-map-lost-reason", reason == DeviceLossReason.Unknown) && ok
+    }
+    var doom = ui_gpu::vulkan_result_device_loss(VkResult.ErrorOutOfDeviceMemory)
+    ok = chk("device-loss-map-oom", doom is Option.Some) && ok
+    if(doom is Option.Some) {
+        var Some(reason) = doom else return ok
+        ok = chk("device-loss-map-oom-reason", reason == DeviceLossReason.OutOfMemory) && ok
+    }
+    var dood = ui_gpu::vulkan_result_device_loss(VkResult.ErrorOutOfDate)
+    ok = chk("device-loss-map-ood", dood is Option.Some) && ok
+    if(dood is Option.Some) {
+        var Some(reason) = dood else return ok
+        ok = chk("device-loss-map-ood-reason", reason == DeviceLossReason.SwapchainOutOfDate) && ok
+    }
+    ok = chk("device-loss-map-none", ui_gpu::vulkan_result_device_loss(VkResult.Success) is Option.None) && ok
+    ok = chk("device-loss-helpers",
+             ui_gpu::vulkan_result_is_device_lost(VkResult.ErrorDeviceLost) &&
+             !ui_gpu::vulkan_result_is_device_lost(VkResult.Success) &&
+             ui_gpu::vulkan_result_is_out_of_memory(VkResult.ErrorOutOfHostMemory) &&
+             ui_gpu::vulkan_result_is_out_of_memory(VkResult.ErrorOutOfDeviceMemory) &&
+             ui_gpu::vulkan_result_is_out_of_memory(VkResult.ErrorOutOfMemory)) && ok
+
     var missing = ui_gpu::probe_with_loader("/nonexistent/chemical-win-gpu/vulkan-1.dll")
     ok = chk("probe-missing-loader-status", missing.status == GpuProbeStatus.LoaderUnavailable) && ok
     ok = chk("probe-missing-loader-no-device",
@@ -208,6 +234,11 @@ public func swapchain_tests() : bool {
         }
     }
 
+    var lost = GpuSwapchainDesc.make(64u32, 48u32, color)
+    lost.inject_device_lost = true
+    var lost_f = ui_gpu::swapchain_present(&lost)
+    ok = chk("swapchain-device-lost-typed",
+             lost_f.status == GpuSwapchainStatus.DeviceLost && !lost_f.presented()) && ok
     var bad = GpuSwapchainDesc.make(64u32, 48u32, color)
     bad.loader_path = string("/nonexistent/chemical-win-gpu/vulkan-1.dll")
     var bad_f = ui_gpu::swapchain_present(&bad)
@@ -552,6 +583,451 @@ public func scene_tests() : bool {
     return ok
 }
 
+// ── multi-page glyph atlas / multi-source image batches ────────────────────
+
+func solid_page(n : u32, value : u8) : vector<u8> {
+    var v = vector<u8>()
+    v.resize((n as usize) * (n as usize))
+    var d = v.mutable_data()
+    var i : u32 = 0u32
+    while(i < n * n) {
+        unsafe { d[i as usize] = value }
+        i = i + 1u32
+    }
+    return v
+}
+
+func solid_rgba_source(w : u32, h : u32, c : Color, channels : u32) : vector<u8> {
+    var v = vector<u8>()
+    v.resize((w as usize) * (h as usize) * (channels as usize))
+    var d = v.mutable_data()
+    var i : u32 = 0u32
+    while(i < w * h) {
+        var o = (i as usize) * (channels as usize)
+        unsafe {
+            if(channels == 1u32) {
+                d[o] = c.r
+            } else {
+                d[o] = c.r; d[o + 1u32] = c.g; d[o + 2u32] = c.b
+                if(channels == 4u32) { d[o + 3u32] = c.a }
+            }
+        }
+        i = i + 1u32
+    }
+    return v
+}
+
+public func multi_glyph_tests() : bool {
+    var ok = true
+    var pg0 = solid_page(2u32, 255u8)
+    var pg1 = solid_page(2u32, 255u8)
+    var pages = vector<GpuGlyphPage>()
+    pages.push(GpuGlyphPage.make(0u32, 2u32, 2u32, pg0.as_span()))
+    pages.push(GpuGlyphPage.make(1u32, 2u32, 2u32, pg1.as_span()))
+    var glyphs = vector<GpuGlyph>()
+    // Interleave pages: page 1, page 0, page 1 => three contiguous runs.
+    glyphs.push(GpuGlyph.make(2.0f, 2.0f, 6.0f, 6.0f, Color.rgba(220u8, 40u8, 40u8, 255u8),
+                              0.0f, 0.0f, 1.0f, 1.0f, 1u32, 1.0f))
+    glyphs.push(GpuGlyph.make(10.0f, 2.0f, 6.0f, 6.0f, Color.rgba(40u8, 220u8, 40u8, 255u8),
+                              0.0f, 0.0f, 1.0f, 1.0f, 0u32, 1.0f))
+    glyphs.push(GpuGlyph.make(18.0f, 2.0f, 6.0f, 6.0f, Color.rgba(40u8, 40u8, 220u8, 255u8),
+                              0.0f, 0.0f, 1.0f, 1.0f, 1u32, 1.0f))
+    var desc = GpuGlyphBatchDesc.make(26u32, 12u32)
+    desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    var img = ui_gpu::glyph_batch_draw_pages(&desc, pages.as_span(), glyphs.as_span())
+    unsafe {
+        printf("win_gpu glyph multi status=%d pages=%u draws=%u glyphs=%u/%u total=%lluus msg='%s'\n",
+               img.status as int, img.atlas_pages as int, img.draw_calls as int,
+               img.glyphs_submitted as int, img.glyph_count as int,
+               img.total_micros, img.message.data())
+        fflush(null)
+    }
+    if(img.status == GpuGlyphStatus.NoDevice) { return ok }
+    ok = chk("glyph-multi-ok", img.ok()) && ok
+    if(!img.ok()) { return false }
+    ok = chk("glyph-multi-pages", img.atlas_pages == 2u32 && img.glyphs_submitted == 3u32) && ok
+    ok = chk("glyph-multi-draws", img.draw_calls == 3u32) && ok
+    ok = chk("glyph-multi-p1a", img.pixel_matches(4u32, 4u32, Color.rgba(220u8, 40u8, 40u8, 255u8))) && ok
+    ok = chk("glyph-multi-p0", img.pixel_matches(12u32, 4u32, Color.rgba(40u8, 220u8, 40u8, 255u8))) && ok
+    ok = chk("glyph-multi-p1b", img.pixel_matches(20u32, 4u32, Color.rgba(40u8, 40u8, 220u8, 255u8))) && ok
+    // Missing page typed failure.
+    var missing = vector<GpuGlyph>()
+    missing.push(GpuGlyph.make(0.0f, 0.0f, 4.0f, 4.0f, Color.rgba(255u8, 255u8, 255u8, 255u8),
+                               0.0f, 0.0f, 1.0f, 1.0f, 7u32, 1.0f))
+    var ponly = vector<GpuGlyphPage>()
+    ponly.push(GpuGlyphPage.make(0u32, 2u32, 2u32, pg0.as_span()))
+    var bad = ui_gpu::glyph_batch_draw_pages(&desc, ponly.as_span(), missing.as_span())
+    ok = chk("glyph-multi-missing-page", bad.status == GpuGlyphStatus.PageMismatch) && ok
+    return ok
+}
+
+public func multi_image_tests() : bool {
+    var ok = true
+    var s0_px = solid_rgba_source(2u32, 2u32, Color.rgba(50u8, 100u8, 150u8, 255u8), 4u32)
+    var s1_px = solid_rgba_source(2u32, 2u32, Color.rgba(150u8, 100u8, 50u8, 255u8), 4u32)
+    var s2_px = solid_rgba_source(2u32, 2u32, Color.rgba(200u8, 200u8, 200u8, 255u8), 1u32)
+    var sources = vector<GpuImageSource>()
+    sources.push(GpuImageSource.make(0u32, 2u32, 2u32, 4u32, s0_px.as_span()))
+    sources.push(GpuImageSource.make(1u32, 2u32, 2u32, 4u32, s1_px.as_span()))
+    sources.push(GpuImageSource.make(2u32, 2u32, 2u32, 1u32, s2_px.as_span()))
+    var quads = vector<GpuImageQuad>()
+    quads.push(GpuImageQuad.make(Rect.new(2.0f, 2.0f, 6.0f, 6.0f),
+                                 Rect.new(0.0f, 0.0f, 2.0f, 2.0f), 1.0f,
+                                 ImageFilter.Nearest, 1u32))
+    quads.push(GpuImageQuad.make(Rect.new(10.0f, 2.0f, 6.0f, 6.0f),
+                                 Rect.new(0.0f, 0.0f, 2.0f, 2.0f), 1.0f,
+                                 ImageFilter.Nearest, 2u32))
+    quads.push(GpuImageQuad.make(Rect.new(18.0f, 2.0f, 6.0f, 6.0f),
+                                 Rect.new(0.0f, 0.0f, 2.0f, 2.0f), 1.0f,
+                                 ImageFilter.Nearest, 0u32))
+    var desc = GpuImageBatchDesc.make(26u32, 12u32)
+    desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    var img = ui_gpu::image_batch_draw_sources(&desc, sources.as_span(), quads.as_span())
+    unsafe {
+        printf("win_gpu image multi status=%d sources=%u draws=%u quads=%u/%u total=%lluus msg='%s'\n",
+               img.status as int, img.source_count as int, img.draw_calls as int,
+               img.quads_submitted as int, img.quad_count as int,
+               img.total_micros, img.message.data())
+        fflush(null)
+    }
+    if(img.status == GpuImageStatus.NoDevice) { return ok }
+    ok = chk("image-multi-ok", img.ok()) && ok
+    if(!img.ok()) { return false }
+    ok = chk("image-multi-counts", img.source_count == 3u32 && img.quads_submitted == 3u32 &&
+                                   img.draw_calls == 3u32) && ok
+    ok = chk("image-multi-s1", img.pixel_matches(4u32, 4u32, Color.rgba(150u8, 100u8, 50u8, 255u8))) && ok
+    ok = chk("image-multi-s2", img.pixel_matches(12u32, 4u32, Color.rgba(200u8, 200u8, 200u8, 255u8))) && ok
+    ok = chk("image-multi-s0", img.pixel_matches(20u32, 4u32, Color.rgba(50u8, 100u8, 150u8, 255u8))) && ok
+    // Missing source typed failure.
+    var missing = vector<GpuImageQuad>()
+    missing.push(GpuImageQuad.make(Rect.new(0.0f, 0.0f, 4.0f, 4.0f),
+                                   Rect.new(0.0f, 0.0f, 2.0f, 2.0f), 1.0f,
+                                   ImageFilter.Nearest, 9u32))
+    var bad = ui_gpu::image_batch_draw_sources(&desc, sources.as_span(), missing.as_span())
+    ok = chk("image-multi-missing-source", bad.status == GpuImageStatus.SourceMismatch) && ok
+    return ok
+}
+
+public func multi_scene_tests() : bool {
+    var ok = true
+    var p0 = solid_page(2u32, 255u8)
+    var p1 = solid_page(2u32, 255u8)
+    var pages = vector<GpuGlyphPage>()
+    pages.push(GpuGlyphPage.make(0u32, 2u32, 2u32, p0.as_span()))
+    pages.push(GpuGlyphPage.make(1u32, 2u32, 2u32, p1.as_span()))
+    var s0_px = solid_rgba_source(2u32, 2u32, Color.rgba(90u8, 180u8, 45u8, 255u8), 4u32)
+    var s1_px = solid_rgba_source(2u32, 2u32, Color.rgba(30u8, 60u8, 210u8, 255u8), 4u32)
+    var sources = vector<GpuImageSource>()
+    sources.push(GpuImageSource.make(0u32, 2u32, 2u32, 4u32, s0_px.as_span()))
+    sources.push(GpuImageSource.make(1u32, 2u32, 2u32, 4u32, s1_px.as_span()))
+    var ops = vector<GpuSceneOp>()
+    ops.push(GpuSceneOp.rect(Rect.new(0.0f, 0.0f, 6.0f, 10.0f), Color.rgba(220u8, 40u8, 40u8, 255u8)))
+    ops.push(GpuSceneOp.glyph(Rect.new(7.0f, 0.0f, 6.0f, 10.0f), Color.rgba(40u8, 200u8, 80u8, 255u8),
+                              0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1u32))
+    ops.push(GpuSceneOp.glyph(Rect.new(14.0f, 0.0f, 6.0f, 10.0f), Color.rgba(200u8, 200u8, 40u8, 255u8),
+                              0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0u32))
+    ops.push(GpuSceneOp.image(Rect.new(21.0f, 0.0f, 6.0f, 10.0f),
+                              Rect.new(0.0f, 0.0f, 2.0f, 2.0f), 1.0f,
+                              ImageFilter.Nearest, 1u32))
+    ops.push(GpuSceneOp.image(Rect.new(28.0f, 0.0f, 6.0f, 10.0f),
+                              Rect.new(0.0f, 0.0f, 2.0f, 2.0f), 1.0f,
+                              ImageFilter.Nearest, 0u32))
+    var desc = GpuSceneDesc.make(36u32, 12u32)
+    desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    var img = ui_gpu::scene_draw_pages(&desc, pages.as_span(), sources.as_span(), ops.as_span())
+    unsafe {
+        printf("win_gpu scene multi status=%d atlas_pages=%u sources=%u ops=%u descriptors=%u draws=%u total=%lluus msg='%s'\n",
+               img.status as int, img.atlas_pages as int, img.source_count as int,
+               img.ops_submitted as int, img.descriptor_sets as int,
+               img.draw_calls as int, img.total_micros, img.message.data())
+        fflush(null)
+    }
+    if(img.status == GpuSceneStatus.NoDevice) { return ok }
+    ok = chk("scene-multi-ok", img.ok()) && ok
+    if(!img.ok()) { return false }
+    ok = chk("scene-multi-counts", img.atlas_pages == 2u32 && img.source_count == 2u32 &&
+                                   img.ops_submitted == 5u32 && img.pipeline_count == 3u32 &&
+                                   img.descriptor_sets == 4u32 && img.draw_calls == 5u32) && ok
+    ok = chk("scene-multi-rect", img.pixel_matches(3u32, 5u32, Color.rgba(220u8, 40u8, 40u8, 255u8))) && ok
+    ok = chk("scene-multi-glyph-p1", img.pixel_matches(10u32, 5u32, Color.rgba(40u8, 200u8, 80u8, 255u8))) && ok
+    ok = chk("scene-multi-glyph-p0", img.pixel_matches(17u32, 5u32, Color.rgba(200u8, 200u8, 40u8, 255u8))) && ok
+    ok = chk("scene-multi-image-s1", img.pixel_matches(24u32, 5u32, Color.rgba(30u8, 60u8, 210u8, 255u8))) && ok
+    ok = chk("scene-multi-image-s0", img.pixel_matches(31u32, 5u32, Color.rgba(90u8, 180u8, 45u8, 255u8))) && ok
+    var bad_ops = vector<GpuSceneOp>()
+    bad_ops.push(GpuSceneOp.glyph(Rect.new(0.0f, 0.0f, 4.0f, 4.0f), Color.rgba(255u8, 255u8, 255u8, 255u8),
+                                  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 9u32))
+    var bad = ui_gpu::scene_draw_pages(&desc, pages.as_span(), sources.as_span(), bad_ops.as_span())
+    ok = chk("scene-multi-missing-page", bad.status == GpuSceneStatus.PageMismatch) && ok
+    return ok
+}
+
+// ── nine-slice decomposition + GPU image batch parity ───────────────────────
+
+func nine_command(handle : ImageHandle, rect : Rect, filter : ImageFilter,
+                  ns : NineSlice) : ui_internal::DisplayCommand {
+    return ui_internal::DisplayCommand {
+        kind : ui_internal::DisplayCommandKind.Image, rect : rect,
+        p0 : Point.zero(), p1 : Point.zero(), radius : 0.0f, width : 0.0f,
+        opacity : 1.0f, color : Color.rgba(255u8, 255u8, 255u8, 255u8),
+        transform : Transform2D.identity(), clip : Rect.zero(), has_clip : false,
+        text : "", text_style : TextStyle {
+            family : FontFamily.Ui, family_name : "", size : 14.0f,
+            weight : FontWeight.Regular, italic : false,
+            line_height : 20.0f / 14.0f, letter_spacing : 0.0f,
+            features : TextFeatures { ligatures : false, tabular_numbers : false,
+                slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() },
+            tab_size : 4u8
+        },
+        baseline : 0.0f, layer : 0u8, z : 0i32, path_index : 0u32,
+        has_path_gradient : false, text_transformed : false,
+        stroke_cap : 0u8, stroke_join : 0u8, gradient_index : 0u32,
+        image : handle, image_fit : ImageFit.Fill, image_filter : filter,
+        nine_slice : ns, icon : IconId.zero(), glyph_start : 0u32, glyph_count : 0u32
+    }
+}
+
+func solid_rgba_grid4(colors : &[Color]) : vector<u8> {
+    var v = vector<u8>()
+    v.resize(16u32 * 4u32)
+    var d = v.mutable_data()
+    var i : u32 = 0u32
+    while(i < 16u32) {
+        var c = colors[i as usize]
+        var o = (i as usize) * 4u32
+        unsafe { d[o] = c.r; d[o + 1u32] = c.g; d[o + 2u32] = c.b; d[o + 3u32] = c.a }
+        i = i + 1u32
+    }
+    return v
+}
+
+public func nine_slice_tests() : bool {
+    var ok = true
+    var info = ui_internal::ImageRasterInfo {
+        pixels : null, width : 16u32, height : 16u32, channels : 4u32,
+        opaque : true, valid : true
+    }
+    var handle = ImageHandle.zero()
+    var box = Rect.new(4.0f, 4.0f, 20.0f, 20.0f)
+    var ns = NineSlice.make(4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f, false)
+    var cmd = nine_command(handle, box, ImageFilter.Nearest, ns)
+    // Existing helper keeps returning None for active nine-slice.
+    ok = chk("nine-existing-none",
+             GpuImageQuad.from_display_command(&cmd, info, 0u32) is Option.None) && ok
+    var qopt = GpuImageQuad.from_display_command_quads(&cmd, info, 0u32)
+    ok = chk("nine-quads-some", qopt is Option.Some) && ok
+    if(qopt is Option.Some) {
+        var Some(quads) = qopt else return false
+        ok = chk("nine-quads-count", quads.size() == 9u) && ok
+        if(quads.size() == 9u) {
+            var corner = quads.get_ptr(0u)
+            var center = quads.get_ptr(4u)
+            if(corner == null || center == null) { return false }
+            unsafe {
+                ok = chk("nine-quads-corner",
+                         corner.src.x == 0.0f && corner.src.y == 0.0f &&
+                         corner.src.w == 4.0f && corner.src.h == 4.0f &&
+                         corner.dst.x == 4.0f && corner.dst.y == 4.0f &&
+                         corner.dst.w == 4.0f && corner.dst.h == 4.0f) && ok
+                ok = chk("nine-quads-center",
+                         center.src.x == 4.0f && center.src.y == 4.0f &&
+                         center.src.w == 8.0f && center.src.h == 8.0f &&
+                         center.dst.x == 8.0f && center.dst.y == 8.0f &&
+                         center.dst.w == 12.0f && center.dst.h == 12.0f) && ok
+            }
+        }
+    }
+    // Tiled center expands into repeated source-tile quads.
+    var nst = NineSlice.make(4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f, true)
+    var tile_cmd = nine_command(handle, box, ImageFilter.Nearest, nst)
+    var tq = GpuImageQuad.from_display_command_quads(&tile_cmd, info, 0u32)
+    ok = chk("nine-tile-some", tq is Option.Some) && ok
+    if(tq is Option.Some) {
+        var Some(tquads) = tq else return false
+        // 8 fixed edge quads + center 12x12 tiled by 8x8 => 2x2=4 tiles => 12.
+        ok = chk("nine-tile-count", tquads.size() == 12u) && ok
+    }
+
+    // GPU exact parity: 4x4 source with distinct corner/edge/center colors,
+    // 3x3 nine-slice stretched into 20x20; opaque nearest texels stay exact.
+    var colors = vector<Color>()
+    colors.push(Color.rgba(220u8, 40u8, 40u8, 255u8))      // corner TL
+    colors.push(Color.rgba(40u8, 220u8, 40u8, 255u8))      // top-middle
+    colors.push(Color.rgba(40u8, 220u8, 40u8, 255u8))
+    colors.push(Color.rgba(40u8, 40u8, 220u8, 255u8))      // corner TR
+    colors.push(Color.rgba(200u8, 200u8, 40u8, 255u8))     // left-middle
+    colors.push(Color.rgba(90u8, 90u8, 90u8, 255u8))       // center
+    colors.push(Color.rgba(90u8, 90u8, 90u8, 255u8))
+    colors.push(Color.rgba(200u8, 40u8, 200u8, 255u8))     // right-middle
+    colors.push(Color.rgba(200u8, 200u8, 40u8, 255u8))
+    colors.push(Color.rgba(90u8, 90u8, 90u8, 255u8))
+    colors.push(Color.rgba(90u8, 90u8, 90u8, 255u8))
+    colors.push(Color.rgba(200u8, 40u8, 200u8, 255u8))
+    colors.push(Color.rgba(40u8, 200u8, 200u8, 255u8))     // corner BL
+    colors.push(Color.rgba(40u8, 200u8, 200u8, 255u8))
+    colors.push(Color.rgba(40u8, 200u8, 200u8, 255u8))
+    colors.push(Color.rgba(240u8, 240u8, 240u8, 255u8))    // corner BR
+    var src_px = solid_rgba_grid4(colors.as_span())
+    var info2 = ui_internal::ImageRasterInfo {
+        pixels : src_px.mutable_data(), width : 4u32, height : 4u32,
+        channels : 4u32, opaque : true, valid : true
+    }
+    var ns4 = NineSlice.make(1.0f, 1.0f, 1.0f, 1.0f, 4.0f, 4.0f, 4.0f, 4.0f, false)
+    var c2 = nine_command(handle, Rect.new(0.0f, 0.0f, 16.0f, 16.0f),
+                          ImageFilter.Nearest, ns4)
+    var q2 = GpuImageQuad.from_display_command_quads(&c2, info2, 0u32)
+    if(q2 is Option.None) { return chk("nine-gpu-quads", false) && ok }
+    var Some(nqs) = q2 else return false
+    ok = chk("nine-gpu-quad-count", nqs.size() == 9u) && ok
+    var desc = GpuImageBatchDesc.make(16u32, 16u32)
+    desc.clear = Color.rgba(0u8, 0u8, 0u8, 255u8)
+    desc.source_width = 4u32
+    desc.source_height = 4u32
+    desc.source_channels = 4u32
+    var img = ui_gpu::image_batch_draw(&desc, src_px.as_span(), nqs.as_span())
+    unsafe {
+        printf("win_gpu nine-slice gpu status=%d quads=%u draws=%u total=%lluus msg='%s'\n",
+               img.status as int, img.quads_submitted as int, img.draw_calls as int,
+               img.total_micros, img.message.data())
+        fflush(null)
+    }
+    if(img.status == GpuImageStatus.NoDevice) { return ok }
+    ok = chk("nine-gpu-ok", img.ok()) && ok
+    if(!img.ok()) { return false }
+    ok = chk("nine-gpu-quads-submitted", img.quads_submitted == 9u32 && img.draw_calls == 1u32) && ok
+    // Corners: 1x1 source corners stretched to 4x4 destination corners.
+    ok = chk("nine-gpu-tl", img.pixel_matches(1u32, 1u32, Color.rgba(220u8, 40u8, 40u8, 255u8))) && ok
+    ok = chk("nine-gpu-tr", img.pixel_matches(14u32, 1u32, Color.rgba(40u8, 40u8, 220u8, 255u8))) && ok
+    ok = chk("nine-gpu-bl", img.pixel_matches(1u32, 14u32, Color.rgba(40u8, 200u8, 200u8, 255u8))) && ok
+    ok = chk("nine-gpu-br", img.pixel_matches(14u32, 14u32, Color.rgba(240u8, 240u8, 240u8, 255u8))) && ok
+    // Top-middle 2x1 source stretched over 8x4 destination.
+    ok = chk("nine-gpu-top", img.pixel_matches(8u32, 1u32, Color.rgba(40u8, 220u8, 40u8, 255u8))) && ok
+    // Center 2x2 source stretched to 8x8: left/right center columns take the
+    // corresponding source columns' first texel colors at their interior.
+    ok = chk("nine-gpu-center-left", img.pixel_matches(5u32, 8u32, Color.rgba(90u8, 90u8, 90u8, 255u8))) && ok
+    ok = chk("nine-gpu-center-right", img.pixel_matches(10u32, 8u32, Color.rgba(90u8, 90u8, 90u8, 255u8))) && ok
+
+    // Bilinear nine-slice: same quads with bilinear filter must produce the
+    // same interior solid-center color and blended edge texels within tolerance
+    // of the 8-bit GPU/CPU bilinear blend.
+    var c3 = nine_command(handle, Rect.new(0.0f, 0.0f, 16.0f, 16.0f),
+                          ImageFilter.Bilinear, ns4)
+    var q3 = GpuImageQuad.from_display_command_quads(&c3, info2, 0u32)
+    if(q3 is Option.None) { return chk("nine-bilinear-quads", false) && ok }
+    var Some(bqs) = q3 else return false
+    var bimg = ui_gpu::image_batch_draw(&desc, src_px.as_span(), bqs.as_span())
+    unsafe {
+        printf("win_gpu nine-slice bilinear status=%d quads=%u msg='%s'\n",
+               bimg.status as int, bimg.quads_submitted as int,
+               bimg.message.data())
+        fflush(null)
+    }
+    if(bimg.status != GpuImageStatus.NoDevice) {
+        ok = chk("nine-bilinear-ok", bimg.ok()) && ok
+        if(bimg.ok()) {
+            // Center interior away from texel transitions remains the center color.
+            ok = chk("nine-bilinear-center", bimg.pixel_matches(8u32, 8u32, Color.rgba(90u8, 90u8, 90u8, 255u8))) && ok
+            // At destination center (between source texels 1 and 2), bilinear
+            // blends the two center columns/rows; check it is non-clear and
+            // within the expected 50/50 blend tolerance of the distinct edges.
+            // For this symmetric source the 2x2 center averages to the center
+            // gray at midpoint, within one UNORM step.
+            var mid = bimg.rgba_at(8u32, 8u32)
+            ok = chk("nine-bilinear-mid-near-gray", mid.r >= 89u8 && mid.r <= 91u8 &&
+                                                     mid.g >= 89u8 && mid.g <= 91u8 &&
+                                                     mid.b >= 89u8 && mid.b <= 91u8) && ok
+            // CPU bilinear reference over the same nine-slice quads: for each
+            // pixel center find its quad, map into source texel space, sample
+            // 4 texels with clamp-to-edge bilinear weights, and compare.
+            var max_delta : i32 = 0i32
+            var bad_channels : u32 = 0u32
+            var qdata = bqs.data()
+            var gpu_px = bimg.pixels.data()
+            var sc = src_px.data()
+            var py : u32 = 0u32
+            while(py < 16u32) {
+                var px : u32 = 0u32
+                while(px < 16u32) {
+                    var qidx : i32 = -1i32
+                    var qi : usize = 0u
+                    while(qi < bqs.size()) {
+                        unsafe {
+                            var d = qdata[qi].dst
+                            if((px as float + 0.5f) >= d.x &&
+                               (px as float + 0.5f) < d.x + d.w &&
+                               (py as float + 0.5f) >= d.y &&
+                               (py as float + 0.5f) < d.y + d.h) {
+                                qidx = qi as i32
+                                break
+                            }
+                        }
+                        qi = qi + 1u
+                    }
+                    if(qidx >= 0i32) {
+                        var q = unsafe(&qdata[qidx as usize])
+                        var dx = unsafe(q.dst.x)
+                        var dy = unsafe(q.dst.y)
+                        var dw = unsafe(q.dst.w)
+                        var dh = unsafe(q.dst.h)
+                        var sxr = unsafe(q.src.x)
+                        var syr = unsafe(q.src.y)
+                        var swr = unsafe(q.src.w)
+                        var shr = unsafe(q.src.h)
+                        var tx = (sxr + ((px as float + 0.5f - dx) / dw) * swr) - 0.5f
+                        var ty = (syr + ((py as float + 0.5f - dy) / dh) * shr) - 0.5f
+                        if(tx < 0.0f) { tx = 0.0f }
+                        if(ty < 0.0f) { ty = 0.0f }
+                        if(tx > 3.0f) { tx = 3.0f }
+                        if(ty > 3.0f) { ty = 3.0f }
+                        var x0 = tx as i32
+                        var y0 = ty as i32
+                        var x1 = x0 + 1i32
+                        if(x1 > 3i32) { x1 = 3i32 }
+                        var y1 = y0 + 1i32
+                        if(y1 > 3i32) { y1 = 3i32 }
+                        var fx = tx - (x0 as float)
+                        var fy = ty - (y0 as float)
+                        var outi = ((py * 16u32 + px) * 4u32) as usize
+                        var ch : u32 = 0u32
+                        while(ch < 4u32) {
+                            var i00 = ((y0 as u32 * 4u32 + x0 as u32) * 4u32 + ch) as usize
+                            var i10 = ((y0 as u32 * 4u32 + x1 as u32) * 4u32 + ch) as usize
+                            var i01 = ((y1 as u32 * 4u32 + x0 as u32) * 4u32 + ch) as usize
+                            var i11 = ((y1 as u32 * 4u32 + x1 as u32) * 4u32 + ch) as usize
+                            var c00 = unsafe(sc[i00]) as float
+                            var c10 = unsafe(sc[i10]) as float
+                            var c01 = unsafe(sc[i01]) as float
+                            var c11 = unsafe(sc[i11]) as float
+                            var top = c00 + (c10 - c00) * fx
+                            var bot = c01 + (c11 - c01) * fx
+                            var expect = top + (bot - top) * fy
+                            var got = unsafe(gpu_px[outi + (ch as usize)]) as i32
+                            var dlt = got - (expect + 0.5f) as i32
+                            if(dlt < 0i32) { dlt = 0i32 - dlt }
+                            if(dlt > max_delta) { max_delta = dlt }
+                            if(dlt > 2i32) { bad_channels = bad_channels + 1u32 }
+                            ch = ch + 1u32
+                        }
+                    }
+                    px = px + 1u32
+                }
+                py = py + 1u32
+            }
+            unsafe {
+                printf("win_gpu nine-slice bilinear cpu-parity max_delta=%d over2=%u\n",
+                       max_delta, bad_channels as int)
+            }
+            ok = chk("nine-bilinear-cpu-parity", bad_channels == 0u32 && max_delta <= 2i32) && ok
+        }
+    }
+    // Transform rejection preserved.
+    var xf = nine_command(handle, Rect.new(0.0f, 0.0f, 16.0f, 16.0f),
+                          ImageFilter.Nearest, ns4)
+    xf.transform = Transform2D.scale(2.0f, 2.0f)
+    ok = chk("nine-transform-none",
+             GpuImageQuad.from_display_command_quads(&xf, info2, 0u32) is Option.None) && ok
+    return ok
+}
+
 // ── interactive Win32 WSI ──────────────────────────────────────────────────
 
 public func win32_window_tests() : bool {
@@ -673,6 +1149,49 @@ public func win32_window_tests() : bool {
                 ok = chk("texture-window-exact", timg.exact_match(tpattern.as_span())) && ok
             }
 
+            // Texture window target: continuous OUT_OF_DATE recreates the
+            // swapchain/framebuffers/readback instead of failing.
+            var tood = GpuTextureDesc.make(tw, th)
+            tood.target = GpuTextureTarget.Window
+            tood.backend = GpuWindowSurfaceBackend.Win32
+            tood.win32_hinstance = hinstance as u64
+            tood.win32_hwnd = hwnd as u64
+            tood.readback = true
+            tood.frames = 3u32
+            tood.inject_out_of_date_count = 2u8
+            var toodimg = ui_gpu::texture_sample(&tood, tpattern.as_span())
+            unsafe {
+                printf("win_gpu texture ood-injected status=%d ood=%u recreated=%u presented=%u msg='%s'\n",
+                       toodimg.status as int, toodimg.out_of_date_count as int,
+                       toodimg.recreated_count as int, toodimg.frames_presented as int,
+                       toodimg.message.data())
+                fflush(null)
+            }
+            ok = chk("texture-window-ood-ok", toodimg.ok()) && ok
+            if(toodimg.ok()) {
+                ok = chk("texture-window-ood-recreated",
+                         toodimg.recreated_count == 2u32 && toodimg.out_of_date_count >= 2u32) && ok
+                ok = chk("texture-window-ood-exact",
+                         toodimg.frames_presented == 3u32 &&
+                         toodimg.exact_match(tpattern.as_span())) && ok
+            }
+            var tlost = GpuTextureDesc.make(tw, th)
+            tlost.target = GpuTextureTarget.Window
+            tlost.backend = GpuWindowSurfaceBackend.Win32
+            tlost.win32_hinstance = hinstance as u64
+            tlost.win32_hwnd = hwnd as u64
+            tlost.readback = true
+            tlost.frames = 1u32
+            tlost.inject_device_lost = true
+            var tlostimg = ui_gpu::texture_sample(&tlost, tpattern.as_span())
+            unsafe {
+                printf("win_gpu texture device-lost-injected status=%d presented=%d msg='%s'\n",
+                       tlostimg.status as int, tlostimg.frames_presented as int,
+                       tlostimg.message.data())
+            }
+            ok = chk("texture-window-device-lost-typed",
+                     tlostimg.status == GpuTextureStatus.DeviceLost && !tlostimg.presented) && ok
+
             // Resize the native window and verify a fresh call recreates the
             // swapchain at the new actual client extent.
             win.set_size(220, 140)
@@ -697,6 +1216,62 @@ public func win32_window_tests() : bool {
                 ok = chk("window-resize-readback", rf.readback_available &&
                                                    rf.all_pixels_equal(clear)) && ok
             }
+
+            // Continuous OUT_OF_DATE supervision: two injected driver
+            // OUT_OF_DATE results in one present call must recreate twice and
+            // still present all requested frames.
+            var ood = GpuWindowDesc.make(160u32, 100u32, clear)
+            ood.backend = GpuWindowSurfaceBackend.Win32
+            ood.win32_hinstance = hinstance as u64
+            ood.win32_hwnd = hwnd as u64
+            ood.frames = 3u32
+            ood.inject_out_of_date_count = 2u8
+            var oodf = ui_gpu::window_present(&ood)
+            unsafe {
+                printf("win_gpu window ood-injected status=%d recreated=%u ood=%u presented=%u/%u msg='%s'\n",
+                       oodf.status as int, oodf.recreated_count as int,
+                       oodf.out_of_date_count as int, oodf.presented_count as int,
+                       oodf.frames_presented as int, oodf.message.data())
+                fflush(null)
+            }
+            ok = chk("window-ood-ok", oodf.ok()) && ok
+            if(oodf.ok()) {
+                ok = chk("window-ood-recreated-twice", oodf.recreated_count == 2u32 &&
+                                                      oodf.out_of_date_count >= 2u32) && ok
+                ok = chk("window-ood-presented", oodf.presented_count == 3u32 &&
+                                                 oodf.all_pixels_equal(clear)) && ok
+            }
+
+            // Explicitly injected driver VK_ERROR_DEVICE_LOST maps to the
+            // typed DeviceLost status. This is result mapping only; no real
+            // GPU device loss is claimed or simulated as hardware removal.
+            var lost = GpuWindowDesc.make(160u32, 100u32, clear)
+            lost.backend = GpuWindowSurfaceBackend.Win32
+            lost.win32_hinstance = hinstance as u64
+            lost.win32_hwnd = hwnd as u64
+            lost.frames = 1u32
+            lost.inject_device_lost = true
+            var lostf = ui_gpu::window_present(&lost)
+            unsafe {
+                printf("win_gpu window device-lost-injected status=%d presented=%d msg='%s'\n",
+                       lostf.status as int, lostf.frames_presented as int,
+                       lostf.message.data())
+            }
+            ok = chk("window-device-lost-typed",
+                     lostf.status == GpuSwapchainStatus.DeviceLost && !lostf.presented()) && ok
+
+            // Resize a second time and verify the new extent again.
+            win.set_size(180, 110)
+            var rw2 = win.client_size().width as u32
+            var rh2 = win.client_size().height as u32
+            var rdesc2 = GpuWindowDesc.make(rw2, rh2, clear)
+            rdesc2.backend = GpuWindowSurfaceBackend.Win32
+            rdesc2.win32_hinstance = hinstance as u64
+            rdesc2.win32_hwnd = hwnd as u64
+            rdesc2.frames = 1u32
+            var rf2 = ui_gpu::window_present(&rdesc2)
+            ok = chk("window-resize2-ok", rf2.ok() && rf2.width == rw2 &&
+                                          rf2.height == rh2 && rf2.all_pixels_equal(clear)) && ok
 
             var no_backend = GpuWindowDesc.make(160u32, 100u32, clear)
             no_backend.backend = GpuWindowSurfaceBackend.Win32
@@ -733,6 +1308,10 @@ public unsafe func main() : int {
     ok = win_gpu_tests::glyph_tests() && ok
     ok = win_gpu_tests::image_tests() && ok
     ok = win_gpu_tests::scene_tests() && ok
+    ok = win_gpu_tests::multi_glyph_tests() && ok
+    ok = win_gpu_tests::multi_image_tests() && ok
+    ok = win_gpu_tests::multi_scene_tests() && ok
+    ok = win_gpu_tests::nine_slice_tests() && ok
     ok = win_gpu_tests::win32_window_tests() && ok
     unsafe {
         if(ok) {

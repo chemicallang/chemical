@@ -35,7 +35,7 @@ public enum GpuSceneStatus {
     ShaderInvalid, VertexBufferFailed, IndexBufferFailed, CountTooLarge,
     Overflow, PageMismatch, AtlasInvalid, SamplerFailed, DescriptorFailed,
     AtlasUploadFailed, SourceMismatch, SourceInvalid, SourceUploadFailed,
-    InvalidClip
+    InvalidClip, DeviceLost, OutOfMemory
 }
 
 // Largest scene accepted by this path. Each drawable operation contributes four
@@ -341,11 +341,13 @@ public struct GpuSceneResult {
     var atlas_page : u32
     var atlas_width : u32
     var atlas_height : u32
+    var atlas_pages : u32
     var atlas_bytes_uploaded : u32
     var source_id : u32
     var source_width : u32
     var source_height : u32
     var source_channels : u32
+    var source_count : u32
     var source_bytes_input : u32
     var source_bytes_uploaded : u32
     var scale : float
@@ -385,9 +387,9 @@ public struct GpuSceneResult {
             image_submitted : 0u32, vertex_count : 0u32, index_count : 0u32,
             draw_calls : 0u32, pipeline_count : 0u32, descriptor_sets : 0u32,
             sampler_bindings : 0u32, atlas_page : 0u32, atlas_width : 0u32,
-            atlas_height : 0u32, atlas_bytes_uploaded : 0u32,
+            atlas_height : 0u32, atlas_pages : 0u32, atlas_bytes_uploaded : 0u32,
             source_id : 0u32, source_width : 0u32, source_height : 0u32,
-            source_channels : 0u32, source_bytes_input : 0u32,
+            source_channels : 0u32, source_count : 0u32, source_bytes_input : 0u32,
             source_bytes_uploaded : 0u32, scale : 0.0f,
             init_micros : 0u64, draw_micros : 0u64, readback_micros : 0u64,
             total_micros : 0u64, pixels : vector<u8>(), message : string()
@@ -553,13 +555,14 @@ struct VkSceneContext {
     var glyph_index_memory : *mut void
     var glyph_staging_buffer : *mut void
     var glyph_staging_memory : *mut void
-    var atlas_image : *mut void
-    var atlas_memory : *mut void
-    var atlas_view : *mut void
+    var atlas_images : [16]*mut void
+    var atlas_memories : [16]*mut void
+    var atlas_views : [16]*mut void
+    var glyph_descriptor_sets : [16]*mut void
+    var atlas_page_count : u32
     var glyph_sampler : *mut void
     var glyph_descriptor_layout : *mut void
     var glyph_descriptor_pool : *mut void
-    var glyph_descriptor_set : *mut void
     var image_vert_module : *mut void
     var image_frag_module : *mut void
     var image_pipeline_layout : *mut void
@@ -570,14 +573,15 @@ struct VkSceneContext {
     var image_index_memory : *mut void
     var image_staging_buffer : *mut void
     var image_staging_memory : *mut void
-    var source_image : *mut void
-    var source_memory : *mut void
-    var source_view : *mut void
+    var source_images : [16]*mut void
+    var source_memories : [16]*mut void
+    var source_views : [16]*mut void
+    var image_descriptor_sets : [16]*mut void
+    var source_count : u32
     var near_sampler : *mut void
     var linear_sampler : *mut void
     var image_descriptor_layout : *mut void
     var image_descriptor_pool : *mut void
-    var image_descriptor_set : *mut void
     var fns : VkDeviceFunctions
 
     @delete
@@ -720,11 +724,19 @@ struct VkSceneContext {
             if(self.framebuffer != null && self.fns.destroy_framebuffer != null) {
                 self.fns.destroy_framebuffer(self.device, self.framebuffer, null)
             }
-            if(self.atlas_view != null && self.fns.destroy_image_view != null) {
-                self.fns.destroy_image_view(self.device, self.atlas_view, null)
+            var ai : u32 = 0u32
+            while(ai < self.atlas_page_count) {
+                if(self.atlas_views[ai as usize] != null && self.fns.destroy_image_view != null) {
+                    self.fns.destroy_image_view(self.device, self.atlas_views[ai as usize], null)
+                }
+                ai = ai + 1u32
             }
-            if(self.source_view != null && self.fns.destroy_image_view != null) {
-                self.fns.destroy_image_view(self.device, self.source_view, null)
+            var si : u32 = 0u32
+            while(si < self.source_count) {
+                if(self.source_views[si as usize] != null && self.fns.destroy_image_view != null) {
+                    self.fns.destroy_image_view(self.device, self.source_views[si as usize], null)
+                }
+                si = si + 1u32
             }
             if(self.view != null && self.fns.destroy_image_view != null) {
                 self.fns.destroy_image_view(self.device, self.view, null)
@@ -732,17 +744,25 @@ struct VkSceneContext {
             if(self.render_pass != null && self.fns.destroy_render_pass != null) {
                 self.fns.destroy_render_pass(self.device, self.render_pass, null)
             }
-            if(self.atlas_image != null && self.fns.destroy_image != null) {
-                self.fns.destroy_image(self.device, self.atlas_image, null)
+            var aj : u32 = 0u32
+            while(aj < self.atlas_page_count) {
+                if(self.atlas_images[aj as usize] != null && self.fns.destroy_image != null) {
+                    self.fns.destroy_image(self.device, self.atlas_images[aj as usize], null)
+                }
+                if(self.atlas_memories[aj as usize] != null && self.fns.free_memory != null) {
+                    self.fns.free_memory(self.device, self.atlas_memories[aj as usize], null)
+                }
+                aj = aj + 1u32
             }
-            if(self.atlas_memory != null && self.fns.free_memory != null) {
-                self.fns.free_memory(self.device, self.atlas_memory, null)
-            }
-            if(self.source_image != null && self.fns.destroy_image != null) {
-                self.fns.destroy_image(self.device, self.source_image, null)
-            }
-            if(self.source_memory != null && self.fns.free_memory != null) {
-                self.fns.free_memory(self.device, self.source_memory, null)
+            var sj : u32 = 0u32
+            while(sj < self.source_count) {
+                if(self.source_images[sj as usize] != null && self.fns.destroy_image != null) {
+                    self.fns.destroy_image(self.device, self.source_images[sj as usize], null)
+                }
+                if(self.source_memories[sj as usize] != null && self.fns.free_memory != null) {
+                    self.fns.free_memory(self.device, self.source_memories[sj as usize], null)
+                }
+                sj = sj + 1u32
             }
             if(self.image != null && self.fns.destroy_image != null) {
                 self.fns.destroy_image(self.device, self.image, null)
@@ -1184,9 +1204,12 @@ func scene_make_sampler(ctx : &mut VkSceneContext, filter : u32,
 
 func scene_upload_atlas(ctx : &mut VkSceneContext,
                         memory : &VkPhysicalDeviceMemoryProperties,
-                        desc : &GpuSceneDesc, atlas_pixels : &[u8],
+                        desc : &GpuSceneDesc,
+                        pages : *GpuGlyphPage, order : *u32,
+                        used_count : u32, total_bytes : u64,
                         msg : &mut string) : GpuSceneStatus {
-    var code = scene_make_buffer(ctx, memory, atlas_pixels.size() as u64,
+    ctx.atlas_page_count = used_count
+    var code = scene_make_buffer(ctx, memory, total_bytes,
                                  VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                  &raw mut ctx.glyph_staging_buffer,
                                  &raw mut ctx.glyph_staging_memory)
@@ -1208,9 +1231,17 @@ func scene_upload_atlas(ctx : &mut VkSceneContext,
         scene_set_msg(msg, string("injected atlas upload failure"))
         return GpuSceneStatus.AtlasUploadFailed
     }
-    unsafe {
-        var _copy = memcpy(staging_map, atlas_pixels.data() as *void,
-                           atlas_pixels.size())
+    var offset : u64 = 0u64
+    var sp : u32 = 0u32
+    while(sp < used_count) {
+        var slot = unsafe(order[sp as usize])
+        var pg = unsafe(pages[slot as usize])
+        unsafe {
+            var _copy = memcpy((staging_map as *mut u8) + (offset as usize),
+                               pg.pixels.data() as *void, pg.pixels.size())
+        }
+        offset = offset + (pg.pixels.size() as u64)
+        sp = sp + 1u32
     }
     var srange = zeroed<VkMappedMemoryRange>()
     srange.s_type = VkStructureType.MappedMemoryRange
@@ -1223,76 +1254,83 @@ func scene_upload_atlas(ctx : &mut VkSceneContext,
     ctx.mapped = null
     ctx.mapped_memory = null
 
-    var image_info = zeroed<VkImageCreateInfo>()
-    image_info.s_type = VkStructureType.ImageCreateInfo
-    image_info.image_type = VK_IMAGE_TYPE_2D
-    image_info.format = VK_FORMAT_R8_UNORM
-    image_info.extent.width = desc.atlas_width
-    image_info.extent.height = desc.atlas_height
-    image_info.extent.depth = 1u32
-    image_info.mip_levels = 1u32
-    image_info.array_layers = 1u32
-    image_info.samples = VK_SAMPLE_COUNT_1_BIT
-    image_info.tiling = VK_IMAGE_TILING_OPTIMAL
-    image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
-                       VK_IMAGE_USAGE_TRANSFER_DST_BIT
-    image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
-    image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
-    result = unsafe(ctx.fns.create_image(ctx.device, &raw mut image_info, null,
-                                         &raw mut ctx.atlas_image))
-    if(result != VkResult.Success || ctx.atlas_image == null) {
-        scene_set_msg(msg, scene_vk_message("vkCreateImage(atlas) failed", result as i32))
-        return GpuSceneStatus.ImageFailed
-    }
-    var req = zeroed<VkMemoryRequirements>()
-    unsafe { ctx.fns.get_image_memory_requirements(ctx.device, ctx.atlas_image,
-                                                   &raw mut req) }
-    var mem_type = vulkan_memory_type(memory, req.memory_type_bits,
-                                      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
-    if(mem_type < 0i32) {
-        scene_set_msg(msg, string("no DEVICE_LOCAL memory type satisfies the atlas image"))
-        return GpuSceneStatus.MemoryFailed
-    }
-    var alloc = zeroed<VkMemoryAllocateInfo>()
-    alloc.s_type = VkStructureType.MemoryAllocateInfo
-    alloc.allocation_size = req.size
-    alloc.memory_type_index = mem_type as u32
-    result = unsafe(ctx.fns.allocate_memory(ctx.device, &raw mut alloc, null,
-                                            &raw mut ctx.atlas_memory))
-    if(result != VkResult.Success || ctx.atlas_memory == null) {
-        scene_set_msg(msg, scene_vk_message("vkAllocateMemory(atlas) failed", result as i32))
-        return GpuSceneStatus.MemoryFailed
-    }
-    result = unsafe(ctx.fns.bind_image_memory(ctx.device, ctx.atlas_image,
-                                              ctx.atlas_memory, 0u64))
-    if(result != VkResult.Success) {
-        scene_set_msg(msg, scene_vk_message("vkBindImageMemory(atlas) failed", result as i32))
-        return GpuSceneStatus.MemoryFailed
-    }
-    var view_info = zeroed<VkImageViewCreateInfo>()
-    view_info.s_type = VkStructureType.ImageViewCreateInfo
-    view_info.image = ctx.atlas_image
-    view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
-    view_info.format = VK_FORMAT_R8_UNORM
-    view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-    view_info.subresource_range.base_mip_level = 0u32
-    view_info.subresource_range.level_count = 1u32
-    view_info.subresource_range.base_array_layer = 0u32
-    view_info.subresource_range.layer_count = 1u32
-    result = unsafe(ctx.fns.create_image_view(ctx.device, &raw mut view_info, null,
-                                              &raw mut ctx.atlas_view))
-    if(result != VkResult.Success || ctx.atlas_view == null) {
-        scene_set_msg(msg, scene_vk_message("vkCreateImageView(atlas) failed", result as i32))
-        return GpuSceneStatus.ImageFailed
+    var pi : u32 = 0u32
+    while(pi < used_count) {
+        var slot = unsafe(order[pi as usize])
+        var pg = unsafe(pages[slot as usize])
+        var image_info = zeroed<VkImageCreateInfo>()
+        image_info.s_type = VkStructureType.ImageCreateInfo
+        image_info.image_type = VK_IMAGE_TYPE_2D
+        image_info.format = VK_FORMAT_R8_UNORM
+        image_info.extent.width = pg.width
+        image_info.extent.height = pg.height
+        image_info.extent.depth = 1u32
+        image_info.mip_levels = 1u32
+        image_info.array_layers = 1u32
+        image_info.samples = VK_SAMPLE_COUNT_1_BIT
+        image_info.tiling = VK_IMAGE_TILING_OPTIMAL
+        image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
+                           VK_IMAGE_USAGE_TRANSFER_DST_BIT
+        image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+        image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
+        result = unsafe(ctx.fns.create_image(ctx.device, &raw mut image_info, null,
+                                             &raw mut ctx.atlas_images[pi as usize]))
+        if(result != VkResult.Success || ctx.atlas_images[pi as usize] == null) {
+            scene_set_msg(msg, scene_vk_message("vkCreateImage(atlas) failed", result as i32))
+            return GpuSceneStatus.ImageFailed
+        }
+        var req = zeroed<VkMemoryRequirements>()
+        unsafe { ctx.fns.get_image_memory_requirements(ctx.device, ctx.atlas_images[pi as usize],
+                                                       &raw mut req) }
+        var mem_type = vulkan_memory_type(memory, req.memory_type_bits,
+                                          VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+        if(mem_type < 0i32) {
+            scene_set_msg(msg, string("no DEVICE_LOCAL memory type satisfies the atlas image"))
+            return GpuSceneStatus.MemoryFailed
+        }
+        var alloc = zeroed<VkMemoryAllocateInfo>()
+        alloc.s_type = VkStructureType.MemoryAllocateInfo
+        alloc.allocation_size = req.size
+        alloc.memory_type_index = mem_type as u32
+        result = unsafe(ctx.fns.allocate_memory(ctx.device, &raw mut alloc, null,
+                                                &raw mut ctx.atlas_memories[pi as usize]))
+        if(result != VkResult.Success || ctx.atlas_memories[pi as usize] == null) {
+            scene_set_msg(msg, scene_vk_message("vkAllocateMemory(atlas) failed", result as i32))
+            return GpuSceneStatus.MemoryFailed
+        }
+        result = unsafe(ctx.fns.bind_image_memory(ctx.device, ctx.atlas_images[pi as usize],
+                                                  ctx.atlas_memories[pi as usize], 0u64))
+        if(result != VkResult.Success) {
+            scene_set_msg(msg, scene_vk_message("vkBindImageMemory(atlas) failed", result as i32))
+            return GpuSceneStatus.MemoryFailed
+        }
+        var view_info = zeroed<VkImageViewCreateInfo>()
+        view_info.s_type = VkStructureType.ImageViewCreateInfo
+        view_info.image = ctx.atlas_images[pi as usize]
+        view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
+        view_info.format = VK_FORMAT_R8_UNORM
+        view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+        view_info.subresource_range.base_mip_level = 0u32
+        view_info.subresource_range.level_count = 1u32
+        view_info.subresource_range.base_array_layer = 0u32
+        view_info.subresource_range.layer_count = 1u32
+        result = unsafe(ctx.fns.create_image_view(ctx.device, &raw mut view_info, null,
+                                                  &raw mut ctx.atlas_views[pi as usize]))
+        if(result != VkResult.Success || ctx.atlas_views[pi as usize] == null) {
+            scene_set_msg(msg, scene_vk_message("vkCreateImageView(atlas) failed", result as i32))
+            return GpuSceneStatus.ImageFailed
+        }
+        pi = pi + 1u32
     }
     return GpuSceneStatus.Ok
 }
 
 func scene_setup_glyph_descriptor(ctx : &mut VkSceneContext, desc : &GpuSceneDesc,
+                                  used_count : u32,
                                   msg : &mut string) : GpuSceneStatus {
     if(desc.inject_bad_sampler) {
         var bad = zeroed<VkSamplerCreateInfo>()
@@ -1340,10 +1378,10 @@ func scene_setup_glyph_descriptor(ctx : &mut VkSceneContext, desc : &GpuSceneDes
     }
     var pool_size = zeroed<VkDescriptorPoolSize>()
     pool_size.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-    pool_size.descriptor_count = 1u32
+    pool_size.descriptor_count = used_count
     var pool_info = zeroed<VkDescriptorPoolCreateInfo>()
     pool_info.s_type = VkStructureType.DescriptorPoolCreateInfo
-    pool_info.max_sets = 1u32
+    pool_info.max_sets = used_count
     pool_info.pool_size_count = 1u32
     pool_info.p_pool_sizes = &raw mut pool_size
     result = unsafe(ctx.fns.create_descriptor_pool(ctx.device, &raw mut pool_info,
@@ -1352,38 +1390,50 @@ func scene_setup_glyph_descriptor(ctx : &mut VkSceneContext, desc : &GpuSceneDes
         scene_set_msg(msg, scene_vk_message("vkCreateDescriptorPool(glyph) failed", result as i32))
         return GpuSceneStatus.DescriptorFailed
     }
+    var set_layouts = zeroed<[16]*mut void>()
+    var sl : u32 = 0u32
+    while(sl < used_count) {
+        set_layouts[sl as usize] = ctx.glyph_descriptor_layout
+        sl = sl + 1u32
+    }
     var alloc_info = zeroed<VkDescriptorSetAllocateInfo>()
     alloc_info.s_type = VkStructureType.DescriptorSetAllocateInfo
     alloc_info.descriptor_pool = ctx.glyph_descriptor_pool
-    alloc_info.descriptor_set_count = 1u32
-    alloc_info.p_set_layouts = &raw mut ctx.glyph_descriptor_layout
+    alloc_info.descriptor_set_count = used_count
+    alloc_info.p_set_layouts = &raw mut set_layouts[0]
     result = unsafe(ctx.fns.allocate_descriptor_sets(ctx.device, &raw mut alloc_info,
-                                                     &raw mut ctx.glyph_descriptor_set))
-    if(result != VkResult.Success || ctx.glyph_descriptor_set == null) {
+                                                     &raw mut ctx.glyph_descriptor_sets[0]))
+    if(result != VkResult.Success || ctx.glyph_descriptor_sets[0] == null) {
         scene_set_msg(msg, scene_vk_message("vkAllocateDescriptorSets(glyph) failed", result as i32))
         return GpuSceneStatus.DescriptorFailed
     }
-    var image_info = zeroed<VkDescriptorImageInfo>()
-    image_info.sampler = ctx.glyph_sampler
-    image_info.image_view = ctx.atlas_view
-    image_info.image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-    var write = zeroed<VkWriteDescriptorSet>()
-    write.s_type = VkStructureType.WriteDescriptorSet
-    write.dst_set = ctx.glyph_descriptor_set
-    write.dst_binding = 0u32
-    write.descriptor_count = 1u32
-    write.descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-    write.p_image_info = &raw mut image_info
-    unsafe { ctx.fns.update_descriptor_sets(ctx.device, 1u32, &raw mut write, 0u32, null) }
+    var dt : u32 = 0u32
+    while(dt < used_count) {
+        var image_info = zeroed<VkDescriptorImageInfo>()
+        image_info.sampler = ctx.glyph_sampler
+        image_info.image_view = ctx.atlas_views[dt as usize]
+        image_info.image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+        var write = zeroed<VkWriteDescriptorSet>()
+        write.s_type = VkStructureType.WriteDescriptorSet
+        write.dst_set = ctx.glyph_descriptor_sets[dt as usize]
+        write.dst_binding = 0u32
+        write.descriptor_count = 1u32
+        write.descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+        write.p_image_info = &raw mut image_info
+        unsafe { ctx.fns.update_descriptor_sets(ctx.device, 1u32, &raw mut write, 0u32, null) }
+        dt = dt + 1u32
+    }
     return GpuSceneStatus.Ok
 }
 
-func scene_upload_source(ctx : &mut VkSceneContext,
-                         memory : &VkPhysicalDeviceMemoryProperties,
-                         desc : &GpuSceneDesc, source : &[u8],
-                         msg : &mut string) : GpuSceneStatus {
-    var upload_bytes = (desc.source_width as u64) * (desc.source_height as u64) * 4u64
-    var code = scene_make_buffer(ctx, memory, upload_bytes,
+func scene_upload_sources(ctx : &mut VkSceneContext,
+                          memory : &VkPhysicalDeviceMemoryProperties,
+                          desc : &GpuSceneDesc,
+                          sources : *GpuImageSource, order : *u32,
+                          used_count : u32, total_bytes : u64,
+                          msg : &mut string) : GpuSceneStatus {
+    ctx.source_count = used_count
+    var code = scene_make_buffer(ctx, memory, total_bytes,
                                  VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                  &raw mut ctx.image_staging_buffer,
                                  &raw mut ctx.image_staging_memory)
@@ -1405,44 +1455,53 @@ func scene_upload_source(ctx : &mut VkSceneContext,
         scene_set_msg(msg, string("injected source upload failure"))
         return GpuSceneStatus.SourceUploadFailed
     }
-    var dst = staging_map as *mut u8
-    var src = source.data()
-    var ch = desc.source_channels
-    var count = desc.source_width * desc.source_height
-    var p : u32 = 0u32
-    while(p < count) {
-        var si : size_t = (p as size_t) * (ch as size_t)
-        var r : u32 = 0u32
-        var g : u32 = 0u32
-        var b : u32 = 0u32
-        var a : u32 = 0u32
-        if(ch == 1u32) {
-            var s0 = unsafe(src[si] as u32)
-            r = s0; g = s0; b = s0; a = 255u32
-        } else if(ch == 2u32) {
-            var s0 = unsafe(src[si] as u32)
-            var s1 = unsafe(src[si + 1u] as u32)
-            r = s0; g = s0; b = s0; a = s1
-        } else if(ch == 3u32) {
-            var s0 = unsafe(src[si] as u32)
-            var s1 = unsafe(src[si + 1u] as u32)
-            var s2 = unsafe(src[si + 2u] as u32)
-            r = s0; g = s1; b = s2; a = 255u32
-        } else {
-            var s0 = unsafe(src[si] as u32)
-            var s1 = unsafe(src[si + 1u] as u32)
-            var s2 = unsafe(src[si + 2u] as u32)
-            var s3 = unsafe(src[si + 3u] as u32)
-            r = s0; g = s1; b = s2; a = s3
+    var offset : u64 = 0u64
+    var sp : u32 = 0u32
+    while(sp < used_count) {
+        var slot = unsafe(order[sp as usize])
+        var src_e = unsafe(sources[slot as usize])
+        var dst : *mut u8 = null
+        unsafe { dst = (staging_map as *mut u8) + (offset as usize) }
+        var src = src_e.pixels.data()
+        var ch = src_e.channels
+        var count = src_e.width * src_e.height
+        var p : u32 = 0u32
+        while(p < count) {
+            var si = (p as size_t) * (ch as size_t)
+            var r : u32 = 0u32
+            var g : u32 = 0u32
+            var b : u32 = 0u32
+            var a : u32 = 0u32
+            if(ch == 1u32) {
+                var s0 = unsafe(src[si] as u32)
+                r = s0; g = s0; b = s0; a = 255u32
+            } else if(ch == 2u32) {
+                var s0 = unsafe(src[si] as u32)
+                var s1 = unsafe(src[si + 1u] as u32)
+                r = s0; g = s0; b = s0; a = s1
+            } else if(ch == 3u32) {
+                var s0 = unsafe(src[si] as u32)
+                var s1 = unsafe(src[si + 1u] as u32)
+                var s2 = unsafe(src[si + 2u] as u32)
+                r = s0; g = s1; b = s2; a = 255u32
+            } else {
+                var s0 = unsafe(src[si] as u32)
+                var s1 = unsafe(src[si + 1u] as u32)
+                var s2 = unsafe(src[si + 2u] as u32)
+                var s3 = unsafe(src[si + 3u] as u32)
+                r = s0; g = s1; b = s2; a = s3
+            }
+            var o = (p as size_t) * 4u
+            unsafe {
+                dst[o] = ((r * a) / 255u32) as u8
+                dst[o + 1u] = ((g * a) / 255u32) as u8
+                dst[o + 2u] = ((b * a) / 255u32) as u8
+                dst[o + 3u] = a as u8
+            }
+            p = p + 1u32
         }
-        var o : size_t = (p as size_t) * 4u
-        unsafe {
-            dst[o] = ((r * a) / 255u32) as u8
-            dst[o + 1u] = ((g * a) / 255u32) as u8
-            dst[o + 2u] = ((b * a) / 255u32) as u8
-            dst[o + 3u] = a as u8
-        }
-        p = p + 1u32
+        offset = offset + ((src_e.width as u64) * (src_e.height as u64) * 4u64)
+        sp = sp + 1u32
     }
     var srange = zeroed<VkMappedMemoryRange>()
     srange.s_type = VkStructureType.MappedMemoryRange
@@ -1455,76 +1514,83 @@ func scene_upload_source(ctx : &mut VkSceneContext,
     ctx.mapped = null
     ctx.mapped_memory = null
 
-    var image_info = zeroed<VkImageCreateInfo>()
-    image_info.s_type = VkStructureType.ImageCreateInfo
-    image_info.image_type = VK_IMAGE_TYPE_2D
-    image_info.format = VK_FORMAT_R8G8B8A8_UNORM
-    image_info.extent.width = desc.source_width
-    image_info.extent.height = desc.source_height
-    image_info.extent.depth = 1u32
-    image_info.mip_levels = 1u32
-    image_info.array_layers = 1u32
-    image_info.samples = VK_SAMPLE_COUNT_1_BIT
-    image_info.tiling = VK_IMAGE_TILING_OPTIMAL
-    image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
-                       VK_IMAGE_USAGE_TRANSFER_DST_BIT
-    image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
-    image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
-    result = unsafe(ctx.fns.create_image(ctx.device, &raw mut image_info, null,
-                                         &raw mut ctx.source_image))
-    if(result != VkResult.Success || ctx.source_image == null) {
-        scene_set_msg(msg, scene_vk_message("vkCreateImage(source) failed", result as i32))
-        return GpuSceneStatus.ImageFailed
-    }
-    var req = zeroed<VkMemoryRequirements>()
-    unsafe { ctx.fns.get_image_memory_requirements(ctx.device, ctx.source_image,
-                                                   &raw mut req) }
-    var mem_type = vulkan_memory_type(memory, req.memory_type_bits,
-                                      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
-    if(mem_type < 0i32) {
-        scene_set_msg(msg, string("no DEVICE_LOCAL memory type satisfies the source image"))
-        return GpuSceneStatus.MemoryFailed
-    }
-    var alloc = zeroed<VkMemoryAllocateInfo>()
-    alloc.s_type = VkStructureType.MemoryAllocateInfo
-    alloc.allocation_size = req.size
-    alloc.memory_type_index = mem_type as u32
-    result = unsafe(ctx.fns.allocate_memory(ctx.device, &raw mut alloc, null,
-                                            &raw mut ctx.source_memory))
-    if(result != VkResult.Success || ctx.source_memory == null) {
-        scene_set_msg(msg, scene_vk_message("vkAllocateMemory(source) failed", result as i32))
-        return GpuSceneStatus.MemoryFailed
-    }
-    result = unsafe(ctx.fns.bind_image_memory(ctx.device, ctx.source_image,
-                                              ctx.source_memory, 0u64))
-    if(result != VkResult.Success) {
-        scene_set_msg(msg, scene_vk_message("vkBindImageMemory(source) failed", result as i32))
-        return GpuSceneStatus.MemoryFailed
-    }
-    var view_info = zeroed<VkImageViewCreateInfo>()
-    view_info.s_type = VkStructureType.ImageViewCreateInfo
-    view_info.image = ctx.source_image
-    view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
-    view_info.format = VK_FORMAT_R8G8B8A8_UNORM
-    view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
-    view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-    view_info.subresource_range.base_mip_level = 0u32
-    view_info.subresource_range.level_count = 1u32
-    view_info.subresource_range.base_array_layer = 0u32
-    view_info.subresource_range.layer_count = 1u32
-    result = unsafe(ctx.fns.create_image_view(ctx.device, &raw mut view_info, null,
-                                              &raw mut ctx.source_view))
-    if(result != VkResult.Success || ctx.source_view == null) {
-        scene_set_msg(msg, scene_vk_message("vkCreateImageView(source) failed", result as i32))
-        return GpuSceneStatus.ImageFailed
+    var pi : u32 = 0u32
+    while(pi < used_count) {
+        var slot = unsafe(order[pi as usize])
+        var src_e = unsafe(sources[slot as usize])
+        var image_info = zeroed<VkImageCreateInfo>()
+        image_info.s_type = VkStructureType.ImageCreateInfo
+        image_info.image_type = VK_IMAGE_TYPE_2D
+        image_info.format = VK_FORMAT_R8G8B8A8_UNORM
+        image_info.extent.width = src_e.width
+        image_info.extent.height = src_e.height
+        image_info.extent.depth = 1u32
+        image_info.mip_levels = 1u32
+        image_info.array_layers = 1u32
+        image_info.samples = VK_SAMPLE_COUNT_1_BIT
+        image_info.tiling = VK_IMAGE_TILING_OPTIMAL
+        image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
+                           VK_IMAGE_USAGE_TRANSFER_DST_BIT
+        image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+        image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
+        result = unsafe(ctx.fns.create_image(ctx.device, &raw mut image_info, null,
+                                             &raw mut ctx.source_images[pi as usize]))
+        if(result != VkResult.Success || ctx.source_images[pi as usize] == null) {
+            scene_set_msg(msg, scene_vk_message("vkCreateImage(source) failed", result as i32))
+            return GpuSceneStatus.ImageFailed
+        }
+        var req = zeroed<VkMemoryRequirements>()
+        unsafe { ctx.fns.get_image_memory_requirements(ctx.device, ctx.source_images[pi as usize],
+                                                       &raw mut req) }
+        var mem_type = vulkan_memory_type(memory, req.memory_type_bits,
+                                          VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+        if(mem_type < 0i32) {
+            scene_set_msg(msg, string("no DEVICE_LOCAL memory type satisfies the source image"))
+            return GpuSceneStatus.MemoryFailed
+        }
+        var alloc = zeroed<VkMemoryAllocateInfo>()
+        alloc.s_type = VkStructureType.MemoryAllocateInfo
+        alloc.allocation_size = req.size
+        alloc.memory_type_index = mem_type as u32
+        result = unsafe(ctx.fns.allocate_memory(ctx.device, &raw mut alloc, null,
+                                                &raw mut ctx.source_memories[pi as usize]))
+        if(result != VkResult.Success || ctx.source_memories[pi as usize] == null) {
+            scene_set_msg(msg, scene_vk_message("vkAllocateMemory(source) failed", result as i32))
+            return GpuSceneStatus.MemoryFailed
+        }
+        result = unsafe(ctx.fns.bind_image_memory(ctx.device, ctx.source_images[pi as usize],
+                                                  ctx.source_memories[pi as usize], 0u64))
+        if(result != VkResult.Success) {
+            scene_set_msg(msg, scene_vk_message("vkBindImageMemory(source) failed", result as i32))
+            return GpuSceneStatus.MemoryFailed
+        }
+        var view_info = zeroed<VkImageViewCreateInfo>()
+        view_info.s_type = VkStructureType.ImageViewCreateInfo
+        view_info.image = ctx.source_images[pi as usize]
+        view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
+        view_info.format = VK_FORMAT_R8G8B8A8_UNORM
+        view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
+        view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+        view_info.subresource_range.base_mip_level = 0u32
+        view_info.subresource_range.level_count = 1u32
+        view_info.subresource_range.base_array_layer = 0u32
+        view_info.subresource_range.layer_count = 1u32
+        result = unsafe(ctx.fns.create_image_view(ctx.device, &raw mut view_info, null,
+                                                  &raw mut ctx.source_views[pi as usize]))
+        if(result != VkResult.Success || ctx.source_views[pi as usize] == null) {
+            scene_set_msg(msg, scene_vk_message("vkCreateImageView(source) failed", result as i32))
+            return GpuSceneStatus.ImageFailed
+        }
+        pi = pi + 1u32
     }
     return GpuSceneStatus.Ok
 }
 
 func scene_setup_image_descriptor(ctx : &mut VkSceneContext, desc : &GpuSceneDesc,
+                                  used_count : u32,
                                   msg : &mut string) : GpuSceneStatus {
     if(desc.inject_bad_sampler) {
         var bad = zeroed<VkSamplerCreateInfo>()
@@ -1582,10 +1648,10 @@ func scene_setup_image_descriptor(ctx : &mut VkSceneContext, desc : &GpuSceneDes
     }
     var pool_size = zeroed<VkDescriptorPoolSize>()
     pool_size.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-    pool_size.descriptor_count = 2u32
+    pool_size.descriptor_count = used_count * 2u32
     var pool_info = zeroed<VkDescriptorPoolCreateInfo>()
     pool_info.s_type = VkStructureType.DescriptorPoolCreateInfo
-    pool_info.max_sets = 1u32
+    pool_info.max_sets = used_count
     pool_info.pool_size_count = 1u32
     pool_info.p_pool_sizes = &raw mut pool_size
     result = unsafe(ctx.fns.create_descriptor_pool(ctx.device, &raw mut pool_info,
@@ -1594,39 +1660,49 @@ func scene_setup_image_descriptor(ctx : &mut VkSceneContext, desc : &GpuSceneDes
         scene_set_msg(msg, scene_vk_message("vkCreateDescriptorPool(image) failed", result as i32))
         return GpuSceneStatus.DescriptorFailed
     }
+    var set_layouts = zeroed<[16]*mut void>()
+    var sl : u32 = 0u32
+    while(sl < used_count) {
+        set_layouts[sl as usize] = ctx.image_descriptor_layout
+        sl = sl + 1u32
+    }
     var alloc_info = zeroed<VkDescriptorSetAllocateInfo>()
     alloc_info.s_type = VkStructureType.DescriptorSetAllocateInfo
     alloc_info.descriptor_pool = ctx.image_descriptor_pool
-    alloc_info.descriptor_set_count = 1u32
-    alloc_info.p_set_layouts = &raw mut ctx.image_descriptor_layout
+    alloc_info.descriptor_set_count = used_count
+    alloc_info.p_set_layouts = &raw mut set_layouts[0]
     result = unsafe(ctx.fns.allocate_descriptor_sets(ctx.device, &raw mut alloc_info,
-                                                     &raw mut ctx.image_descriptor_set))
-    if(result != VkResult.Success || ctx.image_descriptor_set == null) {
+                                                     &raw mut ctx.image_descriptor_sets[0]))
+    if(result != VkResult.Success || ctx.image_descriptor_sets[0] == null) {
         scene_set_msg(msg, scene_vk_message("vkAllocateDescriptorSets(image) failed", result as i32))
         return GpuSceneStatus.DescriptorFailed
     }
-    var images = zeroed<[2]VkDescriptorImageInfo>()
-    images[0].sampler = ctx.near_sampler
-    images[0].image_view = ctx.source_view
-    images[0].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-    images[1].sampler = ctx.linear_sampler
-    images[1].image_view = ctx.source_view
-    images[1].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-    var writes = zeroed<[2]VkWriteDescriptorSet>()
-    writes[0].s_type = VkStructureType.WriteDescriptorSet
-    writes[0].dst_set = ctx.image_descriptor_set
-    writes[0].dst_binding = 0u32
-    writes[0].descriptor_count = 1u32
-    writes[0].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-    writes[0].p_image_info = &raw mut images[0]
-    writes[1].s_type = VkStructureType.WriteDescriptorSet
-    writes[1].dst_set = ctx.image_descriptor_set
-    writes[1].dst_binding = 1u32
-    writes[1].descriptor_count = 1u32
-    writes[1].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-    writes[1].p_image_info = &raw mut images[1]
-    unsafe { ctx.fns.update_descriptor_sets(ctx.device, 2u32, &raw mut writes[0],
-                                            0u32, null) }
+    var dt : u32 = 0u32
+    while(dt < used_count) {
+        var images = zeroed<[2]VkDescriptorImageInfo>()
+        images[0].sampler = ctx.near_sampler
+        images[0].image_view = ctx.source_views[dt as usize]
+        images[0].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+        images[1].sampler = ctx.linear_sampler
+        images[1].image_view = ctx.source_views[dt as usize]
+        images[1].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+        var writes = zeroed<[2]VkWriteDescriptorSet>()
+        writes[0].s_type = VkStructureType.WriteDescriptorSet
+        writes[0].dst_set = ctx.image_descriptor_sets[dt as usize]
+        writes[0].dst_binding = 0u32
+        writes[0].descriptor_count = 1u32
+        writes[0].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+        writes[0].p_image_info = &raw mut images[0]
+        writes[1].s_type = VkStructureType.WriteDescriptorSet
+        writes[1].dst_set = ctx.image_descriptor_sets[dt as usize]
+        writes[1].dst_binding = 1u32
+        writes[1].descriptor_count = 1u32
+        writes[1].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+        writes[1].p_image_info = &raw mut images[1]
+        unsafe { ctx.fns.update_descriptor_sets(ctx.device, 2u32, &raw mut writes[0],
+                                                0u32, null) }
+        dt = dt + 1u32
+    }
     return GpuSceneStatus.Ok
 }
 
@@ -1719,8 +1795,36 @@ func scene_op_scissor(op : &GpuSceneOp, width : u32, height : u32) : Rect {
 // order into one CLEAR render pass/one command buffer; each op uses the
 // existing rect/glyph/image SPIR-V pipeline and its own integer scissor clip.
 // On any typed failure the pixel buffer is empty.
+// Multi-page / multi-source scene entry point. `atlas_pages` and
+// `image_sources` are additive page/source tables; ops reference entries by id.
+// Existing single-page/single-source callers keep using scene_draw below.
+public func scene_draw_pages(desc : &GpuSceneDesc,
+                             atlas_pages : &[GpuGlyphPage],
+                             image_sources : &[GpuImageSource],
+                             ops : &[GpuSceneOp]) : GpuSceneResult {
+    return scene_draw_impl(desc, atlas_pages.data(), atlas_pages.size() as u32,
+                           image_sources.data(), image_sources.size() as u32, ops)
+}
+
+// Existing single-page/single-source scene entry point (unchanged API).
 public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
                        image_source : &[u8], ops : &[GpuSceneOp]) : GpuSceneResult {
+    var one_page = GpuGlyphPage {
+        page : desc.atlas_page, width : desc.atlas_width, height : desc.atlas_height,
+        pixels : atlas_pixels
+    }
+    var one_source = GpuImageSource {
+        source : desc.source_id, width : desc.source_width,
+        height : desc.source_height, channels : desc.source_channels,
+        pixels : image_source
+    }
+    return scene_draw_impl(desc, &raw mut one_page, 1u32, &raw mut one_source, 1u32, ops)
+}
+
+func scene_draw_impl(desc : &GpuSceneDesc,
+                     atlas_pages : *GpuGlyphPage, atlas_page_count : u32,
+                     image_sources : *GpuImageSource, source_count : u32,
+                     ops : &[GpuSceneOp]) : GpuSceneResult {
     var started = std::chrono::Instant.now()
     var out = GpuSceneResult.empty()
 
@@ -1745,6 +1849,11 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
                    "scene op count exceeds GPU_SCENE_MAX_COUNT", &started)
         return out
     }
+    if(atlas_page_count > GPU_GLYPH_MAX_PAGES || source_count > GPU_IMAGE_MAX_SOURCES) {
+        scene_fail(&mut out, GpuSceneStatus.CountTooLarge,
+                   "scene atlas/source table exceeds supported capacity", &started)
+        return out
+    }
 
     var scale = desc.scale
     if(!scene_is_finite(scale) || scale <= 0.0f) { scale = 1.0f }
@@ -1760,8 +1869,20 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
     out.source_width = desc.source_width
     out.source_height = desc.source_height
     out.source_channels = desc.source_channels
-    out.source_bytes_input = image_source.size() as u32
     out.pixels.resize(required64 as usize)
+
+    var atlas_used = zeroed<[16]bool>()
+    var atlas_order = zeroed<[16]u32>()
+    var atlas_desc_of_slot = zeroed<[16]i32>()
+    var atlas_offsets = zeroed<[16]u64>()
+    var used_atlas : u32 = 0u32
+    var total_atlas_bytes : u64 = 0u64
+    var source_used = zeroed<[16]bool>()
+    var source_order = zeroed<[16]u32>()
+    var source_desc_of_slot = zeroed<[16]i32>()
+    var source_offsets = zeroed<[16]u64>()
+    var used_sources : u32 = 0u32
+    var total_source_upload : u64 = 0u64
 
     // Validate ops, clips, page/source ids and drawability before touching the
     // loader/device. This mirrors the individual batches' skip semantics.
@@ -1795,22 +1916,55 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
             switch(op.kind) {
                 GpuSceneOpKind.Rect => { rect_kept = rect_kept + 1u32 }
                 GpuSceneOpKind.Glyph => {
-                    if(op.page != desc.atlas_page) {
+                    var slot : i32 = -1i32
+                    var matches : u32 = 0u32
+                    var aj : u32 = 0u32
+                    while(aj < atlas_page_count) {
+                        var pg = unsafe(atlas_pages[aj as usize])
+                        if(pg.page == op.page) {
+                            if(matches == 0u32) { slot = aj as i32 }
+                            matches = matches + 1u32
+                        }
+                        aj = aj + 1u32
+                    }
+                    if(slot < 0i32) {
                         scene_fail(&mut out, GpuSceneStatus.PageMismatch,
-                            "glyph ops span multiple atlas pages; only one page can be sampled",
+                            "glyph op references an atlas page that was not supplied",
                             &started)
                         return out
                     }
+                    if(matches > 1u32) {
+                        scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
+                            "duplicate atlas page id in scene atlas table", &started)
+                        return out
+                    }
+                    atlas_used[slot as usize] = true
                     glyph_kept = glyph_kept + 1u32
                     need_atlas = true
                 }
                 GpuSceneOpKind.Image => {
-                    if(op.source != desc.source_id) {
+                    var slot : i32 = -1i32
+                    var matches : u32 = 0u32
+                    var sj : u32 = 0u32
+                    while(sj < source_count) {
+                        var src_e = unsafe(image_sources[sj as usize])
+                        if(src_e.source == op.source) {
+                            if(matches == 0u32) { slot = sj as i32 }
+                            matches = matches + 1u32
+                        }
+                        sj = sj + 1u32
+                    }
+                    if(slot < 0i32) {
                         scene_fail(&mut out, GpuSceneStatus.SourceMismatch,
-                            "image ops name multiple source images; only one source can be sampled",
-                            &started)
+                            "image op references a source that was not supplied", &started)
                         return out
                     }
+                    if(matches > 1u32) {
+                        scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
+                            "duplicate source id in scene source table", &started)
+                        return out
+                    }
+                    source_used[slot as usize] = true
                     image_kept = image_kept + 1u32
                     need_source = true
                 }
@@ -1826,68 +1980,124 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
     out.index_count = out.ops_prepared * 6u32
 
     if(need_atlas) {
-        var atlas_required = (desc.atlas_width as u64) * (desc.atlas_height as u64)
-        if(desc.atlas_width == 0u32 || desc.atlas_height == 0u32 ||
-           desc.atlas_width > SCENE_MAX_DIMENSION ||
-           desc.atlas_height > SCENE_MAX_DIMENSION) {
-            scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
-                "uploaded atlas page extent must be non-zero and within 16384x16384",
-                &started)
-            return out
+        var aj : u32 = 0u32
+        while(aj < atlas_page_count) {
+            if(atlas_used[aj as usize]) {
+                var pg = unsafe(atlas_pages[aj as usize])
+                if(pg.pixels.size() > 0xFFFFFFFFu) {
+                    scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
+                        "atlas page exceeds the 32-bit byte bound", &started)
+                    return out
+                }
+                var atlas_required = (pg.width as u64) * (pg.height as u64)
+                if(pg.width == 0u32 || pg.height == 0u32 ||
+                   pg.width > SCENE_MAX_DIMENSION || pg.height > SCENE_MAX_DIMENSION) {
+                    scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
+                        "uploaded atlas page extent must be non-zero and within 16384x16384",
+                        &started)
+                    return out
+                }
+                if(atlas_required == 0u64 || atlas_required > 0xFFFFFFFFu64 ||
+                   (atlas_required as u32) != (pg.pixels.size() as u32)) {
+                    scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
+                        "atlas_bytes must equal atlas_width*atlas_height for an R8 page",
+                        &started)
+                    return out
+                }
+                if(pg.pixels.data() == null) {
+                    scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
+                        "glyph scene needs a non-null R8 atlas page", &started)
+                    return out
+                }
+                atlas_desc_of_slot[aj as usize] = used_atlas as i32
+                atlas_order[used_atlas as usize] = aj
+                atlas_offsets[used_atlas as usize] = total_atlas_bytes
+                total_atlas_bytes = total_atlas_bytes + (pg.pixels.size() as u64)
+                if(total_atlas_bytes > 0xFFFFFFFFu64) {
+                    scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
+                        "total atlas upload exceeds the 32-bit byte bound", &started)
+                    return out
+                }
+                used_atlas = used_atlas + 1u32
+            }
+            aj = aj + 1u32
         }
-        if(atlas_required == 0u64 || atlas_required > 0xFFFFFFFFu64 ||
-           (atlas_required as u32) != (atlas_pixels.size() as u32)) {
-            scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
-                "atlas_bytes must equal atlas_width*atlas_height for an R8 page",
-                &started)
-            return out
+        out.atlas_pages = used_atlas
+        if(used_atlas > 0u32) {
+            var first_pg = unsafe(atlas_pages[atlas_order[0] as usize])
+            out.atlas_page = first_pg.page
+            out.atlas_width = first_pg.width
+            out.atlas_height = first_pg.height
         }
-        if(atlas_pixels.size() > 0xFFFFFFFFu32 || atlas_pixels.data() == null) {
-            scene_fail(&mut out, GpuSceneStatus.AtlasInvalid,
-                "glyph scene needs one non-null R8 atlas page", &started)
-            return out
-        }
+        out.atlas_bytes_uploaded = total_atlas_bytes as u32
     }
     if(need_source) {
-        if(image_source.size() > 0xFFFFFFFFu32) {
-            scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
-                "source image exceeds the 32-bit byte bound", &started)
-            return out
+        var sj : u32 = 0u32
+        while(sj < source_count) {
+            if(source_used[sj as usize]) {
+                var src_e = unsafe(image_sources[sj as usize])
+                if(src_e.pixels.size() > 0xFFFFFFFFu32) {
+                    scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
+                        "source image exceeds the 32-bit byte bound", &started)
+                    return out
+                }
+                if(src_e.channels < 1u32 || src_e.channels > 4u32) {
+                    scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
+                        "source_channels must be 1..4 (R8/RG8/RGB8/RGBA8)", &started)
+                    return out
+                }
+                var upload_bytes = (src_e.width as u64) * (src_e.height as u64) * 4u64
+                if(upload_bytes > 0xFFFFFFFFu64) {
+                    scene_fail(&mut out, GpuSceneStatus.Overflow,
+                        "premultiplied RGBA8 source upload exceeds the 32-bit byte bound",
+                        &started)
+                    return out
+                }
+                if(src_e.width == 0u32 || src_e.height == 0u32 ||
+                   src_e.width > SCENE_MAX_DIMENSION || src_e.height > SCENE_MAX_DIMENSION) {
+                    scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
+                        "source image extent must be non-zero and within 16384x16384",
+                        &started)
+                    return out
+                }
+                var source_required = (src_e.width as u64) * (src_e.height as u64) *
+                                      (src_e.channels as u64)
+                if(source_required == 0u64 || source_required > 0xFFFFFFFFu64 ||
+                   (source_required as u32) != (src_e.pixels.size() as u32)) {
+                    scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
+                        "source_bytes must equal source_width*source_height*source_channels",
+                        &started)
+                    return out
+                }
+                if(src_e.pixels.data() == null) {
+                    scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
+                        "image scene needs a non-null source image", &started)
+                    return out
+                }
+                source_desc_of_slot[sj as usize] = used_sources as i32
+                source_order[used_sources as usize] = sj
+                source_offsets[used_sources as usize] = total_source_upload
+                total_source_upload = total_source_upload + upload_bytes
+                if(total_source_upload > 0xFFFFFFFFu64) {
+                    scene_fail(&mut out, GpuSceneStatus.Overflow,
+                        "combined premultiplied source upload exceeds the 32-bit byte bound",
+                        &started)
+                    return out
+                }
+                out.source_bytes_input = out.source_bytes_input + (src_e.pixels.size() as u32)
+                used_sources = used_sources + 1u32
+            }
+            sj = sj + 1u32
         }
-        if(desc.source_channels < 1u32 || desc.source_channels > 4u32) {
-            scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
-                "source_channels must be 1..4 (R8/RG8/RGB8/RGBA8)", &started)
-            return out
+        out.source_count = used_sources
+        if(used_sources > 0u32) {
+            var first_src = unsafe(image_sources[source_order[0] as usize])
+            out.source_id = first_src.source
+            out.source_width = first_src.width
+            out.source_height = first_src.height
+            out.source_channels = first_src.channels
         }
-        var upload_bytes64 = (desc.source_width as u64) * (desc.source_height as u64) * 4u64
-        if(upload_bytes64 > 0xFFFFFFFFu64) {
-            scene_fail(&mut out, GpuSceneStatus.Overflow,
-                "premultiplied RGBA8 source upload exceeds the 32-bit byte bound",
-                &started)
-            return out
-        }
-        if(desc.source_width == 0u32 || desc.source_height == 0u32 ||
-           desc.source_width > SCENE_MAX_DIMENSION ||
-           desc.source_height > SCENE_MAX_DIMENSION) {
-            scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
-                "source image extent must be non-zero and within 16384x16384",
-                &started)
-            return out
-        }
-        var source_required = (desc.source_width as u64) * (desc.source_height as u64) *
-                              (desc.source_channels as u64)
-        if(source_required == 0u64 || source_required > 0xFFFFFFFFu64 ||
-           (source_required as u32) != (image_source.size() as u32)) {
-            scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
-                "source_bytes must equal source_width*source_height*source_channels",
-                &started)
-            return out
-        }
-        if(image_source.data() == null) {
-            scene_fail(&mut out, GpuSceneStatus.SourceInvalid,
-                "image scene needs one non-null source image", &started)
-            return out
-        }
+        out.source_bytes_uploaded = total_source_upload as u32
     }
 
     if(!vulkan_scene_layout_ok()) {
@@ -2196,17 +2406,18 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
         return out
     }
 
-    // Upload the single atlas page / source image once, then their shared
+    // Upload used atlas pages / source images once, then their shared
     // descriptor sets and pipelines, only when this scene actually draws them.
     if(need_atlas) {
         var msg = string()
         var st = scene_upload_atlas(&mut ctx, &selection.memory, desc,
-                                    atlas_pixels, &mut msg)
+                                    atlas_pages, &raw mut atlas_order[0],
+                                    used_atlas, total_atlas_bytes, &mut msg)
         if(st != GpuSceneStatus.Ok) {
             scene_fail(&mut out, st, msg.to_view(), &started)
             return out
         }
-        st = scene_setup_glyph_descriptor(&mut ctx, desc, &mut msg)
+        st = scene_setup_glyph_descriptor(&mut ctx, desc, used_atlas, &mut msg)
         if(st != GpuSceneStatus.Ok) {
             scene_fail(&mut out, st, msg.to_view(), &started)
             return out
@@ -2216,20 +2427,20 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
             scene_fail(&mut out, st, msg.to_view(), &started)
             return out
         }
-        out.atlas_bytes_uploaded = atlas_pixels.size() as u32
-        out.descriptor_sets = out.descriptor_sets + 1u32
-        out.sampler_bindings = out.sampler_bindings + 1u32
+        out.descriptor_sets = out.descriptor_sets + used_atlas
+        out.sampler_bindings = out.sampler_bindings + used_atlas
         out.pipeline_count = out.pipeline_count + 1u32
     }
     if(need_source) {
         var msg = string()
-        var st = scene_upload_source(&mut ctx, &selection.memory, desc,
-                                     image_source, &mut msg)
+        var st = scene_upload_sources(&mut ctx, &selection.memory, desc,
+                                      image_sources, &raw mut source_order[0],
+                                      used_sources, total_source_upload, &mut msg)
         if(st != GpuSceneStatus.Ok) {
             scene_fail(&mut out, st, msg.to_view(), &started)
             return out
         }
-        st = scene_setup_image_descriptor(&mut ctx, desc, &mut msg)
+        st = scene_setup_image_descriptor(&mut ctx, desc, used_sources, &mut msg)
         if(st != GpuSceneStatus.Ok) {
             scene_fail(&mut out, st, msg.to_view(), &started)
             return out
@@ -2239,9 +2450,8 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
             scene_fail(&mut out, st, msg.to_view(), &started)
             return out
         }
-        out.source_bytes_uploaded = (desc.source_width * desc.source_height * 4u32)
-        out.descriptor_sets = out.descriptor_sets + 1u32
-        out.sampler_bindings = out.sampler_bindings + 2u32
+        out.descriptor_sets = out.descriptor_sets + used_sources
+        out.sampler_bindings = out.sampler_bindings + used_sources * 2u32
         out.pipeline_count = out.pipeline_count + 1u32
     }
     if(rect_kept > 0u32) {
@@ -2602,12 +2812,22 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
         }
         var vw = mapped as *mut float
         var slot : u32 = 0u32
-        var sw = desc.source_width as float
-        var sh = desc.source_height as float
         var oi : size_t = 0u
         while(oi < ops.size()) {
             var op = unsafe(ops.data()[oi])
             if(op.kind == GpuSceneOpKind.Image && scene_op_drawable(&op, scale)) {
+                var sw = 1.0f
+                var sh = 1.0f
+                var ssj : u32 = 0u32
+                while(ssj < source_count) {
+                    var s_ent = unsafe(image_sources[ssj as usize])
+                    if(s_ent.source == op.source) {
+                        sw = s_ent.width as float
+                        sh = s_ent.height as float
+                        break
+                    }
+                    ssj = ssj + 1u32
+                }
                 var x0 = op.dst.x * scale
                 var y0 = op.dst.y * scale
                 var x1 = (op.dst.x + op.dst.w) * scale
@@ -2753,76 +2973,88 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
     }
 
     if(need_atlas) {
-        scene_image_barrier(&ctx, ctx.cmd, ctx.atlas_image,
-                            VK_IMAGE_LAYOUT_UNDEFINED,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT,
-                            0u32,
-                            VK_ACCESS_TRANSFER_WRITE_BIT)
-        var atlas_copy = zeroed<VkBufferImageCopy>()
-        atlas_copy.buffer_offset = 0u64
-        atlas_copy.buffer_row_length = 0u32
-        atlas_copy.buffer_image_height = 0u32
-        atlas_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-        atlas_copy.image_subresource.mip_level = 0u32
-        atlas_copy.image_subresource.base_array_layer = 0u32
-        atlas_copy.image_subresource.layer_count = 1u32
-        atlas_copy.image_offset.x = 0i32
-        atlas_copy.image_offset.y = 0i32
-        atlas_copy.image_offset.z = 0i32
-        atlas_copy.image_extent.width = desc.atlas_width
-        atlas_copy.image_extent.height = desc.atlas_height
-        atlas_copy.image_extent.depth = 1u32
-        unsafe {
-            ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.glyph_staging_buffer,
-                                             ctx.atlas_image,
-                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                             1u32, &raw mut atlas_copy)
+        var cp : u32 = 0u32
+        while(cp < used_atlas) {
+            var slot = atlas_order[cp as usize]
+            var pg = unsafe(atlas_pages[slot as usize])
+            scene_image_barrier(&ctx, ctx.cmd, ctx.atlas_images[cp as usize],
+                                VK_IMAGE_LAYOUT_UNDEFINED,
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                0u32,
+                                VK_ACCESS_TRANSFER_WRITE_BIT)
+            var atlas_copy = zeroed<VkBufferImageCopy>()
+            atlas_copy.buffer_offset = atlas_offsets[cp as usize]
+            atlas_copy.buffer_row_length = 0u32
+            atlas_copy.buffer_image_height = 0u32
+            atlas_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+            atlas_copy.image_subresource.mip_level = 0u32
+            atlas_copy.image_subresource.base_array_layer = 0u32
+            atlas_copy.image_subresource.layer_count = 1u32
+            atlas_copy.image_offset.x = 0i32
+            atlas_copy.image_offset.y = 0i32
+            atlas_copy.image_offset.z = 0i32
+            atlas_copy.image_extent.width = pg.width
+            atlas_copy.image_extent.height = pg.height
+            atlas_copy.image_extent.depth = 1u32
+            unsafe {
+                ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.glyph_staging_buffer,
+                                                 ctx.atlas_images[cp as usize],
+                                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                 1u32, &raw mut atlas_copy)
+            }
+            scene_image_barrier(&ctx, ctx.cmd, ctx.atlas_images[cp as usize],
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                VK_ACCESS_TRANSFER_WRITE_BIT,
+                                VK_ACCESS_SHADER_READ_BIT)
+            cp = cp + 1u32
         }
-        scene_image_barrier(&ctx, ctx.cmd, ctx.atlas_image,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT,
-                            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                            VK_ACCESS_TRANSFER_WRITE_BIT,
-                            VK_ACCESS_SHADER_READ_BIT)
     }
     if(need_source) {
-        scene_image_barrier(&ctx, ctx.cmd, ctx.source_image,
-                            VK_IMAGE_LAYOUT_UNDEFINED,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT,
-                            0u32,
-                            VK_ACCESS_TRANSFER_WRITE_BIT)
-        var source_copy = zeroed<VkBufferImageCopy>()
-        source_copy.buffer_offset = 0u64
-        source_copy.buffer_row_length = 0u32
-        source_copy.buffer_image_height = 0u32
-        source_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-        source_copy.image_subresource.mip_level = 0u32
-        source_copy.image_subresource.base_array_layer = 0u32
-        source_copy.image_subresource.layer_count = 1u32
-        source_copy.image_offset.x = 0i32
-        source_copy.image_offset.y = 0i32
-        source_copy.image_offset.z = 0i32
-        source_copy.image_extent.width = desc.source_width
-        source_copy.image_extent.height = desc.source_height
-        source_copy.image_extent.depth = 1u32
-        unsafe {
-            ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.image_staging_buffer,
-                                             ctx.source_image,
-                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                             1u32, &raw mut source_copy)
+        var cp : u32 = 0u32
+        while(cp < used_sources) {
+            var slot = source_order[cp as usize]
+            var src_e = unsafe(image_sources[slot as usize])
+            scene_image_barrier(&ctx, ctx.cmd, ctx.source_images[cp as usize],
+                                VK_IMAGE_LAYOUT_UNDEFINED,
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                0u32,
+                                VK_ACCESS_TRANSFER_WRITE_BIT)
+            var source_copy = zeroed<VkBufferImageCopy>()
+            source_copy.buffer_offset = source_offsets[cp as usize]
+            source_copy.buffer_row_length = 0u32
+            source_copy.buffer_image_height = 0u32
+            source_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+            source_copy.image_subresource.mip_level = 0u32
+            source_copy.image_subresource.base_array_layer = 0u32
+            source_copy.image_subresource.layer_count = 1u32
+            source_copy.image_offset.x = 0i32
+            source_copy.image_offset.y = 0i32
+            source_copy.image_offset.z = 0i32
+            source_copy.image_extent.width = src_e.width
+            source_copy.image_extent.height = src_e.height
+            source_copy.image_extent.depth = 1u32
+            unsafe {
+                ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.image_staging_buffer,
+                                                 ctx.source_images[cp as usize],
+                                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                 1u32, &raw mut source_copy)
+            }
+            scene_image_barrier(&ctx, ctx.cmd, ctx.source_images[cp as usize],
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                VK_ACCESS_TRANSFER_WRITE_BIT,
+                                VK_ACCESS_SHADER_READ_BIT)
+            cp = cp + 1u32
         }
-        scene_image_barrier(&ctx, ctx.cmd, ctx.source_image,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT,
-                            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                            VK_ACCESS_TRANSFER_WRITE_BIT,
-                            VK_ACCESS_SHADER_READ_BIT)
     }
     scene_image_barrier(&ctx, ctx.cmd, ctx.image,
                         VK_IMAGE_LAYOUT_UNDEFINED,
@@ -2864,6 +3096,7 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
     var glyph_slot : u32 = 0u32
     var image_slot : u32 = 0u32
     var bound_kind : i32 = -1i32
+    var bound_desc : i32 = -1i32
     var drawable_seen : u32 = 0u32
     var drawn : u32 = 0u32
     var clipped : u32 = 0u32
@@ -2909,10 +3142,6 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
                         unsafe {
                             ctx.fns.cmd_bind_pipeline(ctx.cmd,
                                 VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.glyph_pipeline)
-                            ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
-                                VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                ctx.glyph_pipeline_layout, 0u32, 1u32,
-                                &raw mut ctx.glyph_descriptor_set, 0u32, null)
                             ctx.fns.cmd_bind_vertex_buffers(ctx.cmd, 0u32, 1u32,
                                 &raw mut ctx.glyph_vertex_buffer, &raw mut vertex_offset)
                             ctx.fns.cmd_bind_index_buffer(ctx.cmd,
@@ -2926,10 +3155,6 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
                         unsafe {
                             ctx.fns.cmd_bind_pipeline(ctx.cmd,
                                 VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.image_pipeline)
-                            ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
-                                VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                ctx.image_pipeline_layout, 0u32, 1u32,
-                                &raw mut ctx.image_descriptor_set, 0u32, null)
                             ctx.fns.cmd_bind_vertex_buffers(ctx.cmd, 0u32, 1u32,
                                 &raw mut ctx.image_vertex_buffer, &raw mut vertex_offset)
                             ctx.fns.cmd_bind_index_buffer(ctx.cmd,
@@ -2941,6 +3166,48 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
                         }
                     }
                     bound_kind = kind_code
+                    bound_desc = -1i32
+                }
+                if(kind_code == 1i32) {
+                    var slot_i : i32 = -1i32
+                    var pj : u32 = 0u32
+                    while(pj < atlas_page_count) {
+                        var pgx = unsafe(atlas_pages[pj as usize])
+                        if(pgx.page == op.page) { slot_i = pj as i32; break }
+                        pj = pj + 1u32
+                    }
+                    var gd = -1i32
+                    if(slot_i >= 0i32) { gd = atlas_desc_of_slot[slot_i as usize] }
+                    if(gd >= 0i32 && gd != bound_desc) {
+                        var gseth = ctx.glyph_descriptor_sets[gd as usize]
+                        unsafe {
+                            ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
+                                VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                ctx.glyph_pipeline_layout, 0u32, 1u32,
+                                &raw mut gseth, 0u32, null)
+                        }
+                        bound_desc = gd
+                    }
+                } else if(kind_code == 2i32) {
+                    var slot_i : i32 = -1i32
+                    var sjx : u32 = 0u32
+                    while(sjx < source_count) {
+                        var srcx = unsafe(image_sources[sjx as usize])
+                        if(srcx.source == op.source) { slot_i = sjx as i32; break }
+                        sjx = sjx + 1u32
+                    }
+                    var id = -1i32
+                    if(slot_i >= 0i32) { id = source_desc_of_slot[slot_i as usize] }
+                    if(id >= 0i32 && id != bound_desc) {
+                        var iseth = ctx.image_descriptor_sets[id as usize]
+                        unsafe {
+                            ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
+                                VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                ctx.image_pipeline_layout, 0u32, 1u32,
+                                &raw mut iseth, 0u32, null)
+                        }
+                        bound_desc = id
+                    }
                 }
                 var draw_scissor = zeroed<VkRect2D>()
                 draw_scissor.offset.x = sc.x as i32
@@ -3026,7 +3293,13 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
     result = unsafe(ctx.fns.queue_submit(ctx.queue, 1u32, &raw mut submit, ctx.fence))
     if(result != VkResult.Success) {
         var msg = scene_vk_message("vkQueueSubmit failed", result as i32)
-        scene_fail(&mut out, GpuSceneStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            scene_fail(&mut out, GpuSceneStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            scene_fail(&mut out, GpuSceneStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            scene_fail(&mut out, GpuSceneStatus.SubmitFailed, msg.to_view(), &started)
+        }
         return out
     }
     result = unsafe(ctx.fns.wait_for_fences(device, 1u32, &raw mut ctx.fence, VK_TRUE,
@@ -3034,7 +3307,13 @@ public func scene_draw(desc : &GpuSceneDesc, atlas_pixels : &[u8],
     if(result != VkResult.Success) {
         unsafe { var _ = ctx.fns.device_wait_idle(device) }
         var msg = scene_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-        scene_fail(&mut out, GpuSceneStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            scene_fail(&mut out, GpuSceneStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            scene_fail(&mut out, GpuSceneStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            scene_fail(&mut out, GpuSceneStatus.FenceFailed, msg.to_view(), &started)
+        }
         return out
     }
     out.draw_micros = scene_elapsed_micros(&draw_started)

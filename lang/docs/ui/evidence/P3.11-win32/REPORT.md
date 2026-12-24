@@ -81,4 +81,72 @@ TCC check: `TCCCompiler.exe ... --mode debug_quick` compiles and links the suite
 - No software Vulkan ICD (lavapipe/SwiftShader) is installed on this host; explicit `Software` selection paths were not runtime-exercised here. Hardware paths are real, not software acceleration.
 - `VK_EXT_headless_surface` is absent on this Windows ICD; headless swapchain/texture work via the hidden Win32 surface fallback on Windows, not the extension.
 - Linux/FreeBSD paths were not executed on this Windows host; all new code is under `comptime if(def.windows)` / `if windows` gates and the existing `dlopen` branches/records were preserved.
-- Remaining P3.11 renderer gaps are unchanged: no UI display-list renderer (`renderer_implemented` stays false), no GPU nine-slice/multi-page atlas/gradient/shadow/line/path/rounded-rect primitives, no full device-loss recovery framework beyond existing typed statuses and one-recreation OUT_OF_DATE handling in window WSI.
+- First-wave state before the follow-up below: no UI display-list renderer (`renderer_implemented` stays false), no GPU nine-slice/multi-page atlas/gradient/shadow/line/path/rounded-rect primitives, and single-recreation OUT_OF_DATE handling in window WSI. The follow-up below closes resize/supervision, multi-page/multi-source batches, and nine-slice decomposition; gradient/shadow/line/path/rounded-rect GPU primitives remain open and `renderer_implemented` still stays false.
+
+## Follow-up (P3.11/P3.14 gaps: supervision, multi-page/source, nine-slice)
+
+Raw output: `logs/run-followup.log` (`win_gpu PASS`, exit 0). Build: LLVM `Compiler.exe` clean build rc=0; TCC compile/link rc=0.
+The test-only `ui/shaping_ext.ch` dlopen stubs remain in `lang/tests/ui_windows_gpu/win/stubs.ch`.
+
+### Device-loss / resize supervision
+
+- `vulkan_dyn.ch`: added `VkResult.ErrorOutOfHostMemory = -1`, `ErrorOutOfDeviceMemory = -2`, `ErrorOutOfMemory = -2`,
+  `ErrorInitializationFailed = -3`, `ErrorDeviceLost = -4`; pure helpers
+  `vulkan_result_device_loss(result) : Option<DeviceLossReason>`,
+  `vulkan_result_is_device_lost`, `vulkan_result_is_out_of_memory`.
+- Added `DeviceLost` / `OutOfMemory` statuses to the primitive status enums and mapped driver
+  `VK_ERROR_DEVICE_LOST` / OOM results in acquire, submit, fence-wait and present paths across
+  swapchain, window WSI, texture, offscreen, pipeline, rect, glyph, image and scene.
+- Window WSI (`vulkan_window.ch`): continuous (`WINDOW_MAX_RECREATIONS = 8`) OUT_OF_DATE recreation;
+  recreation re-queries `vkGetPhysicalDeviceSurfaceCapabilitiesKHR`, updates extent, recreates
+  swapchain/layouts/semaphores and grows/recreates the readback buffer. Existing multi-resize tests
+  (`400x250` -> `550x350`, and a second resize) pass.
+- Texture (`vulkan_texture.ch`): added dynamic viewport/scissor so resized swapchains reuse the pipeline;
+  `texture_recreate_swapchain` re-queries caps, recreates swapchain/views/framebuffers and resizes the
+  readback buffer on acquire/present OUT_OF_DATE (bounded to 8) instead of returning a typed failure.
+  Pipeline `VK_DYNAMIC_STATE_VIEWPORT`/`SCISSOR` are set per frame.
+- Honest device-loss test: injected driver-result hooks (`GpuWindowDesc`/`GpuTextureDesc`/`GpuSwapchainDesc`
+  `inject_device_lost`; `inject_out_of_date_count`) verify typed `DeviceLost` and repeated OUT_OF_DATE
+  handling. **Real hardware device loss cannot be induced on this host**; no hardware-removal path is
+  claimed. Mapping helpers are also unit-tested with `ErrorDeviceLost`, `ErrorOutOfHostMemory`,
+  `ErrorOutOfDeviceMemory`, `ErrorOutOfMemory`, `ErrorOutOfDate` and `Success`.
+
+### Multi-page glyph atlas / multi-source image batches
+
+- Additive records `GpuGlyphPage` (`page`, `width`, `height`, `pixels : &[u8]`) and
+  `GpuImageSource` (`source`, `width`, `height`, `channels`, `pixels : &[u8]`); max 16 pages/sources.
+- Additive entry points (existing single-page/single-source APIs remain unchanged and delegate to the
+  same implementations):
+  - `glyph_batch_draw_pages(desc, pages, glyphs)` — one descriptor set/image per used page, per-page
+    staging slice in one buffer, draw calls emitted per contiguous page run in glyph order.
+  - `image_batch_draw_sources(desc, sources, quads)` — one descriptor set/image per used source with the
+    existing nearest + linear sampler bindings, per-source premultiplied RGBA8 upload, contiguous run draws.
+  - `scene_draw_pages(desc, atlas_pages, image_sources, ops)` — one descriptor set per used page/source,
+    op order preserved; rebinds descriptor sets when `op.page`/`op.source` changes.
+- `GpuGlyphBatch.atlas_pages`, `GpuImageBatch.source_count`, `GpuSceneResult.atlas_pages/source_count`
+  report the additive counts. Typed `PageMismatch` / `SourceMismatch` still fire for missing page/source ids;
+  duplicate ids are `AtlasInvalid`/`SourceInvalid`.
+- Verified on RTX A2000: glyph multi 2 pages / 3 interleaved glyphs -> 3 draws, exact colors; image multi
+  3 sources (including R8 channel source) / 3 interleaved quads -> 3 draws, exact colors; scene multi
+  2 atlas pages + 2 sources with 5 mixed ops -> 4 descriptor sets, 3 pipelines, 5 draws, exact pixels.
+
+### Nine-slice image decomposition
+
+- `GpuImageQuad.from_display_command_quads(c, info, source_id)` decomposes active `NineSlice` display
+  commands into the same 3x3 source/destination grid as CPU `Rasterizer.draw_image`, including tiled
+  centers (`tile_center`) and source/destination clamping; non-sliced commands delegate to
+  `from_display_command` (one quad). `from_display_command` still returns `None` for active nine-slice
+  (existing test expectation preserved).
+- Verified: geometry (9 quad grid, 12 quads for tiled 12x12 center with 8x8 tiles), GPU exact nearest
+  pixels for corners/edges/center, and a CPU bilinear reference over the same 9 quads across all 16x16
+  pixels: `max_delta=1`, `over>2=0`.
+
+### Remaining gaps
+
+- Optional P3.14 rounded-rect/border/line/path/gradient SPIR-V primitive was not added; no new shader
+  source/generator changes were made. Full UI display-list renderer / `renderer_implemented=true` remains
+  unimplemented and is not claimed.
+- Existing aggregate `lang/tests/ui` was not run here because the unrelated aggregate UI compile state
+  (`ui_debug` etc.) is owned elsewhere; the standalone Windows GPU suite covers both preserved
+  single-page/single-source calls and the new additive paths.
+- Software Vulkan ICD and real hardware device-loss remain unavailable on this host.

@@ -78,6 +78,11 @@ public enum VkResult : i32 {
     Timeout = 2,
     Incomplete = 5,
     Suboptimal = 1000001003,
+    ErrorOutOfHostMemory = -1,
+    ErrorOutOfDeviceMemory = -2,
+    ErrorOutOfMemory = -2,
+    ErrorInitializationFailed = -3,
+    ErrorDeviceLost = -4,
     ErrorOutOfDate = -1000001004,
     ErrorSurfaceLost = -1000000000
 }
@@ -235,6 +240,7 @@ const VK_FORMAT_R32G32B32A32_SFLOAT : u32 = 109u32
 const VK_BLEND_FACTOR_ONE : u32 = 1u32
 const VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : u32 = 7u32
 const VK_BLEND_OP_ADD : u32 = 0u32
+const VK_DYNAMIC_STATE_VIEWPORT : u32 = 0u32
 const VK_DYNAMIC_STATE_SCISSOR : u32 = 1u32
 const VK_WHOLE_SIZE : u64 = 0xFFFFFFFFFFFFFFFFu64
 
@@ -285,6 +291,36 @@ const VK_INVALID_QUEUE_FAMILY : u32 = 0xFFFFFFFFu32
 
 func vk_version(major : u32, minor : u32, patch : u32) : u32 {
     return (major << 22u32) | (minor << 12u32) | patch
+}
+
+// Map the Vulkan result codes that represent device loss / OOM to the public
+// device-loss reason surface. This is a pure classification helper: callers
+// only report what the driver actually returned; no path fabricates a loss.
+public func vulkan_result_device_loss(result : VkResult) : Option<DeviceLossReason> {
+    if(result == VkResult.ErrorDeviceLost) {
+        return Option.Some<DeviceLossReason>(DeviceLossReason.Unknown)
+    }
+    if(result == VkResult.ErrorOutOfHostMemory || result == VkResult.ErrorOutOfDeviceMemory ||
+       result == VkResult.ErrorOutOfMemory) {
+        return Option.Some<DeviceLossReason>(DeviceLossReason.OutOfMemory)
+    }
+    if(result == VkResult.ErrorOutOfDate) {
+        return Option.Some<DeviceLossReason>(DeviceLossReason.SwapchainOutOfDate)
+    }
+    if(result == VkResult.ErrorSurfaceLost) {
+        return Option.Some<DeviceLossReason>(DeviceLossReason.Removed)
+    }
+    return Option.None<DeviceLossReason>()
+}
+
+public func vulkan_result_is_device_lost(result : VkResult) : bool {
+    return result == VkResult.ErrorDeviceLost
+}
+
+public func vulkan_result_is_out_of_memory(result : VkResult) : bool {
+    return result == VkResult.ErrorOutOfHostMemory ||
+           result == VkResult.ErrorOutOfDeviceMemory ||
+           result == VkResult.ErrorOutOfMemory
 }
 
 // ── Vulkan structures (only what the probe reads) ───────────────────────────
@@ -1361,6 +1397,8 @@ public type PFN_vkCmdBindIndexBuffer = unsafe (command_buffer : *mut void, buffe
 public type PFN_vkCmdDrawIndexed = unsafe (command_buffer : *mut void, index_count : u32,
                                            instance_count : u32, first_index : u32,
                                            vertex_offset : i32, first_instance : u32) => void
+public type PFN_vkCmdSetViewport = unsafe (command_buffer : *mut void, first_viewport : u32,
+                                           viewport_count : u32, p_viewports : *VkViewport) => void
 public type PFN_vkCmdSetScissor = unsafe (command_buffer : *mut void, first_scissor : u32,
                                           scissor_count : u32, p_scissors : *VkRect2D) => void
 public type PFN_vkFlushMappedMemoryRanges = unsafe (device : *mut void,
@@ -1919,6 +1957,7 @@ struct VkDeviceFunctions {
     var cmd_bind_vertex_buffers : PFN_vkCmdBindVertexBuffers
     var cmd_bind_index_buffer : PFN_vkCmdBindIndexBuffer
     var cmd_draw_indexed : PFN_vkCmdDrawIndexed
+    var cmd_set_viewport : PFN_vkCmdSetViewport
     var cmd_set_scissor : PFN_vkCmdSetScissor
     var flush_mapped_memory_ranges : PFN_vkFlushMappedMemoryRanges
     var create_sampler : PFN_vkCreateSampler
@@ -2011,6 +2050,7 @@ func vk_load_device_functions(out : &mut VkDeviceFunctions, loader : &VkLoader,
     out.cmd_bind_vertex_buffers = device_proc_or_null(loader, device, "vkCmdBindVertexBuffers\0" as *char) as PFN_vkCmdBindVertexBuffers
     out.cmd_bind_index_buffer = device_proc_or_null(loader, device, "vkCmdBindIndexBuffer\0" as *char) as PFN_vkCmdBindIndexBuffer
     out.cmd_draw_indexed = device_proc_or_null(loader, device, "vkCmdDrawIndexed\0" as *char) as PFN_vkCmdDrawIndexed
+    out.cmd_set_viewport = device_proc_or_null(loader, device, "vkCmdSetViewport\0" as *char) as PFN_vkCmdSetViewport
     out.cmd_set_scissor = device_proc_or_null(loader, device, "vkCmdSetScissor\0" as *char) as PFN_vkCmdSetScissor
     out.flush_mapped_memory_ranges = device_proc_or_null(loader, device, "vkFlushMappedMemoryRanges\0" as *char) as PFN_vkFlushMappedMemoryRanges
     out.create_sampler = device_proc_or_null(loader, device, "vkCreateSampler\0" as *char) as PFN_vkCreateSampler

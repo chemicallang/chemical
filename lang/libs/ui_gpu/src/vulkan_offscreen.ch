@@ -21,7 +21,8 @@ public enum GpuOffscreenStatus {
     Ok, LoaderUnavailable, InstanceFailed, EnumerateFailed, NoDevice,
     UnsupportedPlatform, InternalError, DeviceFailed, QueueFailed,
     MemoryFailed, ImageFailed, RenderPassFailed, FramebufferFailed,
-    CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument
+    CommandFailed, SubmitFailed, FenceFailed, ReadbackFailed, InvalidArgument,
+    DeviceLost, OutOfMemory
 }
 
 // Typed device selection for the offscreen primitive. `Auto` prefers hardware
@@ -959,7 +960,13 @@ public func offscreen_clear(desc : &GpuOffscreenDesc) : GpuOffscreenImage {
     result = unsafe(ctx.queue_submit(queue, 1u32, &raw mut submit, fence))
     if(result != VkResult.Success) {
         var msg = offscreen_vk_message("vkQueueSubmit failed", result as i32)
-        offscreen_fail(&mut out, GpuOffscreenStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            offscreen_fail(&mut out, GpuOffscreenStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            offscreen_fail(&mut out, GpuOffscreenStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            offscreen_fail(&mut out, GpuOffscreenStatus.SubmitFailed, msg.to_view(), &started)
+        }
         return out
     }
     result = unsafe(ctx.wait_for_fences(device, 1u32, &raw mut fence, VK_TRUE, VK_FENCE_TIMEOUT_NS))
@@ -967,7 +974,13 @@ public func offscreen_clear(desc : &GpuOffscreenDesc) : GpuOffscreenImage {
         // A timed-out submission may still touch the resources: idle before destroy.
         unsafe { var _ = ctx.device_wait_idle(device) }
         var msg = offscreen_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-        offscreen_fail(&mut out, GpuOffscreenStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            offscreen_fail(&mut out, GpuOffscreenStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            offscreen_fail(&mut out, GpuOffscreenStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            offscreen_fail(&mut out, GpuOffscreenStatus.FenceFailed, msg.to_view(), &started)
+        }
         return out
     }
     out.render_micros = offscreen_elapsed_micros(&render_started)

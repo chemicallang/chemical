@@ -39,14 +39,29 @@ public enum GpuGlyphStatus {
     ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed,
     ShaderInvalid, VertexBufferFailed, IndexBufferFailed, CountTooLarge,
     Overflow, PageMismatch, AtlasInvalid, SamplerFailed, DescriptorFailed,
-    AtlasUploadFailed
+    AtlasUploadFailed, DeviceLost, OutOfMemory
 }
 
 // Largest batch accepted by this path. At this bound the vertex buffer is
 // 16384*4*36 = 2.25 MiB and the index buffer 16384*6*4 = 384 KiB.
 public const GPU_GLYPH_MAX_COUNT : u32 = 16384u32
+public const GPU_GLYPH_MAX_PAGES : u32 = 16u32
 public const GPU_GLYPH_VERTEX_STRIDE : u32 = 36u32
 public const GPU_GLYPH_SAMPLER_NEAREST : u32 = 0u32
+
+// One caller-owned R8 atlas page. `page` is the id glyphs reference; width and
+// height are pixels and `pixels` must contain width*height bytes.
+@direct_init
+public struct GpuGlyphPage {
+    var page : u32
+    var width : u32
+    var height : u32
+    var pixels : &[u8]
+
+    public func make(page_ : u32, width_ : u32, height_ : u32, pixels_ : &[u8]) : GpuGlyphPage {
+        return GpuGlyphPage { page : page_, width : width_, height : height_, pixels : pixels_ }
+    }
+}
 
 const GLYPH_MAX_DIMENSION : u32 = 16384u32
 const GLYPH_PUSH_BYTES : u32 = 16u32
@@ -304,6 +319,7 @@ public struct GpuGlyphBatch {
     var atlas_page : u32
     var atlas_width : u32
     var atlas_height : u32
+    var atlas_pages : u32
     var atlas_bytes_uploaded : u32
     var sampler_filter : u32
     var descriptor_bindings : u32
@@ -334,7 +350,7 @@ public struct GpuGlyphBatch {
             glyph_count : 0u32, glyphs_submitted : 0u32, glyphs_skipped : 0u32,
             vertex_count : 0u32, index_count : 0u32, draw_calls : 0u32,
             clip_applied : false, atlas_page : 0u32, atlas_width : 0u32,
-            atlas_height : 0u32, atlas_bytes_uploaded : 0u32,
+            atlas_height : 0u32, atlas_pages : 0u32, atlas_bytes_uploaded : 0u32,
             sampler_filter : 0u32, descriptor_bindings : 0u32,
             clip_x0 : 0i32, clip_y0 : 0i32, clip_x1 : 0i32, clip_y1 : 0i32,
             pipeline_layout_push_bytes : 0u32, vertex_stride : 0u32,
@@ -486,13 +502,14 @@ struct VkGlyphContext {
     var staging_memory : *mut void
     var readback_buffer : *mut void
     var readback_memory : *mut void
-    var atlas_image : *mut void
-    var atlas_memory : *mut void
-    var atlas_view : *mut void
+    var atlas_images : [16]*mut void
+    var atlas_memories : [16]*mut void
+    var atlas_views : [16]*mut void
+    var atlas_descriptor_sets : [16]*mut void
+    var atlas_page_count : u32
     var sampler : *mut void
     var descriptor_layout : *mut void
     var descriptor_pool : *mut void
-    var descriptor_set : *mut void
     var fence : *mut void
     var vert_module : *mut void
     var frag_module : *mut void
@@ -570,8 +587,12 @@ struct VkGlyphContext {
             if(self.framebuffer != null && self.fns.destroy_framebuffer != null) {
                 self.fns.destroy_framebuffer(self.device, self.framebuffer, null)
             }
-            if(self.atlas_view != null && self.fns.destroy_image_view != null) {
-                self.fns.destroy_image_view(self.device, self.atlas_view, null)
+            var pi : u32 = 0u32
+            while(pi < self.atlas_page_count) {
+                if(self.atlas_views[pi as usize] != null && self.fns.destroy_image_view != null) {
+                    self.fns.destroy_image_view(self.device, self.atlas_views[pi as usize], null)
+                }
+                pi = pi + 1u32
             }
             if(self.view != null && self.fns.destroy_image_view != null) {
                 self.fns.destroy_image_view(self.device, self.view, null)
@@ -579,11 +600,15 @@ struct VkGlyphContext {
             if(self.render_pass != null && self.fns.destroy_render_pass != null) {
                 self.fns.destroy_render_pass(self.device, self.render_pass, null)
             }
-            if(self.atlas_image != null && self.fns.destroy_image != null) {
-                self.fns.destroy_image(self.device, self.atlas_image, null)
-            }
-            if(self.atlas_memory != null && self.fns.free_memory != null) {
-                self.fns.free_memory(self.device, self.atlas_memory, null)
+            var pj : u32 = 0u32
+            while(pj < self.atlas_page_count) {
+                if(self.atlas_images[pj as usize] != null && self.fns.destroy_image != null) {
+                    self.fns.destroy_image(self.device, self.atlas_images[pj as usize], null)
+                }
+                if(self.atlas_memories[pj as usize] != null && self.fns.free_memory != null) {
+                    self.fns.free_memory(self.device, self.atlas_memories[pj as usize], null)
+                }
+                pj = pj + 1u32
             }
             if(self.image != null && self.fns.destroy_image != null) {
                 self.fns.destroy_image(self.device, self.image, null)
@@ -763,8 +788,29 @@ func glyph_make_buffer(ctx : &VkGlyphContext,
 // source-over convention. Fully covered opaque glyph pixels are byte-exact;
 // partial coverage is expected within one UNORM step because the CPU uses
 // integer div-255 while the GPU blends in floating point.
+// Multi-page entry point: `pages` supplies every R8 atlas page referenced by
+// drawable glyphs (unique page ids, up to GPU_GLYPH_MAX_PAGES). One descriptor
+// set/image is created per page and draw calls are emitted in glyph order,
+// rebinding the page descriptor set on contiguous page runs.
+public func glyph_batch_draw_pages(desc : &GpuGlyphBatchDesc,
+                                   pages : &[GpuGlyphPage],
+                                   glyphs : &[GpuGlyph]) : GpuGlyphBatch {
+    return glyph_batch_draw_impl(desc, pages.data(), pages.size() as u32, glyphs)
+}
+
+// Existing single-page entry point (unchanged behavior/API).
 public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
                              glyphs : &[GpuGlyph]) : GpuGlyphBatch {
+    var page = GpuGlyphPage {
+        page : desc.atlas_page, width : desc.atlas_width, height : desc.atlas_height,
+        pixels : atlas_pixels
+    }
+    return glyph_batch_draw_impl(desc, &raw mut page, 1u32, glyphs)
+}
+
+func glyph_batch_draw_impl(desc : &GpuGlyphBatchDesc,
+                           pages : *GpuGlyphPage, page_count : u32,
+                           glyphs : &[GpuGlyph]) : GpuGlyphBatch {
     var started = std::chrono::Instant.now()
     var required64 = (desc.width as u64) * (desc.height as u64) * 4u64
     if(desc.width == 0u32 || desc.height == 0u32) {
@@ -791,10 +837,10 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
         bad.message = string("glyph count exceeds GPU_GLYPH_MAX_COUNT")
         return bad
     }
-    if(atlas_pixels.size() > 0xFFFFFFFFu) {
+    if(page_count > GPU_GLYPH_MAX_PAGES) {
         var bad = GpuGlyphBatch.empty()
         bad.status = GpuGlyphStatus.AtlasInvalid
-        bad.message = string("atlas page exceeds the 32-bit byte bound")
+        bad.message = string("atlas page count exceeds GPU_GLYPH_MAX_PAGES")
         return bad
     }
 
@@ -805,6 +851,7 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
     out.atlas_page = desc.atlas_page
     out.atlas_width = desc.atlas_width
     out.atlas_height = desc.atlas_height
+    out.atlas_pages = 0u32
     out.vertex_shader_bytes = SPIRV_GLYPH_VERT_BYTES
     out.fragment_shader_bytes = SPIRV_GLYPH_FRAG_BYTES
     out.vertex_shader_hash = SPIRV_GLYPH_VERT_FNV1A
@@ -819,9 +866,12 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
     if(!glyph_is_finite(scale) || scale <= 0.0f) { scale = 1.0f }
     out.scale = scale
 
-    // Typed multi-page rejection: only one R8 page is uploaded. A glyph that
-    // will actually be drawn but names a different page must not silently
-    // sample this page. Empty/zero-size glyphs are skipped and do not matter.
+    var page_used = zeroed<[16]bool>()
+    var page_glyph_counts = zeroed<[16]u32>()
+    var page_order = zeroed<[16]u32>()
+    var desc_of_slot = zeroed<[16]i32>()
+    var page_offsets = zeroed<[16]u64>()
+
     var kept : u32 = 0u32
     var i : size_t = 0u
     while(i < glyphs.size()) {
@@ -829,12 +879,29 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
         if(!glyph_is_drawable(g)) {
             out.glyphs_skipped = out.glyphs_skipped + 1u32
         } else {
-            if(g.page != desc.atlas_page) {
+            var slot : i32 = -1i32
+            var matches : u32 = 0u32
+            var j : u32 = 0u32
+            while(j < page_count) {
+                var pg = unsafe(pages[j as usize])
+                if(pg.page == g.page) {
+                    if(matches == 0u32) { slot = j as i32 }
+                    matches = matches + 1u32
+                }
+                j = j + 1u32
+            }
+            if(slot < 0i32) {
                 glyph_fail(&mut out, GpuGlyphStatus.PageMismatch,
-                    "glyph quads span multiple atlas pages; only one page can be sampled",
-                    &started)
+                    "glyph quad references an atlas page that was not supplied", &started)
                 return out
             }
+            if(matches > 1u32) {
+                glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
+                    "duplicate atlas page id in glyph batch pages", &started)
+                return out
+            }
+            page_used[slot as usize] = true
+            page_glyph_counts[slot as usize] = page_glyph_counts[slot as usize] + 1u32
             out.glyphs_submitted = out.glyphs_submitted + 1u32
             kept = kept + 1u32
         }
@@ -843,28 +910,58 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
     var index_count = kept * 6u32
     out.index_count = index_count
     out.vertex_count = kept * 4u32
+    var used_slots : u32 = 0u32
+    var total_atlas_bytes : u64 = 0u64
 
     if(kept > 0u32) {
-        var atlas_required = (desc.atlas_width as u64) * (desc.atlas_height as u64)
-        if(desc.atlas_width == 0u32 || desc.atlas_height == 0u32 ||
-           desc.atlas_width > GLYPH_MAX_DIMENSION ||
-           desc.atlas_height > GLYPH_MAX_DIMENSION) {
-            glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
-                "uploaded atlas page extent must be non-zero and within 16384x16384",
-                &started)
-            return out
+        var s : u32 = 0u32
+        while(s < page_count) {
+            if(page_used[s as usize]) {
+                var pg = unsafe(pages[s as usize])
+                if(pg.pixels.size() > 0xFFFFFFFFu) {
+                    glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
+                        "atlas page exceeds the 32-bit byte bound", &started)
+                    return out
+                }
+                var atlas_required = (pg.width as u64) * (pg.height as u64)
+                if(pg.width == 0u32 || pg.height == 0u32 ||
+                   pg.width > GLYPH_MAX_DIMENSION || pg.height > GLYPH_MAX_DIMENSION) {
+                    glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
+                        "uploaded atlas page extent must be non-zero and within 16384x16384",
+                        &started)
+                    return out
+                }
+                if(atlas_required == 0u64 || atlas_required > 0xFFFFFFFFu64 ||
+                   (atlas_required as u32) != (pg.pixels.size() as u32)) {
+                    glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
+                        "atlas_bytes must equal atlas_width*atlas_height for an R8 page",
+                        &started)
+                    return out
+                }
+                if(pg.pixels.data() == null) {
+                    glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
+                        "glyph batch needs a non-null R8 atlas page", &started)
+                    return out
+                }
+                desc_of_slot[s as usize] = used_slots as i32
+                page_order[used_slots as usize] = s
+                page_offsets[used_slots as usize] = total_atlas_bytes
+                total_atlas_bytes = total_atlas_bytes + (pg.pixels.size() as u64)
+                if(total_atlas_bytes > 0xFFFFFFFFu64) {
+                    glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
+                        "total atlas upload exceeds the 32-bit byte bound", &started)
+                    return out
+                }
+                used_slots = used_slots + 1u32
+            }
+            s = s + 1u32
         }
-        if(atlas_required == 0u64 || atlas_required > 0xFFFFFFFFu64 ||
-           (atlas_required as u32) != (atlas_pixels.size() as u32)) {
-            glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
-                "atlas_bytes must equal atlas_width*atlas_height for an R8 page",
-                &started)
-            return out
-        }
-        if(atlas_pixels.data() == null) {
-            glyph_fail(&mut out, GpuGlyphStatus.AtlasInvalid,
-                "glyph batch needs one non-null R8 atlas page", &started)
-            return out
+        out.atlas_pages = used_slots
+        if(used_slots > 0u32) {
+            var first_pg = unsafe(pages[page_order[0] as usize])
+            out.atlas_page = first_pg.page
+            out.atlas_width = first_pg.width
+            out.atlas_height = first_pg.height
         }
     }
 
@@ -1165,12 +1262,13 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
         return out
     }
 
-    // Upload exactly one caller-owned R8 atlas page. This is a real
-    // host-visible staging -> device-local image transfer; the atlas bytes are
+    // Upload every used caller-owned R8 atlas page into its own device-local
+    // image via one shared host-visible staging buffer. The atlas bytes are
     // never synthesised or re-rasterized on the CPU.
     if(kept > 0u32) {
+        ctx.atlas_page_count = used_slots
         var ast = glyph_make_buffer(&ctx, &selection.memory,
-                                    atlas_pixels.size() as u64,
+                                    total_atlas_bytes,
                                     VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                     &raw mut ctx.staging_buffer,
                                     &raw mut ctx.staging_memory)
@@ -1194,8 +1292,17 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
             glyph_fail(&mut out, GpuGlyphStatus.AtlasUploadFailed, msg.to_view(), &started)
             return out
         }
-        unsafe {
-            var _staging_copy = memcpy(staging_map, atlas_pixels.data() as *void, atlas_pixels.size())
+        var sp : u32 = 0u32
+        while(sp < used_slots) {
+            var slot = page_order[sp as usize]
+            var pg = unsafe(pages[slot as usize])
+            var dst_off = page_offsets[sp as usize] as usize
+            unsafe {
+                var _staging_copy = memcpy((staging_map as *mut u8) + dst_off,
+                                           pg.pixels.data() as *void,
+                                           pg.pixels.size())
+            }
+            sp = sp + 1u32
         }
         var srange = zeroed<VkMappedMemoryRange>()
         srange.s_type = VkStructureType.MappedMemoryRange
@@ -1205,77 +1312,83 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
         unsafe { var _flush_staging = ctx.fns.flush_mapped_memory_ranges(device, 1u32, &raw mut srange) }
         unsafe { ctx.fns.unmap_memory(device, ctx.staging_memory) }
 
-        image_info = zeroed<VkImageCreateInfo>()
-        image_info.s_type = VkStructureType.ImageCreateInfo
-        image_info.image_type = VK_IMAGE_TYPE_2D
-        image_info.format = VK_FORMAT_R8_UNORM
-        image_info.extent.width = desc.atlas_width
-        image_info.extent.height = desc.atlas_height
-        image_info.extent.depth = 1u32
-        image_info.mip_levels = 1u32
-        image_info.array_layers = 1u32
-        image_info.samples = VK_SAMPLE_COUNT_1_BIT
-        image_info.tiling = VK_IMAGE_TILING_OPTIMAL
-        image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
-                           VK_IMAGE_USAGE_TRANSFER_DST_BIT
-        image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
-        image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
-        result = unsafe(ctx.fns.create_image(device, &raw mut image_info, null,
-                                             &raw mut ctx.atlas_image))
-        if(result != VkResult.Success || ctx.atlas_image == null) {
-            var msg = glyph_vk_message("vkCreateImage(atlas) failed", result as i32)
-            glyph_fail(&mut out, GpuGlyphStatus.ImageFailed, msg.to_view(), &started)
-            return out
-        }
-        var atlas_req = zeroed<VkMemoryRequirements>()
-        unsafe { ctx.fns.get_image_memory_requirements(device, ctx.atlas_image,
-                                                       &raw mut atlas_req) }
-        var atlas_type = vulkan_memory_type(&selection.memory, atlas_req.memory_type_bits,
-                                            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
-        if(atlas_type < 0i32) {
-            glyph_fail(&mut out, GpuGlyphStatus.MemoryFailed,
-                       "no DEVICE_LOCAL memory type satisfies the atlas image",
-                       &started)
-            return out
-        }
-        var atlas_alloc = zeroed<VkMemoryAllocateInfo>()
-        atlas_alloc.s_type = VkStructureType.MemoryAllocateInfo
-        atlas_alloc.allocation_size = atlas_req.size
-        atlas_alloc.memory_type_index = atlas_type as u32
-        result = unsafe(ctx.fns.allocate_memory(device, &raw mut atlas_alloc, null,
-                                                &raw mut ctx.atlas_memory))
-        if(result != VkResult.Success || ctx.atlas_memory == null) {
-            var msg = glyph_vk_message("vkAllocateMemory(atlas) failed", result as i32)
-            glyph_fail(&mut out, GpuGlyphStatus.MemoryFailed, msg.to_view(), &started)
-            return out
-        }
-        result = unsafe(ctx.fns.bind_image_memory(device, ctx.atlas_image,
-                                                  ctx.atlas_memory, 0u64))
-        if(result != VkResult.Success) {
-            var msg = glyph_vk_message("vkBindImageMemory(atlas) failed", result as i32)
-            glyph_fail(&mut out, GpuGlyphStatus.MemoryFailed, msg.to_view(), &started)
-            return out
-        }
-        view_info = zeroed<VkImageViewCreateInfo>()
-        view_info.s_type = VkStructureType.ImageViewCreateInfo
-        view_info.image = ctx.atlas_image
-        view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
-        view_info.format = VK_FORMAT_R8_UNORM
-        view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-        view_info.subresource_range.base_mip_level = 0u32
-        view_info.subresource_range.level_count = 1u32
-        view_info.subresource_range.base_array_layer = 0u32
-        view_info.subresource_range.layer_count = 1u32
-        result = unsafe(ctx.fns.create_image_view(device, &raw mut view_info, null,
-                                                  &raw mut ctx.atlas_view))
-        if(result != VkResult.Success || ctx.atlas_view == null) {
-            var msg = glyph_vk_message("vkCreateImageView(atlas) failed", result as i32)
-            glyph_fail(&mut out, GpuGlyphStatus.ImageFailed, msg.to_view(), &started)
-            return out
+        var pidx : u32 = 0u32
+        while(pidx < used_slots) {
+            var slot = page_order[pidx as usize]
+            var pg = unsafe(pages[slot as usize])
+            image_info = zeroed<VkImageCreateInfo>()
+            image_info.s_type = VkStructureType.ImageCreateInfo
+            image_info.image_type = VK_IMAGE_TYPE_2D
+            image_info.format = VK_FORMAT_R8_UNORM
+            image_info.extent.width = pg.width
+            image_info.extent.height = pg.height
+            image_info.extent.depth = 1u32
+            image_info.mip_levels = 1u32
+            image_info.array_layers = 1u32
+            image_info.samples = VK_SAMPLE_COUNT_1_BIT
+            image_info.tiling = VK_IMAGE_TILING_OPTIMAL
+            image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
+                               VK_IMAGE_USAGE_TRANSFER_DST_BIT
+            image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+            image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
+            result = unsafe(ctx.fns.create_image(device, &raw mut image_info, null,
+                                                 &raw mut ctx.atlas_images[pidx as usize]))
+            if(result != VkResult.Success || ctx.atlas_images[pidx as usize] == null) {
+                var msg = glyph_vk_message("vkCreateImage(atlas) failed", result as i32)
+                glyph_fail(&mut out, GpuGlyphStatus.ImageFailed, msg.to_view(), &started)
+                return out
+            }
+            var atlas_req = zeroed<VkMemoryRequirements>()
+            unsafe { ctx.fns.get_image_memory_requirements(device, ctx.atlas_images[pidx as usize],
+                                                           &raw mut atlas_req) }
+            var atlas_type = vulkan_memory_type(&selection.memory, atlas_req.memory_type_bits,
+                                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+            if(atlas_type < 0i32) {
+                glyph_fail(&mut out, GpuGlyphStatus.MemoryFailed,
+                           "no DEVICE_LOCAL memory type satisfies the atlas image",
+                           &started)
+                return out
+            }
+            var atlas_alloc = zeroed<VkMemoryAllocateInfo>()
+            atlas_alloc.s_type = VkStructureType.MemoryAllocateInfo
+            atlas_alloc.allocation_size = atlas_req.size
+            atlas_alloc.memory_type_index = atlas_type as u32
+            result = unsafe(ctx.fns.allocate_memory(device, &raw mut atlas_alloc, null,
+                                                    &raw mut ctx.atlas_memories[pidx as usize]))
+            if(result != VkResult.Success || ctx.atlas_memories[pidx as usize] == null) {
+                var msg = glyph_vk_message("vkAllocateMemory(atlas) failed", result as i32)
+                glyph_fail(&mut out, GpuGlyphStatus.MemoryFailed, msg.to_view(), &started)
+                return out
+            }
+            result = unsafe(ctx.fns.bind_image_memory(device, ctx.atlas_images[pidx as usize],
+                                                      ctx.atlas_memories[pidx as usize], 0u64))
+            if(result != VkResult.Success) {
+                var msg = glyph_vk_message("vkBindImageMemory(atlas) failed", result as i32)
+                glyph_fail(&mut out, GpuGlyphStatus.MemoryFailed, msg.to_view(), &started)
+                return out
+            }
+            view_info = zeroed<VkImageViewCreateInfo>()
+            view_info.s_type = VkStructureType.ImageViewCreateInfo
+            view_info.image = ctx.atlas_images[pidx as usize]
+            view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
+            view_info.format = VK_FORMAT_R8_UNORM
+            view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+            view_info.subresource_range.base_mip_level = 0u32
+            view_info.subresource_range.level_count = 1u32
+            view_info.subresource_range.base_array_layer = 0u32
+            view_info.subresource_range.layer_count = 1u32
+            result = unsafe(ctx.fns.create_image_view(device, &raw mut view_info, null,
+                                                      &raw mut ctx.atlas_views[pidx as usize]))
+            if(result != VkResult.Success || ctx.atlas_views[pidx as usize] == null) {
+                var msg = glyph_vk_message("vkCreateImageView(atlas) failed", result as i32)
+                glyph_fail(&mut out, GpuGlyphStatus.ImageFailed, msg.to_view(), &started)
+                return out
+            }
+            pidx = pidx + 1u32
         }
 
         var sampler_info = zeroed<VkSamplerCreateInfo>()
@@ -1336,10 +1449,10 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
         }
         var descriptor_pool_size = zeroed<VkDescriptorPoolSize>()
         descriptor_pool_size.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        descriptor_pool_size.descriptor_count = 1u32
+        descriptor_pool_size.descriptor_count = used_slots
         var descriptor_pool_info = zeroed<VkDescriptorPoolCreateInfo>()
         descriptor_pool_info.s_type = VkStructureType.DescriptorPoolCreateInfo
-        descriptor_pool_info.max_sets = 1u32
+        descriptor_pool_info.max_sets = used_slots
         descriptor_pool_info.pool_size_count = 1u32
         descriptor_pool_info.p_pool_sizes = &raw mut descriptor_pool_size
         result = unsafe(ctx.fns.create_descriptor_pool(device,
@@ -1350,32 +1463,42 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
             glyph_fail(&mut out, GpuGlyphStatus.DescriptorFailed, msg.to_view(), &started)
             return out
         }
+        var set_layouts = zeroed<[16]*mut void>()
+        var sl : u32 = 0u32
+        while(sl < used_slots) {
+            set_layouts[sl as usize] = ctx.descriptor_layout
+            sl = sl + 1u32
+        }
         var descriptor_alloc = zeroed<VkDescriptorSetAllocateInfo>()
         descriptor_alloc.s_type = VkStructureType.DescriptorSetAllocateInfo
         descriptor_alloc.descriptor_pool = ctx.descriptor_pool
-        descriptor_alloc.descriptor_set_count = 1u32
-        descriptor_alloc.p_set_layouts = &raw mut ctx.descriptor_layout
+        descriptor_alloc.descriptor_set_count = used_slots
+        descriptor_alloc.p_set_layouts = &raw mut set_layouts[0]
         result = unsafe(ctx.fns.allocate_descriptor_sets(device, &raw mut descriptor_alloc,
-                                                         &raw mut ctx.descriptor_set))
-        if(result != VkResult.Success || ctx.descriptor_set == null) {
+                                                         &raw mut ctx.atlas_descriptor_sets[0]))
+        if(result != VkResult.Success || ctx.atlas_descriptor_sets[0] == null) {
             var msg = glyph_vk_message("vkAllocateDescriptorSets failed", result as i32)
             glyph_fail(&mut out, GpuGlyphStatus.DescriptorFailed, msg.to_view(), &started)
             return out
         }
-        var descriptor_image = zeroed<VkDescriptorImageInfo>()
-        descriptor_image.sampler = ctx.sampler
-        descriptor_image.image_view = ctx.atlas_view
-        descriptor_image.image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-        var descriptor_write = zeroed<VkWriteDescriptorSet>()
-        descriptor_write.s_type = VkStructureType.WriteDescriptorSet
-        descriptor_write.dst_set = ctx.descriptor_set
-        descriptor_write.dst_binding = 0u32
-        descriptor_write.descriptor_count = 1u32
-        descriptor_write.descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        descriptor_write.p_image_info = &raw mut descriptor_image
-        unsafe { ctx.fns.update_descriptor_sets(device, 1u32,
-                                                &raw mut descriptor_write, 0u32, null) }
-        out.atlas_bytes_uploaded = atlas_pixels.size() as u32
+        var dw : u32 = 0u32
+        while(dw < used_slots) {
+            var descriptor_image = zeroed<VkDescriptorImageInfo>()
+            descriptor_image.sampler = ctx.sampler
+            descriptor_image.image_view = ctx.atlas_views[dw as usize]
+            descriptor_image.image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+            var descriptor_write = zeroed<VkWriteDescriptorSet>()
+            descriptor_write.s_type = VkStructureType.WriteDescriptorSet
+            descriptor_write.dst_set = ctx.atlas_descriptor_sets[dw as usize]
+            descriptor_write.dst_binding = 0u32
+            descriptor_write.descriptor_count = 1u32
+            descriptor_write.descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+            descriptor_write.p_image_info = &raw mut descriptor_image
+            unsafe { ctx.fns.update_descriptor_sets(device, 1u32,
+                                                    &raw mut descriptor_write, 0u32, null) }
+            dw = dw + 1u32
+        }
+        out.atlas_bytes_uploaded = total_atlas_bytes as u32
 
         var bad_spirv_word : u32 = 0xdeadbeefu32
         var sm_info = zeroed<VkShaderModuleCreateInfo>()
@@ -1818,40 +1941,46 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
     }
 
     if(kept > 0u32) {
-        glyph_image_barrier(&ctx, ctx.cmd, ctx.atlas_image,
-                            VK_IMAGE_LAYOUT_UNDEFINED,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT,
-                            0u32,
-                            VK_ACCESS_TRANSFER_WRITE_BIT)
-        var atlas_copy = zeroed<VkBufferImageCopy>()
-        atlas_copy.buffer_offset = 0u64
-        atlas_copy.buffer_row_length = 0u32
-        atlas_copy.buffer_image_height = 0u32
-        atlas_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-        atlas_copy.image_subresource.mip_level = 0u32
-        atlas_copy.image_subresource.base_array_layer = 0u32
-        atlas_copy.image_subresource.layer_count = 1u32
-        atlas_copy.image_offset.x = 0i32
-        atlas_copy.image_offset.y = 0i32
-        atlas_copy.image_offset.z = 0i32
-        atlas_copy.image_extent.width = desc.atlas_width
-        atlas_copy.image_extent.height = desc.atlas_height
-        atlas_copy.image_extent.depth = 1u32
-        unsafe {
-            ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.staging_buffer,
-                                             ctx.atlas_image,
-                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                             1u32, &raw mut atlas_copy)
+        var cp : u32 = 0u32
+        while(cp < used_slots) {
+            var cslot = page_order[cp as usize]
+            var cpg = unsafe(pages[cslot as usize])
+            glyph_image_barrier(&ctx, ctx.cmd, ctx.atlas_images[cp as usize],
+                                VK_IMAGE_LAYOUT_UNDEFINED,
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                0u32,
+                                VK_ACCESS_TRANSFER_WRITE_BIT)
+            var atlas_copy = zeroed<VkBufferImageCopy>()
+            atlas_copy.buffer_offset = page_offsets[cp as usize]
+            atlas_copy.buffer_row_length = 0u32
+            atlas_copy.buffer_image_height = 0u32
+            atlas_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+            atlas_copy.image_subresource.mip_level = 0u32
+            atlas_copy.image_subresource.base_array_layer = 0u32
+            atlas_copy.image_subresource.layer_count = 1u32
+            atlas_copy.image_offset.x = 0i32
+            atlas_copy.image_offset.y = 0i32
+            atlas_copy.image_offset.z = 0i32
+            atlas_copy.image_extent.width = cpg.width
+            atlas_copy.image_extent.height = cpg.height
+            atlas_copy.image_extent.depth = 1u32
+            unsafe {
+                ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.staging_buffer,
+                                                 ctx.atlas_images[cp as usize],
+                                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                 1u32, &raw mut atlas_copy)
+            }
+            glyph_image_barrier(&ctx, ctx.cmd, ctx.atlas_images[cp as usize],
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                VK_ACCESS_TRANSFER_WRITE_BIT,
+                                VK_ACCESS_SHADER_READ_BIT)
+            cp = cp + 1u32
         }
-        glyph_image_barrier(&ctx, ctx.cmd, ctx.atlas_image,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT,
-                            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                            VK_ACCESS_TRANSFER_WRITE_BIT,
-                            VK_ACCESS_SHADER_READ_BIT)
     }
     glyph_image_barrier(&ctx, ctx.cmd, ctx.image,
                         VK_IMAGE_LAYOUT_UNDEFINED,
@@ -1918,9 +2047,6 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
                 ctx.fns.cmd_bind_pipeline(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                           ctx.pipeline)
                 ctx.fns.cmd_set_scissor(ctx.cmd, 0u32, 1u32, &raw mut draw_scissor)
-                ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
-                    VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.pipeline_layout, 0u32, 1u32,
-                    &raw mut ctx.descriptor_set, 0u32, null)
                 ctx.fns.cmd_bind_vertex_buffers(ctx.cmd, 0u32, 1u32,
                                                 &raw mut ctx.vertex_buffer,
                                                 &raw mut vertex_offset)
@@ -1933,10 +2059,69 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
             if(desc.inject_bad_draw) {
                 out.draw_calls = 0u32
             } else {
-                unsafe {
-                    ctx.fns.cmd_draw_indexed(ctx.cmd, index_count, 1u32, 0u32, 0i32, 0u32)
+                // Emit one draw per contiguous run of glyphs referencing the
+                // same atlas page, preserving original glyph submission order.
+                var has_run = false
+                var active_desc : i32 = -1i32
+                var run_first_quad : u32 = 0u32
+                var run_quads : u32 = 0u32
+                var emitted_quad : u32 = 0u32
+                var draws : u32 = 0u32
+                var gi : size_t = 0u
+                while(gi < glyphs.size()) {
+                    var gg = unsafe(glyphs.data()[gi])
+                    if(glyph_is_drawable(gg)) {
+                        var slot_i : i32 = -1i32
+                        var sj : u32 = 0u32
+                        while(sj < page_count) {
+                            var pg2 = unsafe(pages[sj as usize])
+                            if(pg2.page == gg.page) { slot_i = sj as i32; break }
+                            sj = sj + 1u32
+                        }
+                        var didx = -1i32
+                        if(slot_i >= 0i32) { didx = desc_of_slot[slot_i as usize] }
+                        if(didx >= 0i32) {
+                            if(!has_run) {
+                                has_run = true
+                                active_desc = didx
+                                run_first_quad = emitted_quad
+                                run_quads = 0u32
+                                var seth = ctx.atlas_descriptor_sets[didx as usize]
+                                unsafe {
+                                    ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
+                                        VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.pipeline_layout,
+                                        0u32, 1u32, &raw mut seth, 0u32, null)
+                                }
+                            } else if(didx != active_desc) {
+                                unsafe {
+                                    ctx.fns.cmd_draw_indexed(ctx.cmd, run_quads * 6u32,
+                                        1u32, run_first_quad * 6u32, 0i32, 0u32)
+                                }
+                                draws = draws + 1u32
+                                active_desc = didx
+                                run_first_quad = emitted_quad
+                                run_quads = 0u32
+                                var seth2 = ctx.atlas_descriptor_sets[didx as usize]
+                                unsafe {
+                                    ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
+                                        VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.pipeline_layout,
+                                        0u32, 1u32, &raw mut seth2, 0u32, null)
+                                }
+                            }
+                            run_quads = run_quads + 1u32
+                            emitted_quad = emitted_quad + 1u32
+                        }
+                    }
+                    gi = gi + 1u
                 }
-                out.draw_calls = 1u32
+                if(has_run && run_quads > 0u32) {
+                    unsafe {
+                        ctx.fns.cmd_draw_indexed(ctx.cmd, run_quads * 6u32, 1u32,
+                                                 run_first_quad * 6u32, 0i32, 0u32)
+                    }
+                    draws = draws + 1u32
+                }
+                out.draw_calls = draws
             }
         }
     }
@@ -1995,7 +2180,13 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
     result = unsafe(ctx.fns.queue_submit(ctx.queue, 1u32, &raw mut submit, ctx.fence))
     if(result != VkResult.Success) {
         var msg = glyph_vk_message("vkQueueSubmit failed", result as i32)
-        glyph_fail(&mut out, GpuGlyphStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            glyph_fail(&mut out, GpuGlyphStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            glyph_fail(&mut out, GpuGlyphStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            glyph_fail(&mut out, GpuGlyphStatus.SubmitFailed, msg.to_view(), &started)
+        }
         return out
     }
     result = unsafe(ctx.fns.wait_for_fences(device, 1u32, &raw mut ctx.fence, VK_TRUE,
@@ -2003,7 +2194,13 @@ public func glyph_batch_draw(desc : &GpuGlyphBatchDesc, atlas_pixels : &[u8],
     if(result != VkResult.Success) {
         unsafe { var _idle2 = ctx.fns.device_wait_idle(device) }
         var msg = glyph_vk_message("vkWaitForFences failed or timed out (5s)", result as i32)
-        glyph_fail(&mut out, GpuGlyphStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            glyph_fail(&mut out, GpuGlyphStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            glyph_fail(&mut out, GpuGlyphStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            glyph_fail(&mut out, GpuGlyphStatus.FenceFailed, msg.to_view(), &started)
+        }
         return out
     }
     out.draw_micros = glyph_elapsed_micros(&draw_started)

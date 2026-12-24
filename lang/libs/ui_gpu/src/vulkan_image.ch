@@ -40,15 +40,35 @@ public enum GpuImageStatus {
     ShaderModuleFailed, PipelineLayoutFailed, PipelineFailed, DrawFailed,
     ShaderInvalid, VertexBufferFailed, IndexBufferFailed, CountTooLarge,
     Overflow, SourceMismatch, SourceInvalid, SamplerFailed, DescriptorFailed,
-    SourceUploadFailed
+    SourceUploadFailed, DeviceLost, OutOfMemory
 }
 
 
 // Largest batch accepted by this path. At this bound the vertex buffer is
 // 16384*4*24 = 1.5 MiB and the index buffer 16384*6*4 = 384 KiB.
 public const GPU_IMAGE_MAX_COUNT : u32 = 16384u32
+public const GPU_IMAGE_MAX_SOURCES : u32 = 16u32
 public const GPU_IMAGE_VERTEX_STRIDE : u32 = 24u32
 public const GPU_IMAGE_SAMPLER_BINDINGS : u32 = 2u32
+
+// One caller-owned source image. `source` is the id quads reference; width,
+// height and channels describe tightly packed source bytes (1..4 channels).
+@direct_init
+public struct GpuImageSource {
+    var source : u32
+    var width : u32
+    var height : u32
+    var channels : u32
+    var pixels : &[u8]
+
+    public func make(source_ : u32, width_ : u32, height_ : u32, channels_ : u32,
+                     pixels_ : &[u8]) : GpuImageSource {
+        return GpuImageSource {
+            source : source_, width : width_, height : height_,
+            channels : channels_, pixels : pixels_
+        }
+    }
+}
 
 // One image quad. `dst` is logical (scaled by GpuImageBatchDesc.scale); `src`
 // is in source-image pixels. `opacity` multiplies the source alpha; `filter`
@@ -140,6 +160,118 @@ public struct GpuImageQuad {
             source : source_id
         })
     }
+
+    // Pure nine-slice / image-fit decomposition for DisplayCommand conversion.
+    // Active NineSlice commands decompose into the same 3x3 (or tiled center)
+    // source/destination quad grid that the CPU Rasterizer.draw_image uses.
+    // Non-sliced commands delegate to from_display_command (one quad). Returns
+    // None for non-image/invalid commands, non-identity transforms, or when
+    // tiled output would exceed GPU_IMAGE_MAX_COUNT.
+    public func from_display_command_quads(c : &ui_internal::DisplayCommand,
+                                           info : ui_internal::ImageRasterInfo,
+                                           source_id : u32 = 0u32) : Option<vector<GpuImageQuad>> {
+        if(c.kind != ui_internal::DisplayCommandKind.Image) {
+            return Option.None<vector<GpuImageQuad>>()
+        }
+        if(!info.valid || info.width == 0u32 || info.height == 0u32) {
+            return Option.None<vector<GpuImageQuad>>()
+        }
+        if(c.transform.m[0] != 1.0f || c.transform.m[1] != 0.0f ||
+           c.transform.m[2] != 0.0f || c.transform.m[3] != 1.0f ||
+           c.transform.m[4] != 0.0f || c.transform.m[5] != 0.0f) {
+            return Option.None<vector<GpuImageQuad>>()
+        }
+        var active_slice = c.nine_slice.src_left > 0.0f || c.nine_slice.src_top > 0.0f ||
+                           c.nine_slice.src_right > 0.0f || c.nine_slice.src_bottom > 0.0f
+        if(!active_slice) {
+            var single = GpuImageQuad.from_display_command(c, info, source_id)
+            if(single is Option.None) { return Option.None<vector<GpuImageQuad>>() }
+            var Some(q) = single else return Option.None<vector<GpuImageQuad>>()
+            var v = vector<GpuImageQuad>()
+            v.push(q)
+            return Option.Some<vector<GpuImageQuad>>(v)
+        }
+        var iw = info.width as float
+        var ih = info.height as float
+        var box = c.rect
+        if(box.w <= 0.0f || box.h <= 0.0f) {
+            return Option.None<vector<GpuImageQuad>>()
+        }
+        var sl = c.nine_slice.src_left
+        if(sl > iw) { sl = iw }
+        var st = c.nine_slice.src_top
+        if(st > ih) { st = ih }
+        var sr = c.nine_slice.src_right
+        if(sr > iw) { sr = iw }
+        var sb = c.nine_slice.src_bottom
+        if(sb > ih) { sb = ih }
+        var dl = c.nine_slice.dst_left
+        if(dl < 0.0f) { dl = 0.0f }
+        var dt = c.nine_slice.dst_top
+        if(dt < 0.0f) { dt = 0.0f }
+        var dr = c.nine_slice.dst_right
+        if(dr < 0.0f) { dr = 0.0f }
+        var db = c.nine_slice.dst_bottom
+        if(db < 0.0f) { db = 0.0f }
+        var xs = zeroed<[4]float>()
+        xs[0] = 0.0f; xs[1] = dl; xs[2] = box.w - dr; xs[3] = box.w
+        var ys = zeroed<[4]float>()
+        ys[0] = 0.0f; ys[1] = dt; ys[2] = box.h - db; ys[3] = box.h
+        var sxs = zeroed<[4]float>()
+        sxs[0] = 0.0f; sxs[1] = sl; sxs[2] = iw - sr; sxs[3] = iw
+        var sys = zeroed<[4]float>()
+        sys[0] = 0.0f; sys[1] = st; sys[2] = ih - sb; sys[3] = ih
+        var quads = vector<GpuImageQuad>()
+        var ry : u32 = 0u32
+        while(ry < 3u32) {
+            var rx : u32 = 0u32
+            while(rx < 3u32) {
+                var dx0 = image_minf(xs[rx as usize], xs[(rx + 1u32) as usize])
+                var dx1 = image_maxf(xs[rx as usize], xs[(rx + 1u32) as usize])
+                var dy0 = image_minf(ys[ry as usize], ys[(ry + 1u32) as usize])
+                var dy1 = image_maxf(ys[ry as usize], ys[(ry + 1u32) as usize])
+                var sx0 = image_minf(sxs[rx as usize], sxs[(rx + 1u32) as usize])
+                var sx1 = image_maxf(sxs[rx as usize], sxs[(rx + 1u32) as usize])
+                var sy0 = image_minf(sys[ry as usize], sys[(ry + 1u32) as usize])
+                var sy1 = image_maxf(sys[ry as usize], sys[(ry + 1u32) as usize])
+                if(rx == 1u32 && ry == 1u32 && c.nine_slice.tile_center &&
+                   sx1 > sx0 && sy1 > sy0) {
+                    var tw = sx1 - sx0
+                    var th = sy1 - sy0
+                    var ty = box.y + dy0
+                    while(ty < box.y + dy1) {
+                        var tx = box.x + dx0
+                        while(tx < box.x + dx1) {
+                            var w = tw
+                            var h = th
+                            if(tx + w > box.x + dx1) { w = box.x + dx1 - tx }
+                            if(ty + h > box.y + dy1) { h = box.y + dy1 - ty }
+                            if(w > 0.0f && h > 0.0f) {
+                                if(quads.size() >= (GPU_IMAGE_MAX_COUNT as usize)) {
+                                    return Option.None<vector<GpuImageQuad>>()
+                                }
+                                quads.push(GpuImageQuad.make(
+                                    Rect.new(tx, ty, w, h), Rect.new(sx0, sy0, w, h),
+                                    c.opacity, c.image_filter, source_id))
+                            }
+                            tx = tx + tw
+                        }
+                        ty = ty + th
+                    }
+                } else {
+                    if(dx1 > dx0 && dy1 > dy0 && sx1 > sx0 && sy1 > sy0) {
+                        quads.push(GpuImageQuad.make(
+                            Rect.new(box.x + dx0, box.y + dy0, dx1 - dx0, dy1 - dy0),
+                            Rect.new(sx0, sy0, sx1 - sx0, sy1 - sy0),
+                            c.opacity, c.image_filter, source_id))
+                    }
+                }
+                rx = rx + 1u32
+            }
+            ry = ry + 1u32
+        }
+        return Option.Some<vector<GpuImageQuad>>(quads)
+    }
 }
 
 @direct_init
@@ -220,6 +352,7 @@ public struct GpuImageBatch {
     var source_width : u32
     var source_height : u32
     var source_channels : u32
+    var source_count : u32
     var source_bytes_input : u32
     var source_bytes_uploaded : u32
     var sampler_bindings : u32
@@ -251,7 +384,8 @@ public struct GpuImageBatch {
             vertex_count : 0u32, index_count : 0u32, draw_calls : 0u32,
             nearest_quads : 0u32, bilinear_quads : 0u32, clip_applied : false,
             source_id : 0u32, source_width : 0u32, source_height : 0u32,
-            source_channels : 0u32, source_bytes_input : 0u32,
+            source_channels : 0u32, source_count : 0u32,
+            source_bytes_input : 0u32,
             source_bytes_uploaded : 0u32, sampler_bindings : 0u32,
             clip_x0 : 0i32, clip_y0 : 0i32, clip_x1 : 0i32, clip_y1 : 0i32,
             pipeline_layout_push_bytes : 0u32, vertex_stride : 0u32,
@@ -490,6 +624,16 @@ func image_ceil(v : float) : i32 {
     return t
 }
 
+func image_minf(a : float, b : float) : float {
+    if(a < b) { return a }
+    return b
+}
+
+func image_maxf(a : float, b : float) : float {
+    if(a > b) { return a }
+    return b
+}
+
 func image_is_drawable(g : GpuImageQuad) : bool {
     if(image_clamp_unit(g.opacity) <= 0.0f) { return false }
     if(!image_is_finite(g.dst.x) || !image_is_finite(g.dst.y) ||
@@ -534,14 +678,15 @@ struct VkImageContext {
     var staging_memory : *mut void
     var readback_buffer : *mut void
     var readback_memory : *mut void
-    var source_image : *mut void
-    var source_memory : *mut void
-    var source_view : *mut void
+    var source_images : [16]*mut void
+    var source_memories : [16]*mut void
+    var source_views : [16]*mut void
+    var descriptor_sets : [16]*mut void
+    var source_count : u32
     var sampler : *mut void
     var linear_sampler : *mut void
     var descriptor_layout : *mut void
     var descriptor_pool : *mut void
-    var descriptor_set : *mut void
     var fence : *mut void
     var vert_module : *mut void
     var frag_module : *mut void
@@ -623,8 +768,12 @@ struct VkImageContext {
             if(self.framebuffer != null && self.fns.destroy_framebuffer != null) {
                 self.fns.destroy_framebuffer(self.device, self.framebuffer, null)
             }
-            if(self.source_view != null && self.fns.destroy_image_view != null) {
-                self.fns.destroy_image_view(self.device, self.source_view, null)
+            var si : u32 = 0u32
+            while(si < self.source_count) {
+                if(self.source_views[si as usize] != null && self.fns.destroy_image_view != null) {
+                    self.fns.destroy_image_view(self.device, self.source_views[si as usize], null)
+                }
+                si = si + 1u32
             }
             if(self.view != null && self.fns.destroy_image_view != null) {
                 self.fns.destroy_image_view(self.device, self.view, null)
@@ -632,11 +781,15 @@ struct VkImageContext {
             if(self.render_pass != null && self.fns.destroy_render_pass != null) {
                 self.fns.destroy_render_pass(self.device, self.render_pass, null)
             }
-            if(self.source_image != null && self.fns.destroy_image != null) {
-                self.fns.destroy_image(self.device, self.source_image, null)
-            }
-            if(self.source_memory != null && self.fns.free_memory != null) {
-                self.fns.free_memory(self.device, self.source_memory, null)
+            var sj : u32 = 0u32
+            while(sj < self.source_count) {
+                if(self.source_images[sj as usize] != null && self.fns.destroy_image != null) {
+                    self.fns.destroy_image(self.device, self.source_images[sj as usize], null)
+                }
+                if(self.source_memories[sj as usize] != null && self.fns.free_memory != null) {
+                    self.fns.free_memory(self.device, self.source_memories[sj as usize], null)
+                }
+                sj = sj + 1u32
             }
             if(self.image != null && self.fns.destroy_image != null) {
                 self.fns.destroy_image(self.device, self.image, null)
@@ -820,8 +973,30 @@ func image_make_buffer(ctx : &VkImageContext,
 // nearest quads are byte-exact; bilinear and partial-alpha cases are expected
 // within one UNORM step because the CPU uses fixed-point weights and integer
 // div-255 while the GPU filters in floating point.
+// Multi-source entry point: `sources` supplies every image referenced by
+// drawable quads (unique source ids, up to GPU_IMAGE_MAX_SOURCES). One image
+// and descriptor set (nearest + linear sampler bindings) is created per source
+// and draws are emitted in quad order, rebinding on contiguous source runs.
+public func image_batch_draw_sources(desc : &GpuImageBatchDesc,
+                                     sources : &[GpuImageSource],
+                                     quads : &[GpuImageQuad]) : GpuImageBatch {
+    return image_batch_draw_impl(desc, sources.data(), sources.size() as u32, quads)
+}
+
+// Existing single-source entry point (unchanged behavior/API).
 public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
                              quads : &[GpuImageQuad]) : GpuImageBatch {
+    var one = GpuImageSource {
+        source : desc.source_id, width : desc.source_width,
+        height : desc.source_height, channels : desc.source_channels,
+        pixels : source
+    }
+    return image_batch_draw_impl(desc, &raw mut one, 1u32, quads)
+}
+
+func image_batch_draw_impl(desc : &GpuImageBatchDesc,
+                           sources : *GpuImageSource, source_count : u32,
+                           quads : &[GpuImageQuad]) : GpuImageBatch {
     var started = std::chrono::Instant.now()
     var required64 = (desc.width as u64) * (desc.height as u64) * 4u64
     if(desc.width == 0u32 || desc.height == 0u32) {
@@ -848,23 +1023,10 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
         bad.message = string("quad count exceeds GPU_IMAGE_MAX_COUNT")
         return bad
     }
-    if(source.size() > 0xFFFFFFFFu) {
+    if(source_count > GPU_IMAGE_MAX_SOURCES) {
         var bad = GpuImageBatch.empty()
         bad.status = GpuImageStatus.SourceInvalid
-        bad.message = string("source image exceeds the 32-bit byte bound")
-        return bad
-    }
-    if(desc.source_channels < 1u32 || desc.source_channels > 4u32) {
-        var bad = GpuImageBatch.empty()
-        bad.status = GpuImageStatus.SourceInvalid
-        bad.message = string("source_channels must be 1..4 (R8/RG8/RGB8/RGBA8)")
-        return bad
-    }
-    var upload_bytes64 = (desc.source_width as u64) * (desc.source_height as u64) * 4u64
-    if(upload_bytes64 > 0xFFFFFFFFu64) {
-        var bad = GpuImageBatch.empty()
-        bad.status = GpuImageStatus.Overflow
-        bad.message = string("premultiplied RGBA8 source upload exceeds the 32-bit byte bound")
+        bad.message = string("source image count exceeds GPU_IMAGE_MAX_SOURCES")
         return bad
     }
 
@@ -877,7 +1039,7 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
     out.source_width = desc.source_width
     out.source_height = desc.source_height
     out.source_channels = desc.source_channels
-    out.source_bytes_input = source.size() as u32
+    out.source_count = 0u32
     out.vertex_shader_bytes = SPIRV_IMAGE_VERT_BYTES
     out.fragment_shader_bytes = SPIRV_IMAGE_FRAG_BYTES
     out.vertex_shader_hash = SPIRV_IMAGE_VERT_FNV1A
@@ -890,9 +1052,13 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
     if(!image_is_finite(scale) || scale <= 0.0f) { scale = 1.0f }
     out.scale = scale
 
-    // Typed multi-source rejection: only one source image is uploaded. A quad
-    // that will actually be drawn but names a different source must not
-    // silently sample this image. Empty/zero-size quads are skipped.
+    var source_used = zeroed<[16]bool>()
+    var source_order = zeroed<[16]u32>()
+    var desc_of_slot = zeroed<[16]i32>()
+    var source_offsets = zeroed<[16]u64>()
+    var used_sources : u32 = 0u32
+    var total_upload_bytes : u64 = 0u64
+
     var kept : u32 = 0u32
     var i : size_t = 0u
     while(i < quads.size()) {
@@ -900,12 +1066,28 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
         if(!image_is_drawable(g)) {
             out.quads_skipped = out.quads_skipped + 1u32
         } else {
-            if(g.source != desc.source_id) {
+            var slot : i32 = -1i32
+            var matches : u32 = 0u32
+            var sj : u32 = 0u32
+            while(sj < source_count) {
+                var src_e = unsafe(sources[sj as usize])
+                if(src_e.source == g.source) {
+                    if(matches == 0u32) { slot = sj as i32 }
+                    matches = matches + 1u32
+                }
+                sj = sj + 1u32
+            }
+            if(slot < 0i32) {
                 image_fail(&mut out, GpuImageStatus.SourceMismatch,
-                    "image quads name multiple source images; only one source can be sampled",
-                    &started)
+                    "image quad references a source that was not supplied", &started)
                 return out
             }
+            if(matches > 1u32) {
+                image_fail(&mut out, GpuImageStatus.SourceInvalid,
+                    "duplicate source id in image batch sources", &started)
+                return out
+            }
+            source_used[slot as usize] = true
             if(g.filter == ImageFilter.Bilinear) {
                 out.bilinear_quads = out.bilinear_quads + 1u32
             } else {
@@ -918,41 +1100,71 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
     }
 
     if(kept > 0u32) {
-        var source_pixels_required = (desc.source_width as u64) * (desc.source_height as u64)
-        if(desc.source_width == 0u32 || desc.source_height == 0u32 ||
-           desc.source_width > IMAGE_MAX_DIMENSION ||
-           desc.source_height > IMAGE_MAX_DIMENSION) {
-            image_fail(&mut out, GpuImageStatus.SourceInvalid,
-                "source image extent must be non-zero and within 16384x16384",
-                &started)
-            return out
+        var s : u32 = 0u32
+        while(s < source_count) {
+            if(source_used[s as usize]) {
+                var src_e = unsafe(sources[s as usize])
+                if(src_e.pixels.size() > 0xFFFFFFFFu) {
+                    image_fail(&mut out, GpuImageStatus.SourceInvalid,
+                        "source image exceeds the 32-bit byte bound", &started)
+                    return out
+                }
+                if(src_e.width == 0u32 || src_e.height == 0u32 ||
+                   src_e.width > IMAGE_MAX_DIMENSION || src_e.height > IMAGE_MAX_DIMENSION) {
+                    image_fail(&mut out, GpuImageStatus.SourceInvalid,
+                        "source image extent must be non-zero and within 16384x16384",
+                        &started)
+                    return out
+                }
+                if(src_e.channels < 1u32 || src_e.channels > 4u32) {
+                    image_fail(&mut out, GpuImageStatus.SourceInvalid,
+                        "source image must have 1..4 channels (R8/RG8/RGB8/RGBA8)",
+                        &started)
+                    return out
+                }
+                var source_pixels_required = (src_e.width as u64) * (src_e.height as u64) * (src_e.channels as u64)
+                if(source_pixels_required == 0u64 ||
+                   source_pixels_required > 0xFFFFFFFFu64 ||
+                   (source_pixels_required as u32) != (src_e.pixels.size() as u32)) {
+                    image_fail(&mut out, GpuImageStatus.SourceInvalid,
+                        "source_bytes must equal source_width*source_height*source_channels",
+                        &started)
+                    return out
+                }
+                var upload_bytes = (src_e.width as u64) * (src_e.height as u64) * 4u64
+                if(upload_bytes > 0xFFFFFFFFu64) {
+                    image_fail(&mut out, GpuImageStatus.Overflow,
+                        "premultiplied RGBA8 source upload exceeds the 32-bit byte bound",
+                        &started)
+                    return out
+                }
+                if(src_e.pixels.data() == null) {
+                    image_fail(&mut out, GpuImageStatus.SourceInvalid,
+                        "image batch needs a non-null source image", &started)
+                    return out
+                }
+                desc_of_slot[s as usize] = used_sources as i32
+                source_order[used_sources as usize] = s
+                source_offsets[used_sources as usize] = total_upload_bytes
+                total_upload_bytes = total_upload_bytes + upload_bytes
+                if(total_upload_bytes > 0xFFFFFFFFu64) {
+                    image_fail(&mut out, GpuImageStatus.Overflow,
+                        "combined premultiplied source upload exceeds the 32-bit byte bound",
+                        &started)
+                    return out
+                }
+                out.source_bytes_input = out.source_bytes_input + (src_e.pixels.size() as u32)
+                used_sources = used_sources + 1u32
+            }
+            s = s + 1u32
         }
-        if(desc.source_channels < 1u32 || desc.source_channels > 4u32) {
-            image_fail(&mut out, GpuImageStatus.SourceInvalid,
-                "source image must have 1..4 channels (R8/RG8/RGB8/RGBA8)",
-                &started)
-            return out
-        }
-        source_pixels_required *= (desc.source_channels as u64)
-        if(source_pixels_required == 0u64 ||
-           source_pixels_required > 0xFFFFFFFFu64 ||
-           (source_pixels_required as u32) != (source.size() as u32)) {
-            image_fail(&mut out, GpuImageStatus.SourceInvalid,
-                "source_bytes must equal source_width*source_height*source_channels",
-                &started)
-            return out
-        }
-        if((desc.source_width as u64) * (desc.source_height as u64) * 4u64 >
-           0xFFFFFFFFu64) {
-            image_fail(&mut out, GpuImageStatus.Overflow,
-                "premultiplied RGBA8 source upload exceeds the 32-bit byte bound",
-                &started)
-            return out
-        }
-        if(source.data() == null) {
-            image_fail(&mut out, GpuImageStatus.SourceInvalid,
-                "image batch needs one non-null source image", &started)
-            return out
+        out.source_count = used_sources
+        if(used_sources > 0u32) {
+            var first_src = unsafe(sources[source_order[0] as usize])
+            out.source_id = first_src.source
+            out.source_width = first_src.width
+            out.source_height = first_src.height
+            out.source_channels = first_src.channels
         }
     }
 
@@ -1271,11 +1483,10 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
     }
 
     if(kept > 0u32) {
-        // Upload exactly one caller-owned source image, premultiplied into
-        // RGBA8. The premultiplied form is what the CPU image path filters (it
-        // interpolates premultiplied channels so transparent pixels do not
-        // fringe), so nearest and bilinear compare on equal terms.
-        var ast = image_make_buffer(&ctx, &selection.memory, upload_bytes64,
+        // Upload every used caller-owned source image, premultiplied into
+        // RGBA8, into one staging buffer and one device-local image per source.
+        ctx.source_count = used_sources
+        var ast = image_make_buffer(&ctx, &selection.memory, total_upload_bytes,
                                     VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                     &raw mut ctx.staging_buffer,
                                     &raw mut ctx.staging_memory)
@@ -1306,46 +1517,50 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
                        "injected source upload failure", &started)
             return out
         }
-        var dst = staging_map as *mut u8
-        var src = source.data()
-        var ch = desc.source_channels
-        var count = desc.source_width * desc.source_height
-        var p : u32 = 0u32
-        while(p < count) {
-            var si : size_t = (p as size_t) * (ch as size_t)
-            var r : u32 = 0u32
-            var g : u32 = 0u32
-            var b : u32 = 0u32
-            var a : u32 = 0u32
-            if(ch == 1u32) {
-                var s0 = unsafe(src[si] as u32)
-                r = s0; g = s0; b = s0; a = 255u32
-            } else if(ch == 2u32) {
-                var s0 = unsafe(src[si] as u32)
-                var s1 = unsafe(src[si + 1u] as u32)
-                r = s0; g = s0; b = s0; a = s1
-            } else if(ch == 3u32) {
-                var s0 = unsafe(src[si] as u32)
-                var s1 = unsafe(src[si + 1u] as u32)
-                var s2 = unsafe(src[si + 2u] as u32)
-                r = s0; g = s1; b = s2; a = 255u32
-            } else {
-                var s0 = unsafe(src[si] as u32)
-                var s1 = unsafe(src[si + 1u] as u32)
-                var s2 = unsafe(src[si + 2u] as u32)
-                var s3 = unsafe(src[si + 3u] as u32)
-                r = s0; g = s1; b = s2; a = s3
+        var up : u32 = 0u32
+        while(up < used_sources) {
+            var src_e = unsafe(sources[source_order[up as usize] as usize])
+            var dst : *mut u8 = null
+            unsafe { dst = (staging_map as *mut u8) + (source_offsets[up as usize] as usize) }
+            var src = src_e.pixels.data()
+            var ch = src_e.channels
+            var count = src_e.width * src_e.height
+            var p : u32 = 0u32
+            while(p < count) {
+                var si = (p as size_t) * (ch as size_t)
+                var r : u32 = 0u32
+                var g : u32 = 0u32
+                var b : u32 = 0u32
+                var a : u32 = 0u32
+                if(ch == 1u32) {
+                    var s0 = unsafe(src[si] as u32)
+                    r = s0; g = s0; b = s0; a = 255u32
+                } else if(ch == 2u32) {
+                    var s0 = unsafe(src[si] as u32)
+                    var s1 = unsafe(src[si + 1u] as u32)
+                    r = s0; g = s0; b = s0; a = s1
+                } else if(ch == 3u32) {
+                    var s0 = unsafe(src[si] as u32)
+                    var s1 = unsafe(src[si + 1u] as u32)
+                    var s2 = unsafe(src[si + 2u] as u32)
+                    r = s0; g = s1; b = s2; a = 255u32
+                } else {
+                    var s0 = unsafe(src[si] as u32)
+                    var s1 = unsafe(src[si + 1u] as u32)
+                    var s2 = unsafe(src[si + 2u] as u32)
+                    var s3 = unsafe(src[si + 3u] as u32)
+                    r = s0; g = s1; b = s2; a = s3
+                }
+                var o = (p as size_t) * 4u
+                unsafe {
+                    dst[o] = ((r * a) / 255u32) as u8
+                    dst[o + 1u] = ((g * a) / 255u32) as u8
+                    dst[o + 2u] = ((b * a) / 255u32) as u8
+                    dst[o + 3u] = a as u8
+                }
+                p = p + 1u32
             }
-            // Truncating r*a/255 matches the CPU path's integer per-texel
-            // premultiply for nearest sampling.
-            var o : size_t = (p as size_t) * 4u
-            unsafe {
-                dst[o] = ((r * a) / 255u32) as u8
-                dst[o + 1u] = ((g * a) / 255u32) as u8
-                dst[o + 2u] = ((b * a) / 255u32) as u8
-                dst[o + 3u] = a as u8
-            }
-            p = p + 1u32
+            up = up + 1u32
         }
         var srange = zeroed<VkMappedMemoryRange>()
         srange.s_type = VkStructureType.MappedMemoryRange
@@ -1358,77 +1573,82 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
         ctx.mapped = null
         ctx.mapped_memory = null
 
-        image_info = zeroed<VkImageCreateInfo>()
-        image_info.s_type = VkStructureType.ImageCreateInfo
-        image_info.image_type = VK_IMAGE_TYPE_2D
-        image_info.format = VK_FORMAT_R8G8B8A8_UNORM
-        image_info.extent.width = desc.source_width
-        image_info.extent.height = desc.source_height
-        image_info.extent.depth = 1u32
-        image_info.mip_levels = 1u32
-        image_info.array_layers = 1u32
-        image_info.samples = VK_SAMPLE_COUNT_1_BIT
-        image_info.tiling = VK_IMAGE_TILING_OPTIMAL
-        image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
-                           VK_IMAGE_USAGE_TRANSFER_DST_BIT
-        image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
-        image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
-        result = unsafe(ctx.fns.create_image(device, &raw mut image_info, null,
-                                             &raw mut ctx.source_image))
-        if(result != VkResult.Success || ctx.source_image == null) {
-            var msg = image_vk_message("vkCreateImage(source) failed", result as i32)
-            image_fail(&mut out, GpuImageStatus.ImageFailed, msg.to_view(), &started)
-            return out
-        }
-        var source_req = zeroed<VkMemoryRequirements>()
-        unsafe { ctx.fns.get_image_memory_requirements(device, ctx.source_image,
-                                                       &raw mut source_req) }
-        var source_type = vulkan_memory_type(&selection.memory, source_req.memory_type_bits,
-                                             VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
-        if(source_type < 0i32) {
-            image_fail(&mut out, GpuImageStatus.MemoryFailed,
-                       "no DEVICE_LOCAL memory type satisfies the source image",
-                       &started)
-            return out
-        }
-        var source_alloc = zeroed<VkMemoryAllocateInfo>()
-        source_alloc.s_type = VkStructureType.MemoryAllocateInfo
-        source_alloc.allocation_size = source_req.size
-        source_alloc.memory_type_index = source_type as u32
-        result = unsafe(ctx.fns.allocate_memory(device, &raw mut source_alloc, null,
-                                                &raw mut ctx.source_memory))
-        if(result != VkResult.Success || ctx.source_memory == null) {
-            var msg = image_vk_message("vkAllocateMemory(source) failed", result as i32)
-            image_fail(&mut out, GpuImageStatus.MemoryFailed, msg.to_view(), &started)
-            return out
-        }
-        result = unsafe(ctx.fns.bind_image_memory(device, ctx.source_image,
-                                                  ctx.source_memory, 0u64))
-        if(result != VkResult.Success) {
-            var msg = image_vk_message("vkBindImageMemory(source) failed", result as i32)
-            image_fail(&mut out, GpuImageStatus.MemoryFailed, msg.to_view(), &started)
-            return out
-        }
-        view_info = zeroed<VkImageViewCreateInfo>()
-        view_info.s_type = VkStructureType.ImageViewCreateInfo
-        view_info.image = ctx.source_image
-        view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
-        view_info.format = VK_FORMAT_R8G8B8A8_UNORM
-        view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
-        view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-        view_info.subresource_range.base_mip_level = 0u32
-        view_info.subresource_range.level_count = 1u32
-        view_info.subresource_range.base_array_layer = 0u32
-        view_info.subresource_range.layer_count = 1u32
-        result = unsafe(ctx.fns.create_image_view(device, &raw mut view_info, null,
-                                                  &raw mut ctx.source_view))
-        if(result != VkResult.Success || ctx.source_view == null) {
-            var msg = image_vk_message("vkCreateImageView(source) failed", result as i32)
-            image_fail(&mut out, GpuImageStatus.ImageFailed, msg.to_view(), &started)
-            return out
+        var ip : u32 = 0u32
+        while(ip < used_sources) {
+            var src_e = unsafe(sources[source_order[ip as usize] as usize])
+            image_info = zeroed<VkImageCreateInfo>()
+            image_info.s_type = VkStructureType.ImageCreateInfo
+            image_info.image_type = VK_IMAGE_TYPE_2D
+            image_info.format = VK_FORMAT_R8G8B8A8_UNORM
+            image_info.extent.width = src_e.width
+            image_info.extent.height = src_e.height
+            image_info.extent.depth = 1u32
+            image_info.mip_levels = 1u32
+            image_info.array_layers = 1u32
+            image_info.samples = VK_SAMPLE_COUNT_1_BIT
+            image_info.tiling = VK_IMAGE_TILING_OPTIMAL
+            image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
+                               VK_IMAGE_USAGE_TRANSFER_DST_BIT
+            image_info.sharing_mode = VK_SHARING_MODE_EXCLUSIVE
+            image_info.initial_layout = VK_IMAGE_LAYOUT_UNDEFINED
+            result = unsafe(ctx.fns.create_image(device, &raw mut image_info, null,
+                                                 &raw mut ctx.source_images[ip as usize]))
+            if(result != VkResult.Success || ctx.source_images[ip as usize] == null) {
+                var msg = image_vk_message("vkCreateImage(source) failed", result as i32)
+                image_fail(&mut out, GpuImageStatus.ImageFailed, msg.to_view(), &started)
+                return out
+            }
+            var source_req = zeroed<VkMemoryRequirements>()
+            unsafe { ctx.fns.get_image_memory_requirements(device, ctx.source_images[ip as usize],
+                                                           &raw mut source_req) }
+            var source_type = vulkan_memory_type(&selection.memory, source_req.memory_type_bits,
+                                                 VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+            if(source_type < 0i32) {
+                image_fail(&mut out, GpuImageStatus.MemoryFailed,
+                           "no DEVICE_LOCAL memory type satisfies the source image",
+                           &started)
+                return out
+            }
+            var source_alloc = zeroed<VkMemoryAllocateInfo>()
+            source_alloc.s_type = VkStructureType.MemoryAllocateInfo
+            source_alloc.allocation_size = source_req.size
+            source_alloc.memory_type_index = source_type as u32
+            result = unsafe(ctx.fns.allocate_memory(device, &raw mut source_alloc, null,
+                                                    &raw mut ctx.source_memories[ip as usize]))
+            if(result != VkResult.Success || ctx.source_memories[ip as usize] == null) {
+                var msg = image_vk_message("vkAllocateMemory(source) failed", result as i32)
+                image_fail(&mut out, GpuImageStatus.MemoryFailed, msg.to_view(), &started)
+                return out
+            }
+            result = unsafe(ctx.fns.bind_image_memory(device, ctx.source_images[ip as usize],
+                                                      ctx.source_memories[ip as usize], 0u64))
+            if(result != VkResult.Success) {
+                var msg = image_vk_message("vkBindImageMemory(source) failed", result as i32)
+                image_fail(&mut out, GpuImageStatus.MemoryFailed, msg.to_view(), &started)
+                return out
+            }
+            view_info = zeroed<VkImageViewCreateInfo>()
+            view_info.s_type = VkStructureType.ImageViewCreateInfo
+            view_info.image = ctx.source_images[ip as usize]
+            view_info.view_type = VK_IMAGE_VIEW_TYPE_2D
+            view_info.format = VK_FORMAT_R8G8B8A8_UNORM
+            view_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.components.a = VK_COMPONENT_SWIZZLE_IDENTITY
+            view_info.subresource_range.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+            view_info.subresource_range.base_mip_level = 0u32
+            view_info.subresource_range.level_count = 1u32
+            view_info.subresource_range.base_array_layer = 0u32
+            view_info.subresource_range.layer_count = 1u32
+            result = unsafe(ctx.fns.create_image_view(device, &raw mut view_info, null,
+                                                      &raw mut ctx.source_views[ip as usize]))
+            if(result != VkResult.Success || ctx.source_views[ip as usize] == null) {
+                var msg = image_vk_message("vkCreateImageView(source) failed", result as i32)
+                image_fail(&mut out, GpuImageStatus.ImageFailed, msg.to_view(), &started)
+                return out
+            }
+            ip = ip + 1u32
         }
 
         var sampler_info = zeroed<VkSamplerCreateInfo>()
@@ -1513,10 +1733,10 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
         }
         var descriptor_pool_size = zeroed<VkDescriptorPoolSize>()
         descriptor_pool_size.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        descriptor_pool_size.descriptor_count = 2u32
+        descriptor_pool_size.descriptor_count = used_sources * 2u32
         var descriptor_pool_info = zeroed<VkDescriptorPoolCreateInfo>()
         descriptor_pool_info.s_type = VkStructureType.DescriptorPoolCreateInfo
-        descriptor_pool_info.max_sets = 1u32
+        descriptor_pool_info.max_sets = used_sources
         descriptor_pool_info.pool_size_count = 1u32
         descriptor_pool_info.p_pool_sizes = &raw mut descriptor_pool_size
         result = unsafe(ctx.fns.create_descriptor_pool(device,
@@ -1527,41 +1747,51 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
             image_fail(&mut out, GpuImageStatus.DescriptorFailed, msg.to_view(), &started)
             return out
         }
+        var set_layouts = zeroed<[16]*mut void>()
+        var sl : u32 = 0u32
+        while(sl < used_sources) {
+            set_layouts[sl as usize] = ctx.descriptor_layout
+            sl = sl + 1u32
+        }
         var descriptor_alloc = zeroed<VkDescriptorSetAllocateInfo>()
         descriptor_alloc.s_type = VkStructureType.DescriptorSetAllocateInfo
         descriptor_alloc.descriptor_pool = ctx.descriptor_pool
-        descriptor_alloc.descriptor_set_count = 1u32
-        descriptor_alloc.p_set_layouts = &raw mut ctx.descriptor_layout
+        descriptor_alloc.descriptor_set_count = used_sources
+        descriptor_alloc.p_set_layouts = &raw mut set_layouts[0]
         result = unsafe(ctx.fns.allocate_descriptor_sets(device, &raw mut descriptor_alloc,
-                                                         &raw mut ctx.descriptor_set))
-        if(result != VkResult.Success || ctx.descriptor_set == null) {
+                                                         &raw mut ctx.descriptor_sets[0]))
+        if(result != VkResult.Success || ctx.descriptor_sets[0] == null) {
             var msg = image_vk_message("vkAllocateDescriptorSets failed", result as i32)
             image_fail(&mut out, GpuImageStatus.DescriptorFailed, msg.to_view(), &started)
             return out
         }
-        var descriptor_images = zeroed<[2]VkDescriptorImageInfo>()
-        descriptor_images[0].sampler = ctx.sampler
-        descriptor_images[0].image_view = ctx.source_view
-        descriptor_images[0].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-        descriptor_images[1].sampler = ctx.linear_sampler
-        descriptor_images[1].image_view = ctx.source_view
-        descriptor_images[1].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-        var descriptor_writes = zeroed<[2]VkWriteDescriptorSet>()
-        descriptor_writes[0].s_type = VkStructureType.WriteDescriptorSet
-        descriptor_writes[0].dst_set = ctx.descriptor_set
-        descriptor_writes[0].dst_binding = 0u32
-        descriptor_writes[0].descriptor_count = 1u32
-        descriptor_writes[0].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        descriptor_writes[0].p_image_info = &raw mut descriptor_images[0]
-        descriptor_writes[1].s_type = VkStructureType.WriteDescriptorSet
-        descriptor_writes[1].dst_set = ctx.descriptor_set
-        descriptor_writes[1].dst_binding = 1u32
-        descriptor_writes[1].descriptor_count = 1u32
-        descriptor_writes[1].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        descriptor_writes[1].p_image_info = &raw mut descriptor_images[1]
-        unsafe { ctx.fns.update_descriptor_sets(device, 2u32,
-                                                &raw mut descriptor_writes[0], 0u32, null) }
-        out.source_bytes_uploaded = upload_bytes64 as u32
+        var ds : u32 = 0u32
+        while(ds < used_sources) {
+            var descriptor_images = zeroed<[2]VkDescriptorImageInfo>()
+            descriptor_images[0].sampler = ctx.sampler
+            descriptor_images[0].image_view = ctx.source_views[ds as usize]
+            descriptor_images[0].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+            descriptor_images[1].sampler = ctx.linear_sampler
+            descriptor_images[1].image_view = ctx.source_views[ds as usize]
+            descriptor_images[1].image_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+            var descriptor_writes = zeroed<[2]VkWriteDescriptorSet>()
+            descriptor_writes[0].s_type = VkStructureType.WriteDescriptorSet
+            descriptor_writes[0].dst_set = ctx.descriptor_sets[ds as usize]
+            descriptor_writes[0].dst_binding = 0u32
+            descriptor_writes[0].descriptor_count = 1u32
+            descriptor_writes[0].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+            descriptor_writes[0].p_image_info = &raw mut descriptor_images[0]
+            descriptor_writes[1].s_type = VkStructureType.WriteDescriptorSet
+            descriptor_writes[1].dst_set = ctx.descriptor_sets[ds as usize]
+            descriptor_writes[1].dst_binding = 1u32
+            descriptor_writes[1].descriptor_count = 1u32
+            descriptor_writes[1].descriptor_type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+            descriptor_writes[1].p_image_info = &raw mut descriptor_images[1]
+            unsafe { ctx.fns.update_descriptor_sets(device, 2u32,
+                                                    &raw mut descriptor_writes[0], 0u32, null) }
+            ds = ds + 1u32
+        }
+        out.source_bytes_uploaded = total_upload_bytes as u32
 
         var bad_spirv_word : u32 = 0xdeadbeefu32
         var sm_info = zeroed<VkShaderModuleCreateInfo>()
@@ -1842,11 +2072,21 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
         var vertex_write = mapped as *mut float
         var written : u32 = 0u32
         var source_idx : u32 = 0u32
-        var sw = desc.source_width as float
-        var sh = desc.source_height as float
         while(source_idx < (quads.size() as u32)) {
             var g = unsafe(quads.data()[source_idx as usize])
             if(image_is_drawable(g)) {
+                var sw = 1.0f
+                var sh = 1.0f
+                var ls : u32 = 0u32
+                while(ls < source_count) {
+                    var s_ent = unsafe(sources[ls as usize])
+                    if(s_ent.source == g.source) {
+                        sw = s_ent.width as float
+                        sh = s_ent.height as float
+                        break
+                    }
+                    ls = ls + 1u32
+                }
                 var x0 = g.dst.x * scale
                 var y0 = g.dst.y * scale
                 var x1 = (g.dst.x + g.dst.w) * scale
@@ -1992,40 +2232,45 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
     }
 
     if(kept > 0u32) {
-        image_barrier(&ctx, ctx.cmd, ctx.source_image,
-                      VK_IMAGE_LAYOUT_UNDEFINED,
-                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                      VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT,
-                      0u32,
-                      VK_ACCESS_TRANSFER_WRITE_BIT)
-        var source_copy = zeroed<VkBufferImageCopy>()
-        source_copy.buffer_offset = 0u64
-        source_copy.buffer_row_length = 0u32
-        source_copy.buffer_image_height = 0u32
-        source_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
-        source_copy.image_subresource.mip_level = 0u32
-        source_copy.image_subresource.base_array_layer = 0u32
-        source_copy.image_subresource.layer_count = 1u32
-        source_copy.image_offset.x = 0i32
-        source_copy.image_offset.y = 0i32
-        source_copy.image_offset.z = 0i32
-        source_copy.image_extent.width = desc.source_width
-        source_copy.image_extent.height = desc.source_height
-        source_copy.image_extent.depth = 1u32
-        unsafe {
-            ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.staging_buffer,
-                                             ctx.source_image,
-                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                             1u32, &raw mut source_copy)
+        var cp : u32 = 0u32
+        while(cp < used_sources) {
+            var src_e = unsafe(sources[source_order[cp as usize] as usize])
+            image_barrier(&ctx, ctx.cmd, ctx.source_images[cp as usize],
+                          VK_IMAGE_LAYOUT_UNDEFINED,
+                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                          VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                          VK_PIPELINE_STAGE_TRANSFER_BIT,
+                          0u32,
+                          VK_ACCESS_TRANSFER_WRITE_BIT)
+            var source_copy = zeroed<VkBufferImageCopy>()
+            source_copy.buffer_offset = source_offsets[cp as usize]
+            source_copy.buffer_row_length = 0u32
+            source_copy.buffer_image_height = 0u32
+            source_copy.image_subresource.aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT
+            source_copy.image_subresource.mip_level = 0u32
+            source_copy.image_subresource.base_array_layer = 0u32
+            source_copy.image_subresource.layer_count = 1u32
+            source_copy.image_offset.x = 0i32
+            source_copy.image_offset.y = 0i32
+            source_copy.image_offset.z = 0i32
+            source_copy.image_extent.width = src_e.width
+            source_copy.image_extent.height = src_e.height
+            source_copy.image_extent.depth = 1u32
+            unsafe {
+                ctx.fns.cmd_copy_buffer_to_image(ctx.cmd, ctx.staging_buffer,
+                                                 ctx.source_images[cp as usize],
+                                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                 1u32, &raw mut source_copy)
+            }
+            image_barrier(&ctx, ctx.cmd, ctx.source_images[cp as usize],
+                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                          VK_PIPELINE_STAGE_TRANSFER_BIT,
+                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                          VK_ACCESS_TRANSFER_WRITE_BIT,
+                          VK_ACCESS_SHADER_READ_BIT)
+            cp = cp + 1u32
         }
-        image_barrier(&ctx, ctx.cmd, ctx.source_image,
-                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT,
-                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                      VK_ACCESS_TRANSFER_WRITE_BIT,
-                      VK_ACCESS_SHADER_READ_BIT)
     }
     image_barrier(&ctx, ctx.cmd, ctx.image,
                   VK_IMAGE_LAYOUT_UNDEFINED,
@@ -2093,9 +2338,6 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
                 ctx.fns.cmd_bind_pipeline(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                           ctx.pipeline)
                 ctx.fns.cmd_set_scissor(ctx.cmd, 0u32, 1u32, &raw mut draw_scissor)
-                ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
-                    VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.pipeline_layout, 0u32, 1u32,
-                    &raw mut ctx.descriptor_set, 0u32, null)
                 ctx.fns.cmd_bind_vertex_buffers(ctx.cmd, 0u32, 1u32,
                                                 &raw mut ctx.vertex_buffer,
                                                 &raw mut vertex_offset)
@@ -2108,11 +2350,69 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
             if(desc.inject_bad_draw) {
                 out.draw_calls = 0u32
             } else {
-                unsafe {
-                    ctx.fns.cmd_draw_indexed(ctx.cmd, index_count, 1u32, 0u32,
-                                             0i32, 0u32)
+                // One draw per contiguous run of quads using the same source,
+                // preserving original quad order.
+                var has_run = false
+                var active_desc : i32 = -1i32
+                var run_first_quad : u32 = 0u32
+                var run_quads : u32 = 0u32
+                var emitted_quad : u32 = 0u32
+                var draws : u32 = 0u32
+                var qi : u32 = 0u32
+                while(qi < (quads.size() as u32)) {
+                    var q = unsafe(quads.data()[qi as usize])
+                    if(image_is_drawable(q)) {
+                        var slot_i : i32 = -1i32
+                        var sj2 : u32 = 0u32
+                        while(sj2 < source_count) {
+                            var s_ent2 = unsafe(sources[sj2 as usize])
+                            if(s_ent2.source == q.source) { slot_i = sj2 as i32; break }
+                            sj2 = sj2 + 1u32
+                        }
+                        var didx = -1i32
+                        if(slot_i >= 0i32) { didx = desc_of_slot[slot_i as usize] }
+                        if(didx >= 0i32) {
+                            if(!has_run) {
+                                has_run = true
+                                active_desc = didx
+                                run_first_quad = emitted_quad
+                                run_quads = 0u32
+                                var seth = ctx.descriptor_sets[didx as usize]
+                                unsafe {
+                                    ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
+                                        VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.pipeline_layout,
+                                        0u32, 1u32, &raw mut seth, 0u32, null)
+                                }
+                            } else if(didx != active_desc) {
+                                unsafe {
+                                    ctx.fns.cmd_draw_indexed(ctx.cmd, run_quads * 6u32,
+                                        1u32, run_first_quad * 6u32, 0i32, 0u32)
+                                }
+                                draws = draws + 1u32
+                                active_desc = didx
+                                run_first_quad = emitted_quad
+                                run_quads = 0u32
+                                var seth2 = ctx.descriptor_sets[didx as usize]
+                                unsafe {
+                                    ctx.fns.cmd_bind_descriptor_sets(ctx.cmd,
+                                        VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.pipeline_layout,
+                                        0u32, 1u32, &raw mut seth2, 0u32, null)
+                                }
+                            }
+                            run_quads = run_quads + 1u32
+                            emitted_quad = emitted_quad + 1u32
+                        }
+                    }
+                    qi = qi + 1u32
                 }
-                out.draw_calls = 1u32
+                if(has_run && run_quads > 0u32) {
+                    unsafe {
+                        ctx.fns.cmd_draw_indexed(ctx.cmd, run_quads * 6u32, 1u32,
+                                                 run_first_quad * 6u32, 0i32, 0u32)
+                    }
+                    draws = draws + 1u32
+                }
+                out.draw_calls = draws
             }
         }
     }
@@ -2171,7 +2471,13 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
     result = unsafe(ctx.fns.queue_submit(ctx.queue, 1u32, &raw mut submit, ctx.fence))
     if(result != VkResult.Success) {
         var msg = image_vk_message("vkQueueSubmit failed", result as i32)
-        image_fail(&mut out, GpuImageStatus.SubmitFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            image_fail(&mut out, GpuImageStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            image_fail(&mut out, GpuImageStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            image_fail(&mut out, GpuImageStatus.SubmitFailed, msg.to_view(), &started)
+        }
         return out
     }
     result = unsafe(ctx.fns.wait_for_fences(device, 1u32, &raw mut ctx.fence, VK_TRUE,
@@ -2180,7 +2486,13 @@ public func image_batch_draw(desc : &GpuImageBatchDesc, source : &[u8],
         unsafe { var _idle = ctx.fns.device_wait_idle(device) }
         var msg = image_vk_message("vkWaitForFences failed or timed out (5s)",
                                    result as i32)
-        image_fail(&mut out, GpuImageStatus.FenceFailed, msg.to_view(), &started)
+        if(vulkan_result_is_device_lost(result)) {
+            image_fail(&mut out, GpuImageStatus.DeviceLost, msg.to_view(), &started)
+        } else if(vulkan_result_is_out_of_memory(result)) {
+            image_fail(&mut out, GpuImageStatus.OutOfMemory, msg.to_view(), &started)
+        } else {
+            image_fail(&mut out, GpuImageStatus.FenceFailed, msg.to_view(), &started)
+        }
         return out
     }
     out.draw_micros = image_elapsed_micros(&draw_started)

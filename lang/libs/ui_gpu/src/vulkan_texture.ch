@@ -150,6 +150,8 @@ public struct GpuTextureDesc {
     var wl_surface : u64
     var x11_display : u64
     var x11_window : u64
+    var win32_hinstance : u64
+    var win32_hwnd : u64
     var skip_surface_ext : bool
     var skip_backend_ext : bool
     var skip_swapchain_ext : bool
@@ -175,6 +177,7 @@ public struct GpuTextureDesc {
             backend : GpuWindowSurfaceBackend.Auto,
             wl_display : 0u64, wl_surface : 0u64,
             x11_display : 0u64, x11_window : 0u64,
+            win32_hinstance : 0u64, win32_hwnd : 0u64,
             skip_surface_ext : false, skip_backend_ext : false,
             skip_swapchain_ext : false,
             inject_bad_shader : false, inject_bad_sampler : false,
@@ -375,6 +378,7 @@ struct VkTextureContext {
     var render_finished : VkSemaphore
     var mapped : *mut void
     var mapped_memory : *mut void
+    var win32_window : *mut void
 
     var destroy_surface : PFN_vkDestroySurfaceKHR
     var fns : VkDeviceFunctions
@@ -391,6 +395,12 @@ struct VkTextureContext {
             if(self.surface != 0u64 && self.instance != null && self.destroy_surface != null) {
                 unsafe { self.destroy_surface(self.instance, self.surface, null) }
                 self.surface = 0u64
+            }
+            comptime if(def.windows) {
+                if(self.win32_window != null) {
+                    win32_headless_destroy(self.win32_window)
+                    self.win32_window = null
+                }
             }
             return
         }
@@ -492,6 +502,12 @@ struct VkTextureContext {
         if(self.surface != 0u64 && self.instance != null && self.destroy_surface != null) {
             unsafe { self.destroy_surface(self.instance, self.surface, null) }
             self.surface = 0u64
+        }
+        comptime if(def.windows) {
+            if(self.win32_window != null) {
+                win32_headless_destroy(self.win32_window)
+                self.win32_window = null
+            }
         }
     }
 }
@@ -680,13 +696,22 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
                 return out
             }
             backend = GpuWindowSurfaceBackend.X11
+        } else if(desc.backend == GpuWindowSurfaceBackend.Win32) {
+            if(desc.win32_hinstance == 0u64 || desc.win32_hwnd == 0u64) {
+                texture_fail(&mut out, GpuTextureStatus.SurfaceFailed,
+                    "Win32 backend selected but HINSTANCE/HWND is null", &started)
+                return out
+            }
+            backend = GpuWindowSurfaceBackend.Win32
         } else if(desc.wl_display != 0u64 && desc.wl_surface != 0u64) {
             backend = GpuWindowSurfaceBackend.Wayland
         } else if(desc.x11_display != 0u64 && desc.x11_window != 0u64) {
             backend = GpuWindowSurfaceBackend.X11
+        } else if(desc.win32_hinstance != 0u64 && desc.win32_hwnd != 0u64) {
+            backend = GpuWindowSurfaceBackend.Win32
         } else {
             texture_fail(&mut out, GpuTextureStatus.SurfaceFailed,
-                "no native display/window handles (Wayland wl_display/wl_surface or X11 Display/XID)",
+                "no native display/window handles (Wayland wl_display/wl_surface, X11 Display/XID, or Win32 HINSTANCE/HWND)",
                 &started)
             return out
         }
@@ -721,9 +746,12 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     }
 
     var backend_ext : *char = "VK_EXT_headless_surface\0" as *char
+    var use_win32_headless = false
     if(wants_window) {
         if(backend == GpuWindowSurfaceBackend.Wayland) {
             backend_ext = "VK_KHR_wayland_surface\0" as *char
+        } else if(backend == GpuWindowSurfaceBackend.Win32) {
+            backend_ext = "VK_KHR_win32_surface\0" as *char
         } else {
             backend_ext = "VK_KHR_xlib_surface\0" as *char
         }
@@ -768,20 +796,37 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
                                                 "VK_KHR_wayland_surface\0" as *char)
         var have_xlib = vk_extension_present(&raw mut instance_exts[0], ext_count,
                                              "VK_KHR_xlib_surface\0" as *char)
+        var have_win32 = vk_extension_present(&raw mut instance_exts[0], ext_count,
+                                              "VK_KHR_win32_surface\0" as *char)
         if(desc.skip_surface_ext) { have_surface = false }
         if(desc.skip_backend_ext) {
             if(wants_headless) {
                 have_headless = false
             } else if(backend == GpuWindowSurfaceBackend.Wayland) {
                 have_wayland = false
+            } else if(backend == GpuWindowSurfaceBackend.Win32) {
+                have_win32 = false
             } else {
                 have_xlib = false
             }
         }
+        // Desktop Windows drivers do not expose VK_EXT_headless_surface: use
+        // a never-shown Win32 popup window + VK_KHR_win32_surface instead
+        // unless the caller injected a missing-extension failure.
+        comptime if(def.windows) {
+            if(wants_headless && !desc.skip_surface_ext && !desc.skip_backend_ext &&
+               have_surface && have_win32 && !have_headless) {
+                use_win32_headless = true
+                backend_ext = "VK_KHR_win32_surface\0" as *char
+            }
+        }
         var have_backend = have_headless
+        if(use_win32_headless) { have_backend = have_win32 }
         if(wants_window) {
             if(backend == GpuWindowSurfaceBackend.Wayland) {
                 have_backend = have_wayland
+            } else if(backend == GpuWindowSurfaceBackend.Win32) {
+                have_backend = have_win32
             } else {
                 have_backend = have_xlib
             }
@@ -796,6 +841,9 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             } else if(backend == GpuWindowSurfaceBackend.Wayland) {
                 texture_fail(&mut out, GpuTextureStatus.ExtensionUnavailable,
                              "VK_KHR_wayland_surface is unavailable", &started)
+            } else if(backend == GpuWindowSurfaceBackend.Win32) {
+                texture_fail(&mut out, GpuTextureStatus.ExtensionUnavailable,
+                             "VK_KHR_win32_surface is unavailable", &started)
             } else {
                 texture_fail(&mut out, GpuTextureStatus.ExtensionUnavailable,
                              "VK_KHR_xlib_surface is unavailable", &started)
@@ -842,6 +890,7 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     var create_headless_raw : *mut void = null
     var create_wayland_raw : *mut void = null
     var create_xlib_raw : *mut void = null
+    var create_win32_raw : *mut void = null
     if(wants_surface) {
         device_ext_raw = instance_proc_or_null(&loader, instance, "vkEnumerateDeviceExtensionProperties\0" as *char)
         surface_support_raw = instance_proc_or_null(&loader, instance, "vkGetPhysicalDeviceSurfaceSupportKHR\0" as *char)
@@ -853,9 +902,15 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             destroy_surface_raw = loader_symbol_or_null(&loader, "vkDestroySurfaceKHR\0" as *char)
         }
         if(wants_headless) {
-            create_headless_raw = instance_proc_or_null(&loader, instance, "vkCreateHeadlessSurfaceEXT\0" as *char)
+            if(use_win32_headless) {
+                create_win32_raw = instance_proc_or_null(&loader, instance, "vkCreateWin32SurfaceKHR\0" as *char)
+            } else {
+                create_headless_raw = instance_proc_or_null(&loader, instance, "vkCreateHeadlessSurfaceEXT\0" as *char)
+            }
         } else if(backend == GpuWindowSurfaceBackend.Wayland) {
             create_wayland_raw = instance_proc_or_null(&loader, instance, "vkCreateWaylandSurfaceKHR\0" as *char)
+        } else if(backend == GpuWindowSurfaceBackend.Win32) {
+            create_win32_raw = instance_proc_or_null(&loader, instance, "vkCreateWin32SurfaceKHR\0" as *char)
         } else {
             create_xlib_raw = instance_proc_or_null(&loader, instance, "vkCreateXlibSurfaceKHR\0" as *char)
         }
@@ -869,9 +924,14 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     }
     if(wants_surface) {
         var surface_entry_missing = create_headless_raw == null
+        if(use_win32_headless) {
+            surface_entry_missing = create_win32_raw == null
+        }
         if(wants_window) {
             if(backend == GpuWindowSurfaceBackend.Wayland) {
                 surface_entry_missing = create_wayland_raw == null
+            } else if(backend == GpuWindowSurfaceBackend.Win32) {
+                surface_entry_missing = create_win32_raw == null
             } else {
                 surface_entry_missing = create_xlib_raw == null
             }
@@ -902,7 +962,32 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     // Create the target surface from live host handles (or a headless surface).
     if(wants_surface) {
         var surface_result : VkResult = VkResult.Success
-        if(wants_headless) {
+        if(wants_headless && use_win32_headless) {
+            comptime if(def.windows) {
+                var hwnd = win32_headless_create(desc.width, desc.height)
+                if(hwnd == null) {
+                    texture_fail(&mut out, GpuTextureStatus.SurfaceFailed,
+                        "could not create hidden Win32 window for headless texture target", &started)
+                    return out
+                }
+                ctx.win32_window = hwnd
+                var hinst : *mut void = null
+                unsafe { hinst = window::GetModuleHandleW(null) as *mut void }
+                var surface_info = zeroed<VkWin32SurfaceCreateInfoKHR>()
+                surface_info.s_type = VkStructureType.Win32SurfaceCreateInfoKhr
+                surface_info.hinstance = hinst
+                surface_info.hwnd = hwnd
+                var create_win32 = create_win32_raw as PFN_vkCreateWin32SurfaceKHR
+                surface_result = unsafe(create_win32(instance, &raw mut surface_info, null,
+                                                     &raw mut ctx.surface))
+                if(surface_result != VkResult.Success || ctx.surface == 0u64) {
+                    ctx.surface = 0u64
+                    var msg = texture_vk_message("vkCreateWin32SurfaceKHR failed", surface_result as i32)
+                    texture_fail(&mut out, GpuTextureStatus.SurfaceFailed, msg.to_view(), &started)
+                    return out
+                }
+            }
+        } else if(wants_headless) {
             var surface_info = zeroed<VkHeadlessSurfaceCreateInfoEXT>()
             surface_info.s_type = VkStructureType.HeadlessSurfaceCreateInfoExt
             var create_headless = create_headless_raw as PFN_vkCreateHeadlessSurfaceEXT
@@ -925,6 +1010,20 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             if(surface_result != VkResult.Success || ctx.surface == 0u64) {
                 ctx.surface = 0u64
                 var msg = texture_vk_message("vkCreateWaylandSurfaceKHR failed", surface_result as i32)
+                texture_fail(&mut out, GpuTextureStatus.SurfaceFailed, msg.to_view(), &started)
+                return out
+            }
+        } else if(backend == GpuWindowSurfaceBackend.Win32) {
+            var surface_info = zeroed<VkWin32SurfaceCreateInfoKHR>()
+            surface_info.s_type = VkStructureType.Win32SurfaceCreateInfoKhr
+            surface_info.hinstance = desc.win32_hinstance as *mut void
+            surface_info.hwnd = desc.win32_hwnd as *mut void
+            var create_win32 = create_win32_raw as PFN_vkCreateWin32SurfaceKHR
+            surface_result = unsafe(create_win32(instance, &raw mut surface_info, null,
+                                                 &raw mut ctx.surface))
+            if(surface_result != VkResult.Success || ctx.surface == 0u64) {
+                ctx.surface = 0u64
+                var msg = texture_vk_message("vkCreateWin32SurfaceKHR failed", surface_result as i32)
                 texture_fail(&mut out, GpuTextureStatus.SurfaceFailed, msg.to_view(), &started)
                 return out
             }

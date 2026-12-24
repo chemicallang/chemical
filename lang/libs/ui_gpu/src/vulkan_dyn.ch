@@ -25,7 +25,7 @@ public variant VkLoadError {
 
     public func message(&self) : string {
         switch(self) {
-            UnsupportedPlatform() => return string("dlopen is unavailable on this platform")
+            UnsupportedPlatform() => return string("dynamic loader is unavailable on this platform")
             LoaderUnavailable(detail) => return string(detail.to_view())
             MissingSymbol(symbol) => {
                 var msg = string("missing Vulkan symbol: ")
@@ -56,7 +56,7 @@ unsafe func dlclose(handle : *mut void) : int
 unsafe func dlerror() : *char
 
 func vulkan_dyn_supported() : bool {
-    comptime if(def.linux || def.freebsd) {
+    comptime if(def.linux || def.freebsd || def.windows) {
         return true
     } else {
         return false
@@ -121,6 +121,7 @@ public enum VkStructureType : u32 {
     ImageMemoryBarrier = 45,
     XlibSurfaceCreateInfoKhr = 1000004000,
     WaylandSurfaceCreateInfoKhr = 1000006000,
+    Win32SurfaceCreateInfoKhr = 1000009000,
     SwapchainCreateInfoKhr = 1000001000,
     PresentInfoKhr = 1000001002,
     HeadlessSurfaceCreateInfoExt = 1000256000
@@ -1209,6 +1210,18 @@ public struct VkXlibSurfaceCreateInfoKHR {
     var window : u64
 }
 
+// Win32: HINSTANCE/HWND are pointer-sized. On 64-bit Windows (the only
+// layout accepted by the LP64 guard below) the struct is 40 bytes:
+// sType 0, pNext 8, flags 16, hinstance 24, hwnd 32. (32-bit would be 20.)
+@repr("C")
+public struct VkWin32SurfaceCreateInfoKHR {
+    var s_type : VkStructureType
+    var p_next : *void
+    var flags : VkFlags
+    var hinstance : *mut void
+    var hwnd : *mut void
+}
+
 // ── Vulkan entry points ─────────────────────────────────────────────────────
 
 public type PFN_vkVoidFunction = unsafe () => void
@@ -1417,6 +1430,9 @@ public type PFN_vkCreateWaylandSurfaceKHR = unsafe (instance : *mut void,
 public type PFN_vkCreateXlibSurfaceKHR = unsafe (instance : *mut void,
                                                  create_info : *VkXlibSurfaceCreateInfoKHR,
                                                  allocator : *void, surface : *mut VkSurfaceKHR) => VkResult
+public type PFN_vkCreateWin32SurfaceKHR = unsafe (instance : *mut void,
+                                                  create_info : *VkWin32SurfaceCreateInfoKHR,
+                                                  allocator : *void, surface : *mut VkSurfaceKHR) => VkResult
 public type PFN_vkDestroySurfaceKHR = unsafe (instance : *mut void, surface : VkSurfaceKHR,
                                               allocator : *void) => void
 public type PFN_vkCreateSwapchainKHR = unsafe (device : *mut void,
@@ -1447,8 +1463,12 @@ struct VkLoader {
     @delete
     func delete(&mut self) {
         if(self.handle != null) {
-            comptime if(def.linux || def.freebsd) {
-                unsafe { var _ = dlclose(self.handle) }
+            comptime if(def.windows) {
+                unsafe { var _ = FreeLibrary(self.handle as HMODULE) }
+            } else {
+                comptime if(def.linux || def.freebsd) {
+                    unsafe { var _ = dlclose(self.handle) }
+                }
             }
             self.handle = null
         }
@@ -1515,37 +1535,62 @@ func open_vulkan_loader(loader_path : string_view) : Result<VkLoader, VkLoadErro
     unsafe {
         var handle : *mut void = null
         var used : *char = ""
-        if(requested.size() > 0u) {
-            handle = dlopen(requested.data(), RTLD_LAZY | RTLD_LOCAL)
-            used = requested.data()
-        } else {
-            handle = dlopen("libvulkan.so.1\0" as *char, RTLD_LAZY | RTLD_LOCAL)
-            used = "libvulkan.so.1\0" as *char
+        var detail = string()
+        comptime if(def.windows) {
+            if(requested.size() > 0u) {
+                handle = LoadLibraryA(requested.data()) as *mut void
+                used = requested.data()
+            } else {
+                handle = LoadLibraryA("vulkan-1.dll\0" as *char) as *mut void
+                used = "vulkan-1.dll\0" as *char
+            }
             if(handle == null) {
-                handle = dlopen("libvulkan.so\0" as *char, RTLD_LAZY | RTLD_LOCAL)
-                used = "libvulkan.so\0" as *char
+                var win_err = GetLastError()
+                detail = string("vulkan-1.dll could not be loaded (no loader or ICD)")
+                detail.append_view(": Windows error ")
+                detail.append_integer(win_err as bigint)
+            }
+        } else {
+            if(requested.size() > 0u) {
+                handle = dlopen(requested.data(), RTLD_LAZY | RTLD_LOCAL)
+                used = requested.data()
+            } else {
+                handle = dlopen("libvulkan.so.1\0" as *char, RTLD_LAZY | RTLD_LOCAL)
+                used = "libvulkan.so.1\0" as *char
+                if(handle == null) {
+                    handle = dlopen("libvulkan.so\0" as *char, RTLD_LAZY | RTLD_LOCAL)
+                    used = "libvulkan.so\0" as *char
+                }
+            }
+            if(handle == null) {
+                detail = string("libvulkan.so.1/libvulkan.so could not be loaded (no loader or ICD)")
+                var why = dlerror()
+                if(why != null) {
+                    var why_text = c_string(why)
+                    detail.append_view(": ")
+                    detail.append_view(why_text.to_view())
+                }
             }
         }
         if(handle == null) {
-            var detail = string("libvulkan.so.1/libvulkan.so could not be loaded (no loader or ICD)")
-            var why = dlerror()
-            if(why != null) {
-                var why_text = c_string(why)
-                detail.append_view(": ")
-                detail.append_view(why_text.to_view())
-            }
             return Result.Err<VkLoader, VkLoadError>(VkLoadError.LoaderUnavailable(detail))
         }
         loader.handle = handle
         copy_cstr(&raw mut loader.loader_name[0], VK_LOADER_NAME_MAX, used)
 
-        var get_instance = dlsym(handle, "vkGetInstanceProcAddr\0" as *char)
+        var get_instance : *mut void = null
+        var get_device : *mut void = null
+        comptime if(def.windows) {
+            get_instance = GetProcAddress(handle as HMODULE, "vkGetInstanceProcAddr\0" as *char) as *mut void
+            get_device = GetProcAddress(handle as HMODULE, "vkGetDeviceProcAddr\0" as *char) as *mut void
+        } else {
+            get_instance = dlsym(handle, "vkGetInstanceProcAddr\0" as *char)
+            get_device = dlsym(handle, "vkGetDeviceProcAddr\0" as *char)
+        }
         if(get_instance == null) {
             return Result.Err<VkLoader, VkLoadError>(VkLoadError.MissingSymbol(string("vkGetInstanceProcAddr")))
         }
         loader.get_instance_proc = get_instance as PFN_vkGetInstanceProcAddr
-
-        var get_device = dlsym(handle, "vkGetDeviceProcAddr\0" as *char)
         if(get_device != null) {
             loader.get_device_proc = get_device as PFN_vkGetDeviceProcAddr
         }
@@ -1565,8 +1610,12 @@ func resolve_instance_proc(loader : &VkLoader, instance : *mut void,
 
 func resolve_loader_symbol(loader : &VkLoader, name : *char) : Result<*mut void, VkLoadError> {
     var raw : *mut void = null
-    comptime if(def.linux || def.freebsd) {
-        unsafe { raw = dlsym(loader.handle, name) }
+    comptime if(def.windows) {
+        unsafe { raw = GetProcAddress(loader.handle as HMODULE, name) as *mut void }
+    } else {
+        comptime if(def.linux || def.freebsd) {
+            unsafe { raw = dlsym(loader.handle, name) }
+        }
     }
     if(raw == null) {
         return Result.Err<*mut void, VkLoadError>(VkLoadError.MissingSymbol(c_string(name)))
@@ -2047,6 +2096,7 @@ public func vulkan_window_layout_ok() : bool {
     if(sizeof(*void) != 8) { return false }
     if(sizeof(VkWaylandSurfaceCreateInfoKHR) != 40) { return false }
     if(sizeof(VkXlibSurfaceCreateInfoKHR) != 40) { return false }
+    if(sizeof(VkWin32SurfaceCreateInfoKHR) != 40) { return false }
     if(offsetof(VkWaylandSurfaceCreateInfoKHR, p_next) != 8) { return false }
     if(offsetof(VkWaylandSurfaceCreateInfoKHR, flags) != 16) { return false }
     if(offsetof(VkWaylandSurfaceCreateInfoKHR, p_display) != 24) { return false }
@@ -2055,6 +2105,10 @@ public func vulkan_window_layout_ok() : bool {
     if(offsetof(VkXlibSurfaceCreateInfoKHR, flags) != 16) { return false }
     if(offsetof(VkXlibSurfaceCreateInfoKHR, dpy) != 24) { return false }
     if(offsetof(VkXlibSurfaceCreateInfoKHR, window) != 32) { return false }
+    if(offsetof(VkWin32SurfaceCreateInfoKHR, p_next) != 8) { return false }
+    if(offsetof(VkWin32SurfaceCreateInfoKHR, flags) != 16) { return false }
+    if(offsetof(VkWin32SurfaceCreateInfoKHR, hinstance) != 24) { return false }
+    if(offsetof(VkWin32SurfaceCreateInfoKHR, hwnd) != 32) { return false }
     return true
 }
 

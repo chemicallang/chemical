@@ -351,6 +351,7 @@ struct VkSwapchainContext {
     var mapped : *mut void
     var swapchain_images : [16]*mut void
     var swapchain_image_count : u32
+    var win32_window : *mut void
 
     var destroy_surface : PFN_vkDestroySurfaceKHR
     var fns : VkDeviceFunctions
@@ -405,6 +406,12 @@ struct VkSwapchainContext {
         if(self.surface != 0u64 && self.instance != null && self.destroy_surface != null) {
             unsafe { self.destroy_surface(self.instance, self.surface, null) }
             self.surface = 0u64
+        }
+        comptime if(def.windows) {
+            if(self.win32_window != null) {
+                win32_headless_destroy(self.win32_window)
+                self.win32_window = null
+            }
         }
     }
 }
@@ -519,12 +526,27 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     }
     var have_surface = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_KHR_surface\0" as *char)
     var have_headless = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_EXT_headless_surface\0" as *char)
+    var have_win32 = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_KHR_win32_surface\0" as *char)
     if(desc.skip_surface_ext) { have_surface = false }
     if(desc.skip_headless_ext) { have_headless = false }
-    if(!have_surface || !have_headless) {
+    // Desktop Windows Vulkan ICDs do not expose VK_EXT_headless_surface. Fall
+    // back to a real hidden Win32 popup window + VK_KHR_win32_surface when the
+    // headless extension is genuinely absent (not explicitly skipped).
+    var use_win32_surface = false
+    comptime if(def.windows) {
+        if(have_surface && have_win32 && !have_headless && !desc.skip_headless_ext) {
+            use_win32_surface = true
+        }
+    }
+    if(!use_win32_surface && (!have_surface || !have_headless)) {
         if(!have_surface && !have_headless) {
-            swapchain_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
-                           "VK_KHR_surface and VK_EXT_headless_surface are unavailable", &started)
+            if(desc.skip_headless_ext) {
+                swapchain_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
+                               "VK_EXT_headless_surface is unavailable", &started)
+            } else {
+                swapchain_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
+                               "VK_KHR_surface and VK_EXT_headless_surface are unavailable", &started)
+            }
         } else if(!have_surface) {
             swapchain_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
                            "VK_KHR_surface is unavailable", &started)
@@ -538,6 +560,9 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     var instance_ext_names = zeroed<[2]*char>()
     instance_ext_names[0] = "VK_KHR_surface\0" as *char
     instance_ext_names[1] = "VK_EXT_headless_surface\0" as *char
+    if(use_win32_surface) {
+        instance_ext_names[1] = "VK_KHR_win32_surface\0" as *char
+    }
     var created = vk_create_instance(&loader, "Chemical UI headless swapchain\0" as *char,
                                      &raw mut instance_ext_names[0], 2u32)
     var instance_guard = VkInstanceGuard { instance : created.instance, destroy : created.destroy }
@@ -563,15 +588,25 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     var present_modes_raw = instance_proc_or_null(&loader, instance, "vkGetPhysicalDeviceSurfacePresentModesKHR\0" as *char)
     var device_ext_raw = instance_proc_or_null(&loader, instance, "vkEnumerateDeviceExtensionProperties\0" as *char)
     var headless_surface_raw = instance_proc_or_null(&loader, instance, "vkCreateHeadlessSurfaceEXT\0" as *char)
+    var win32_surface_raw : *mut void = null
+    if(use_win32_surface) {
+        win32_surface_raw = instance_proc_or_null(&loader, instance, "vkCreateWin32SurfaceKHR\0" as *char)
+    }
     var destroy_surface_raw = instance_proc_or_null(&loader, instance, "vkDestroySurfaceKHR\0" as *char)
     if(destroy_surface_raw == null) {
         destroy_surface_raw = loader_symbol_or_null(&loader, "vkDestroySurfaceKHR\0" as *char)
     }
     var create_device_raw = instance_proc_or_null(&loader, instance, "vkCreateDevice\0" as *char)
+    var surface_creator_missing = false
+    if(use_win32_surface) {
+        surface_creator_missing = win32_surface_raw == null
+    } else {
+        surface_creator_missing = headless_surface_raw == null
+    }
     if(enumerate_devices_raw == null || props_raw == null || queues_raw == null ||
        memory_raw == null || surface_support_raw == null || surface_caps_raw == null ||
        surface_formats_raw == null || present_modes_raw == null ||
-       device_ext_raw == null || headless_surface_raw == null ||
+       device_ext_raw == null || surface_creator_missing ||
        destroy_surface_raw == null || create_device_raw == null) {
         swapchain_fail(&mut out, GpuSwapchainStatus.InstanceFailed,
                        "Vulkan instance is missing required entry points", &started)
@@ -587,6 +622,7 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     var get_present_modes = present_modes_raw as PFN_vkGetPhysicalDeviceSurfacePresentModesKHR
     var enumerate_device_ext = device_ext_raw as PFN_vkEnumerateDeviceExtensionProperties
     var create_headless_surface = headless_surface_raw as PFN_vkCreateHeadlessSurfaceEXT
+    var create_win32_surface = win32_surface_raw as PFN_vkCreateWin32SurfaceKHR
     var destroy_surface = destroy_surface_raw as PFN_vkDestroySurfaceKHR
     var create_device = create_device_raw as PFN_vkCreateDevice
 
@@ -596,14 +632,40 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     ctx.instance = instance
     ctx.destroy_surface = destroy_surface
 
-    var surface_info = zeroed<VkHeadlessSurfaceCreateInfoEXT>()
-    surface_info.s_type = VkStructureType.HeadlessSurfaceCreateInfoExt
     var surface : VkSurfaceKHR = 0u64
-    result = unsafe(create_headless_surface(instance, &raw mut surface_info, null, &raw mut surface))
-    if(result != VkResult.Success || surface == 0u64) {
-        var msg = swapchain_vk_message("vkCreateHeadlessSurfaceEXT failed", result as i32)
-        swapchain_fail(&mut out, GpuSwapchainStatus.SurfaceFailed, msg.to_view(), &started)
-        return out
+    if(use_win32_surface) {
+        comptime if(def.windows) {
+            var hwnd = win32_headless_create(desc.width, desc.height)
+            if(hwnd != null) {
+                ctx.win32_window = hwnd
+                var hinst : *mut void = null
+                unsafe { hinst = window::GetModuleHandleW(null) as *mut void }
+                var win32_info = zeroed<VkWin32SurfaceCreateInfoKHR>()
+                win32_info.s_type = VkStructureType.Win32SurfaceCreateInfoKhr
+                win32_info.hinstance = hinst
+                win32_info.hwnd = hwnd
+                result = unsafe(create_win32_surface(instance, &raw mut win32_info, null,
+                                                     &raw mut surface))
+                if(result != VkResult.Success || surface == 0u64) {
+                    var msg = swapchain_vk_message("vkCreateWin32SurfaceKHR failed", result as i32)
+                    swapchain_fail(&mut out, GpuSwapchainStatus.SurfaceFailed, msg.to_view(), &started)
+                    return out
+                }
+            } else {
+                swapchain_fail(&mut out, GpuSwapchainStatus.SurfaceFailed,
+                               "could not create hidden Win32 window for headless swapchain", &started)
+                return out
+            }
+        }
+    } else {
+        var surface_info = zeroed<VkHeadlessSurfaceCreateInfoEXT>()
+        surface_info.s_type = VkStructureType.HeadlessSurfaceCreateInfoExt
+        result = unsafe(create_headless_surface(instance, &raw mut surface_info, null, &raw mut surface))
+        if(result != VkResult.Success || surface == 0u64) {
+            var msg = swapchain_vk_message("vkCreateHeadlessSurfaceEXT failed", result as i32)
+            swapchain_fail(&mut out, GpuSwapchainStatus.SurfaceFailed, msg.to_view(), &started)
+            return out
+        }
     }
     ctx.surface = surface
 

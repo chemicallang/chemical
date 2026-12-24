@@ -21,8 +21,9 @@ using std::vector;
 public namespace ui_gpu {
 
 // Native window-system backend for the WSI surface. `Auto` picks Wayland when
-// both Wayland handles are non-null, otherwise X11; it never invents a handle.
-public enum GpuWindowSurfaceBackend { Auto, Wayland, X11 }
+// both Wayland handles are non-null, otherwise X11, otherwise Win32; it never
+// invents a handle.
+public enum GpuWindowSurfaceBackend { Auto, Wayland, X11, Win32 }
 
 @direct_init
 public struct GpuWindowDesc {
@@ -41,6 +42,8 @@ public struct GpuWindowDesc {
     var wl_surface : u64
     var x11_display : u64
     var x11_window : u64
+    var win32_hinstance : u64
+    var win32_hwnd : u64
     var skip_surface_ext : bool
     var skip_backend_ext : bool
     var skip_swapchain_ext : bool
@@ -58,6 +61,7 @@ public struct GpuWindowDesc {
             backend : GpuWindowSurfaceBackend.Auto,
             wl_display : 0u64, wl_surface : 0u64,
             x11_display : 0u64, x11_window : 0u64,
+            win32_hinstance : 0u64, win32_hwnd : 0u64,
             skip_surface_ext : false, skip_backend_ext : false,
             skip_swapchain_ext : false, loader_path : string()
         }
@@ -70,6 +74,7 @@ public struct GpuWindowFrame {
     var backend : GpuWindowSurfaceBackend
     var wayland_surface_extension : bool
     var xlib_surface_extension : bool
+    var win32_surface_extension : bool
     var surface_created : bool
     var width : u32
     var height : u32
@@ -126,6 +131,7 @@ public struct GpuWindowFrame {
         return GpuWindowFrame {
             status : GpuSwapchainStatus.InternalError, backend : GpuWindowSurfaceBackend.Auto,
             wayland_surface_extension : false, xlib_surface_extension : false,
+            win32_surface_extension : false,
             surface_created : false, width : 0u32, height : 0u32,
             format : GpuSwapchainFormat.Auto, color_space : 0u32,
             present_mode : GpuSwapchainPresentMode.Auto,
@@ -203,6 +209,7 @@ func c_window_backend(backend : GpuWindowSurfaceBackend) : i32 {
         GpuWindowSurfaceBackend.Auto => return 0i32
         GpuWindowSurfaceBackend.Wayland => return 1i32
         GpuWindowSurfaceBackend.X11 => return 2i32
+        GpuWindowSurfaceBackend.Win32 => return 3i32
         default => return 0i32
     }
 }
@@ -553,12 +560,23 @@ func window_resolve_backend(desc : &GpuWindowDesc, out : &mut GpuWindowFrame) : 
         }
         return true
     }
+    if(desc.backend == GpuWindowSurfaceBackend.Win32) {
+        out.backend = GpuWindowSurfaceBackend.Win32
+        if(desc.win32_hinstance == 0u64 || desc.win32_hwnd == 0u64) {
+            return false
+        }
+        return true
+    }
     if(desc.wl_display != 0u64 && desc.wl_surface != 0u64) {
         out.backend = GpuWindowSurfaceBackend.Wayland
         return true
     }
     if(desc.x11_display != 0u64 && desc.x11_window != 0u64) {
         out.backend = GpuWindowSurfaceBackend.X11
+        return true
+    }
+    if(desc.win32_hinstance != 0u64 && desc.win32_hwnd != 0u64) {
+        out.backend = GpuWindowSurfaceBackend.Win32
         return true
     }
     return false
@@ -613,9 +631,12 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         } else if(desc.backend == GpuWindowSurfaceBackend.X11) {
             window_fail(&mut out, GpuSwapchainStatus.SurfaceFailed,
                         "X11 backend selected but Display/XID is null", &started)
+        } else if(desc.backend == GpuWindowSurfaceBackend.Win32) {
+            window_fail(&mut out, GpuSwapchainStatus.SurfaceFailed,
+                        "Win32 backend selected but HINSTANCE/HWND is null", &started)
         } else {
             window_fail(&mut out, GpuSwapchainStatus.SurfaceFailed,
-                        "no native display/window handles (Wayland wl_display/wl_surface or X11 Display/XID)", &started)
+                        "no native display/window handles (Wayland wl_display/wl_surface, X11 Display/XID, or Win32 HINSTANCE/HWND)", &started)
         }
         return out
     }
@@ -647,8 +668,10 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
     }
 
     var wayland_backend = out.backend == GpuWindowSurfaceBackend.Wayland
+    var win32_backend = out.backend == GpuWindowSurfaceBackend.Win32
     var backend_ext : *char = "VK_KHR_xlib_surface\0" as *char
     if(wayland_backend) { backend_ext = "VK_KHR_wayland_surface\0" as *char }
+    if(win32_backend) { backend_ext = "VK_KHR_win32_surface\0" as *char }
 
     // Enumerate instance extensions and require VK_KHR_surface + the active
     // backend surface extension. Injected skip flags simulate a missing
@@ -680,14 +703,19 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
     var have_surface = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_KHR_surface\0" as *char)
     var have_wayland = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_KHR_wayland_surface\0" as *char)
     var have_xlib = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_KHR_xlib_surface\0" as *char)
+    var have_win32 = vk_extension_present(&raw mut instance_exts[0], ext_count, "VK_KHR_win32_surface\0" as *char)
     out.wayland_surface_extension = have_wayland
     out.xlib_surface_extension = have_xlib
+    out.win32_surface_extension = have_win32
     if(desc.skip_surface_ext) { have_surface = false }
     if(desc.skip_backend_ext) {
-        if(wayland_backend) { have_wayland = false } else { have_xlib = false }
+        if(wayland_backend) { have_wayland = false }
+        else if(win32_backend) { have_win32 = false }
+        else { have_xlib = false }
     }
     var have_backend = have_xlib
     if(wayland_backend) { have_backend = have_wayland }
+    if(win32_backend) { have_backend = have_win32 }
     if(!have_surface || !have_backend) {
         if(!have_surface) {
             window_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
@@ -695,6 +723,9 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         } else if(wayland_backend) {
             window_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
                         "VK_KHR_wayland_surface is unavailable", &started)
+        } else if(win32_backend) {
+            window_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
+                        "VK_KHR_win32_surface is unavailable", &started)
         } else {
             window_fail(&mut out, GpuSwapchainStatus.ExtensionUnavailable,
                         "VK_KHR_xlib_surface is unavailable", &started)
@@ -736,13 +767,17 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
     var create_device_raw = instance_proc_or_null(&loader, instance, "vkCreateDevice\0" as *char)
     var create_wayland_raw : *mut void = null
     var create_xlib_raw : *mut void = null
+    var create_win32_raw : *mut void = null
     if(wayland_backend) {
         create_wayland_raw = instance_proc_or_null(&loader, instance, "vkCreateWaylandSurfaceKHR\0" as *char)
+    } else if(win32_backend) {
+        create_win32_raw = instance_proc_or_null(&loader, instance, "vkCreateWin32SurfaceKHR\0" as *char)
     } else {
         create_xlib_raw = instance_proc_or_null(&loader, instance, "vkCreateXlibSurfaceKHR\0" as *char)
     }
     var surface_entry_missing = create_xlib_raw == null
     if(wayland_backend) { surface_entry_missing = create_wayland_raw == null }
+    if(win32_backend) { surface_entry_missing = create_win32_raw == null }
     if(enumerate_devices_raw == null || props_raw == null || queues_raw == null ||
        memory_raw == null || surface_support_raw == null || surface_caps_raw == null ||
        surface_formats_raw == null || present_modes_raw == null ||
@@ -765,6 +800,7 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
     var create_device = create_device_raw as PFN_vkCreateDevice
     var create_wayland_surface = create_wayland_raw as PFN_vkCreateWaylandSurfaceKHR
     var create_xlib_surface = create_xlib_raw as PFN_vkCreateXlibSurfaceKHR
+    var create_win32_surface = create_win32_raw as PFN_vkCreateWin32SurfaceKHR
 
     // Declaration order is the cleanup order: surface/device guard first, then
     // the instance guard, then the loader.
@@ -781,6 +817,18 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                                                &raw mut ctx.surface))
         if(result != VkResult.Success || ctx.surface == 0u64) {
             var msg = swapchain_vk_message("vkCreateWaylandSurfaceKHR failed", result as i32)
+            window_fail(&mut out, GpuSwapchainStatus.SurfaceFailed, msg.to_view(), &started)
+            return out
+        }
+    } else if(win32_backend) {
+        var surface_info = zeroed<VkWin32SurfaceCreateInfoKHR>()
+        surface_info.s_type = VkStructureType.Win32SurfaceCreateInfoKhr
+        surface_info.hinstance = desc.win32_hinstance as *mut void
+        surface_info.hwnd = desc.win32_hwnd as *mut void
+        result = unsafe(create_win32_surface(instance, &raw mut surface_info, null,
+                                             &raw mut ctx.surface))
+        if(result != VkResult.Success || ctx.surface == 0u64) {
+            var msg = swapchain_vk_message("vkCreateWin32SurfaceKHR failed", result as i32)
             window_fail(&mut out, GpuSwapchainStatus.SurfaceFailed, msg.to_view(), &started)
             return out
         }

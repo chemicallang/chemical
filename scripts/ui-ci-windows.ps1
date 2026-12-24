@@ -4,7 +4,10 @@
     Windows CI gate for the Chemical UI stack (run after setup.ps1/build.ps1).
 .DESCRIPTION
     Runs:
-      1. Read-only Python static checks (unless -SkipStaticChecks)
+      1. Read-only Python static checks (unless -SkipStaticChecks):
+         ui_catalog.py --check, ui_gen_theme.py --check, ui_goldens.py check,
+         ui_bench.py self-test, ui_lint.py + --fixtures, ui_api_index.py --check,
+         ui_chemical_only.py + --self-test
       2. The frozen contract compile+run check with the rebuilt LLVM Compiler
       3. The default headless/device-independent UI suite:
          scaffold, headless, uitest, semantics, audit, windows
@@ -14,6 +17,10 @@
          counted as a pass; a present module must compile, exit 0, and not
          report BLOCKED/SKIPPED/FAIL.
     No step uses continue-on-error or silently skips a present gate.
+    Logs written under lang/tests/ui/build/windows/logs/ are diagnostic only;
+    the workflow uploads that directory with if-no-files-found: warn because an
+    early setup/build failure can occur before any log exists (the step exit
+    code, not the artifact, is the gate evidence).
 #>
 [CmdletBinding()]
 param(
@@ -40,7 +47,8 @@ Usage: scripts/ui-ci-windows.ps1 [options]
   -CompilerPath <path>       Explicit Compiler.exe/TCCCompiler.exe (default: cmake-build-debug/<name>.exe)
   -Modules <names...>        Standalone module directory names under lang/tests (default: ui_win32 ui_windows_text ui_windows_gpu)
   -ModuleTimeoutSeconds <N>  Per-module run timeout (default: 300)
-  -SkipStaticChecks          Skip the Python static checks
+  -SkipStaticChecks          Skip the Python static checks (catalog/theme/goldens/bench,
+                             lint + fixtures, API index, Chemical-only + self-test)
   -SkipContract              Skip the contract compile+run check
   -SkipSuite                 Skip the default UI test binary build+suite
   -SkipModules               Skip standalone Windows modules
@@ -48,7 +56,8 @@ Usage: scripts/ui-ci-windows.ps1 [options]
 
 Requires: setup.ps1 and build.ps1 have already prepared lib/tcc, out/host,
 cmake-build-debug/<Compiler>.exe, Visual Studio x64 tools and Python 3 (`python`).
-Logs: lang/tests/ui/build/windows/logs/
+Logs: lang/tests/ui/build/windows/logs/ (diagnostic; the workflow uploads them
+with if-no-files-found: warn because early setup/build failures may predate logs).
 '@ | Write-Host
 }
 
@@ -114,21 +123,18 @@ Push-Location -LiteralPath $root
 try {
     # --- 1. Static checks -----------------------------------------------------
     if (-not $SkipStaticChecks) {
-        $pythonCmd = Get-Command python.exe -ErrorAction SilentlyContinue
-        if (-not $pythonCmd) { $pythonCmd = Get-Command python -ErrorAction SilentlyContinue }
-        if (-not $pythonCmd) {
-            throw 'Python 3 was not found as `python` on PATH. Install Python 3 (python3 may be a broken Windows Store alias; this script uses `python`).'
-        }
-        $python = $pythonCmd.Source
+        $python = Find-PythonExe
         & $python --version
-        if ($LASTEXITCODE -ne 0) {
-            throw "`python --version` failed (exit $LASTEXITCODE). Point PATH at a working Python 3 installation."
-        }
         try {
             Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_catalog.py', '--check') -Label 'static: ui_catalog.py --check'
             Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_gen_theme.py', '--check') -Label 'static: ui_gen_theme.py --check'
             Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_goldens.py', 'check') -Label 'static: ui_goldens.py check'
             Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_bench.py', 'self-test') -Label 'static: ui_bench.py self-test'
+            Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_lint.py') -Label 'static: ui_lint.py (full UI tree)'
+            Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_lint.py', '--fixtures') -Label 'static: ui_lint.py --fixtures'
+            Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_api_index.py', '--check') -Label 'static: ui_api_index.py --check'
+            Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_chemical_only.py') -Label 'static: ui_chemical_only.py'
+            Invoke-NativeChecked -FilePath $python -Arguments @('scripts\ui_chemical_only.py', '--self-test') -Label 'static: ui_chemical_only.py --self-test'
         } catch {
             throw ("$($_.Exception.Message) If a Python dependency is missing, run: python -m pip install pyyaml pillow")
         }

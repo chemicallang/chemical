@@ -83,6 +83,7 @@ All UI test scripts write executables, scratch builds and logs under the ignored
 ```powershell
 ./scripts/ui-test.ps1 -ListFilters
 ./scripts/ui-test.ps1 -Compiler llvm -Filter contract
+./scripts/ui-test.ps1 -Filter lint                  # cross-platform Python lint + fixtures + JSON
 ./scripts/ui-test.ps1 -Compiler llvm                 # default suite: scaffold headless uitest semantics audit windows
 ./scripts/ui-test.ps1 -Compiler llvm -BuildOnly      # build the test exe only
 ./scripts/ui-test.ps1 -Compiler llvm -NoBuild -Filter headless
@@ -95,26 +96,45 @@ All UI test scripts write executables, scratch builds and logs under the ignored
   `-Filter`, `-BuildOnly`, `-NoBuild`, `-Output`, `-BuildDir`, `-Mode`,
   `-TimeoutSeconds`, `-Smoke`/`-Example`. It mirrors `scripts/ui-test.sh` for the
   main test suite: `--filter <tag>`, `--no-cache`, expected
-  `ui <filter> PASS` markers, and bounded runs.
+  `ui <filter> PASS` markers, and bounded runs. `-Filter lint` runs
+  `python scripts/ui_lint.py`, `--fixtures` and `--json` without needing a
+  compiler build. `-Smoke` cannot be combined with `-Filter` (usage error,
+  exit `2`).
 - GTK/Linux-only filters (`gtk`, `a11y`, `a11y_text`, `system_ime`, `native`,
   `multiwindow`, `chat_native`, `media_native`, `*`) are reported as `BLOCKED`
-  and exit `3` on Windows. Bash-runner probe modes (`lint`, `cli`, `mcp`,
-  `debug`, `watch`, `p82b`, `update`, `diagnostics`) are not ported and also
-  report `BLOCKED` (exit `3`). Required default filters reject `BLOCKED`/
-  `SKIPPED` output.
-- `ui-ci-windows.ps1` runs the read-only Python static checks (`python`), the
-  LLVM contract check, the default headless/device-independent suite, and any
-  present standalone Windows test modules:
+  and exit `3` on Windows. Bash-runner probe modes (`cli`, `mcp`, `debug`,
+  `watch`, `p82b`, `update`, `diagnostics`) are not ported and also report
+  `BLOCKED` (exit `3`). Required default filters reject `BLOCKED`/`SKIPPED`
+  output.
+- Cross-platform Python ports used by Windows CI and the bash wrappers:
+  `scripts/ui_lint.py` (same 15 rules, fixtures, `--json`, markers as
+  `ui-lint.sh`), `scripts/ui_api_index.py` (`--check` byte-compares the
+  committed API index baseline), `scripts/ui_chemical_only.py` (forbidden
+  source extensions + `link c` scan across the 18 UI trees, `--self-test`).
+  `scripts/ui-lint.sh`, `scripts/ui-api-index.sh` and
+  `scripts/ui-chemical-only.sh` forward to these scripts with `python3`/`python`
+  fallback. Use `python` on Windows (not the Store `python3` alias).
+- `ui-ci-windows.ps1` runs the read-only Python static checks (`python`:
+  catalog/theme/goldens/bench, lint + fixtures, API index, chemical-only +
+  self-test), the LLVM contract check, the default headless/device-independent
+  suite, and any present standalone Windows test modules:
   `lang/tests/ui_win32`, `lang/tests/ui_windows_text`,
   `lang/tests/ui_windows_gpu`. A missing module is printed explicitly as
   `NOT PRESENT` and never counted as a pass; a present module must compile, exit
-  `0`, and not print `FAIL`/`BLOCKED`/`SKIPPED`.
+  `0`, and not print `FAIL`/`BLOCKED`/`SKIPPED`. Logs under
+  `lang/tests/ui/build/windows/logs/` are uploaded as a diagnostic artifact with
+  `if-no-files-found: warn` (early setup/build failures may precede logs); the
+  step exit codes are the gate.
 
 ## Windows platform status / known limitations
 
 - The rebuilt LLVM `Compiler.exe --version` reports `Chemical v0.6.10` and
   compiles simple programs on Windows. `scripts/ui-test.ps1 -Filter contract`
-  (LLVM contract module) passes locally.
+  (LLVM contract module) passes locally. The cross-platform static gates also
+  pass locally: `python scripts/ui_lint.py` (`pass`, 0 findings, 30/30
+  whitelisted), `python scripts/ui_lint.py --fixtures`, `python
+  scripts/ui_api_index.py --check`, `python scripts/ui_chemical_only.py` (18 UI
+  trees) and `--self-test`.
 - `TCCCompiler.exe` builds and reports its version, but direct TCC app/hello
   linking on Windows currently reports `unresolved reference to main` in the
   base compiler. Do not rely on TCC-native apps on Windows until that is fixed;

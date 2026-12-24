@@ -46,15 +46,18 @@ Usage: scripts/ui-test.ps1 [options]
   -CompilerPath <path>     Explicit Compiler.exe/TCCCompiler.exe (default: cmake-build-debug/<name>.exe)
   -Mode <mode>             Chemical compile mode (default: debug_quick)
   -TimeoutSeconds <N>      Per-filter / smoke run timeout (default: 300)
-  -Smoke                   Compile and run an example app headless (--ui-headless)
+  -Smoke                   Compile and run an example app headless (--ui-headless);
+                           cannot be combined with -Filter (use -Example to pick the app)
   -Example <name>          ui_settings | ui_dashboard | ui_chat | ui_media (default: ui_settings)
   -Help                    Show this help
 
 Filters:
   contract  compiles and runs lang/tests/ui/contracts/chemical.mod (expects `ui contract PASS`).
+  lint      runs `python scripts/ui_lint.py`, its `--fixtures`, and `--json`
+            checks (cross-platform source lint; no compiler build needed).
   GTK/Linux-only filters (gtk, a11y, a11y_text, system_ime, native, multiwindow,
   chat_native, media_native, *) are BLOCKED on Windows and exit 3.
-  Linux bash-runner probe modes (lint, cli, mcp, debug, watch, p82b, update, diagnostics)
+  Linux bash-runner probe modes (cli, mcp, debug, watch, p82b, update, diagnostics)
   are not implemented here and also report BLOCKED (exit 3).
 
 Exit codes: 0 pass, 1 build/test failure, 2 usage error, 3 blocked/unsupported.
@@ -65,12 +68,12 @@ Logs are written to lang/tests/ui/build/windows/logs/.
 function Show-Filters {
     param([string[]]$DefaultFilters, [string[]]$BlockedFilters, [string[]]$SpecialBlocked, [string[]]$KnownFilters)
     Write-Host ('Default Windows filters: ' + ($DefaultFilters -join ' '))
-    Write-Host 'Also supported: contract'
+    Write-Host 'Also supported: contract lint'
     Write-Host ('Blocked on Windows (GTK/Linux-only): ' + ($BlockedFilters -join ' ') + ' *')
     Write-Host ('Not implemented by this runner (BLOCKED): ' + ($SpecialBlocked -join ' '))
     $other = @()
     foreach ($f in $KnownFilters) {
-        if ($DefaultFilters -notcontains $f -and $BlockedFilters -notcontains $f -and $SpecialBlocked -notcontains $f -and $f -ne '*' -and $f -ne 'contract') {
+        if ($DefaultFilters -notcontains $f -and $BlockedFilters -notcontains $f -and $SpecialBlocked -notcontains $f -and $f -ne '*' -and $f -ne 'contract' -and $f -ne 'lint') {
             $other += $f
         }
     }
@@ -192,7 +195,7 @@ $root = Get-ChemicalRepoRoot -ScriptDir $PSScriptRoot
 $mod = Join-Path $root 'lang\tests\ui\chemical.mod'
 $defaultFilters = @('scaffold', 'headless', 'uitest', 'semantics', 'audit', 'windows')
 $blockedFilters = @('gtk', 'a11y', 'a11y_text', 'system_ime', 'native', 'multiwindow', 'chat_native', 'media_native')
-$specialBlocked = @('lint', 'cli', 'mcp', 'debug', 'watch', 'p82b', 'update', 'diagnostics')
+$specialBlocked = @('cli', 'mcp', 'debug', 'watch', 'p82b', 'update', 'diagnostics')
 $knownFilters = Get-KnownUiFilters -Root $root
 
 if ($Help) {
@@ -204,7 +207,8 @@ if ($ListFilters) {
     exit 0
 }
 if ($Smoke -and $Filter) {
-    [Console]::Error.WriteLine('ui-test: -Smoke cannot be combined with -Filter')
+    [Console]::Error.WriteLine("ui-test: -Smoke selects the example smoke mode and cannot be combined with -Filter '$Filter'.")
+    [Console]::Error.WriteLine('ui-test: use `-Smoke -Example ui_settings` (or `-Filter <tag>` without -Smoke). See `scripts/ui-test.ps1 -Help`.')
     exit 2
 }
 
@@ -245,6 +249,49 @@ $env:CHEMICAL_UI_REPO_ROOT = $root
 $env:CHEMICAL_UI_ASSETS_DEV = '1'
 if ($env:CHEMICAL_UI_TEST_HEADED -ne '1') {
     $env:CHEMICAL_UI_TEST_HIDDEN = '1'
+}
+
+# --- Lint filter (cross-platform Python source lint; no compiler needed) -----
+if ($filterName -eq 'lint') {
+    $python = Find-PythonExe
+    $lintPy = Join-Path $root 'scripts\ui_lint.py'
+    if (-not (Test-Path -LiteralPath $lintPy)) {
+        throw "Missing cross-platform lint implementation: '$lintPy'"
+    }
+    $lintTimeout = [Math]::Max($TimeoutSeconds, 300)
+    $lintOut = Join-Path $logsDir 'lint.stdout.log'
+    $lintErr = Join-Path $logsDir 'lint.stderr.log'
+    $lintLog = Join-Path $logsDir 'lint.log'
+    $lintFixOut = Join-Path $logsDir 'lint-fixtures.stdout.log'
+    $lintFixErr = Join-Path $logsDir 'lint-fixtures.stderr.log'
+    $lintFixLog = Join-Path $logsDir 'lint-fixtures.log'
+    $lintJson = Join-Path $logsDir 'lint.json'
+    $lintJsonErr = Join-Path $logsDir 'lint-json.stderr.log'
+    $utf8 = New-Object Text.UTF8Encoding($false)
+
+    $r1 = Invoke-ProcessWithTimeout -FilePath $python -Arguments @($lintPy) -StdOutLog $lintOut -StdErrLog $lintErr -TimeoutSeconds $lintTimeout -WorkingDirectory $root
+    [IO.File]::WriteAllText($lintLog, $r1.Output + $r1.Error, $utf8)
+    $r2 = Invoke-ProcessWithTimeout -FilePath $python -Arguments @($lintPy, '--fixtures') -StdOutLog $lintFixOut -StdErrLog $lintFixErr -TimeoutSeconds $lintTimeout -WorkingDirectory $root
+    [IO.File]::WriteAllText($lintFixLog, $r2.Output + $r2.Error, $utf8)
+    $r3 = Invoke-ProcessWithTimeout -FilePath $python -Arguments @($lintPy, '--json') -StdOutLog $lintJson -StdErrLog $lintJsonErr -TimeoutSeconds $lintTimeout -WorkingDirectory $root
+
+    Write-Host "[ui-test] filter=lint backend=$Compiler (python ui_lint.py)"
+    if ($r1.Output) { Write-Host -NoNewline $r1.Output }
+    if ($r1.Error) { Write-Host -NoNewline $r1.Error }
+    if ($r2.Output) { Write-Host -NoNewline $r2.Output }
+    if ($r2.Error) { Write-Host -NoNewline $r2.Error }
+    if ($r3.Error) { Write-Host -NoNewline $r3.Error }
+
+    $lintOk = $true
+    if ($r1.TimedOut -or $r1.ExitCode -ne 0) { $lintOk = $false }
+    if ($r2.TimedOut -or $r2.ExitCode -ne 0) { $lintOk = $false }
+    if ($r3.TimedOut -or $r3.ExitCode -ne 0) { $lintOk = $false }
+    if (-not $lintOk) {
+        Write-Host ("ui-test: lint FAIL (clean={0}/fixtures={1}/json={2}; logs in {3})" -f $r1.ExitCode, $r2.ExitCode, $r3.ExitCode, $logsDir)
+        exit 1
+    }
+    Write-Host "[ui-test] PASS ($Compiler, filter=lint)"
+    exit 0
 }
 
 # Resolve compiler only after -Help/-ListFilters/blocked checks so those work

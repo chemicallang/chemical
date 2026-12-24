@@ -153,6 +153,28 @@ function Find-GitBash {
     return $null
 }
 
+function Find-PythonExe {
+    # Locate a working Python 3 as `python` (the Windows `python3` alias is
+    # often the broken Microsoft Store stub).
+    $cmd = Get-Command python.exe -ErrorAction SilentlyContinue
+    if (-not $cmd) { $cmd = Get-Command python -ErrorAction SilentlyContinue }
+    if (-not $cmd) {
+        throw 'Python 3 was not found as `python` on PATH. Install Python 3 (python3 may be a broken Windows Store alias; Chemical scripts use `python`).'
+    }
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & $cmd.Source --version 2>&1
+        $rc = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    if ($rc -ne 0) {
+        throw "`python --version` failed (exit $rc). Point PATH at a working Python 3 installation."
+    }
+    return $cmd.Source
+}
+
 function Invoke-ProcessWithTimeout {
     # Runs a process with redirected stdout/stderr and a wall-clock timeout.
     # Returns a hashtable: ExitCode, TimedOut, Output, Error.

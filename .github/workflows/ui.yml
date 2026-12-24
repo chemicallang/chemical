@@ -7,9 +7,10 @@ name: UI CI (Linux + Windows matrix)
 #   linux-wayland-headless (Weston headless), linux-goldens,
 #   contract-snippets (TCC + LLVM), bench-counters,
 #   windows-native (windows-latest, MSVC/Ninja, LLVM Compiler + TCCCompiler
-#   build, static UI checks, contract check, headless/device-independent suite,
-#   and standalone Windows test modules lang/tests/ui_win32,
-#   lang/tests/ui_windows_text, lang/tests/ui_windows_gpu when present).
+#   build, static UI checks incl. ui_lint.py/ui_api_index.py/ui_chemical_only.py,
+#   contract check, headless/device-independent suite, and standalone Windows
+#   test modules lang/tests/ui_win32, lang/tests/ui_windows_text,
+#   lang/tests/ui_windows_gpu when present).
 #
 # Not implemented (see lang/docs/ui/CI.md and `scripts/ui-ci-check.sh --matrix`):
 #   * macOS native host — no verified native runner/host, so no job is claimed.
@@ -35,6 +36,13 @@ on:
       - 'lang/tests/ui_*/**'
       - 'scripts/ui-*.sh'
       - 'scripts/*.ps1'
+      - 'scripts/ui_catalog.py'
+      - 'scripts/ui_gen_theme.py'
+      - 'scripts/ui_gen_design.py'
+      - 'scripts/ui_goldens.py'
+      - 'scripts/ui_lint.py'
+      - 'scripts/ui_api_index.py'
+      - 'scripts/ui_chemical_only.py'
       - 'scripts/ui_bench.py'
       - '.github/workflows/ui.yml'
   pull_request:
@@ -47,6 +55,13 @@ on:
       - 'lang/tests/ui_*/**'
       - 'scripts/ui-*.sh'
       - 'scripts/*.ps1'
+      - 'scripts/ui_catalog.py'
+      - 'scripts/ui_gen_theme.py'
+      - 'scripts/ui_gen_design.py'
+      - 'scripts/ui_goldens.py'
+      - 'scripts/ui_lint.py'
+      - 'scripts/ui_api_index.py'
+      - 'scripts/ui_chemical_only.py'
       - 'scripts/ui_bench.py'
       - '.github/workflows/ui.yml'
   workflow_dispatch:
@@ -411,4 +426,7 @@ jobs:
           path: |
             lang/tests/ui/build/windows/logs/**
           retention-days: 14
+          # Diagnostic log-only artifact: warn is intentional; an early
+          # setup/build failure may happen before any log file exists. The
+          # preceding step exit codes (not this artifact) are the gate.
           if-no-files-found: warn

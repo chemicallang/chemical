@@ -2,10 +2,10 @@
 
 **Status:** P7.6 reviewed (line by line) from the P5.9 baseline. `lang/libs/ui*`
 has no `unreachable`/`panic` sites. The transitive UI dependencies `font`,
-`image`, and `window` contain 30 `else unsafe { unreachable }` guards, plus one
-`ui_probe` guard. Each is listed below with its same-function proof. A new or
-moved site is not suppressed: the linter fails until it is removed or this
-table is updated with a fresh proof.
+`image`, and `window` contain 30 `else unsafe { unreachable }` guards. Each is
+listed below with its same-function proof. A new or moved site is not
+suppressed: the linter fails until it is removed or this table is updated with
+a fresh proof.
 
 P7.6 removed eight avoidable traps by replacing the
 `if(check is Err) { var Err(e) = check else unsafe { unreachable }; ... }`
@@ -13,8 +13,9 @@ pattern with an exhaustive `switch(check) { Err(e) => return ...; Ok(_) => {} }`
 in `font/src/ttf.ch` (`glyph`, `glyph_metrics`, `glyph_outline`) and
 `image/src/safe.ch`/`image/src/types.ch` (`encode_*_bytes`, `pixel`, `crop`).
 Those callsites no longer contain a trap and are not whitelisted. The remaining
-30 font/image guards plus the probe guard were re-verified against their
-current source lines; no stale entries were found.
+30 font/image/window guards were re-verified against their current source
+lines; no stale entries were found. The generated probe copy under
+`lang/compiled/ui_probe` is gitignored and no longer whitelisted.
 
 Every UI failure path is expected to return a typed `UiError`/library error and
 degrade to a safe placeholder or the standard keyed error card. The runtime does
@@ -57,7 +58,6 @@ whose line no longer contains a trap also fail the lint.
 | UI-PANIC-003-034 | `lang/libs/image/src/safe.ch:104` | `encoded` error is returned before extracting `Err` | Lines 102-104: `if(encoded is Result.Err) { var Err(e) = encoded; return Err(e) }` | `lang/tests/libs/image/safe_api_test.ch` | ui/P5.9 | 2027-06-01 | P5.9 parent review |
 | UI-PANIC-003-035 | `lang/libs/image/src/safe.ch:107` | `encoded` error is returned before the `Ok` binding | Lines 102-105 return on `encoded is Result.Err`; line 107 then destructures the remaining `Ok` | `lang/tests/libs/image/safe_api_test.ch` | ui/P5.9 | 2027-06-01 | P5.9 parent review |
 | UI-PANIC-003-038 | `lang/libs/window/src/safe.ch:189` | `window_create` error is returned before extracting `Err` | Lines 187-189: `if(created is Result.Err) { var Err(err) = created; return Err(err) }` | `lang/tests/ui_probe/window_probe/src/main.ch` | ui/P5.9 | 2027-06-01 | P5.9 parent review |
-| UI-PANIC-003-039 | `lang/compiled/ui_probe/window1/src/main.ch:7` | `Window.new` error is returned before the `Ok` binding | Lines 5-7: `if(c is Result.Err) { ... return 0 }`, then `var Ok(w) = c` | `lang/tests/ui_probe/window_probe/src/main.ch` | ui/P5.9 | 2027-06-01 | P5.9 parent review |
 
 The audit commands below scan `lang/libs/ui*` plus the transitive UI
 dependencies `font`, `image`, and `window` for `panic`/`unreachable`/trap sites,

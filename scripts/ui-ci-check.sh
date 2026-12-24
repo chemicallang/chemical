@@ -10,8 +10,8 @@
 # network request. It validates the YAML shape, job names, action pins, script
 # paths, shell script flags (`--help`), PowerShell script flags (declared
 # $Param variables, checked statically because pwsh may be absent), artifact
-# retention, and the flake policy. A missing target is reported as `blocked` or
-# `not-applicable`, never as a pass.
+# retention, Windows static-check tools/triggers, and the flake policy. A
+# missing target is reported as `blocked` or `not-applicable`, never as a pass.
 #
 # Exit codes: 0 checks pass, 1 validation failure, 2 usage, 3 blocked (PyYAML
 # is required for local validation; install python3-yaml).
@@ -121,6 +121,30 @@ JOB_MARKERS = {
     ],
 }
 
+# Pure-Python static checks that Windows CI must run and that must trigger the
+# UI workflow when changed. Kept in sync with scripts/ui-ci-windows.ps1.
+WINDOWS_STATIC_SCRIPTS = [
+    "scripts/ui_catalog.py",
+    "scripts/ui_gen_theme.py",
+    "scripts/ui_gen_design.py",
+    "scripts/ui_goldens.py",
+    "scripts/ui_bench.py",
+    "scripts/ui_lint.py",
+    "scripts/ui_api_index.py",
+    "scripts/ui_chemical_only.py",
+]
+
+WINDOWS_TOOL_MARKERS = {
+    "scripts/ui-ci-windows.ps1": [
+        "ui_catalog.py", "ui_gen_theme.py", "ui_goldens.py", "ui_bench.py",
+        "ui_lint.py", "'--fixtures'", "ui_api_index.py",
+        "ui_chemical_only.py", "--self-test",
+    ],
+    "scripts/ui-test.ps1": [
+        "ui_lint.py", "filterName -eq 'lint'",
+    ],
+}
+
 MATRIX = [
     ("linux-contracts", "implemented",
      "contracts: self-test, API index, P0.3a, bench self-test, CI policy"),
@@ -141,7 +165,7 @@ MATRIX = [
     ("ui-comparison-matrix", "implemented",
      "ui-compare.yml: egui/iced/Qt/GTK/Flutter + Chemical reference; blocked with no pair"),
     ("windows-native", "implemented",
-     "windows-native (windows-latest): setup.ps1 + build.ps1 build Compiler/TCCCompiler; static UI checks; LLVM contract + headless/device-independent suite (scaffold, headless, uitest, semantics, audit, windows); standalone ui_win32/ui_windows_text/ui_windows_gpu modules run when present (absent = explicit NOT PRESENT, never counted as pass); no interactive-GUI/GPU claim"),
+     "windows-native (windows-latest): setup.ps1 + build.ps1 build Compiler/TCCCompiler; Python static checks (catalog, theme, goldens, bench self-test, ui_lint.py + fixtures, ui_api_index.py --check, ui_chemical_only.py + self-test); LLVM contract + headless/device-independent suite (scaffold, headless, uitest, semantics, audit, windows); standalone ui_win32/ui_windows_text/ui_windows_gpu modules run when present (absent = explicit NOT PRESENT, never counted as pass); no interactive-GUI/GPU claim"),
     ("macos-native", "blocked",
      "no native macOS CI host/host implementation verified in this packet"),
     ("gpu-functional-lavapipe", "not-applicable",
@@ -332,6 +356,23 @@ def check_workflow(doc, label, check_commands=True, check_jobs=True):
                         f"{label}:{job_name}: missing required command/marker "
                         f"'{marker}' (hollowed-out job)"
                     )
+        # PyYAML 1.1 parses the bare `on:` key as boolean True.
+        triggers = doc.get("on")
+        if triggers is None:
+            triggers = doc.get(True)
+        if isinstance(triggers, dict):
+            for event in ("push", "pull_request"):
+                cfg = triggers.get(event)
+                paths = cfg.get("paths") if isinstance(cfg, dict) else None
+                if not isinstance(paths, list):
+                    errors.append(f"{label}: on.{event}.paths missing or not a list")
+                    continue
+                for script_path in WINDOWS_STATIC_SCRIPTS:
+                    if script_path not in paths:
+                        errors.append(
+                            f"{label}: on.{event}.paths missing '{script_path}' "
+                            "(Windows static check trigger)"
+                        )
 
     for job_name, job in jobs.items():
         where = f"{label}:{job_name}"
@@ -447,6 +488,17 @@ def validate_all(check_commands=True):
                        "windows-latest", "windows-native"):
             if phrase not in text:
                 errors.append(f"lang/docs/ui/CI.md: missing policy phrase '{phrase}'")
+    for script, markers in WINDOWS_TOOL_MARKERS.items():
+        path = root / script
+        if not path.is_file():
+            errors.append(f"missing {script} (Windows UI CI tool)")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for marker in markers:
+            if marker not in text:
+                errors.append(
+                    f"{script}: missing Windows static-check marker '{marker}'"
+                )
     return errors
 
 
@@ -509,6 +561,10 @@ def self_test():
         ),
         check_commands=True,
     )
+    add_case(
+        "missing Windows static trigger path",
+        text.replace("      - 'scripts/ui_lint.py'\n", "", 1),
+    )
 
     for name, doc, err, expect_fail, check_commands in cases:
         if err:
@@ -525,7 +581,8 @@ def self_test():
     if ok:
         print(
             "ui-ci-check: self-test PASS (continue-on-error, action pin, missing "
-            "Linux/Windows job, hollow Windows job marker, bad PowerShell flag rejected)",
+            "Linux/Windows job, hollow Windows job marker, bad PowerShell flag, "
+            "missing Windows static trigger path rejected)",
             file=sys.stderr,
         )
         return 0

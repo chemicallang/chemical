@@ -19,9 +19,9 @@ Run the local checker:
 `scripts/ui-ci-check.sh` validates the workflow YAML, job names, action pins,
 script paths, shell script flags, PowerShell script parameters (statically from
 the declared `$Param` names, so no `pwsh` is needed on Linux), artifact
-retention, and the absence of `continue-on-error`/`if: false` on required UI
-jobs. It prints the target matrix below. It requires `python3-yaml`
-(`sudo apt-get install -y python3-yaml`).
+retention, Windows static-check tools and path triggers, and the absence of
+`continue-on-error`/`if: false` on required UI jobs. It prints the target matrix
+below. It requires `python3-yaml` (`sudo apt-get install -y python3-yaml`).
 
 ## Target matrix
 
@@ -36,7 +36,7 @@ jobs. It prints the target matrix below. It requires `python3-yaml`
 | Linux bench counters | implemented | `bench-counters`: TCC + LLVM, all 7 scenes, deterministic counter gate + report; artifacts uploaded |
 | UI comparison matrix | implemented | separate `ui-compare.yml` (P6.7): egui/iced/Qt/GTK/Flutter matrix + Chemical reference; report job fails with `--strict` when no same-scenario pair exists |
 | Flake policy | implemented | this document + `scripts/ui-ci-check.sh` |
-| Windows native | **implemented** | `windows-native` on `windows-latest`: `scripts/setup.ps1 -WithLlvm` (Git submodules, libtcc, prebuilt LLVM under Git Bash), `scripts/build.ps1 -Jobs 4` (locates VS via vswhere/known paths, loads `vcvars64.bat`, configures CMake+Ninja, builds `Compiler` and `TCCCompiler`, validates both executables and `--version`), then `scripts/ui-ci-windows.ps1 -Compiler llvm`: read-only Python static checks (`ui_catalog.py --check`, `ui_gen_theme.py --check`, `ui_goldens.py check`, `ui_bench.py self-test`), LLVM contract compile+run (`scripts/ui-test.ps1 -Filter contract`, expects `ui contract PASS`), default headless/device-independent suite (`scaffold`, `headless`, `uitest`, `semantics`, `audit`, `windows`; rejects `BLOCKED`/`SKIPPED`), and standalone modules `lang/tests/ui_win32`, `lang/tests/ui_windows_text`, `lang/tests/ui_windows_gpu` when present (compile with LLVM `Compiler.exe`, exit 0, no `FAIL`/`BLOCKED`/`SKIPPED`; a missing module is printed explicitly as `NOT PRESENT` and never counted as a pass). Logs uploaded with 14-day retention. `TCCCompiler` is built and `--version`-checked, but CI uses the LLVM `Compiler` for UI test binaries because TCC app linking on Windows is still being fixed; no interactive GUI or GPU renderer is gated here. |
+| Windows native | **implemented** | `windows-native` on `windows-latest`: `scripts/setup.ps1 -WithLlvm` (Git submodules, libtcc, prebuilt LLVM under Git Bash), `scripts/build.ps1 -Jobs 4` (locates VS via vswhere/known paths, loads `vcvars64.bat`, configures CMake+Ninja, builds `Compiler` and `TCCCompiler`, validates both executables and `--version`), then `scripts/ui-ci-windows.ps1 -Compiler llvm`: read-only Python static checks (`ui_catalog.py --check`, `ui_gen_theme.py --check`, `ui_goldens.py check`, `ui_bench.py self-test`, `ui_lint.py` full-tree + `--fixtures`, `ui_api_index.py --check`, `ui_chemical_only.py` + `--self-test`), LLVM contract compile+run (`scripts/ui-test.ps1 -Filter contract`, expects `ui contract PASS`), default headless/device-independent suite (`scaffold`, `headless`, `uitest`, `semantics`, `audit`, `windows`; rejects `BLOCKED`/`SKIPPED`), and standalone modules `lang/tests/ui_win32`, `lang/tests/ui_windows_text`, `lang/tests/ui_windows_gpu` when present (compile with LLVM `Compiler.exe`, exit 0, no `FAIL`/`BLOCKED`/`SKIPPED`; a missing module is printed explicitly as `NOT PRESENT` and never counted as a pass). Logs uploaded as a diagnostic artifact with 14-day retention (`if-no-files-found: warn`: an early setup/build failure can occur before any log exists; the step exit codes are the gate). `TCCCompiler` is built and `--version`-checked, but CI uses the LLVM `Compiler` for UI test binaries because TCC app linking on Windows is still being fixed; no interactive GUI or GPU renderer is gated here. |
 | macOS native | **blocked** | No native macOS runner job is claimed. The Cocoa host (P3.4) is not implemented/verified. |
 | GPU functional (lavapipe) | **not-applicable** | P3.11a has a real offscreen clear/readback primitive, P3.11b a real headless-surface/swapchain/acquire/present primitive, P3.11c a real Wayland/X11 window surface + swapchain + acquire/clear/readback/`vkQueuePresentKHR` path, P3.11d real committed SPIR-V shader modules, a graphics pipeline and a `vkCmdDraw(3)` pipeline draw/readback, and P3.11e real UI-frame texture upload, nearest sampling and GPU readback/present, all exercised by `--filter gpu` (and `--filter texture`/`--filter pipeline`) on RADV and llvmpipe. There is still no GPU display-list UI renderer, so no functional GPU *UI render* CI job is claimed. |
 | GPU functional (SwiftShader) | **not-applicable** | No WebGPU/WebGL renderer or JS/WASM backend exists in this packet. |
@@ -58,6 +58,7 @@ gate. `blocked` means a real native host/implementation is missing.
 ./scripts/build.ps1 -SkipBuild                # locate VS/CMake and report plan/prerequisites only
 ./scripts/ui-test.ps1 -ListFilters            # default/blocked/likely-filter list
 ./scripts/ui-test.ps1 -Compiler llvm -Filter contract
+./scripts/ui-test.ps1 -Filter lint            # python scripts/ui_lint.py + fixtures + JSON (no compiler needed)
 ./scripts/ui-test.ps1 -Compiler llvm          # default suite: scaffold headless uitest semantics audit windows
 ./scripts/ui-test.ps1 -Compiler llvm -BuildOnly
 ./scripts/ui-test.ps1 -Compiler llvm -NoBuild -Filter headless
@@ -68,13 +69,26 @@ gate. `blocked` means a real native host/implementation is missing.
 `scripts/ui-test.ps1` uses `Compiler.exe`/`TCCCompiler.exe` under
 `cmake-build-debug` (or `-CompilerPath`), writes the executable and logs under
 the ignored `lang/tests/ui/build/windows/` directory, and invokes the test binary
-with `--filter <tag>`. It prints `BLOCKED` and exits `3` for GTK/Linux-only
-filters (`gtk`, `a11y`, `a11y_text`, `system_ime`, `native`, `multiwindow`,
-`chat_native`, `media_native`, `*`) and for bash-runner probe modes not ported
-to PowerShell (`lint`, `cli`, `mcp`, `debug`, `watch`, `p82b`, `update`,
-`diagnostics`); it never converts them to `PASS`. The example smoke mode runs
-`--ui-headless` (one deterministic headless frame) with a timeout; interactive
-window/GUI smoke is left to the native Windows host tests once present.
+with `--filter <tag>`. `-Filter lint` runs the cross-platform
+`scripts/ui_lint.py` directly (no compiler binary needed) and writes
+`lint.log`, `lint-fixtures.log` and `lint.json` under the same ignored logs
+directory. It prints `BLOCKED` and exits `3` for GTK/Linux-only filters (`gtk`,
+`a11y`, `a11y_text`, `system_ime`, `native`, `multiwindow`, `chat_native`,
+`media_native`, `*`) and for bash-runner probe modes not ported to PowerShell
+(`cli`, `mcp`, `debug`, `watch`, `p82b`, `update`, `diagnostics`); it never
+converts them to `PASS`. `-Smoke` cannot be combined with `-Filter` (it exits `2`
+with a usage hint); the example smoke mode runs `-Smoke -Example ui_settings`
+with `--ui-headless` (one deterministic headless frame) and a timeout;
+interactive window/GUI smoke is left to the native Windows host tests once
+present.
+
+`scripts/ui_lint.py`, `scripts/ui_api_index.py` and `scripts/ui_chemical_only.py`
+are the cross-platform Python ports of the rule engines previously inline in
+`scripts/ui-lint.sh`, `scripts/ui-api-index.sh` and `scripts/ui-chemical-only.sh`.
+The three `.sh` files remain as thin `python3`/`python` wrappers with the same
+CLI, markers and exit codes, so Linux CI runs the same Python logic. They use
+`python` on Windows (not the Store `python3` alias), LF output and universal
+newlines for stable line numbers.
 
 ## Flake policy — no silent skips
 
@@ -98,13 +112,19 @@ window/GUI smoke is left to the native Windows host tests once present.
 5. **Windows gates assert not-blocked and not-skipped.** `scripts/ui-test.ps1`
    rejects `BLOCKED`/`SKIPPED` output and requires the expected
    `ui <filter> PASS` marker for the required filters (`scaffold`, `headless`,
-   `uitest`, `semantics`, `audit`, `windows`, `contract`).
-   `scripts/ui-ci-windows.ps1` compiles and runs present standalone modules as
-   hard gates and prints `NOT PRESENT` for absent modules without counting them
-   as a pass.
+   `uitest`, `semantics`, `audit`, `windows`, `contract`). `-Filter lint`
+   requires the full-tree lint, fixtures and JSON checks to all exit `0`.
+   `scripts/ui-ci-windows.ps1` also runs the full Python static gates
+   (`ui_catalog`, `ui_gen_theme`, `ui_goldens`, `ui_bench`, `ui_lint` +
+   fixtures, `ui_api_index --check`, `ui_chemical_only` + self-test), compiles
+   and runs present standalone modules as hard gates, and prints `NOT PRESENT`
+   for absent modules without counting them as a pass.
 6. **Artifacts are retained.** Every upload declares `retention-days` (14 days
    for PR jobs, 30 days for the nightly) and `if-no-files-found: error` where
-   the artifact is the gate evidence; Windows UI logs use 14-day retention.
+   the artifact is the gate evidence. The Windows `ui-windows-logs` artifact is
+   a log-only diagnostic upload with `if-no-files-found: warn` (an early
+   setup/build failure can happen before any log exists); the gate evidence is
+   the step exit codes, not the artifact.
 7. **Wall-clock is not a shared-runner gate.** Nightly wall-clock samples are
    recorded and uploaded, but only deterministic counters gate on a shared
    runner. A pinned reference machine is required before cross-run p99 gating.
@@ -121,10 +141,18 @@ Windows scripts are validated locally on a Windows 11 x64 host with Visual
 Studio 2022 (MSVC 14.44), CMake, Ninja, Git Bash, Python 3.12 (`python`, not the
 Windows Store `python3` alias) and the prebuilt libtcc/LLVM artifacts:
 PowerShell syntax checks, `build.ps1 -SkipBuild`, `ui-test.ps1 -ListFilters`,
-blocked-filter exit code `3`, and `ui-test.ps1 -Filter contract` against the
-rebuilt compilers pass. The base tree's full `lang/tests/ui` compile on Windows
-currently stops in `ui_debug` (`pthread_*`/switch diagnostics) until the
-parallel Windows host/text workstreams land; the `windows-native` job and
+blocked-filter exit code `3`, `-Smoke -Filter` usage error, `ui-test.ps1 -Filter
+contract` and `-Filter lint` against the rebuilt compilers pass. On this host
+`python scripts/ui_lint.py --fixtures` passes all fixture checks (15 rules, 16
+bad-fixture checks, seeded multi-rule fixture caught 5 rules), full-tree
+`python scripts/ui_lint.py` reports `pass (0 findings; UI-PANIC-003 30 hits, 30
+whitelisted)` (the stale gitignored `lang/compiled/ui_probe/window1` whitelist
+row was removed), `python scripts/ui_api_index.py --check` matches the committed
+baseline byte-for-byte, and `python scripts/ui_chemical_only.py` passes across
+all 18 UI source trees plus its `--self-test`. The base tree's full
+`lang/tests/ui` compile on Windows currently stops in `ui_debug`
+(`pthread_*`/switch diagnostics) until the parallel Windows host/text
+workstreams land; the `windows-native` job and
 `ui_win32`/`ui_windows_text`/`ui_windows_gpu` module steps are therefore
 validated structurally by the checker and locally where possible, with GitHub
 Actions authoritative once those packets are merged. `TCCCompiler.exe` builds

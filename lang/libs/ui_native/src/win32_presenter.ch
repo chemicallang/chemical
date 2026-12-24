@@ -97,17 +97,79 @@ public func win32_now_ms() : u64 {
     return t as u64
 }
 
+// DwmFlush is resolved dynamically from dwmapi.dll so the host still loads
+// and reports vsync=false honestly when DWM/composition is unavailable (or
+// dwmapi.dll is missing, e.g. stripped server installs).
+type Win32DwmFlushFn = () => i32
+@thread_local @never_destructed var g_win32_dwm_handle : HMODULE = null
+@thread_local @never_destructed var g_win32_dwm_tried : bool = false
+@thread_local @never_destructed var g_win32_dwm_available : bool = false
+@thread_local @never_destructed var g_win32_dwm_flush : Win32DwmFlushFn = null
+
+func win32_vsync_ensure() : bool {
+    unsafe {
+        if(g_win32_dwm_tried) { return g_win32_dwm_available }
+        g_win32_dwm_tried = true
+        var h = LoadLibraryA("dwmapi.dll\0" as *char)
+        if(h == null) { return false }
+        var p = GetProcAddress(h, "DwmFlush\0" as *char) as Win32DwmFlushFn
+        if(p == null) {
+            var _f = FreeLibrary(h)
+            return false
+        }
+        // Probe with a real call: only claim vsync pacing if DWM actually
+        // answers S_OK (0).
+        var hr = p()
+        if(hr != 0) {
+            var _f = FreeLibrary(h)
+            return false
+        }
+        g_win32_dwm_handle = h
+        g_win32_dwm_flush = p
+        g_win32_dwm_available = true
+        return true
+    }
+}
+
+public func win32_vsync_available() : bool {
+    return win32_vsync_ensure()
+}
+
+public func win32_vsync_flush() : bool {
+    unsafe {
+        if(!win32_vsync_ensure()) { return false }
+        if(g_win32_dwm_flush == null) { return false }
+        return g_win32_dwm_flush() == 0
+    }
+}
+
 public func win32_host_caps() : HostCaps {
-    // Honest GDI host capabilities: full-frame BitBlt present, no vsync,
+    // Honest Win32 capabilities: partial damage-rect presents via GDI BitBlt,
+    // DWM vsync pacing only when dwmapi.DwmFlush loads and answers S_OK,
     // multi-window (real extra top-level windows), Imm32 IME when imm32.dll
-    // loads, Win32 popup menus + common file/message dialogs. Notifications
-    // and a11y are not implemented yet.
+    // loads, Win32 popup menus + common file/message dialogs, real
+    // Shell_NotifyIconW tray-balloon notifications when the shell answers.
+    // Clipboard images have no public host API and remain false.
     return HostCaps {
-        partial_present : false, vsync : false, multi_window : true,
+        partial_present : true, vsync : win32_vsync_available(), multi_window : true,
         ime : win32_ime_available(),
         clipboard_images : false, drop_files : false, native_menus : true,
-        notifications : false, a11y : false
+        notifications : win32_notifications_available(), a11y : win32_a11y_available()
     }
+}
+
+func win32_present_floor(v : float) : i32 {
+    if(v <= 0.0f) { return 0 }
+    var i = v as i32
+    if((i as float) > v) { i = i - 1 }
+    return i
+}
+
+func win32_present_ceil(v : float) : i32 {
+    if(v <= 0.0f) { return 0 }
+    var i = v as i32
+    if((i as float) < v) { i = i + 1 }
+    return i
 }
 
 func win32_cursor_handle(c : Cursor) : window::HCURSOR {
@@ -170,6 +232,9 @@ public struct Win32Presenter {
     var partial_presents : u64
     var full_presents : u64
     var last_full : bool
+    var has_presented : bool
+    var vsync_waits : u64
+    var vsync_last : bool
     var cursor : Cursor
     var ime_rect : Rect
 
@@ -181,7 +246,8 @@ public struct Win32Presenter {
             presents : 0u64, frame_requests : 0u64, last_damage_count : 0u32,
             last_damage_bounds : Rect.zero(), damage_dropped : 0u32,
             pixels_converted : 0u64, pixels_painted : 0u64, partial_presents : 0u64,
-            full_presents : 0u64, last_full : true, cursor : Cursor.Arrow,
+            full_presents : 0u64, last_full : true, has_presented : false,
+            vsync_waits : 0u64, vsync_last : false, cursor : Cursor.Arrow,
             ime_rect : Rect.zero()
         }
     }
@@ -225,6 +291,7 @@ public struct Win32Presenter {
             self.bits = null
             self.dib_w = 0u32
             self.dib_h = 0u32
+            self.has_presented = false
         }
     }
 
@@ -275,6 +342,33 @@ public struct Win32Presenter {
     public func partial_present_count(&self) : u64 { return self.partial_presents }
     public func full_present_count(&self) : u64 { return self.full_presents }
     public func last_full_present(&self) : bool { return self.last_full }
+    public func vsync_wait_count(&self) : u64 { return self.vsync_waits }
+    public func last_vsync_flush_ok(&self) : bool { return self.vsync_last }
+    // Read back a converted DIB pixel (floor/ceil damage tests compare partial
+    // against full conversion byte-for-byte through this helper).
+    public func dib_pixel(&self, x : u32, y : u32) : Color {
+        if(self.bits == null || x >= self.dib_w || y >= self.dib_h) {
+            return Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }
+        }
+        unsafe {
+            var o = (y as size_t) * (self.dib_w as size_t) * 4u + (x as size_t) * 4u
+            return Color { r : self.bits[o + 2u], g : self.bits[o + 1u], b : self.bits[o], a : self.bits[o + 3u] }
+        }
+    }
+    public func dib_hash(&self) : u64 {
+        if(self.bits == null) { return 0u64 }
+        var h : u64 = 1469598103934665603u64
+        unsafe {
+            var n = (self.dib_w as size_t) * (self.dib_h as size_t) * 4u
+            var i : size_t = 0u
+            while(i < n) {
+                h = h ^ (self.bits[i] as u64)
+                h = h * 1099511628211u64
+                i = i + 1u
+            }
+        }
+        return h
+    }
     public func cursor_value(&self) : Cursor { return self.cursor }
     public func ime_rect_value(&self) : Rect { return self.ime_rect }
     public func desc_value(&self) : SurfaceDesc {
@@ -309,6 +403,25 @@ public struct Win32Presenter {
         return rc != 0
     }
 
+    func blit_rects_to(&self, hdc : window::HDC, rects : &vector<Rect>) : bool {
+        if(hdc == null || self.memdc == null) { return false }
+        var i : size_t = 0u
+        unsafe {
+            while(i < rects.size()) {
+                var r = rects.data()[i]
+                var x = r.x as int
+                var y = r.y as int
+                var w = r.w as int
+                var h = r.h as int
+                if(w > 0 && h > 0) {
+                    if(BitBlt(hdc, x, y, w, h, self.memdc, x, y, WIN32_SRCCOPY) == 0) { return false }
+                }
+                i = i + 1u
+            }
+        }
+        return true
+    }
+
     public func present(&mut self, damage : &[Rect]) : Result<Unit,UiError> {
         return self.present_to(damage, null)
     }
@@ -316,21 +429,32 @@ public struct Win32Presenter {
     // Convert the shared RGBA ColorBuffer into the BGRA DIB and blit. When a
     // real paint DC is supplied (WM_PAINT) it is used directly; otherwise the
     // window's DC is acquired and released around the BitBlt.
+    //
+    // Full frame is forced on the first frame, DIB allocation/resize, scale
+    // change, empty damage, more than 64 damage rects (would lose damage), or
+    // when the single damage rect already covers the whole frame (theme/text
+    // scale/clip change). Otherwise only the clipped damage rectangles are
+    // converted into the DIB and BitBlt'ed from their exact source offsets;
+    // pixels outside the damage keep the previous full frame, so the DIB is
+    // pixel-identical to a full conversion.
     public func present_to(&mut self, damage : &[Rect], paint_dc : window::HDC) : Result<Unit,UiError> {
         if(self.closed_value) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "presenter closed")) }
         if(self.buffer == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "no Win32 buffer")) }
         var n = damage.size() as u32
         self.last_damage_count = n
         self.last_damage_bounds = Rect.zero()
+        var raw_bounds = Rect.zero()
         var i : u32 = 0u32
         while(i < n) {
             var dr = unsafe(damage.data()[i as size_t])
-            if(i == 0u32) { self.last_damage_bounds = dr } else { self.last_damage_bounds = self.last_damage_bounds.union(dr) }
+            if(i == 0u32) { raw_bounds = dr } else { raw_bounds = raw_bounds.union(dr) }
             i = i + 1u32
         }
-        if(n > 64u32) { self.last_damage_count = 64u32; self.damage_dropped = n - 64u32 } else { self.damage_dropped = 0u32 }
+        if(n > 64u32) { self.damage_dropped = n - 64u32 } else { self.damage_dropped = 0u32 }
         var converted : u64 = 0u64
         var painted : u64 = 0u64
+        var full = false
+        var merged = vector<Rect>()
         unsafe {
             var bp = &raw mut self.buffer[0]
             if(!bp.valid()) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 buffer invalid")) }
@@ -338,25 +462,115 @@ public struct Win32Presenter {
                 if(!self.allocate_dib(bp.width, bp.height)) {
                     return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 DIB allocation failed"))
                 }
+                full = true
             }
-            var fa = vector<Rect>()
-            fa.push(Rect.new(0.0f, 0.0f, bp.width as float, bp.height as float))
-            converted = ui_internal::raster_present_convert(&*bp, self.bits, self.dib_w * 4u32, fa.as_span())
-            painted = (bp.width as u64) * (bp.height as u64)
-            if(paint_dc != null) {
-                if(!self.blit_to(paint_dc)) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 BitBlt failed")) }
-            } else if(self.hwnd != null) {
-                var dc = GetDC(self.hwnd)
-                if(dc == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 GetDC failed")) }
-                var painted_ok = self.blit_to(dc)
-                var _r = ReleaseDC(self.hwnd, dc)
-                if(!painted_ok) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 BitBlt failed")) }
+            var w = bp.width as i32
+            var h = bp.height as i32
+            if(!self.has_presented || n == 0u32 || n > 64u32) { full = true }
+            if(!full && n == 1u32) {
+                var whole = damage.data()[0]
+                if(win32_present_floor(whole.x) <= 0 && win32_present_floor(whole.y) <= 0 &&
+                   win32_present_ceil(whole.x2()) >= w && win32_present_ceil(whole.y2()) >= h) {
+                    full = true
+                }
+            }
+            if(!full) {
+                var k : u32 = 0u32
+                var limit = n
+                while(k < limit) {
+                    var dr = damage.data()[k as size_t]
+                    var x0 = win32_present_floor(dr.x)
+                    var y0 = win32_present_floor(dr.y)
+                    var x1 = win32_present_ceil(dr.x2())
+                    var y1 = win32_present_ceil(dr.y2())
+                    if(x0 < 0) { x0 = 0 }
+                    if(y0 < 0) { y0 = 0 }
+                    if(x1 > w) { x1 = w }
+                    if(y1 > h) { y1 = h }
+                    if(x0 < x1 && y0 < y1) {
+                        var r = Rect.new(x0 as float, y0 as float, (x1 - x0) as float, (y1 - y0) as float)
+                        // Merge overlapping rects into a bounding union so
+                        // conversion/BitBlt never counts or paints the same
+                        // pixel twice.
+                        var j : size_t = 0u
+                        var merged_any = true
+                        while(merged_any && j < merged.size()) {
+                            merged_any = false
+                            j = 0u
+                            while(j < merged.size()) {
+                                var o = merged.get_ptr(j)[0]
+                                if(o.intersects(r)) {
+                                    r = r.union(o)
+                                    merged.remove(j)
+                                    merged_any = true
+                                    j = 0u
+                                } else { j = j + 1u }
+                            }
+                        }
+                        merged.push(r)
+                    }
+                    k = k + 1u32
+                }
+                if(merged.size() == 0u) { full = true }
+            }
+            if(full) {
+                var fa = vector<Rect>()
+                fa.push(Rect.new(0.0f, 0.0f, bp.width as float, bp.height as float))
+                converted = ui_internal::raster_present_convert(&*bp, self.bits, self.dib_w * 4u32, fa.as_span())
+                painted = (bp.width as u64) * (bp.height as u64)
+                if(paint_dc != null) {
+                    if(!self.blit_to(paint_dc)) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 BitBlt failed")) }
+                } else if(self.hwnd != null) {
+                    var dc = GetDC(self.hwnd)
+                    if(dc == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 GetDC failed")) }
+                    var painted_ok = self.blit_to(dc)
+                    var _r = ReleaseDC(self.hwnd, dc)
+                    if(!painted_ok) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 BitBlt failed")) }
+                }
+                self.last_damage_count = 1u32
+                self.last_damage_bounds = Rect.new(0.0f, 0.0f, bp.width as float, bp.height as float)
+            } else {
+                converted = ui_internal::raster_present_convert(&*bp, self.bits, self.dib_w * 4u32, merged.as_span())
+                var area : u64 = 0u64
+                var mi : size_t = 0u
+                while(mi < merged.size()) {
+                    var rr = merged.get_ptr(mi)[0]
+                    area = area + (rr.w as u64) * (rr.h as u64)
+                    mi = mi + 1u
+                }
+                painted = area
+                if(paint_dc != null) {
+                    if(!self.blit_rects_to(paint_dc, &merged)) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 BitBlt failed")) }
+                } else if(self.hwnd != null) {
+                    var dc = GetDC(self.hwnd)
+                    if(dc == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 GetDC failed")) }
+                    var painted_ok = self.blit_rects_to(dc, &merged)
+                    var _r = ReleaseDC(self.hwnd, dc)
+                    if(!painted_ok) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 BitBlt failed")) }
+                }
+                self.last_damage_count = merged.size() as u32
+                self.last_damage_bounds = Rect.zero()
+                var bi : size_t = 0u
+                while(bi < merged.size()) {
+                    var br = merged.get_ptr(bi)[0]
+                    if(bi == 0u) { self.last_damage_bounds = br }
+                    else { self.last_damage_bounds = self.last_damage_bounds.union(br) }
+                    bi = bi + 1u
+                }
+            }
+            // DwmFlush paces real window presents to the compositor. Only when
+            // an actual window/paint DC present happened and DWM is available.
+            if((paint_dc != null || self.hwnd != null) && win32_vsync_available()) {
+                var ok = win32_vsync_flush()
+                self.vsync_last = ok
+                if(ok) { self.vsync_waits = self.vsync_waits + 1u64 }
             }
         }
-        self.last_full = true
+        self.last_full = full
+        self.has_presented = true
         self.pixels_converted = converted
         self.pixels_painted = painted
-        self.full_presents = self.full_presents + 1u64
+        if(full) { self.full_presents = self.full_presents + 1u64 } else { self.partial_presents = self.partial_presents + 1u64 }
         self.presents = self.presents + 1u64
         return Result.Ok<Unit,UiError>(Unit{})
     }
@@ -377,6 +591,7 @@ public struct Win32Presenter {
             return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface, "Win32 DIB resize failed"))
         }
         self.scale_value = s
+        self.has_presented = false
         self.last_damage_count = 0u32
         self.last_damage_bounds = Rect.zero()
         self.damage_dropped = 0u32

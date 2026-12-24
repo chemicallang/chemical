@@ -19,6 +19,7 @@ public namespace window {
 using std::string;
 using std::string_view;
 using std::Option;
+using std::vector;
 
 // ===========================================================================
 // Win32 types (the ones cstd does not provide)
@@ -324,6 +325,7 @@ func win_set_layered_alpha(hwnd : HWND, alpha : BYTE) {
 @extern @stdcall @dllimport public func GlobalUnlock(hMem : HANDLE) : BOOL
 @extern @stdcall @dllimport public func GlobalSize(hMem : HANDLE) : size_t
 @extern @stdcall @dllimport public func GlobalAlloc(uFlags : UINT, dwBytes : size_t) : HANDLE
+@extern @stdcall @dllimport public func GlobalFree(hMem : HANDLE) : HANDLE
 @extern @stdcall @dllimport public unsafe func lstrlenA(lpString : *char) : int
 
 // user32 (timer)
@@ -331,6 +333,11 @@ func win_set_layered_alpha(hwnd : HWND, alpha : BYTE) {
 @extern @stdcall @dllimport public func KillTimer(hWnd : HWND, nIDEvent : UINT) : BOOL
 
 comptime const CF_TEXT : UINT = 1 as UINT
+comptime const CF_UNICODETEXT : UINT = 13 as UINT
+comptime const CLIP_GLOBAL_MOVEABLE : UINT = 0x0002 as UINT
+comptime const CLIP_GLOBAL_ZEROINIT : UINT = 0x0040 as UINT
+comptime const CLIP_MAX_UTF8_BYTES : size_t = 1048576u
+comptime const CLIP_MAX_UTF16_UNITS : size_t = 524288u
 
 // ===========================================================================
 // the NativeWindow struct
@@ -1252,58 +1259,202 @@ public func window_post_empty_event() {
 // clipboard
 // ===========================================================================
 
-/// Get the current clipboard text content.
-/// Returns Option.None if the clipboard is empty or doesn't contain text.
+func win_clipboard_open_retry() : bool {
+    unsafe {
+        var attempt : u32 = 0u32
+        while(attempt < 20u32) {
+            if(OpenClipboard(null) != 0) { return true }
+            Sleep(5u32)
+            attempt = attempt + 1u32
+        }
+        return false
+    }
+}
+
+func win_clipboard_utf16_len(wide : *u16, available_units : size_t) : size_t {
+    unsafe {
+        if(wide == null) { return 0u }
+        var i : size_t = 0u
+        while(i < available_units) {
+            if(wide[i] == 0u16) { return i }
+            i = i + 1u
+        }
+        return available_units + 1u
+    }
+}
+
+func win_clipboard_wide_to_utf8(wide : *u16, units : size_t) : Option<string> {
+    unsafe {
+        if(wide == null || units > CLIP_MAX_UTF16_UNITS) { return Option.None<string>() }
+        if(units == 0u) { return Option.Some<string>(string()) }
+        var needed = WideCharToMultiByte(65001u32, 0u32, wide, units as int, null, 0, null, null)
+        if(needed <= 0 || (needed as size_t) > CLIP_MAX_UTF8_BYTES) { return Option.None<string>() }
+        var buf = vector<char>()
+        buf.resize((needed as size_t) + 1u)
+        var n = WideCharToMultiByte(65001u32, 0u32, wide, units as int, buf.mutable_data(), needed, null, null)
+        if(n != needed) { return Option.None<string>() }
+        buf.mutable_data()[needed as size_t] = 0 as char
+        var out = string()
+        out.append_view(&string_view.make_no_len(buf.mutable_data()))
+        return Option.Some<string>(out)
+    }
+}
+
+func win_clipboard_ansi_to_utf8(ansi : *char, max_bytes : size_t) : Option<string> {
+    unsafe {
+        if(ansi == null) { return Option.None<string>() }
+        var len : size_t = 0u
+        while(len < max_bytes && ansi[len] != (0 as char)) { len = len + 1u }
+        if(len >= max_bytes) { return Option.None<string>() }
+        if(len == 0u) { return Option.Some<string>(string()) }
+        var units = MultiByteToWideChar(0u32, 0u32, ansi, len as int, null, 0)
+        if(units <= 0 || (units as size_t) > CLIP_MAX_UTF16_UNITS) { return Option.None<string>() }
+        var wbuf = vector<u16>()
+        wbuf.resize(units as size_t)
+        var n = MultiByteToWideChar(0u32, 0u32, ansi, len as int, wbuf.mutable_data() as *mut ushort, units)
+        if(n != units) { return Option.None<string>() }
+        return win_clipboard_wide_to_utf8(wbuf.mutable_data(), units as size_t)
+    }
+}
+
+/// Get the current clipboard text content (CF_UNICODETEXT, with CF_TEXT
+/// fallback). Returns Option.None if the clipboard is empty, does not contain
+/// text, exceeds the bounded size, or cannot be opened.
 public func window_get_clipboard() : Option<string> {
-        unsafe {
-    if(OpenClipboard(null) == 0) {
-        return Option.None<string>()
-    }
-    var h_data = GetClipboardData(CF_TEXT)
-    if(h_data == null) {
+    unsafe {
+        if(!win_clipboard_open_retry()) {
+            return Option.None<string>()
+        }
+        var h_data = GetClipboardData(CF_UNICODETEXT)
+        if(h_data != null) {
+            var units = GlobalSize(h_data) / 2u
+            if(units > CLIP_MAX_UTF16_UNITS + 1u) {
+                CloseClipboard()
+                return Option.None<string>()
+            }
+            var p_wide = GlobalLock(h_data) as *mut u16
+            if(p_wide == null) {
+                CloseClipboard()
+                return Option.None<string>()
+            }
+            var len = win_clipboard_utf16_len(p_wide, units)
+            var out = Option.None<string>()
+            if(len <= CLIP_MAX_UTF16_UNITS) {
+                out = win_clipboard_wide_to_utf8(p_wide, len)
+            }
+            GlobalUnlock(h_data)
+            CloseClipboard()
+            return out
+        }
+        var h_ansi = GetClipboardData(CF_TEXT)
+        if(h_ansi == null) {
+            CloseClipboard()
+            return Option.None<string>()
+        }
+        var bytes = GlobalSize(h_ansi)
+        if(bytes > CLIP_MAX_UTF8_BYTES + 1u) {
+            CloseClipboard()
+            return Option.None<string>()
+        }
+        var p_ansi = GlobalLock(h_ansi) as *char
+        if(p_ansi == null) {
+            CloseClipboard()
+            return Option.None<string>()
+        }
+        var out = win_clipboard_ansi_to_utf8(p_ansi, bytes as size_t)
+        GlobalUnlock(h_ansi)
         CloseClipboard()
-        return Option.None<string>()
+        return out
     }
-    var p_data = GlobalLock(h_data) as *char
-    if(p_data == null) {
-        CloseClipboard()
-        return Option.None<string>()
-    }
-    var result = string(p_data)
-    GlobalUnlock(h_data)
-    CloseClipboard()
-    return Option.Some(result)
+}
 
-        }}
-
-/// Set the clipboard text content.
-/// Returns true on success.
+/// Set the clipboard text content as real CF_UNICODETEXT (UTF-8 <-> UTF-16,
+/// NUL-terminated GlobalAlloc memory). Plain ASCII text is also published as
+/// CF_TEXT for legacy consumers. Empty text is valid; embedded NUL bytes,
+/// invalid UTF-8 and text above the bounded size are rejected before the
+/// clipboard is modified, returning false.
 public func window_set_clipboard(text : string_view) : bool {
-        unsafe {
-    if(OpenClipboard(null) == 0) {
-        return false
-    }
-    EmptyClipboard()
-    var len = text.size()
-    var h_mem = GlobalAlloc(0x0042 as UINT, len + 1) // GMEM_MOVEABLE | GMEM_ZEROINIT
-    if(h_mem == null) {
-        CloseClipboard()
-        return false
-    }
-    var p_mem = GlobalLock(h_mem) as *mut u8
-    if(p_mem == null) {
-        CloseClipboard()
-        return false
-    }
-    var src = text.data()
-    memcpy(p_mem, src as *void, len)
-    p_mem[len] = 0
-    GlobalUnlock(h_mem)
-    SetClipboardData(CF_TEXT, h_mem)
-    CloseClipboard()
-    return true
+    unsafe {
+        var len = text.size()
+        if(len > CLIP_MAX_UTF8_BYTES) { return false }
+        var src = text.data()
+        var i : size_t = 0u
+        var ascii = true
+        while(i < len) {
+            var c = src[i]
+            if(c == (0 as char)) { return false }
+            if((c as u8) >= 128u8) { ascii = false }
+            i = i + 1u
+        }
+        var units_w : int = 0
+        if(len > 0u) {
+            units_w = MultiByteToWideChar(65001u32, 8u32, src, len as int, null, 0)
+            if(units_w <= 0) { return false }
+            if((units_w as size_t) > CLIP_MAX_UTF16_UNITS) { return false }
+        }
+        var units : size_t = units_w as size_t
+        var h_mem = GlobalAlloc(CLIP_GLOBAL_MOVEABLE | CLIP_GLOBAL_ZEROINIT, (units + 1u) * 2u)
+        if(h_mem == null) { return false }
+        var p_mem = GlobalLock(h_mem) as *mut ushort
+        if(p_mem == null) {
+            var _f = GlobalFree(h_mem)
+            return false
+        }
+        if(len > 0u) {
+            var n = MultiByteToWideChar(65001u32, 8u32, src, len as int, p_mem, units_w)
+            if(n != units_w) {
+                GlobalUnlock(h_mem)
+                var _f = GlobalFree(h_mem)
+                return false
+            }
+        }
+        p_mem[units] = 0 as ushort
+        GlobalUnlock(h_mem)
 
-        }}
+        var h_ascii : HANDLE = null
+        if(ascii && len > 0u) {
+            var ha = GlobalAlloc(CLIP_GLOBAL_MOVEABLE | CLIP_GLOBAL_ZEROINIT, len + 1u)
+            if(ha != null) {
+                var pa = GlobalLock(ha) as *mut u8
+                if(pa != null) {
+                    var k : size_t = 0u
+                    while(k < len) { pa[k] = src[k] as u8; k = k + 1u }
+                    pa[len] = 0u8
+                    GlobalUnlock(ha)
+                    h_ascii = ha
+                } else {
+                    var _f = GlobalFree(ha)
+                }
+            }
+        }
+
+        if(!win_clipboard_open_retry()) {
+            var _f = GlobalFree(h_mem)
+            if(h_ascii != null) { var _fa = GlobalFree(h_ascii) }
+            return false
+        }
+        if(EmptyClipboard() == 0) {
+            CloseClipboard()
+            var _f = GlobalFree(h_mem)
+            if(h_ascii != null) { var _fa = GlobalFree(h_ascii) }
+            return false
+        }
+        var set_unicode = SetClipboardData(CF_UNICODETEXT, h_mem)
+        if(set_unicode == null) {
+            CloseClipboard()
+            var _f = GlobalFree(h_mem)
+            if(h_ascii != null) { var _fa = GlobalFree(h_ascii) }
+            return false
+        }
+        if(h_ascii != null) {
+            if(SetClipboardData(CF_TEXT, h_ascii) == null) {
+                var _fa = GlobalFree(h_ascii)
+            }
+        }
+        CloseClipboard()
+        return true
+    }
+}
 
 // ===========================================================================
 // timer

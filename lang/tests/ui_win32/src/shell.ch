@@ -155,21 +155,89 @@ func shell_file_state() : bool {
     return true
 }
 
-func shell_notifications() : bool {
-    var empty = ui_native::NativeNotification.create("", "body", "")
-    if(empty is Result.Ok) { return shell_mark(35u32) }
-    var r = ui_native::NativeNotification.create("Chemical UI", "Windows shell", "info")
+func make_repeat(ch : char, n : u32) : string {
+    var out = string()
+    var i : u32 = 0u32
+    while(i < n) { out.append(ch); i = i + 1u32 }
+    return out
+}
+
+func shell_notifications(inside_host : bool) : bool {
+    // Validation: missing / oversize / embedded NUL are typed InvalidArgument
+    // and never create a tray icon.
+    var r0 = ui_native::NativeNotification.create("", "body", "")
+    if(!(r0 is Result.Err)) { return shell_mark(35u32) }
+    var r0b = ui_native::NativeNotification.create("title", "", "")
+    if(!(r0b is Result.Err)) { return shell_mark(34u32) }
+    var long_title = make_repeat('x', 64u32)
+    var r_lt = ui_native::NativeNotification.create(long_title.to_view(), "body", "info")
+    if(!(r_lt is Result.Err)) { return shell_mark(33u32) }
+    var Err(e_lt) = r_lt else return false
+    if(e_lt.code() != ErrorCode.InvalidArgument) { return shell_mark(32u32) }
+    var long_body = make_repeat('y', 256u32)
+    var r_lb = ui_native::NativeNotification.create("title", long_body.to_view(), "info")
+    if(!(r_lb is Result.Err)) { return shell_mark(31u32) }
+    var long_icon = make_repeat('i', 65u32)
+    var r_li = ui_native::NativeNotification.create("title", "body", long_icon.to_view())
+    if(!(r_li is Result.Err)) { return shell_mark(30u32) }
+    var nulbuf = vector<char>()
+    nulbuf.push('a'); nulbuf.push(0 as char); nulbuf.push('b'); nulbuf.push(0 as char)
+    var nv = unsafe(string_view(nulbuf.mutable_data(), 3u))
+    var r_nul = ui_native::NativeNotification.create(nv, "body", "info")
+    if(!(r_nul is Result.Err)) { return shell_mark(29u32) }
+
+    var before_refs = ui_native::notification_ref_count()
+    var r = ui_native::NativeNotification.create("Chem 通知", "Body 🌍 text", "info")
     if(r is Result.Err) { return shell_mark(36u32) }
     var Ok(n) = r else return false
-    if(ui_native::notification_ref_count() != 0u32) { return shell_mark(37u32) }
+    if(n.is_open()) { return shell_mark(37u32) }
     var s = n.show()
-    if(s is Result.Ok) { return shell_mark(38u32) }
-    var Err(e) = s else return false
-    if(e.code() != ErrorCode.Unsupported) { return shell_mark(39u32) }
-    if(n.is_open()) { return shell_mark(40u32) }
-    if(n.error().size() == 0u) { return shell_mark(41u32) }
-    n.close()
-    if(n.is_open() || n.error().size() != 0u) { return shell_mark(42u32) }
+    var available = ui_native::win32_notifications_available()
+    if(available) {
+        if(s is Result.Err) { return shell_mark(38u32) }
+        if(!n.is_open()) { return shell_mark(39u32) }
+        if(ui_native::notification_ref_count() != before_refs + 1u32) { return shell_mark(40u32) }
+        if(n.error().size() != 0u) { return shell_mark(41u32) }
+        // Re-showing an open notification replaces its tray icon without
+        // leaking a reference.
+        var s2 = n.show()
+        if(s2 is Result.Err) { return shell_mark(42u32) }
+        if(!n.is_open() || ui_native::notification_ref_count() != before_refs + 1u32) { return shell_mark(43u32) }
+        // Second concurrent notification increments the refcount.
+        var r2 = ui_native::NativeNotification.create("Second", "Second body", "warning")
+        if(r2 is Result.Err) { return shell_mark(44u32) }
+        var Ok(n2) = r2 else return false
+        var s3 = n2.show()
+        if(s3 is Result.Err) { return shell_mark(45u32) }
+        if(ui_native::notification_ref_count() != before_refs + 2u32) { return shell_mark(46u32) }
+        n2.close()
+        if(n2.is_open() || ui_native::notification_ref_count() != before_refs + 1u32) { return shell_mark(47u32) }
+        n.close()
+        n.close()
+        if(n.is_open() || ui_native::notification_ref_count() != before_refs) { return shell_mark(48u32) }
+        if(n.error().size() != 0u) { return shell_mark(49u32) }
+        // error-type notification icon variant maps to NIIF_ERROR path.
+        var r3 = ui_native::NativeNotification.create("Error", "Error body", "error")
+        if(r3 is Result.Err) { return shell_mark(27u32) }
+        var Ok(n3) = r3 else return false
+        var s4 = n3.show()
+        if(s4 is Result.Err) { return shell_mark(28u32) }
+        n3.close()
+    } else {
+        if(s is Result.Ok) { return shell_mark(26u32) }
+        var Err(e) = s else return false
+        if(e.code() != ErrorCode.Unsupported && e.code() != ErrorCode.Platform) { return shell_mark(25u32) }
+        if(n.is_open()) { return shell_mark(24u32) }
+        if(n.error().size() == 0u) { return shell_mark(23u32) }
+        if(ui_native::notification_ref_count() != before_refs) { return shell_mark(22u32) }
+        n.close()
+        if(n.is_open() || n.error().size() != 0u) { return shell_mark(21u32) }
+    }
+    if(!inside_host) {
+        // Standalone path (no active host): uses the hidden owner window; refs
+        // returned to baseline after close.
+        if(ui_native::notification_ref_count() != before_refs) { return shell_mark(20u32) }
+    }
     return true
 }
 
@@ -178,8 +246,9 @@ func shell_menu_activation(host : *mut ui_native::Win32Host) : bool {
         if(host == null) { return shell_mark(50u32) }
         var info = ui_native::win32_host_info(host)
         if(!info.caps.native_menus) { return shell_mark(51u32) }
-        if(info.caps.notifications) { return shell_mark(52u32) }
+        if(info.caps.notifications != ui_native::win32_notifications_available()) { return shell_mark(52u32) }
         if(!info.caps.multi_window || !info.caps.ime) { return shell_mark(53u32) }
+        if(!info.caps.partial_present) { return shell_mark(50u32) }
 
         var items = vector<ui_native::NativeMenuItem>()
         items.push(ui_native::NativeMenuItem.item("Open", CommandId.make(301u32), true, false))
@@ -232,7 +301,7 @@ func shell_modal_dialog(host : *mut ui_native::Win32Host) : bool {
         if(!dlg.is_valid() || !dlg.is_pending()) { return shell_mark(73u32) }
         if(dlg.respond(999u32)) { return shell_mark(74u32) }
         g_modal_ptr = &raw mut dlg
-        g_modal_timer = window::raw::window_set_timer(100, shell_modal_respond_cb, null)
+        g_modal_timer = window::raw::window_set_timer(20, shell_modal_respond_cb, null)
         if(g_modal_timer <= 0) { g_modal_ptr = null; return shell_mark(75u32) }
         var act = dlg.run_modal()
         var t = g_modal_timer
@@ -272,7 +341,7 @@ func shell_step_cb(data : *mut void) {
         if(step == 1u32) {
             if(!shell_bounds()) { }
             if(g_shell_fail_stage == 0u32 && !shell_file_state()) { }
-            if(g_shell_fail_stage == 0u32 && !shell_notifications()) { }
+            if(g_shell_fail_stage == 0u32 && !shell_notifications(true)) { }
             if(g_shell_fail_stage == 0u32 && !shell_menu_activation(host)) { }
         } else if(step == 2u32) {
             // Step 1 posted WM_COMMAND(301) to the primary window; the host
@@ -313,6 +382,7 @@ public func shell_run() : bool {
         g_shell_commands = 0u32
         g_shell_command_count = 0u32
     }
+    if(!shell_notifications(false)) { return false }
     var app = ShellApp { primary : zeroed<WindowId>(), commands : 0u32, last : 0u32, updates : 0u32, close_called : false }
     var o = Options.make()
     o.width = 320; o.height = 220; o.headless = false
@@ -328,7 +398,7 @@ public func shell_run() : bool {
         close_after_ms : 0u32
     })
     unsafe {
-        g_shell_timer = window::raw::window_set_timer(120, shell_step_cb, null)
+        g_shell_timer = window::raw::window_set_timer(160, shell_step_cb, null)
     }
     var r = run_with(&mut app, o)
     unsafe {
@@ -348,7 +418,9 @@ public func shell_run() : bool {
         return false
     }
     unsafe {
-        printf("ui_win32 shell PASS menus=win32-popup command=301 modal_action=402 file_state=ok notify=unsupported updates=%u\n", app.updates)
+        printf("ui_win32 shell PASS menus=win32-popup command=301 modal_action=402 file_state=ok notify=%s refs=%u updates=%u\n",
+            if(ui_native::win32_notifications_available()) "shell-tray" else "typed-unsupported",
+            ui_native::notification_ref_count(), app.updates)
     }
     return true
 }

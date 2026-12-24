@@ -1,0 +1,26 @@
+﻿A11Y PROBE window hwnd=0x411073E class=chem_window pid=57052
+A11Y PROBE root name='Chemical A11y Fixture' role=10 children=7 rect=(504,560,1200x900)
+A11Y PROBE child 1 name='Accessibility' role=41 state=0x00000000 value='' desc='' action='' rect=(520,576,124x35)
+A11Y PROBE child 2 name='Activate Save' role=43 state=0x00100000 value='' desc='Primary action' action='Press' rect=(520,623,260x48)
+A11Y PROBE child 3 name='Activate Save' role=41 state=0x00000000 value='' desc='' action='' rect=(520,623,75x18)
+A11Y PROBE child 4 name='Disabled Action' role=43 state=0x00000001 value='' desc='' action='' rect=(520,683,220x44)
+A11Y PROBE child 5 name='Remember me' role=44 state=0x00100010 value='' desc='' action='Toggle' rect=(520,739,220x44)
+A11Y PROBE child 6 name='Name' role=42 state=0x00100000 value='Ada Lovelace' desc='Your name' action='Focus' rect=(520,795,300x44)
+A11Y PROBE child 7 name='Ready' role=41 state=0x00000000 value='' desc='' action='' rect=(520,851,37x20)
+A11Y PROBE hittest center -> child 2
+A11Y PROBE msaa PASS root=10 children=7 focus=6 action=desc-changed status=7
+A11Y PROBE uia root='' children=0 []
+A11Y PROBE PASS msaa=1 msaa_children=7 focus=6 action=1 uia_client_children=0 clicked=1 exit=0
+A11Y PROBE window hwnd=0x7D2326 class=chem_window pid=51256
+A11Y PROBE root name='Chemical A11y Fixture' role=10 children=7 rect=(260,316,1200x900)
+A11Y PROBE child 1 name='Accessibility' role=41 state=0x00000000 value='' desc='' action='' rect=(276,332,124x35)
+A11Y PROBE child 2 name='Activate Save' role=43 state=0x00100000 value='' desc='Primary action' action='Press' rect=(276,379,260x48)
+A11Y PROBE child 3 name='Activate Save' role=41 state=0x00000000 value='' desc='' action='' rect=(276,379,75x18)
+A11Y PROBE child 4 name='Disabled Action' role=43 state=0x00000001 value='' desc='' action='' rect=(276,439,220x44)
+A11Y PROBE child 5 name='Remember me' role=44 state=0x00100010 value='' desc='' action='Toggle' rect=(276,495,220x44)
+A11Y PROBE child 6 name='Name' role=42 state=0x00100000 value='Ada Lovelace' desc='Your name' action='Focus' rect=(276,551,300x44)
+A11Y PROBE child 7 name='Ready' role=41 state=0x00000000 value='' desc='' action='' rect=(276,607,37x20)
+A11Y PROBE hittest center -> child 2
+A11Y PROBE msaa PASS root=10 children=7 focus=6 action=desc-changed status=7
+A11Y PROBE uia root='' children=0 []
+A11Y PROBE PASS msaa=1 msaa_children=7 focus=6 action=1 uia_client_children=0 clicked=1 exit=0

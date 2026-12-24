@@ -83,6 +83,9 @@ public struct Win32HostStats {
     var last_damage_bounds : Rect
     var pixels_converted : u64
     var pixels_painted : u64
+    var vsync_waits : u64
+    var partial_presents : u64
+    var full_presents : u64
 }
 
 @thread_local @never_destructed
@@ -869,7 +872,7 @@ public func win32_host_render(host : *mut Win32Host) : bool {
             hp.state.display.canvas_ranges.clear()
             hp.state.display.canvas_paint_keys.clear()
         }
-        var force_full = true
+        var force_full = hp.force_full_present || hp.repair_present
         var dn = ui_internal::damage_update(&hp.state.display, &mut hp.damage,
             Size.new(hp.width as float, hp.height as float), hp.state.frame.theme,
             hp.state.frame.text_scale, force_full)
@@ -1590,7 +1593,7 @@ func win32_extra_render(hp : *mut Win32Host, ew : *mut Win32ExtraWindow) : bool 
             st.display.canvas_ranges.clear()
             st.display.canvas_paint_keys.clear()
         }
-        var force_full = true
+        var force_full = ew.force_full
         var dn = ui_internal::damage_update(&mut st.display, &mut ew.damage,
             Size.new(ew.width as float, ew.height as float), st.frame.theme,
             st.frame.text_scale, force_full)
@@ -1774,6 +1777,7 @@ func win32_extra_destroy(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, remove
             ui_ctx_put_edit_from(&mut hp.ctx, &raw mut hp.primary_edit_slot)
         }
         ew.closing = true
+        var gone_hwnd = ew.hwnd
         if(ew.hwnd != null) {
             if(ew.nw != null) {
                 window::raw::window_destroy(ew.nw)
@@ -1782,6 +1786,7 @@ func win32_extra_destroy(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, remove
             }
             ew.hwnd = null
         }
+        win32_a11y_forget_window(gone_hwnd)
         ew.mapped = false
         ew.ime.close()
         ew.presenter.close()
@@ -2226,6 +2231,10 @@ func win32_subclass_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPAR
                 }
                 return 0
             }
+            if(msg == (0x003D as UINT)) { // WM_GETOBJECT (MSAA client)
+                var a11y_lr = win32_a11y_wm_getobject(hwnd, wp, lp)
+                if(a11y_lr != 0) { return a11y_lr }
+            }
             if(msg == (0x0100 as UINT) && hp.debug != null) { // WM_KEYDOWN
                 if(win32_inspector_raw_key(hp, wp as int)) { return 0 }
             }
@@ -2312,11 +2321,16 @@ func win32_subclass_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPAR
                 ew.subclassed = false
                 ew.old_wndproc = 0
                 ew.hwnd = null
+                win32_a11y_forget_window(hwnd)
                 if(old != 0) {
                     var _p = SetWindowLongPtrW(hwnd, WIN32_GWLP_WNDPROC, old)
                     return CallWindowProcW(old as window::WNDPROC, hwnd, msg, wp, lp)
                 }
                 return 0
+            }
+            if(msg == (0x003D as UINT)) { // WM_GETOBJECT (MSAA client)
+                var a11y_lr = win32_a11y_wm_getobject(hwnd, wp, lp)
+                if(a11y_lr != 0) { return a11y_lr }
             }
             if(msg == (0x0002 as UINT)) { // WM_DESTROY: suppress old proc's PostQuitMessage
                 if(ew.nw != null) {
@@ -2611,6 +2625,7 @@ public func <A> run_win32(app : &mut A, options : Options) : Result<Unit, UiErro
 @retained
 public func <A> run_win32_selected(app : &mut A, options : Options, selection : &ui_gpu::GpuSelection) : Result<Unit, UiError> where A : Application {
     var run_start_ms = win32_now_ms()
+    win32_a11y_init()
     var created = window::Window.new(options.title, options.width, options.height)
     if(created is Result.Err) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "Win32 window creation failed")) }
     var Ok(win) = created else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "Win32 window result corrupt"))
@@ -2797,7 +2812,10 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
             width : host.width, height : host.height, scale : host.scale,
             focused : host.focused, close_seen : host.close_seen, quit_requested : host.quit_requested,
             last_damage_count : host.last_damage_count, last_damage_bounds : host.last_damage_bounds,
-            pixels_converted : stat_pixels_converted, pixels_painted : stat_pixels_painted
+            pixels_converted : stat_pixels_converted, pixels_painted : stat_pixels_painted,
+            vsync_waits : host.presenter.vsync_wait_count(),
+            partial_presents : host.presenter.partial_present_count(),
+            full_presents : host.presenter.full_present_count()
         }
     }
     host.presenter.close()
@@ -2817,6 +2835,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
     win.off_focus()
     host.ime.close()
     if(win.is_open()) { win.close() }
+    win32_a11y_forget_window(host.hwnd)
     unsafe { g_win32_host = null }
     host.state.font_set.close()
     return Result.Ok<Unit,UiError>(Unit{})

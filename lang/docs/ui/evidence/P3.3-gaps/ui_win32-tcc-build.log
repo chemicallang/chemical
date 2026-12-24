@@ -1,0 +1,12 @@
+<string>:425581: warning: assignment from incompatible pointer type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425586: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425593: warning: assignment from incompatible pointer type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425595: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425603: warning: assignment from incompatible pointer type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425613: warning: assignment from incompatible pointer type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425615: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o
+<string>:425623: warning: assignment from incompatible pointer type in lang\tests\ui_win32\build\object_tcc.o
+<string>:427423: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o
+<string>:427437: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o
+<string>:427451: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o
+<string>:427460: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_win32\build\object_tcc.o

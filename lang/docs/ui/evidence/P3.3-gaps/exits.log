@@ -1,0 +1,10 @@
+ui_win32-llvm-build=0
+ui_win32-tcc-build=0
+ui_win32-llvm-run=0
+ui_win32-tcc-run=0
+a11y-probe-llvm=0
+a11y-probe-tcc=0
+ui_settings-headless=0
+ui_settings-windowed-1800ms=0
+ui-lint=0
+ui-chemical-only=0

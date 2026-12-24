@@ -69,6 +69,8 @@ const NATIVE_MESSAGE_MAX_BUTTONS : u32 = 3u32
 @extern @stdcall @dllimport public func EndMenu() : BOOL
 @extern @stdcall @dllimport public unsafe func ClientToScreen(hwnd : window::HWND, pt : *mut window::POINT) : BOOL
 @extern @stdcall @dllimport public func IsWindow(hwnd : window::HWND) : BOOL
+@extern @stdcall @dllimport public func LoadIconW(hInstance : HINSTANCE, lpIconName : LPCWSTR) : HANDLE
+@extern @stdcall @dllimport public unsafe func Shell_NotifyIconW(dwMessage : u32, lpData : *mut Win32NotifyIconDataW) : BOOL
 @extern @stdcall @dllimport public func EnableWindow(hwnd : window::HWND, bEnable : BOOL) : BOOL
 @extern @stdcall @dllimport public unsafe func GetOpenFileNameW(ofn : *mut Win32OpenFileName) : BOOL
 @extern @stdcall @dllimport public unsafe func GetSaveFileNameW(ofn : *mut Win32OpenFileName) : BOOL
@@ -81,6 +83,56 @@ comptime const WIN32_MF_SEPARATOR : UINT = 0x00000800u32
 comptime const WIN32_WM_COMMAND : UINT = 0x0111 as UINT
 comptime const WIN32_WM_DESTROY : UINT = 0x0002 as UINT
 comptime const WIN32_WM_CLOSE : UINT = 0x0010 as UINT
+
+// NOTIFYICONDATAW (shellapi.h) x64 layout: size 976, hWnd at 8, uID at 16,
+// uFlags at 20, uCallbackMessage at 24, hIcon at 32, szTip[128] at 40,
+// dwState/dwStateMask at 296/300, szInfo[256] at 304, uTimeout at 816,
+// szInfoTitle[64] at 820, dwInfoFlags at 948, guidItem at 952,
+// hBalloonIcon at 968.
+@repr("C")
+public struct Win32Guid {
+    var data1 : u32
+    var data2 : u16
+    var data3 : u16
+    var data4 : [8]u8
+}
+
+@repr("C")
+public struct Win32NotifyIconDataW {
+    var cbSize : u32
+    var hWnd : window::HWND
+    var uID : u32
+    var uFlags : u32
+    var uCallbackMessage : u32
+    var hIcon : HANDLE
+    var szTip : [128]ushort
+    var dwState : u32
+    var dwStateMask : u32
+    var szInfo : [256]ushort
+    var uTimeoutOrVersion : u32
+    var szInfoTitle : [64]ushort
+    var dwInfoFlags : u32
+    var guidItem : Win32Guid
+    var hBalloonIcon : HANDLE
+}
+
+comptime const WIN32_NIF_MESSAGE : u32 = 0x00000001u32
+comptime const WIN32_NIF_ICON : u32 = 0x00000002u32
+comptime const WIN32_NIF_TIP : u32 = 0x00000004u32
+comptime const WIN32_NIF_STATE : u32 = 0x00000008u32
+comptime const WIN32_NIF_INFO : u32 = 0x00000010u32
+comptime const WIN32_NIM_ADD : u32 = 0u32
+comptime const WIN32_NIM_MODIFY : u32 = 1u32
+comptime const WIN32_NIM_DELETE : u32 = 2u32
+comptime const WIN32_NIS_HIDDEN : u32 = 0x00000001u32
+comptime const WIN32_NIIF_INFO : u32 = 0x00000001u32
+comptime const WIN32_NIIF_WARNING : u32 = 0x00000002u32
+comptime const WIN32_NIIF_ERROR : u32 = 0x00000003u32
+comptime const WIN32_IDI_APPLICATION_ICON : LPCWSTR = 32512 as LPCWSTR
+comptime const NOTIFY_MAX_TITLE_UNITS : size_t = 63u
+comptime const NOTIFY_MAX_BODY_UNITS : size_t = 255u
+comptime const NOTIFY_MAX_ICON_BYTES : size_t = 64u
+comptime const NOTIFY_WM_APP_CALLBACK : u32 = 0x8000u32 + 0x51u32
 
 // OPENFILENAMEW (commdlg.h) layout for x64 Windows.
 @repr("C")
@@ -735,10 +787,124 @@ func win32_msg_dialog_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LP
 }
 
 // ===========================================================================
-// Notifications: honest typed unsupported on Windows (no fake success)
+// Notifications: real Shell_NotifyIconW tray icon + balloon (NIF_INFO)
 // ===========================================================================
 
-public func notification_ref_count() : u32 { return 0u32 }
+@thread_local @never_destructed var g_notify_refs : u32 = 0u32
+@thread_local @never_destructed var g_notify_next_uid : u32 = 0u32
+@thread_local @never_destructed var g_notify_class_ok : bool = false
+@thread_local @never_destructed var g_notify_probe_tried : bool = false
+@thread_local @never_destructed var g_notify_probe_available : bool = false
+
+public func notification_ref_count() : u32 { unsafe { return g_notify_refs } }
+
+func win32_notify_owner_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESULT {
+    unsafe { return window::DefWindowProcW(hwnd, msg, wp, lp) }
+}
+
+func win32_notify_ensure_class() : bool {
+    unsafe {
+        if(g_notify_class_ok) { return true }
+        var hinst = window::GetModuleHandleW(null)
+        if(hinst == null) { return false }
+        var cname : [64]ushort
+        var _c = shell_wide_from_view(string_view("chem_ui_notification_owner"), &raw mut cname[0], 64u)
+        var wc = zeroed<window::WNDCLASSEXW>()
+        wc.cbSize = sizeof(window::WNDCLASSEXW) as UINT
+        wc.style = 0u32
+        wc.lpfnWndProc = win32_notify_owner_proc as window::WNDPROC
+        wc.hInstance = hinst
+        wc.lpszClassName = &raw mut cname[0]
+        var atom = window::RegisterClassExW(&raw mut wc)
+        if(atom == 0u16) {
+            // ERROR_CLASS_ALREADY_EXISTS (1410) from a previous registration.
+            var err = GetLastError()
+            if(err != 1410u32) { return false }
+        }
+        g_notify_class_ok = true
+        return true
+    }
+}
+
+func win32_notify_create_owner() : window::HWND {
+    unsafe {
+        if(!win32_notify_ensure_class()) { return null }
+        var hinst = window::GetModuleHandleW(null)
+        if(hinst == null) { return null }
+        var cname : [64]ushort
+        var _c = shell_wide_from_view(string_view("chem_ui_notification_owner"), &raw mut cname[0], 64u)
+        var wtitle : [4]ushort
+        wtitle[0] = 0u16; wtitle[1] = 0u16; wtitle[2] = 0u16; wtitle[3] = 0u16
+        // Hidden top-level owner window (no WS_VISIBLE); used only as the
+        // notification-area callback/owner handle when no live host window
+        // exists.
+        return window::CreateWindowExW(0u32 as DWORD, &raw mut cname[0], &raw mut wtitle[0], 0u32 as DWORD,
+            0, 0, 0, 0, null, null, hinst, null)
+    }
+}
+
+func win32_notify_probe() : bool {
+    unsafe {
+        if(g_notify_probe_tried) { return g_notify_probe_available }
+        g_notify_probe_tried = true
+        g_notify_probe_available = false
+        var owner = win32_notify_create_owner()
+        if(owner == null) { return false }
+        var nid = zeroed<Win32NotifyIconDataW>()
+        nid.cbSize = sizeof(Win32NotifyIconDataW) as u32
+        nid.hWnd = owner
+        nid.uID = 0x7FFEu32
+        nid.uFlags = WIN32_NIF_STATE
+        nid.dwState = WIN32_NIS_HIDDEN
+        nid.dwStateMask = WIN32_NIS_HIDDEN
+        var ok = Shell_NotifyIconW(WIN32_NIM_ADD, &raw mut nid)
+        if(ok != 0) {
+            var _d = Shell_NotifyIconW(WIN32_NIM_DELETE, &raw mut nid)
+            g_notify_probe_available = true
+        } else {
+            // Some shells reject hidden-only icons; retry with a normal icon
+            // and delete it immediately so the probe stays side-effect free.
+            var nid2 = zeroed<Win32NotifyIconDataW>()
+            nid2.cbSize = sizeof(Win32NotifyIconDataW) as u32
+            nid2.hWnd = owner
+            nid2.uID = 0x7FFFu32
+            nid2.uFlags = WIN32_NIF_ICON | WIN32_NIF_TIP
+            nid2.hIcon = LoadIconW(null, WIN32_IDI_APPLICATION_ICON)
+            var _t = shell_wide_from_view(string_view("Chemical UI"), &raw mut nid2.szTip[0], 128u)
+            if(Shell_NotifyIconW(WIN32_NIM_ADD, &raw mut nid2) != 0) {
+                var _d = Shell_NotifyIconW(WIN32_NIM_DELETE, &raw mut nid2)
+                g_notify_probe_available = true
+            }
+        }
+        var _w = window::DestroyWindow(owner)
+        return g_notify_probe_available
+    }
+}
+
+public func win32_notifications_available() : bool {
+    return win32_notify_probe()
+}
+
+func win32_notify_utf8_valid_units(v : string_view, max_units : size_t) : bool {
+    unsafe {
+        if(v.size() == 0u) { return false }
+        var src = v.data()
+        var i : size_t = 0u
+        while(i < v.size()) {
+            if(src[i] == (0 as char)) { return false }
+            i = i + 1u
+        }
+        var units = MultiByteToWideChar(65001u32, 8u32, src, v.size() as int, null, 0)
+        if(units <= 0) { return false }
+        return (units as size_t) <= max_units
+    }
+}
+
+func win32_notify_info_flag(icon : string_view) : u32 {
+    if(icon.equals(&string_view("warning")) || icon.equals(&string_view("warn"))) { return WIN32_NIIF_WARNING }
+    if(icon.equals(&string_view("error")) || icon.equals(&string_view("danger"))) { return WIN32_NIIF_ERROR }
+    return WIN32_NIIF_INFO
+}
 
 public struct NativeNotification {
     var title : string
@@ -746,29 +912,127 @@ public struct NativeNotification {
     var icon : string
     var open : bool
     var last_error : string
+    var owner_hwnd : window::HWND
+    var owns_owner : bool
+    var uid : u32
+    var tray_added : bool
 
     public func empty() : NativeNotification {
-        return NativeNotification { title : string(), body : string(), icon : string(), open : false, last_error : string() }
+        return NativeNotification {
+            title : string(), body : string(), icon : string(), open : false,
+            last_error : string(), owner_hwnd : null, owns_owner : false,
+            uid : 0u32, tray_added : false
+        }
     }
     public func is_open(&self) : bool { return self.open }
     public func error(&self) : string_view { return self.last_error.to_view() }
     public func create(title : string_view, body : string_view, icon : string_view) : Result<NativeNotification,UiError> {
         if(title.size() == 0u) { return Result.Err<NativeNotification,UiError>(UiError.make(ErrorCode.InvalidArgument, "notification needs a title")) }
         if(body.size() == 0u) { return Result.Err<NativeNotification,UiError>(UiError.make(ErrorCode.InvalidArgument, "notification needs a body")) }
+        if(icon.size() > NOTIFY_MAX_ICON_BYTES) { return Result.Err<NativeNotification,UiError>(UiError.make(ErrorCode.InvalidArgument, "notification icon name is too long")) }
+        if(!win32_notify_utf8_valid_units(title, NOTIFY_MAX_TITLE_UNITS)) {
+            return Result.Err<NativeNotification,UiError>(UiError.make(ErrorCode.InvalidArgument, "notification title is invalid UTF-8, contains NUL, or exceeds 63 UTF-16 units"))
+        }
+        if(!win32_notify_utf8_valid_units(body, NOTIFY_MAX_BODY_UNITS)) {
+            return Result.Err<NativeNotification,UiError>(UiError.make(ErrorCode.InvalidArgument, "notification body is invalid UTF-8, contains NUL, or exceeds 255 UTF-16 units"))
+        }
         var n = NativeNotification.empty()
         n.title.append_view(&title)
         n.body.append_view(&body)
         n.icon.append_view(&icon)
         return Result.Ok<NativeNotification,UiError>(n)
     }
-    public func show(&mut self) : Result<Unit,UiError> {
-        self.open = false
-        self.last_error.clear()
-        self.last_error.append_view(&string_view("Unsupported: Windows toast/tray notifications are not implemented in the P3.3 Win32 shell"))
-        return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Unsupported, "Windows notifications are not implemented"))
+
+    func cleanup_tray(&mut self) {
+        unsafe {
+            if(self.tray_added && self.owner_hwnd != null) {
+                var nid = zeroed<Win32NotifyIconDataW>()
+                nid.cbSize = sizeof(Win32NotifyIconDataW) as u32
+                nid.hWnd = self.owner_hwnd
+                nid.uID = self.uid
+                var _d = Shell_NotifyIconW(WIN32_NIM_DELETE, &raw mut nid)
+                self.tray_added = false
+                if(g_notify_refs > 0u32) { g_notify_refs = g_notify_refs - 1u32 }
+            }
+            if(self.owns_owner && self.owner_hwnd != null) {
+                if(IsWindow(self.owner_hwnd) != 0) {
+                    var _w = window::DestroyWindow(self.owner_hwnd)
+                }
+            }
+            self.owns_owner = false
+            self.owner_hwnd = null
+            self.open = false
+        }
     }
+
+    public func show(&mut self) : Result<Unit,UiError> {
+        unsafe {
+            self.last_error.clear()
+            if(self.open || self.tray_added) { self.cleanup_tray() }
+            if(!win32_notify_utf8_valid_units(self.title.to_view(), NOTIFY_MAX_TITLE_UNITS) ||
+               !win32_notify_utf8_valid_units(self.body.to_view(), NOTIFY_MAX_BODY_UNITS)) {
+                self.last_error.append_view(&string_view("Invalid notification title/body"))
+                return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "notification title/body is invalid or too long"))
+            }
+            var owner : window::HWND = null
+            var owns = false
+            var hp = win32_host_current()
+            if(hp != null && hp.hwnd != null && IsWindow(hp.hwnd) != 0) {
+                owner = hp.hwnd
+            } else {
+                owner = win32_notify_create_owner()
+                if(owner == null) {
+                    self.last_error.append_view(&string_view("Unsupported: no notification owner window"))
+                    return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Unsupported, "Windows notification owner window unavailable"))
+                }
+                owns = true
+            }
+            g_notify_next_uid = g_notify_next_uid + 1u32
+            if(g_notify_next_uid == 0u32) { g_notify_next_uid = 1u32 }
+            var uid = g_notify_next_uid
+
+            var nid = zeroed<Win32NotifyIconDataW>()
+            nid.cbSize = sizeof(Win32NotifyIconDataW) as u32
+            nid.hWnd = owner
+            nid.uID = uid
+            nid.uFlags = WIN32_NIF_MESSAGE | WIN32_NIF_ICON | WIN32_NIF_TIP
+            nid.uCallbackMessage = NOTIFY_WM_APP_CALLBACK
+            nid.hIcon = LoadIconW(null, WIN32_IDI_APPLICATION_ICON)
+            if(nid.hIcon == null) { nid.uFlags = WIN32_NIF_MESSAGE | WIN32_NIF_TIP }
+            var _tip = shell_wide_from_view(string_view("Chemical UI"), &raw mut nid.szTip[0], 128u)
+            if(Shell_NotifyIconW(WIN32_NIM_ADD, &raw mut nid) == 0) {
+                if(owns) { var _w = window::DestroyWindow(owner) }
+                self.last_error.append_view(&string_view("Unsupported: Windows notification area is unavailable"))
+                return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Unsupported, "Windows notification area is unavailable"))
+            }
+            // Balloon/toast content is delivered by NIM_MODIFY with NIF_INFO.
+            var info = zeroed<Win32NotifyIconDataW>()
+            info.cbSize = sizeof(Win32NotifyIconDataW) as u32
+            info.hWnd = owner
+            info.uID = uid
+            info.uFlags = WIN32_NIF_INFO
+            var _t = shell_wide_from_view(self.title.to_view(), &raw mut info.szInfoTitle[0], 64u)
+            var _b = shell_wide_from_view(self.body.to_view(), &raw mut info.szInfo[0], 256u)
+            info.dwInfoFlags = win32_notify_info_flag(self.icon.to_view())
+            info.uTimeoutOrVersion = 5000u32
+            if(Shell_NotifyIconW(WIN32_NIM_MODIFY, &raw mut info) == 0) {
+                var _d = Shell_NotifyIconW(WIN32_NIM_DELETE, &raw mut nid)
+                if(owns) { var _w = window::DestroyWindow(owner) }
+                self.last_error.append_view(&string_view("Windows notification balloon could not be shown"))
+                return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "Windows notification balloon could not be shown"))
+            }
+            self.owner_hwnd = owner
+            self.owns_owner = owns
+            self.uid = uid
+            self.tray_added = true
+            self.open = true
+            g_notify_refs = g_notify_refs + 1u32
+            return Result.Ok<Unit,UiError>(Unit{})
+        }
+    }
+
     public func close(&mut self) {
-        self.open = false
+        self.cleanup_tray()
         self.last_error.clear()
     }
 }

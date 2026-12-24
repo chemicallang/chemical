@@ -76,44 +76,174 @@ public func host_contract_checks() : bool {
     if(windows_host_unavailable().code() != ErrorCode.Platform) { return fail("windows-unavailable") }
     if(!ui_native::backend_name().equals_with_len("win32", 5u)) { return fail("backend-name") }
     var caps = ui_native::win32_host_caps()
-    if(caps.partial_present) { return fail("caps-partial") }
+    if(!caps.partial_present) { return fail("caps-partial") }
     if(!caps.multi_window) { return fail("caps-multi-window") }
     if(!caps.native_menus) { return fail("caps-native-menus") }
     if(!caps.ime || !ui_native::win32_ime_available()) { return fail("caps-ime") }
-    if(caps.partial_present || caps.vsync || caps.notifications || caps.a11y) { return fail("caps-honest") }
+    if(caps.clipboard_images) { return fail("caps-clipboard-images-not-implemented") }
+    // Honest dynamic capabilities are only true when their probe succeeds.
+    if(caps.vsync != ui_native::win32_vsync_available()) { return fail("caps-vsync-honest") }
+    if(caps.notifications != ui_native::win32_notifications_available()) { return fail("caps-notify-honest") }
+    if(caps.a11y != ui_native::win32_a11y_available()) { return fail("caps-a11y-honest") }
+    if(ui_native::win32_vsync_available()) {
+        if(!ui_native::win32_vsync_flush()) { return fail("vsync-flush-probe") }
+    } else if(ui_native::win32_vsync_flush()) {
+        return fail("vsync-flush-without-probe")
+    }
+    return true
+}
+
+public func fill_buffer(buf : *mut ui_internal::ColorBuffer, seed : u32) {
+    unsafe {
+        var y : u32 = 0u32
+        while(y < buf.height) {
+            var x : u32 = 0u32
+            while(x < buf.width) {
+                var c = Color {
+                    r : ((x * 17u32 + y * 5u32 + seed) & 255u32) as u8,
+                    g : ((x * 3u32 + y * 29u32 + seed * 2u32) & 255u32) as u8,
+                    b : ((x * 11u32 + y * 7u32 + seed * 3u32) & 255u32) as u8,
+                    a : 255u8
+                }
+                ui_internal::raster_set_pixel(buf, x, y, c)
+                x = x + 1u32
+            }
+            y = y + 1u32
+        }
+    }
+}
+
+func presenter_dib_matches(p : &ui_native::Win32Presenter, ref : &ui_native::Win32Presenter, w : u32, h : u32) : bool {
+    if(p.dib_hash() != ref.dib_hash()) { return false }
+    var y : u32 = 0u32
+    while(y < h) {
+        var x : u32 = 0u32
+        while(x < w) {
+            var a = p.dib_pixel(x, y)
+            var b = ref.dib_pixel(x, y)
+            if(a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a) { return false }
+            x = x + 1u32
+        }
+        y = y + 1u32
+    }
     return true
 }
 
 public func presenter_checks() : bool {
     var buf = ui_internal::ColorBuffer.new(8u32, 4u32)
+    fill_buffer(&raw mut buf, 0u32)
     var null_hwnd : window::HWND = null
-    var p = ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 2.0f, 3u32)
-    if(!p.is_ready()) { return fail("presenter-dib") }
+    var p = ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 1.0f, 1u32)
+    var ref = ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 1.0f, 1u32)
+    if(!p.is_ready() || !ref.is_ready()) { return fail("presenter-dib") }
     var hi = p.info()
     if(!hi.backend.equals_with_len("win32", 5u)) { return fail("presenter-backend") }
-    if(hi.scale != 2.0f || hi.monitors != 3u32) { return fail("presenter-info") }
-    if(hi.caps.vsync || hi.caps.partial_present) { return fail("presenter-caps") }
+    if(hi.scale != 1.0f || hi.monitors != 1u32) { return fail("presenter-info") }
+    if(!hi.caps.partial_present) { return fail("presenter-caps-partial") }
+    if(hi.caps.vsync != ui_native::win32_vsync_available()) { return fail("presenter-caps-vsync") }
     var d = p.desc_value()
     if(d.width != 8u32 || d.height != 4u32 || d.stride != 32u32) { return fail("presenter-desc") }
     var acq = p.acquire(d)
     if(acq is Result.Err) { return fail("presenter-acquire") }
     var Ok(s) = acq else return false
     if(s.bytes != 128u32) { return fail("presenter-bytes") }
-    unsafe {
-        s.data[0] = 200u8; s.data[1] = 100u8; s.data[2] = 50u8; s.data[3] = 255u8
-    }
-    var damage = vector<Rect>()
-    damage.push(Rect.new(0.0f, 0.0f, 4.0f, 4.0f))
-    var pr = p.present(damage.as_span())
+
+    // First present is always a full frame even when only a sub-rectangle is
+    // damaged; that seeds the persistent DIB for later partial presents.
+    var small = vector<Rect>()
+    small.push(Rect.new(0.0f, 0.0f, 4.0f, 4.0f))
+    var pr = p.present(small.as_span())
     if(pr is Result.Err) { return fail("presenter-present") }
-    if(p.present_count() != 1u64) { return fail("presenter-presents") }
-    if(p.damage_count() != 1u32 || p.damage_bounds().w != 4.0f) { return fail("presenter-damage") }
-    if(p.converted_pixels() != 32u64 || p.painted_pixels() != 32u64) { return fail("presenter-pixels") }
-    if(!p.last_full_present()) { return fail("presenter-full") }
+    if(p.present_count() != 1u64 || p.full_present_count() != 1u64 || p.partial_present_count() != 0u64) { return fail("presenter-first-full-counters") }
+    if(!p.last_full_present()) { return fail("presenter-first-full") }
+    if(p.converted_pixels() != 32u64 || p.painted_pixels() != 32u64) { return fail("presenter-first-full-pixels") }
+    if(p.damage_count() != 1u32 || p.damage_bounds().w != 8.0f || p.damage_bounds().h != 4.0f) { return fail("presenter-first-full-damage") }
+    var full = vector<Rect>()
+    full.push(Rect.new(0.0f, 0.0f, 8.0f, 4.0f))
+    if(ref.present(full.as_span()) is Result.Err) { return fail("presenter-ref-full") }
+    if(!presenter_dib_matches(&p, &ref, 8u32, 4u32)) { return fail("presenter-first-full-match") }
+
+    // Modify pixels inside a 3x2 subset and present only that damage rect.
+    ui_internal::raster_set_pixel(&raw mut buf, 2u32, 1u32, Color { r : 250u8, g : 10u8, b : 20u8, a : 255u8 })
+    ui_internal::raster_set_pixel(&raw mut buf, 3u32, 1u32, Color { r : 10u8, g : 250u8, b : 30u8, a : 255u8 })
+    ui_internal::raster_set_pixel(&raw mut buf, 4u32, 2u32, Color { r : 20u8, g : 30u8, b : 250u8, a : 255u8 })
+    var part = vector<Rect>()
+    part.push(Rect.new(2.0f, 1.0f, 3.0f, 2.0f))
+    var pr2 = p.present(part.as_span())
+    if(pr2 is Result.Err) { return fail("presenter-partial-present") }
+    if(p.present_count() != 2u64 || p.full_present_count() != 1u64 || p.partial_present_count() != 1u64) { return fail("presenter-partial-counters") }
+    if(p.last_full_present()) { return fail("presenter-partial-not-full") }
+    if(p.converted_pixels() != 6u64 || p.painted_pixels() != 6u64) { return fail("presenter-partial-pixels") }
+    if(p.damage_count() != 1u32 || p.damage_bounds().x != 2.0f || p.damage_bounds().y != 1.0f || p.damage_bounds().w != 3.0f || p.damage_bounds().h != 2.0f) { return fail("presenter-partial-damage") }
+    if(ref.present(full.as_span()) is Result.Err) { return fail("presenter-ref-full2") }
+    if(!ref.last_full_present() || ref.full_present_count() != 2u64) { return fail("presenter-full-frame-detected") }
+    if(!presenter_dib_matches(&p, &ref, 8u32, 4u32)) { return fail("presenter-partial-match") }
+
+    // Overlapping damage rects merge to one bounding rect; conversion and
+    // painted counters cover the merged region exactly once.
+    ui_internal::raster_set_pixel(&raw mut buf, 0u32, 0u32, Color { r : 1u8, g : 2u8, b : 3u8, a : 255u8 })
+    ui_internal::raster_set_pixel(&raw mut buf, 2u32, 1u32, Color { r : 200u8, g : 100u8, b : 50u8, a : 255u8 })
+    var overlap = vector<Rect>()
+    overlap.push(Rect.new(0.0f, 0.0f, 3.0f, 2.0f))
+    overlap.push(Rect.new(2.0f, 1.0f, 3.0f, 2.0f))
+    if(p.present(overlap.as_span()) is Result.Err) { return fail("presenter-overlap-present") }
+    if(p.partial_present_count() != 2u64) { return fail("presenter-overlap-counters") }
+    if(p.converted_pixels() != 15u64 || p.painted_pixels() != 15u64) { return fail("presenter-overlap-pixels") }
+    if(p.damage_count() != 1u32 || p.damage_bounds().w != 5.0f || p.damage_bounds().h != 3.0f) { return fail("presenter-overlap-damage") }
+    if(ref.present(full.as_span()) is Result.Err) { return fail("presenter-ref-full3") }
+    if(!presenter_dib_matches(&p, &ref, 8u32, 4u32)) { return fail("presenter-overlap-match") }
+
+    // Clipped damage at the right/bottom edge: only visible pixels converted.
+    ui_internal::raster_set_pixel(&raw mut buf, 7u32, 3u32, Color { r : 77u8, g : 88u8, b : 99u8, a : 255u8 })
+    var edge = vector<Rect>()
+    edge.push(Rect.new(6.0f, 2.0f, 10.0f, 10.0f))
+    if(p.present(edge.as_span()) is Result.Err) { return fail("presenter-edge-present") }
+    if(p.partial_present_count() != 3u64) { return fail("presenter-edge-counters") }
+    if(p.converted_pixels() != 4u64 || p.painted_pixels() != 4u64) { return fail("presenter-edge-pixels") }
+    if(p.damage_bounds().w != 2.0f || p.damage_bounds().h != 2.0f) { return fail("presenter-edge-damage") }
+    if(ref.present(full.as_span()) is Result.Err) { return fail("presenter-ref-full4") }
+    if(!presenter_dib_matches(&p, &ref, 8u32, 4u32)) { return fail("presenter-edge-match") }
+
+    // Empty damage falls back to a full frame.
+    var none = vector<Rect>()
+    if(p.present(none.as_span()) is Result.Err) { return fail("presenter-empty-present") }
+    if(!p.last_full_present() || p.full_present_count() != 2u64 || p.partial_present_count() != 3u64) { return fail("presenter-empty-full") }
+    if(p.converted_pixels() != 32u64 || p.painted_pixels() != 32u64) { return fail("presenter-empty-pixels") }
+
+    // More than 64 damage rects cannot be trusted to cover the frame, so the
+    // presenter reports the dropped count and falls back to a full present.
+    var many = vector<Rect>()
+    var mi : u32 = 0u32
+    while(mi < 65u32) {
+        many.push(Rect.new((mi % 8u32) as float, ((mi / 8u32) % 4u32) as float, 1.0f, 1.0f))
+        mi = mi + 1u32
+    }
+    if(p.present(many.as_span()) is Result.Err) { return fail("presenter-many-present") }
+    if(!p.last_full_present() || p.full_present_count() != 3u64) { return fail("presenter-many-full") }
+    if(p.damage_dropped_count() != 1u32) { return fail("presenter-many-dropped") }
+
+    // A single full-frame damage rect (theme/text-scale/clip full damage) is
+    // a full present.
+    if(p.present(full.as_span()) is Result.Err) { return fail("presenter-whole-present") }
+    if(!p.last_full_present() || p.full_present_count() != 4u64) { return fail("presenter-whole-full") }
+
+    // Resize: DIB reallocates and the next present is full again.
     var rr = p.resize(16u32, 8u32, 1.0f)
-    if(rr is Result.Err) { return fail("presenter-resize") }
-    var hi2 = p.info()
-    if(p.desc_value().width != 16u32 || hi2.scale != 1.0f) { return fail("presenter-resize-desc") }
+    var rr_ref = ref.resize(16u32, 8u32, 1.0f)
+    if(rr is Result.Err || rr_ref is Result.Err) { return fail("presenter-resize") }
+    fill_buffer(&raw mut buf, 7u32)
+    var hi_r = p.info()
+    if(p.desc_value().width != 16u32 || hi_r.scale != 1.0f) { return fail("presenter-resize-desc") }
+    var tiny = vector<Rect>()
+    tiny.push(Rect.new(0.0f, 0.0f, 2.0f, 2.0f))
+    if(p.present(tiny.as_span()) is Result.Err) { return fail("presenter-resize-present") }
+    if(!p.last_full_present() || p.full_present_count() != 5u64) { return fail("presenter-resize-full") }
+    if(p.converted_pixels() != 128u64 || p.painted_pixels() != 128u64) { return fail("presenter-resize-pixels") }
+    var full16 = vector<Rect>()
+    full16.push(Rect.new(0.0f, 0.0f, 16.0f, 8.0f))
+    if(ref.present(full16.as_span()) is Result.Err) { return fail("presenter-ref-resize") }
+    if(!presenter_dib_matches(&p, &ref, 16u32, 8u32)) { return fail("presenter-resize-match") }
+
     p.request_frame()
     if(p.frame_request_count() != 1u64) { return fail("presenter-frame-req") }
     p.set_cursor(Cursor.Hand)
@@ -125,6 +255,7 @@ public func presenter_checks() : bool {
     if(!p.is_closed()) { return fail("presenter-closed") }
     var acq2 = p.acquire(p.desc_value())
     if(acq2 is Result.Ok) { return fail("presenter-acquire-after-close") }
+    ref.close()
     return true
 }
 
@@ -221,14 +352,21 @@ public func smoke_click_key() : bool {
     if(st.renders == 0u32 || st.presents == 0u32) { return fail("smoke-present") }
     if(st.width < 240u32 || st.height < 160u32) { return fail("smoke-size") }
     if(st.pixels_converted == 0u64) { return fail("smoke-convert") }
+    if(ui_native::win32_vsync_available()) {
+        if(st.vsync_waits == 0u64) { return fail("smoke-vsync-waits") }
+    } else if(st.vsync_waits != 0u64) {
+        return fail("smoke-vsync-unexpected")
+    }
+    if(st.partial_presents + st.full_presents != st.presents) { return fail("smoke-present-counter-split") }
+    if(st.full_presents == 0u64) { return fail("smoke-full-present") }
     if(app.clicks != 1u32 || app.commands != 1u32 || !app.toggled) { return fail("smoke-click-command") }
     if(app.text_count == 0u32 || app.last_text_len != 1u32) { return fail("smoke-text") }
     if(!app.closed) { return fail("smoke-on-close") }
     if(st.close_seen) { return fail("smoke-unexpected-close") }
     unsafe {
-        printf("ui_win32 smoke-click PASS renders=%u presents=%u frames=%u clicks=%u commands=%u text=%u views=%u size=%ux%u scale=%.2f\n",
+        printf("ui_win32 smoke-click PASS renders=%u presents=%u frames=%u clicks=%u commands=%u text=%u views=%u size=%ux%u scale=%.2f partial=%llu full=%llu vsync_waits=%llu\n",
                st.renders, st.presents, st.frames, app.clicks, app.commands, app.text_count, g_views,
-               st.width, st.height, st.scale as double)
+               st.width, st.height, st.scale as double, st.partial_presents, st.full_presents, st.vsync_waits)
     }
     return true
 }
@@ -271,15 +409,34 @@ public func headless_path_check() : bool {
 } // namespace win32_tests
 
 public func main(argc : int, argv : **char) : int {
+    var fixture = false
+    unsafe {
+        if(argc >= 2) {
+            var arg1 = argv[1]
+            if(arg1 != null) {
+                var v = string_view.make_no_len(arg1)
+                if(v.equals_with_len("--a11y-fixture", 14u)) { fixture = true }
+            }
+        }
+    }
+    if(fixture) { return win32_a11y_fixture_tests::fixture_run() }
     if(!win32_tests::mapping_checks()) { return 1 }
     if(!win32_tests::host_contract_checks()) { return 1 }
     if(!win32_tests::presenter_checks()) { return 1 }
+    if(!win32_clipboard_tests::clipboard_run()) { return 1 }
     if(!win32_tests::headless_path_check()) { return 1 }
     if(!win32_tests::smoke_click_key()) { return 1 }
     if(!win32_tests::smoke_window_close()) { return 1 }
     if(!win32_mw_tests::multiwindow_run()) { return 1 }
     if(!win32_ime_tests::ime_run()) { return 1 }
     if(!win32_shell_tests::shell_run()) { return 1 }
-    unsafe { printf("ui_win32 ALL PASS\n") }
+    unsafe {
+        var c = ui_native::win32_host_caps()
+        printf("ui_win32 caps partial=%d vsync=%d multi_window=%d ime=%d clipboard_images=%d drop_files=%d menus=%d notifications=%d a11y=%d\n",
+            c.partial_present as int, c.vsync as int, c.multi_window as int, c.ime as int,
+            c.clipboard_images as int, c.drop_files as int, c.native_menus as int,
+            c.notifications as int, c.a11y as int)
+        printf("ui_win32 ALL PASS\n")
+    }
     return 0
 }

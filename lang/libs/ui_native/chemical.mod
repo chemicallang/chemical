@@ -10,10 +10,12 @@ source "src/win32_presenter.ch" if windows
 source "src/win32_ime.ch" if windows
 source "src/win32_shell.ch" if windows
 source "src/win32.ch" if windows
+source "src/win32_a11y.ch" if windows
 source "src/win32_debug.ch" if windows
 
 import cstd
 import std
+import core
 import fs
 import path
 import environment

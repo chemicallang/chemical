@@ -43,12 +43,30 @@ not a status ledger.
     `chemical-ui-<pid>.json` discovery with `%TEMP%` fallback, exclusive
     `CREATE_NEW` + reparse safety, `SO_EXCLUSIVEADDRUSE` bind, capture
     confinement with real-path checks), full `win32_debug.ch` host bridge, and
-    live inspector F12/Escape/pick wiring. Real Win32 probe PASS 218 checks +
-    fallback (`evidence/P5-win32/`).
+    live inspector F12/Escape/pick wiring.
+  - Windows debug gaps/tooling (`15f8746b0`, `cceb136a8`): `ui_cli` Windows
+    discovery + `process_win.ch` `CreateProcessA` launcher, `ui-cli-windows.ps1`,
+    `ui-mcp-windows.ps1`, `ui-probe-windows.ps1`, Python probe portability;
+    wide `CHEMICAL_UI_CAPTURE_ROOT`; Win32 `capture.replay` deterministic action
+    replay; real `PostMessageW` OS input capture recording; window-kind
+    `events.subscribe` real focus/open/close events; real Win32 probe now
+    **266 checks + fallback** (`evidence/P5-win32/`, `evidence/P5-win32/cli-mcp/`).
+  - Win32 capability gaps (`18b74043d`): real `Shell_NotifyIconW` tray-balloon
+    notifications, Unicode `CF_UNICODETEXT` clipboard (+`CF_TEXT` fallback),
+    damage-rect partial present + `dwmapi!DwmFlush` vsync pacing, and a real
+    MSAA `IAccessible` bridge verified by an external cross-process PowerShell
+    probe (LLVM+TCC). Native UIA provider remains unimplemented
+    (`evidence/P3.3-gaps/`).
+  - GPU shape/effect slice (`89044bfc4`): 5 new Chemical-generated SPIR-V
+    shaders (analytic rounded rect/border, 4x4 line capsule, linear/radial
+    gradient, SDF+erf shadow), scene effect ops, `display_scene.ch` DisplayList
+    conversion with CPU parity, and bounded 3-attempt recovery + CPU fallback
+    verified by `win_gpu PASS` on RTX A2000 (`evidence/P3.11-win32/`).
 - There is still **no full GPU display-list UI renderer**: `ui_gpu` has partial
-  Vulkan primitives and the single-pass scene compositor,
-  `renderer_implemented=false`, and functional GPU UI render CI remains
-  `not-applicable`. Do not claim GPU parity or acceleration.
+  Vulkan primitives, the single-pass compositor and DisplayList conversion, but
+  `renderer_implemented=false` (not wired to presenter/`select()`), and
+  functional GPU UI render CI remains `not-applicable`. Do not claim full GPU
+  parity or acceleration; recovery is exercised with injected counters only.
 - The base tree's `TCCCompiler.exe` builds, but TCC-native example apps on
   Windows still fail at startup in `ui_gpu::resolve`/`vkCreateInstance`
   (`RUNTIME ERROR: caught exception e06d7363`, reproduced in reduced C under
@@ -56,9 +74,9 @@ not a status ledger.
   main`. Use the LLVM `Compiler.exe` for Windows UI binaries until those are
   fixed.
 - `windows-native` is structured and validated locally/structurally, but the
-  GitHub Actions job **has not been run on GitHub yet**. At the time of this
-  update the aggregate local `scripts/ui-ci-windows.ps1 -Compiler llvm` gate was
-  still running; component checks and modules listed below passed individually.
+  GitHub Actions job **has not been run on GitHub yet**. Local components pass;
+  the final aggregate local CI/probe verification was still running at the time
+  of this update; component checks and probes listed below passed individually.
 
 ## Windows prerequisites
 
@@ -133,6 +151,10 @@ All UI test scripts write executables, scratch builds and logs under the ignored
 # Windows debug probe (real TCP; not in the default ui-ci-windows module list):
 cmake-build-debug\Compiler.exe lang\tests\ui_windows_debug\chemical.mod -o <app.exe> --mode debug_quick --no-cache
 python lang\tests\ui_windows_debug\probe.py --exe <app.exe> --artifact-dir <artifacts-dir>
+# Windows ui_cli/MCP/probe wrappers (real end-to-end; not gated by default modules):
+./scripts/ui-cli-windows.ps1 build
+./scripts/ui-mcp-windows.ps1 --version
+./scripts/ui-probe-windows.ps1 -Compiler cmake-build-debug\Compiler.exe -WithTempDiscovery -WithRawProbe
 ```
 
 - `ui-test.ps1` supports `-Compiler llvm|tcc` (using
@@ -173,7 +195,11 @@ python lang\tests\ui_windows_debug\probe.py --exe <app.exe> --artifact-dir <arti
   (harness 67/67 PASS) rather than the default module list. The Win32 debug
   probe `lang/tests/ui_windows_debug` is driven by `probe.py` against a built
   app and is likewise not in the default `ui-ci-windows.ps1` module list (it is
-  validated manually, not gated by `windows-native`).
+  validated manually, not gated by `windows-native`). The Windows
+  `ui_cli`/MCP/probe wrappers (`ui-cli-windows.ps1`, `ui-mcp-windows.ps1`,
+  `ui-probe-windows.ps1`) are also validated locally rather than by
+  `ui-ci-windows.ps1`; `ui-test.ps1` bash-probe filters (`cli`, `mcp`, `debug`,
+  `watch`, `p82b`, `update`, `diagnostics`) remain `BLOCKED` on Windows.
 
 ## Verified on this Windows host
 
@@ -190,48 +216,81 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
   WSI). `-Filter contract` passes on LLVM.
 - Standalone modules (LLVM `Compiler.exe`, also exercised in worktrees and on
   main integration):
-  - `lang/tests/ui_win32`: `headless`, `smoke-click`, `smoke-close`,
-    `multiwindow`, `ime`, `shell` ALL PASS.
+  - `lang/tests/ui_win32`: LLVM+TCC ALL PASS (`headless`, `smoke-click` partial/
+    vsync counters, `smoke-close`, `multiwindow`, `ime`, `shell notify=shell-tray`,
+    `clipboard` unicode/emoji/empty/invalid/oversize, caps
+    `partial=1 vsync=1 multi_window=1 ime=1 clipboard_images=0 drop_files=0
+    menus=1 notifications=1 a11y=1`). External PowerShell MSAA probe PASS on
+    both builds (`root role 10`, `children=7`, focus/action/`clicked=1`; native
+    UIA client sees root with 0 children).
   - `lang/tests/ui_windows_text`: `UI WINDOWS TEXT PASS` (DirectWrite
     `layout_ok=1 bidi=1`; Latin/kerning/Arabic/Hebrew/Devanagari/CJK/tnum/wrap/
     fallback; font discovery registry/dirs with English names).
-  - `lang/tests/ui_windows_gpu`: `win_gpu PASS` (real Win32 window
-    present/readback/resize, multi-page/multi-source, nine-slice, injected
-    device-loss/OOD mapping; NVIDIA RTX A2000 hardware path).
+  - `lang/tests/ui_windows_gpu`: `win_gpu PASS` after P3.14 regeneration (real
+    Win32 window present/readback/resize, multi-page/multi-source, nine-slice,
+    injected device-loss/OOD mapping, new shape/effect shaders + DisplayList
+    conversion CPU parity, bounded recovery/CPU fallback; NVIDIA RTX A2000).
   - `lang/tests/ui_windows_release` via `scripts/ui-p82b-windows.ps1`: harness
     PASS 67/67 (pure-Chemical Ed25519 verify, update download/atomic rename,
     crash handler + minidump fallback, `ui_assets` Windows paths, relocatable
     bundle launcher).
   - `lang/tests/ui_windows_debug` via `probe.py`: `WINDOWS DEBUG PROBE PASS
-    (218 checks)` and `WINDOWS DEBUG FALLBACK PASS` over real localhost TCP
+    (266 checks)` and `WINDOWS DEBUG FALLBACK PASS` over real localhost TCP
     (discovery/auth, tree/find/inspect, audit primary+extra, screenshots/
-    overlay/highlight, all input gestures + edit-model IME verbs,
-    action.invoke, clock/animation/frame.step/wait.idle, theme/density/scale/
-    state roundtrip, capture confinement + frames/manifest/inputs + extra
-    capture, logs/events/error, window list/focus/close, live inspector
-    F12/pick/Escape, clean shutdown + discovery removal). Existing
-    `lang/tests/ui_win32` ALL PASS regression and static gates pass.
+    overlay/highlight, all input gestures + edit-model IME verbs, action.invoke,
+    clock/animation/frame.step/wait.idle, theme/density/scale/state roundtrip,
+    capture confinement + frames/manifest/inputs + extra capture, Win32
+    `capture.replay` deterministic action exact hash, wide non-ASCII capture
+    root, real `PostMessageW` OS input recording with DPI context, `{kinds:["window"]}`
+    real focus/open/close events, logs/error, window list/focus/close, live
+    inspector F12/pick/Escape, clean shutdown + discovery removal).
+  - Windows `ui_cli`/MCP probes (`15f8746b0`): `scripts/ui-probe-windows.ps1`
+    exit 0 (`WINDOWS UI CLI/MCP PROBE PASS`); smoke PASS; `ui_cli_probe.py`
+    PASS 117 checks/70 calls; `--discovery-mode temp` PASS 113/69;
+    `ui-mcp-probe.py` PASS 147 checks/29 tools; MCP wrapper handshake
+    `tool_count=29`, `capabilities_ok=True`; real PNG diff works
+    (`evidence/P5-win32/cli-mcp/`). `ui-debug_probe.py` was only made
+    portability-compatible, not claimed as a full Windows pass.
 - Real apps: `ui_settings` compiles with LLVM `Compiler.exe`, launches a real
   Win32 window with timed exit `0` (`CHEMICAL_UI_QUIT_AFTER_MS`), and
   `--ui-headless` exits `0`; `ui_chat` launches and exits cleanly. The Windows
   bundler (`scripts/ui-bundle-windows.ps1`) produced a relocatable ZIP + `.cmd`
-  launcher for the real `ui_settings` binary.
+  launcher for the real `ui_settings` binary. A TCC build of `ui_settings`
+  failed in pre-existing translated C (`RegOpenKeyExA` redefinition) outside
+  the touched files; the `ui_win32` test suite itself builds/passes under TCC.
 
 ## Windows platform status / known limitations
 
-- **Win32 host (P3.3, `d7209fc9b`, `9211f2a32`)**: real Win32 window, DIB/GDI
-  full-frame present, shared UI pipeline, pointer/wheel/key/Unicode input,
-  close/DPI/timers, multi-window registry with real extra top-level windows,
-  Imm32 IME bridge, native popup menus, modal file/message dialogs.
+- **Win32 host (P3.3, `d7209fc9b`, `9211f2a32`, `18b74043d`)**: real Win32
+  window, DIB/GDI present with damage-rect partial present + per-rect BitBlt
+  (overlap-safe union for overlaps; full fallback on first/resize/empty/>64/
+  full-frame; pixel-identical to full), shared UI pipeline, pointer/wheel/key/
+  Unicode input, close/DPI/timers, multi-window registry with real extra
+  top-level windows, Imm32 IME bridge, native popup menus, modal file/message
+  dialogs, `Shell_NotifyIconW` tray-balloon notifications, Unicode clipboard,
+  dynamic `dwmapi!DwmFlush` vsync pacing, and MSAA `IAccessible` bridge.
   Honest gaps:
-  - notifications are typed `Unsupported` (no Shell_NotifyIcon/toast);
-  - accessibility (`a11y`/UIA/MSAA) is `false`;
-  - `vsync` and `partial_present` are `false` (GDI full-frame BitBlt only);
-  - clipboard uses the existing CF_TEXT API (ASCII/ANSI text; Unicode
-    clipboard not verified); `clipboard_images`/`drop_files` are `false`;
+  - notifications are tray-balloon (`Shell_NotifyIconW` + `NIF_INFO`), not
+    WinRT Toast XML; balloon click events are not surfaced, caller must call
+    `close()`, shell availability is probed once and cached (Explorer restart
+    not re-probed); `show` returns typed `Unsupported` when no shell/tray;
+  - accessibility is **MSAA only**: `HostCaps.a11y=1` when available; native
+    UIA `IRawElementProviderSimple/Fragment` is NOT implemented
+    (`UIAutomationClient.FromHandle` sees root with 0 children); `put_accName/
+    Value`, IDispatch dynamic invoke, help topics return honest
+    `E_NOTIMPL`/`DISP_E_*`; extra-window a11y wired but external probe
+    primary-only; 16-slot provider pool bounded/cleared on window teardown;
+    `CoUninitialize` not called at teardown;
+  - `vsync=1` only when `dwmapi!DwmFlush` probes OK (`DwmFlush` once per real
+    presented frame; compositor pacing, not DXGI waitable swapchain/tearing
+    control); capability stays false otherwise;
+  - clipboard is Unicode `CF_UNICODETEXT` with ASCII `CF_TEXT` fallback
+    (UTF-8↔UTF-16; empty/emoji/multiline roundtrip; invalid UTF-8/embedded NUL/
+    oversize rejected; bounds 1 MiB UTF-8 / 512K UTF-16 units);
+    `clipboard_images`/`drop_files` are `false` (no public clipboard-image API);
   - IME tests inject composition/commit/cancel through the public bridge and
-    exercise real `WM_IME_*` routing; live third-party IME candidate UI is not
-    automated, and the multi-window IME test covers the primary window;
+    exercise real `WM_IME_*` routing; live third-party/physical IME candidate UI
+    is not automated, and the multi-window IME test covers the primary window;
   - file-dialog validation/state and modal message-dialog actions are automated;
     live OS file-dialog interaction is manual;
   - `on_close` veto is ignored as on GTK.
@@ -240,35 +299,68 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
   verified; `caps.bidi` is true only when the DirectWrite probe and layout guard
   pass; POSIX/Linux shaping paths are unchanged. macOS CoreText remains blocked
   by the missing macOS SDK/runner.
-- **Windows Vulkan (`7fd5baaff`, `9d9a463bc`)**: loader/Win32 surface/WSI and
-  primitives work on hardware, but there is no full renderer or parity claim:
-  GPU primitives for rounded rect/border/line/path/gradient/shadow are still
-  missing, full CPU-GPU corpus parity and GPU benchmarks/CI are open, real
-  hardware device loss is not simulated (injected OOD/device-lost mappings
-  only), `renderer_implemented=false`, no software ICD was installed on this
-  host, `VK_EXT_headless_surface` is absent (hidden Win32 surface fallback is
-  used), and TCC-built binaries crash in `vkCreateInstance` (`e06d7363`).
-- **Windows debug/inspector (P5 Win32, `c9b546ad4`, `evidence/P5-win32/`)**:
-  real TCP JSON-RPC debug server, Win32 host debug bridge, capture/screenshot
-  from DIB, input/IME edit-model dispatch, state snapshot/restore, window
-  targeting and live inspector F12/Escape/pick are implemented and verified on
-  real localhost TCP (`WINDOWS DEBUG PROBE PASS (218 checks)` + `WINDOWS DEBUG
-  FALLBACK PASS`). Security notes: discovery uses `%LOCALAPPDATA%` with
-  `%TEMP%`/`GetTempPathW` fallback, exclusive `CREATE_NEW`/reparse rejection,
-  inherits per-user directory ACL (no POSIX `0600` mode bits); Windows bind uses
-  `SO_EXCLUSIVEADDRUSE`; capture confinement rejects `..`/outside/directory
-  junctions/regular-file destinations via real-path checks. Remaining gaps:
-  - UIA accessibility remains `false`;
+- **Windows Vulkan (`7fd5baaff`, `9d9a463bc`, `89044bfc4`)**: loader/Win32
+  surface/WSI and primitives work on hardware, with 5 additional Chemical-
+  generated SPIR-V shape/effect shaders (analytic rounded rect/border, 4x4
+  line capsule, linear/radial gradient up to 3 premultiplied stops, SDF+erf
+  shadow), scene effect ops, `display_scene.ch` DisplayList conversion (Rect/
+  RoundedRect/Border/Line/Gradient/Shadow/Image fit+filter+nine-slice/Text
+  glyph runs, clips/translation/uniform transforms/layer-opacity folding;
+  Path/Icon/path gradients/rotated or skewed transforms/>3 stops counted
+  unsupported/skipped), CPU parity (rounded/border/line/gradient/shadow max
+  delta 0–2; Painter/display scene max delta 2; text glyph scene max delta 1),
+  and bounded 3-attempt recovery + CPU fallback with injected transient/
+  persistent device-loss/OOM counters. There is still **no full renderer or
+  parity claim**:
+  - `renderer_implemented=false` (not wired through `select()`/presenter), no
+    full `ui_kit` golden/corpus parity, GPU benchmarks/CI open;
+  - real hardware device loss/removal and software Vulkan ICD are unavailable
+    on this host (injected counters only; no hardware-removal path claimed);
+  - fractional-edge coverage differs (CPU truncation vs GPU center coverage;
+    non-rounded gradients have no fractional-edge coverage); on-canvas line
+    caps have a CPU winding artifact so exact cap parity is not claimed;
+    layer-opacity folding can differ for overlapping translucent layers;
+    `scene_draw_display_list*` ignores `desc.scale` and CPU fallback does not
+    apply `extra_scale`; window/swapchain CPU fallback returns clear buffers
+    without OS presentation; texture fallback is exact only when source matches
+    target extent; no `spirv-val` binary was used (structural checks + RTX
+    A2000 execution);
+  - `VK_EXT_headless_surface` is absent (hidden Win32 surface fallback is
+    used), and TCC-built binaries crash in `vkCreateInstance` (`e06d7363`);
+    TCC compile/link of the GPU suite succeeds.
+- **Windows debug/inspector/tooling (P5 Win32, `c9b546ad4`, `15f8746b0`,
+  `cceb136a8`, `evidence/P5-win32/`, `evidence/P5-win32/cli-mcp/`)**: real TCP
+  JSON-RPC debug server, Win32 host debug bridge, capture/screenshot from DIB,
+  input/IME edit-model dispatch, state snapshot/restore, window targeting, live
+  inspector F12/Escape/pick, Win32 `capture.replay` deterministic action subset,
+  wide non-ASCII `CHEMICAL_UI_CAPTURE_ROOT`, real `PostMessageW` OS input
+  capture recording with DPI-awareness set/restored, and window-kind event
+  delivery are implemented and verified on real localhost TCP (`WINDOWS DEBUG
+  PROBE PASS (266 checks)` + `WINDOWS DEBUG FALLBACK PASS`). Windows
+  `ui_cli`/MCP/probe tooling is ported and verified end-to-end
+  (`ui-probe-windows.ps1` exit 0; smoke PASS; `ui_cli_probe.py` 117 checks/70
+  calls; temp discovery 113/69; `ui-mcp-probe.py` 147 checks/29 tools; wrapper
+  handshake 29 tools). Security notes: discovery uses `%LOCALAPPDATA%` with
+  `%TEMP%`/`GetTempPathW`/`C:/Windows/Temp` fallback, exclusive `CREATE_NEW`/
+  reparse rejection, inherits per-user directory ACL (no POSIX `0600` mode
+  bits); Windows bind uses `SO_EXCLUSIVEADDRUSE`; capture confinement rejects
+  `..`/outside/directory junctions/regular-file destinations via real-path
+  checks. Remaining gaps:
+  - native UIA accessibility remains unimplemented (MSAA works; see P3.3);
   - live physical Imm32 composition is not automated (edit-model IME verbs and
     bridge focus/blur are exercised);
-  - MCP adapter and `ui_cli` Windows probes are not ported/tested (raw TCP +
-    Python probe driven); `ui-test.ps1 -Filter debug` remains an unported bash
-    probe mode (`BLOCKED`);
-  - `capture.replay` was not exercised on Win32 (capture start/stop/manifest/
-    frame hashes/inputs were verified; replay server logic is shared with GTK);
-  - OS physical input injection recording is wired in host paths, but probe
-    capture input records came from the real debug input dispatch path;
-  - `events.event` window subscription path was not explicitly probed;
+  - `capture.replay` exactness covers only the deterministic action subset
+    (`action.invoke` on a pixel-stable node); pointer/key/text records without
+    a stable replayable action target are `skipped` by protocol;
+  - `ui_cli run --inherit` is POSIX-only; `CreateProcessA` uses ANSI code page
+    for app path/args (discovery env is wide); the shared `process/win` `cmd /c`
+    + handle-inheritance bug is worked around only in `process_win.ch`; stale
+    discovery `pid_alive` is always true on non-Linux; `.cmd`/`.bat` quoting
+    edge; MCP wrapper has no `--exe` (env works); `ui_debug_probe.py` is
+    portability-only, not a full Windows pass;
+  - `ui-test.ps1` bash-probe filters (`cli`, `mcp`, `debug`, `watch`, `p82b`,
+    `update`, `diagnostics`) remain `BLOCKED` on Windows (use the PowerShell
+    wrappers/`probe.py` instead);
   - WebSocket/WASM relay, macOS and GPU debug parity are out of scope.
 - **Windows release slice (`066a82d2e`)**: pure-Chemical Ed25519 verifier,
   Windows crash handling and `ui_assets` paths work; minidump exception stream
@@ -281,38 +373,44 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
   Vulkan WSI paths; GTK-only tests and unported bash probe filters report
   `BLOCKED` honestly (exit `3`). GitHub Actions `windows-native` has not run
   yet; macOS/WASM jobs are not present.
-- **TCC on Windows**: `TCCCompiler.exe` builds and version-checks, but direct
-  TCC app/hello linking fails with `unresolved reference to main`, and
-  TCC-built example apps/lib tests that enter `ui_gpu::resolve` crash with
-  `e06d7363` (reproduced in reduced C under TCC). The standalone `ui_win32`
-  suite also passes under TCC using `Renderer.Cpu`; use LLVM `Compiler.exe` for
-  UI binaries and GPU execution.
+- **TCC on Windows**: `TCCCompiler.exe` builds and version-checks; `ui_win32`
+  suite (including clipboard/shell/notifications/MSAA probes) passes under TCC
+  with `Renderer.Cpu`, and `ui_windows_gpu` compiles/links under TCC. However,
+  direct TCC app/hello linking fails with `unresolved reference to main`;
+  TCC-built binaries that execute `vkCreateInstance` crash with `e06d7363`
+  (reproduced in reduced C under TCC); and a TCC build of `ui_settings` failed
+  in pre-existing `RegOpenKeyExA` translation outside touched files. Use LLVM
+  `Compiler.exe` for UI binaries and GPU execution.
 - **macOS**: remains **blocked** (no Cocoa host/SDK/runner, no CoreText
   shaper; do not fake Darling). **WASM**: host/GPU/backend todo.
 - Remaining cross-platform gaps tracked in `STATUS.md`: native Wayland (blocked
-  by missing headers), full GPU UI renderer/parity/real device loss and GPU
-  benchmarks/CI, Windows/macOS accessibility, P8.1 release audit (blocked by
-  TCC size, LLVM stripped ceiling, GTK PSS, static-1k/components-1k full-frame
-  and TCC startup), and making `ui-examples` public only after P8.1.
+  by missing headers), full GPU renderer/presenter integration/parity/real
+  device loss and GPU benchmarks/CI, native Windows UIA (MSAA is implemented),
+  macOS accessibility, P8.1 release audit (blocked by TCC size, LLVM stripped
+  ceiling, GTK PSS, static-1k/components-1k full-frame and TCC startup), and
+  making `ui-examples` public only after P8.1.
 
 ## Remaining Windows work (in suggested order)
 
-1. Run the full local `scripts/ui-ci-windows.ps1 -Compiler llvm` gate to
-   completion and let GitHub Actions run the `windows-native` job; publish only
-   real runner results in `STATUS.md`/`CI.md` (the job has not run on GitHub
-   yet). Consider wiring `ui_windows_release`/`ui-p82b-windows.ps1` and the
-   `ui_windows_debug`/`probe.py` flow into CI as explicit module gates.
-2. Fix TCC Windows app linking (`unresolved reference to main`) and the
-   TCC-built `ui_gpu::resolve`/`vkCreateInstance` `e06d7363` crash so TCC-native
-   UI binaries and TCC GPU/contract/app gates can be claimed.
-3. Close Windows host/feature gaps: UIA/MSAA accessibility, notifications
-   (Shell_NotifyIcon/toast), vsync/partial present, Unicode clipboard/drop
-   files, live third-party IME and OS file-dialog automation, multi-window IME
-   coverage; port/test `ui_cli`/MCP probes on Windows and add Windows
-   `capture.replay`/`events.event` window-subscription coverage.
-4. Continue GPU work toward a full renderer: rounded rect/border/line/path/
-   gradient/shadow primitives, full CPU-GPU corpus parity, real hardware
-   device-loss validation, GPU benchmarks/CI; then macOS/WASM hosts.
+1. Finish the running final aggregate local CI/probe verification and let
+   GitHub Actions run the `windows-native` job; publish only real runner results
+   in `STATUS.md`/`CI.md` (local components pass; GitHub Actions has not run
+   yet). Consider wiring `ui_windows_release`/`ui-p82b-windows.ps1`, the
+   `ui_windows_debug`/`probe.py` flow and the `ui-probe-windows.ps1` CLI/MCP
+   probes into CI as explicit gates.
+2. Fix TCC Windows app linking (`unresolved reference to main`), the
+   TCC-built `vkCreateInstance` `e06d7363` crash, and the `ui_settings`
+   `RegOpenKeyExA` translation issue so TCC-native UI binaries and TCC
+   GPU/contract/app gates can be claimed.
+3. Close Windows host/feature gaps: native UIA provider (MSAA works), tray
+   notification click events, drop files/clipboard images, live third-party
+   physical IME and OS file-dialog automation, multi-window IME coverage,
+   port/test `ui_debug_probe.py` against Windows fixture expectations; fix
+   shared `process/win` spawn/handle inheritance and stale discovery `pid_alive`.
+4. Continue GPU work toward a full renderer: presenter/select integration and
+   golden/corpus parity, Path/Icon/rotated transforms/>3-stop gradients/per-side
+   borders, real hardware device-loss validation, fractional-edge/line-cap/
+   layer-opacity parity, GPU benchmarks/CI; then macOS/WASM hosts.
 5. Add Windows golden/headless parity evidence and update `STATUS.md`/`CI.md`
    only with real runner results; keep GPU functional/WARP CI not-applicable
    until a real renderer exists.
@@ -321,11 +419,15 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
 
 - Do not claim Windows/macOS/GPU parity until the corresponding host runs and
   the gate is actually executed on the claimed platform. The Windows host
-  implementation (including the P5 debug server/inspector probe) is verified
-  locally; GitHub Actions `windows-native` has not been run yet.
-- Do not claim Windows MCP/`ui_cli` probes, Win32 `capture.replay`, Windows UIA
-  accessibility, or physical IME composition: they remain unported or
-  unexercised as listed above.
+  implementation (including the P5 debug/inspector probe, Windows
+  `ui_cli`/MCP probes, MSAA probe, and GPU `win_gpu`) is verified locally;
+  final aggregate local CI was still running, and GitHub Actions
+  `windows-native` has not been run yet.
+- Do not claim native Windows UIA accessibility (MSAA only), physical IME
+  composition, real hardware device loss, Win32 `capture.replay` beyond the
+  deterministic action subset, full GPU renderer/golden parity, or a Windows
+  watch probe: they remain unimplemented, injected, or unexercised as listed
+  above.
 - Keep the no-panic whitelist and run ASAN/UBSAN on Linux-equivalent paths.
 - Do not lower the 100k scroll or memory gates; report full-frame vs event path
   separately.

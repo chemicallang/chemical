@@ -37,7 +37,7 @@ below. It requires `python3-yaml` (`sudo apt-get install -y python3-yaml`).
 | Linux bench counters | implemented | `bench-counters`: TCC + LLVM, all 7 scenes, deterministic counter gate + report; artifacts uploaded |
 | UI comparison matrix | implemented | separate `ui-compare.yml` (P6.7): egui/iced/Qt/GTK/Flutter matrix + Chemical reference; report job fails with `--strict` when no same-scenario pair exists |
 | Flake policy | implemented | this document + `scripts/ui-ci-check.sh` |
-| Windows native | **implemented** | `windows-native` on `windows-latest`: `scripts/setup.ps1 -WithLlvm` (Git submodules, libtcc, prebuilt LLVM under Git Bash), `scripts/build.ps1 -Jobs 4` (locates VS via vswhere/known paths, loads `vcvars64.bat`, configures CMake+Ninja, builds `Compiler` and `TCCCompiler`, validates both executables and `--version`), then `scripts/ui-ci-windows.ps1 -Compiler llvm`: read-only Python static checks (`ui_catalog.py --check`, `ui_gen_theme.py --check`, `ui_goldens.py check`, `ui_bench.py self-test`, `ui_lint.py` full-tree + `--fixtures`, `ui_api_index.py --check`, `ui_chemical_only.py` + `--self-test`), LLVM contract compile+run (`scripts/ui-test.ps1 -Filter contract`, expects `ui contract PASS`), default headless/device-independent suite (`scaffold`, `headless`, `uitest`, `semantics`, `audit`, `windows`; rejects `BLOCKED`/`SKIPPED`), and standalone modules `lang/tests/ui_win32`, `lang/tests/ui_windows_text`, `lang/tests/ui_windows_gpu` when present (compile with LLVM `Compiler.exe`, exit 0, no `FAIL`/`BLOCKED`/`SKIPPED`; a missing module is printed explicitly as `NOT PRESENT` and never counted as a pass). Logs uploaded as a diagnostic artifact with 14-day retention (`if-no-files-found: warn`: an early setup/build failure can occur before any log exists; the step exit codes are the gate). `TCCCompiler` is built and `--version`-checked, but CI uses the LLVM `Compiler` for UI test binaries because TCC app linking/GPU startup on Windows is still being fixed; the standalone modules exercise real Win32/DirectWrite/Vulkan-WSI paths, but no full GPU display-list renderer or golden parity is gated here. The Win32 debug probe `lang/tests/ui_windows_debug` is driven by `probe.py` against a built app and is not in the default module list, so `ui-ci-windows.ps1` does not gate it. This job has not yet run on GitHub Actions. |
+| Windows native | **implemented** | `windows-native` on `windows-latest`: `scripts/setup.ps1 -WithLlvm` (Git submodules, libtcc, prebuilt LLVM under Git Bash), `scripts/build.ps1 -Jobs 4` (locates VS via vswhere/known paths, loads `vcvars64.bat`, configures CMake+Ninja, builds `Compiler` and `TCCCompiler`, validates both executables and `--version`), then `scripts/ui-ci-windows.ps1 -Compiler llvm`: read-only Python static checks (`ui_catalog.py --check`, `ui_gen_theme.py --check`, `ui_goldens.py check`, `ui_bench.py self-test`, `ui_lint.py` full-tree + `--fixtures`, `ui_api_index.py --check`, `ui_chemical_only.py` + `--self-test`), LLVM contract compile+run (`scripts/ui-test.ps1 -Filter contract`, expects `ui contract PASS`), default headless/device-independent suite (`scaffold`, `headless`, `uitest`, `semantics`, `audit`, `windows`; rejects `BLOCKED`/`SKIPPED`), and standalone modules `lang/tests/ui_win32`, `lang/tests/ui_windows_text`, `lang/tests/ui_windows_gpu` when present (compile with LLVM `Compiler.exe`, exit 0, no `FAIL`/`BLOCKED`/`SKIPPED`; a missing module is printed explicitly as `NOT PRESENT` and never counted as a pass). Logs uploaded as a diagnostic artifact with 14-day retention (`if-no-files-found: warn`: an early setup/build failure can occur before any log exists; the step exit codes are the gate). `TCCCompiler` is built and `--version`-checked, but CI uses the LLVM `Compiler` for UI test binaries because TCC app linking/GPU startup on Windows is still being fixed; the standalone modules exercise real Win32/DirectWrite/Vulkan-WSI paths (including per-rect partial present, DwmFlush vsync, tray notifications, Unicode clipboard and MSAA; native UIA remains open), but no full GPU display-list renderer or golden parity is gated here. The Win32 debug probe `lang/tests/ui_windows_debug` (driven by `probe.py` against a built app) and the Windows `ui_cli`/MCP/debug PowerShell wrappers are not in the default module list, so `ui-ci-windows.ps1` does not gate them. This job has not yet run on GitHub Actions. |
 | macOS native | **blocked** | No native macOS runner job is claimed. The Cocoa host (P3.4) is not implemented/verified. |
 | GPU functional (lavapipe) | **not-applicable** | P3.11a has a real offscreen clear/readback primitive, P3.11b a real headless-surface/swapchain/acquire/present primitive, P3.11c a real Wayland/X11 window surface + swapchain + acquire/clear/readback/`vkQueuePresentKHR` path, P3.11d real committed SPIR-V shader modules, a graphics pipeline and a `vkCmdDraw(3)` pipeline draw/readback, and P3.11e real UI-frame texture upload, nearest sampling and GPU readback/present, all exercised by `--filter gpu` (and `--filter texture`/`--filter pipeline`) on RADV and llvmpipe. There is still no GPU display-list UI renderer, so no functional GPU *UI render* CI job is claimed. |
 | GPU functional (SwiftShader) | **not-applicable** | No WebGPU/WebGL renderer or JS/WASM backend exists in this packet. |
@@ -150,23 +150,30 @@ bad-fixture checks, seeded multi-rule fixture caught 5 rules), full-tree
 whitelisted)` (the stale gitignored `lang/compiled/ui_probe/window1` whitelist
 row was removed), `python scripts/ui_api_index.py --check` matches the committed
 baseline byte-for-byte, and `python scripts/ui_chemical_only.py` passes across
-all 18 UI source trees plus its `--self-test`. The Windows host/text/Vulkan
-packets are merged on `main`: `scripts/ui-test.ps1 -Compiler llvm` passes the
-default suite (`scaffold`, `headless`, `uitest`, `semantics`, `audit`,
+all 18 UI source trees plus its `--self-test`. The Windows host/text/Vulkan/
+debug slices are merged on `main`: `scripts/ui-test.ps1 -Compiler llvm` passes
+the default suite (`scaffold`, `headless`, `uitest`, `semantics`, `audit`,
 `windows`) plus additional `host`, `shaper` and `gpu` filters, and the
 standalone `ui_win32`, `ui_windows_text` and `ui_windows_gpu` modules pass
-(real Win32 host/DirectWrite/Vulkan WSI), and the Windows runtime debug server/
-inspector slice (`c9b546ad4`) is verified by the real-TCP
-`lang/tests/ui_windows_debug/probe.py` (PASS 218 checks + fallback; not in the
-default module list); `scripts/ui-ci-check.sh
---check/--self-test/--matrix/--json` passes for the workflow. At the time of
-this update the aggregate local `scripts/ui-ci-windows.ps1 -Compiler llvm` run
-was still in progress, and the `windows-native` GitHub Actions job has not yet
-run on GitHub Actions; do not report that job as green until it does. Windows
-MCP/`ui_cli` probes and Win32 `capture.replay` are not ported/exercised, and
-Windows UIA accessibility remains false.
+(real Win32 host/DirectWrite/Vulkan WSI); the real-TCP
+`lang/tests/ui_windows_debug/probe.py` passes 266 checks + fallback (`cceb136a8`,
+not in default modules); Windows `ui_cli`/MCP/probe tooling (`15f8746b0`) is
+verified by `ui-probe-windows.ps1` (exit 0; `ui_cli_probe.py` 117 checks/70
+calls, temp discovery 113/69, `ui-mcp-probe.py` 147 checks/29 tools, wrapper
+handshake tool_count=29); Windows MSAA a11y is externally verified while
+native UIA remains unimplemented (`18b74043d`); and `win_gpu PASS` covers the
+new shape/effect shaders, display-list conversion parity and bounded
+recovery/CPU fallback (`89044bfc4`, injected only, `renderer_implemented`
+still false). `scripts/ui-ci-check.sh --check/--self-test/--matrix/--json`
+passes for the workflow. At the time of this update local components pass and
+the final aggregate local CI/probe verification was still running, and the
+`windows-native` GitHub Actions job has not yet run on GitHub Actions; do not
+report that job as green until it does. Native Windows UIA, live physical IME
+composition, real hardware device loss and full GPU renderer/golden parity
+remain open.
 `TCCCompiler.exe` builds and passes the contract check locally, but direct TCC
-app/hello linking on Windows still reports `unresolved reference to main` and
+app/hello linking on Windows still reports `unresolved reference to main`,
 TCC-built apps crash in `ui_gpu::resolve`/`vkCreateInstance` (`e06d7363`,
-reproduced in reduced C under TCC); do not claim TCC-native app support on
-Windows until those are fixed.
+reproduced in reduced C under TCC), and a TCC `ui_settings` build fails in
+pre-existing `RegOpenKeyExA` translation outside touched files; do not claim
+TCC-native app support on Windows until those are fixed.

@@ -48,12 +48,20 @@ public const OP_COMPOSITE_CONSTRUCT = 80u32
 public const OP_COMPOSITE_EXTRACT = 81u32
 public const OP_IMAGE_SAMPLE_IMPLICIT_LOD = 87u32
 public const OP_CONVERT_STO_F = 111u32
+public const OP_FNEGATE = 127u32
+public const OP_FADD = 129u32
 public const OP_FSUB = 131u32
 public const OP_FMUL = 133u32
 public const OP_FDIV = 136u32
 public const OP_VECTOR_TIMES_SCALAR = 142u32
+public const OP_LOGICAL_OR = 166u32
+public const OP_LOGICAL_AND = 167u32
+public const OP_LOGICAL_NOT = 168u32
 public const OP_SELECT = 169u32
 public const OP_FORD_LESS_THAN = 184u32
+public const OP_FORD_GREATER_THAN = 186u32
+public const OP_FORD_LESS_THAN_EQUAL = 188u32
+public const OP_FORD_GREATER_THAN_EQUAL = 190u32
 public const OP_SHIFT_LEFT_LOGICAL = 196u32
 public const OP_BITWISE_AND = 199u32
 public const OP_PHI = 245u32
@@ -96,6 +104,7 @@ public const BUILTIN_POSITION = 0u32
 public const BUILTIN_POINT_SIZE = 1u32
 public const BUILTIN_CLIP_DISTANCE = 3u32
 public const BUILTIN_CULL_DISTANCE = 4u32
+public const BUILTIN_FRAG_COORD = 15u32
 public const BUILTIN_VERTEX_INDEX = 42u32
 
 // Dim / image format operands (OpTypeImage).
@@ -103,6 +112,10 @@ public const DIM_2D = 1u32
 public const IMAGE_FORMAT_UNKNOWN = 0u32
 
 // GLSL.std.450 extended instructions used by the shader set.
+public const GLSL_EXT_INST_FABS = 4u32
+public const GLSL_EXT_INST_FSQRT = 31u32
+public const GLSL_EXT_INST_FMIN = 37u32
+public const GLSL_EXT_INST_FMAX = 40u32
 public const GLSL_EXT_INST_FCLAMP = 43u32
 public const GLSL_EXT_INST_FMIX = 46u32
 public const GLSL_EXT_INST_FMA = 50u32
@@ -402,6 +415,14 @@ public struct SpvModule {
         self.emit(OP_CONVERT_STO_F, [result_type, id, value])
     }
 
+    func fadd(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
+        self.emit(OP_FADD, [result_type, id, a, b])
+    }
+
+    func fnegate(&mut self, result_type : u32, id : u32, operand : u32) {
+        self.emit(OP_FNEGATE, [result_type, id, operand])
+    }
+
     func fsub(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
         self.emit(OP_FSUB, [result_type, id, a, b])
     }
@@ -424,6 +445,34 @@ public struct SpvModule {
 
     func f_ord_less_than(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
         self.emit(OP_FORD_LESS_THAN, [result_type, id, a, b])
+    }
+
+    func f_ord_greater_than(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
+        self.emit(OP_FORD_GREATER_THAN, [result_type, id, a, b])
+    }
+
+    func f_ord_less_than_equal(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
+        self.emit(OP_FORD_LESS_THAN_EQUAL, [result_type, id, a, b])
+    }
+
+    func f_ord_greater_than_equal(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
+        self.emit(OP_FORD_GREATER_THAN_EQUAL, [result_type, id, a, b])
+    }
+
+    func logical_and(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
+        self.emit(OP_LOGICAL_AND, [result_type, id, a, b])
+    }
+
+    func logical_or(&mut self, result_type : u32, id : u32, a : u32, b : u32) {
+        self.emit(OP_LOGICAL_OR, [result_type, id, a, b])
+    }
+
+    func logical_not(&mut self, result_type : u32, id : u32, a : u32) {
+        self.emit(OP_LOGICAL_NOT, [result_type, id, a])
+    }
+
+    func set_bound(&mut self, bound : u32) {
+        unsafe { self.words.get_ptr(3u)[0] = bound }
     }
 
     func shift_left_logical(&mut self, result_type : u32, id : u32, base : u32, shift : u32) {

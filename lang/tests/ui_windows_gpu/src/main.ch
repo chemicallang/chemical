@@ -1028,6 +1028,753 @@ public func nine_slice_tests() : bool {
     return ok
 }
 
+// ── GPU effect primitives vs CPU Rasterizer parity ─────────────────────────
+
+func effect_text_style() : TextStyle {
+    return TextStyle {
+        family : FontFamily.Ui, family_name : "", size : 14.0f,
+        weight : FontWeight.Regular, italic : false,
+        line_height : 20.0f / 14.0f, letter_spacing : 0.0f,
+        features : TextFeatures { ligatures : false, tabular_numbers : false,
+            slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() },
+        tab_size : 4u8
+    }
+}
+
+func effect_base_cmd(kind : ui_internal::DisplayCommandKind) : ui_internal::DisplayCommand {
+    return ui_internal::DisplayCommand {
+        kind : kind, rect : Rect.zero(), p0 : Point.zero(), p1 : Point.zero(),
+        radius : 0.0f, width : 0.0f, opacity : 1.0f,
+        color : Color.rgba(255u8, 255u8, 255u8, 255u8),
+        transform : Transform2D.identity(), clip : Rect.zero(), has_clip : false,
+        text : "", text_style : effect_text_style(), baseline : 0.0f,
+        layer : 0u8, z : 0i32, path_index : 0u32, has_path_gradient : false,
+        text_transformed : false, stroke_cap : 0u8, stroke_join : 0u8,
+        gradient_index : 0u32, image : ImageHandle.zero(), image_fit : ImageFit.Fill,
+        image_filter : ImageFilter.Nearest, nine_slice : NineSlice.none(),
+        icon : IconId.zero(), glyph_start : 0u32, glyph_count : 0u32
+    }
+}
+
+func effect_cpu(list : &ui_internal::DisplayList, w : u32, h : u32, clear : Color) : vector<u8> {
+    var buf = ui_internal::ColorBuffer.new(w, h)
+    ui_internal::raster_fill(&raw mut buf, clear)
+    var raster = ui_internal::Rasterizer.new(&raw mut buf)
+    var _ = raster.render_tile(list, Rect.new(0.0f, 0.0f, w as float, h as float), false)
+    var out = vector<u8>()
+    out.resize(buf.pixels.size())
+    var od = out.mutable_data()
+    var bd = buf.pixels.data()
+    var i : size_t = 0u
+    while(i < buf.pixels.size()) {
+        unsafe { od[i] = bd[i] }
+        i = i + 1u
+    }
+    return out
+}
+
+func effect_cpu_atlas(list : &ui_internal::DisplayList, w : u32, h : u32,
+                      clear : Color, atlas : *mut ui_internal::GlyphAtlas) : vector<u8> {
+    var buf = ui_internal::ColorBuffer.new(w, h)
+    ui_internal::raster_fill(&raw mut buf, clear)
+    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas)
+    var _ = raster.render_tile(list, Rect.new(0.0f, 0.0f, w as float, h as float), false)
+    var out = vector<u8>()
+    out.resize(buf.pixels.size())
+    var od = out.mutable_data()
+    var bd = buf.pixels.data()
+    var i : size_t = 0u
+    while(i < buf.pixels.size()) {
+        unsafe { od[i] = bd[i] }
+        i = i + 1u
+    }
+    return out
+}
+
+func effect_parity(name : *char, gpu : &GpuSceneResult, cpu : &vector<u8>, tol : u32) : bool {
+    if(!gpu.ok()) {
+        unsafe { printf("win_gpu effect %s status=%d msg='%s'\n", name, gpu.status as int,
+                        gpu.message.data()) }
+        return false
+    }
+    var over = gpu.channels_over_tolerance(cpu.as_span(), tol)
+    var maxd = gpu.max_channel_delta(cpu.as_span())
+    unsafe {
+        printf("win_gpu effect %s status=%d ops=%u draws=%u max_delta=%u over%u=%u\n",
+               name, gpu.status as int, gpu.ops_submitted as int,
+               gpu.draw_calls as int, maxd, tol as int, over as int)
+        if(over != 0u32) {
+            var shown = 0u32
+            var pi = 0u32
+            var total = gpu.width * gpu.height
+            var cdata = cpu.data()
+            while(pi < total && shown < 4u32) {
+                var o = (pi * 4u32) as usize
+                var gr = unsafe(cdata[o]) as i32
+                var gg = unsafe(cdata[o + 1u]) as i32
+                var gb = unsafe(cdata[o + 2u]) as i32
+                var ga = unsafe(cdata[o + 3u]) as i32
+                var got = gpu.rgba_at(pi % gpu.width, pi / gpu.width)
+                var dr = (got.r as i32) - gr
+                if(dr < 0i32) { dr = 0i32 - dr }
+                var dg = (got.g as i32) - gg
+                if(dg < 0i32) { dg = 0i32 - dg }
+                var db = (got.b as i32) - gb
+                if(db < 0i32) { db = 0i32 - db }
+                var da = (got.a as i32) - ga
+                if(da < 0i32) { da = 0i32 - da }
+                if(dr > (tol as i32) || dg > (tol as i32) ||
+                   db > (tol as i32) || da > (tol as i32)) {
+                    printf("  diff x=%u y=%u gpu=%u,%u,%u,%u cpu=%d,%d,%d,%d\n",
+                           pi % gpu.width, pi / gpu.width,
+                           got.r as int, got.g as int, got.b as int, got.a as int,
+                           gr, gg, gb, ga)
+                    shown = shown + 1u32
+                }
+                pi = pi + 1u32
+            }
+        }
+        fflush(null)
+    }
+    return over == 0u32
+}
+
+func effect_desc(w : u32, h : u32, clear : Color) : GpuSceneDesc {
+    var desc = GpuSceneDesc.make(w, h)
+    desc.clear = clear
+    desc.atlas_page = 0u32
+    desc.atlas_width = 2u32
+    desc.atlas_height = 2u32
+    desc.source_id = 0u32
+    desc.source_width = 2u32
+    desc.source_height = 2u32
+    desc.source_channels = 4u32
+    return desc
+}
+
+public func effect_primitive_tests() : bool {
+    var ok = true
+    var dummy = vector<u8>()
+    dummy.resize(4u32)
+    var clear = Color.rgba(24u8, 28u8, 36u8, 255u8)
+
+    // Rounded rectangle (analytic AA coverage matching cpu ui_round_cov).
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var c = effect_base_cmd(ui_internal::DisplayCommandKind.RoundedRect)
+        c.rect = Rect.new(8.0f, 8.0f, 40.0f, 28.0f)
+        c.radius = 10.0f
+        c.color = Color.rgba(220u8, 60u8, 80u8, 255u8)
+        ds.list.commands.push(c)
+        var cpu = effect_cpu(&ds.list, 64u32, 48u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.rounded_rect(c.rect, c.radius, c.color, c.opacity))
+        var desc = effect_desc(64u32, 48u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-rounded-ok", img.ok()) && ok
+            ok = chk("effect-rounded-counts", img.rounded_ops == 1u32 &&
+                                              img.rounded_submitted == 1u32 &&
+                                              img.draw_calls == 1u32 &&
+                                              img.pipeline_count == 1u32) && ok
+            ok = effect_parity("rounded", &img, &cpu, 1u32) && ok
+        }
+    }
+
+    // Rounded border.
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var c = effect_base_cmd(ui_internal::DisplayCommandKind.Border)
+        c.rect = Rect.new(6.0f, 6.0f, 44.0f, 32.0f)
+        c.radius = 8.0f
+        c.width = 3.0f
+        c.color = Color.rgba(60u8, 210u8, 120u8, 255u8)
+        ds.list.commands.push(c)
+        var cpu = effect_cpu(&ds.list, 64u32, 48u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.border(c.rect, c.radius, c.width, c.color, c.opacity))
+        var desc = effect_desc(64u32, 48u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-border-ok", img.ok() && img.border_submitted == 1u32) && ok
+            ok = effect_parity("border", &img, &cpu, 1u32) && ok
+        }
+    }
+
+    // Straight lines. Endpoints are placed outside the target so cpu's round
+    // caps (12-gon contours whose winding cancels the body overlap) and the
+    // GPU capsule caps are not inside the compared frame: the visible stroke
+    // body matches the cpu 4x4 supersampled stroke polygon. On-canvas round
+    // caps are a documented cpu winding artifact and are not claimed as exact.
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var c = effect_base_cmd(ui_internal::DisplayCommandKind.Line)
+        c.p0 = Point.new(-10.0f, 14.0f)
+        c.p1 = Point.new(80.0f, 14.0f)
+        c.width = 4.0f
+        c.color = Color.rgba(40u8, 180u8, 220u8, 255u8)
+        ds.list.commands.push(c)
+        var cpu = effect_cpu(&ds.list, 64u32, 32u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.line(c.p0, c.p1, c.width, c.color, c.opacity))
+        var desc = effect_desc(64u32, 32u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-line-ok", img.ok() && img.line_submitted == 1u32) && ok
+            ok = effect_parity("line-h", &img, &cpu, 1u32) && ok
+        }
+    }
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var c = effect_base_cmd(ui_internal::DisplayCommandKind.Line)
+        c.p0 = Point.new(-12.0f, 2.0f)
+        c.p1 = Point.new(76.0f, 30.0f)
+        c.width = 5.0f
+        c.color = Color.rgba(230u8, 120u8, 40u8, 255u8)
+        ds.list.commands.push(c)
+        var cpu = effect_cpu(&ds.list, 64u32, 32u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.line(c.p0, c.p1, c.width, c.color, c.opacity))
+        var desc = effect_desc(64u32, 32u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-line-diag-ok", img.ok() && img.line_submitted == 1u32) && ok
+            ok = effect_parity("line-diag", &img, &cpu, 2u32) && ok
+        }
+    }
+
+    // Linear gradient (2 stops) and three-stop radial gradient, plus rounded
+    // gradient coverage using the same 4x4 supersampling as cpu draw_gradient.
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var stops = vector<GradientStop>()
+        stops.push(GradientStop { offset : 0.0f, color : Color.rgba(240u8, 40u8, 40u8, 255u8) })
+        stops.push(GradientStop { offset : 1.0f, color : Color.rgba(40u8, 40u8, 240u8, 255u8) })
+        var gi : u32 = 0u32
+        unsafe {
+            gi = ds.list.gradients.size() as u32
+            ds.list.gradients.push(Gradient.Linear(Point.new(8.0f, 8.0f), Point.new(48.0f, 8.0f), stops))
+        }
+        var gc = effect_base_cmd(ui_internal::DisplayCommandKind.Gradient)
+        gc.rect = Rect.new(8.0f, 8.0f, 40.0f, 20.0f)
+        gc.gradient_index = gi
+        ds.list.commands.push(gc)
+        var cpu = effect_cpu(&ds.list, 64u32, 36u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.linear_gradient(gc.rect, Point.new(8.0f, 8.0f),
+                                            Point.new(48.0f, 8.0f), stops.as_span()))
+        var desc = effect_desc(64u32, 36u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-linear-ok", img.ok() && img.gradient_submitted == 1u32) && ok
+            ok = effect_parity("gradient-linear", &img, &cpu, 1u32) && ok
+        }
+    }
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var stops = vector<GradientStop>()
+        stops.push(GradientStop { offset : 0.0f, color : Color.rgba(250u8, 220u8, 40u8, 255u8) })
+        stops.push(GradientStop { offset : 0.5f, color : Color.rgba(40u8, 200u8, 120u8, 255u8) })
+        stops.push(GradientStop { offset : 1.0f, color : Color.rgba(20u8, 40u8, 180u8, 255u8) })
+        var gi : u32 = 0u32
+        unsafe {
+            gi = ds.list.gradients.size() as u32
+            ds.list.gradients.push(Gradient.Radial(Point.new(32.0f, 22.0f), 22.0f, stops))
+        }
+        var gc = effect_base_cmd(ui_internal::DisplayCommandKind.Gradient)
+        gc.rect = Rect.new(10.0f, 4.0f, 44.0f, 36.0f)
+        gc.radius = 8.0f
+        gc.gradient_index = gi
+        ds.list.commands.push(gc)
+        var cpu = effect_cpu(&ds.list, 64u32, 44u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.radial_gradient(gc.rect, Point.new(32.0f, 22.0f), 22.0f,
+                                            stops.as_span(), 1.0f, 8.0f))
+        var desc = effect_desc(64u32, 44u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-radial-ok", img.ok() && img.gradient_submitted == 1u32) && ok
+            ok = effect_parity("gradient-radial-round", &img, &cpu, 1u32) && ok
+        }
+    }
+
+    // Outer shadow (analytic erf coverage).
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var c = effect_base_cmd(ui_internal::DisplayCommandKind.Shadow)
+        c.rect = Rect.new(16.0f, 12.0f, 28.0f, 18.0f)
+        c.radius = 6.0f
+        c.color = Color.rgba(0u8, 0u8, 0u8, 200u8)
+        c.p0 = Point.new(3.0f, 4.0f)
+        c.p1 = Point.new(10.0f, 2.0f)
+        ds.list.commands.push(c)
+        var cpu = effect_cpu(&ds.list, 64u32, 48u32, clear)
+        var ops = vector<GpuSceneOp>()
+        ops.push(GpuSceneOp.shadow(c.rect, c.radius, c.p0, c.p1.x, c.p1.y, c.color, c.opacity))
+        var desc = effect_desc(64u32, 48u32, clear)
+        var img = ui_gpu::scene_draw(&desc, dummy.as_span(), dummy.as_span(), ops.as_span())
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("effect-shadow-ok", img.ok() && img.shadow_submitted == 1u32) && ok
+            ok = effect_parity("shadow", &img, &cpu, 1u32) && ok
+        }
+    }
+    return ok
+}
+
+// ── display-list -> scene-op conversion parity (real ui DisplayList) ───────
+
+func tiny_png_bytes() : vector<u8> {
+    var raw : [136]u8 = [
+        137u8,80u8,78u8,71u8,13u8,10u8,26u8,10u8,0u8,0u8,0u8,13u8,73u8,72u8,68u8,82u8,
+        0u8,0u8,0u8,4u8,0u8,0u8,0u8,4u8,8u8,6u8,0u8,0u8,0u8,169u8,241u8,158u8,
+        126u8,0u8,0u8,0u8,79u8,73u8,68u8,65u8,84u8,120u8,1u8,1u8,68u8,0u8,187u8,255u8,
+        0u8,255u8,0u8,0u8,255u8,0u8,255u8,0u8,255u8,0u8,0u8,255u8,255u8,255u8,255u8,0u8,
+        255u8,0u8,255u8,0u8,255u8,255u8,0u8,255u8,255u8,255u8,128u8,128u8,128u8,255u8,255u8,255u8,
+        255u8,255u8,0u8,200u8,40u8,40u8,255u8,40u8,200u8,40u8,255u8,40u8,40u8,200u8,255u8,200u8,
+        200u8,40u8,255u8,0u8,200u8,40u8,200u8,255u8,40u8,200u8,200u8,255u8,90u8,90u8,90u8,255u8,
+        220u8,220u8,220u8,255u8,76u8,196u8,41u8,119u8,206u8,234u8,235u8,147u8,0u8,0u8,0u8,0u8,
+        73u8,69u8,78u8,68u8,174u8,66u8,96u8,130u8
+    ]
+    var out = vector<u8>()
+    out.reserve(136u)
+    var i : u32 = 0u32
+    while(i < 136u32) {
+        out.push(raw[i as usize])
+        i = i + 1u32
+    }
+    return out
+}
+
+func display_convert_report(name : *char, conv : &GpuDisplayScene) {
+    unsafe {
+        printf("win_gpu display-convert %s cmds=%u converted=%u skipped=%u ignored=%u path=%u icon=%u xform=%u grad=%u image=%u glyphs/q=%u pages=%u sources=%u ops=%u\n",
+               name, conv.stats.commands_total as int,
+               conv.stats.commands_converted as int,
+               conv.stats.commands_skipped as int,
+               conv.stats.ignored_control as int,
+               conv.stats.unsupported_path as int,
+               conv.stats.unsupported_icon as int,
+               conv.stats.unsupported_transform as int,
+               conv.stats.unsupported_gradient as int,
+               conv.stats.unsupported_image as int,
+               conv.stats.glyph_quads as int,
+               conv.stats.glyph_pages as int,
+               conv.stats.image_sources as int,
+               conv.ops.size() as int)
+        fflush(null)
+    }
+}
+
+public func display_scene_tests() : bool {
+    var ok = true
+    var clear = Color.rgba(18u8, 22u8, 30u8, 255u8)
+
+    // Scene A: a production-shaped DisplayList built with the real Painter.
+    {
+        var ds = ui_internal::DisplayState.new(32u32)
+        var theme = Theme.light()
+        var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
+                                         Size.new(96.0f, 64.0f))
+        p.rounded_rect(Rect.new(5.0f, 5.0f, 36.0f, 22.0f), 7.0f,
+                       Color.rgba(70u8, 130u8, 230u8, 255u8))
+        p.border(Rect.new(46.0f, 5.0f, 42.0f, 22.0f), 6.0f, 2.0f,
+                 Color.rgba(80u8, 210u8, 120u8, 255u8))
+        var stops = vector<GradientStop>()
+        stops.push(GradientStop { offset : 0.0f, color : Color.rgba(240u8, 70u8, 40u8, 255u8) })
+        stops.push(GradientStop { offset : 1.0f, color : Color.rgba(60u8, 40u8, 220u8, 255u8) })
+        p.gradient_rounded_rect(Rect.new(5.0f, 32.0f, 36.0f, 24.0f), 6.0f,
+                                Gradient.Linear(Point.new(5.0f, 32.0f), Point.new(41.0f, 32.0f), stops))
+        var png = tiny_png_bytes()
+        var state = ui_internal::image_store_load_bytes(png.as_span(), 9151u64)
+        var handle = ImageHandle.zero()
+        if(state is ImageState.Ready) {
+            var Ready(h) = state else return false
+            handle = h
+            p.image_ex(handle, Rect.new(46.0f, 33.0f, 20.0f, 20.0f),
+                       ImageFit.Fill, ImageFilter.Nearest, NineSlice.none())
+        } else {
+            unsafe { printf("win_gpu display-convert A image decode failed\n") }
+        }
+        p.shadow(Rect.new(70.0f, 32.0f, 18.0f, 14.0f), 4.0f,
+                 Shadow { x : 2.0f, y : 3.0f, blur : 5.0f, spread : 1.0f,
+                          color : Color.rgba(0u8, 0u8, 0u8, 150u8) })
+        p.line(Point.new(-10.0f, 28.0f), Point.new(106.0f, 28.0f), 2.0f,
+               Color.rgba(230u8, 190u8, 60u8, 255u8))
+
+        var conv = ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f)
+        display_convert_report("painter", &conv)
+        ok = chk("display-painter-counts",
+                 conv.stats.commands_converted == 6u32 &&
+                 conv.stats.commands_skipped == 0u32 &&
+                 conv.stats.image_sources >= 1u32) && ok
+        var cpu = effect_cpu(&ds.list, 96u32, 64u32, clear)
+        var desc = effect_desc(96u32, 64u32, clear)
+        var img = ui_gpu::scene_draw_display_list(&desc, &ds.list,
+                                                  &raw mut ds.atlas, 1.0f)
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("display-painter-ok", img.ok()) && ok
+            ok = chk("display-painter-ops", img.rect_ops + img.rounded_ops +
+                     img.border_ops + img.gradient_ops + img.shadow_ops +
+                     img.line_ops + img.image_ops == 6u32) && ok
+            ok = effect_parity("display-painter", &img, &cpu, 2u32) && ok
+        }
+    }
+
+    // Scene B: manual real DisplayCommands with translation transform, clip,
+    // layer opacity fold, nine-slice image and radial gradient.
+    {
+        var ds = ui_internal::DisplayState.new(16u32)
+        var tr = Transform2D.translate(4.0f, 3.0f)
+        var clip = Rect.new(2.0f, 2.0f, 56.0f, 44.0f)
+        var c1 = effect_base_cmd(ui_internal::DisplayCommandKind.RoundedRect)
+        c1.rect = Rect.new(4.0f, 4.0f, 28.0f, 18.0f)
+        c1.radius = 5.0f
+        c1.color = Color.rgba(220u8, 80u8, 90u8, 220u8)
+        c1.opacity = 0.75f
+        c1.transform = tr
+        c1.clip = clip; c1.has_clip = true
+        ds.list.commands.push(c1)
+        var c2 = effect_base_cmd(ui_internal::DisplayCommandKind.Border)
+        c2.rect = Rect.new(6.0f, 6.0f, 24.0f, 16.0f)
+        c2.radius = 4.0f
+        c2.width = 2.0f
+        c2.color = Color.rgba(60u8, 200u8, 220u8, 255u8)
+        c2.transform = tr
+        c2.clip = clip; c2.has_clip = true
+        ds.list.commands.push(c2)
+        var stops = vector<GradientStop>()
+        stops.push(GradientStop { offset : 0.0f, color : Color.rgba(240u8, 200u8, 60u8, 255u8) })
+        stops.push(GradientStop { offset : 1.0f, color : Color.rgba(40u8, 80u8, 220u8, 255u8) })
+        var gi : u32 = 0u32
+        unsafe {
+            gi = ds.list.gradients.size() as u32
+            ds.list.gradients.push(Gradient.Radial(Point.new(16.0f, 18.0f), 16.0f, stops))
+        }
+        var gc = effect_base_cmd(ui_internal::DisplayCommandKind.Gradient)
+        gc.rect = Rect.new(4.0f, 8.0f, 28.0f, 24.0f)
+        gc.radius = 4.0f
+        gc.gradient_index = gi
+        gc.transform = tr
+        gc.clip = clip; gc.has_clip = true
+        ds.list.commands.push(gc)
+        var png = tiny_png_bytes()
+        var state = ui_internal::image_store_load_bytes(png.as_span(), 9152u64)
+        var handle = ImageHandle.zero()
+        if(state is ImageState.Ready) {
+            var Ready(h) = state else return false
+            handle = h
+            var ic = effect_base_cmd(ui_internal::DisplayCommandKind.Image)
+            ic.rect = Rect.new(2.0f, 2.0f, 24.0f, 24.0f)
+            ic.image = handle
+            ic.image_fit = ImageFit.Fill
+            ic.image_filter = ImageFilter.Nearest
+            ic.nine_slice = NineSlice.make(1.0f, 1.0f, 1.0f, 1.0f, 3.0f, 3.0f, 3.0f, 3.0f, false)
+            ic.transform = tr
+            ic.clip = clip; ic.has_clip = true
+            ds.list.commands.push(ic)
+        }
+        var lp = effect_base_cmd(ui_internal::DisplayCommandKind.LayerPush)
+        lp.opacity = 0.5f
+        ds.list.commands.push(lp)
+        var lr = effect_base_cmd(ui_internal::DisplayCommandKind.Rect)
+        lr.rect = Rect.new(36.0f, 8.0f, 18.0f, 14.0f)
+        lr.color = Color.rgba(250u8, 120u8, 30u8, 255u8)
+        ds.list.commands.push(lr)
+        ds.list.commands.push(effect_base_cmd(ui_internal::DisplayCommandKind.LayerPop))
+        var c3 = effect_base_cmd(ui_internal::DisplayCommandKind.Border)
+        c3.rect = Rect.new(38.0f, 30.0f, 20.0f, 14.0f)
+        c3.radius = 3.0f
+        c3.width = 2.0f
+        c3.color = Color.rgba(180u8, 180u8, 255u8, 255u8)
+        ds.list.commands.push(c3)
+
+        var conv = ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f)
+        display_convert_report("clip-layer", &conv)
+        ok = chk("display-clip-layer-counts",
+                 conv.stats.commands_total == 8u32 &&
+                 conv.stats.commands_converted == 6u32 &&
+                 conv.stats.ignored_control == 2u32 &&
+                 conv.stats.commands_skipped == 0u32 &&
+                 conv.ops.size() == 14u) && ok
+        var cpu = effect_cpu(&ds.list, 80u32, 56u32, clear)
+        var desc = effect_desc(80u32, 56u32, clear)
+        var img = ui_gpu::scene_draw_display_list(&desc, &ds.list,
+                                                  &raw mut ds.atlas, 1.0f)
+        if(img.status != GpuSceneStatus.NoDevice) {
+            ok = chk("display-clip-layer-ok", img.ok()) && ok
+            ok = effect_parity("display-clip-layer", &img, &cpu, 2u32) && ok
+        }
+    }
+
+    // Scene C: unsupported path/icon/transformed command accounting.
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var pc = effect_base_cmd(ui_internal::DisplayCommandKind.Path)
+        pc.color = Color.rgba(255u8, 255u8, 255u8, 255u8)
+        ds.list.commands.push(pc)
+        var ic = effect_base_cmd(ui_internal::DisplayCommandKind.Icon)
+        ic.icon = IconId.make(1u32)
+        ds.list.commands.push(ic)
+        var rc = effect_base_cmd(ui_internal::DisplayCommandKind.Rect)
+        rc.rect = Rect.new(1.0f, 1.0f, 10.0f, 10.0f)
+        rc.transform = Transform2D.rotate(0.5f)
+        ds.list.commands.push(rc)
+        var conv = ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f)
+        display_convert_report("unsupported", &conv)
+        ok = chk("display-unsupported-stats",
+                 conv.stats.commands_skipped == 3u32 &&
+                 conv.stats.unsupported_path == 1u32 &&
+                 conv.stats.unsupported_icon == 1u32 &&
+                 conv.stats.unsupported_transform == 1u32 &&
+                 conv.ops.size() == 0u) && ok
+    }
+
+    // Scene D: real GlyphAtlas page + GlyphQuad Text command conversion.
+    {
+        var ds = ui_internal::DisplayState.new(8u32)
+        var bg = effect_base_cmd(ui_internal::DisplayCommandKind.Rect)
+        bg.rect = Rect.new(0.0f, 0.0f, 64.0f, 40.0f)
+        bg.color = Color.rgba(24u8, 28u8, 36u8, 255u8)
+        ds.list.commands.push(bg)
+        var set = ui_internal::text_font_set_new()
+        var added = ui_internal::text_font_set_add_path(&raw mut set,
+            "C:\\Windows\\Fonts\\segoeui.ttf")
+        if(!added) {
+            added = ui_internal::text_font_set_add_path(&raw mut set,
+                "C:\\Windows\\Fonts\\arial.ttf")
+        }
+        if(!added) {
+            unsafe { printf("win_gpu display-convert text skipped (no system font)\n") }
+        } else {
+            var font_ptr = ui_internal::text_font_set_primary(&raw mut set)
+            if(font_ptr == null) {
+                unsafe { printf("win_gpu display-convert text skipped (no primary font)\n") }
+            } else {
+                var er = ui_internal::glyph_atlas_get(&raw mut ds.atlas,
+                    unsafe(&*font_ptr), 0x51u64, 0u16, 22.0f, 0u8)
+                if(er is Result.Ok) {
+                    var Ok(en) = er else return false
+                    var ps = ds.atlas.page_pixel_size() as float
+                    ds.list.glyphs.push(ui_internal::GlyphQuad {
+                        entry : en, x : 12.0f, y : 8.0f,
+                        color : Color.rgba(240u8, 230u8, 120u8, 255u8),
+                        opacity : 1.0f,
+                        u0 : (en.x as float) / ps, v0 : (en.y as float) / ps,
+                        u1 : ((en.x + en.width) as float) / ps,
+                        v1 : ((en.y + en.height) as float) / ps,
+                        outcome : 1u8, span : 0u32, link : string_view(""),
+                        decoration : 0u8,
+                        background : Color.rgba(0u8, 0u8, 0u8, 0u8),
+                        baseline : 0.0f, line_top : 0.0f, line_height : 0.0f,
+                        font_size : 0.0f, pen_x : 0.0f, advance : 0.0f
+                    })
+                    var tc = effect_base_cmd(ui_internal::DisplayCommandKind.Text)
+                    tc.glyph_start = 0u32
+                    tc.glyph_count = 1u32
+                    tc.color = Color.rgba(240u8, 230u8, 120u8, 255u8)
+                    tc.clip = Rect.new(4.0f, 4.0f, 56.0f, 32.0f)
+                    tc.has_clip = true
+                    ds.list.commands.push(tc)
+                    var conv = ui_gpu::display_scene_convert(&ds.list,
+                        &raw mut ds.atlas, 1.0f)
+                    display_convert_report("text-glyph", &conv)
+                    ok = chk("display-text-convert",
+                             conv.stats.commands_converted == 2u32 &&
+                             conv.stats.glyph_quads == 1u32 &&
+                             conv.stats.glyph_pages == 1u32 &&
+                             conv.ops.size() == 2u32) && ok
+                    var cpu = effect_cpu_atlas(&ds.list, 64u32, 40u32, clear,
+                                               &raw mut ds.atlas)
+                    var desc = effect_desc(64u32, 40u32, clear)
+                    var img = ui_gpu::scene_draw_display_list(&desc, &ds.list,
+                                                              &raw mut ds.atlas, 1.0f)
+                    if(img.status != GpuSceneStatus.NoDevice) {
+                        ok = chk("display-text-ok", img.ok() &&
+                                 img.glyph_submitted == 1u32) && ok
+                        ok = effect_parity("display-text-glyph", &img, &cpu, 2u32) && ok
+                    }
+                } else {
+                    unsafe { printf("win_gpu display-convert text skipped (atlas glyph failed)\n") }
+                }
+            }
+        }
+    }
+    return ok
+}
+
+// ── bounded device-loss/OOM recovery + CPU fallback ────────────────────────
+
+public func recovery_tests() : bool {
+    var ok = true
+    var clear = Color.rgba(22u8, 26u8, 34u8, 255u8)
+
+    // Scene/display-list recovery: injected submit DeviceLost and fence OOM
+    // recover on a fresh device/resource set; persistent injection exhausts the
+    // bound and returns the exact CPU Rasterizer fallback pixels.
+    {
+        var ds = ui_internal::DisplayState.new(16u32)
+        var rc = effect_base_cmd(ui_internal::DisplayCommandKind.RoundedRect)
+        rc.rect = Rect.new(4.0f, 4.0f, 34.0f, 22.0f)
+        rc.radius = 6.0f
+        rc.color = Color.rgba(200u8, 70u8, 90u8, 255u8)
+        ds.list.commands.push(rc)
+        var stops = vector<GradientStop>()
+        stops.push(GradientStop { offset : 0.0f, color : Color.rgba(240u8, 200u8, 50u8, 255u8) })
+        stops.push(GradientStop { offset : 1.0f, color : Color.rgba(30u8, 70u8, 210u8, 255u8) })
+        var gi : u32 = 0u32
+        unsafe {
+            gi = ds.list.gradients.size() as u32
+            ds.list.gradients.push(Gradient.Linear(Point.new(4.0f, 30.0f),
+                                                   Point.new(38.0f, 30.0f), stops))
+        }
+        var gc = effect_base_cmd(ui_internal::DisplayCommandKind.Gradient)
+        gc.rect = Rect.new(4.0f, 30.0f, 34.0f, 14.0f)
+        gc.radius = 4.0f
+        gc.gradient_index = gi
+        ds.list.commands.push(gc)
+        var bc = effect_base_cmd(ui_internal::DisplayCommandKind.Rect)
+        bc.rect = Rect.new(42.0f, 4.0f, 16.0f, 40.0f)
+        bc.color = Color.rgba(60u8, 200u8, 140u8, 255u8)
+        ds.list.commands.push(bc)
+        var cpu = effect_cpu(&ds.list, 64u32, 48u32, clear)
+
+        var d1 = effect_desc(64u32, 48u32, clear)
+        d1.inject_device_lost_submit_count = 1u8
+        var r1 = ui_gpu::scene_draw_display_list_recovering(&d1, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f)
+        unsafe {
+            printf("win_gpu recovery scene-lost status=%d attempts=%u fallback=%d last=%d\n",
+                   r1.status as int, r1.gpu_attempts as int, r1.cpu_fallback as int,
+                   r1.gpu_last_status as int)
+        }
+        ok = chk("recovery-scene-lost-ok", r1.ok() && !r1.cpu_fallback &&
+                 r1.gpu_attempts == 2u32 &&
+                 r1.gpu_last_status == GpuSceneStatus.Ok) && ok
+        if(r1.ok()) { ok = effect_parity("recovery-scene-lost", &r1, &cpu, 2u32) && ok }
+
+        var d2 = effect_desc(64u32, 48u32, clear)
+        d2.inject_out_of_memory_fence_count = 1u8
+        var r2 = ui_gpu::scene_draw_display_list_recovering(&d2, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f)
+        ok = chk("recovery-scene-oom-ok", r2.ok() && !r2.cpu_fallback &&
+                 r2.gpu_attempts == 2u32 &&
+                 r2.gpu_last_status == GpuSceneStatus.Ok) && ok
+        if(r2.ok()) { ok = effect_parity("recovery-scene-oom", &r2, &cpu, 2u32) && ok }
+
+        // Mixed submit lost + fence OOM consumes two attempts then succeeds.
+        var d3 = effect_desc(64u32, 48u32, clear)
+        d3.inject_device_lost_submit_count = 1u8
+        d3.inject_out_of_memory_fence_count = 1u8
+        var r3 = ui_gpu::scene_draw_display_list_recovering(&d3, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f)
+        ok = chk("recovery-scene-mixed-ok", r3.ok() && !r3.cpu_fallback &&
+                 r3.gpu_attempts == 3u32) && ok
+
+        // Persistent failure > bound -> real CPU Rasterizer fallback.
+        var d4 = effect_desc(64u32, 48u32, clear)
+        d4.inject_device_lost_submit_count = 10u8
+        var r4 = ui_gpu::scene_draw_display_list_recovering(&d4, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f)
+        unsafe {
+            printf("win_gpu recovery scene-fallback status=%d attempts=%u fallback=%d last=%d\n",
+                   r4.status as int, r4.gpu_attempts as int, r4.cpu_fallback as int,
+                   r4.gpu_last_status as int)
+        }
+        ok = chk("recovery-scene-fallback-ok", r4.ok() && r4.cpu_fallback &&
+                 r4.gpu_attempts == GPU_FALLBACK_MAX_ATTEMPTS &&
+                 r4.gpu_last_status == GpuSceneStatus.DeviceLost &&
+                 r4.pixels.size() == cpu.size()) && ok
+        if(r4.ok()) {
+            ok = chk("recovery-scene-fallback-exact",
+                     r4.channels_over_tolerance(cpu.as_span(), 0u32) == 0u32) && ok
+        }
+    }
+
+    // Texture recovery: injected acquire DeviceLost recovers; persistent
+    // present OOM falls back to the RGBA8 CPU copy; a following normal call
+    // still succeeds (clean cleanup after failed attempts).
+    {
+        var w = 24u32
+        var h = 18u32
+        var pattern = make_image_pattern(w, h, 77u32)
+        var d1 = GpuTextureDesc.make(w, h)
+        d1.target = GpuTextureTarget.Headless
+        d1.readback = true
+        d1.frames = 1u32
+        d1.inject_device_lost_acquire_count = 1u8
+        var t1 = ui_gpu::texture_sample_recovering(&d1, pattern.as_span())
+        unsafe {
+            printf("win_gpu recovery texture-lost status=%d attempts=%u fallback=%d exact=%d\n",
+                   t1.status as int, t1.gpu_attempts as int, t1.cpu_fallback as int,
+                   t1.exact_match(pattern.as_span()) as int)
+        }
+        ok = chk("recovery-texture-lost-ok", t1.ok() && !t1.cpu_fallback &&
+                 t1.gpu_attempts == 2u32 &&
+                 t1.exact_match(pattern.as_span())) && ok
+        var d2 = GpuTextureDesc.make(w, h)
+        d2.target = GpuTextureTarget.Headless
+        d2.readback = true
+        d2.frames = 1u32
+        d2.inject_out_of_memory_present_count = 10u8
+        var t2 = ui_gpu::texture_sample_recovering(&d2, pattern.as_span())
+        unsafe {
+            printf("win_gpu recovery texture-fallback status=%d attempts=%u fallback=%d last=%d exact=%d\n",
+                   t2.status as int, t2.gpu_attempts as int, t2.cpu_fallback as int,
+                   t2.gpu_last_status as int, t2.exact_match(pattern.as_span()) as int)
+        }
+        ok = chk("recovery-texture-fallback-ok", t2.ok() && t2.cpu_fallback &&
+                 t2.gpu_attempts == GPU_FALLBACK_MAX_ATTEMPTS &&
+                 t2.gpu_last_status == GpuTextureStatus.OutOfMemory &&
+                 t2.exact_match(pattern.as_span())) && ok
+        var d3 = GpuTextureDesc.make(w, h)
+        d3.target = GpuTextureTarget.Headless
+        d3.readback = true
+        d3.frames = 1u32
+        var t3 = ui_gpu::texture_sample(&d3, pattern.as_span())
+        ok = chk("recovery-texture-normal-after-fallback",
+                 t3.ok() && !t3.cpu_fallback &&
+                 t3.exact_match(pattern.as_span())) && ok
+    }
+
+    // Swapchain recovery: injected acquire DeviceLost retries; persistent
+    // present OOM falls back to a CPU clear buffer; a normal call afterwards
+    // still works.
+    {
+        var c = Color.rgba(40u8, 90u8, 160u8, 255u8)
+        var d1 = GpuSwapchainDesc.make(32u32, 20u32, c)
+        d1.readback = true
+        d1.inject_device_lost_present_count = 1u8
+        var s1 = ui_gpu::swapchain_present_recovering(&d1)
+        unsafe {
+            printf("win_gpu recovery swapchain-lost status=%d attempts=%u fallback=%d presented=%u\n",
+                   s1.status as int, s1.gpu_attempts as int, s1.cpu_fallback as int,
+                   s1.presented_count as int)
+        }
+        ok = chk("recovery-swapchain-lost-ok", s1.ok() && !s1.cpu_fallback &&
+                 s1.gpu_attempts == 2u32 && s1.presented() &&
+                 s1.all_pixels_equal(c)) && ok
+        var d2 = GpuSwapchainDesc.make(32u32, 20u32, c)
+        d2.readback = true
+        d2.inject_out_of_memory_present_count = 10u8
+        var s2 = ui_gpu::swapchain_present_recovering(&d2)
+        unsafe {
+            printf("win_gpu recovery swapchain-fallback status=%d attempts=%u fallback=%d last=%d equal=%d\n",
+                   s2.status as int, s2.gpu_attempts as int, s2.cpu_fallback as int,
+                   s2.gpu_last_status as int, s2.all_pixels_equal(c) as int)
+        }
+        ok = chk("recovery-swapchain-fallback-ok", s2.ok() && s2.cpu_fallback &&
+                 s2.gpu_attempts == GPU_FALLBACK_MAX_ATTEMPTS &&
+                 s2.gpu_last_status == GpuSwapchainStatus.OutOfMemory &&
+                 !s2.presented() && s2.all_pixels_equal(c)) && ok
+        var d3 = GpuSwapchainDesc.make(32u32, 20u32, c)
+        d3.readback = true
+        var s3 = ui_gpu::swapchain_present(&d3)
+        ok = chk("recovery-swapchain-normal-after-fallback",
+                 s3.ok() && !s3.cpu_fallback && s3.all_pixels_equal(c)) && ok
+    }
+    return ok
+}
+
 // ── interactive Win32 WSI ──────────────────────────────────────────────────
 
 public func win32_window_tests() : bool {
@@ -1273,6 +2020,53 @@ public func win32_window_tests() : bool {
             ok = chk("window-resize2-ok", rf2.ok() && rf2.width == rw2 &&
                                           rf2.height == rh2 && rf2.all_pixels_equal(clear)) && ok
 
+            // Bounded window WSI recovery: injected acquire DeviceLost and
+            // present OOM retry on a fresh device/swapchain; persistent failure
+            // falls back to a CPU clear buffer; a normal call afterwards works.
+            var rlost = GpuWindowDesc.make(160u32, 100u32, clear)
+            rlost.backend = GpuWindowSurfaceBackend.Win32
+            rlost.win32_hinstance = hinstance as u64
+            rlost.win32_hwnd = hwnd as u64
+            rlost.frames = 1u32
+            rlost.inject_device_lost_acquire_count = 1u8
+            var rlostf = ui_gpu::window_present_recovering(&rlost)
+            unsafe {
+                printf("win_gpu recovery window-lost status=%d attempts=%u fallback=%d presented=%u\n",
+                       rlostf.status as int, rlostf.gpu_attempts as int,
+                       rlostf.cpu_fallback as int, rlostf.presented_count as int)
+            }
+            ok = chk("recovery-window-lost-ok", rlostf.ok() && !rlostf.cpu_fallback &&
+                     rlostf.gpu_attempts == 2u32 && rlostf.presented() &&
+                     rlostf.all_pixels_equal(clear)) && ok
+
+            var room = GpuWindowDesc.make(160u32, 100u32, clear)
+            room.backend = GpuWindowSurfaceBackend.Win32
+            room.win32_hinstance = hinstance as u64
+            room.win32_hwnd = hwnd as u64
+            room.frames = 1u32
+            room.inject_out_of_memory_present_count = 10u8
+            var roomf = ui_gpu::window_present_recovering(&room)
+            unsafe {
+                printf("win_gpu recovery window-fallback status=%d attempts=%u fallback=%d last=%d equal=%d\n",
+                       roomf.status as int, roomf.gpu_attempts as int,
+                       roomf.cpu_fallback as int, roomf.gpu_last_status as int,
+                       roomf.all_pixels_equal(clear) as int)
+            }
+            ok = chk("recovery-window-fallback-ok", roomf.ok() && roomf.cpu_fallback &&
+                     roomf.gpu_attempts == GPU_FALLBACK_MAX_ATTEMPTS &&
+                     roomf.gpu_last_status == GpuSwapchainStatus.OutOfMemory &&
+                     !roomf.presented() && roomf.all_pixels_equal(clear)) && ok
+
+            var rnorm = GpuWindowDesc.make(160u32, 100u32, clear)
+            rnorm.backend = GpuWindowSurfaceBackend.Win32
+            rnorm.win32_hinstance = hinstance as u64
+            rnorm.win32_hwnd = hwnd as u64
+            rnorm.frames = 1u32
+            var rnormf = ui_gpu::window_present(&rnorm)
+            ok = chk("recovery-window-normal-after-fallback",
+                     rnormf.ok() && !rnormf.cpu_fallback &&
+                     rnormf.all_pixels_equal(clear)) && ok
+
             var no_backend = GpuWindowDesc.make(160u32, 100u32, clear)
             no_backend.backend = GpuWindowSurfaceBackend.Win32
             no_backend.win32_hinstance = hinstance as u64
@@ -1312,6 +2106,9 @@ public unsafe func main() : int {
     ok = win_gpu_tests::multi_image_tests() && ok
     ok = win_gpu_tests::multi_scene_tests() && ok
     ok = win_gpu_tests::nine_slice_tests() && ok
+    ok = win_gpu_tests::effect_primitive_tests() && ok
+    ok = win_gpu_tests::display_scene_tests() && ok
+    ok = win_gpu_tests::recovery_tests() && ok
     ok = win_gpu_tests::win32_window_tests() && ok
     unsafe {
         if(ok) {

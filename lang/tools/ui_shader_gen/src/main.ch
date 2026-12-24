@@ -139,6 +139,11 @@ func list_outputs() : vector<ShaderOutput> {
     outputs.push(prepare("glyph.frag.spv", "SPIRV_GLYPH_FRAG", build_glyph_frag()))
     outputs.push(prepare("image.vert.spv", "SPIRV_IMAGE_VERT", build_image_vert()))
     outputs.push(prepare("image.frag.spv", "SPIRV_IMAGE_FRAG", build_image_frag()))
+    outputs.push(prepare("effect.vert.spv", "SPIRV_EFFECT_VERT", build_effect_vert()))
+    outputs.push(prepare("shape.frag.spv", "SPIRV_SHAPE_FRAG", build_shape_frag()))
+    outputs.push(prepare("line.frag.spv", "SPIRV_LINE_FRAG", build_line_frag()))
+    outputs.push(prepare("gradient.frag.spv", "SPIRV_GRADIENT_FRAG", build_gradient_frag()))
+    outputs.push(prepare("shadow.frag.spv", "SPIRV_SHADOW_FRAG", build_shadow_frag()))
     return outputs
 }
 

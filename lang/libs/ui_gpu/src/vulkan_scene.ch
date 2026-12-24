@@ -1,23 +1,22 @@
-// P3.11i real Vulkan scene compositor (Chemical-only).
+// P3.11i/P3.14 real Vulkan scene compositor (Chemical-only).
 //
 // Additive to the P3.11a-h primitives. A caller supplies an ordered scene of
-// solid-rectangle, glyph-atlas and image operations plus one caller-owned R8
-// atlas page and one caller-owned source image. This path creates ONE logical
-// device/queue, ONE offscreen target image, ONE CLEAR render pass and ONE
-// command buffer. It uploads the atlas page and image source once, builds the
-// existing rect/glyph/image committed-SPIR-V pipelines on the shared
-// vulkan_dyn.ch core, appends vertices/indices per operation, records each
-// drawable operation as an ordered vkCmdDrawIndexed into that same render pass
-// with its own dynamic vkCmdSetScissor clip, submits once, and reads the target
-// back once (BGRA8 swapped to RGBA8).
+// solid-rectangle, glyph-atlas, image and effect operations plus caller-owned
+// R8 atlas pages and source images. This path creates ONE logical device/queue,
+// ONE offscreen target image, ONE CLEAR render pass and ONE command buffer. It
+// uploads used atlas pages and image sources once, builds the committed-SPIR-V
+// rect/glyph/image pipelines and (only for the effect ops present) the
+// shape/line/gradient/shadow pipelines on the shared vulkan_dyn.ch core,
+// appends vertices/indices per operation, records each drawable operation as
+// an ordered vkCmdDrawIndexed into that same render pass with its own dynamic
+// vkCmdSetScissor clip, submits once, and reads the target back once (BGRA8
+// swapped to RGBA8). Effect parameters travel in a 128-byte push-constant
+// block; every pixel still comes from the Vulkan render target.
 //
-// All vertices/indices are generated from the caller's operations; every
-// returned pixel comes from the single Vulkan render target. There is no CPU
-// fallback, no CPU compositing of GPU primitives and no fabricated draw. It
-// never sets GpuProbe.renderer_implemented. This is a compositor for the
-// explicit rect/glyph/image op set only: rounded rects, borders, lines, paths,
-// gradients, shadows, nine-slice and multi-page/multi-source batches are not
-// supported here and are not fabricated.
+// The direct scene entry points never fabricate a draw and never set
+// GpuProbe.renderer_implemented. Paths/icons/rotated transforms and a full
+// end-to-end UI presenter wiring remain unsupported; display-list conversion
+// and bounded retry + CPU fallback live in display_scene.ch and are opt-in.
 using std::Option;
 using std::Result;
 using std::string;
@@ -46,7 +45,9 @@ public const GPU_SCENE_MAX_COUNT : u32 = 16384u32
 public const GPU_SCENE_RECT_VERTEX_STRIDE : u32 = 24u32
 public const GPU_SCENE_GLYPH_VERTEX_STRIDE : u32 = 36u32
 public const GPU_SCENE_IMAGE_VERTEX_STRIDE : u32 = 24u32
+public const GPU_SCENE_EFFECT_VERTEX_STRIDE : u32 = 8u32
 public const GPU_SCENE_PUSH_BYTES : u32 = 16u32
+public const GPU_SCENE_EFFECT_PUSH_BYTES : u32 = 128u32
 
 const SCENE_MAX_DIMENSION : u32 = 16384u32
 const SCENE_FENCE_TIMEOUT_NS : u64 = 5000000000u64
@@ -161,7 +162,10 @@ func scene_set_msg(msg : &mut string, value : string) {
 
 // ── public scene API ────────────────────────────────────────────────────────
 
-public enum GpuSceneOpKind { Rect, Glyph, Image }
+public enum GpuSceneOpKind {
+    Rect, Glyph, Image,
+    RoundedRect, Border, Line, LinearGradient, RadialGradient, Shadow
+}
 
 // One ordered scene operation. `dst` is in logical coordinates and is scaled by
 // GpuSceneDesc.scale. Rect uses `color` + `opacity`. Glyph uses `dst`, the
@@ -185,55 +189,219 @@ public struct GpuSceneOp {
     var source : u32
     var clip : Rect
     var has_clip : bool
+    // Effect primitives (additive). RoundedRect/Border use dst + radius fields
+    // (radius is TL; the other three default to the same value via the typed
+    // helpers); width is the border stroke width. Line uses p0/p1 + width.
+    // Gradients use dst (+ optional rounded radius), p0/p1 (linear start/end or
+    // radial center + radius in p1.x), and up to 3 premultiplied stops.
+    // Shadow uses dst as the cast shape rect, p0 as offset, p1.x as blur and
+    // p1.y as spread (matching DisplayCommand).
+    var radius : float
+    var radius_tr : float
+    var radius_br : float
+    var radius_bl : float
+    var width : float
+    var p0 : Point
+    var p1 : Point
+    var stop_count : u32
+    var stop_offsets : [3]float
+    var stop_colors : [3]Color
+
+    public func blank(kind_ : GpuSceneOpKind) : GpuSceneOp {
+        return GpuSceneOp {
+            kind : kind_, dst : Rect.zero(), src : Rect.zero(),
+            color : Color.rgba(255u8, 255u8, 255u8, 255u8),
+            opacity : 1.0f, u0 : 0.0f, v0 : 0.0f, u1 : 0.0f, v1 : 0.0f,
+            filter : ImageFilter.Nearest, page : 0u32, source : 0u32,
+            clip : Rect.zero(), has_clip : false,
+            radius : 0.0f, radius_tr : 0.0f, radius_br : 0.0f, radius_bl : 0.0f,
+            width : 0.0f, p0 : Point.zero(), p1 : Point.zero(),
+            stop_count : 0u32, stop_offsets : zeroed<[3]float>(),
+            stop_colors : zeroed<[3]Color>()
+        }
+    }
 
     public func rect(dst_ : Rect, color_ : Color, opacity_ : float = 1.0f) : GpuSceneOp {
-        return GpuSceneOp {
-            kind : GpuSceneOpKind.Rect, dst : dst_, src : Rect.zero(),
-            color : color_, opacity : opacity_, u0 : 0.0f, v0 : 0.0f,
-            u1 : 0.0f, v1 : 0.0f, filter : ImageFilter.Nearest,
-            page : 0u32, source : 0u32, clip : Rect.zero(), has_clip : false
-        }
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Rect)
+        op.dst = dst_
+        op.color = color_
+        op.opacity = opacity_
+        return op
     }
 
     public func glyph(dst_ : Rect, color_ : Color,
                       u0_ : float, v0_ : float, u1_ : float, v1_ : float,
                       opacity_ : float = 1.0f, page_ : u32 = 0u32) : GpuSceneOp {
-        return GpuSceneOp {
-            kind : GpuSceneOpKind.Glyph, dst : dst_, src : Rect.zero(),
-            color : color_, opacity : opacity_, u0 : u0_, v0 : v0_,
-            u1 : u1_, v1 : v1_, filter : ImageFilter.Nearest,
-            page : page_, source : 0u32, clip : Rect.zero(), has_clip : false
-        }
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Glyph)
+        op.dst = dst_
+        op.color = color_
+        op.opacity = opacity_
+        op.u0 = u0_; op.v0 = v0_; op.u1 = u1_; op.v1 = v1_
+        op.page = page_
+        return op
     }
 
     // Adapt a real ui_internal::GlyphQuad (CPU-origin truncated like the
     // existing glyph batch production path).
     public func glyph_quad(q : &ui_internal::GlyphQuad) : GpuSceneOp {
         var g = GpuGlyph.from_quad_cpu_origin(q)
-        return GpuSceneOp {
-            kind : GpuSceneOpKind.Glyph,
-            dst : Rect.new(g.x, g.y, g.width, g.height), src : Rect.zero(),
-            color : g.color, opacity : g.opacity,
-            u0 : g.u0, v0 : g.v0, u1 : g.u1, v1 : g.v1,
-            filter : ImageFilter.Nearest, page : g.page, source : 0u32,
-            clip : Rect.zero(), has_clip : false
-        }
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Glyph)
+        op.dst = Rect.new(g.x, g.y, g.width, g.height)
+        op.color = g.color
+        op.opacity = g.opacity
+        op.u0 = g.u0; op.v0 = g.v0; op.u1 = g.u1; op.v1 = g.v1
+        op.page = g.page
+        return op
     }
 
     public func image(dst_ : Rect, src_ : Rect, opacity_ : float = 1.0f,
                       filter_ : ImageFilter = ImageFilter.Nearest,
                       source_ : u32 = 0u32) : GpuSceneOp {
-        return GpuSceneOp {
-            kind : GpuSceneOpKind.Image, dst : dst_, src : src_,
-            color : Color.rgba(255u8, 255u8, 255u8, 255u8),
-            opacity : opacity_, u0 : 0.0f, v0 : 0.0f, u1 : 0.0f, v1 : 0.0f,
-            filter : filter_, page : 0u32, source : source_,
-            clip : Rect.zero(), has_clip : false
-        }
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Image)
+        op.dst = dst_
+        op.src = src_
+        op.opacity = opacity_
+        op.filter = filter_
+        op.source = source_
+        return op
     }
 
     public func image_quad(q : &GpuImageQuad) : GpuSceneOp {
         return GpuSceneOp.image(q.dst, q.src, q.opacity, q.filter, q.source)
+    }
+
+    public func rounded_rect(dst_ : Rect, radius_ : float, color_ : Color,
+                             opacity_ : float = 1.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.RoundedRect)
+        op.dst = dst_
+        op.radius = radius_
+        op.radius_tr = radius_
+        op.radius_br = radius_
+        op.radius_bl = radius_
+        op.color = color_
+        op.opacity = opacity_
+        return op
+    }
+
+    // Per-corner radii (TL, TR, BR, BL).
+    public func rounded_rect4(dst_ : Rect, tl : float, tr : float, br : float, bl : float,
+                              color_ : Color, opacity_ : float = 1.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.RoundedRect)
+        op.dst = dst_
+        op.radius = tl
+        op.radius_tr = tr
+        op.radius_br = br
+        op.radius_bl = bl
+        op.color = color_
+        op.opacity = opacity_
+        return op
+    }
+
+    public func border(dst_ : Rect, radius_ : float, width_ : float,
+                       color_ : Color, opacity_ : float = 1.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Border)
+        op.dst = dst_
+        op.radius = radius_
+        op.radius_tr = radius_
+        op.radius_br = radius_
+        op.radius_bl = radius_
+        op.width = width_
+        op.color = color_
+        op.opacity = opacity_
+        return op
+    }
+
+    public func border4(dst_ : Rect, tl : float, tr : float, br : float, bl : float,
+                        width_ : float, color_ : Color, opacity_ : float = 1.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Border)
+        op.dst = dst_
+        op.radius = tl
+        op.radius_tr = tr
+        op.radius_br = br
+        op.radius_bl = bl
+        op.width = width_
+        op.color = color_
+        op.opacity = opacity_
+        return op
+    }
+
+    public func line(p0_ : Point, p1_ : Point, width_ : float,
+                     color_ : Color, opacity_ : float = 1.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Line)
+        op.p0 = p0_
+        op.p1 = p1_
+        op.width = width_
+        op.color = color_
+        op.opacity = opacity_
+        return op
+    }
+
+    public func linear_gradient(dst_ : Rect, p0_ : Point, p1_ : Point,
+                                stops_ : &[GradientStop], opacity_ : float = 1.0f,
+                                radius_ : float = 0.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.LinearGradient)
+        op.dst = dst_
+        op.p0 = p0_
+        op.p1 = p1_
+        op.opacity = opacity_
+        op.radius = radius_
+        op.radius_tr = radius_
+        op.radius_br = radius_
+        op.radius_bl = radius_
+        var n = stops_.size()
+        if(n > 3u) { n = 3u }
+        op.stop_count = n as u32
+        var i : usize = 0u
+        while(i < n) {
+            unsafe {
+                op.stop_offsets[i] = stops_.data()[i].offset
+                op.stop_colors[i] = stops_.data()[i].color
+            }
+            i = i + 1u
+        }
+        return op
+    }
+
+    public func radial_gradient(dst_ : Rect, center_ : Point, radial_radius_ : float,
+                                stops_ : &[GradientStop], opacity_ : float = 1.0f,
+                                radius_ : float = 0.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.RadialGradient)
+        op.dst = dst_
+        op.p0 = center_
+        op.p1 = Point.new(radial_radius_, 0.0f)
+        op.opacity = opacity_
+        op.radius = radius_
+        op.radius_tr = radius_
+        op.radius_br = radius_
+        op.radius_bl = radius_
+        var n = stops_.size()
+        if(n > 3u) { n = 3u }
+        op.stop_count = n as u32
+        var i : usize = 0u
+        while(i < n) {
+            unsafe {
+                op.stop_offsets[i] = stops_.data()[i].offset
+                op.stop_colors[i] = stops_.data()[i].color
+            }
+            i = i + 1u
+        }
+        return op
+    }
+
+    public func shadow(dst_ : Rect, radius_ : float, offset_ : Point,
+                       blur_ : float, spread_ : float, color_ : Color,
+                       opacity_ : float = 1.0f) : GpuSceneOp {
+        var op = GpuSceneOp.blank(GpuSceneOpKind.Shadow)
+        op.dst = dst_
+        op.radius = radius_
+        op.radius_tr = radius_
+        op.radius_br = radius_
+        op.radius_bl = radius_
+        op.p0 = offset_
+        op.p1 = Point.new(blur_, spread_)
+        op.color = color_
+        op.opacity = opacity_
+        return op
     }
 
     public func with_clip(&mut self, clip_ : Rect) {
@@ -270,6 +438,14 @@ public struct GpuSceneDesc {
     var inject_bad_atlas_upload : bool
     var inject_bad_source_upload : bool
     var loader_path : string
+    // Test/diagnostic hooks: number of initial GPU attempts that report a
+    // driver VK_ERROR_DEVICE_LOST / out-of-memory at submit or fence wait.
+    // The recovering wrapper retries with a fresh device/resource set and then
+    // falls back to the CPU Rasterizer if the failures persist.
+    var inject_device_lost_submit_count : u8
+    var inject_device_lost_fence_count : u8
+    var inject_out_of_memory_submit_count : u8
+    var inject_out_of_memory_fence_count : u8
 
     @make
     public func make(width_ : u32, height_ : u32) : GpuSceneDesc {
@@ -287,7 +463,11 @@ public struct GpuSceneDesc {
             inject_bad_draw : false, inject_bad_readback : false,
             inject_bad_sampler : false, inject_bad_descriptor : false,
             inject_bad_atlas_upload : false, inject_bad_source_upload : false,
-            loader_path : string()
+            loader_path : string(),
+            inject_device_lost_submit_count : 0u8,
+            inject_device_lost_fence_count : 0u8,
+            inject_out_of_memory_submit_count : 0u8,
+            inject_out_of_memory_fence_count : 0u8
         }
     }
 }
@@ -318,12 +498,29 @@ public struct GpuSceneResult {
     var image_frag_bytes : u32
     var image_vert_hash : u32
     var image_frag_hash : u32
+    var effect_vert_bytes : u32
+    var effect_vert_hash : u32
+    var shape_frag_bytes : u32
+    var shape_frag_hash : u32
+    var line_frag_bytes : u32
+    var line_frag_hash : u32
+    var gradient_frag_bytes : u32
+    var gradient_frag_hash : u32
+    var shadow_frag_bytes : u32
+    var shadow_frag_hash : u32
     var pipeline_layout_push_bytes : u32
+    var effect_push_bytes : u32
     var vertex_stride : u32
+    var effect_vertex_stride : u32
     var ops_total : u32
     var rect_ops : u32
     var glyph_ops : u32
     var image_ops : u32
+    var rounded_ops : u32
+    var border_ops : u32
+    var line_ops : u32
+    var gradient_ops : u32
+    var shadow_ops : u32
     var ops_prepared : u32
     var ops_submitted : u32
     var ops_skipped : u32
@@ -332,6 +529,11 @@ public struct GpuSceneResult {
     var rect_submitted : u32
     var glyph_submitted : u32
     var image_submitted : u32
+    var rounded_submitted : u32
+    var border_submitted : u32
+    var line_submitted : u32
+    var gradient_submitted : u32
+    var shadow_submitted : u32
     var vertex_count : u32
     var index_count : u32
     var draw_calls : u32
@@ -357,6 +559,9 @@ public struct GpuSceneResult {
     var total_micros : u64
     var pixels : vector<u8>
     var message : string
+    var cpu_fallback : bool
+    var gpu_attempts : u32
+    var gpu_last_status : GpuSceneStatus
 
     @make
     public func empty() : GpuSceneResult {
@@ -378,13 +583,30 @@ public struct GpuSceneResult {
             image_frag_bytes : SPIRV_IMAGE_FRAG_BYTES,
             image_vert_hash : SPIRV_IMAGE_VERT_FNV1A,
             image_frag_hash : SPIRV_IMAGE_FRAG_FNV1A,
+            effect_vert_bytes : SPIRV_EFFECT_VERT_BYTES,
+            effect_vert_hash : SPIRV_EFFECT_VERT_FNV1A,
+            shape_frag_bytes : SPIRV_SHAPE_FRAG_BYTES,
+            shape_frag_hash : SPIRV_SHAPE_FRAG_FNV1A,
+            line_frag_bytes : SPIRV_LINE_FRAG_BYTES,
+            line_frag_hash : SPIRV_LINE_FRAG_FNV1A,
+            gradient_frag_bytes : SPIRV_GRADIENT_FRAG_BYTES,
+            gradient_frag_hash : SPIRV_GRADIENT_FRAG_FNV1A,
+            shadow_frag_bytes : SPIRV_SHADOW_FRAG_BYTES,
+            shadow_frag_hash : SPIRV_SHADOW_FRAG_FNV1A,
             pipeline_layout_push_bytes : GPU_SCENE_PUSH_BYTES,
+            effect_push_bytes : GPU_SCENE_EFFECT_PUSH_BYTES,
             vertex_stride : GPU_SCENE_RECT_VERTEX_STRIDE,
+            effect_vertex_stride : GPU_SCENE_EFFECT_VERTEX_STRIDE,
             ops_total : 0u32, rect_ops : 0u32, glyph_ops : 0u32,
-            image_ops : 0u32, ops_prepared : 0u32, ops_submitted : 0u32,
+            image_ops : 0u32, rounded_ops : 0u32, border_ops : 0u32,
+            line_ops : 0u32, gradient_ops : 0u32, shadow_ops : 0u32,
+            ops_prepared : 0u32, ops_submitted : 0u32,
             ops_skipped : 0u32, ops_clipped : 0u32, ops_with_clip : 0u32,
             rect_submitted : 0u32, glyph_submitted : 0u32,
-            image_submitted : 0u32, vertex_count : 0u32, index_count : 0u32,
+            image_submitted : 0u32, rounded_submitted : 0u32,
+            border_submitted : 0u32, line_submitted : 0u32,
+            gradient_submitted : 0u32, shadow_submitted : 0u32,
+            vertex_count : 0u32, index_count : 0u32,
             draw_calls : 0u32, pipeline_count : 0u32, descriptor_sets : 0u32,
             sampler_bindings : 0u32, atlas_page : 0u32, atlas_width : 0u32,
             atlas_height : 0u32, atlas_pages : 0u32, atlas_bytes_uploaded : 0u32,
@@ -392,7 +614,9 @@ public struct GpuSceneResult {
             source_channels : 0u32, source_count : 0u32, source_bytes_input : 0u32,
             source_bytes_uploaded : 0u32, scale : 0.0f,
             init_micros : 0u64, draw_micros : 0u64, readback_micros : 0u64,
-            total_micros : 0u64, pixels : vector<u8>(), message : string()
+            total_micros : 0u64, pixels : vector<u8>(), message : string(),
+            cpu_fallback : false, gpu_attempts : 0u32,
+            gpu_last_status : GpuSceneStatus.Ok
         }
     }
 
@@ -582,6 +806,23 @@ struct VkSceneContext {
     var linear_sampler : *mut void
     var image_descriptor_layout : *mut void
     var image_descriptor_pool : *mut void
+    var effect_vert_module : *mut void
+    var shape_frag_module : *mut void
+    var shape_pipeline_layout : *mut void
+    var shape_pipeline : *mut void
+    var line_frag_module : *mut void
+    var line_pipeline_layout : *mut void
+    var line_pipeline : *mut void
+    var gradient_frag_module : *mut void
+    var gradient_pipeline_layout : *mut void
+    var gradient_pipeline : *mut void
+    var shadow_frag_module : *mut void
+    var shadow_pipeline_layout : *mut void
+    var shadow_pipeline : *mut void
+    var effect_vertex_buffer : *mut void
+    var effect_vertex_memory : *mut void
+    var effect_index_buffer : *mut void
+    var effect_index_memory : *mut void
     var fns : VkDeviceFunctions
 
     @delete
@@ -605,6 +846,34 @@ struct VkSceneContext {
             }
             if(self.image_pipeline != null && self.fns.destroy_pipeline != null) {
                 self.fns.destroy_pipeline(self.device, self.image_pipeline, null)
+            }
+            if(self.shape_pipeline != null && self.fns.destroy_pipeline != null) {
+                self.fns.destroy_pipeline(self.device, self.shape_pipeline, null)
+            }
+            if(self.line_pipeline != null && self.fns.destroy_pipeline != null) {
+                self.fns.destroy_pipeline(self.device, self.line_pipeline, null)
+            }
+            if(self.gradient_pipeline != null && self.fns.destroy_pipeline != null) {
+                self.fns.destroy_pipeline(self.device, self.gradient_pipeline, null)
+            }
+            if(self.shadow_pipeline != null && self.fns.destroy_pipeline != null) {
+                self.fns.destroy_pipeline(self.device, self.shadow_pipeline, null)
+            }
+            if(self.shape_pipeline_layout != null &&
+               self.fns.destroy_pipeline_layout != null) {
+                self.fns.destroy_pipeline_layout(self.device, self.shape_pipeline_layout, null)
+            }
+            if(self.line_pipeline_layout != null &&
+               self.fns.destroy_pipeline_layout != null) {
+                self.fns.destroy_pipeline_layout(self.device, self.line_pipeline_layout, null)
+            }
+            if(self.gradient_pipeline_layout != null &&
+               self.fns.destroy_pipeline_layout != null) {
+                self.fns.destroy_pipeline_layout(self.device, self.gradient_pipeline_layout, null)
+            }
+            if(self.shadow_pipeline_layout != null &&
+               self.fns.destroy_pipeline_layout != null) {
+                self.fns.destroy_pipeline_layout(self.device, self.shadow_pipeline_layout, null)
             }
             if(self.rect_pipeline_layout != null &&
                self.fns.destroy_pipeline_layout != null) {
@@ -635,6 +904,21 @@ struct VkSceneContext {
             }
             if(self.image_vert_module != null && self.fns.destroy_shader_module != null) {
                 self.fns.destroy_shader_module(self.device, self.image_vert_module, null)
+            }
+            if(self.effect_vert_module != null && self.fns.destroy_shader_module != null) {
+                self.fns.destroy_shader_module(self.device, self.effect_vert_module, null)
+            }
+            if(self.shape_frag_module != null && self.fns.destroy_shader_module != null) {
+                self.fns.destroy_shader_module(self.device, self.shape_frag_module, null)
+            }
+            if(self.line_frag_module != null && self.fns.destroy_shader_module != null) {
+                self.fns.destroy_shader_module(self.device, self.line_frag_module, null)
+            }
+            if(self.gradient_frag_module != null && self.fns.destroy_shader_module != null) {
+                self.fns.destroy_shader_module(self.device, self.gradient_frag_module, null)
+            }
+            if(self.shadow_frag_module != null && self.fns.destroy_shader_module != null) {
+                self.fns.destroy_shader_module(self.device, self.shadow_frag_module, null)
             }
             if(self.glyph_descriptor_pool != null &&
                self.fns.destroy_descriptor_pool != null) {
@@ -714,6 +998,18 @@ struct VkSceneContext {
             }
             if(self.image_staging_memory != null && self.fns.free_memory != null) {
                 self.fns.free_memory(self.device, self.image_staging_memory, null)
+            }
+            if(self.effect_vertex_buffer != null && self.fns.destroy_buffer != null) {
+                self.fns.destroy_buffer(self.device, self.effect_vertex_buffer, null)
+            }
+            if(self.effect_vertex_memory != null && self.fns.free_memory != null) {
+                self.fns.free_memory(self.device, self.effect_vertex_memory, null)
+            }
+            if(self.effect_index_buffer != null && self.fns.destroy_buffer != null) {
+                self.fns.destroy_buffer(self.device, self.effect_index_buffer, null)
+            }
+            if(self.effect_index_memory != null && self.fns.free_memory != null) {
+                self.fns.free_memory(self.device, self.effect_index_memory, null)
             }
             if(self.readback_buffer != null && self.fns.destroy_buffer != null) {
                 self.fns.destroy_buffer(self.device, self.readback_buffer, null)
@@ -1177,6 +1473,81 @@ func scene_setup_image_pipeline(ctx : &mut VkSceneContext, width : u32, height :
         ctx.image_vert_module, ctx.image_frag_module, ctx.image_pipeline_layout,
         GPU_SCENE_IMAGE_VERTEX_STRIDE, &raw mut attributes[0], 3u32,
         desc.inject_bad_pipeline, &raw mut ctx.image_pipeline, msg)
+}
+
+func scene_create_module(ctx : &mut VkSceneContext, bytes : u32, words : *u32,
+                         inject_bad_shader : bool, out_module : *mut *mut void,
+                         msg : &mut string) : GpuSceneStatus {
+    var bad_spirv_word : u32 = 0xdeadbeefu32
+    var sm_info = zeroed<VkShaderModuleCreateInfo>()
+    sm_info.s_type = VkStructureType.ShaderModuleCreateInfo
+    sm_info.code_size = bytes as usize
+    sm_info.p_code = words
+    if(inject_bad_shader) {
+        sm_info.code_size = 4u
+        sm_info.p_code = &raw mut bad_spirv_word
+    }
+    var result = unsafe(ctx.fns.create_shader_module(ctx.device, &raw mut sm_info,
+                                                     null, out_module))
+    if(result != VkResult.Success || unsafe(out_module[0]) == null) {
+        scene_set_msg(msg, scene_vk_message("vkCreateShaderModule(effect) rejected the SPIR-V",
+                                            result as i32))
+        return GpuSceneStatus.ShaderModuleFailed
+    }
+    if(inject_bad_shader) {
+        scene_set_msg(msg, string("injected invalid effect SPIR-V was unexpectedly accepted"))
+        return GpuSceneStatus.ShaderInvalid
+    }
+    return GpuSceneStatus.Ok
+}
+
+func scene_make_effect_pipeline_layout(ctx : &mut VkSceneContext,
+                                       out_layout : *mut *mut void,
+                                       msg : &mut string) : GpuSceneStatus {
+    var push_range = zeroed<VkPushConstantRange>()
+    push_range.stage_flags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT
+    push_range.offset = 0u32
+    push_range.size = GPU_SCENE_EFFECT_PUSH_BYTES
+    var layout_info = zeroed<VkPipelineLayoutCreateInfo>()
+    layout_info.s_type = VkStructureType.PipelineLayoutCreateInfo
+    layout_info.set_layout_count = 0u32
+    layout_info.push_constant_range_count = 1u32
+    layout_info.p_push_constant_ranges = &raw mut push_range
+    var result = unsafe(ctx.fns.create_pipeline_layout(ctx.device, &raw mut layout_info,
+                                                       null, out_layout))
+    if(result != VkResult.Success || unsafe(out_layout[0]) == null) {
+        scene_set_msg(msg, scene_vk_message("vkCreatePipelineLayout(effect) failed", result as i32))
+        return GpuSceneStatus.PipelineLayoutFailed
+    }
+    return GpuSceneStatus.Ok
+}
+
+func scene_ensure_effect_vert(ctx : &mut VkSceneContext, desc : &GpuSceneDesc,
+                              msg : &mut string) : GpuSceneStatus {
+    if(ctx.effect_vert_module != null) { return GpuSceneStatus.Ok }
+    return scene_create_module(ctx, SPIRV_EFFECT_VERT_BYTES, &raw SPIRV_EFFECT_VERT_WORDS[0], desc.inject_bad_shader,
+                               &raw mut ctx.effect_vert_module, msg)
+}
+
+func scene_setup_effect_pipeline(ctx : &mut VkSceneContext, width : u32, height : u32,
+                                 frag_bytes : u32, frag_words : *u32,
+                                 inject_bad_shader : bool, inject_bad_pipeline : bool,
+                                 out_frag : *mut *mut void, out_layout : *mut *mut void,
+                                 out_pipeline : *mut *mut void, msg : &mut string) : GpuSceneStatus {
+    var st = scene_create_module(ctx, frag_bytes, frag_words, inject_bad_shader,
+                                 out_frag, msg)
+    if(st != GpuSceneStatus.Ok) { return st }
+    st = scene_make_effect_pipeline_layout(ctx, out_layout, msg)
+    if(st != GpuSceneStatus.Ok) { return st }
+    var attributes = zeroed<[1]VkVertexInputAttributeDescription>()
+    attributes[0].location = 0u32
+    attributes[0].binding = 0u32
+    attributes[0].format = VK_FORMAT_R32G32_SFLOAT
+    attributes[0].offset = 0u32
+    return scene_make_graphics_pipeline(ctx, width, height,
+        ctx.effect_vert_module, unsafe(out_frag[0]), unsafe(out_layout[0]),
+        GPU_SCENE_EFFECT_VERTEX_STRIDE, &raw mut attributes[0], 1u32,
+        inject_bad_pipeline, out_pipeline, msg)
 }
 
 // ── upload + descriptor setup helpers ───────────────────────────────────────
@@ -1721,16 +2092,82 @@ func scene_op_scalable(op : &GpuSceneOp, scale : float) : bool {
            scene_is_finite(x1) && scene_is_finite(y1)
 }
 
+func scene_is_effect_kind(k : GpuSceneOpKind) : bool {
+    return k == GpuSceneOpKind.RoundedRect || k == GpuSceneOpKind.Border ||
+           k == GpuSceneOpKind.Line || k == GpuSceneOpKind.LinearGradient ||
+           k == GpuSceneOpKind.RadialGradient || k == GpuSceneOpKind.Shadow
+}
+
+func scene_op_alpha(op : &GpuSceneOp) : float {
+    return scene_color_channel(op.color.a) * scene_clamp_unit(op.opacity)
+}
+
+func scene_effect_bounds(op : &GpuSceneOp, scale : float) : Rect {
+    switch(op.kind) {
+        GpuSceneOpKind.Line => {
+            var hw = op.width * 0.5f * scale
+            var x0 = op.p0.x * scale
+            var y0 = op.p0.y * scale
+            var x1 = op.p1.x * scale
+            var y1 = op.p1.y * scale
+            var mnx = x0
+            if(x1 < mnx) { mnx = x1 }
+            var mny = y0
+            if(y1 < mny) { mny = y1 }
+            var mxx = x0
+            if(x1 > mxx) { mxx = x1 }
+            var mxy = y0
+            if(y1 > mxy) { mxy = y1 }
+            mnx = mnx - hw
+            mny = mny - hw
+            mxx = mxx + hw
+            mxy = mxy + hw
+            return Rect.from_ltrb(mnx, mny, mxx, mxy)
+        }
+        GpuSceneOpKind.Shadow => {
+            var ext = op.p1.y + op.p1.x * 1.5f
+            var x0 = op.dst.x + op.p0.x - ext
+            var y0 = op.dst.y + op.p0.y - ext
+            var x1 = op.dst.x + op.dst.w + op.p0.x + ext
+            var y1 = op.dst.y + op.dst.h + op.p0.y + ext
+            return Rect.from_ltrb(x0 * scale, y0 * scale, x1 * scale, y1 * scale)
+        }
+        default => {
+            return Rect.from_ltrb(op.dst.x * scale, op.dst.y * scale,
+                                  (op.dst.x + op.dst.w) * scale,
+                                  (op.dst.y + op.dst.h) * scale)
+        }
+    }
+}
+
+func scene_effect_bounds_finite(op : &GpuSceneOp, scale : float) : bool {
+    var b = scene_effect_bounds(op, scale)
+    return scene_rect_finite(b) && b.w > 0.0f && b.h > 0.0f
+}
+
+func scene_gradient_drawable(op : &GpuSceneOp, scale : float) : bool {
+    if(scene_clamp_unit(op.opacity) <= 0.0f) { return false }
+    if(!scene_op_scalable(op, scale)) { return false }
+    if(!scene_is_finite(op.radius) || !scene_is_finite(op.radius_tr) ||
+       !scene_is_finite(op.radius_br) || !scene_is_finite(op.radius_bl)) {
+        return false
+    }
+    if(!scene_is_finite(op.p0.x) || !scene_is_finite(op.p0.y) ||
+       !scene_is_finite(op.p1.x) || !scene_is_finite(op.p1.y)) {
+        return false
+    }
+    if(op.stop_count == 0u32 || op.stop_count > 3u32) { return false }
+    return true
+}
+
 func scene_op_drawable(op : &GpuSceneOp, scale : float) : bool {
     switch(op.kind) {
         GpuSceneOpKind.Rect => {
-            var a = scene_color_channel(op.color.a) * scene_clamp_unit(op.opacity)
-            if(a <= 0.0f) { return false }
+            if(scene_op_alpha(op) <= 0.0f) { return false }
             return scene_op_scalable(op, scale)
         }
         GpuSceneOpKind.Glyph => {
-            var a = scene_color_channel(op.color.a) * scene_clamp_unit(op.opacity)
-            if(a <= 0.0f) { return false }
+            if(scene_op_alpha(op) <= 0.0f) { return false }
             if(!scene_is_finite(op.u0) || !scene_is_finite(op.v0) ||
                !scene_is_finite(op.u1) || !scene_is_finite(op.v1)) {
                 return false
@@ -1746,6 +2183,48 @@ func scene_op_drawable(op : &GpuSceneOp, scale : float) : bool {
                 return false
             }
             return scene_op_scalable(op, scale)
+        }
+        GpuSceneOpKind.RoundedRect => {
+            if(scene_op_alpha(op) <= 0.0f) { return false }
+            if(!scene_op_scalable(op, scale)) { return false }
+            if(!scene_is_finite(op.radius) || !scene_is_finite(op.radius_tr) ||
+               !scene_is_finite(op.radius_br) || !scene_is_finite(op.radius_bl)) {
+                return false
+            }
+            return true
+        }
+        GpuSceneOpKind.Border => {
+            if(scene_op_alpha(op) <= 0.0f) { return false }
+            if(!scene_op_scalable(op, scale)) { return false }
+            if(!scene_is_finite(op.radius) || !scene_is_finite(op.radius_tr) ||
+               !scene_is_finite(op.radius_br) || !scene_is_finite(op.radius_bl)) {
+                return false
+            }
+            if(!scene_is_finite(op.width) || op.width <= 0.0f) { return false }
+            return true
+        }
+        GpuSceneOpKind.Line => {
+            if(scene_op_alpha(op) <= 0.0f) { return false }
+            if(!scene_is_finite(op.width) || op.width <= 0.0f) { return false }
+            if(!scene_is_finite(op.p0.x) || !scene_is_finite(op.p0.y) ||
+               !scene_is_finite(op.p1.x) || !scene_is_finite(op.p1.y)) {
+                return false
+            }
+            return scene_effect_bounds_finite(op, scale)
+        }
+        GpuSceneOpKind.LinearGradient => return scene_gradient_drawable(op, scale)
+        GpuSceneOpKind.RadialGradient => return scene_gradient_drawable(op, scale)
+        GpuSceneOpKind.Shadow => {
+            if(scene_op_alpha(op) <= 0.0f) { return false }
+            if(!scene_is_finite(op.radius) || !scene_is_finite(op.p0.x) ||
+               !scene_is_finite(op.p0.y) || !scene_is_finite(op.p1.x) ||
+               !scene_is_finite(op.p1.y)) {
+                return false
+            }
+            if(!scene_rect_finite(op.dst) || op.dst.w <= 0.0f || op.dst.h <= 0.0f) {
+                return false
+            }
+            return scene_effect_bounds_finite(op, scale)
         }
         default => return false
     }
@@ -1783,6 +2262,113 @@ func scene_op_scissor(op : &GpuSceneOp, width : u32, height : u32) : Rect {
     }
     if(x1 <= x0 || y1 <= y0) { return Rect.zero() }
     return Rect.new(x0 as float, y0 as float, (x1 - x0) as float, (y1 - y0) as float)
+}
+
+func scene_push_premul(push : *mut float, base : u32, color : Color, opacity : float) {
+    var a = scene_color_channel(color.a) * scene_clamp_unit(opacity)
+    unsafe {
+        push[base] = scene_color_channel(color.r) * a
+        push[base + 1u32] = scene_color_channel(color.g) * a
+        push[base + 2u32] = scene_color_channel(color.b) * a
+        push[base + 3u32] = a
+    }
+}
+
+func scene_push_stop(push : *mut float, base : u32, offset : float, color : Color) {
+    var a = scene_color_channel(color.a)
+    unsafe {
+        push[base] = offset
+        push[base + 1u32] = scene_color_channel(color.r) * a
+        push[base + 2u32] = scene_color_channel(color.g) * a
+        push[base + 3u32] = scene_color_channel(color.b) * a
+        push[base + 4u32] = a
+    }
+}
+
+// Fill the 128-byte effect push block for one effect op.
+func scene_fill_effect_push(op : &GpuSceneOp, scale : float, width : u32, height : u32,
+                            push : *mut float) {
+    var i : u32 = 0u32
+    while(i < 32u32) {
+        unsafe { push[i] = 0.0f }
+        i = i + 1u32
+    }
+    unsafe {
+        push[0] = width as float
+        push[1] = height as float
+    }
+    if(op.kind == GpuSceneOpKind.RoundedRect || op.kind == GpuSceneOpKind.Border) {
+        var cx = (op.dst.x + op.dst.w * 0.5f) * scale
+        var cy = (op.dst.y + op.dst.h * 0.5f) * scale
+        var hw = op.dst.w * 0.5f * scale
+        var hh = op.dst.h * 0.5f * scale
+        unsafe {
+            push[2] = cx; push[3] = cy
+            push[4] = hw; push[5] = hh
+            push[6] = op.radius * scale
+            push[7] = op.radius_tr * scale
+            push[8] = op.radius_br * scale
+            push[9] = op.radius_bl * scale
+            if(op.kind == GpuSceneOpKind.Border) {
+                push[10] = op.width * scale
+            } else {
+                push[10] = 0.0f - 1.0f
+            }
+        }
+        scene_push_premul(push, 11u32, op.color, op.opacity)
+    } else if(op.kind == GpuSceneOpKind.Line) {
+        unsafe {
+            push[2] = op.p0.x * scale; push[3] = op.p0.y * scale
+            push[4] = op.p1.x * scale; push[5] = op.p1.y * scale
+            push[6] = op.width * 0.5f * scale
+        }
+        scene_push_premul(push, 7u32, op.color, op.opacity)
+    } else if(op.kind == GpuSceneOpKind.LinearGradient || op.kind == GpuSceneOpKind.RadialGradient) {
+        var mode : float = 0.0f
+        if(op.kind == GpuSceneOpKind.RadialGradient) { mode = 1.0f }
+        var cx = (op.dst.x + op.dst.w * 0.5f) * scale
+        var cy = (op.dst.y + op.dst.h * 0.5f) * scale
+        var hw = op.dst.w * 0.5f * scale
+        var hh = op.dst.h * 0.5f * scale
+        unsafe {
+            push[2] = mode
+            push[3] = scene_clamp_unit(op.opacity)
+            push[4] = cx; push[5] = cy
+            push[6] = hw; push[7] = hh
+            push[8] = op.radius * scale
+            push[9] = op.p0.x * scale; push[10] = op.p0.y * scale
+            push[11] = op.p1.x * scale; push[12] = op.p1.y * scale
+            push[13] = op.stop_count as float
+        }
+        var n = op.stop_count
+        if(n > 3u32) { n = 3u32 }
+        i = 0u32
+        while(i < n) {
+            scene_push_stop(push, 14u32 + i * 5u32, op.stop_offsets[i as usize],
+                            op.stop_colors[i as usize])
+            i = i + 1u32
+        }
+    } else if(op.kind == GpuSceneOpKind.Shadow) {
+        var spread = op.p1.y
+        var cx = (op.dst.x + op.dst.w * 0.5f + op.p0.x) * scale
+        var cy = (op.dst.y + op.dst.h * 0.5f + op.p0.y) * scale
+        var hx = (op.dst.w * 0.5f + spread) * scale
+        var hy = (op.dst.h * 0.5f + spread) * scale
+        var rad = (op.radius + spread) * scale
+        var lim = hx
+        if(hy < lim) { lim = hy }
+        if(rad > lim) { rad = lim }
+        if(rad < 0.0f) { rad = 0.0f }
+        var sigma = op.p1.x * 0.5f * scale
+        if(sigma < 0.0f) { sigma = 0.0f }
+        if(sigma > 128.0f) { sigma = 128.0f }
+        unsafe {
+            push[2] = cx; push[3] = cy
+            push[4] = hx; push[5] = hy
+            push[6] = rad; push[7] = sigma
+        }
+        scene_push_premul(push, 8u32, op.color, op.opacity)
+    }
 }
 
 // ── real scene compositor ───────────────────────────────────────────────────
@@ -1825,6 +2411,20 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                      atlas_pages : *GpuGlyphPage, atlas_page_count : u32,
                      image_sources : *GpuImageSource, source_count : u32,
                      ops : &[GpuSceneOp]) : GpuSceneResult {
+    return scene_draw_impl_ex(desc, atlas_pages, atlas_page_count,
+                              image_sources, source_count, ops,
+                              desc.inject_device_lost_submit_count,
+                              desc.inject_out_of_memory_submit_count,
+                              desc.inject_device_lost_fence_count,
+                              desc.inject_out_of_memory_fence_count)
+}
+
+func scene_draw_impl_ex(desc : &GpuSceneDesc,
+                        atlas_pages : *GpuGlyphPage, atlas_page_count : u32,
+                        image_sources : *GpuImageSource, source_count : u32,
+                        ops : &[GpuSceneOp],
+                        inject_lost_submit : u8, inject_oom_submit : u8,
+                        inject_lost_fence : u8, inject_oom_fence : u8) : GpuSceneResult {
     var started = std::chrono::Instant.now()
     var out = GpuSceneResult.empty()
 
@@ -1889,10 +2489,20 @@ func scene_draw_impl(desc : &GpuSceneDesc,
     var rect_kept : u32 = 0u32
     var glyph_kept : u32 = 0u32
     var image_kept : u32 = 0u32
+    var effect_kept : u32 = 0u32
+    var rounded_kept : u32 = 0u32
+    var border_kept : u32 = 0u32
+    var line_kept : u32 = 0u32
+    var gradient_kept : u32 = 0u32
+    var shadow_kept : u32 = 0u32
     var skipped : u32 = 0u32
     var with_clip : u32 = 0u32
     var need_atlas = false
     var need_source = false
+    var need_shape = false
+    var need_line = false
+    var need_gradient = false
+    var need_shadow = false
     var i : size_t = 0u
     while(i < ops.size()) {
         var op = unsafe(ops.data()[i])
@@ -1900,6 +2510,12 @@ func scene_draw_impl(desc : &GpuSceneDesc,
             GpuSceneOpKind.Rect => { out.rect_ops = out.rect_ops + 1u32 }
             GpuSceneOpKind.Glyph => { out.glyph_ops = out.glyph_ops + 1u32 }
             GpuSceneOpKind.Image => { out.image_ops = out.image_ops + 1u32 }
+            GpuSceneOpKind.RoundedRect => { out.rounded_ops = out.rounded_ops + 1u32 }
+            GpuSceneOpKind.Border => { out.border_ops = out.border_ops + 1u32 }
+            GpuSceneOpKind.Line => { out.line_ops = out.line_ops + 1u32 }
+            GpuSceneOpKind.LinearGradient => { out.gradient_ops = out.gradient_ops + 1u32 }
+            GpuSceneOpKind.RadialGradient => { out.gradient_ops = out.gradient_ops + 1u32 }
+            GpuSceneOpKind.Shadow => { out.shadow_ops = out.shadow_ops + 1u32 }
             default => { }
         }
         if(op.has_clip) {
@@ -1968,6 +2584,36 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                     image_kept = image_kept + 1u32
                     need_source = true
                 }
+                GpuSceneOpKind.RoundedRect => {
+                    rounded_kept = rounded_kept + 1u32
+                    effect_kept = effect_kept + 1u32
+                    need_shape = true
+                }
+                GpuSceneOpKind.Border => {
+                    border_kept = border_kept + 1u32
+                    effect_kept = effect_kept + 1u32
+                    need_shape = true
+                }
+                GpuSceneOpKind.Line => {
+                    line_kept = line_kept + 1u32
+                    effect_kept = effect_kept + 1u32
+                    need_line = true
+                }
+                GpuSceneOpKind.LinearGradient => {
+                    gradient_kept = gradient_kept + 1u32
+                    effect_kept = effect_kept + 1u32
+                    need_gradient = true
+                }
+                GpuSceneOpKind.RadialGradient => {
+                    gradient_kept = gradient_kept + 1u32
+                    effect_kept = effect_kept + 1u32
+                    need_gradient = true
+                }
+                GpuSceneOpKind.Shadow => {
+                    shadow_kept = shadow_kept + 1u32
+                    effect_kept = effect_kept + 1u32
+                    need_shadow = true
+                }
                 default => { }
             }
         }
@@ -1975,7 +2621,7 @@ func scene_draw_impl(desc : &GpuSceneDesc,
     }
     out.ops_skipped = skipped
     out.ops_with_clip = with_clip
-    out.ops_prepared = rect_kept + glyph_kept + image_kept
+    out.ops_prepared = rect_kept + glyph_kept + image_kept + effect_kept
     out.vertex_count = out.ops_prepared * 4u32
     out.index_count = out.ops_prepared * 6u32
 
@@ -2463,6 +3109,62 @@ func scene_draw_impl(desc : &GpuSceneDesc,
         }
         out.pipeline_count = out.pipeline_count + 1u32
     }
+    if(effect_kept > 0u32) {
+        var msg = string()
+        var st = scene_ensure_effect_vert(&mut ctx, desc, &mut msg)
+        if(st != GpuSceneStatus.Ok) {
+            scene_fail(&mut out, st, msg.to_view(), &started)
+            return out
+        }
+        if(need_shape) {
+            st = scene_setup_effect_pipeline(&mut ctx, desc.width, desc.height,
+                SPIRV_SHAPE_FRAG_BYTES, &raw SPIRV_SHAPE_FRAG_WORDS[0],
+                desc.inject_bad_shader, desc.inject_bad_pipeline,
+                &raw mut ctx.shape_frag_module, &raw mut ctx.shape_pipeline_layout,
+                &raw mut ctx.shape_pipeline, &mut msg)
+            if(st != GpuSceneStatus.Ok) {
+                scene_fail(&mut out, st, msg.to_view(), &started)
+                return out
+            }
+            out.pipeline_count = out.pipeline_count + 1u32
+        }
+        if(need_line) {
+            st = scene_setup_effect_pipeline(&mut ctx, desc.width, desc.height,
+                SPIRV_LINE_FRAG_BYTES, &raw SPIRV_LINE_FRAG_WORDS[0],
+                desc.inject_bad_shader, desc.inject_bad_pipeline,
+                &raw mut ctx.line_frag_module, &raw mut ctx.line_pipeline_layout,
+                &raw mut ctx.line_pipeline, &mut msg)
+            if(st != GpuSceneStatus.Ok) {
+                scene_fail(&mut out, st, msg.to_view(), &started)
+                return out
+            }
+            out.pipeline_count = out.pipeline_count + 1u32
+        }
+        if(need_gradient) {
+            st = scene_setup_effect_pipeline(&mut ctx, desc.width, desc.height,
+                SPIRV_GRADIENT_FRAG_BYTES, &raw SPIRV_GRADIENT_FRAG_WORDS[0],
+                desc.inject_bad_shader, desc.inject_bad_pipeline,
+                &raw mut ctx.gradient_frag_module, &raw mut ctx.gradient_pipeline_layout,
+                &raw mut ctx.gradient_pipeline, &mut msg)
+            if(st != GpuSceneStatus.Ok) {
+                scene_fail(&mut out, st, msg.to_view(), &started)
+                return out
+            }
+            out.pipeline_count = out.pipeline_count + 1u32
+        }
+        if(need_shadow) {
+            st = scene_setup_effect_pipeline(&mut ctx, desc.width, desc.height,
+                SPIRV_SHADOW_FRAG_BYTES, &raw SPIRV_SHADOW_FRAG_WORDS[0],
+                desc.inject_bad_shader, desc.inject_bad_pipeline,
+                &raw mut ctx.shadow_frag_module, &raw mut ctx.shadow_pipeline_layout,
+                &raw mut ctx.shadow_pipeline, &mut msg)
+            if(st != GpuSceneStatus.Ok) {
+                scene_fail(&mut out, st, msg.to_view(), &started)
+                return out
+            }
+            out.pipeline_count = out.pipeline_count + 1u32
+        }
+    }
 
     // Framebuffer + one command pool/buffer for the single render pass.
     var fb_info = zeroed<VkFramebufferCreateInfo>()
@@ -2912,6 +3614,109 @@ func scene_draw_impl(desc : &GpuSceneDesc,
         unsafe { ctx.fns.unmap_memory(device, ctx.image_index_memory) }
     }
 
+    if(effect_kept > 0u32) {
+        if(desc.inject_bad_vertex_buffer) {
+            scene_fail(&mut out, GpuSceneStatus.VertexBufferFailed,
+                       "injected vertex buffer failure", &started)
+            return out
+        }
+        if(desc.inject_bad_index_buffer) {
+            scene_fail(&mut out, GpuSceneStatus.IndexBufferFailed,
+                       "injected index buffer failure", &started)
+            return out
+        }
+        var vertex_bytes = (effect_kept as u64) * 4u64 * GPU_SCENE_EFFECT_VERTEX_STRIDE as u64
+        var index_bytes = (effect_kept as u64) * 6u64 * 4u64
+        var code = scene_make_buffer(&ctx, &selection.memory, vertex_bytes,
+                                     VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                                     &raw mut ctx.effect_vertex_buffer,
+                                     &raw mut ctx.effect_vertex_memory)
+        if(code != 0i32) {
+            var msg = scene_buffer_error("effect vertex buffer", code)
+            scene_fail(&mut out, GpuSceneStatus.VertexBufferFailed, msg.to_view(), &started)
+            return out
+        }
+        code = scene_make_buffer(&ctx, &selection.memory, index_bytes,
+                                 VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+                                 &raw mut ctx.effect_index_buffer,
+                                 &raw mut ctx.effect_index_memory)
+        if(code != 0i32) {
+            var msg = scene_buffer_error("effect index buffer", code)
+            scene_fail(&mut out, GpuSceneStatus.IndexBufferFailed, msg.to_view(), &started)
+            return out
+        }
+        var mapped : *mut void = null
+        result = unsafe(ctx.fns.map_memory(device, ctx.effect_vertex_memory, 0u64,
+                                           VK_WHOLE_SIZE, 0u32, &raw mut mapped))
+        if(result != VkResult.Success || mapped == null) {
+            var msg = scene_vk_message("vkMapMemory(effect vertex) failed", result as i32)
+            scene_fail(&mut out, GpuSceneStatus.VertexBufferFailed, msg.to_view(), &started)
+            return out
+        }
+        var vw = mapped as *mut float
+        var eslot : u32 = 0u32
+        var eoi : size_t = 0u
+        while(eoi < ops.size()) {
+            var op = unsafe(ops.data()[eoi])
+            if(scene_is_effect_kind(op.kind) && scene_op_drawable(&op, scale)) {
+                var b = scene_effect_bounds(&op, scale)
+                var x0 = b.x
+                var y0 = b.y
+                var x1 = b.x + b.w
+                var y1 = b.y + b.h
+                var base : size_t = (eslot as size_t) * 8u
+                unsafe {
+                    vw[base + 0u] = x0; vw[base + 1u] = y0
+                    vw[base + 2u] = x1; vw[base + 3u] = y0
+                    vw[base + 4u] = x1; vw[base + 5u] = y1
+                    vw[base + 6u] = x0; vw[base + 7u] = y1
+                }
+                eslot = eslot + 1u32
+            }
+            eoi = eoi + 1u
+        }
+        var range = zeroed<VkMappedMemoryRange>()
+        range.s_type = VkStructureType.MappedMemoryRange
+        range.memory = ctx.effect_vertex_memory
+        range.offset = 0u64
+        range.size = VK_WHOLE_SIZE
+        unsafe { var _flush_eff_v = ctx.fns.flush_mapped_memory_ranges(device, 1u32,
+                                                                 &raw mut range) }
+        unsafe { ctx.fns.unmap_memory(device, ctx.effect_vertex_memory) }
+
+        mapped = null
+        result = unsafe(ctx.fns.map_memory(device, ctx.effect_index_memory, 0u64,
+                                           VK_WHOLE_SIZE, 0u32, &raw mut mapped))
+        if(result != VkResult.Success || mapped == null) {
+            var msg = scene_vk_message("vkMapMemory(effect index) failed", result as i32)
+            scene_fail(&mut out, GpuSceneStatus.IndexBufferFailed, msg.to_view(), &started)
+            return out
+        }
+        var iw = mapped as *mut u32
+        var ej : u32 = 0u32
+        while(ej < effect_kept) {
+            var base = ej * 4u32
+            var o : size_t = (ej as size_t) * 6u
+            unsafe {
+                iw[o + 0u] = base + 0u32
+                iw[o + 1u] = base + 1u32
+                iw[o + 2u] = base + 2u32
+                iw[o + 3u] = base + 2u32
+                iw[o + 4u] = base + 3u32
+                iw[o + 5u] = base + 0u32
+            }
+            ej = ej + 1u32
+        }
+        range = zeroed<VkMappedMemoryRange>()
+        range.s_type = VkStructureType.MappedMemoryRange
+        range.memory = ctx.effect_index_memory
+        range.offset = 0u64
+        range.size = VK_WHOLE_SIZE
+        unsafe { var _flush_eff_i = ctx.fns.flush_mapped_memory_ranges(device, 1u32,
+                                                                 &raw mut range) }
+        unsafe { ctx.fns.unmap_memory(device, ctx.effect_index_memory) }
+    }
+
     // Readback buffer.
     var readback_info = zeroed<VkBufferCreateInfo>()
     readback_info.s_type = VkStructureType.BufferCreateInfo
@@ -3095,6 +3900,8 @@ func scene_draw_impl(desc : &GpuSceneDesc,
     var rect_slot : u32 = 0u32
     var glyph_slot : u32 = 0u32
     var image_slot : u32 = 0u32
+    var effect_slot : u32 = 0u32
+    var epush = zeroed<[32]float>()
     var bound_kind : i32 = -1i32
     var bound_desc : i32 = -1i32
     var drawable_seen : u32 = 0u32
@@ -3103,6 +3910,11 @@ func scene_draw_impl(desc : &GpuSceneDesc,
     var rect_drawn : u32 = 0u32
     var glyph_drawn : u32 = 0u32
     var image_drawn : u32 = 0u32
+    var rounded_drawn : u32 = 0u32
+    var border_drawn : u32 = 0u32
+    var line_drawn : u32 = 0u32
+    var gradient_drawn : u32 = 0u32
+    var shadow_drawn : u32 = 0u32
     var bad_draw = false
     if(desc.inject_bad_draw) {
         // Inject a missing draw only when at least one drawable op exists.
@@ -3117,6 +3929,7 @@ func scene_draw_impl(desc : &GpuSceneDesc,
             var slot = rect_slot
             if(op.kind == GpuSceneOpKind.Glyph) { slot = glyph_slot }
             else if(op.kind == GpuSceneOpKind.Image) { slot = image_slot }
+            else if(scene_is_effect_kind(op.kind)) { slot = effect_slot }
             var sc = scene_op_scissor(&op, desc.width, desc.height)
             if(sc.w <= 0.0f || sc.h <= 0.0f) {
                 clipped = clipped + 1u32
@@ -3124,6 +3937,16 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                 var kind_code : i32 = 0i32
                 if(op.kind == GpuSceneOpKind.Glyph) { kind_code = 1i32 }
                 else if(op.kind == GpuSceneOpKind.Image) { kind_code = 2i32 }
+                else if(op.kind == GpuSceneOpKind.RoundedRect || op.kind == GpuSceneOpKind.Border) {
+                    kind_code = 3i32
+                } else if(op.kind == GpuSceneOpKind.Line) {
+                    kind_code = 4i32
+                } else if(op.kind == GpuSceneOpKind.LinearGradient ||
+                          op.kind == GpuSceneOpKind.RadialGradient) {
+                    kind_code = 5i32
+                } else if(op.kind == GpuSceneOpKind.Shadow) {
+                    kind_code = 6i32
+                }
                 if(kind_code != bound_kind) {
                     if(kind_code == 0i32) {
                         unsafe {
@@ -3151,7 +3974,7 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                                 VK_SHADER_STAGE_VERTEX_BIT, 0u32,
                                 GPU_SCENE_PUSH_BYTES, &raw mut target_push[0])
                         }
-                    } else {
+                    } else if(kind_code == 2i32) {
                         unsafe {
                             ctx.fns.cmd_bind_pipeline(ctx.cmd,
                                 VK_PIPELINE_BIND_POINT_GRAPHICS, ctx.image_pipeline)
@@ -3163,6 +3986,19 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                                 ctx.image_pipeline_layout,
                                 VK_SHADER_STAGE_VERTEX_BIT, 0u32,
                                 GPU_SCENE_PUSH_BYTES, &raw mut target_push[0])
+                        }
+                    } else {
+                        var eff_pipeline = ctx.shape_pipeline
+                        if(kind_code == 4i32) { eff_pipeline = ctx.line_pipeline }
+                        else if(kind_code == 5i32) { eff_pipeline = ctx.gradient_pipeline }
+                        else if(kind_code == 6i32) { eff_pipeline = ctx.shadow_pipeline }
+                        unsafe {
+                            ctx.fns.cmd_bind_pipeline(ctx.cmd,
+                                VK_PIPELINE_BIND_POINT_GRAPHICS, eff_pipeline)
+                            ctx.fns.cmd_bind_vertex_buffers(ctx.cmd, 0u32, 1u32,
+                                &raw mut ctx.effect_vertex_buffer, &raw mut vertex_offset)
+                            ctx.fns.cmd_bind_index_buffer(ctx.cmd,
+                                ctx.effect_index_buffer, 0u64, VK_INDEX_TYPE_UINT32)
                         }
                     }
                     bound_kind = kind_code
@@ -3208,6 +4044,18 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                         }
                         bound_desc = id
                     }
+                } else if(kind_code >= 3i32) {
+                    scene_fill_effect_push(&op, scale, desc.width, desc.height,
+                                           &raw mut epush[0])
+                    var eff_layout = ctx.shape_pipeline_layout
+                    if(kind_code == 4i32) { eff_layout = ctx.line_pipeline_layout }
+                    else if(kind_code == 5i32) { eff_layout = ctx.gradient_pipeline_layout }
+                    else if(kind_code == 6i32) { eff_layout = ctx.shadow_pipeline_layout }
+                    unsafe {
+                        ctx.fns.cmd_push_constants(ctx.cmd, eff_layout,
+                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                            0u32, GPU_SCENE_EFFECT_PUSH_BYTES, &raw mut epush[0])
+                    }
                 }
                 var draw_scissor = zeroed<VkRect2D>()
                 draw_scissor.offset.x = sc.x as i32
@@ -3224,10 +4072,18 @@ func scene_draw_impl(desc : &GpuSceneDesc,
                 if(op.kind == GpuSceneOpKind.Rect) { rect_drawn = rect_drawn + 1u32 }
                 else if(op.kind == GpuSceneOpKind.Glyph) { glyph_drawn = glyph_drawn + 1u32 }
                 else if(op.kind == GpuSceneOpKind.Image) { image_drawn = image_drawn + 1u32 }
+                else if(op.kind == GpuSceneOpKind.RoundedRect) { rounded_drawn = rounded_drawn + 1u32 }
+                else if(op.kind == GpuSceneOpKind.Border) { border_drawn = border_drawn + 1u32 }
+                else if(op.kind == GpuSceneOpKind.Line) { line_drawn = line_drawn + 1u32 }
+                else if(op.kind == GpuSceneOpKind.LinearGradient ||
+                        op.kind == GpuSceneOpKind.RadialGradient) {
+                    gradient_drawn = gradient_drawn + 1u32
+                } else if(op.kind == GpuSceneOpKind.Shadow) { shadow_drawn = shadow_drawn + 1u32 }
             }
             if(op.kind == GpuSceneOpKind.Rect) { rect_slot = rect_slot + 1u32 }
             else if(op.kind == GpuSceneOpKind.Glyph) { glyph_slot = glyph_slot + 1u32 }
             else if(op.kind == GpuSceneOpKind.Image) { image_slot = image_slot + 1u32 }
+            else if(scene_is_effect_kind(op.kind)) { effect_slot = effect_slot + 1u32 }
         }
         oi = oi + 1u
     }
@@ -3246,6 +4102,11 @@ func scene_draw_impl(desc : &GpuSceneDesc,
     out.rect_submitted = rect_drawn
     out.glyph_submitted = glyph_drawn
     out.image_submitted = image_drawn
+    out.rounded_submitted = rounded_drawn
+    out.border_submitted = border_drawn
+    out.line_submitted = line_drawn
+    out.gradient_submitted = gradient_drawn
+    out.shadow_submitted = shadow_drawn
 
     scene_image_barrier(&ctx, ctx.cmd, ctx.image,
                         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -3286,6 +4147,17 @@ func scene_draw_impl(desc : &GpuSceneDesc,
 
     out.init_micros = scene_elapsed_micros(&started)
     var draw_started = std::chrono::Instant.now()
+    out.gpu_attempts = 1u32
+    if(inject_lost_submit > 0u8) {
+        scene_fail(&mut out, GpuSceneStatus.DeviceLost,
+                   "injected VK_ERROR_DEVICE_LOST at submit", &started)
+        return out
+    }
+    if(inject_oom_submit > 0u8) {
+        scene_fail(&mut out, GpuSceneStatus.OutOfMemory,
+                   "injected out-of-memory at submit", &started)
+        return out
+    }
     var submit = zeroed<VkSubmitInfo>()
     submit.s_type = VkStructureType.SubmitInfo
     submit.command_buffer_count = 1u32
@@ -3317,6 +4189,16 @@ func scene_draw_impl(desc : &GpuSceneDesc,
         return out
     }
     out.draw_micros = scene_elapsed_micros(&draw_started)
+    if(inject_lost_fence > 0u8) {
+        scene_fail(&mut out, GpuSceneStatus.DeviceLost,
+                   "injected VK_ERROR_DEVICE_LOST at fence wait", &started)
+        return out
+    }
+    if(inject_oom_fence > 0u8) {
+        scene_fail(&mut out, GpuSceneStatus.OutOfMemory,
+                   "injected out-of-memory at fence wait", &started)
+        return out
+    }
 
     var readback_started = std::chrono::Instant.now()
     if(desc.inject_bad_readback) {

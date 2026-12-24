@@ -204,6 +204,10 @@ public struct GpuSwapchainDesc {
     var loader_path : string
     // Test/diagnostic hook: inject a driver VK_ERROR_DEVICE_LOST result.
     var inject_device_lost : bool
+    var inject_device_lost_acquire_count : u8
+    var inject_device_lost_present_count : u8
+    var inject_out_of_memory_acquire_count : u8
+    var inject_out_of_memory_present_count : u8
 
     @make
     public func make(width_ : u32, height_ : u32, clear_ : Color) : GpuSwapchainDesc {
@@ -216,7 +220,11 @@ public struct GpuSwapchainDesc {
             readback : true, skip_surface_ext : false,
             skip_headless_ext : false, skip_swapchain_ext : false,
             inject_no_present : false, loader_path : string(),
-            inject_device_lost : false
+            inject_device_lost : false,
+            inject_device_lost_acquire_count : 0u8,
+            inject_device_lost_present_count : 0u8,
+            inject_out_of_memory_acquire_count : 0u8,
+            inject_out_of_memory_present_count : 0u8
         }
     }
 }
@@ -262,6 +270,9 @@ public struct GpuSwapchainFrame {
     var total_micros : u64
     var pixels : vector<u8>
     var message : string
+    var cpu_fallback : bool
+    var gpu_attempts : u32
+    var gpu_last_status : GpuSwapchainStatus
 
     @make
     public func empty() : GpuSwapchainFrame {
@@ -284,7 +295,9 @@ public struct GpuSwapchainFrame {
             memory_type_index : 0u32, init_micros : 0u64,
             acquire_micros : 0u64, submit_micros : 0u64,
             present_micros : 0u64, readback_micros : 0u64,
-            total_micros : 0u64, pixels : vector<u8>(), message : string()
+            total_micros : 0u64, pixels : vector<u8>(), message : string(),
+            cpu_fallback : false, gpu_attempts : 0u32,
+            gpu_last_status : GpuSwapchainStatus.Ok
         }
     }
 
@@ -454,7 +467,15 @@ func swapchain_image_barrier(fns : &VkDeviceFunctions, cmd : *mut void, image : 
 // not recreate on resize; the window WSI path does).
 //
 // This is not UI acceleration and does not set GpuProbe.renderer_implemented.
-public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
+struct SwapchainInjectState {
+    var acquire_lost : bool
+    var acquire_oom : bool
+    var present_lost : bool
+    var present_oom : bool
+}
+
+func swapchain_present_impl(desc : &GpuSwapchainDesc,
+                            inject : SwapchainInjectState) : GpuSwapchainFrame {
     var started = std::chrono::Instant.now()
     var out = GpuSwapchainFrame.empty()
 
@@ -1360,7 +1381,8 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     var acquired_index : u32 = 0u32
     result = unsafe(ctx.fns.acquire_next_image(device, swapchain, VK_ACQUIRE_TIMEOUT_NS,
                                                image_available, null, &raw mut acquired_index))
-    if(desc.inject_device_lost) { result = VkResult.ErrorDeviceLost }
+    if(inject.acquire_lost) { result = VkResult.ErrorDeviceLost }
+    else if(inject.acquire_oom) { result = VkResult.ErrorOutOfDeviceMemory }
     if(result != VkResult.Success && result != VkResult.Suboptimal) {
         if(vulkan_result_is_device_lost(result)) {
             var msg = swapchain_vk_message("vkAcquireNextImageKHR reported VK_ERROR_DEVICE_LOST", result as i32)
@@ -1662,6 +1684,8 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     present_info.p_image_indices = &raw mut acquired_index
     present_info.p_results = &raw mut present_result
     result = unsafe(ctx.fns.queue_present(present_queue, &raw mut present_info))
+    if(inject.present_lost) { result = VkResult.ErrorDeviceLost }
+    else if(inject.present_oom) { result = VkResult.ErrorOutOfDeviceMemory }
     var suboptimal_result = VkResult.Suboptimal as i32
     if((result != VkResult.Success && result != VkResult.Suboptimal) ||
        (present_result != 0i32 && present_result != suboptimal_result)) {
@@ -1695,6 +1719,95 @@ public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
     out.total_micros = swapchain_elapsed_micros(&started)
     out.message = note
     return out
+}
+
+public func swapchain_present(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
+    var inject = SwapchainInjectState {
+        acquire_lost : desc.inject_device_lost ||
+                       desc.inject_device_lost_acquire_count > 0u8,
+        acquire_oom : desc.inject_out_of_memory_acquire_count > 0u8,
+        present_lost : desc.inject_device_lost_present_count > 0u8,
+        present_oom : desc.inject_out_of_memory_present_count > 0u8
+    }
+    var frame = swapchain_present_impl(desc, inject)
+    frame.gpu_attempts = 1u32
+    frame.gpu_last_status = frame.status
+    return frame
+}
+
+func swapchain_cpu_fallback(desc : &GpuSwapchainDesc, attempts : u32,
+                            last_status : GpuSwapchainStatus) : GpuSwapchainFrame {
+    var out = GpuSwapchainFrame.empty()
+    out.status = GpuSwapchainStatus.Ok
+    out.width = desc.width
+    out.height = desc.height
+    out.format = GpuSwapchainFormat.Rgba8Unorm
+    out.device_index = 0xFFFFFFFFu32
+    out.device_name = string("CPU fallback")
+    out.software = true
+    out.readback_available = desc.readback
+    out.cpu_fallback = true
+    out.gpu_attempts = attempts
+    out.gpu_last_status = last_status
+    out.message = string("GPU device lost/out-of-memory: CPU fallback clear buffer produced without presentation")
+    var n64 = (desc.width as u64) * (desc.height as u64) * 4u64
+    if(desc.readback && desc.width > 0u32 && desc.height > 0u32 &&
+       n64 <= 0xFFFFFFFFu64) {
+        var n = n64 as u32
+        out.readback_bytes = n
+        out.pixels.resize(n as usize)
+        var d = out.pixels.mutable_data()
+        var count = desc.width * desc.height
+        var i : u32 = 0u32
+        while(i < count) {
+            var o = (i * 4u32) as usize
+            unsafe {
+                d[o] = desc.clear.r; d[o + 1u32] = desc.clear.g
+                d[o + 2u32] = desc.clear.b; d[o + 3u32] = desc.clear.a
+            }
+            i = i + 1u32
+        }
+    }
+    return out
+}
+
+public func swapchain_present_recovering(desc : &GpuSwapchainDesc) : GpuSwapchainFrame {
+    var lost_acq = desc.inject_device_lost_acquire_count
+    var lost_pres = desc.inject_device_lost_present_count
+    var oom_acq = desc.inject_out_of_memory_acquire_count
+    var oom_pres = desc.inject_out_of_memory_present_count
+    var attempts : u32 = 0u32
+    var last_status = GpuSwapchainStatus.Ok
+    while(attempts < GPU_FALLBACK_MAX_ATTEMPTS) {
+        attempts = attempts + 1u32
+        var inj = SwapchainInjectState {
+            acquire_lost : desc.inject_device_lost || lost_acq > 0u8,
+            acquire_oom : oom_acq > 0u8,
+            present_lost : lost_pres > 0u8,
+            present_oom : oom_pres > 0u8
+        }
+        var frame = swapchain_present_impl(desc, inj)
+        frame.gpu_attempts = attempts
+        if(frame.ok()) {
+            frame.gpu_last_status = GpuSwapchainStatus.Ok
+            frame.cpu_fallback = false
+            return frame
+        }
+        last_status = frame.status
+        if(frame.status != GpuSwapchainStatus.DeviceLost &&
+           frame.status != GpuSwapchainStatus.OutOfMemory) {
+            frame.gpu_last_status = frame.status
+            return frame
+        }
+        if(frame.status == GpuSwapchainStatus.DeviceLost) {
+            if(lost_acq > 0u8) { lost_acq = lost_acq - 1u8 }
+            else if(lost_pres > 0u8) { lost_pres = lost_pres - 1u8 }
+        } else {
+            if(oom_acq > 0u8) { oom_acq = oom_acq - 1u8 }
+            else if(oom_pres > 0u8) { oom_pres = oom_pres - 1u8 }
+        }
+    }
+    return swapchain_cpu_fallback(desc, attempts, last_status)
 }
 
 // Runs the same real headless surface + swapchain + present path at 4x4 and

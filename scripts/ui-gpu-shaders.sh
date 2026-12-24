@@ -40,6 +40,11 @@ SHADERS=(
     glyph.frag.spv
     image.vert.spv
     image.frag.spv
+    effect.vert.spv
+    shape.frag.spv
+    line.frag.spv
+    gradient.frag.spv
+    shadow.frag.spv
 )
 
 usage() {
@@ -147,6 +152,11 @@ pairs = [
     ("SPIRV_GLYPH_FRAG", "glyph.frag.spv"),
     ("SPIRV_IMAGE_VERT", "image.vert.spv"),
     ("SPIRV_IMAGE_FRAG", "image.frag.spv"),
+    ("SPIRV_EFFECT_VERT", "effect.vert.spv"),
+    ("SPIRV_SHAPE_FRAG", "shape.frag.spv"),
+    ("SPIRV_LINE_FRAG", "line.frag.spv"),
+    ("SPIRV_GRADIENT_FRAG", "gradient.frag.spv"),
+    ("SPIRV_SHADOW_FRAG", "shadow.frag.spv"),
 ]
 def const(name):
     m = re.search(rf'public const {re.escape(name)} : u32 = (0x[0-9a-fA-F]+|\d+)u32', embed)

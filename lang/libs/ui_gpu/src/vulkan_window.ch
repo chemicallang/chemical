@@ -52,6 +52,10 @@ public struct GpuWindowDesc {
     // fabricating hardware loss. Normal callers leave both at 0/false.
     var inject_out_of_date_count : u8
     var inject_device_lost : bool
+    var inject_device_lost_acquire_count : u8
+    var inject_device_lost_present_count : u8
+    var inject_out_of_memory_acquire_count : u8
+    var inject_out_of_memory_present_count : u8
 
     @make
     public func make(width_ : u32, height_ : u32, clear_ : Color) : GpuWindowDesc {
@@ -68,7 +72,11 @@ public struct GpuWindowDesc {
             win32_hinstance : 0u64, win32_hwnd : 0u64,
             skip_surface_ext : false, skip_backend_ext : false,
             skip_swapchain_ext : false, loader_path : string(),
-            inject_out_of_date_count : 0u8, inject_device_lost : false
+            inject_out_of_date_count : 0u8, inject_device_lost : false,
+            inject_device_lost_acquire_count : 0u8,
+            inject_device_lost_present_count : 0u8,
+            inject_out_of_memory_acquire_count : 0u8,
+            inject_out_of_memory_present_count : 0u8
         }
     }
 }
@@ -130,6 +138,9 @@ public struct GpuWindowFrame {
     var total_micros : u64
     var pixels : vector<u8>
     var message : string
+    var cpu_fallback : bool
+    var gpu_attempts : u32
+    var gpu_last_status : GpuSwapchainStatus
 
     @make
     public func empty() : GpuWindowFrame {
@@ -160,7 +171,9 @@ public struct GpuWindowFrame {
             memory_type_index : 0u32, last_present_result : 0i32,
             init_micros : 0u64, acquire_micros : 0u64, submit_micros : 0u64,
             present_micros : 0u64, readback_micros : 0u64, total_micros : 0u64,
-            pixels : vector<u8>(), message : string()
+            pixels : vector<u8>(), message : string(),
+            cpu_fallback : false, gpu_attempts : 0u32,
+            gpu_last_status : GpuSwapchainStatus.Ok
         }
     }
 
@@ -714,7 +727,15 @@ func window_resolve_backend(desc : &GpuWindowDesc, out : &mut GpuWindowFrame) : 
 // extent before mapping, so the former C `BufferTooSmall` retry is unnecessary.
 //
 // This is not UI acceleration and does not set GpuProbe.renderer_implemented.
-func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
+struct WindowInjectState {
+    var acquire_lost : bool
+    var acquire_oom : bool
+    var present_lost : bool
+    var present_oom : bool
+}
+
+func window_present_impl(desc : &GpuWindowDesc,
+                         inject : WindowInjectState) : GpuWindowFrame {
     var started = std::chrono::Instant.now()
     var out = GpuWindowFrame.empty()
 
@@ -1625,8 +1646,10 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
                                                              VK_ACQUIRE_TIMEOUT_NS,
                                                              ctx.image_available, null,
                                                              &raw mut acquired_index))
-        if(desc.inject_device_lost) {
+        if(inject.acquire_lost) {
             frame_result = VkResult.ErrorDeviceLost
+        } else if(inject.acquire_oom) {
+            frame_result = VkResult.ErrorOutOfDeviceMemory
         } else if(injected_ood < (desc.inject_out_of_date_count as u32)) {
             injected_ood = injected_ood + 1u32
             frame_result = VkResult.ErrorOutOfDate
@@ -1905,6 +1928,8 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
         present_info.p_image_indices = &raw mut acquired_index
         present_info.p_results = &raw mut present_result
         result = unsafe(ctx.fns.queue_present(ctx.present_queue, &raw mut present_info))
+        if(inject.present_lost) { result = VkResult.ErrorDeviceLost }
+        else if(inject.present_oom) { result = VkResult.ErrorOutOfDeviceMemory }
         out.last_present_result = present_result
         if(result != VkResult.Success && present_result == 0i32) {
             out.last_present_result = result as i32
@@ -1992,9 +2017,99 @@ func window_present_impl(desc : &GpuWindowDesc) : GpuWindowFrame {
 // buffer; the C wrapper cleared it on every non-Ok path and that behavior is
 // preserved here.
 public func window_present(desc : &GpuWindowDesc) : GpuWindowFrame {
-    var frame = window_present_impl(desc)
+    var inject = WindowInjectState {
+        acquire_lost : desc.inject_device_lost ||
+                       desc.inject_device_lost_acquire_count > 0u8,
+        acquire_oom : desc.inject_out_of_memory_acquire_count > 0u8,
+        present_lost : desc.inject_device_lost_present_count > 0u8,
+        present_oom : desc.inject_out_of_memory_present_count > 0u8
+    }
+    var frame = window_present_impl(desc, inject)
+    frame.gpu_attempts = 1u32
+    frame.gpu_last_status = frame.status
     if(!frame.ok()) { frame.pixels.clear() }
     return frame
+}
+
+func window_cpu_fallback(desc : &GpuWindowDesc, attempts : u32,
+                         last_status : GpuSwapchainStatus) : GpuWindowFrame {
+    var frame = GpuWindowFrame.empty()
+    frame.status = GpuSwapchainStatus.Ok
+    frame.width = desc.width
+    frame.height = desc.height
+    frame.format = GpuSwapchainFormat.Rgba8Unorm
+    frame.frames_requested = desc.frames
+    frame.readback_available = desc.readback
+    frame.software = true
+    frame.device_name = string("CPU fallback")
+    frame.cpu_fallback = true
+    frame.gpu_attempts = attempts
+    frame.gpu_last_status = last_status
+    frame.message = string("GPU device lost/out-of-memory: CPU fallback clear buffer produced without an OS present")
+    if(desc.readback && desc.width > 0u32 && desc.height > 0u32) {
+        var n64 = (desc.width as u64) * (desc.height as u64) * 4u64
+        if(n64 <= 0xFFFFFFFFu64) {
+            var n = n64 as u32
+            frame.readback_bytes = n
+            frame.pixels.resize(n as usize)
+            var d = frame.pixels.mutable_data()
+            var count = desc.width * desc.height
+            var i : u32 = 0u32
+            while(i < count) {
+                var o = (i * 4u32) as usize
+                unsafe {
+                    d[o] = desc.clear.r; d[o + 1u32] = desc.clear.g
+                    d[o + 2u32] = desc.clear.b; d[o + 3u32] = desc.clear.a
+                }
+                i = i + 1u32
+            }
+        }
+    }
+    return frame
+}
+
+// Bounded device-recreation retry for window WSI, then CPU fallback frame.
+// Each attempt builds a fresh instance/device/swapchain (window_present_impl);
+// injected count hooks model transient driver results so tests can force
+// acquire/present device-lost/OOM and prove retry and fallback cleanup.
+public func window_present_recovering(desc : &GpuWindowDesc) : GpuWindowFrame {
+    var lost_acq = desc.inject_device_lost_acquire_count
+    var lost_pres = desc.inject_device_lost_present_count
+    var oom_acq = desc.inject_out_of_memory_acquire_count
+    var oom_pres = desc.inject_out_of_memory_present_count
+    var attempts : u32 = 0u32
+    var last_status = GpuSwapchainStatus.Ok
+    while(attempts < GPU_FALLBACK_MAX_ATTEMPTS) {
+        attempts = attempts + 1u32
+        var inj = WindowInjectState {
+            acquire_lost : desc.inject_device_lost || lost_acq > 0u8,
+            acquire_oom : oom_acq > 0u8,
+            present_lost : lost_pres > 0u8,
+            present_oom : oom_pres > 0u8
+        }
+        var frame = window_present_impl(desc, inj)
+        frame.gpu_attempts = attempts
+        if(frame.ok()) {
+            frame.gpu_last_status = GpuSwapchainStatus.Ok
+            frame.cpu_fallback = false
+            return frame
+        }
+        last_status = frame.status
+        if(frame.status != GpuSwapchainStatus.DeviceLost &&
+           frame.status != GpuSwapchainStatus.OutOfMemory) {
+            frame.gpu_last_status = frame.status
+            frame.pixels.clear()
+            return frame
+        }
+        if(frame.status == GpuSwapchainStatus.DeviceLost) {
+            if(lost_acq > 0u8) { lost_acq = lost_acq - 1u8 }
+            else if(lost_pres > 0u8) { lost_pres = lost_pres - 1u8 }
+        } else {
+            if(oom_acq > 0u8) { oom_acq = oom_acq - 1u8 }
+            else if(oom_pres > 0u8) { oom_pres = oom_pres - 1u8 }
+        }
+    }
+    return window_cpu_fallback(desc, attempts, last_status)
 }
 
 } // namespace ui_gpu

@@ -165,6 +165,10 @@ public struct GpuTextureDesc {
     // Test/diagnostic hooks: injected driver result codes, never hardware loss.
     var inject_out_of_date_count : u8
     var inject_device_lost : bool
+    var inject_device_lost_acquire_count : u8
+    var inject_device_lost_present_count : u8
+    var inject_out_of_memory_acquire_count : u8
+    var inject_out_of_memory_present_count : u8
 
     @make
     public func make(width_ : u32, height_ : u32) : GpuTextureDesc {
@@ -187,7 +191,11 @@ public struct GpuTextureDesc {
             inject_bad_descriptor : false, inject_bad_pipeline : false,
             inject_bad_draw : false, inject_no_present : false,
             loader_path : string(), inject_out_of_date_count : 0u8,
-            inject_device_lost : false
+            inject_device_lost : false,
+            inject_device_lost_acquire_count : 0u8,
+            inject_device_lost_present_count : 0u8,
+            inject_out_of_memory_acquire_count : 0u8,
+            inject_out_of_memory_present_count : 0u8
         }
     }
 }
@@ -235,6 +243,9 @@ public struct GpuTextureImage {
     var total_micros : u64
     var pixels : vector<u8>
     var message : string
+    var cpu_fallback : bool
+    var gpu_attempts : u32
+    var gpu_last_status : GpuTextureStatus
 
     @make
     public func empty() : GpuTextureImage {
@@ -259,7 +270,9 @@ public struct GpuTextureImage {
             out_of_date_count : 0u32, recreated_count : 0u32,
             upload_micros : 0u64, init_micros : 0u64, draw_micros : 0u64,
             readback_micros : 0u64, present_micros : 0u64,
-            total_micros : 0u64, pixels : vector<u8>(), message : string()
+            total_micros : 0u64, pixels : vector<u8>(), message : string(),
+            cpu_fallback : false, gpu_attempts : 0u32,
+            gpu_last_status : GpuTextureStatus.Ok
         }
     }
 
@@ -904,7 +917,15 @@ func texture_device_functions_ok(fns : &VkDeviceFunctions) : bool {
 // is requested they also return the pre-present pixels (BGRA8 is byte-swapped
 // to RGBA8). A fixed-extent surface larger than the logical size allocates the
 // exact actual extent before mapping (no BufferTooSmall retry).
-public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureImage {
+struct TextureInjectState {
+    var acquire_lost : bool
+    var acquire_oom : bool
+    var present_lost : bool
+    var present_oom : bool
+}
+
+func texture_sample_impl(desc : &GpuTextureDesc, source : &[u8],
+                         inject : TextureInjectState) : GpuTextureImage {
     var started = std::chrono::Instant.now()
     var out = GpuTextureImage.empty()
 
@@ -2648,8 +2669,10 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
                                                        VK_ACQUIRE_TIMEOUT_NS,
                                                        ctx.image_available, null,
                                                        &raw mut image_index))
-            if(desc.inject_device_lost) {
+            if(inject.acquire_lost) {
                 acquire_result = VkResult.ErrorDeviceLost
+            } else if(inject.acquire_oom) {
+                acquire_result = VkResult.ErrorOutOfDeviceMemory
             } else if(injected_ood < (desc.inject_out_of_date_count as u32)) {
                 injected_ood = injected_ood + 1u32
                 acquire_result = VkResult.ErrorOutOfDate
@@ -2972,6 +2995,8 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
             present_info.p_results = &raw mut present_result
             var present_started = std::chrono::Instant.now()
             result = unsafe(ctx.fns.queue_present(present_queue, &raw mut present_info))
+            if(inject.present_lost) { result = VkResult.ErrorDeviceLost }
+            else if(inject.present_oom) { result = VkResult.ErrorOutOfDeviceMemory }
             out.present_micros = texture_elapsed_micros(&present_started)
             out.last_present_result = present_result
             if(result != VkResult.Success && present_result == 0i32) {
@@ -3043,6 +3068,100 @@ public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureI
     out.message = string()
     if(!readback_available) { out.pixels.clear() }
     return out
+}
+
+public func texture_sample(desc : &GpuTextureDesc, source : &[u8]) : GpuTextureImage {
+    var inject = TextureInjectState {
+        acquire_lost : desc.inject_device_lost ||
+                       desc.inject_device_lost_acquire_count > 0u8,
+        acquire_oom : desc.inject_out_of_memory_acquire_count > 0u8,
+        present_lost : desc.inject_device_lost_present_count > 0u8,
+        present_oom : desc.inject_out_of_memory_present_count > 0u8
+    }
+    var out = texture_sample_impl(desc, source, inject)
+    out.gpu_attempts = 1u32
+    out.gpu_last_status = out.status
+    return out
+}
+
+func texture_cpu_fallback(desc : &GpuTextureDesc, source : &[u8],
+                          attempts : u32, last_status : GpuTextureStatus) : GpuTextureImage {
+    var out = GpuTextureImage.empty()
+    out.status = GpuTextureStatus.Ok
+    out.target = desc.target
+    out.width = desc.width
+    out.height = desc.height
+    out.texture_format = GpuTextureFormat.Auto
+    out.target_format = GpuTextureFormat.Auto
+    out.device_index = 0xFFFFFFFFu32
+    out.device_name = string("CPU fallback")
+    out.software = true
+    out.readback_available = desc.readback
+    out.frames_requested = desc.frames
+    out.cpu_fallback = true
+    out.gpu_attempts = attempts
+    out.gpu_last_status = last_status
+    out.message = string("GPU device lost/out-of-memory: CPU fallback copied the RGBA8 input")
+    var n64 = (desc.width as u64) * (desc.height as u64) * 4u64
+    if(desc.readback && desc.width > 0u32 && desc.height > 0u32 &&
+       n64 <= 0xFFFFFFFFu64) {
+        var need = n64 as u32
+        out.bytes = need
+        out.texture_bytes = need
+        out.pixels.resize(need as usize)
+        var dst = out.pixels.mutable_data()
+        var src = source.data()
+        var i : size_t = 0u
+        while(i < (need as usize)) {
+            if(i < source.size()) {
+                unsafe { dst[i] = src[i] }
+            } else {
+                unsafe { dst[i] = 0u8 }
+            }
+            i = i + 1u
+        }
+    }
+    return out
+}
+
+public func texture_sample_recovering(desc : &GpuTextureDesc,
+                                      source : &[u8]) : GpuTextureImage {
+    var lost_acq = desc.inject_device_lost_acquire_count
+    var lost_pres = desc.inject_device_lost_present_count
+    var oom_acq = desc.inject_out_of_memory_acquire_count
+    var oom_pres = desc.inject_out_of_memory_present_count
+    var attempts : u32 = 0u32
+    var last_status = GpuTextureStatus.Ok
+    while(attempts < GPU_FALLBACK_MAX_ATTEMPTS) {
+        attempts = attempts + 1u32
+        var inj = TextureInjectState {
+            acquire_lost : desc.inject_device_lost || lost_acq > 0u8,
+            acquire_oom : oom_acq > 0u8,
+            present_lost : lost_pres > 0u8,
+            present_oom : oom_pres > 0u8
+        }
+        var img = texture_sample_impl(desc, source, inj)
+        img.gpu_attempts = attempts
+        if(img.ok()) {
+            img.gpu_last_status = GpuTextureStatus.Ok
+            img.cpu_fallback = false
+            return img
+        }
+        last_status = img.status
+        if(img.status != GpuTextureStatus.DeviceLost &&
+           img.status != GpuTextureStatus.OutOfMemory) {
+            img.gpu_last_status = img.status
+            return img
+        }
+        if(img.status == GpuTextureStatus.DeviceLost) {
+            if(lost_acq > 0u8) { lost_acq = lost_acq - 1u8 }
+            else if(lost_pres > 0u8) { lost_pres = lost_pres - 1u8 }
+        } else {
+            if(oom_acq > 0u8) { oom_acq = oom_acq - 1u8 }
+            else if(oom_pres > 0u8) { oom_pres = oom_pres - 1u8 }
+        }
+    }
+    return texture_cpu_fallback(desc, source, attempts, last_status)
 }
 
 // Runs the real texture path at 16x16 with a deterministic RGBA8 gradient and

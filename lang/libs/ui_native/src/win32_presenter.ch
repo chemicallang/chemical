@@ -98,11 +98,14 @@ public func win32_now_ms() : u64 {
 }
 
 public func win32_host_caps() : HostCaps {
-    // Honest GDI capabilities: full-frame present via BitBlt, no vsync, no
-    // multi-window, no IME/menus/notifications/a11y in this P3.3 host.
+    // Honest GDI host capabilities: full-frame BitBlt present, no vsync,
+    // multi-window (real extra top-level windows), Imm32 IME when imm32.dll
+    // loads, Win32 popup menus + common file/message dialogs. Notifications
+    // and a11y are not implemented yet.
     return HostCaps {
-        partial_present : false, vsync : false, multi_window : false, ime : false,
-        clipboard_images : false, drop_files : false, native_menus : false,
+        partial_present : false, vsync : false, multi_window : true,
+        ime : win32_ime_available(),
+        clipboard_images : false, drop_files : false, native_menus : true,
         notifications : false, a11y : false
     }
 }

@@ -1,5 +1,11 @@
 # P3.3 Windows Win32 native host — implemented and verified on Windows
 
+> **Update (2026-12-24):** Multi-window, Imm32 IME, and Win32 native
+> menus/dialogs have since been implemented and verified on top of this
+> first-pass host. See `WIN32_HOST_IME_SHELL.md` in this directory; the
+> `HostCaps` and "Known limitations" statements below describe the first P3.3
+> pass and are superseded by that report.
+
 ## What landed
 
 - `lang/libs/ui_native/src/win32.ch`: Win32 host (`ui_native::run_win32` /

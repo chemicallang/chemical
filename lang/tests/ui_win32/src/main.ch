@@ -77,7 +77,10 @@ public func host_contract_checks() : bool {
     if(!ui_native::backend_name().equals_with_len("win32", 5u)) { return fail("backend-name") }
     var caps = ui_native::win32_host_caps()
     if(caps.partial_present) { return fail("caps-partial") }
-    if(caps.partial_present || caps.vsync || caps.multi_window || caps.ime || caps.a11y) { return fail("caps-honest") }
+    if(!caps.multi_window) { return fail("caps-multi-window") }
+    if(!caps.native_menus) { return fail("caps-native-menus") }
+    if(!caps.ime || !ui_native::win32_ime_available()) { return fail("caps-ime") }
+    if(caps.partial_present || caps.vsync || caps.notifications || caps.a11y) { return fail("caps-honest") }
     return true
 }
 
@@ -194,6 +197,7 @@ public func run_opts(headless : bool) : Options {
     o.width = 240
     o.height = 160
     o.headless = headless
+    o.renderer = Renderer.Cpu
     o.fixed_time = true
     o.scale = 1.0f
     o.max_frames = 0u32
@@ -273,6 +277,9 @@ public func main(argc : int, argv : **char) : int {
     if(!win32_tests::headless_path_check()) { return 1 }
     if(!win32_tests::smoke_click_key()) { return 1 }
     if(!win32_tests::smoke_window_close()) { return 1 }
+    if(!win32_mw_tests::multiwindow_run()) { return 1 }
+    if(!win32_ime_tests::ime_run()) { return 1 }
+    if(!win32_shell_tests::shell_run()) { return 1 }
     unsafe { printf("ui_win32 ALL PASS\n") }
     return 0
 }

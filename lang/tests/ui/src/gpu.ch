@@ -730,8 +730,10 @@ func print_window(label : *char, f : &GpuWindowFrame) {
     }
 }
 
+enum WsiBackend { Wayland, X11, Win32 }
+
 func window_wsi_expect(name : *char, f : &GpuWindowFrame, w : u32, h : u32,
-                       color : Color, backend : ui_native::GtkNativeBackend) : bool {
+                       color : Color, backend : WsiBackend) : bool {
     var ok = true
     ok = chk(name, f.ok()) && ok
     if(!f.ok()) { print_window(name, f) return false }
@@ -770,12 +772,17 @@ func window_wsi_expect(name : *char, f : &GpuWindowFrame, w : u32, h : u32,
                                       f.graphics_queue_family < f.queue_family_count &&
                                       f.present_queue_family < f.queue_family_count) && ok
     ok = chk("window-timing", f.total_micros >= f.init_micros) && ok
-    if(backend == ui_native::GtkNativeBackend.Wayland) {
+    if(backend == WsiBackend.Wayland) {
         ok = chk("window-wayland-backend", f.backend == GpuWindowSurfaceBackend.Wayland) && ok
         ok = chk("window-wayland-extension", f.wayland_surface_extension) && ok
-    } else if(backend == ui_native::GtkNativeBackend.X11) {
+    } else if(backend == WsiBackend.X11) {
         ok = chk("window-x11-backend", f.backend == GpuWindowSurfaceBackend.X11) && ok
         ok = chk("window-x11-extension", f.xlib_surface_extension) && ok
+    } else if(backend == WsiBackend.Win32) {
+        ok = chk("window-win32-backend", f.backend == GpuWindowSurfaceBackend.Win32) && ok
+        ok = chk("window-win32-extension", f.win32_surface_extension &&
+                                             !f.wayland_surface_extension &&
+                                             !f.xlib_surface_extension) && ok
     }
     ok = chk("window-readback", f.readback_available &&
                                 f.readback_bytes == f.bytes_expected() &&
@@ -803,6 +810,7 @@ func window_wsi_expect(name : *char, f : &GpuWindowFrame, w : u32, h : u32,
     return ok
 }
 
+if(!def.windows) {
 func window_wsi_real() : bool {
     if(!window_wsi_has_display()) {
         unsafe { printf("gpu window-wsi BLOCKED no DISPLAY/WAYLAND_DISPLAY\n") }
@@ -899,10 +907,12 @@ func window_wsi_real() : bool {
     var desc = GpuWindowDesc.make(handles.width, handles.height, color)
     desc.frames = frames
     desc.readback = true
+    var expect_backend = WsiBackend.X11
     if(handles.backend == ui_native::GtkNativeBackend.Wayland) {
         desc.backend = GpuWindowSurfaceBackend.Wayland
         desc.wl_display = handles.wl_display
         desc.wl_surface = handles.wl_surface
+        expect_backend = WsiBackend.Wayland
     } else {
         desc.backend = GpuWindowSurfaceBackend.X11
         desc.x11_display = handles.x11_display
@@ -913,7 +923,7 @@ func window_wsi_real() : bool {
         unsafe { printf("gpu window-wsi BLOCKED no Vulkan device for the native window surface\n") }
     } else {
         ok = window_wsi_expect("native-window", &f, handles.width, handles.height,
-                               color, handles.backend) && ok
+                               color, expect_backend) && ok
         if(f.ok()) {
             ok = chk("window-wsi-frames", f.frames_presented == frames &&
                                            f.acquired_count >= frames) && ok
@@ -953,6 +963,148 @@ func window_wsi_real() : bool {
     win.close()
     return ok
 }
+} else {
+func window_wsi_real() : bool {
+    var ok = true
+    ok = chk("window-abi-layout", ui_gpu::vulkan_window_layout_ok() &&
+                                  ui_gpu::vulkan_swapchain_layout_ok()) && ok
+
+    // Typed argument failures never touch a native handle.
+    var zero_frames = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    zero_frames.frames = 0u32
+    var zf = ui_gpu::window_present(&zero_frames)
+    print_window("zero-frames", &zf)
+    ok = chk("window-zero-frames", zf.status == GpuSwapchainStatus.InvalidArgument &&
+                                   !zf.presented()) && ok
+
+    var no_wayland = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    no_wayland.backend = GpuWindowSurfaceBackend.Wayland
+    var nw = ui_gpu::window_present(&no_wayland)
+    print_window("no-wayland-handles", &nw)
+    ok = chk("window-missing-wayland-handles", nw.status == GpuSwapchainStatus.SurfaceFailed &&
+                                               !nw.presented()) && ok
+
+    var no_x11 = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    no_x11.backend = GpuWindowSurfaceBackend.X11
+    var nx = ui_gpu::window_present(&no_x11)
+    print_window("no-x11-handles", &nx)
+    ok = chk("window-missing-x11-handles", nx.status == GpuSwapchainStatus.SurfaceFailed &&
+                                           !nx.presented()) && ok
+
+    var no_win32 = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    no_win32.backend = GpuWindowSurfaceBackend.Win32
+    var nw32 = ui_gpu::window_present(&no_win32)
+    print_window("no-win32-handles", &nw32)
+    ok = chk("window-missing-win32-handles", nw32.status == GpuSwapchainStatus.SurfaceFailed &&
+                                             !nw32.presented()) && ok
+
+    var no_handles = GpuWindowDesc.make(8u32, 8u32, Color.rgba(0u8, 0u8, 0u8, 0u8))
+    var nh = ui_gpu::window_present(&no_handles)
+    print_window("no-handles", &nh)
+    ok = chk("window-missing-handles", nh.status == GpuSwapchainStatus.SurfaceFailed &&
+                                       !nh.presented()) && ok
+
+    var created = window::Window.new("chemical-gpu-wsi", 160, 100)
+    if(created is Result.Err) {
+        unsafe { printf("gpu window-wsi BLOCKED window creation failed\n") }
+        return ok
+    }
+    var Ok(win) = created else return false
+    // Never flash the desktop: zero opacity and undecorated even if the caller
+    // did not set CHEMICAL_UI_TEST_HIDDEN.
+    win.set_opacity(0.0)
+    win.set_decorated(false)
+    win.show()
+    var hwnd : *mut void = null
+    var hinstance : *mut void = null
+    unsafe {
+        hwnd = win.native_handle()
+        hinstance = window::GetModuleHandleW(null) as *mut void
+        printf("gpu window-wsi win32 handles hinstance=%p hwnd=%p client=%dx%d\n",
+               hinstance, hwnd, win.client_size().width, win.client_size().height)
+        fflush(null)
+    }
+    if(hwnd == null || hinstance == null) {
+        unsafe { printf("gpu window-wsi BLOCKED no native Win32 handles\n") }
+        win.close()
+        return ok
+    }
+    var w = win.client_size().width as u32
+    var h = win.client_size().height as u32
+    ok = chk("window-wsi-hwnd", hwnd != null) && ok
+    ok = chk("window-wsi-hinstance", hinstance != null) && ok
+    ok = chk("window-wsi-size", w > 0u32 && h > 0u32) && ok
+
+    // A transparent PRE_MULTIPLIED clear is used intentionally: a hidden test
+    // window must not flash, and the readback still proves exact pixels.
+    var color = Color.rgba(0u8, 0u8, 0u8, 0u8)
+    var opaque_env = unsafe(getenv("CHEMICAL_UI_GPU_WSI_OPAQUE\0" as *char))
+    if(opaque_env != null && unsafe(opaque_env[0]) != '0' as char) {
+        color = Color.rgba(32u8, 96u8, 160u8, 255u8)
+    }
+    unsafe {
+        printf("gpu window-wsi no-flash opacity=0 decorated=0 opaque_audit=%d clear=%u,%u,%u,%u\n",
+               (opaque_env != null && unsafe(opaque_env[0]) != '0' as char) as int,
+               color.r as int, color.g as int, color.b as int, color.a as int)
+        fflush(null)
+    }
+    var frames = 3u32
+    var frames_env = unsafe(getenv("CHEMICAL_UI_GPU_WSI_FRAMES\0" as *char))
+    if(frames_env != null) {
+        var n = unsafe(atoi(frames_env))
+        if(n > 0 && n <= 64) { frames = n as u32 }
+    }
+    var desc = GpuWindowDesc.make(w, h, color)
+    desc.frames = frames
+    desc.readback = true
+    desc.backend = GpuWindowSurfaceBackend.Win32
+    desc.win32_hinstance = hinstance as u64
+    desc.win32_hwnd = hwnd as u64
+    var f = ui_gpu::window_present(&desc)
+    if(f.status == GpuSwapchainStatus.NoDevice || f.status == GpuSwapchainStatus.ExtensionUnavailable) {
+        unsafe { printf("gpu window-wsi BLOCKED win32 window status=%d msg='%s'\n", f.status as int, f.message.data()) }
+    } else {
+        ok = window_wsi_expect("native-window", &f, w, h, color, WsiBackend.Win32) && ok
+        if(f.ok()) {
+            ok = chk("window-wsi-frames", f.frames_presented == frames &&
+                                           f.acquired_count >= frames) && ok
+            ok = chk("window-wsi-not-renderer", !ui_gpu::probe().renderer_implemented) && ok
+        }
+    }
+
+    // Typed extension failures against the real handles.
+    var no_surface = clone_window_desc(&desc)
+    no_surface.skip_surface_ext = true
+    var ns = ui_gpu::window_present(&no_surface)
+    print_window("no-surface-ext", &ns)
+    ok = chk("window-no-surface-ext", ns.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                       !ns.presented()) && ok
+
+    var no_backend = clone_window_desc(&desc)
+    no_backend.skip_backend_ext = true
+    var nb = ui_gpu::window_present(&no_backend)
+    print_window("no-backend-ext", &nb)
+    ok = chk("window-no-backend-ext", nb.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                       !nb.presented()) && ok
+
+    var no_swapchain = clone_window_desc(&desc)
+    no_swapchain.skip_swapchain_ext = true
+    var nsc = ui_gpu::window_present(&no_swapchain)
+    print_window("no-swapchain-ext", &nsc)
+    ok = chk("window-no-swapchain-ext", nsc.status == GpuSwapchainStatus.ExtensionUnavailable &&
+                                          !nsc.presented()) && ok
+
+    var bad_loader = clone_window_desc(&desc)
+    bad_loader.loader_path = string("/nonexistent/chemical-ui-test/vulkan-1.dll")
+    var bl = ui_gpu::window_present(&bad_loader)
+    print_window("bad-loader", &bl)
+    ok = chk("window-bad-loader", bl.status == GpuSwapchainStatus.LoaderUnavailable &&
+                                  !bl.presented()) && ok
+
+    win.close()
+    return ok
+}
+}
 
 func clone_window_desc(src : &GpuWindowDesc) : GpuWindowDesc {
     var d = GpuWindowDesc.make(src.width, src.height, src.clear)
@@ -968,6 +1120,8 @@ func clone_window_desc(src : &GpuWindowDesc) : GpuWindowDesc {
     d.wl_surface = src.wl_surface
     d.x11_display = src.x11_display
     d.x11_window = src.x11_window
+    d.win32_hinstance = src.win32_hinstance
+    d.win32_hwnd = src.win32_hwnd
     d.skip_surface_ext = src.skip_surface_ext
     d.skip_backend_ext = src.skip_backend_ext
     d.skip_swapchain_ext = src.skip_swapchain_ext
@@ -2039,9 +2193,13 @@ public func quad_real() : bool {
     var empty_clip_sw_desc = clone_quad_desc(&empty_clip_desc)
     empty_clip_sw_desc.selection = GpuPipelineSelection.Software
     var empty_clip_sw = rect_batch_draw(&empty_clip_sw_desc, empty_rects.as_span())
-    ok = chk("quad-empty-clip-sw", empty_clip_sw.ok() &&
-                                   empty_clip_sw.draw_calls == 0u32 &&
-                                   empty_clip_sw.all_pixels_equal(empty_clip_desc.clear)) && ok
+    if(empty_clip_sw.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad empty-clip-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("quad-empty-clip-sw", empty_clip_sw.ok() &&
+                                       empty_clip_sw.draw_calls == 0u32 &&
+                                       empty_clip_sw.all_pixels_equal(empty_clip_desc.clear)) && ok
+    }
 
     // 1x and 2x device scale with arbitrary target extents.
     var scale_scene = quad_scene_scale()
@@ -2090,12 +2248,16 @@ public func quad_real() : bool {
     var none_sw_desc = clone_quad_desc(&none_desc)
     none_sw_desc.selection = GpuPipelineSelection.Software
     var none_sw = rect_batch_draw(&none_sw_desc, none.as_span())
-    ok = chk("quad-zero-batch-sw", none_sw.ok() && none_sw.rect_count == 0u32 &&
-                                   none_sw.rects_submitted == 0u32 &&
-                                   none_sw.rects_skipped == 0u32 &&
-                                   none_sw.index_count == 0u32 &&
-                                   none_sw.draw_calls == 0u32 &&
-                                   none_sw.all_pixels_equal(none_desc.clear)) && ok
+    if(none_sw.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad zero-batch-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("quad-zero-batch-sw", none_sw.ok() && none_sw.rect_count == 0u32 &&
+                                       none_sw.rects_submitted == 0u32 &&
+                                       none_sw.rects_skipped == 0u32 &&
+                                       none_sw.index_count == 0u32 &&
+                                       none_sw.draw_calls == 0u32 &&
+                                       none_sw.all_pixels_equal(none_desc.clear)) && ok
+    }
     var mixed = vector<GpuRect>()
     mixed.push(GpuRect.make(Rect.new(2.0f, 2.0f, 0.0f, 8.0f), Color.rgba(255u8, 0u8, 0u8, 255u8)))
     mixed.push(GpuRect.make(Rect.new(2.0f, 2.0f, 8.0f, 0.0f), Color.rgba(0u8, 255u8, 0u8, 255u8)))
@@ -2113,11 +2275,15 @@ public func quad_real() : bool {
     var mixed_sw_desc = clone_quad_desc(&mixed_desc)
     mixed_sw_desc.selection = GpuPipelineSelection.Software
     var mixed_sw = rect_batch_draw(&mixed_sw_desc, mixed.as_span())
-    ok = chk("quad-zero-size-skipped-sw", mixed_sw.ok() &&
-                                           mixed_sw.rects_submitted == 1u32 &&
-                                           mixed_sw.rects_skipped == 2u32 &&
-                                           mixed_sw.draw_calls == 1u32) && ok
-    ok = quad_parity("zero-size-mixed-sw", &mixed_sw, &mixed_cpu, 0u32, true) && ok
+    if(mixed_sw.status == GpuRectStatus.NoDevice) {
+        unsafe { printf("gpu quad zero-size-mixed-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("quad-zero-size-skipped-sw", mixed_sw.ok() &&
+                                               mixed_sw.rects_submitted == 1u32 &&
+                                               mixed_sw.rects_skipped == 2u32 &&
+                                               mixed_sw.draw_calls == 1u32) && ok
+        ok = quad_parity("zero-size-mixed-sw", &mixed_sw, &mixed_cpu, 0u32, true) && ok
+    }
 
     // Large-N opaque batch (4096 rectangles).
     var large = quad_scene_large()
@@ -3879,9 +4045,13 @@ public func image_real() : bool {
     empty_clip_sw_desc.selection = GpuPipelineSelection.Software
     var empty_clip_sw = image_batch_draw(&empty_clip_sw_desc, blocks.as_span(),
                                          blocks_quads.as_span())
-    ok = chk("image-empty-clip-sw", empty_clip_sw.ok() &&
-                                    empty_clip_sw.draw_calls == 0u32 &&
-                                    empty_clip_sw.all_pixels_equal(blocks_desc.clear)) && ok
+    if(empty_clip_sw.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image empty-clip-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("image-empty-clip-sw", empty_clip_sw.ok() &&
+                                        empty_clip_sw.draw_calls == 0u32 &&
+                                        empty_clip_sw.all_pixels_equal(blocks_desc.clear)) && ok
+    }
 
     // Bilinear 2x on a smooth gradient: <=1 per-channel tolerance.
     var smooth = image_smooth_rgba(17u32, 13u32, 255u8)
@@ -3965,8 +4135,12 @@ public func image_real() : bool {
     var none_sw_desc = clone_image_desc(&none_desc)
     none_sw_desc.selection = GpuPipelineSelection.Software
     var none_sw = image_batch_draw(&none_sw_desc, blocks.as_span(), none.as_span())
-    ok = chk("image-zero-batch-sw", none_sw.ok() && none_sw.draw_calls == 0u32 &&
-                                     none_sw.all_pixels_equal(none_desc.clear)) && ok
+    if(none_sw.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image zero-batch-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("image-zero-batch-sw", none_sw.ok() && none_sw.draw_calls == 0u32 &&
+                                         none_sw.all_pixels_equal(none_desc.clear)) && ok
+    }
     var mixed = vector<GpuImageQuad>()
     mixed.push(GpuImageQuad.make(Rect.new(2.0f, 2.0f, 0.0f, 8.0f),
                                  Rect.new(0.0f, 0.0f, 8.0f, 8.0f),
@@ -3993,11 +4167,15 @@ public func image_real() : bool {
     var mixed_sw_desc = clone_image_desc(&mixed_desc)
     mixed_sw_desc.selection = GpuPipelineSelection.Software
     var mixed_sw = image_batch_draw(&mixed_sw_desc, blocks.as_span(), mixed.as_span())
-    ok = chk("image-zero-size-skipped-sw", mixed_sw.ok() &&
-                                           mixed_sw.quads_submitted == 1u32 &&
-                                           mixed_sw.quads_skipped == 2u32 &&
-                                           mixed_sw.draw_calls == 1u32) && ok
-    ok = image_parity("zero-size-mixed-sw", &mixed_sw, &mixed_cpu, 0u32, true) && ok
+    if(mixed_sw.status == GpuImageStatus.NoDevice) {
+        unsafe { printf("gpu image zero-size-mixed-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("image-zero-size-skipped-sw", mixed_sw.ok() &&
+                                               mixed_sw.quads_submitted == 1u32 &&
+                                               mixed_sw.quads_skipped == 2u32 &&
+                                               mixed_sw.draw_calls == 1u32) && ok
+        ok = image_parity("zero-size-mixed-sw", &mixed_sw, &mixed_cpu, 0u32, true) && ok
+    }
 
     // 1x1 target.
     var one_src = image_synth_rgba(1u32, 1u32, 255u8)
@@ -4126,6 +4304,7 @@ func save_texture_png(img : &GpuTextureImage, path_text : string_view) {
 
 // Optional transparent window present. Off by default so a hidden test window
 // never flashes an opaque UI frame on a compositor that ignores window opacity.
+if(!def.windows) {
 func texture_window_opt_in() : bool {
     var opt = unsafe(getenv("CHEMICAL_UI_GPU_TEXTURE_WINDOW\0" as *char))
     if(opt == null || unsafe(opt[0]) == '0' as char) {
@@ -4198,6 +4377,68 @@ func texture_window_opt_in() : bool {
     }
     win.close()
     return ok
+}
+} else {
+func texture_window_opt_in() : bool {
+    var opt = unsafe(getenv("CHEMICAL_UI_GPU_TEXTURE_WINDOW\0" as *char))
+    if(opt == null || unsafe(opt[0]) == '0' as char) {
+        unsafe { printf("gpu texture window BLOCKED opt-in (CHEMICAL_UI_GPU_TEXTURE_WINDOW=1)\n") }
+        return true
+    }
+    var created = window::Window.new("chemical-gpu-texture", 160, 100)
+    if(created is Result.Err) {
+        unsafe { printf("gpu texture window BLOCKED window creation failed\n") }
+        return true
+    }
+    var Ok(win) = created else return false
+    win.set_opacity(0.0)
+    win.set_decorated(false)
+    win.show()
+    var hwnd : *mut void = null
+    var hinstance : *mut void = null
+    unsafe {
+        hwnd = win.native_handle()
+        hinstance = window::GetModuleHandleW(null) as *mut void
+    }
+    if(hwnd == null || hinstance == null) {
+        unsafe { printf("gpu texture window BLOCKED no native Win32 handles\n") }
+        win.close()
+        return true
+    }
+
+    // Fully transparent frame: no visible pixels even if the compositor shows
+    // the presented buffer.
+    var w = win.client_size().width as u32
+    var h = win.client_size().height as u32
+    var pattern = vector<u8>()
+    pattern.resize((w as usize) * (h as usize) * 4u)
+    var desc = GpuTextureDesc.make(w, h)
+    desc.target = GpuTextureTarget.Window
+    desc.readback = true
+    desc.frames = 2u32
+    desc.backend = GpuWindowSurfaceBackend.Win32
+    desc.win32_hinstance = hinstance as u64
+    desc.win32_hwnd = hwnd as u64
+    var img = texture_sample(&desc, pattern.as_span())
+    var diff = img.differing_bytes(pattern.as_span())
+    print_texture("window-transparent", &img, diff)
+    var ok = true
+    if(img.status == GpuTextureStatus.NoDevice ||
+       img.status == GpuTextureStatus.ExtensionUnavailable ||
+       img.status == GpuTextureStatus.PresentUnsupported) {
+        unsafe { printf("gpu texture window BLOCKED no window WSI device\n") }
+    } else {
+        ok = chk("texture-window-status", img.ok()) && ok
+        if(img.ok()) {
+            ok = chk("texture-window-present", img.presented &&
+                                               img.frames_presented == 2u32 &&
+                                               img.surface_created) && ok
+            ok = chk("texture-window-exact", diff == 0u32) && ok
+        }
+    }
+    win.close()
+    return ok
+}
 }
 
 public func texture_real() : bool {
@@ -4998,9 +5239,13 @@ func scene_edge_cases() : bool {
     empty_sw.selection = GpuPipelineSelection.Software
     var empty_sw_img = scene_draw(&empty_sw, empty_bytes.as_span(),
                                   empty_bytes.as_span(), empty_ops.as_span())
-    ok = chk("scene-empty-sw", empty_sw_img.ok() &&
-                               empty_sw_img.draw_calls == 0u32 &&
-                               empty_sw_img.all_pixels_equal(empty_desc.clear)) && ok
+    if(empty_sw_img.status == GpuSceneStatus.NoDevice) {
+        unsafe { printf("gpu scene empty-sw BLOCKED no software device\n") }
+    } else {
+        ok = chk("scene-empty-sw", empty_sw_img.ok() &&
+                                   empty_sw_img.draw_calls == 0u32 &&
+                                   empty_sw_img.all_pixels_equal(empty_desc.clear)) && ok
+    }
 
     // 1x1 target with a single opaque rect.
     var one_ops = vector<GpuSceneOp>()

@@ -15,6 +15,10 @@ using std::vector;
 
 public namespace native_tests {
 
+// GTK native menus/dialogs/notifications are only available on non-Windows
+// targets. The Windows build gets an honest BLOCKED entry point below.
+if(!def.windows) {
+
 func nfail(name : *char) : bool { unsafe { printf("native FAIL %s\n", name) }; return false }
 func have_display() : bool {
     var d=environment::get("DISPLAY")
@@ -458,6 +462,13 @@ public func run_native_tests() : bool {
     if(!message_real()) { return false }
     if(!message_modal()) { return false }
     return true
+}
+} else {
+// Windows has the Win32 host (P3.3), not GTK native shell surfaces.
+public func run_native_tests() : bool {
+    unsafe { printf("native BLOCKED Windows host does not provide GTK native menus/dialogs\n") }
+    return true
+}
 }
 
 } // namespace native_tests

@@ -17,8 +17,20 @@ func check_caps() : bool {
     if(!ui_internal::shaping_ext_null_args_ok()){return fail("shaping-ext-null-args")}
     var b=shaper_make(ShaperKind.Builtin)
     if(!b.caps.kerning || b.caps.ligatures || b.caps.complex_scripts || b.caps.features || b.caps.bidi){return fail("builtin-caps")}
-    if(!shaper_backend_available(ShaperKind.Builtin) || shaper_backend_available(ShaperKind.DirectWrite) || shaper_backend_available(ShaperKind.CoreText)){return fail("availability")}
-    if(shaper_backend_blocked_reason(ShaperKind.DirectWrite).size()==0u || shaper_backend_blocked_reason(ShaperKind.CoreText).size()==0u){return fail("blocked-reason")}
+    if(!shaper_backend_available(ShaperKind.Builtin) || shaper_backend_available(ShaperKind.CoreText)){return fail("availability")}
+    if(shaper_backend_blocked_reason(ShaperKind.CoreText).size()==0u){return fail("blocked-reason")}
+    comptime if(def.windows) {
+        if(!directwrite_layout_ok()){return fail("directwrite-layout")}
+        if(!shaper_backend_available(ShaperKind.DirectWrite)){return fail("directwrite-available")}
+        if(shaper_backend_blocked_reason(ShaperKind.DirectWrite).size()!=0u){return fail("directwrite-blocked-reason")}
+        var dw=shaper_make(ShaperKind.DirectWrite)
+        if(!dw.caps.kerning || !dw.caps.ligatures || !dw.caps.complex_scripts || !dw.caps.features){return fail("directwrite-caps")}
+        if(dw.caps.bidi != directwrite_bidi_available()){return fail("directwrite-caps-bidi")}
+        if(!shaper_name(ShaperKind.DirectWrite).equals_with_len("directwrite",11u)){return fail("directwrite-name")}
+    } else {
+        if(shaper_backend_available(ShaperKind.DirectWrite)){return fail("availability")}
+        if(shaper_backend_blocked_reason(ShaperKind.DirectWrite).size()==0u){return fail("blocked-reason")}
+    }
     return true
 }
 func check_report() : bool {
@@ -38,9 +50,18 @@ func check_dispatch() : bool {
     var Ok(bs)=b else return false
     if(bs.glyphs.size()!=2u || bs.lines.size()!=1u){return fail("builtin-run")}
     var w1=bs.metrics.width; bs.close()
-    ctx.set_shaper(ShaperKind.DirectWrite)
-    if(shaper_shape(&ctx,"AV",s,c,0u32) is Result.Ok){return fail("directwrite-claimed")}
-    if(shaper_shape(&ctx,"AV",s,c,0u32) is Result.Err){ } else { return false }
+    comptime if(def.windows) {
+        ctx.set_shaper(ShaperKind.DirectWrite)
+        var d=shaper_shape(&ctx,"AV",s,c,0u32)
+        if(d is Result.Err){return fail("directwrite-shape")}
+        var Ok(ds)=d else return false
+        if(ds.glyphs.size()==0u || ds.metrics.width<=0.0f){return fail("directwrite-run")}
+        ds.close()
+    } else {
+        ctx.set_shaper(ShaperKind.DirectWrite)
+        if(shaper_shape(&ctx,"AV",s,c,0u32) is Result.Ok){return fail("directwrite-claimed")}
+        if(shaper_shape(&ctx,"AV",s,c,0u32) is Result.Err){ } else { return false }
+    }
     ctx.set_shaper(ShaperKind.Fallback)
     var f=shaper_shape(&ctx,"AV",s,c,0u32)
     if(f is Result.Err){return fail("fallback")}
@@ -155,9 +176,40 @@ func check_auto_caps() : bool {
     if(!shaper_name(ShaperKind.Auto).equals_with_len("auto",4u)){return fail("auto-name")}
     if(!shaper_backend_available(ShaperKind.Auto) || !a.caps.kerning){return fail("auto-available")}
     if(harfbuzz_available() && (!a.caps.complex_scripts || !a.caps.features || !a.caps.bidi)){return fail("auto-caps")}
+    comptime if(def.windows) {
+        if(!a.caps.ligatures || !a.caps.complex_scripts || !a.caps.features || a.caps.bidi != directwrite_bidi_available()){return fail("auto-directwrite-caps")}
+    }
     unsafe{printf("shaper auto name=%s hb=%d caps_complex=%d\n",shaper_name(ShaperKind.Auto).data(),harfbuzz_available() as int,a.caps.complex_scripts as int)}
     return true
 }
+if(def.windows) {
+func check_auto_latin() : bool {
+    var sr=auto_set(); if(sr is Result.Err){return fail("auto-latin-set")}
+    var Ok(set)=sr else return false
+    var actx=ui_internal::text_context_from_set(&raw mut set); actx.set_shaper(ShaperKind.Auto)
+    var samples : [7]string_view = ["Hello world","AVATAR fi 0123","The quick brown fox jumps over the lazy dog.","A","hello-world","hello\u00A0world","Kerning AV works."]
+    // On Windows Auto selects DirectWrite for every run, not the built-in
+    // shaper; verify Auto matches explicit DirectWrite byte-for-byte.
+    if(!directwrite_available()){set.close();unsafe{printf("shaper auto latin BLOCKED directwrite unavailable\n")};return true}
+    var dctx=ui_internal::text_context_from_set(&raw mut set); dctx.set_shaper(ShaperKind.DirectWrite)
+    var wi:size_t=0u
+    while(wi<7u) {
+        var wc=constraints()
+        if(wi==2u || wi==6u) { wc=TextConstraints{max_width:90.0f,max_lines:0u16,wrap:WrapMode.Wrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr} }
+        var wa=shaper_shape(&actx,samples[wi],style(),wc,0u32)
+        var wd=shaper_shape(&dctx,samples[wi],style(),wc,0u32)
+        if(wa is Result.Err || wd is Result.Err){return fail("auto-windows-shape")}
+        var Ok(waa)=wa else return false; var Ok(wdd)=wd else return false
+        if(waa.glyphs.size()==0u || waa.metrics.width<=0.0f){return fail("auto-windows-empty")}
+        if(!same_shape(&waa,&wdd)){return fail("auto-windows-identical")}
+        unsafe{printf("shaper auto_windows i=%u hash=%llu width=%.4f glyphs=%u\n",wi as int,result_hash(&waa),waa.metrics.width,waa.glyphs.size() as int)}
+        waa.close(); wdd.close()
+        wi=wi+1u
+    }
+    set.close()
+    return true
+}
+} else {
 func check_auto_latin() : bool {
     var sr=auto_set(); if(sr is Result.Err){return fail("auto-latin-set")}
     var Ok(set)=sr else return false
@@ -181,6 +233,7 @@ func check_auto_latin() : bool {
     }
     set.close()
     return true
+}
 }
 func check_auto_features() : bool {
     if(!harfbuzz_available()){unsafe{printf("shaper auto features BLOCKED harfbuzz unavailable\n")};return true}
@@ -270,8 +323,13 @@ func check_auto_fallback() : bool {
     var samples : [2]string_view = ["Hello مرحبا שלום नमस्ते 世界","مرحبا"]
     var ok=true
     var hb_was=harfbuzz_available()
-    harfbuzz_test_force_unavailable(true)
-    if(harfbuzz_available()){return fail("auto-fallback-force-flag")}
+    comptime if(def.windows) {
+        directwrite_test_force_unavailable(true)
+        if(directwrite_available()){return fail("auto-fallback-force-dw")}
+    } else {
+        harfbuzz_test_force_unavailable(true)
+        if(harfbuzz_available()){return fail("auto-fallback-force-flag")}
+    }
     var i:size_t=0u
     while(i<2u) {
         var a=shaper_shape(&actx,samples[i],st,c,0u32); var b=shaper_shape(&bctx,samples[i],st,c,0u32)
@@ -284,10 +342,15 @@ func check_auto_fallback() : bool {
         }
         i=i+1u
     }
-    harfbuzz_test_force_unavailable(false)
+    comptime if(def.windows) {
+        directwrite_test_force_unavailable(false)
+        if(!directwrite_available()){return fail("auto-fallback-dw-reload")}
+    } else {
+        harfbuzz_test_force_unavailable(false)
+        // The force switch must not unload an already loaded handle.
+        if(hb_was && !harfbuzz_available()){return fail("auto-fallback-unload")}
+    }
     if(!ok){return fail("auto-fallback-determinism")}
-    // The force switch must not unload an already loaded handle.
-    if(hb_was && !harfbuzz_available()){return fail("auto-fallback-unload")}
     unsafe{printf("shaper auto fallback forced_unavailable matched builtin samples=2 hb_reloaded=%d\n",harfbuzz_available() as int)}
     set.close()
     return true
@@ -321,7 +384,13 @@ func same_file(a:string_view,b:string_view) : bool {
 }
 func check_auto_latin_png() : bool {
     var app_b=AutoLatinApp{nothing:0u8}; var app_a=AutoLatinApp{nothing:0u8}
-    var ob=Options.make(); ob.width=420; ob.height=180; ob.headless=true; ob.fixed_time=true; ob.max_frames=1u32; ob.scale=2.0f; ob.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"; ob.shaper=ShaperKind.Builtin
+    var ob=Options.make(); ob.width=420; ob.height=180; ob.headless=true; ob.fixed_time=true; ob.max_frames=1u32; ob.scale=2.0f; ob.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
+    comptime if(def.windows) {
+        if(!directwrite_available()){unsafe{printf("shaper auto_latin_png BLOCKED directwrite unavailable\n")};return true}
+        ob.shaper=ShaperKind.DirectWrite
+    } else {
+        ob.shaper=ShaperKind.Builtin
+    }
     var oa=ob; oa.shaper=ShaperKind.Auto
     var pb=path::PathBuf.from("/tmp/auto_latin_builtin.png"); var pa=path::PathBuf.from("/tmp/auto_latin_auto.png")
     var rb=run_headless_shot(&mut app_b,ob,pb.as_view()); var ra=run_headless_shot(&mut app_a,oa,pa.as_view())

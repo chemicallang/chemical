@@ -84,10 +84,14 @@ func cache_failures() : bool {
     var hv=ui_images::image_bytes(huge.as_span(),0u64);if(hv is ImageState.Ready){return fail("oversized")}
     var t=ui_images::image("/tmp/../etc/passwd");if(t is ImageState.Ready){return fail("traversal")}
     var d=ui_images::image("/dev/zero");if(d is ImageState.Ready){return fail("device")}
-    var target=string("/tmp/p28_source.png");var link=string("/tmp/p28_link.png")
-    var _=unsafe(symlink(target.c_str(),link.c_str()))
-    var sl=ui_images::image("/tmp/p28_link.png");if(sl is ImageState.Ready){return fail("symlink")}
-    var lp=path::PathBuf.from("/tmp/p28_link.png");var _rm=fs::remove_file(&lp.as_path())
+    comptime if(def.windows) {
+        unsafe { printf("images symlink BLOCKED Windows test symlink creation not available\n") }
+    } else {
+        var target=string("/tmp/p28_source.png");var link=string("/tmp/p28_link.png")
+        var _=unsafe(symlink(target.c_str(),link.c_str()))
+        var sl=ui_images::image("/tmp/p28_link.png");if(sl is ImageState.Ready){return fail("symlink")}
+        var lp=path::PathBuf.from("/tmp/p28_link.png");var _rm=fs::remove_file(&lp.as_path())
+    }
     return true
 }
 func cache_lru() : bool {

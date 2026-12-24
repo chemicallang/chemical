@@ -64,7 +64,11 @@ func queue_checks() : bool {
     return true
 }
 func platform_stub_checks() : bool {
-    if(windows_host_support()!=HostSupport.PlatformNotSupported){return fail("windows-stub")}
+    comptime if(def.windows) {
+        if(windows_host_support()!=HostSupport.Supported){return fail("windows-supported")}
+    } else {
+        if(windows_host_support()!=HostSupport.PlatformNotSupported){return fail("windows-stub")}
+    }
     if(macos_host_support()!=HostSupport.PlatformNotSupported){return fail("macos-stub")}
     if(windows_host_unavailable().code()!=ErrorCode.Platform){return fail("windows-error")}
     if(macos_host_unavailable().code()!=ErrorCode.Platform){return fail("macos-error")}

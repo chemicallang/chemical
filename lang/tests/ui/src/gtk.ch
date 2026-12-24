@@ -8,6 +8,12 @@ using std::vector;
 
 public namespace gtk_tests {
 
+// The GTK host, GDK cursor and IM bridge only exist on non-Windows targets.
+// Keep the declarations out of the Windows build entirely so no GTK symbols
+// are referenced; the Windows branch below provides honest BLOCKED stubs for
+// the shared filter entry points.
+if(!def.windows) {
+
 func fail(name : *char) : bool { unsafe { printf("gtk FAIL %s\n", name) }; return false }
 func mods() : Modifiers { return Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false } }
 
@@ -2555,5 +2561,25 @@ func run_gtk_tests() : bool {
     if(!partial_present_equivalence()){return false}
     if(!idle_single_frame()){return false}
     return true
+}
+} else {
+// Windows has the native Win32 host (P3.3), not GTK/GDK. The GTK-only filters
+// are blocked by scripts/ui-test.ps1; keep the shared entry points honest if
+// the binary is invoked directly.
+public func run_gtk_tests() : bool { unsafe { printf("gtk BLOCKED Windows host does not provide GTK\n") }; return true }
+public func run_multiwindow() : bool { unsafe { printf("gtk multiwindow BLOCKED Windows host does not provide GTK\n") }; return true }
+public func a11y_text_stability() : bool { unsafe { printf("gtk a11y-text BLOCKED Windows host does not provide GTK\n") }; return true }
+public func chat_native_interactions() : bool { unsafe { printf("gtk chat-native BLOCKED Windows host does not provide GTK\n") }; return true }
+public func media_native_tests() : bool { unsafe { printf("gtk media-native BLOCKED Windows host does not provide GTK\n") }; return true }
+public func system_ime_state() : u32 { return 2u32 }
+public func system_ime_required() : bool {
+    var e=environment::get("CHEMICAL_UI_REQUIRE_SYSTEM_IME")
+    if(e is Option.Some) { var Some(v)=e else return false; return v.to_view().equals_with_len("1",1u) }
+    return false
+}
+public func run_system_ime() : bool {
+    unsafe { printf("gtk system-ime BLOCKED Windows host does not provide GTK\n") }
+    return !system_ime_required()
+}
 }
 }

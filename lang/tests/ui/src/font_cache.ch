@@ -206,14 +206,18 @@ func limits_and_handles() : bool {
     if(trav is Result.Ok){return fail("traversal")}
     var dev=ui_fonts::cache_store_file(&raw mut c,string_view("/dev/zero"),&spec(string_view("Device"),asset_sha(),false))
     if(dev is Result.Ok){return fail("device")}
-    var target=path::PathBuf.from(asset_path())
-    var link=path::PathBuf.from("/tmp/chemical-ui-p21b-cache/link.ttf")
-    var _rmlink=fs::remove_file(&link.as_path())
-    var ts=target.as_string(); var ls=link.as_string()
-    unsafe { var _sl=symlink(ts.c_str(), ls.c_str()) }
-    var sym=ui_fonts::cache_store_file(&raw mut c,link.as_view(),&spec(string_view("Symlink"),asset_sha(),false))
-    var _rmlink2=fs::remove_file(&link.as_path())
-    if(sym is Result.Ok){return fail("symlink")}
+    comptime if(def.windows) {
+        unsafe { printf("font_cache symlink BLOCKED Windows test symlink creation not available\n") }
+    } else {
+        var target=path::PathBuf.from(asset_path())
+        var link=path::PathBuf.from("/tmp/chemical-ui-p21b-cache/link.ttf")
+        var _rmlink=fs::remove_file(&link.as_path())
+        var ts=target.as_string(); var ls=link.as_string()
+        unsafe { var _sl=symlink(ts.c_str(), ls.c_str()) }
+        var sym=ui_fonts::cache_store_file(&raw mut c,link.as_view(),&spec(string_view("Symlink"),asset_sha(),false))
+        var _rmlink2=fs::remove_file(&link.as_path())
+        if(sym is Result.Ok){return fail("symlink")}
+    }
     var op2=open_cache(2u32,16u64*1024u64*1024u64)
     if(op2 is Result.Err){return fail("handle-open")}
     var Ok(c2)=op2 else return false

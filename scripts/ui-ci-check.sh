@@ -8,17 +8,33 @@
 #
 # This runs entirely locally. It never starts a display, a compiler, or a
 # network request. It validates the YAML shape, job names, action pins, script
-# paths, script flags, artifact-retention settings, and the flake policy. A
-# missing target is reported as `blocked` or `not-applicable`, never as a pass.
+# paths, shell script flags (`--help`), PowerShell script flags (declared
+# $Param variables, checked statically because pwsh may be absent), artifact
+# retention, and the flake policy. A missing target is reported as `blocked` or
+# `not-applicable`, never as a pass.
 #
 # Exit codes: 0 checks pass, 1 validation failure, 2 usage, 3 blocked (PyYAML
 # is required for local validation; install python3-yaml).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-exec python3 - "$ROOT" "$@" <<'PY'
+# Prefer python3 (Linux CI); on Git Bash for Windows `python3` is often the
+# broken Microsoft Store alias while the real Python 3 is `python`.
+PY="${PYTHON:-}"
+if [ -z "$PY" ]; then
+  if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+    PY=python3
+  elif command -v python >/dev/null 2>&1 && python -c 'import sys' >/dev/null 2>&1; then
+    PY=python
+  else
+    PY=python3
+  fi
+fi
+exec "$PY" - "$ROOT" "$@" <<'PY'
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,14 +66,16 @@ REQUIRED_JOBS = [
     "linux-goldens",
     "contract-snippets",
     "bench-counters",
+    "windows-native",
 ]
 
-# Targets that must NOT be silently faked with a green job. Windows/macOS need a
-# real native host; GPU functional CI needs the P3.11 renderer; WASM Playwright
-# needs a WASM backend/bundle (P3.7/P3.13). They are reported blocked or
-# not-applicable in the matrix instead.
+# Targets that must NOT be silently faked with a green job. Windows now has a
+# real headless/device-independent job (windows-native); macOS still needs a
+# real native host, GPU functional CI needs a real GPU UI renderer/runner, and
+# WASM Playwright needs a WASM backend/bundle (P3.7/P3.13). They are reported
+# blocked or not-applicable in the matrix instead.
 FORBIDDEN_JOBS = [
-    "windows", "windows-native", "macos", "macos-native",
+    "windows-gpu", "macos", "macos-native",
     "wasm", "wasm-playwright", "gpu", "gpu-functional",
     "lavapipe", "swiftshader", "warp",
 ]
@@ -93,6 +111,14 @@ JOB_MARKERS = {
         "build.sh --llvm", "ui-bench.sh --all --both",
         "--compare",
     ],
+    "windows-native": [
+        "windows-latest",
+        "scripts/setup.ps1 -WithLlvm",
+        "scripts/build.ps1 -Jobs",
+        "scripts/ui-ci-windows.ps1 -Compiler llvm",
+        "actions/upload-artifact@v4",
+        "retention-days",
+    ],
 }
 
 MATRIX = [
@@ -114,23 +140,25 @@ MATRIX = [
      "lang/docs/ui/CI.md + checker: no continue-on-error/retry without FLAKE-ID"),
     ("ui-comparison-matrix", "implemented",
      "ui-compare.yml: egui/iced/Qt/GTK/Flutter + Chemical reference; blocked with no pair"),
-    ("windows-native", "blocked",
-     "no native Windows CI host/host implementation verified in this packet"),
+    ("windows-native", "implemented",
+     "windows-native (windows-latest): setup.ps1 + build.ps1 build Compiler/TCCCompiler; static UI checks; LLVM contract + headless/device-independent suite (scaffold, headless, uitest, semantics, audit, windows); standalone ui_win32/ui_windows_text/ui_windows_gpu modules run when present (absent = explicit NOT PRESENT, never counted as pass); no interactive-GUI/GPU claim"),
     ("macos-native", "blocked",
      "no native macOS CI host/host implementation verified in this packet"),
     ("gpu-functional-lavapipe", "not-applicable",
-     "P3.11 GPU renderer not implemented; no functional render/readback"),
+     "P3.11a-e Vulkan primitives exercised by --filter gpu; no GPU display-list UI renderer or functional GPU UI render CI"),
     ("gpu-functional-swiftshader", "not-applicable",
      "no WebGPU/WebGL renderer or JS/WASM backend"),
     ("gpu-functional-warp", "not-applicable",
-     "no D3D12 renderer or native Windows host"),
+     "no D3D12 renderer and no functional GPU UI render CI claim (Windows job is headless/device-independent only)"),
     ("wasm-playwright", "not-applicable",
      "no WASM backend/bundle in this packet (P3.7/P3.13)"),
 ]
 
-SCRIPT_RE = re.compile(r'(?<![\w./-])((?:\./)?scripts/[A-Za-z0-9_./-]+\.sh)')
+SCRIPT_RE = re.compile(r'(?<![\w./-])((?:\./)?scripts/[A-Za-z0-9_./-]+\.(?:sh|ps1))')
 FLAG_RE = re.compile(r'(--[A-Za-z0-9][A-Za-z0-9_-]*)')
+PS1_FLAG_RE = re.compile(r'(-[A-Za-z][A-Za-z0-9_-]*)')
 HELP_CACHE = {}
+PS1_TEXT_CACHE = {}
 FILTERS = set()
 
 
@@ -167,14 +195,35 @@ def help_text(script):
     if script in HELP_CACHE:
         return HELP_CACHE[script]
     path = root / script
-    try:
-        proc = subprocess.run(
-            [str(path), "--help"], cwd=str(root), capture_output=True,
-            text=True, timeout=30,
-        )
-        text = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    except Exception as exc:  # pragma: no cover - environment gate
-        text = ""
+    commands = [[str(path), "--help"]]
+    if os.name == "nt":
+        # Git Bash scripts are not directly executable by CreateProcess on
+        # Windows; run them through bash. Linux uses the shebang + exec bit.
+        bash = shutil.which("bash")
+        candidates = [bash] if bash else []
+        candidates += [
+            r"C:\Program Files\Git\bin\bash.exe",
+            r"C:\Program Files\Git\usr\bin\bash.exe",
+        ]
+        commands = []
+        for candidate in candidates:
+            if candidate and Path(candidate).is_file():
+                commands.append([
+                    candidate, str(path).replace("\\", "/"), "--help"
+                ])
+    text = ""
+    for cmd in commands:
+        try:
+            proc = subprocess.run(
+                cmd, cwd=str(root), capture_output=True,
+                text=True, timeout=30,
+            )
+            out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+            if out.strip():
+                text = out
+                break
+        except Exception:
+            continue
     HELP_CACHE[script] = text
     return text
 
@@ -192,6 +241,14 @@ def load_filters():
 load_filters()
 
 
+def ps1_text(script):
+    if script not in PS1_TEXT_CACHE:
+        PS1_TEXT_CACHE[script] = (root / script).read_text(
+            encoding="utf-8", errors="replace"
+        )
+    return PS1_TEXT_CACHE[script]
+
+
 def check_run(run, where):
     errors = []
     for lineno, line in enumerate(run.splitlines(), 1):
@@ -204,10 +261,25 @@ def check_run(run, where):
             if not path.is_file():
                 errors.append(f"{label}: script does not exist")
                 continue
-            if not (path.stat().st_mode & 0o111):
+            tail = line[m.end():]
+            if script.endswith(".ps1"):
+                # PowerShell scripts have no exec bit on Windows and may be
+                # checked on a host without pwsh. Validate parameters statically
+                # against the declared `$Param` names in the script text.
+                tail = re.split(r'(\||;|&&|\|\|)', tail, maxsplit=1)[0]
+                text = ps1_text(script)
+                for flag in sorted(set(PS1_FLAG_RE.findall(tail))):
+                    bare = flag[1:].split(":", 1)[0]
+                    if not re.search(r'(?i)\$' + re.escape(bare) + r'\b', text):
+                        errors.append(
+                            f"{label}: {flag} is not a declared parameter/variable "
+                            f"in `{script}`"
+                        )
+                continue
+            # Windows Python/stat has no POSIX execute bits; CI/Linux enforces it.
+            if os.name != "nt" and not (path.stat().st_mode & 0o111):
                 errors.append(f"{label}: script is not executable")
                 continue
-            tail = line[m.end():]
             # Stop at shell composition so flags of a later command are not
             # attributed to this script.
             tail = re.split(r'(\||;|&&|\|\|)', tail, maxsplit=1)[0]
@@ -371,7 +443,8 @@ def validate_all(check_commands=True):
         errors.append("missing lang/docs/ui/CI.md (flake policy)")
     else:
         text = CI_DOC.read_text(encoding="utf-8").lower()
-        for phrase in ("no silent skip", "flake-id", "retention", "not-applicable"):
+        for phrase in ("no silent skip", "flake-id", "retention", "not-applicable",
+                       "windows-latest", "windows-native"):
             if phrase not in text:
                 errors.append(f"lang/docs/ui/CI.md: missing policy phrase '{phrase}'")
     return errors
@@ -396,44 +469,65 @@ def print_matrix():
 def self_test():
     text = UI_WORKFLOW.read_text(encoding="utf-8")
     cases = []
-
-    mutation = text.replace(
-        "  contracts:\n", "  contracts:\n    continue-on-error: true\n", 1
-    )
-    if mutation == text:
-        print("ui-ci-check: self-test FAIL: could not inject continue-on-error", file=sys.stderr)
-        return 1
-    doc, err = load_yaml_from_text(mutation)
-    cases.append(("continue-on-error", doc, err, True))
-
-    mutation = text.replace("actions/checkout@v4", "actions/checkout@main", 1)
-    if mutation == text:
-        print("ui-ci-check: self-test FAIL: could not inject bad action pin", file=sys.stderr)
-        return 1
-    doc, err = load_yaml_from_text(mutation)
-    cases.append(("unpinned action", doc, err, True))
-
-    mutation = text.replace("  linux-headless:\n", "  linux-headless-disabled:\n", 1)
-    if mutation == text:
-        print("ui-ci-check: self-test FAIL: could not remove required job", file=sys.stderr)
-        return 1
-    doc, err = load_yaml_from_text(mutation)
-    cases.append(("missing required job", doc, err, True))
-
     ok = True
-    for name, doc, err, expect_fail in cases:
+
+    def add_case(name, mutation, check_commands=False):
+        nonlocal ok
+        if mutation == text:
+            print(f"ui-ci-check: self-test FAIL: could not inject {name}", file=sys.stderr)
+            ok = False
+            return
+        doc, err = load_yaml_from_text(mutation)
+        cases.append((name, doc, err, True, check_commands))
+
+    add_case(
+        "continue-on-error",
+        text.replace("  contracts:\n", "  contracts:\n    continue-on-error: true\n", 1),
+    )
+    add_case(
+        "unpinned action",
+        text.replace("actions/checkout@v4", "actions/checkout@main", 1),
+    )
+    add_case(
+        "missing required job",
+        text.replace("  linux-headless:\n", "  linux-headless-disabled:\n", 1),
+    )
+    add_case(
+        "missing windows job",
+        text.replace("  windows-native:\n", "  windows-native-disabled:\n", 1),
+    )
+    add_case(
+        "hollow windows job (setup marker removed)",
+        text.replace("scripts/setup.ps1 -WithLlvm", "scripts/setup.ps1", 1),
+    )
+    add_case(
+        "bad PowerShell flag",
+        text.replace(
+            "scripts/ui-ci-windows.ps1 -Compiler llvm",
+            "scripts/ui-ci-windows.ps1 -Compiler llvm -NotAFlag",
+            1,
+        ),
+        check_commands=True,
+    )
+
+    for name, doc, err, expect_fail, check_commands in cases:
         if err:
             errs = [err]
         else:
-            errs = check_workflow(doc, f"self-test:{name}", check_commands=False)
+            errs = check_workflow(
+                doc, f"self-test:{name}", check_commands=check_commands
+            )
         if expect_fail and not errs:
             print(f"ui-ci-check: self-test FAIL: {name} was accepted", file=sys.stderr)
             ok = False
         elif expect_fail:
             print(f"ui-ci-check: self-test PASS: rejected {name}", file=sys.stderr)
     if ok:
-        print("ui-ci-check: self-test PASS (continue-on-error, action pin, missing job rejected)",
-              file=sys.stderr)
+        print(
+            "ui-ci-check: self-test PASS (continue-on-error, action pin, missing "
+            "Linux/Windows job, hollow Windows job marker, bad PowerShell flag rejected)",
+            file=sys.stderr,
+        )
         return 0
     return 1
 
@@ -471,7 +565,7 @@ else:
         for e in errors:
             print(f"  {e}", file=sys.stderr)
     else:
-        print("\nui-ci-check: PASS (workflows, script paths/flags, action pins, "
-              "retention, no continue-on-error, flake policy)")
+        print("\nui-ci-check: PASS (workflows, script paths/flags, PowerShell "
+              "params, action pins, retention, no continue-on-error, flake policy)")
 sys.exit(1 if errors else 0)
 PY

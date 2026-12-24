@@ -1,18 +1,23 @@
-name: UI CI (Linux matrix)
+name: UI CI (Linux + Windows matrix)
 
-# P6.5 cross-platform CI: only the Linux targets that genuinely run are gates.
+# P6.5 cross-platform CI: only targets that genuinely run are gates.
 #
 # Implemented here:
 #   contracts, linux-headless, linux-xvfb-gtk (GTK3/Xvfb/llvmpipe/a11y),
 #   linux-wayland-headless (Weston headless), linux-goldens,
-#   contract-snippets (TCC + LLVM), bench-counters.
+#   contract-snippets (TCC + LLVM), bench-counters,
+#   windows-native (windows-latest, MSVC/Ninja, LLVM Compiler + TCCCompiler
+#   build, static UI checks, contract check, headless/device-independent suite,
+#   and standalone Windows test modules lang/tests/ui_win32,
+#   lang/tests/ui_windows_text, lang/tests/ui_windows_gpu when present).
 #
 # Not implemented (see lang/docs/ui/CI.md and `scripts/ui-ci-check.sh --matrix`):
-#   * Windows / macOS native hosts — no verified native host/runner, so no job
-#     is claimed (the old continue-on-error scaffolds were removed).
-#   * GPU functional CI (lavapipe/SwiftShader/WARP) — P3.10 has a Vulkan probe
-#     only; the P3.11 renderer/readback does not exist.
+#   * macOS native host — no verified native runner/host, so no job is claimed.
+#   * GPU functional CI (lavapipe/SwiftShader/WARP) — no functional GPU UI
+#     render CI claim; GPU/WASM remain not-applicable until real renderers.
 #   * WASM Playwright — no WASM backend/bundle exists (P3.7/P3.13).
+# The Windows job makes no interactive-GUI/GPU-render claim: it gates the
+# device-independent/headless UI suite plus standalone Windows test modules.
 # Those targets are reported `blocked` / `not-applicable`, never as a green job.
 #
 # Flake policy: no automatic retries and no continue-on-error. See
@@ -24,20 +29,24 @@ on:
     paths:
       - 'lang/docs/ui/**'
       - 'lang/libs/ui*/**'
+      - 'lang/libs/window/**'
       - 'lang/tools/ui_shader_gen/**'
       - 'lang/tests/ui/**'
-      - 'lang/tests/ui_bench/**'
+      - 'lang/tests/ui_*/**'
       - 'scripts/ui-*.sh'
+      - 'scripts/*.ps1'
       - 'scripts/ui_bench.py'
       - '.github/workflows/ui.yml'
   pull_request:
     paths:
       - 'lang/docs/ui/**'
       - 'lang/libs/ui*/**'
+      - 'lang/libs/window/**'
       - 'lang/tools/ui_shader_gen/**'
       - 'lang/tests/ui/**'
-      - 'lang/tests/ui_bench/**'
+      - 'lang/tests/ui_*/**'
       - 'scripts/ui-*.sh'
+      - 'scripts/*.ps1'
       - 'scripts/ui_bench.py'
       - '.github/workflows/ui.yml'
   workflow_dispatch:
@@ -375,3 +384,31 @@ jobs:
             lang/tests/ui_bench/build/ui-bench-run.log
           retention-days: 14
           if-no-files-found: error
+
+  windows-native:
+    name: Windows headless UI + standalone Windows modules (MSVC, LLVM)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup libtcc + prebuilt LLVM (Windows, Git Bash helpers)
+        shell: pwsh
+        run: ./scripts/setup.ps1 -WithLlvm
+      - name: Locate Visual Studio, configure CMake, build Compiler + TCCCompiler
+        shell: pwsh
+        run: ./scripts/build.ps1 -Jobs 4
+      - name: Install Python checker dependencies
+        shell: pwsh
+        run: python -m pip install --disable-pip-version-check pyyaml pillow
+      - name: Windows UI CI (static checks, contract, headless suite, modules)
+        shell: pwsh
+        run: ./scripts/ui-ci-windows.ps1 -Compiler llvm
+      - name: Upload Windows UI logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-windows-logs-${{ github.run_id }}
+          path: |
+            lang/tests/ui/build/windows/logs/**
+          retention-days: 14
+          if-no-files-found: warn

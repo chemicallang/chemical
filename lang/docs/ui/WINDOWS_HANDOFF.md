@@ -1,92 +1,165 @@
-# Chemical UI — Windows / remaining-work handoff
+# Chemical UI — Windows build and handoff
 
-**Snapshot:** branch `feature/ui-v1`, Linux implementation through the four
-example apps. **Date:** 2026-12-03.
+**Snapshot:** `feature/ui-v1` workstream, updated **2026-12-24**.
+**Authoritative status:** [`STATUS.md`](STATUS.md) (updated by the coordinator
+after each packet). This file is the Windows build-path and platform-gap guide,
+not a status ledger.
 
-## What is done and verified on Linux
+## Current state
 
-- Stage 0–2 complete: contracts, design tokens, core primitives, text/fonts,
-  shaping/IME, images, icons, effects, animation, runtime themes.
-- Stage 3 Linux: GTK3/Wayland host contract, headless presenter, 2× DPI,
-  input/focus, mock IME + GTK IMContext bridge, headless multi-window registry.
-- Stage 4: P4.1 framework, P4.2 primitives, P4.3 controls, P4.4 inputs, P4.5
-  overlays, P4.6 dialogs, P4.7 navigation, P4.8 100k table/tree, P4.10 feedback,
-  P4.12 charts. (P4.9/P4.11 remain.)
-- Stage 7 apps: Settings, Analytics Dashboard, Chat, Media Library. All four
-  build/run on TCC+LLVM, pass audit with 0 errors and deterministic screenshots.
-- Private examples repo: https://github.com/chemicallang/ui-examples (main,
-  private). Layout keeps apps at `lang/examples/ui_*` so asset paths are valid.
+- Linux implementation and gates remain the reference: Stages 0–2, Stage 4
+  components, Stage 5/6 debug/a11y/golden/bench tooling and the four example apps
+  are tracked in `STATUS.md`; Linux CI jobs in `.github/workflows/ui.yml` are
+  hard gates (see [`CI.md`](CI.md)).
+- The base tree has partial Linux Vulkan primitives and a scene compositor in
+  `ui_gpu`, but no full GPU display-list UI renderer; functional GPU *UI render*
+  CI remains `not-applicable` until a real renderer/runner exists. Do not claim
+  GPU parity.
+- Windows packets (Win32 host/window/input/DPI/IME, Windows text/fonts, Windows
+  Vulkan) are being completed in parallel workstreams in this session. Treat
+  them as **in progress** until their worktrees are merged and tested; this file
+  does not claim they are landed in the base tree.
+- Windows build tooling and a `windows-native` CI job are implemented by
+  `scripts/setup.ps1`, `scripts/build.ps1`, `scripts/ui-test.ps1`,
+  `scripts/ui-ci-windows.ps1`, `scripts/windows-env.ps1` and
+  `.github/workflows/ui.yml`. See `CI.md` for exactly what the job gates.
 
-## Verified Linux gates
+## Windows prerequisites
 
-- Full TCC/LLVM UI aggregate and LLVM ASAN/UBSAN pass.
-- 100k table build+layout p99 ~0.25 ms, RSS ~20 MB; scroll update p99 ~5 µs.
-- 10k chart paint p99 ~0.52 ms; 1080p image blit ~0.57 ms; 10k icons cached
-  ~1.3 ms; gradients/shadows meet their amended gates.
-- Four apps: LLVM binary ~2.9 MB, startup 60–80 ms, RSS ~40 MB. Full headless
-  frames remain 45–89 ms because the headless harness has no damage-only scroll;
-  event/update fast paths meet their budgets.
+- Windows 10/11 x64.
+- Visual Studio 2022 (or Build Tools) with **Desktop development with C++**
+  (MSVC x64, Windows SDK). `scripts/build.ps1` finds it through `vswhere`, known
+  2022 install roots, or `CHEMICAL_VS_PATH=<VS install root>` and loads
+  `VC\Auxiliary\Build\vcvars64.bat` into the process.
+- CMake and Ninja on `PATH`, Git for Windows (Git Bash is used for the existing
+  `scripts/libtcc.sh` / `scripts/llvm.sh` download helpers), and Python 3 for the
+  static UI checks. Use `python` (`python3` may be the broken Windows Store
+  alias).
+- Network access to `github.com/chemicallang` for the first bootstrap
+  (`lib/tcc` and `out/host`).
 
-## What is blocked on this Linux host
+## Windows build (from any working directory)
 
-- **P3.2b native Wayland**: no `wayland-client.h` in the system; GTK3/Wayland is
-  the fallback. A user-local sysroot with headers was built at
-  `/tmp/opencode/ui-sysroot` but is not portable.
-- **P3.3 Windows host**: no mingw/Windows SDK/Wine on the system Python path;
-  a user-local MinGW 13 + Wine 10 sysroot was created at
-  `/tmp/opencode/ui-sysroot` (source `env.sh`). It proves console cross-builds,
-  not a Win32 UI host.
-- **P3.4 macOS**: no Cocoa SDK/Objective-C/runner; Darling is root-only
-  (setuid/namespaces/binfmt) and is **not** feasible user-local.
-- **P3.6a GTK simultaneous windows**: `window` has a process-global
-  `gtk_main`/`gtk_main_quit`, and `ui_native` has one host; a per-window host
-  manager refactor is required.
-- **P3.5 live GTK IME**: `window` exposes normalized key events, not
-  `GdkEventKey`, so `gtk_im_context_filter_keypress` is not in the key path.
-  Mock IME and the bridge compile; live composition is unverified.
-- **P3.8 AT-SPI**, **P3.9 damage-only present**, **P3.10–P3.15 GPU** are not
-  implemented. The GTK/Pango process-global leaks block GTK LeakSanitizer.
-
-## Remaining work, in order
-
-1. **P3.3 Win32 host** (highest priority on Windows)
-   - Win32 window, DIB present, WM_INPUT/pointer/wheel, DPI, clipboard, timers,
-     focus, IME, menus/dialogs/notifications, multi-window registry.
-   - Reuse `lang/libs/window/win/win.ch` and the Host contract; no GTK.
-2. **P3.6a per-window host manager** on Windows and GTK
-   - heap host slots, per-window tree/presenter/damage/clock, shared font/atlas/
-     image/icon caches; fix global `gtk_main_quit` for GTK.
-3. **P3.5 live IME** on Win32/GTK/macOS: raw key event before normalized
-   dispatch, composition/candidate rects, dead keys/layouts, no duplicate text.
-4. **P3.9 damage-only present/frame pacing** and scroll blit; this closes the
-   full-frame vs scroll gap in the three 10k/100k apps.
-5. **P4.9 forms/validation**, **P4.11 page patterns/templates**; then Stage 4 gate.
-6. **Stage 5** debug server/CLI/MCP/inspector/audit/snapshot.
-7. **Stage 6** full golden/fuzz/a11y/CI matrix; **P7.4/P7.5/P7.6/P7.7**.
-8. **P8.1 release audit**, then make `ui-examples` public; P8.2a/b packaging,
-   updates/crash reporting.
-9. macOS only if a real macOS runner appears; do not fake Darling.
-
-## Windows build path
-
-On a Windows machine with MSVC/Clang/LLVM and TinyCC:
 ```powershell
-git clone https://github.com/chemicallang/chemical
-git clone https://github.com/chemicallang/ui-examples chemical/lang/examples
-cd chemical
-.\scripts\setup.bat   # or the documented Windows setup
-.\scripts\build.ps1   # build TCCCompiler/Compiler
-# then
-cmake-build-debug\Compiler.exe lang\examples\ui_settings\app\chemical.mod -o ui_settings.exe --mode release_fast --no-cache
+# From the repository root (or pass the full script path from elsewhere):
+./scripts/setup.ps1 -WithLlvm   # submodules + lib/tcc + prebuilt LLVM in out/host
+./scripts/build.ps1             # locate VS, configure if needed, build + validate both compilers
 ```
-The apps currently run on the GTK3 host; a Win32 host is the first Windows
-deliverable, so expect a `PlatformNotSupported` until P3.3 lands. The examples
-repo is private; authenticate `gh` before cloning.
+
+`setup.ps1` options: `-WithLlvm` (also download prebuilt LLVM/Clang/LLD into
+`out/host`), `-Force` (re-download even when present), `-SkipSubmodules`.
+It is idempotent: existing `lib/tcc/libtcc.lib`+`libtcc.dll` and
+`out/host/bin/llvm-config.exe` are skipped unless `-Force` is passed.
+
+`build.ps1` options: `-Target Both|Compiler|TCCCompiler` (default `Both`),
+`-BuildDir cmake-build-debug` (relative to repo root or absolute),
+`-Configuration Debug|Release|RelWithDebInfo`, `-Generator Ninja`,
+`-Jobs N` (default `0` = `cmake --parallel` default), `-Configure` (force CMake
+configure even if `CMakeCache.txt` exists), `-NoLlvm` (TCCCompiler only,
+`BUILD_COMPILER=OFF`), `-SkipBuild` (locate VS/CMake, print plan and prerequisite
+status without compiling). A fresh configure runs automatically when
+`CMakeCache.txt` is absent; an existing cache keeps its generator. Both
+`Compiler.exe` and `TCCCompiler.exe` are checked for existence and
+`--version` is executed.
+
+The equivalent manual commands are:
+
+```bat
+call "<VS>\VC\Auxiliary\Build\vcvars64.bat"
+cmake -S . -B cmake-build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug ^
+      -DBUILD_COMPILER=ON -DCMAKE_PREFIX_PATH=<repo>\out\host
+cmake --build cmake-build-debug --target Compiler --parallel 4
+cmake --build cmake-build-debug --target TCCCompiler --parallel 4
+```
+
+`out\host\bin` must be on `PATH` during configure so `find_program` locates
+`llvm-config.exe`; `build.ps1` prepends it automatically.
+
+## Windows UI test commands
+
+All UI test scripts write executables, scratch builds and logs under the ignored
+`lang/tests/ui/build/windows/` directory.
+
+```powershell
+./scripts/ui-test.ps1 -ListFilters
+./scripts/ui-test.ps1 -Compiler llvm -Filter contract
+./scripts/ui-test.ps1 -Compiler llvm                 # default suite: scaffold headless uitest semantics audit windows
+./scripts/ui-test.ps1 -Compiler llvm -BuildOnly      # build the test exe only
+./scripts/ui-test.ps1 -Compiler llvm -NoBuild -Filter headless
+./scripts/ui-test.ps1 -Compiler llvm -Smoke -Example ui_settings   # compile + --ui-headless run
+./scripts/ui-ci-windows.ps1 -Compiler llvm           # full Windows CI gate
+```
+
+- `ui-test.ps1` supports `-Compiler llvm|tcc` (using
+  `cmake-build-debug/Compiler.exe` or `TCCCompiler.exe`, or `-CompilerPath`),
+  `-Filter`, `-BuildOnly`, `-NoBuild`, `-Output`, `-BuildDir`, `-Mode`,
+  `-TimeoutSeconds`, `-Smoke`/`-Example`. It mirrors `scripts/ui-test.sh` for the
+  main test suite: `--filter <tag>`, `--no-cache`, expected
+  `ui <filter> PASS` markers, and bounded runs.
+- GTK/Linux-only filters (`gtk`, `a11y`, `a11y_text`, `system_ime`, `native`,
+  `multiwindow`, `chat_native`, `media_native`, `*`) are reported as `BLOCKED`
+  and exit `3` on Windows. Bash-runner probe modes (`lint`, `cli`, `mcp`,
+  `debug`, `watch`, `p82b`, `update`, `diagnostics`) are not ported and also
+  report `BLOCKED` (exit `3`). Required default filters reject `BLOCKED`/
+  `SKIPPED` output.
+- `ui-ci-windows.ps1` runs the read-only Python static checks (`python`), the
+  LLVM contract check, the default headless/device-independent suite, and any
+  present standalone Windows test modules:
+  `lang/tests/ui_win32`, `lang/tests/ui_windows_text`,
+  `lang/tests/ui_windows_gpu`. A missing module is printed explicitly as
+  `NOT PRESENT` and never counted as a pass; a present module must compile, exit
+  `0`, and not print `FAIL`/`BLOCKED`/`SKIPPED`.
+
+## Windows platform status / known limitations
+
+- The rebuilt LLVM `Compiler.exe --version` reports `Chemical v0.6.10` and
+  compiles simple programs on Windows. `scripts/ui-test.ps1 -Filter contract`
+  (LLVM contract module) passes locally.
+- `TCCCompiler.exe` builds and reports its version, but direct TCC app/hello
+  linking on Windows currently reports `unresolved reference to main` in the
+  base compiler. Do not rely on TCC-native apps on Windows until that is fixed;
+  the Windows CI job builds/validates `TCCCompiler.exe` but uses the LLVM
+  `Compiler.exe` for UI test binaries.
+- The base tree's full `lang/tests/ui` build on Windows stops in `ui_debug`
+  (`pthread_*` unresolved and missing default switch diagnostics). The parallel
+  Windows host/text workstreams are fixing this; the headless suite and
+  standalone Windows modules become runnable once those land.
+- The Win32 host (`window/win/win.ch` + `ui_native` Win32), Windows fonts/text
+  (DirectWrite/system fonts where applicable) and Windows Vulkan WSI/backend are
+  **in progress in this session**. No fake stubs are accepted; report typed
+  `PlatformNotSupported`/`BLOCKED` until a real implementation lands.
+- `P3.3` Win32 host still has to prove: window creation, DIB present,
+  `WM_INPUT`/pointer/wheel, DPI, clipboard, timers, focus, IME, menus/dialogs/
+  notifications, and multi-window registry on real Windows.
+- `lang/libs/ui_assets` executable-relative asset resolution (`exe_dir` /
+  `parent_dir`) currently assumes POSIX `/` paths and leading `/`; packaged
+  Windows app asset lookup needs follow-up (not changed by this tooling packet).
+- macOS remains **blocked** (no Cocoa host/SDK/runner; do not fake Darling).
+- Remaining cross-platform gaps tracked in `STATUS.md`: native Wayland
+  (blocked by missing headers), full GPU UI renderer/parity/device-loss and GPU
+  benchmarks/CI, Windows/macOS accessibility, P8.1 release audit (blocked by
+  TCC size), and making `ui-examples` public only after P8.1.
+
+## Remaining Windows work (in suggested order)
+
+1. Merge and validate the parallel Windows packets: Win32 `ui_native` host,
+   Windows text/fonts, Windows Vulkan. Run `ui-ci-windows.ps1` and the
+   standalone `lang/tests/ui_win32`, `ui_windows_text`, `ui_windows_gpu` modules
+   on a real Windows host.
+2. Fix TCCCompiler Windows app linking (`unresolved reference to main`) so
+   TCC-native UI binaries and TCC contract/app gates can be claimed.
+3. Wire/verify live Windows IME, multi-window host manager, damage-only present
+   and per-window content equivalent to Linux `P3.6c`.
+4. Add Windows golden/headless parity evidence and update `STATUS.md`/`CI.md`
+   only with real runner results; keep GPU functional WARP/CI not-applicable
+   until a real renderer exists.
 
 ## Safety / claims rules
 
-- Do not claim Windows/macOS/gpu parity until the corresponding host runs.
+- Do not claim Windows/macOS/GPU parity until the corresponding host runs and
+  the gate is actually executed.
 - Keep the no-panic whitelist and run ASAN/UBSAN on Linux-equivalent paths.
 - Do not lower the 100k scroll or memory gates; report full-frame vs event path
   separately.
 - Do not make the examples repo public before P8.1.
+- Prefer `python` (not `python3`) for Windows Python helper invocations.

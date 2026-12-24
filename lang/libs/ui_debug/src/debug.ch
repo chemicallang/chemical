@@ -3518,6 +3518,7 @@ func real_path(v : string_view) : string {
                 return out
             }
             Err(e) => { return string() }
+            default => { return string() }
         }
     }
 }
@@ -3593,6 +3594,7 @@ func write_private_file(p : string_view, data : &[u8], exclusive : bool) : bool 
                 return ok
             }
             Err(e) => { return false }
+            default => { return false }
         }
     }
 }
@@ -4005,7 +4007,7 @@ public struct DebugServer {
             g.get().running = false
         }
         if(self.thread_handle != (0 as usize)) {
-            unsafe { var _ = pthread_join(self.thread_handle, null) }
+            debug_thread_join(self.thread_handle)
             self.thread_handle = 0 as usize
         }
         {
@@ -4786,7 +4788,8 @@ struct ServerContext {
 }
 
 if(def.windows) {
-    @extern public unsafe func GetCurrentProcessId() : u32
+    // GetCurrentProcessId (cstd), CreateThread (std), WaitForSingleObject and
+    // CloseHandle (cstd) are already declared by the imported libraries.
 } else {
     @extern public unsafe func getpid() : int
     @extern public unsafe func pthread_create(thread_out:*usize,attr:*void,start_routine:*void,arg:*void):int
@@ -4800,6 +4803,38 @@ func current_pid() : int {
         return unsafe(GetCurrentProcessId()) as int
     } else {
         return unsafe(getpid())
+    }
+}
+
+// Portable thread start/join. The native debug server is POSIX-only today
+// (start() returns Unsupported on Windows before reaching these), but the
+// functions must still compile and link on Windows.
+func debug_thread_start(entry : *void, arg : *void) : usize {
+    comptime if(def.windows) {
+        unsafe {
+            var tid : ulong = 0u
+            var h = CreateThread(null, 0u, entry, arg, 0u, &raw mut tid)
+            return h as usize
+        }
+    } else {
+        unsafe {
+            var handle : usize = 0 as usize
+            var rc = pthread_create(&raw mut handle, null, entry, arg)
+            if(rc != 0) { return 0 as usize }
+            return handle
+        }
+    }
+}
+
+func debug_thread_join(handle : usize) {
+    if(handle == (0 as usize)) { return }
+    comptime if(def.windows) {
+        unsafe {
+            WaitForSingleObject(handle as HANDLE, 0xFFFFFFFFu)
+            CloseHandle(handle as HANDLE)
+        }
+    } else {
+        unsafe { var _ = pthread_join(handle, null) }
     }
 }
 
@@ -8911,7 +8946,7 @@ func server_entry(arg : *void) : *void {
 public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Result<std::Unit, UiError> {
     comptime if(def.windows) {
         return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Unsupported, "debug server is POSIX-only in P5.1"))
-    }
+    } else {
     if(port == 0u) {
         return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "debug port is zero"))
     }
@@ -9093,9 +9128,8 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
             port : actual_port
         }
     }
-    var handle : usize = 0 as usize
-    var rc = unsafe(pthread_create(&raw mut handle, null, server_entry as *mut void, ctxp as *void))
-    if(rc != 0) {
+    var handle : usize = debug_thread_start(server_entry as *void, ctxp as *void)
+    if(handle == (0 as usize)) {
         net::raw::close_socket(listen_fd)
         unsafe { delete ctxp }
         remove_discovery(path.to_view())
@@ -9107,7 +9141,7 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
             var g = shared.get().lock()
             g.get().running = false
         }
-        unsafe { var _ = pthread_join(handle, null) }
+        debug_thread_join(handle)
         remove_discovery(own_path.to_view())
         return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.OutOfMemory, "debug server allocation failed"))
     }
@@ -9125,6 +9159,7 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
     unsafe { serverp.note_debug(string_view("debug.started"), string_view("debug server started"), 0u64) }
     *out = serverp
     return Result.Ok<std::Unit,UiError>(std::Unit{})
+    }
 }
 
 } // namespace ui_debug

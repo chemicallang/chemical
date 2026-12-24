@@ -113,6 +113,12 @@ type FbLog2VisFn = unsafe (str : *u32, len : i32, base_dir : *mut i32,
 @never_destructed var p_fb_log2vis : FbLog2VisFn = null
 
 func hb_resolve_symbols(handle : *mut void) : bool {
+    comptime if(def.windows) {
+        // The optional HarfBuzz/FriBidi runtime loader is POSIX dlopen-based;
+        // Windows keeps the builtin shaper and the bridge compiles without
+        // unresolved dlopen/dlsym symbols.
+        return false
+    } else {
     unsafe {
         p_hb_blob_create = dlsym(handle, "hb_blob_create\0" as *char) as HbBlobCreateFn
         if(p_hb_blob_create == null) { return false }
@@ -150,9 +156,13 @@ func hb_resolve_symbols(handle : *mut void) : bool {
         if(p_hb_font_destroy == null) { return false }
         return true
     }
+    }
 }
 
 func hb_load() : int {
+    comptime if(def.windows) {
+        return 0
+    } else {
     unsafe {
         if(g_hb_tried) {
             var ready : int = 0
@@ -168,6 +178,7 @@ func hb_load() : int {
             return 0
         }
         return 1
+    }
     }
 }
 
@@ -300,6 +311,9 @@ func ui_hb_shape(font_data : *u8, font_len : u32, face_index : u32,
 }
 
 func ui_ext_fribidi_available() : int {
+    comptime if(def.windows) {
+        return 0
+    } else {
     unsafe {
         if(g_fb_tried) {
             var ready : int = 0
@@ -316,6 +330,7 @@ func ui_ext_fribidi_available() : int {
             return 0
         }
         return 1
+    }
     }
 }
 

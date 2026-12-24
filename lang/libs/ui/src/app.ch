@@ -1574,6 +1574,21 @@ public func headless_font_set_into(set : *mut TextFontSet, options : &Options) :
     if(!ui_internal::text_font_set_add_bundle(set, "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
         var _ = ui_internal::text_font_set_add_path(set, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
     }
+    comptime if(def.windows) {
+        // Windows system fonts: the POSIX font paths above do not exist.
+        if(!set.has_primary) {
+            var _ = ui_internal::text_font_set_add_path(set, string_view("C:\\Windows\\Fonts\\segoeui.ttf"))
+        }
+        if(!set.has_primary) {
+            var _ = ui_internal::text_font_set_add_path(set, string_view("C:\\Windows\\Fonts\\arial.ttf"))
+        }
+        if(!set.has_primary) {
+            var _ = ui_internal::text_font_set_add_path(set, string_view("C:\\Windows\\Fonts\\consola.ttf"))
+        }
+        if(set.has_primary) {
+            ui_internal::text_font_set_add_pending(set, string_view("C:\\Windows\\Fonts\\seguisym.ttf"))
+        }
+    }
     if(!set.has_primary) { return false }
     ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
     ui_internal::text_font_set_add_pending(set, "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")

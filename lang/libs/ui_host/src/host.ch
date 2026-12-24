@@ -32,18 +32,25 @@ public func warn_selection(sel : &ui_gpu::GpuSelection) {
     var _ = write_stderr(&msg)
 }
 
+if(def.windows) {
 public func <A> run_with(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
-    // Resolve once so the host can warn honestly and the GTK frame metadata is
-    // the same value the app sees. P3.10 has no GPU renderer, so real GPU
-    // requests resolve to CPU with a typed RendererPending error.
     var selection = ui_gpu::resolve(&options)
     warn_selection(&selection)
-    if(!options.headless) {
-        return ui_native::run_gtk_selected(app, options, &selection)
+    if(options.headless) {
+        return run_headless(app, options)
     }
-    return run_headless(app, options)
+    return ui_native::run_win32_selected(app, options, &selection)
 }
-
+} else {
+public func <A> run_with(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
+    var selection = ui_gpu::resolve(&options)
+    warn_selection(&selection)
+    if(options.headless) {
+        return run_headless(app, options)
+    }
+    return ui_native::run_gtk_selected(app, options, &selection)
+}
+}
 // Minimal argv entry. `--ui-headless` keeps the deterministic P1.10 loop for
 // tests/CI; otherwise the native host is selected on Linux. `--ui-debug-port=N`
 // opts into the real debug server (the same one the debug app registers), so

@@ -1,6 +1,13 @@
 library ui_native
 
-source "src"
+source "src/scaffold.ch"
+source "src/presenter.ch" if !windows
+source "src/gtk.ch" if !windows
+source "src/gtk_wsi.ch" if !windows
+source "src/ime_bridge.ch" if !windows
+source "src/native_shell.ch" if !windows
+source "src/win32_presenter.ch" if windows
+source "src/win32.ch" if windows
 
 import cstd
 import std
@@ -15,3 +22,6 @@ import window
 link ":libcairo.so.2" if linux
 link ":libnotify.so.4" if linux
 link ":libatk-1.0.so.0" if linux
+link "gdi32" if windows
+link "user32" if windows
+link "kernel32" if windows

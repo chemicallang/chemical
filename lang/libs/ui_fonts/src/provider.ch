@@ -23,6 +23,10 @@ public struct FontFace {
     var latin : bool
     var cjk : bool
     var emoji : bool
+    var arabic : bool
+    var hebrew : bool
+    var devanagari : bool
+    var thai : bool
     var bytes : u64
     var sha256 : string_view
 }
@@ -51,6 +55,10 @@ public struct FontRecord {
     var latin : bool
     var cjk : bool
     var emoji : bool
+    var arabic : bool
+    var hebrew : bool
+    var devanagari : bool
+    var thai : bool
     var bytes : u64
     var sha256 : string
 }
@@ -128,7 +136,9 @@ public struct FontProvider {
                 family : r.family.to_view(), style : r.style.to_view(), path : r.path.to_view(),
                 face_index : r.face_index, weight : r.weight, italic : r.italic,
                 has_glyf : r.has_glyf, has_cff : r.has_cff, bitmap_only : r.bitmap_only,
-                latin : r.latin, cjk : r.cjk, emoji : r.emoji, bytes : r.bytes, sha256 : r.sha256.to_view()
+                latin : r.latin, cjk : r.cjk, emoji : r.emoji,
+                arabic : r.arabic, hebrew : r.hebrew, devanagari : r.devanagari, thai : r.thai,
+                bytes : r.bytes, sha256 : r.sha256.to_view()
             })
         }
     }
@@ -154,6 +164,7 @@ public struct FontProvider {
             scan_dir(selfp, unsafe(&p.as_path()), 0u32)
             i = i + 1u
         }
+        comptime if(def.windows) { windows_font_registry_scan(self as *mut FontProvider) }
         sort_records(self as *mut FontProvider)
         return (self.faces.size() - before) as u32
     }
@@ -214,8 +225,12 @@ public struct FontProvider {
             var covered = false
             if(script == 0x48616E69u32) { covered = unsafe(r.cjk) }
             else if(script == 0x456D6F6Au32) { covered = unsafe(r.emoji) }
-            else if(script == 0x41726162u32 || script == 0x44657661u32) { covered = unsafe(r.latin) }
-            else { covered = unsafe(r.latin) }
+            else if(script == 0x41726162u32) { covered = unsafe(r.arabic) }
+            else if(script == 0x48656272u32) { covered = unsafe(r.hebrew) }
+            else if(script == 0x44657661u32) { covered = unsafe(r.devanagari) }
+            else if(script == 0x54686169u32) { covered = unsafe(r.thai) }
+            else if(script == 0x4C61746Eu32) { covered = unsafe(r.latin) }
+            else { covered = false }
             if(covered) { return self.load_record(i2 as u32) }
             i2 = i2 + 1u
         }
@@ -247,7 +262,7 @@ public struct FontProvider {
         var i : size_t = 0u
         while(i < self.faces.size()) {
             var r = unsafe(self.faces.get_ptr(i))
-            if(unsafe(r.path.to_view().equals(&rec.path.to_view())) && unsafe(r.face_index) == rec.face_index) { return i as u32 }
+            if(unsafe(provider_path_equals(r.path.to_view(), rec.path.to_view())) && unsafe(r.face_index) == rec.face_index) { return i as u32 }
             i = i + 1u
         }
         self.faces.push(rec)
@@ -353,11 +368,24 @@ func safe_path(p : string_view) : bool {
 }
 
 func is_font_name(name : string_view) : bool {
-    var v = name
-    if(v.size() < 4u) { return false }
-    if(v.ends_with(&string_view(".ttf"))) { return true }
-    if(v.ends_with(&string_view(".ttc"))) { return true }
-    if(v.ends_with(&string_view(".otf"))) { return true }
+    if(name.size() < 4u) { return false }
+    var n = name.size()
+    var pd = name.get(n - 4u)
+    var c0 = name.get(n - 3u)
+    var c1 = name.get(n - 2u)
+    var c2 = name.get(n - 1u)
+    if(pd.is_none() || c0.is_none() || c1.is_none() || c2.is_none()) { return false }
+    var dot : u8 = 0u8; var e0 : u8 = 0u8; var e1 : u8 = 0u8; var e2 : u8 = 0u8
+    switch(pd) { Some(v) => { dot = v as u8 } None() => { } }
+    switch(c0) { Some(v) => { e0 = v as u8 } None() => { } }
+    switch(c1) { Some(v) => { e1 = v as u8 } None() => { } }
+    switch(c2) { Some(v) => { e2 = v as u8 } None() => { } }
+    if(dot != '.' as u8) { return false }
+    if(e0 >= 65u8 && e0 <= 90u8) { e0 = e0 + 32u8 }
+    if(e1 >= 65u8 && e1 <= 90u8) { e1 = e1 + 32u8 }
+    if(e2 >= 65u8 && e2 <= 90u8) { e2 = e2 + 32u8 }
+    if(e0 == 't' as u8 && e1 == 't' as u8 && (e2 == 'f' as u8 || e2 == 'c' as u8)) { return true }
+    if(e0 == 'o' as u8 && e1 == 't' as u8 && (e2 == 'f' as u8 || e2 == 'c' as u8)) { return true }
     return false
 }
 
@@ -450,12 +478,18 @@ func make_face(f : font::Font, path_text : string_view, face_index : u32, bytes 
     var latin = f.glyph(0x41u32) is Result.Ok
     var cjk = f.glyph(0x4E2Du32) is Result.Ok
     var emoji = f.glyph(0x1F600u32) is Result.Ok
+    var arabic = f.glyph(0x0627u32) is Result.Ok
+    var hebrew = f.glyph(0x05D0u32) is Result.Ok
+    var devanagari = f.glyph(0x0915u32) is Result.Ok
+    var thai = f.glyph(0x0E01u32) is Result.Ok
     return FontRecord {
         family : family, style : style, path : string(path_text),
         face_index : face_index, weight : f.weight(), italic : f.is_italic(),
         has_glyf : f.has_glyf(), has_cff : f.has_cff(),
         bitmap_only : !f.has_glyf() && !f.has_cff(),
-        latin : latin, cjk : cjk, emoji : emoji, bytes : bytes, sha256 : string(sha)
+        latin : latin, cjk : cjk, emoji : emoji,
+        arabic : arabic, hebrew : hebrew, devanagari : devanagari, thai : thai,
+        bytes : bytes, sha256 : string(sha)
     }
 }
 
@@ -463,9 +497,12 @@ func add_system_dirs(out : *mut vector<path::PathBuf>) {
     unsafe {
         comptime if(def.windows) {
             var windir = environment::get("WINDIR")
+            if(windir.is_none()) { windir = environment::get("SystemRoot") }
+            var got_sys = false
             if(windir.is_some()) {
-                switch(windir) { Some(v) => { if(v.size() > 0u) { out.push(path::PathBuf.from(v.to_view()).join(&path::PathBuf.from("Fonts").as_path())) } } None() => { } }
+                switch(windir) { Some(v) => { if(v.size() > 0u) { got_sys = true; out.push(path::PathBuf.from(v.to_view()).join(&path::PathBuf.from("Fonts").as_path())) } } None() => { } }
             }
+            if(!got_sys) { out.push(path::PathBuf.from("C:/Windows/Fonts")) }
             var local = environment::get("LOCALAPPDATA")
             if(local.is_some()) {
                 switch(local) { Some(v) => { if(v.size() > 0u) { out.push(path::PathBuf.from(v.to_view()).join(&path::PathBuf.from("Microsoft/Windows/Fonts").as_path())) } } None() => { } }
@@ -520,10 +557,43 @@ func scan_dir(provider : *mut FontProvider, dir : &path::Path, depth : u32) {
     }
 }
 
+func provider_path_equals(a : string_view, b : string_view) : bool {
+    if(a.size() != b.size()) { return false }
+    var i : size_t = 0u
+    while(i < a.size()) {
+        var ca = unsafe(a.data()[i]) as u8
+        var cb = unsafe(b.data()[i]) as u8
+        comptime if(def.windows) {
+            if(ca == '/' as u8) { ca = '\\' as u8 }
+            if(cb == '/' as u8) { cb = '\\' as u8 }
+            if(ca >= 65u8 && ca <= 90u8) { ca = ca + 32u8 }
+            if(cb >= 65u8 && cb <= 90u8) { cb = cb + 32u8 }
+        }
+        if(ca != cb) { return false }
+        i = i + 1u
+    }
+    return true
+}
+
+func provider_has_path(p : *mut FontProvider, path_text : string_view) : bool {
+    unsafe {
+        var i : size_t = 0u
+        while(i < p.faces.size()) {
+            var r = p.faces.get_ptr(i)
+            if(provider_path_equals(r.path.to_view(), path_text)) { return true }
+            i = i + 1u
+        }
+    }
+    return false
+}
+
 func scan_font_file(provider : *mut FontProvider, path_text : string_view, path_ref : &path::Path) {
     unsafe {
         var p = provider
         if(p.scanned_files >= p.max_files) { return }
+        // Directory and registry scans can surface the same file; skip already
+        // indexed paths before spending a read/parse and max_files budget.
+        if(provider_has_path(p, path_text)) { return }
         var md = fs::metadata(path_ref)
         if(md is Result.Err) { return }
         var Ok(m) = md else return

@@ -38,9 +38,11 @@ public func shaper_caps(kind : ShaperKind) : ShaperCaps {
     var k=false; var l=false; var c=false; var f=false; var b=false
     if(kind==ShaperKind.Builtin || kind==ShaperKind.Fallback) { k=true }
     if(kind==ShaperKind.HarfBuzz && harfbuzz_available()) { k=true; l=true; c=true; f=true; b=true }
+    if(kind==ShaperKind.DirectWrite && directwrite_available()) { k=true; l=true; c=true; f=true }
     if(kind==ShaperKind.Auto) {
         k=true
         if(harfbuzz_available()) { l=true; c=true; f=true; b=true }
+        if(directwrite_available()) { l=true; c=true; f=true }
     }
     return ShaperCaps{kerning:k,ligatures:l,complex_scripts:c,features:f,bidi:b}
 }
@@ -59,11 +61,12 @@ public func shaper_name(kind : ShaperKind) : string_view {
 public func shaper_backend_available(kind : ShaperKind) : bool {
     if(kind==ShaperKind.Builtin || kind==ShaperKind.Fallback || kind==ShaperKind.Auto){return true}
     if(kind==ShaperKind.HarfBuzz){return harfbuzz_available()}
+    if(kind==ShaperKind.DirectWrite){return directwrite_available()}
     return false
 }
 public func shaper_backend_blocked_reason(kind : ShaperKind) : string_view {
     if(kind==ShaperKind.HarfBuzz){return "no HarfBuzz bridge; built-in fallback is active"}
-    if(kind==ShaperKind.DirectWrite){return "Windows DirectWrite SDK/runner unavailable"}
+    if(kind==ShaperKind.DirectWrite){return directwrite_blocked_reason()}
     if(kind==ShaperKind.CoreText){return "macOS CoreText SDK/runner unavailable"}
     return ""
 }
@@ -426,6 +429,101 @@ func harfbuzz_shape(ctx : &TextContext, text : string_view, style : TextStyle, c
     return Result.Ok<TextShapeResult,UiError>(base)
     }
 }
+func directwrite_ends_with_ci(p : string_view, suffix : string_view) : bool {
+    if(p.size() < suffix.size()) { return false }
+    var off = p.size() - suffix.size()
+    var i : size_t = 0u
+    while(i < suffix.size()) {
+        var a = p.get(off + i); var b = suffix.get(i)
+        if(a.is_none() || b.is_none()) { return false }
+        var ca : u8 = 0u8; var cb : u8 = 0u8
+        switch(a) { Some(v) => { ca = v as u8 } None() => { } }
+        switch(b) { Some(v) => { cb = v as u8 } None() => { } }
+        if(ca >= 65u8 && ca <= 90u8) { ca = ca + 32u8 }
+        if(cb >= 65u8 && cb <= 90u8) { cb = cb + 32u8 }
+        if(ca != cb) { return false }
+        i = i + 1u
+    }
+    return true
+}
+
+func directwrite_face_type(rec : *mut TextFontFace) : i32 {
+    unsafe {
+        var p = rec.path.to_view()
+        if(directwrite_ends_with_ci(p, ".ttc") || directwrite_ends_with_ci(p, ".otc") || rec.face_index > 0u32) { return 2i32 }
+        if(rec.has_cff) { return 0i32 }
+        return 1i32
+    }
+}
+
+// Windows Auto/DirectWrite path: replace every run that resolves to a known
+// font file with real DirectWrite shaping; missing/unshaped runs keep the
+// built-in result. Lines/ellipsis are rebuilt from the final glyph clusters.
+func directwrite_shape_auto(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints) : Result<TextShapeResult,UiError> {
+    unsafe {
+        if(!directwrite_available()){return Result.Ok<TextShapeResult,UiError>(ui_internal::text_shape_run(ctx,text,style,c))}
+        if(text.size()==0u || ctx.font_set==null){return Result.Ok<TextShapeResult,UiError>(ui_internal::text_shape_run(ctx,text,style,c))}
+        var cps=vector<u32>(); var byte_offsets=vector<u32>(); var i:size_t=0u
+        while(i<text.size()){var u=text_utf8_next(text.data(),text.size(),i);if(u.step==0u){break};cps.push(u.cp);byte_offsets.push(i as u32);i=i+u.step}
+        if(cps.size()==0u){cps.release();byte_offsets.release();return Result.Ok<TextShapeResult,UiError>(ui_internal::text_shape_run(ctx,text,style,c))}
+        var runs=shaper_auto_runs(ctx,&cps,&byte_offsets,text.size(),style)
+        var base=ui_internal::text_shape_run(ctx,text,style,c)
+        var ellipsis=ShapedGlyph{face:0u32,glyph_id:0u16,cluster:0u32,advance_q:0i32,x_q:0i32,y_q:0i32,flags:0u32,kind:0u8,span:0u32,hash:0u64,size:0.0f}
+        var has_ellipsis=false
+        var base_count=base.glyphs.size()
+        if(base.truncated && c.overflow==TextOverflow.Ellipsis && base_count>0u) {
+            var last=base.glyphs.get_ptr(base_count-1u)[0]
+            if(last.cluster==0u32) { ellipsis=last; has_ellipsis=true; base_count=base_count-1u }
+        }
+        var out_glyphs=vector<ShapedGlyph>()
+        var gi:size_t=0u
+        var any_success=false
+        var ri:size_t=0u
+        while(ri<runs.size()) {
+            var r=runs.get_ptr(ri)[0]
+            while(gi<base_count && base.glyphs.get_ptr(gi).cluster<r.byte_start) { out_glyphs.push(base.glyphs.get_ptr(gi)[0]); gi=gi+1u }
+            var p0=ui_internal::text_pick_ctx(ctx,cps.get_ptr(r.start)[0],style)
+            var shaped=false
+            if(p0.found && p0.font!=null && p0.face < ctx.font_set.faces.size()) {
+                var rec=ctx.font_set.faces.get_ptr(p0.face as size_t)
+                var run_view=text.subview(r.byte_start as size_t,r.byte_end as size_t)
+                var rtl=shaper_auto_rtl(r.script)
+                if(c.direction==Direction.Rtl){rtl=true}
+                var tg=vector<ShapedGlyph>()
+                var wq:i32=0i32
+                var rc=directwrite_shape_run(run_view,rec.path.to_view(),rec.face_index,directwrite_face_type(rec),style.size,rtl,shaper_features(style),r.byte_start,p0.face,p0.hash,0u32,&raw mut tg,&raw mut wq)
+                if(rc==0 && tg.size()>0u) {
+                    shaped=true; any_success=true
+                    var k:size_t=0u
+                    while(k<tg.size()){out_glyphs.push(tg.get_ptr(k)[0]);k=k+1u}
+                }
+                tg.release()
+            }
+            if(shaped) {
+                while(gi<base_count && base.glyphs.get_ptr(gi).cluster<r.byte_end) { gi=gi+1u }
+            } else {
+                while(gi<base_count && base.glyphs.get_ptr(gi).cluster<r.byte_end) { out_glyphs.push(base.glyphs.get_ptr(gi)[0]); gi=gi+1u }
+            }
+            ri=ri+1u
+        }
+        while(gi<base_count) { out_glyphs.push(base.glyphs.get_ptr(gi)[0]); gi=gi+1u }
+        if(!any_success) {
+            out_glyphs.release();cps.release();byte_offsets.release();runs.release()
+            return Result.Ok<TextShapeResult,UiError>(base)
+        }
+        if(has_ellipsis) { out_glyphs.push(ellipsis) }
+        base.glyphs.release()
+        base.glyphs=out_glyphs
+        var rebuilt=shaper_auto_rebuild_lines(&base.lines,&base.glyphs,ellipsis,has_ellipsis)
+        var rebuilt_width=rebuilt.width
+        base.lines.release()
+        base.lines=rebuilt.lines
+        base.metrics.width=rebuilt_width
+        cps.release();byte_offsets.release();runs.release()
+        return Result.Ok<TextShapeResult,UiError>(base)
+    }
+}
+
 public func shaper_shape(ctx : &TextContext, text : string_view, style : TextStyle, c : TextConstraints, script : u32) : Result<TextShapeResult,UiError> {
     if(ctx.shaper_kind==ShaperKind.Builtin || ctx.shaper_kind==ShaperKind.Fallback) {
         return Result.Ok<TextShapeResult,UiError>(ui_internal::text_shape_run(ctx,text,style,c))
@@ -433,8 +531,19 @@ public func shaper_shape(ctx : &TextContext, text : string_view, style : TextSty
     if(ctx.shaper_kind==ShaperKind.Auto) {
         // Auto is additive: no complex run or explicit feature means the
         // built-in result is returned untouched. A missing/failing HarfBuzz
-        // bridge degrades to the same built-in result.
+        // bridge degrades to the same built-in result. On Windows a usable
+        // DirectWrite backend shapes all runs (Latin + complex + fallback).
+        if(directwrite_available()) {
+            var dr=directwrite_shape_auto(ctx,text,style,c)
+            if(dr is Result.Ok){return dr}
+            return Result.Ok<TextShapeResult,UiError>(ui_internal::text_shape_run(ctx,text,style,c))
+        }
         return harfbuzz_shape_auto(ctx,text,style,c)
+    }
+    if(ctx.shaper_kind==ShaperKind.DirectWrite && directwrite_available()) {
+        var d=directwrite_shape_auto(ctx,text,style,c)
+        if(d is Result.Ok){return d}
+        return Result.Ok<TextShapeResult,UiError>(ui_internal::text_shape_run(ctx,text,style,c))
     }
     if(ctx.shaper_kind==ShaperKind.HarfBuzz && harfbuzz_available()) {
         var h=harfbuzz_shape(ctx,text,style,c,script)

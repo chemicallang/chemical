@@ -1,6 +1,8 @@
 library ui
 
 source "src"
+source "win" if windows
+source "posix" if !windows
 
 link "m" if linux or freebsd
 

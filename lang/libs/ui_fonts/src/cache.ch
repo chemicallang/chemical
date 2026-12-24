@@ -537,6 +537,12 @@ func ensure_cache_dir() {
         comptime if(def.windows) {
             var v=environment::get("LOCALAPPDATA")
             if(v.is_some()){switch(v){Some(x)=>{g_cache_dir=string(x.to_view());g_cache_dir.append_view(&string_view("/Chemical/fonts"))}None()=>{}}}
+            if(g_cache_dir.size()==0u){
+                var t=environment::get("TEMP")
+                if(t.is_none()){t=environment::get("TMP")}
+                if(t.is_some()){switch(t){Some(x)=>{g_cache_dir=string(x.to_view());g_cache_dir.append_view(&string_view("/Chemical/fonts"))}None()=>{}}}
+            }
+            if(g_cache_dir.size()==0u){g_cache_dir=string("C:/Windows/Temp/Chemical/fonts")}
         } else if(def.macos) {
             var v=environment::get("HOME")
             if(v.is_some()){switch(v){Some(x)=>{g_cache_dir=string(x.to_view());g_cache_dir.append_view(&string_view("/Library/Caches/Chemical/fonts"))}None()=>{}}}

@@ -1,24 +1,21 @@
 // P9.7a Chemical-only runtime HarfBuzz/FriBidi bridge.
 //
 // This file replaces the former `shaping_ext.c`. It never includes HarfBuzz or
-// FriBidi headers and never links a C helper: `libharfbuzz.so.0` and
-// `libfribidi.so.0` are resolved with `dlopen`/`dlsym`, and every entry point
-// is called through a Chemical `unsafe (...) => ...` function pointer. The
-// public shaper API is unchanged; this is the internal runtime bridge only.
-// ── libc dynamic loader ABI (Linux/BSD) ─────────────────────────────────────
+// FriBidi headers and never links a C helper: the optional runtime libraries
+// (`libharfbuzz.so.0`/`libfribidi.so.0` on POSIX, `libharfbuzz-0.dll`/
+// `harfbuzz.dll` and `libfribidi-0.dll`/`fribidi.dll` on Windows) are resolved
+// with the platform dynamic loader, and every entry point is called through a
+// Chemical `unsafe (...) => ...` function pointer. The public shaper API is
+// unchanged; this is the internal runtime bridge only.
 //
-// RTLD_LAZY = 0x1. The C bridge loaded both optional libraries with RTLD_LAZY
-// and kept the handles open for the process lifetime.
-const SHAPING_RTLD_LAZY : i32 = 1
-
-@extern @no_mangle
-unsafe func dlopen(filename : *char, flag : i32) : *mut void
-
-@extern @no_mangle
-unsafe func dlsym(handle : *mut void, symbol : *char) : *mut void
-
-@extern @no_mangle
-unsafe func dlclose(handle : *mut void) : i32
+// Platform dynamic-loading externs live in win/shaping_loader.ch (Win32
+// LoadLibraryA/GetProcAddress) and posix/shaping_loader.ch (dlopen/dlsym), so
+// only the target platform's imports are ever emitted.
+func dyn_open_first(a : *char, b : *char) : *mut void {
+    var h = dyn_open(a)
+    if(h == null) { h = dyn_open(b) }
+    return h
+}
 
 // ── HarfBuzz / FriBidi C ABI records ────────────────────────────────────────
 //
@@ -113,56 +110,46 @@ type FbLog2VisFn = unsafe (str : *u32, len : i32, base_dir : *mut i32,
 @never_destructed var p_fb_log2vis : FbLog2VisFn = null
 
 func hb_resolve_symbols(handle : *mut void) : bool {
-    comptime if(def.windows) {
-        // The optional HarfBuzz/FriBidi runtime loader is POSIX dlopen-based;
-        // Windows keeps the builtin shaper and the bridge compiles without
-        // unresolved dlopen/dlsym symbols.
-        return false
-    } else {
     unsafe {
-        p_hb_blob_create = dlsym(handle, "hb_blob_create\0" as *char) as HbBlobCreateFn
+        p_hb_blob_create = dyn_sym(handle, "hb_blob_create\0" as *char) as HbBlobCreateFn
         if(p_hb_blob_create == null) { return false }
-        p_hb_face_create = dlsym(handle, "hb_face_create\0" as *char) as HbFaceCreateFn
+        p_hb_face_create = dyn_sym(handle, "hb_face_create\0" as *char) as HbFaceCreateFn
         if(p_hb_face_create == null) { return false }
-        p_hb_font_create = dlsym(handle, "hb_font_create\0" as *char) as HbFontCreateFn
+        p_hb_font_create = dyn_sym(handle, "hb_font_create\0" as *char) as HbFontCreateFn
         if(p_hb_font_create == null) { return false }
-        p_hb_font_set_scale = dlsym(handle, "hb_font_set_scale\0" as *char) as HbFontSetScaleFn
+        p_hb_font_set_scale = dyn_sym(handle, "hb_font_set_scale\0" as *char) as HbFontSetScaleFn
         if(p_hb_font_set_scale == null) { return false }
-        p_hb_buffer_create = dlsym(handle, "hb_buffer_create\0" as *char) as HbBufferCreateFn
+        p_hb_buffer_create = dyn_sym(handle, "hb_buffer_create\0" as *char) as HbBufferCreateFn
         if(p_hb_buffer_create == null) { return false }
-        p_hb_buffer_destroy = dlsym(handle, "hb_buffer_destroy\0" as *char) as HbBufferDestroyFn
+        p_hb_buffer_destroy = dyn_sym(handle, "hb_buffer_destroy\0" as *char) as HbBufferDestroyFn
         if(p_hb_buffer_destroy == null) { return false }
-        p_hb_buffer_add_codepoints = dlsym(handle, "hb_buffer_add_codepoints\0" as *char) as HbBufferAddCodepointsFn
+        p_hb_buffer_add_codepoints = dyn_sym(handle, "hb_buffer_add_codepoints\0" as *char) as HbBufferAddCodepointsFn
         if(p_hb_buffer_add_codepoints == null) { return false }
-        p_hb_buffer_guess_segment_properties = dlsym(handle, "hb_buffer_guess_segment_properties\0" as *char) as HbBufferGuessPropsFn
+        p_hb_buffer_guess_segment_properties = dyn_sym(handle, "hb_buffer_guess_segment_properties\0" as *char) as HbBufferGuessPropsFn
         if(p_hb_buffer_guess_segment_properties == null) { return false }
-        p_hb_buffer_set_direction = dlsym(handle, "hb_buffer_set_direction\0" as *char) as HbBufferSetDirectionFn
+        p_hb_buffer_set_direction = dyn_sym(handle, "hb_buffer_set_direction\0" as *char) as HbBufferSetDirectionFn
         if(p_hb_buffer_set_direction == null) { return false }
-        p_hb_buffer_set_script = dlsym(handle, "hb_buffer_set_script\0" as *char) as HbBufferSetScriptFn
+        p_hb_buffer_set_script = dyn_sym(handle, "hb_buffer_set_script\0" as *char) as HbBufferSetScriptFn
         if(p_hb_buffer_set_script == null) { return false }
-        p_hb_shape = dlsym(handle, "hb_shape\0" as *char) as HbShapeFn
+        p_hb_shape = dyn_sym(handle, "hb_shape\0" as *char) as HbShapeFn
         if(p_hb_shape == null) { return false }
-        p_hb_buffer_get_length = dlsym(handle, "hb_buffer_get_length\0" as *char) as HbBufferGetLengthFn
+        p_hb_buffer_get_length = dyn_sym(handle, "hb_buffer_get_length\0" as *char) as HbBufferGetLengthFn
         if(p_hb_buffer_get_length == null) { return false }
-        p_hb_buffer_get_glyph_infos = dlsym(handle, "hb_buffer_get_glyph_infos\0" as *char) as HbBufferGetInfosFn
+        p_hb_buffer_get_glyph_infos = dyn_sym(handle, "hb_buffer_get_glyph_infos\0" as *char) as HbBufferGetInfosFn
         if(p_hb_buffer_get_glyph_infos == null) { return false }
-        p_hb_buffer_get_glyph_positions = dlsym(handle, "hb_buffer_get_glyph_positions\0" as *char) as HbBufferGetPositionsFn
+        p_hb_buffer_get_glyph_positions = dyn_sym(handle, "hb_buffer_get_glyph_positions\0" as *char) as HbBufferGetPositionsFn
         if(p_hb_buffer_get_glyph_positions == null) { return false }
-        p_hb_blob_destroy = dlsym(handle, "hb_blob_destroy\0" as *char) as HbBlobDestroyFn
+        p_hb_blob_destroy = dyn_sym(handle, "hb_blob_destroy\0" as *char) as HbBlobDestroyFn
         if(p_hb_blob_destroy == null) { return false }
-        p_hb_face_destroy = dlsym(handle, "hb_face_destroy\0" as *char) as HbFaceDestroyFn
+        p_hb_face_destroy = dyn_sym(handle, "hb_face_destroy\0" as *char) as HbFaceDestroyFn
         if(p_hb_face_destroy == null) { return false }
-        p_hb_font_destroy = dlsym(handle, "hb_font_destroy\0" as *char) as HbFontDestroyFn
+        p_hb_font_destroy = dyn_sym(handle, "hb_font_destroy\0" as *char) as HbFontDestroyFn
         if(p_hb_font_destroy == null) { return false }
         return true
-    }
     }
 }
 
 func hb_load() : int {
-    comptime if(def.windows) {
-        return 0
-    } else {
     unsafe {
         if(g_hb_tried) {
             var ready : int = 0
@@ -170,15 +157,15 @@ func hb_load() : int {
             return ready
         }
         g_hb_tried = true
-        g_hb_handle = dlopen("libharfbuzz.so.0\0" as *char, SHAPING_RTLD_LAZY)
+        g_hb_handle = dyn_open_first("libharfbuzz.so.0\0" as *char, "libharfbuzz-0.dll\0" as *char)
+        if(g_hb_handle == null) { g_hb_handle = dyn_open("harfbuzz.dll\0" as *char) }
         if(g_hb_handle == null) { return 0 }
         if(!hb_resolve_symbols(g_hb_handle)) {
-            var _ = dlclose(g_hb_handle)
+            var _ = dyn_close(g_hb_handle)
             g_hb_handle = null
             return 0
         }
         return 1
-    }
     }
 }
 
@@ -311,9 +298,6 @@ func ui_hb_shape(font_data : *u8, font_len : u32, face_index : u32,
 }
 
 func ui_ext_fribidi_available() : int {
-    comptime if(def.windows) {
-        return 0
-    } else {
     unsafe {
         if(g_fb_tried) {
             var ready : int = 0
@@ -321,16 +305,16 @@ func ui_ext_fribidi_available() : int {
             return ready
         }
         g_fb_tried = true
-        g_fb_handle = dlopen("libfribidi.so.0\0" as *char, SHAPING_RTLD_LAZY)
+        g_fb_handle = dyn_open_first("libfribidi.so.0\0" as *char, "libfribidi-0.dll\0" as *char)
+        if(g_fb_handle == null) { g_fb_handle = dyn_open("fribidi.dll\0" as *char) }
         if(g_fb_handle == null) { return 0 }
-        p_fb_log2vis = dlsym(g_fb_handle, "fribidi_log2vis\0" as *char) as FbLog2VisFn
+        p_fb_log2vis = dyn_sym(g_fb_handle, "fribidi_log2vis\0" as *char) as FbLog2VisFn
         if(p_fb_log2vis == null) {
-            var _ = dlclose(g_fb_handle)
+            var _ = dyn_close(g_fb_handle)
             g_fb_handle = null
             return 0
         }
         return 1
-    }
     }
 }
 

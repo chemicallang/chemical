@@ -426,15 +426,41 @@ func parse_font_names(font : *mut Font) {
         if(base + 6u > font.data.size()) { return }
         var count = read_u16_be(font.data.data(), base + 2u)
         var storage = read_u16_be(font.data.data(), base + 4u)
+        // Deterministic name selection: prefer Windows English (platform 3,
+        // langID 0x0409), then other Windows records, Unicode platform 0, and
+        // finally Mac Roman platform 1. Legacy IDs 1/2 are preferred for the
+        // family/style name (matching existing Linux font naming); typographic
+        // IDs 16/17 are only used when the legacy record is absent.
+        var fam_legacy = string()
+        var fam_legacy_score : i32 = -1
+        var fam_typo = string()
+        var fam_typo_score : i32 = -1
+        var sty_legacy = string()
+        var sty_legacy_score : i32 = -1
+        var sty_typo = string()
+        var sty_typo_score : i32 = -1
         var i : u16 = 0
         while(i < count) {
             var rec = base + 6u + (i as size_t) * 12u
             if(rec + 12u > font.data.size()) { break }
             var platform = read_u16_be(font.data.data(), rec)
+            var lang_id = read_u16_be(font.data.data(), rec + 4u)
             var name_id = read_u16_be(font.data.data(), rec + 6u)
             var length = read_u16_be(font.data.data(), rec + 8u)
             var off = read_u16_be(font.data.data(), rec + 10u)
-            if((name_id == 1u16 || name_id == 2u16) && (platform == 3u16 || platform == 0u16 || platform == 1u16)) {
+            var wanted = name_id == 1u16 || name_id == 2u16 || name_id == 16u16 || name_id == 17u16
+            if(wanted && (platform == 3u16 || platform == 0u16 || platform == 1u16)) {
+                var score : i32 = 0
+                if(platform == 3u16) {
+                    score = 40
+                    if(lang_id == 0x0409u16) { score = score + 30 }
+                    else if(lang_id == 0x0000u16) { score = score + 20 }
+                } else if(platform == 0u16) {
+                    score = 30
+                } else {
+                    score = 20
+                    if(lang_id == 0x0000u16) { score = score + 10 }
+                }
                 var at = base + storage + off as size_t
                 if(at + length as size_t > font.data.size()) { i = i + 1u16; continue }
                 var out = string()
@@ -458,13 +484,29 @@ func parse_font_names(font : *mut Font) {
                         j = j + 2u
                     }
                 }
-                if(name_id == 1u16) {
-                    var old_family = std::replace<string>(&mut font.family_value, out)
-                } else {
-                    var old_style = std::replace<string>(&mut font.style_value, out)
+                if(out.size() > 0u) {
+                    if(name_id == 16u16) {
+                        if(score > fam_typo_score) { var old = std::replace<string>(&mut fam_typo, out); fam_typo_score = score }
+                    } else if(name_id == 1u16) {
+                        if(score > fam_legacy_score) { var old = std::replace<string>(&mut fam_legacy, out); fam_legacy_score = score }
+                    } else if(name_id == 17u16) {
+                        if(score > sty_typo_score) { var old = std::replace<string>(&mut sty_typo, out); sty_typo_score = score }
+                    } else {
+                        if(score > sty_legacy_score) { var old = std::replace<string>(&mut sty_legacy, out); sty_legacy_score = score }
+                    }
                 }
             }
             i = i + 1u16
+        }
+        if(fam_legacy.size() > 0u) {
+            var old_family = std::replace<string>(&mut font.family_value, fam_legacy)
+        } else if(fam_typo.size() > 0u) {
+            var old_family = std::replace<string>(&mut font.family_value, fam_typo)
+        }
+        if(sty_legacy.size() > 0u) {
+            var old_style = std::replace<string>(&mut font.style_value, sty_legacy)
+        } else if(sty_typo.size() > 0u) {
+            var old_style = std::replace<string>(&mut font.style_value, sty_typo)
         }
     }
 }

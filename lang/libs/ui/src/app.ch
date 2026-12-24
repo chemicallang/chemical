@@ -43,6 +43,18 @@ var g_fb_emoji : [3]string_view
 @thread_local @never_destructed
 var g_fallback_linux : [5]FontFallback
 @thread_local @never_destructed
+var g_fb_latin_win : [4]string_view
+@thread_local @never_destructed
+var g_fb_arabic_win : [4]string_view
+@thread_local @never_destructed
+var g_fb_devanagari_win : [3]string_view
+@thread_local @never_destructed
+var g_fb_cjk_win : [6]string_view
+@thread_local @never_destructed
+var g_fb_emoji_win : [3]string_view
+@thread_local @never_destructed
+var g_fallback_windows : [5]FontFallback
+@thread_local @never_destructed
 var g_stacks_ready : bool = false
 
 func ensure_system_stacks() {
@@ -93,6 +105,33 @@ func ensure_system_stacks() {
         g_fallback_linux[2] = FontFallback { script : 0x44657661u32, families : g_fb_devanagari }
         g_fallback_linux[3] = FontFallback { script : 0x48616E69u32, families : g_fb_cjk }
         g_fallback_linux[4] = FontFallback { script : 0x456D6F6Au32, families : g_fb_emoji }
+        comptime if(def.windows) {
+            g_fb_latin_win[0] = string_view("Segoe UI")
+            g_fb_latin_win[1] = string_view("Arial")
+            g_fb_latin_win[2] = string_view("Tahoma")
+            g_fb_latin_win[3] = string_view("sans-serif")
+            g_fb_arabic_win[0] = string_view("Segoe UI")
+            g_fb_arabic_win[1] = string_view("Tahoma")
+            g_fb_arabic_win[2] = string_view("Arabic Typesetting")
+            g_fb_arabic_win[3] = string_view("Arial")
+            g_fb_devanagari_win[0] = string_view("Nirmala UI")
+            g_fb_devanagari_win[1] = string_view("Mangal")
+            g_fb_devanagari_win[2] = string_view("Segoe UI")
+            g_fb_cjk_win[0] = string_view("Microsoft YaHei")
+            g_fb_cjk_win[1] = string_view("Microsoft YaHei UI")
+            g_fb_cjk_win[2] = string_view("SimSun")
+            g_fb_cjk_win[3] = string_view("Meiryo")
+            g_fb_cjk_win[4] = string_view("Malgun Gothic")
+            g_fb_cjk_win[5] = string_view("Yu Gothic")
+            g_fb_emoji_win[0] = string_view("Segoe UI Emoji")
+            g_fb_emoji_win[1] = string_view("Segoe UI Symbol")
+            g_fb_emoji_win[2] = string_view("Segoe UI")
+            g_fallback_windows[0] = FontFallback { script : 0x4C61746Eu32, families : g_fb_latin_win }
+            g_fallback_windows[1] = FontFallback { script : 0x41726162u32, families : g_fb_arabic_win }
+            g_fallback_windows[2] = FontFallback { script : 0x44657661u32, families : g_fb_devanagari_win }
+            g_fallback_windows[3] = FontFallback { script : 0x48616E69u32, families : g_fb_cjk_win }
+            g_fallback_windows[4] = FontFallback { script : 0x456D6F6Au32, families : g_fb_emoji_win }
+        }
         g_stacks_ready = true
     }
 }
@@ -111,7 +150,7 @@ public struct FontStack {
                 return FontStack {
                     ui : std::span<string_view>(&raw mut g_ui_windows[0], 4u),
                     mono : std::span<string_view>(&raw mut g_mono_windows[0], 3u),
-                    fallback : fbs
+                    fallback : std::span<FontFallback>(&raw mut g_fallback_windows[0], 5u)
                 }
             }
             comptime if(def.macos) {

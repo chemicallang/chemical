@@ -1,0 +1,7 @@
+﻿# summary
+P8.2b/P8.2a Windows release validation
+compiler=D:\Programming\Chemical\chemical\cmake-build-debug\Compiler.exe
+staged=C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\out\windows-release\toolchain\Compiler.exe
+res=D:\Programming\Chemical\chemical\out\host\lib\clang\22
+probe=C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\out\windows-release\ui_windows_release_probe.exe
+PASS=67 FAIL=0

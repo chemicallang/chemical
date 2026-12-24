@@ -1,4 +1,4 @@
-// Non-Linux targets have no in-tree Ed25519 verifier. The update feed must
+// Non-Linux, non-Windows targets have no in-tree Ed25519 verifier. The feed must
 // report a typed Unsupported instead of accepting an unsigned manifest or
 // pretending a symmetric MAC is a public-key signature.
 public namespace update_feed {

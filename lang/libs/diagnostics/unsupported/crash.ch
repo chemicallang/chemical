@@ -1,5 +1,5 @@
-// Non-Linux hosts: no crash handler is installed. Reports and configuration
-// remain real; only signal capture is typed Unsupported.
+// Other hosts (not Linux, not Windows): no crash handler is installed. Reports
+// and configuration remain real; only crash capture is typed Unsupported.
 public namespace diagnostics {
 
 using std::Result;

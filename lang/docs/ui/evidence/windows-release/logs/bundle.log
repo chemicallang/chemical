@@ -1,0 +1,8 @@
+﻿# bundle
+PASS bundle script packages example assets + binary
+PASS bundle zip created
+PASS bundle launcher sets CHEMICAL_UI_ASSETS relative to bundle
+PASS bundle assets manifest present
+PASS relocated bundle launcher resolves manifest from unrelated CWD
+PASS relocated bundle launcher resolves nested cover asset
+PASS bundle contains no developer repository path

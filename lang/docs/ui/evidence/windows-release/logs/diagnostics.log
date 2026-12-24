@@ -1,0 +1,25 @@
+﻿# diagnostics
+PASS non-crash report
+PASS report metadata.json non-empty
+PASS report logs.txt non-empty
+PASS report state.json non-empty
+PASS report README.txt non-empty
+PASS report screenshot.png non-empty
+PASS report metadata JSON (pid/exe real)
+PASS report log lines
+PASS report state JSON
+PASS non-crash report without screenshot
+PASS crashed child exits nonzero (0xC0000005)
+  crash stdout: diagnostics: READY crash=C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\out\windows-release\diag-crash-bundles/crash-49900-1798105693 | 
+PASS crash bundle directory
+PASS crash metadata.json non-empty
+PASS crash backtrace.txt non-empty
+PASS crash logs.txt non-empty
+PASS crash state.json non-empty
+PASS crash README.txt non-empty
+PASS crash screenshot.png non-empty
+PASS crash minidump.dmp non-empty
+PASS crash metadata JSON (exception code/address/pid/exe)
+PASS crash backtrace frames
+PASS crash logs captured
+PASS crash state captured

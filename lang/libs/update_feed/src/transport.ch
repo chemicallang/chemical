@@ -89,8 +89,29 @@ func file_url_path(url : string_view) : Result<string, UpdateError> {
     if(rest.starts_with(&localhost)) {
         rest = rest.skip(9u)
     }
-    if(rest.size() == 0u || rest.at(0u) != '/') {
-        return Result.Err<string, UpdateError>(UpdateError.UnsupportedUrl(string(url)))
+    comptime if(def.windows) {
+        // Accept `file:///C:/path` (strip the URL's leading slash before the
+        // drive) and `file://C:/path`, plus root-relative `/path`. Relative
+        // URLs remain typed Unsupported.
+        if(rest.size() >= 4u && rest.at(0u) == '/' && rest.at(2u) == ':' &&
+           (rest.at(3u) == '/' || rest.at(3u) == '\\')) {
+            rest = rest.skip(1u)
+        }
+        var win_abs = false
+        if(rest.size() >= 3u && rest.at(1u) == ':' &&
+           ((rest.at(0u) >= 'A' && rest.at(0u) <= 'Z') ||
+            (rest.at(0u) >= 'a' && rest.at(0u) <= 'z')) &&
+           (rest.at(2u) == '/' || rest.at(2u) == '\\')) {
+            win_abs = true
+        }
+        if(rest.size() > 0u && rest.at(0u) == '/') { win_abs = true }
+        if(!win_abs) {
+            return Result.Err<string, UpdateError>(UpdateError.UnsupportedUrl(string(url)))
+        }
+    } else {
+        if(rest.size() == 0u || rest.at(0u) != '/') {
+            return Result.Err<string, UpdateError>(UpdateError.UnsupportedUrl(string(url)))
+        }
     }
     var query = string_view("?")
     var fragment = string_view("#")

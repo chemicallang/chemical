@@ -1,0 +1,26 @@
+﻿# update-feed
+PASS update_feed fixtures generated with OpenSSL Ed25519
+PASS canonical payload
+PASS check available
+PASS check up-to-date
+PASS check min incompatible
+PASS base64 signature
+PASS Windows file://C:/ URL
+PASS reject tampered manifest
+PASS reject wrong key
+PASS reject app mismatch
+PASS reject channel mismatch
+PASS reject unknown field
+PASS prerelease beta.2 newer than beta.1
+PASS prerelease beta.10 newer than beta.2
+PASS file download
+PASS file download bytes
+PASS no temporary .part file after success
+PASS file download reuse
+PASS reject hash mismatch
+PASS hash failure leaves no destination
+PASS hash failure leaves no temp part
+PASS reject signed size mismatch
+PASS size failure leaves no destination
+PASS typed unsupported https URL
+PASS missing manifest is typed IO error

@@ -1,0 +1,269 @@
+﻿File order seed: 15292191126752056773 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\std\src\str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\std\src\os_string.ch:21:10
+<string>:3500: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:3521: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4113: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4114: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4129: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4130: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4192: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4193: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4199: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4200: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4842: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4843: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4858: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4859: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4962: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4963: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4969: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:4970: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:5985: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:5986: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:6001: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:6002: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:6083: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:6084: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:6090: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:6091: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7107: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7108: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7123: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7124: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7186: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7187: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7193: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:7194: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:9032: warning: function might return no value: 'std_stdioIoErrorhas_message' in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11648: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11655: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11662: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11669: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11677: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11685: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11693: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11701: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11709: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:11717: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:12154: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:17305: warning: function might return no value: 'std_stdstringmutable_data' in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20017: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20018: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20038: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20039: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20154: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20155: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20215: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20216: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20236: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20237: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20352: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20353: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20762: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20763: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20778: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20779: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20841: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20842: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20848: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:20849: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21341: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21342: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21357: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21358: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21420: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21421: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21427: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21428: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21996: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:21997: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22167: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22168: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22241: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22242: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22262: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22263: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22378: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22379: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22788: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22789: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22804: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22805: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22867: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22868: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22874: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:22875: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23329: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23330: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23395: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23396: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23416: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23417: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23532: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23533: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23706: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23707: warning: assignment from incompatible pointer type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23772: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23793: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23908: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:23943: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:24841: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:24910: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:25639: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:25793: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:25928: warning: assignment discards qualifiers from pointer target type in lang\tests\ui_windows_release\build\lab\chemical.lab\build.lab.o
+<string>:3500: warning: assignment discards qualifiers from pointer target type in 
+<string>:3521: warning: assignment discards qualifiers from pointer target type in 
+<string>:4113: warning: assignment from incompatible pointer type in 
+<string>:4114: warning: assignment from incompatible pointer type in 
+<string>:4129: warning: assignment from incompatible pointer type in 
+<string>:4130: warning: assignment from incompatible pointer type in 
+<string>:4192: warning: assignment from incompatible pointer type in 
+<string>:4193: warning: assignment from incompatible pointer type in 
+<string>:4199: warning: assignment from incompatible pointer type in 
+<string>:4200: warning: assignment from incompatible pointer type in 
+<string>:4842: warning: assignment from incompatible pointer type in 
+<string>:4843: warning: assignment from incompatible pointer type in 
+<string>:4858: warning: assignment from incompatible pointer type in 
+<string>:4859: warning: assignment from incompatible pointer type in 
+<string>:4962: warning: assignment from incompatible pointer type in 
+<string>:4963: warning: assignment from incompatible pointer type in 
+<string>:4969: warning: assignment from incompatible pointer type in 
+<string>:4970: warning: assignment from incompatible pointer type in 
+<string>:5985: warning: assignment from incompatible pointer type in 
+<string>:5986: warning: assignment from incompatible pointer type in 
+<string>:6001: warning: assignment from incompatible pointer type in 
+<string>:6002: warning: assignment from incompatible pointer type in 
+<string>:6083: warning: assignment from incompatible pointer type in 
+<string>:6084: warning: assignment from incompatible pointer type in 
+<string>:6090: warning: assignment from incompatible pointer type in 
+<string>:6091: warning: assignment from incompatible pointer type in 
+<string>:7107: warning: assignment from incompatible pointer type in 
+<string>:7108: warning: assignment from incompatible pointer type in 
+<string>:7123: warning: assignment from incompatible pointer type in 
+<string>:7124: warning: assignment from incompatible pointer type in 
+<string>:7186: warning: assignment from incompatible pointer type in 
+<string>:7187: warning: assignment from incompatible pointer type in 
+<string>:7193: warning: assignment from incompatible pointer type in 
+<string>:7194: warning: assignment from incompatible pointer type in 
+<string>:9032: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:11648: warning: assignment from incompatible pointer type in 
+<string>:11655: warning: assignment from incompatible pointer type in 
+<string>:11662: warning: assignment from incompatible pointer type in 
+<string>:11669: warning: assignment from incompatible pointer type in 
+<string>:11677: warning: assignment from incompatible pointer type in 
+<string>:11685: warning: assignment from incompatible pointer type in 
+<string>:11693: warning: assignment from incompatible pointer type in 
+<string>:11701: warning: assignment from incompatible pointer type in 
+<string>:11709: warning: assignment from incompatible pointer type in 
+<string>:11717: warning: assignment from incompatible pointer type in 
+<string>:12154: warning: assignment from incompatible pointer type in 
+<string>:17305: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:20017: warning: assignment from incompatible pointer type in 
+<string>:20018: warning: assignment from incompatible pointer type in 
+<string>:20038: warning: assignment from incompatible pointer type in 
+<string>:20039: warning: assignment from incompatible pointer type in 
+<string>:20154: warning: assignment from incompatible pointer type in 
+<string>:20155: warning: assignment from incompatible pointer type in 
+<string>:20215: warning: assignment from incompatible pointer type in 
+<string>:20216: warning: assignment from incompatible pointer type in 
+<string>:20236: warning: assignment from incompatible pointer type in 
+<string>:20237: warning: assignment from incompatible pointer type in 
+<string>:20352: warning: assignment from incompatible pointer type in 
+<string>:20353: warning: assignment from incompatible pointer type in 
+<string>:20762: warning: assignment from incompatible pointer type in 
+<string>:20763: warning: assignment from incompatible pointer type in 
+<string>:20778: warning: assignment from incompatible pointer type in 
+<string>:20779: warning: assignment from incompatible pointer type in 
+<string>:20841: warning: assignment from incompatible pointer type in 
+<string>:20842: warning: assignment from incompatible pointer type in 
+<string>:20848: warning: assignment from incompatible pointer type in 
+<string>:20849: warning: assignment from incompatible pointer type in 
+<string>:21341: warning: assignment from incompatible pointer type in 
+<string>:21342: warning: assignment from incompatible pointer type in 
+<string>:21357: warning: assignment from incompatible pointer type in 
+<string>:21358: warning: assignment from incompatible pointer type in 
+<string>:21420: warning: assignment from incompatible pointer type in 
+<string>:21421: warning: assignment from incompatible pointer type in 
+<string>:21427: warning: assignment from incompatible pointer type in 
+<string>:21428: warning: assignment from incompatible pointer type in 
+<string>:21996: warning: assignment from incompatible pointer type in 
+<string>:21997: warning: assignment from incompatible pointer type in 
+<string>:22167: warning: assignment from incompatible pointer type in 
+<string>:22168: warning: assignment from incompatible pointer type in 
+<string>:22241: warning: assignment from incompatible pointer type in 
+<string>:22242: warning: assignment from incompatible pointer type in 
+<string>:22262: warning: assignment from incompatible pointer type in 
+<string>:22263: warning: assignment from incompatible pointer type in 
+<string>:22378: warning: assignment from incompatible pointer type in 
+<string>:22379: warning: assignment from incompatible pointer type in 
+<string>:22788: warning: assignment from incompatible pointer type in 
+<string>:22789: warning: assignment from incompatible pointer type in 
+<string>:22804: warning: assignment from incompatible pointer type in 
+<string>:22805: warning: assignment from incompatible pointer type in 
+<string>:22867: warning: assignment from incompatible pointer type in 
+<string>:22868: warning: assignment from incompatible pointer type in 
+<string>:22874: warning: assignment from incompatible pointer type in 
+<string>:22875: warning: assignment from incompatible pointer type in 
+<string>:23329: warning: assignment from incompatible pointer type in 
+<string>:23330: warning: assignment from incompatible pointer type in 
+<string>:23395: warning: assignment from incompatible pointer type in 
+<string>:23396: warning: assignment from incompatible pointer type in 
+<string>:23416: warning: assignment from incompatible pointer type in 
+<string>:23417: warning: assignment from incompatible pointer type in 
+<string>:23532: warning: assignment from incompatible pointer type in 
+<string>:23533: warning: assignment from incompatible pointer type in 
+<string>:23706: warning: assignment from incompatible pointer type in 
+<string>:23707: warning: assignment from incompatible pointer type in 
+<string>:23772: warning: assignment discards qualifiers from pointer target type in 
+<string>:23793: warning: assignment discards qualifiers from pointer target type in 
+<string>:23908: warning: assignment discards qualifiers from pointer target type in 
+<string>:23943: warning: assignment discards qualifiers from pointer target type in 
+<string>:24841: warning: assignment discards qualifiers from pointer target type in 
+<string>:24910: warning: assignment discards qualifiers from pointer target type in 
+<string>:25639: warning: assignment discards qualifiers from pointer target type in 
+<string>:25793: warning: assignment discards qualifiers from pointer target type in 
+<string>:25928: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path 'C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\out\windows-release\ui_windows_release_probe.exe'
+[lab] Compiling module 1 of 16 (cstd)
+[lab] Building module 'cstd' at path 'lang\tests\ui_windows_release\build\modules\cstd\object.o'
+[lab] Compiling module 2 of 16 (core)
+[lab] Building module 'core' at path 'lang\tests\ui_windows_release\build\modules\core\object.o'
+[lab] Compiling module 3 of 16 (std)
+[lab] Building module 'std' at path 'lang\tests\ui_windows_release\build\modules\std\object.o'
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\std\src\os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\std\src\str.ch:76:10
+[lab] Compiling module 4 of 16 (path)
+[lab] Building module 'path' at path 'lang\tests\ui_windows_release\build\modules\path\object.o'
+[lab] Compiling module 5 of 16 (osrand)
+[lab] Building module 'osrand' at path 'lang\tests\ui_windows_release\build\modules\osrand\object.o'
+[lab] Compiling module 6 of 16 (crypto)
+[lab] Building module 'crypto' at path 'lang\tests\ui_windows_release\build\modules\crypto\object.o'
+[lab] Compiling module 7 of 16 (encoding)
+[lab] Building module 'encoding' at path 'lang\tests\ui_windows_release\build\modules\encoding\object.o'
+[lab] Compiling module 8 of 16 (async)
+[lab] Building module 'async' at path 'lang\tests\ui_windows_release\build\modules\async\object.o'
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized ΓÇö hold a lock across every access, or make the global thread-local at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\async\src\raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized ΓÇö hold a lock across every access, or make the global thread-local at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\async\src\raw.ch:501:16
+[lab] Compiling module 9 of 16 (fs)
+[lab] Building module 'fs' at path 'lang\tests\ui_windows_release\build\modules\fs\object.o'
+[lab] Compiling module 10 of 16 (json)
+[Parsed] C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\json\src\encode.ch
+[Parser] warn: deprecated syntax, brackets should be before type at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\json\src\encode.ch:115:20
+[Parser] warn: deprecated syntax, brackets should be before type at C:\Users\ACER\AppData\Local\Temp\opencode\wt-windows-release\lang\libs\json\src\encode.ch:142:20
+[lab] Building module 'json' at path 'lang\tests\ui_windows_release\build\modules\json\object.o'
+[lab] Compiling module 11 of 16 (update_feed)
+[lab] Building module 'update_feed' at path 'lang\tests\ui_windows_release\build\modules\update_feed\object.o'
+[lab] Compiling module 12 of 16 (datetime)
+[lab] Building module 'datetime' at path 'lang\tests\ui_windows_release\build\modules\datetime\object.o'
+[lab] Compiling module 13 of 16 (diagnostics)
+[lab] Building module 'diagnostics' at path 'lang\tests\ui_windows_release\build\modules\diagnostics\object.o'
+[lab] Compiling module 14 of 16 (environment)
+[lab] Building module 'environment' at path 'lang\tests\ui_windows_release\build\modules\environment\object.o'
+[lab] Compiling module 15 of 16 (ui_assets)
+[lab] Building module 'ui_assets' at path 'lang\tests\ui_windows_release\build\modules\ui_assets\object.o'
+[lab] Compiling module 16 of 16 (ui_windows_release_probe)
+[lab] Building module 'ui_windows_release_probe' at path 'lang\tests\ui_windows_release\build\modules\ui_windows_release_probe\object.o'
+
+PASS probe build

@@ -1,0 +1,12 @@
+﻿# assets
+PASS CHEMICAL_UI_ASSETS manifest
+PASS CHEMICAL_UI_ASSETS nested asset
+PASS reject ../ traversal
+PASS reject backslash asset name
+PASS reject drive/colon asset name
+PASS reject absolute asset name
+PASS missing under env root is typed
+PASS exe-relative assets (relative invocation)
+PASS exe-relative nested asset (absolute invocation)
+PASS exe-relative missing asset is typed
+PASS env root wins and does not fall back

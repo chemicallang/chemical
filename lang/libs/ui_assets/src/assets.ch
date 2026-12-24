@@ -10,6 +10,11 @@
 //      `CHEMICAL_UI_ASSETS_DEV=1` opt-in is set. Installed output never contains
 //      a developer absolute path.
 //
+// On Windows, `exe_dir` resolves the real executable path with
+// GetModuleFileNameW and both `/` and `\` separators plus drive-letter roots
+// are understood, so `<exe-dir>/assets` and `CHEMICAL_UI_ASSETS` work from any
+// working directory.
+//
 // Asset names are validated as relative paths; absolute paths, `..`, empty
 // segments, NUL and Windows separators are rejected. A missing asset returns a
 // typed AssetError so callers can show a placeholder instead of crashing.
@@ -95,22 +100,67 @@ func join_path(root : string_view, relative : string_view) : string {
     return out
 }
 
+func is_separator(c : char) : bool {
+    if(c == '/') { return true }
+    comptime if(def.windows) {
+        if(c == '\\') { return true }
+    }
+    return false
+}
+
+func is_absolute_path_text(text : string_view) : bool {
+    var len = text.size()
+    if(len == 0u) { return false }
+    if(text.at(0u) == '/') { return true }
+    comptime if(def.windows) {
+        if(text.at(0u) == '\\') { return true }
+        if(len >= 2u && text.at(1u) == ':') {
+            // Windows drive-letter path (`C:\...`, `C:/...`, or drive-relative `C:foo`).
+            return true
+        }
+    }
+    return false
+}
+
 func parent_dir(text : string_view) : Option<string> {
     var len = text.size()
     if(len == 0u) { return Option.None<string>() }
     var end = len
-    while(end > 0u && text.at(end - 1u) == '/') { end = end - 1u }
-    if(end == 0u) { return Option.Some<string>(string("/")) }
+    while(end > 0u && is_separator(text.at(end - 1u))) { end = end - 1u }
+    if(end == 0u) {
+        // Preserve the root separator style (`/` or `\`).
+        if(is_separator(text.at(0u))) { return Option.Some<string>(string(text.subview(0u, 1u))) }
+        return Option.Some<string>(string("/"))
+    }
+    comptime if(def.windows) {
+        // Keep drive roots intact even with a trailing separator: `C:\` -> `C:\`.
+        if(end == 2u && text.size() >= 3u && text.at(1u) == ':' && is_separator(text.at(2u))) {
+            return Option.Some<string>(string(text.subview(0u, 3u)))
+        }
+    }
     var start = end
-    while(start > 0u && text.at(start - 1u) != '/') { start = start - 1u }
+    while(start > 0u && !is_separator(text.at(start - 1u))) { start = start - 1u }
     if(start == 0u) { return Option.Some<string>(string(".")) }
     var parent_end = start - 1u
-    while(parent_end > 1u && text.at(parent_end - 1u) == '/') { parent_end = parent_end - 1u }
+    comptime if(def.windows) {
+        // Keep Windows drive roots intact: `C:\foo` -> `C:\` (not `C:`).
+        if(parent_end == 2u && text.size() >= 3u && text.at(1u) == ':' && is_separator(text.at(2u))) {
+            return Option.Some<string>(string(text.subview(0u, 3u)))
+        }
+    }
+    while(parent_end > 1u && is_separator(text.at(parent_end - 1u))) { parent_end = parent_end - 1u }
     if(parent_end == 0u) { parent_end = 1u }
     return Option.Some<string>(string(text.subview(0u, parent_end)))
 }
 
 func exe_dir() : Option<string> {
+    comptime if(def.windows) {
+        var win_exe = win_exe_path()
+        if(win_exe is Option.Some) {
+            var Some(win_text) = win_exe else return Option.None<string>()
+            return parent_dir(win_text.to_view())
+        }
+    }
     var args = environment::args()
     if(args is Result.Err) { return Option.None<string>() }
     var Ok(argv) = args else return Option.None<string>()
@@ -119,14 +169,26 @@ func exe_dir() : Option<string> {
     var view = unsafe(first.to_view())
     if(view.size() == 0u) { return Option.None<string>() }
     var absolute = string()
-    if(view.at(0u) != '/') {
+    if(!is_absolute_path_text(view)) {
         var cwd = environment::current_dir()
         if(cwd is Result.Err) { return Option.None<string>() }
         var Ok(cwd_path) = cwd else return Option.None<string>()
         var cwd_text = cwd_path.as_string()
         if(cwd_text.size() == 0u) { return Option.None<string>() }
         absolute.append_string(&cwd_text)
-        if(absolute.at(absolute.size() - 1u) != '/') { absolute.append('/') }
+        if(!is_separator(absolute.at(absolute.size() - 1u))) {
+            comptime if(def.windows) {
+                var has_backslash = false
+                var si : size_t = 0u
+                while(si < cwd_text.size()) {
+                    if(cwd_text.at(si) == '\\') { has_backslash = true }
+                    si = si + 1u
+                }
+                if(has_backslash) { absolute.append('\\') } else { absolute.append('/') }
+            } else {
+                absolute.append('/')
+            }
+        }
     }
     absolute.append_view(&view)
     return parent_dir(absolute.to_view())

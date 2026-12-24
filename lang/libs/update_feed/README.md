@@ -60,9 +60,12 @@ Place the 64-byte signature as hex (`128` chars) or base64 in `signature`.
 ## Verification
 
 Linux uses a real OpenSSL EVP verifier from
-`native/ed25519_openssl.c` (`libcrypto`). Other targets return
-`UpdateError.CryptoUnsupported()`; no symmetric secret and no fake
-"HMB-is-a-signature" fallback exists.
+`native/ed25519_openssl.c` (`libcrypto`). Windows uses a pure-Chemical RFC 8032
+Ed25519 verifier (`windows/verify.ch`; SHA-512 comes from the pure-Chemical
+`crypto` library): it checks canonical point encodings, rejects small-order
+points and non-canonical `S >= L`, and verifies `[S]B = R + [k]A` without any
+C shim or OpenSSL DLL. Other targets return `UpdateError.CryptoUnsupported()`;
+no symmetric secret and no fake "HMB-is-a-signature" fallback exists.
 
 ```chemical
 var key = update_feed::parse_public_key_hex(pubkey_hex)
@@ -85,7 +88,9 @@ operators are not accepted.
 ## Downloading
 
 `update_feed::FileTransport` is a real local transport for
-`file://<absolute-path>` and `file://localhost/<absolute-path>`. The core
+`file://<absolute-path>` and `file://localhost/<absolute-path>`. On Windows,
+drive-letter URLs `file:///C:/path/file` and `file://C:/path/file` are also
+accepted and mapped to `C:/path/file`. The core
 library defines `DownloadTransport`; `update_feed_http` adds a real HTTP(S)
 transport using the production `http`/`tls` stack.
 
@@ -98,6 +103,8 @@ and removes the temporary file.
 
 ## Link dependencies
 
-Apps that import `update_feed` on Linux link `libcrypto` (OpenSSL 3).
+Apps that import `update_feed` on Linux link `libcrypto` (OpenSSL 3). On
+Windows no extra link library is required: Ed25519 verification and SHA-256
+use pure Chemical code (`windows/verify.ch` and `crypto`).
 `update_feed_http` additionally pulls `http`/`tls`/`net`. Apps that do not
 import these libraries are unchanged.

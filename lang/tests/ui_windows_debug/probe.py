@@ -439,8 +439,8 @@ class Probe:
         self.check(hello.get("pid") == self.proc.pid and hello.get("backend") == "win32",
                    "hello pid/backend=win32")
         caps = hello.get("capabilities") or {}
-        self.check(caps.get("multi_window") is True and caps.get("a11y") is False,
-                   "hello capabilities honest (multi_window true, a11y false)")
+        self.check(caps.get("multi_window") is True and caps.get("a11y") is True,
+                   "hello capabilities honest (multi_window true, a11y true MSAA)")
         unknown = self.call("does.not.exist")
         self.check(unknown.get("error", {}).get("code") == -32601,
                    "unknown method returns -32601")

@@ -328,13 +328,15 @@ func test_directwrite_shaping() : bool {
     var arial = regular_font_path(&raw mut p, string_view("Arial"))
     if(!need("shape-seg", seg.size() > 0u) || !need("shape-arial", arial.size() > 0u)) { p.close(); return false }
 
+    if(!need("dw-layout-ok", directwrite_layout_ok())) { p.close(); return false }
     if(!need("dw-available", directwrite_available() && shaper_backend_available(ShaperKind.DirectWrite))) { p.close(); return false }
     if(!need("dw-reason-empty", shaper_backend_blocked_reason(ShaperKind.DirectWrite).size() == 0u)) { p.close(); return false }
+    if(!need("dw-bidi-available", directwrite_bidi_available())) { p.close(); return false }
     var dcaps = shaper_caps(ShaperKind.DirectWrite)
-    if(!need("dw-caps", dcaps.kerning && dcaps.ligatures && dcaps.complex_scripts && dcaps.features && !dcaps.bidi)) { p.close(); return false }
+    if(!need("dw-caps", dcaps.kerning && dcaps.ligatures && dcaps.complex_scripts && dcaps.features && dcaps.bidi)) { p.close(); return false }
     if(!need("dw-name", shaper_name(ShaperKind.DirectWrite).equals_with_len("directwrite", 11u))) { p.close(); return false }
     unsafe {
-        printf("ui_windows_text directwrite available=1 caps k=%d l=%d c=%d f=%d b=%d\n",
+        printf("ui_windows_text directwrite layout_ok=1 available=1 bidi=1 caps k=%d l=%d c=%d f=%d b=%d\n",
             dcaps.kerning as int, dcaps.ligatures as int, dcaps.complex_scripts as int, dcaps.features as int, dcaps.bidi as int)
     }
 
@@ -415,6 +417,55 @@ func test_directwrite_shaping() : bool {
         printf("\n")
     }
     ar_r.close()
+
+    // AnalyzeScript hardening: leading neutral punctuation inside an Arabic
+    // run, and leading spaces before an Arabic run.
+    var punct_res = shaper_shape(&ctx, "،مرحبا", st, c, 0u32)
+    if(!need("dw-lead-punct-ok", punct_res is Result.Ok)) { set.close(); p.close(); return false }
+    var Ok(punct_r) = punct_res else return false
+    var uniq_p = vector<u16>()
+    var upi : size_t = 0u
+    while(upi < punct_r.glyphs.size() && upi < 5u) {
+        var ug = punct_r.glyphs.get_ptr(upi)[0].glyph_id
+        var seen = false
+        var uj : size_t = 0u
+        while(uj < uniq_p.size()) { if(uniq_p.get_ptr(uj)[0] == ug) { seen = true; break }; uj = uj + 1u }
+        if(!seen) { uniq_p.push(ug) }
+        upi = upi + 1u
+    }
+    if(!need("dw-lead-punct-shape", punct_r.glyphs.size() == 6u && has_nonzero_gid(&punct_r) && uniq_p.size() >= 4u)) {
+        uniq_p.release(); punct_r.close(); set.close(); p.close(); return false
+    }
+    unsafe {
+        printf("ui_windows_text directwrite lead_punct glyphs=%llu gids=", punct_r.glyphs.size() as u64)
+        var pg : size_t = 0u
+        while(pg < punct_r.glyphs.size()) { printf("%u(cl=%u) ", punct_r.glyphs.get_ptr(pg)[0].glyph_id as int, punct_r.glyphs.get_ptr(pg)[0].cluster); pg = pg + 1u }
+        printf("\n")
+    }
+    uniq_p.release(); punct_r.close()
+    var spaced_res = shaper_shape(&ctx, "  مرحبا", st, c, 0u32)
+    if(!need("dw-lead-space-ok", spaced_res is Result.Ok)) { set.close(); p.close(); return false }
+    var Ok(spaced_r) = spaced_res else return false
+    var uniq_s = vector<u16>()
+    var usi : size_t = 0u
+    while(usi < spaced_r.glyphs.size()) {
+        var sgid = spaced_r.glyphs.get_ptr(usi)[0].glyph_id
+        var sseen = false
+        var usj : size_t = 0u
+        while(usj < uniq_s.size()) { if(uniq_s.get_ptr(usj)[0] == sgid) { sseen = true; break }; usj = usj + 1u }
+        if(!sseen) { uniq_s.push(sgid) }
+        usi = usi + 1u
+    }
+    if(!need("dw-lead-space-shape", spaced_r.glyphs.size() == 7u && has_nonzero_gid(&spaced_r) && uniq_s.size() >= 5u && spaced_r.metrics.width > 0.0f)) {
+        uniq_s.release(); spaced_r.close(); set.close(); p.close(); return false
+    }
+    unsafe {
+        printf("ui_windows_text directwrite lead_space glyphs=%llu width=%.3f gids=", spaced_r.glyphs.size() as u64, spaced_r.metrics.width)
+        var sg : size_t = 0u
+        while(sg < spaced_r.glyphs.size()) { printf("%u(cl=%u) ", spaced_r.glyphs.get_ptr(sg)[0].glyph_id as int, spaced_r.glyphs.get_ptr(sg)[0].cluster); sg = sg + 1u }
+        printf("\n")
+    }
+    uniq_s.release(); spaced_r.close()
 
     // Hebrew RTL shaping.
     var he = shaper_shape(&ctx, "שלום", st, c, 0u32)
@@ -533,6 +584,16 @@ func test_directwrite_shaping() : bool {
     if(!need("force-reason", shaper_backend_blocked_reason(ShaperKind.DirectWrite).size() > 0u)) { set.close(); p.close(); return false }
     var fcaps = shaper_caps(ShaperKind.DirectWrite)
     if(!need("force-caps", !fcaps.kerning && !fcaps.ligatures && !fcaps.complex_scripts && !fcaps.features && !fcaps.bidi)) { set.close(); p.close(); return false }
+    var force_bidi = bidi_reorder("abc", false)
+    var force_bidi_ok = false
+    if(fribidi_available()) { force_bidi_ok = force_bidi.available } else { force_bidi_ok = !force_bidi.available }
+    if(!need("force-bidi-fallback", force_bidi_ok)) { set.close(); p.close(); return false }
+    unsafe { printf("ui_windows_text bidi forced_unavailable available=%d fribidi=%d\n", force_bidi.available as int, fribidi_available() as int) }
+    force_bidi.codepoints.release()
+    force_bidi.visual.release()
+    force_bidi.logical_to_visual.release()
+    force_bidi.visual_to_logical.release()
+    force_bidi.levels.release()
     var fctx = ui_internal::text_context_from_set(&raw mut set)
     fctx.set_shaper(ShaperKind.DirectWrite)
     var explicit_forbidden = shaper_shape(&fctx, "Hello", st, c, 0u32)
@@ -561,11 +622,138 @@ func test_directwrite_shaping() : bool {
   }
 }
 
+func bidi_release(b : &mut BidiResult) {
+    b.codepoints.release()
+    b.visual.release()
+    b.logical_to_visual.release()
+    b.visual_to_logical.release()
+    b.levels.release()
+}
+
+func bidi_inverse_ok(b : &BidiResult) : bool {
+    unsafe {
+        var n = b.codepoints.size()
+        if(b.visual.size() != n || b.logical_to_visual.size() != n ||
+           b.visual_to_logical.size() != n || b.levels.size() != n) { return false }
+        var i : size_t = 0u
+        while(i < n) {
+            var v = b.logical_to_visual.get_ptr(i)[0]
+            if(v < 0i32 || v as size_t >= n) { return false }
+            if(b.visual_to_logical.get_ptr(v as size_t)[0] != i as i32) { return false }
+            if(b.visual.get_ptr(v as size_t)[0] != b.codepoints.get_ptr(i)[0]) { return false }
+            i = i + 1u
+        }
+        return true
+    }
+}
+
+func test_directwrite_bidi() : bool {
+    unsafe {
+        if(!need("bidi-layout-ok", directwrite_layout_ok())) { return false }
+        if(!need("bidi-available", directwrite_bidi_available())) { return false }
+
+        // Latin + Arabic, LTR base. Logical: a b c م ر ح ب ا
+        var ar = bidi_reorder("abcمرحبا", false)
+        if(!need("bidi-ar-available", ar.available && ar.codepoints.size() == 8u && bidi_inverse_ok(&ar))) {
+            bidi_release(&mut ar); return false
+        }
+        var exp_ar : [8]u32 = [0x61u32, 0x62u32, 0x63u32, 0x627u32, 0x628u32, 0x62Du32, 0x631u32, 0x645u32]
+        var ar_order_ok = true
+        var ar_level_ok = true
+        var ai : size_t = 0u
+        while(ai < 8u) {
+            if(ar.visual.get_ptr(ai)[0] != exp_ar[ai]) { ar_order_ok = false }
+            if(ai < 3u) { if(ar.levels.get_ptr(ai)[0] != 0u8) { ar_level_ok = false } }
+            else { if((ar.levels.get_ptr(ai)[0] & 1u8) != 1u8) { ar_level_ok = false } }
+            ai = ai + 1u
+        }
+        if(!need("bidi-ar-order", ar_order_ok && ar.logical_to_visual.get_ptr(3)[0] == 7i32 &&
+            ar.logical_to_visual.get_ptr(7)[0] == 3i32 && ar.visual_to_logical.get_ptr(7)[0] == 3i32 &&
+            ar.visual_to_logical.get_ptr(3)[0] == 7i32)) { bidi_release(&mut ar); return false }
+        if(!need("bidi-ar-levels", ar_level_ok)) { bidi_release(&mut ar); return false }
+        if(!need("bidi-ar-caret", bidi_visual_for_logical(&ar, 3) == 7i32 &&
+            bidi_logical_for_visual(&ar, 7) == 3i32 &&
+            bidi_caret_visual("abcمرحبا", 0u32, false) == 0i32 &&
+            bidi_caret_visual("abcمرحبا", 3u32, false) == 7i32 &&
+            bidi_caret_visual("abcمرحبا", 11u32, false) == 3i32)) { bidi_release(&mut ar); return false }
+        printf("ui_windows_text bidi arabic_ltr visual=")
+        ai = 0u
+        while(ai < 8u) { printf("%x ", ar.visual.get_ptr(ai)[0]); ai = ai + 1u }
+        printf("levels=")
+        ai = 0u
+        while(ai < 8u) { printf("%u", ar.levels.get_ptr(ai)[0] as int); ai = ai + 1u }
+        printf(" l2v3=%d l2v7=%d caret3=%d caret11=%d\n", ar.logical_to_visual.get_ptr(3)[0], ar.logical_to_visual.get_ptr(7)[0],
+            bidi_caret_visual("abcمرحبا", 3u32, false), bidi_caret_visual("abcمرحبا", 11u32, false))
+        bidi_release(&mut ar)
+
+        // Latin + Hebrew, LTR base. Logical: a b c ש ל ו ם
+        var he = bidi_reorder("abcשלום", false)
+        if(!need("bidi-he-available", he.available && he.codepoints.size() == 7u && bidi_inverse_ok(&he))) {
+            bidi_release(&mut he); return false
+        }
+        var exp_he : [7]u32 = [0x61u32, 0x62u32, 0x63u32, 0x5DDu32, 0x5D5u32, 0x5DCu32, 0x5E9u32]
+        var he_order_ok = true
+        var hi : size_t = 0u
+        while(hi < 7u) { if(he.visual.get_ptr(hi)[0] != exp_he[hi]) { he_order_ok = false }; hi = hi + 1u }
+        if(!need("bidi-he-order", he_order_ok && bidi_visual_for_logical(&he, 3) == 6i32 &&
+            bidi_logical_for_visual(&he, 6) == 3i32)) { bidi_release(&mut he); return false }
+        printf("ui_windows_text bidi hebrew_ltr visual=")
+        hi = 0u
+        while(hi < 7u) { printf("%x ", he.visual.get_ptr(hi)[0]); hi = hi + 1u }
+        printf("levels=")
+        hi = 0u
+        while(hi < 7u) { printf("%u", he.levels.get_ptr(hi)[0] as int); hi = hi + 1u }
+        printf("\n")
+        bidi_release(&mut he)
+
+        // RTL base paragraph: Latin run must land at the visual end.
+        var rtl = bidi_reorder("abcمرحبا", true)
+        if(!need("bidi-rtl-available", rtl.available && rtl.codepoints.size() == 8u && bidi_inverse_ok(&rtl))) {
+            bidi_release(&mut rtl); return false
+        }
+        var exp_rtl : [8]u32 = [0x627u32, 0x628u32, 0x62Du32, 0x631u32, 0x645u32, 0x61u32, 0x62u32, 0x63u32]
+        var rtl_order_ok = true
+        var ri : size_t = 0u
+        while(ri < 8u) { if(rtl.visual.get_ptr(ri)[0] != exp_rtl[ri]) { rtl_order_ok = false }; ri = ri + 1u }
+        if(!need("bidi-rtl-order", rtl_order_ok && rtl.levels.get_ptr(0)[0] == 2u8 && rtl.levels.get_ptr(5)[0] == 1u8)) {
+            printf("ui_windows_text bidi rtl debug visual=")
+            ri = 0u
+            while(ri < 8u) { printf("%x ", rtl.visual.get_ptr(ri)[0]); ri = ri + 1u }
+            printf("levels=")
+            ri = 0u
+            while(ri < 8u) { printf("%u", rtl.levels.get_ptr(ri)[0] as int); ri = ri + 1u }
+            printf("\n")
+            bidi_release(&mut rtl); return false
+        }
+        printf("ui_windows_text bidi arabic_rtl_base visual=")
+        ri = 0u
+        while(ri < 8u) { printf("%x ", rtl.visual.get_ptr(ri)[0]); ri = ri + 1u }
+        printf("levels=")
+        ri = 0u
+        while(ri < 8u) { printf("%u", rtl.levels.get_ptr(ri)[0] as int); ri = ri + 1u }
+        printf("\n")
+        bidi_release(&mut rtl)
+
+        // Mixed Latin + Arabic + Hebrew paragraph: maps stay a permutation.
+        var mixed = bidi_reorder("Hello مرحبا שלום", false)
+        if(!need("bidi-mixed", mixed.available && mixed.codepoints.size() == 16u &&
+            bidi_inverse_ok(&mixed) && mixed.levels.get_ptr(0)[0] == 0u8 &&
+            mixed.levels.get_ptr(8)[0] == 1u8 && mixed.logical_to_visual.get_ptr(8)[0] != 8i32)) {
+            bidi_release(&mut mixed); return false
+        }
+        printf("ui_windows_text bidi mixed_ok codepoints=%llu l2v8=%d v2l8=%d\n", mixed.codepoints.size() as u64,
+            mixed.logical_to_visual.get_ptr(8)[0], mixed.visual_to_logical.get_ptr(8)[0])
+        bidi_release(&mut mixed)
+        return true
+    }
+}
+
 public func main(argc : int, argv : **char) : int {
     var ok = true
     if(!test_discovery_and_provider()) { ok = false }
     if(!test_font_cache_windows()) { ok = false }
     if(!test_directwrite_shaping()) { ok = false }
+    if(!test_directwrite_bidi()) { ok = false }
     if(ok) {
         unsafe { printf("UI WINDOWS TEXT PASS\n") }
         return 0

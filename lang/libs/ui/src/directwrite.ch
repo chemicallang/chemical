@@ -5,10 +5,15 @@ using std::vector;
 var g_dw_force_unavailable : bool = false
 
 // Platform facade for the Windows DirectWrite backend. The win/ and posix/
-// source directories provide dw_available/dw_shape_run so this file compiles
-// unchanged on every target.
+// source directories provide dw_layout_ok/dw_bidi_* plus dw_available/
+// dw_shape_run so this file compiles unchanged on every target.
+public func directwrite_layout_ok() : bool {
+    return dw_layout_ok()
+}
+
 public func directwrite_available() : bool {
     if(unsafe(g_dw_force_unavailable)) { return false }
+    if(!dw_layout_ok()) { return false }
     return dw_available()
 }
 
@@ -19,9 +24,20 @@ public func directwrite_test_force_unavailable(on : bool) {
 }
 
 public func directwrite_blocked_reason() : string_view {
-    if(directwrite_available()) { return string_view("") }
     if(unsafe(g_dw_force_unavailable)) { return string_view("DirectWrite forced unavailable for test") }
+    if(!dw_layout_ok()) { return string_view("DirectWrite x64 ABI layout guard failed") }
+    if(dw_available()) { return string_view("") }
     return dw_unavailable_reason()
+}
+
+public func directwrite_bidi_available() : bool {
+    if(unsafe(g_dw_force_unavailable)) { return false }
+    if(!directwrite_available()) { return false }
+    return dw_bidi_available()
+}
+
+public func directwrite_bidi_reorder(text : string_view, base_rtl : bool) : BidiResult {
+    return dw_bidi_reorder(text, base_rtl)
 }
 
 func directwrite_shape_run(

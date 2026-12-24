@@ -38,11 +38,17 @@ public func shaper_caps(kind : ShaperKind) : ShaperCaps {
     var k=false; var l=false; var c=false; var f=false; var b=false
     if(kind==ShaperKind.Builtin || kind==ShaperKind.Fallback) { k=true }
     if(kind==ShaperKind.HarfBuzz && harfbuzz_available()) { k=true; l=true; c=true; f=true; b=true }
-    if(kind==ShaperKind.DirectWrite && directwrite_available()) { k=true; l=true; c=true; f=true }
+    if(kind==ShaperKind.DirectWrite && directwrite_available()) {
+        k=true; l=true; c=true; f=true
+        if(directwrite_bidi_available()) { b=true }
+    }
     if(kind==ShaperKind.Auto) {
         k=true
         if(harfbuzz_available()) { l=true; c=true; f=true; b=true }
-        if(directwrite_available()) { l=true; c=true; f=true }
+        if(directwrite_available()) {
+            l=true; c=true; f=true
+            if(directwrite_bidi_available()) { b=true }
+        }
     }
     return ShaperCaps{kerning:k,ligatures:l,complex_scripts:c,features:f,bidi:b}
 }
@@ -116,6 +122,15 @@ public struct BidiResult {
     var levels : vector<u8>
 }
 public func bidi_reorder(text : string_view, base_rtl : bool) : BidiResult {
+    if(directwrite_available() && directwrite_bidi_available()) {
+        var dr = directwrite_bidi_reorder(text, base_rtl)
+        if(dr.available) { return dr }
+        dr.codepoints.release()
+        dr.visual.release()
+        dr.logical_to_visual.release()
+        dr.visual_to_logical.release()
+        dr.levels.release()
+    }
     var cps=vector<u32>(); var i:size_t=0u
     while(i<text.size()){var u=text_utf8_next(text.data(),text.size(),i);if(u.step==0u){break};cps.push(u.cp);i=i+u.step}
     var vis=vector<u32>(); vis.resize(cps.size())
@@ -142,7 +157,12 @@ func bidi_codepoint_index(text : string_view, byte_off : u32) : i32 {
     return idx
 }
 public func bidi_caret_visual(text : string_view, logical_byte : u32, base_rtl : bool) : i32 {
-    var b=bidi_reorder(text,base_rtl); var idx=bidi_codepoint_index(text,logical_byte); return bidi_visual_for_logical(&b,idx)
+    var b=bidi_reorder(text,base_rtl)
+    var idx=bidi_codepoint_index(text,logical_byte)
+    var out=bidi_visual_for_logical(&b,idx)
+    b.codepoints.release(); b.visual.release(); b.logical_to_visual.release()
+    b.visual_to_logical.release(); b.levels.release()
+    return out
 }
 
 func hb_script_tag(script : u32) : u32 {

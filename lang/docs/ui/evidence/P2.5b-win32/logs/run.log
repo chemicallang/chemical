@@ -1,0 +1,32 @@
+﻿ui_windows_text discovery discovered=373 faces=373 scanned=363
+ui_windows_text discovery labels latin=361 cjk=28 emoji=2 arabic=36 hebrew=27 deva=4 cff=0 ttc_nonzero=21 upper_ext=191
+ui_windows_text fonts SegoeUI=C:\Windows/Fonts/segoeui.ttf Arial=C:\Windows/Fonts/arial.ttf
+ui_windows_text segui family=Segoe UI style=Regular upem=2048 asc=2210 desc=-514 cap=1434 x=1024
+ui_windows_text arial_bold style=Bold weight=700 path=C:\Windows/Fonts/arialbd.ttf
+ui_windows_text uppercase_font Agency FB found
+ui_windows_text script_coverage arabic=1 hebrew=1 deva=1 cjk=1 emoji=1
+ui_windows_text fallback A family=Segoe UI gid=36
+ui_windows_text fallback arabic family=Segoe UI gid=2317
+ui_windows_text fallback deva family=Nirmala UI gid=248
+ui_windows_text fallback cjk family=Malgun Gothic gid=12939
+ui_windows_text cache_dir=C:\Users\ACER\AppData\Local/Chemical/fonts
+ui_windows_text cache entries=1 bytes=960076 path=C:\Users\ACER\AppData\Local\Temp/chemical_ui_windows_text_cache/704eada12961a27fd271f7d3b09e2066520e758390c1776744eff430fee30f6e.font
+ui_windows_text directwrite layout_ok=1 available=1 bidi=1 caps k=1 l=1 c=1 f=1 b=1
+ui_windows_text directwrite Hello glyphs=5 width=32.250 gids=43 72 79 79 82 
+ui_windows_text directwrite kerning A=9.031 V=8.703 AV=16.781
+ui_windows_text directwrite arabic glyphs=5 width=30.391 gids=2247(cl=8,adv=224) 3623(cl=6,adv=299) 2256(cl=4,adv=524) 2828(cl=2,adv=374) 2287(cl=0,adv=524) 
+ui_windows_text directwrite lead_punct glyphs=6 gids=2247(cl=10) 3623(cl=8) 2256(cl=6) 2828(cl=4) 2287(cl=2) 2296(cl=0) 
+ui_windows_text directwrite lead_space glyphs=7 width=38.047 gids=3(cl=0) 3(cl=1) 2247(cl=10) 3623(cl=8) 2256(cl=6) 2828(cl=4) 2287(cl=2) 
+ui_windows_text directwrite deva glyphs=4 width=32.375 gids=267(cl=0,adv=544,x=0) 273(cl=3,adv=603,x=0) 721(cl=6,adv=925,x=0) 312(cl=6,adv=0,x=-25) 
+ui_windows_text directwrite cjk glyphs=2 width=28.000 gid0=1037 face=2
+ui_windows_text directwrite mixed glyphs=24 builtin_glyphs=26 width=170.500 faces=0:1,1:1,2:1
+ui_windows_text directwrite wrap lines=4 width=75.984 height=81.840
+ui_windows_text directwrite feature tnum Arial gid_plain=20 gid_tnum=4548
+ui_windows_text headless_raster gid=36 bitmap=21x23 atlas_entries=1 rasterized=1 blitted=1
+ui_windows_text bidi forced_unavailable available=0 fribidi=0
+ui_windows_text directwrite forced_unavailable auto_glyphs=5 builtin_glyphs=5 hb=0
+ui_windows_text bidi arabic_ltr visual=61 62 63 627 628 62d 631 645 levels=00011111 l2v3=7 l2v7=3 caret3=7 caret11=3
+ui_windows_text bidi hebrew_ltr visual=61 62 63 5dd 5d5 5dc 5e9 levels=0001111
+ui_windows_text bidi arabic_rtl_base visual=627 628 62d 631 645 61 62 63 levels=22211111
+ui_windows_text bidi mixed_ok codepoints=16 l2v8=13 v2l8=13
+UI WINDOWS TEXT PASS

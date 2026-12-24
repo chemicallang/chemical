@@ -9,6 +9,23 @@ func dw_unavailable_reason() : string_view {
     return string_view("Windows DirectWrite unavailable on this platform")
 }
 
+func dw_layout_ok() : bool { return true }
+
+func dw_bidi_available() : bool { return false }
+
+func dw_bidi_reorder(text : string_view, base_rtl : bool) : BidiResult {
+    var _ = text
+    return BidiResult {
+        available : false,
+        base_rtl : base_rtl,
+        codepoints : vector<u32>(),
+        visual : vector<u32>(),
+        logical_to_visual : vector<i32>(),
+        visual_to_logical : vector<i32>(),
+        levels : vector<u8>()
+    }
+}
+
 func dw_shape_run(
     text : string_view,
     path : string_view,

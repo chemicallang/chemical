@@ -51,6 +51,31 @@ struct DwTypographicFeatures {
     var feature_count : u32
 }
 
+@repr("C")
+struct DwGlyphMetrics {
+    var left_side_bearing : i32
+    var advance_width : u32
+    var right_side_bearing : i32
+    var top_side_bearing : i32
+    var advance_height : u32
+    var bottom_side_bearing : i32
+    var vertical_origin_y : i32
+}
+
+@repr("C")
+struct DwFontMetrics {
+    var design_units_per_em : u16
+    var ascent : u16
+    var descent : u16
+    var line_gap : i16
+    var cap_height : u16
+    var x_height : u16
+    var underline_position : i16
+    var underline_thickness : u16
+    var strikethrough_position : i16
+    var strikethrough_thickness : u16
+}
+
 // ---- IUnknown prefix (shared by every COM object) ----
 struct DwIfaceVtbl {
     var QueryInterface : (s : *mut void, riid : *DwGuid, ppv : *mut *mut void) => i32
@@ -184,11 +209,64 @@ struct DwTextSinkVtbl {
 
 @repr("C")
 struct DwTextSink {
-    var lpVtbl : *DwTextSinkVtbl
-    var got : u32
-    var script : u16
-    var pad : u16
-    var shapes : i32
+    var lpVtbl : *DwTextSinkVtbl        // 0
+    var got : u32                       // 8
+    var script : u16                    // 12
+    var pad : u16                       // 14
+    var shapes : i32                    // 16
+    var best_len : u32                  // 20
+    var levels : *mut u8                // 24
+    var levels_len : u32                // 32
+    var best_strong : u32               // 36
+    var source : *mut DwTextSource      // 40
+}
+
+// Pure-Chemical x64 ABI guard for every DirectWrite record/vtable we touch.
+// Checked before availability is reported or any COM call is made, so a layout
+// mismatch degrades to typed unavailable instead of corrupting a call frame.
+func dw_layout_ok() : bool {
+    if(sizeof(*mut void) != 8) { return false }
+    if(sizeof(DwGuid) != 16 || offsetof(DwGuid, data1) != 0 || offsetof(DwGuid, data2) != 4 ||
+       offsetof(DwGuid, data3) != 6 || offsetof(DwGuid, data4) != 8) { return false }
+    if(sizeof(DwScriptAnalysis) != 8 || offsetof(DwScriptAnalysis, script) != 0 ||
+       offsetof(DwScriptAnalysis, shapes) != 4) { return false }
+    if(sizeof(DwGlyphMetrics) != 28 || offsetof(DwGlyphMetrics, left_side_bearing) != 0 ||
+       offsetof(DwGlyphMetrics, advance_width) != 4 || offsetof(DwGlyphMetrics, right_side_bearing) != 8 ||
+       offsetof(DwGlyphMetrics, top_side_bearing) != 12 || offsetof(DwGlyphMetrics, advance_height) != 16 ||
+       offsetof(DwGlyphMetrics, bottom_side_bearing) != 20 || offsetof(DwGlyphMetrics, vertical_origin_y) != 24) { return false }
+    if(sizeof(DwFontMetrics) != 20 || offsetof(DwFontMetrics, design_units_per_em) != 0 ||
+       offsetof(DwFontMetrics, ascent) != 2 || offsetof(DwFontMetrics, descent) != 4 ||
+       offsetof(DwFontMetrics, line_gap) != 6 || offsetof(DwFontMetrics, cap_height) != 8 ||
+       offsetof(DwFontMetrics, x_height) != 10 || offsetof(DwFontMetrics, underline_position) != 12 ||
+       offsetof(DwFontMetrics, underline_thickness) != 14 || offsetof(DwFontMetrics, strikethrough_position) != 16 ||
+       offsetof(DwFontMetrics, strikethrough_thickness) != 18) { return false }
+    if(sizeof(DwGlyphOffset) != 8 || offsetof(DwGlyphOffset, advance_offset) != 0 ||
+       offsetof(DwGlyphOffset, ascender_offset) != 4) { return false }
+    if(sizeof(DwFontFeature) != 8 || offsetof(DwFontFeature, tag) != 0 ||
+       offsetof(DwFontFeature, parameter) != 4) { return false }
+    if(sizeof(DwTypographicFeatures) != 16 || offsetof(DwTypographicFeatures, features) != 0 ||
+       offsetof(DwTypographicFeatures, feature_count) != 8) { return false }
+    if(sizeof(DwIfaceVtbl) != 24 || sizeof(DwIface) != 8) { return false }
+    if(sizeof(DwTextSource) != 32 || offsetof(DwTextSource, lpVtbl) != 0 ||
+       offsetof(DwTextSource, units) != 8 || offsetof(DwTextSource, len) != 16 ||
+       offsetof(DwTextSource, rtl) != 20 || offsetof(DwTextSource, locale) != 24) { return false }
+    if(sizeof(DwTextSink) != 48 || offsetof(DwTextSink, lpVtbl) != 0 || offsetof(DwTextSink, got) != 8 ||
+       offsetof(DwTextSink, script) != 12 || offsetof(DwTextSink, pad) != 14 ||
+       offsetof(DwTextSink, shapes) != 16 || offsetof(DwTextSink, best_len) != 20 ||
+       offsetof(DwTextSink, levels) != 24 || offsetof(DwTextSink, levels_len) != 32 ||
+       offsetof(DwTextSink, best_strong) != 36 || offsetof(DwTextSink, source) != 40) { return false }
+    if(sizeof(DwFactoryVtbl) != 176 || offsetof(DwFactoryVtbl, CreateFontFileReference) != 56 ||
+       offsetof(DwFactoryVtbl, CreateFontFace) != 72 || offsetof(DwFactoryVtbl, CreateTextAnalyzer) != 168) { return false }
+    if(sizeof(DwFactory) != 8 || offsetof(DwFactory, lpVtbl) != 0) { return false }
+    if(sizeof(DwAnalyzerVtbl) != 80 || offsetof(DwAnalyzerVtbl, AnalyzeScript) != 24 ||
+       offsetof(DwAnalyzerVtbl, AnalyzeBidi) != 32 || offsetof(DwAnalyzerVtbl, GetGlyphs) != 56 ||
+       offsetof(DwAnalyzerVtbl, GetGlyphPlacements) != 64) { return false }
+    if(sizeof(DwAnalyzer) != 8 || offsetof(DwAnalyzer, lpVtbl) != 0) { return false }
+    if(sizeof(DwTextSourceVtbl) != 64 || offsetof(DwTextSourceVtbl, GetTextAtPosition) != 24 ||
+       offsetof(DwTextSourceVtbl, GetNumberSubstitution) != 56) { return false }
+    if(sizeof(DwTextSinkVtbl) != 56 || offsetof(DwTextSinkVtbl, SetScriptAnalysis) != 24 ||
+       offsetof(DwTextSinkVtbl, SetBidiLevel) != 40 || offsetof(DwTextSinkVtbl, SetNumberSubstitution) != 48) { return false }
+    return true
 }
 
 func dw_source_qi(s : *mut void, riid : *DwGuid, ppv : *mut *mut void) : i32 {
@@ -266,16 +344,45 @@ func dw_sink_set_script(s : *mut void, position : u32, length : u32, analysis : 
     unsafe {
         if(s == null || analysis == null) { return 0x80070057i32 }
         var sink = s as *mut DwTextSink
+        var sc = analysis.script
+        var sh = analysis.shapes
+        // DirectWrite reports script id 0 for Common/neutral ranges (digits,
+        // punctuation, symbols) and a nonzero id for real scripts. Prefer
+        // scripted ranges over neutral ones; ties fall back to longest range.
+        var strong : u32 = 0u32
+        if(sc != 0u16) { strong = 1u32 }
         if(sink.got == 0u32) {
             sink.got = 1u32
-            sink.script = analysis.script
-            sink.shapes = analysis.shapes
+            sink.script = sc
+            sink.shapes = sh
+            sink.best_len = length
+            sink.best_strong = strong
+        } else if(strong > sink.best_strong || (strong == sink.best_strong && length > sink.best_len)) {
+            sink.script = sc
+            sink.shapes = sh
+            sink.best_len = length
+            sink.best_strong = strong
         }
         return 0i32
     }
 }
 func dw_sink_set_line_breaks(s : *mut void, position : u32, length : u32, breakpoints : *mut void) : i32 { return 0i32 }
-func dw_sink_set_bidi(s : *mut void, position : u32, length : u32, explicit_level : u8, resolved_level : u8) : i32 { return 0i32 }
+func dw_sink_set_bidi(s : *mut void, position : u32, length : u32, explicit_level : u8, resolved_level : u8) : i32 {
+    unsafe {
+        if(s == null) { return 0x80070057i32 }
+        var sink = s as *mut DwTextSink
+        if(sink.levels != null && sink.levels_len > 0u32) {
+            var end = position + length
+            if(end > sink.levels_len) { end = sink.levels_len }
+            var p = position
+            while(p < end) {
+                sink.levels[p] = resolved_level
+                p = p + 1u32
+            }
+        }
+        return 0i32
+    }
+}
 func dw_sink_set_num_sub(s : *mut void, position : u32, length : u32, substitution : *mut void) : i32 { return 0i32 }
 
 const g_dw_source_vtbl : DwTextSourceVtbl = DwTextSourceVtbl {
@@ -303,6 +410,8 @@ const g_dw_sink_vtbl : DwTextSinkVtbl = DwTextSinkVtbl {
 @never_destructed var g_dw_tried : bool = false
 @never_destructed var g_dw_factory : *mut void = null
 @never_destructed var g_dw_analyzer : *mut void = null
+@never_destructed var g_dw_bidi_probed : bool = false
+@never_destructed var g_dw_bidi_ok : bool = false
 
 func dw_com_release(obj : *mut void) {
     unsafe {
@@ -314,6 +423,7 @@ func dw_com_release(obj : *mut void) {
 
 func dw_ensure() : bool {
     unsafe {
+        if(!dw_layout_ok()) { return false }
         if(g_dw_tried) { return g_dw_factory != null }
         g_dw_tried = true
         g_dw_module = LoadLibraryA("dwrite.dll\0" as *char)
@@ -347,10 +457,12 @@ func dw_ensure() : bool {
 }
 
 func dw_available() : bool {
+    if(!dw_layout_ok()) { return false }
     return dw_ensure()
 }
 
 func dw_unavailable_reason() : string_view {
+    if(!dw_layout_ok()) { return string_view("DirectWrite x64 ABI layout guard failed") }
     return string_view("DirectWrite factory/analyzer unavailable")
 }
 
@@ -473,7 +585,12 @@ func dw_shape_run(
             got : 0u32,
             script : 0u16,
             pad : 0u16,
-            shapes : 0i32
+            shapes : 0i32,
+            best_len : 0u32,
+            levels : null,
+            levels_len : 0u32,
+            best_strong : 0u32,
+            source : &raw mut src
         }
         hr = a.lpVtbl.AnalyzeScript(
             g_dw_analyzer,
@@ -622,5 +739,190 @@ func dw_shape_run(
         cluster_map.release(); text_props.release(); glyph_indices.release(); glyph_props.release()
         enc.units.release(); enc.byte_of_unit.release(); path_z.release()
         return 0
+    }
+}
+
+func dw_unavailable_bidi(base_rtl : bool) : BidiResult {
+    return BidiResult {
+        available : false,
+        base_rtl : base_rtl,
+        codepoints : vector<u32>(),
+        visual : vector<u32>(),
+        logical_to_visual : vector<i32>(),
+        visual_to_logical : vector<i32>(),
+        levels : vector<u8>()
+    }
+}
+
+// Windows bidi via IDWriteTextAnalyzer::AnalyzeBidi + UAX #9 L2 visual
+// reordering over the resolved per-codepoint levels. Returns the same map
+// shape as the FriBidi backend; returns available=false on any failure so the
+// caller can fall back to FriBidi or report unavailable.
+func dw_bidi_reorder(text : string_view, base_rtl : bool) : BidiResult {
+    unsafe {
+        if(!dw_ensure()) { return dw_unavailable_bidi(base_rtl) }
+        var cps = vector<u32>()
+        var cp_u16 = vector<u32>()
+        var units = vector<u16>()
+        var i : size_t = 0u
+        while(i < text.size()) {
+            var u = text_utf8_next(text.data(), text.size(), i)
+            if(u.step == 0u) { break }
+            cps.push(u.cp)
+            cp_u16.push(units.size() as u32)
+            if(u.cp <= 0xFFFFu32) {
+                units.push(u.cp as u16)
+            } else {
+                var cp = u.cp - 0x10000u32
+                units.push((0xD800u32 + (cp >> 10u32)) as u16)
+                units.push((0xDC00u32 + (cp & 0x3FFu32)) as u16)
+            }
+            i = i + u.step
+        }
+        var n_cp = cps.size()
+        var n16 = units.size() as u32
+        if(n_cp == 0u) {
+            cp_u16.release(); units.release()
+            return BidiResult {
+                available : true,
+                base_rtl : base_rtl,
+                codepoints : cps,
+                visual : vector<u32>(),
+                logical_to_visual : vector<i32>(),
+                visual_to_logical : vector<i32>(),
+                levels : vector<u8>()
+            }
+        }
+        var levels16 = vector<u8>()
+        levels16.resize(n16 as size_t)
+        var zi : size_t = 0u
+        while(zi < levels16.size()) { levels16.get_ptr(zi)[0] = 0u8; zi = zi + 1u }
+        var locale : [6]u16 = [0x65u16, 0x6eu16, 0x2du16, 0x55u16, 0x53u16, 0u16]
+        var para_dir : i32 = 0i32
+        if(base_rtl) { para_dir = 1i32 }
+        var src = DwTextSource {
+            lpVtbl : &raw g_dw_source_vtbl,
+            units : units.mutable_data(),
+            len : n16,
+            rtl : para_dir,
+            locale : &raw mut locale[0]
+        }
+        var sink = DwTextSink {
+            lpVtbl : &raw g_dw_sink_vtbl,
+            got : 0u32,
+            script : 0u16,
+            pad : 0u16,
+            shapes : 0i32,
+            best_len : 0u32,
+            levels : levels16.mutable_data(),
+            levels_len : n16,
+            best_strong : 0u32,
+            source : &raw mut src
+        }
+        var a = g_dw_analyzer as *mut DwAnalyzer
+        var hr = a.lpVtbl.AnalyzeBidi(
+            g_dw_analyzer,
+            &raw mut src as *mut void,
+            0u32,
+            n16,
+            &raw mut sink as *mut void
+        )
+        if(hr < 0i32) {
+            levels16.release(); cps.release(); cp_u16.release(); units.release()
+            return dw_unavailable_bidi(base_rtl)
+        }
+        var levels = vector<u8>()
+        levels.resize(n_cp)
+        var max_level : i32 = 0i32
+        var lowest_odd : i32 = 1000i32
+        var ci : size_t = 0u
+        while(ci < n_cp) {
+            var u16i = cp_u16.get_ptr(ci)[0] as size_t
+            var lv : u8 = 0u8
+            if(u16i < levels16.size()) { lv = levels16.get_ptr(u16i)[0] }
+            levels.get_ptr(ci)[0] = lv
+            var lvi = lv as i32
+            if(lvi > max_level) { max_level = lvi }
+            if((lvi & 1i32) == 1i32 && lvi < lowest_odd) { lowest_odd = lvi }
+            ci = ci + 1u
+        }
+        if(lowest_odd == 1000i32) { lowest_odd = max_level + 1i32 }
+        var order = vector<u32>()
+        order.resize(n_cp)
+        ci = 0u
+        while(ci < n_cp) { order.get_ptr(ci)[0] = ci as u32; ci = ci + 1u }
+        var lev = max_level
+        while(lev >= lowest_odd) {
+            var oi : size_t = 0u
+            while(oi < n_cp) {
+                var ord = order.get_ptr(oi)[0] as size_t
+                if((levels.get_ptr(ord)[0] as i32) >= lev) {
+                    var oj = oi
+                    while(oj < n_cp) {
+                        var orj = order.get_ptr(oj)[0] as size_t
+                        if((levels.get_ptr(orj)[0] as i32) < lev) { break }
+                        oj = oj + 1u
+                    }
+                    var lo = oi
+                    var hi = oj
+                    while(lo + 1u < hi) {
+                        var tmp = order.get_ptr(lo)[0]
+                        order.get_ptr(lo)[0] = order.get_ptr(hi - 1u)[0]
+                        order.get_ptr(hi - 1u)[0] = tmp
+                        lo = lo + 1u
+                        hi = hi - 1u
+                    }
+                    oi = oj
+                } else {
+                    oi = oi + 1u
+                }
+            }
+            lev = lev - 1i32
+        }
+        var visual = vector<u32>()
+        visual.resize(n_cp)
+        var l2v = vector<i32>()
+        l2v.resize(n_cp)
+        var v2l = vector<i32>()
+        v2l.resize(n_cp)
+        var vi : size_t = 0u
+        while(vi < n_cp) {
+            var li = order.get_ptr(vi)[0] as size_t
+            visual.get_ptr(vi)[0] = cps.get_ptr(li)[0]
+            l2v.get_ptr(li)[0] = vi as i32
+            v2l.get_ptr(vi)[0] = li as i32
+            vi = vi + 1u
+        }
+        levels16.release()
+        cp_u16.release()
+        units.release()
+        order.release()
+        return BidiResult {
+            available : true,
+            base_rtl : base_rtl,
+            codepoints : cps,
+            visual : visual,
+            logical_to_visual : l2v,
+            visual_to_logical : v2l,
+            levels : levels
+        }
+    }
+}
+
+func dw_bidi_available() : bool {
+    unsafe {
+        if(g_dw_bidi_probed) { return g_dw_bidi_ok }
+        g_dw_bidi_probed = true
+        if(!dw_layout_ok() || !dw_ensure()) { g_dw_bidi_ok = false; return false }
+        var r = dw_bidi_reorder("ab", false)
+        g_dw_bidi_ok = r.available && r.codepoints.size() == 2u && r.visual.size() == 2u &&
+            r.logical_to_visual.size() == 2u && r.visual_to_logical.size() == 2u && r.levels.size() == 2u &&
+            r.logical_to_visual.get_ptr(0)[0] == 0i32 && r.visual.get_ptr(0)[0] == 0x61u32
+        r.codepoints.release()
+        r.visual.release()
+        r.logical_to_visual.release()
+        r.visual_to_logical.release()
+        r.levels.release()
+        return g_dw_bidi_ok
     }
 }

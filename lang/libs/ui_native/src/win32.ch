@@ -291,6 +291,7 @@ public struct Win32ExtraWindow {
     var spec_h : float
     var state : HeadlessState
     var state_ready : bool
+    var tree : ui_internal::SemanticsTree
     var presenter : Win32Presenter
     var width : u32
     var height : u32
@@ -382,6 +383,12 @@ public struct Win32Host {
     var ctx_edit_window : WindowId
     var primary_edit_slot : HostEditSlot
     var ime : Win32ImeBridge
+    // P5.1/P5.2 debug server + live inspector state (Windows host).
+    var tree : ui_internal::SemanticsTree
+    var debug : *mut ui_debug::DebugServer
+    var debug_error_logged : bool
+    var inspector : ui_debug::InspectorHostState
+    var inspector_revision : u64
 }
 
 // ---------------------------------------------------------------------------
@@ -600,6 +607,13 @@ func win32_host_enqueue_text_window(host : *mut Win32Host, text : string_view, m
     unsafe {
         var hp = host
         if(hp == null || text.size() == 0u) { return }
+        if(hp.debug != null) {
+            var re = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
+            re.window = window_id
+            re.text_value = text
+            re.payload = Payload.Text(TextPayload { text : text })
+            win32_debug_record_ui(hp, &re)
+        }
         var off : size_t = 0u
         while(off < text.size()) {
             var slot = g_win32_text_slot % 256u32
@@ -642,6 +656,7 @@ public func win32_host_enqueue_command_window(host : *mut Win32Host, command : C
             Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false })
         e.window = window_id
         e.payload = Payload.Command(CommandPayload { id : command, value : 0.0f, has_value : false })
+        win32_debug_record_ui(hp, &e)
         hp.pending.push(e)
         var st = win32_host_window_state(hp, window_id)
         if(st != null) { st.dirty = true } else { hp.state.dirty = true }
@@ -748,6 +763,8 @@ public func win32_host_render(host : *mut Win32Host) : bool {
     unsafe {
         var hp = host
         if(!hp.state.dirty) { return false }
+        var _insp = win32_inspector_refresh(hp)
+        var inspector_on = hp.debug != null && hp.inspector.enabled
         var rc : window::RECT
         if(GetClientRect(hp.hwnd, &raw mut rc)) {
             var nw = (rc.right - rc.left) as u32
@@ -835,6 +852,9 @@ public func win32_host_render(host : *mut Win32Host) : bool {
             _ls = ui_internal::layout_run(&mut hp.state.layout, &hp.state.builder, &hp.state.layout_ctx, &hp.state.theme)
         }
         var layout_us = (clock() - layout_start) as double
+        ui_internal::semantics_build_into(&mut hp.tree, &hp.state.builder, &hp.state.layout, &hp.state.theme, hp.state.viewport.size, hp.state.focus_key)
+        var highlight_on = false
+        if(hp.debug != null) { highlight_on = hp.debug.highlight_prepare(&hp.tree, hp.state.frame.frame) }
         var paint_start = clock()
         var _commands = ui_internal::display_build(&mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.theme, &hp.state.layout_ctx.text, Size.new(hp.width as float, hp.height as float))
         hp.ctx.render_edit_overlay(&raw mut hp.state.display, &hp.state.builder, &hp.state.layout, &hp.state.layout_ctx.text, &hp.state.theme, hp.state.frame.now_ms, hp.options.reduced_motion)
@@ -920,6 +940,33 @@ public func win32_host_render(host : *mut Win32Host) : bool {
         hp.state.stats.visited = hp.state.stats.nodes
         hp.state.stats.layout_nodes = ui_internal::layout_node_count(&hp.state.layout)
         hp.state.stats.glyphs = ui_internal::display_glyph_count(&hp.state.display)
+        if(inspector_on) {
+            var live_us = build_us + layout_us + hp.state.stats.paint_us
+            var live_fps = 0.0
+            if(live_us > 0.0) { live_fps = 1000000.0 / live_us }
+            var _drawn = hp.debug.render_live(&mut hp.state.buffer, &hp.tree, &hp.state.layout,
+                &hp.state.theme, hp.present_damage.as_span(), hp.scale, hp.state.frame.frame,
+                live_fps)
+            if(_drawn) {
+                hp.present_full = true
+                hp.present_damage.clear()
+                hp.present_damage.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+                hp.last_damage_bounds = Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float)
+                hp.last_damage_count = 1u32
+            }
+        }
+        var highlight_drawn = false
+        if(hp.debug != null) {
+            highlight_drawn = hp.debug.highlight_draw(&mut hp.state.buffer, &hp.tree,
+                hp.scale, hp.state.frame.frame)
+        }
+        if(highlight_on || highlight_drawn) {
+            hp.present_full = true
+            hp.present_damage.clear()
+            hp.present_damage.push(Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float))
+            hp.last_damage_bounds = Rect.new(0.0f, 0.0f, hp.width as float, hp.height as float)
+            hp.last_damage_count = 1u32
+        }
         hp.force_full_present = false
         hp.frames = hp.frames + 1u32
         hp.renders = hp.renders + 1u32
@@ -978,6 +1025,8 @@ func win32_host_on_paint(host : *mut Win32Host, hdc : window::HDC) {
             win32_host_sync_windows(hp)
             win32_host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         }
+        win32_debug_note_errors(hp)
+        win32_debug_publish(hp)
         win32_host_after_frame(hp)
     }
 }
@@ -986,6 +1035,7 @@ func win32_host_on_timer(host : *mut Win32Host) {
     unsafe {
         var hp = host
         if(hp == null) { return }
+        win32_debug_tick(hp)
         if(hp.windows_dirty && !hp.tearing_down) {
             win32_host_sync_windows(hp)
             win32_host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
@@ -1136,6 +1186,19 @@ public func win32_host_event_window(host : *mut Win32Host, ev : &window::Event, 
     unsafe {
         var hp = host
         if(hp == null) { return }
+        // P5.5 pointer pick: while the inspector is enabled with pick on, a
+        // primary click selects the live semantics node and is consumed.
+        if(hp.debug != null && window_id.equals_window(hp.primary) &&
+           (ev.kind == window::EVENT_MOUSE_DOWN || ev.kind == window::EVENT_MOUSE_UP)) {
+            var _ir = win32_inspector_refresh(hp)
+            if(hp.inspector.enabled && hp.inspector.pick) {
+                if(ev.kind == window::EVENT_MOUSE_DOWN) {
+                    var _picked = win32_inspector_pick_device(hp, ev.x as float, ev.y as float)
+                    return
+                }
+                return
+            }
+        }
         if(ev.kind == window::EVENT_CHAR) {
             var ch = ev.key_char
             if(ch >= 32u8 && ch < 127u8) {
@@ -1164,6 +1227,7 @@ public func win32_host_event_window(host : *mut Win32Host, ev : &window::Event, 
             if(ue.kind == EventKind.PointerMove) {
                 win32_host_update_pointer_cursor_window(hp, window_id, ue.local_x, ue.local_y)
             }
+            win32_debug_record_ui(hp, &ue)
             hp.pending.push(ue)
             if(st != null) { st.dirty = true } else { hp.state.dirty = true }
             win32_invalidate_window(hp, window_id)
@@ -1511,6 +1575,7 @@ func win32_extra_render(hp : *mut Win32Host, ew : *mut Win32ExtraWindow) : bool 
             _ls = ui_internal::layout_run(&mut st.layout, &st.builder, &st.layout_ctx, &st.theme)
         }
         var layout_us = (clock() - layout_start) as double
+        ui_internal::semantics_build_into(&mut ew.tree, &st.builder, &st.layout, &st.theme, st.viewport.size, st.focus_key)
         var paint_start = clock()
         var _commands = ui_internal::display_build(&mut st.display, &st.builder, &st.layout, &st.theme, &st.layout_ctx.text, Size.new(ew.width as float, ew.height as float))
         hp.ctx.render_edit_overlay(&raw mut st.display, &st.builder, &st.layout, &st.layout_ctx.text, &st.theme, st.frame.now_ms, hp.options.reduced_motion)
@@ -1637,6 +1702,16 @@ func win32_extra_on_paint(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, hdc :
         } else {
             var _b = ew.presenter.blit_to(hdc)
         }
+        if(hp.debug != null && rendered) {
+            // Refresh the primary published snapshot with this extra window's
+            // updated semantics/layout on the next primary paint.
+            hp.state.dirty = true
+            win32_invalidate(hp)
+        }
+        // Extra rendering bound the shared UiCtx to this extra window; restore
+        // the primary binding so primary paint/publish and timer debug
+        // servicing (state snapshot/restore, edit/IME state) see primary state.
+        win32_host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
     }
 }
 
@@ -1724,6 +1799,12 @@ func win32_extra_destroy(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, remove
             }
         }
         hp.extra_destroyed = hp.extra_destroyed + 1u32
+        if(hp.debug != null) {
+            hp.debug.note_window(string_view("window.close"), string_view("window closed"), hp.frames as u64)
+            hp.debug.record_event(ui_debug::IN_WINDOW, 0.0f, 0.0f, 0u8, 0,
+                string_view(""), 1u32, ew.id.index(), string_view(""), 0u32, 0u32,
+                hp.state.frame.frame)
+        }
         delete ew
     }
 }
@@ -1795,6 +1876,7 @@ func win32_extra_create(hp : *mut Win32Host, id : WindowId) : *mut Win32ExtraWin
         ew.spec_w = sw
         ew.spec_h = sh
         ew.scale = hp.scale
+        ew.tree = ui_internal::SemanticsTree.new()
         ew.state_ready = false
         ew.presenter = Win32Presenter.empty()
         ew.damage = ui_internal::DamageState.new()
@@ -1897,6 +1979,12 @@ func win32_extra_create(hp : *mut Win32Host, id : WindowId) : *mut Win32ExtraWin
         hp.multi_window = true
         window::raw::window_show(ew.nw)
         ew.mapped = true
+        if(hp.debug != null) {
+            hp.debug.note_window(string_view("window.open"), ew.title.to_view(), hp.frames as u64)
+            hp.debug.record_event(ui_debug::IN_WINDOW, 0.0f, 0.0f, 0u8, 0,
+                string_view(""), 2u32, ew.id.index(), string_view(""), 0u32, 0u32,
+                hp.state.frame.frame)
+        }
         return ew
     }
 }
@@ -2121,6 +2209,9 @@ func win32_subclass_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPAR
                     return CallWindowProcW(old as window::WNDPROC, hwnd, msg, wp, lp)
                 }
                 return 0
+            }
+            if(msg == (0x0100 as UINT) && hp.debug != null) { // WM_KEYDOWN
+                if(win32_inspector_raw_key(hp, wp as int)) { return 0 }
             }
             if(msg == WIN32_WM_PAINT) {
                 var ps : PAINTSTRUCT
@@ -2569,6 +2660,10 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
     state.layout_ctx.text.set_shaper(options.shaper)
     var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, ui_internal::text_context_from_set(&raw mut state.font_set), state.stats, state.focus_key, state.frame.text_scale)
     var primary_id = ctx.window()
+    // Publish the real initial window title in the host window registry
+    // (window.list / state.windows / app.info.window.title) so it matches the
+    // native toplevel title set above.
+    ctx.set_window_title(primary_id, options.title)
     var host = Win32Host {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
         dispatch_fn : app_dispatch_wrapper<A>, close_fn : app_close_wrapper<A>,
@@ -2593,7 +2688,16 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
         extra_presents : 0u32, extra_destroyed : 0u32, windows_dirty : false, tearing_down : false,
         ctx_edit_window : primary_id,
         primary_edit_slot : HostEditSlot { value : edit_empty_model(), active : false, key : zeroed<Key>() },
-        ime : Win32ImeBridge.empty()
+        ime : Win32ImeBridge.empty(),
+        tree : ui_internal::SemanticsTree.new(),
+        debug : null, debug_error_logged : false,
+        inspector : ui_debug::InspectorHostState {
+            enabled : false, mask : 0u32, pick : false, panel : false, revision : 0u64,
+            has_selection : false, sel_index : 0u32, sel_generation : 0u32,
+            sel_key_hash : 0u64, sel_key_tag : 0u64, sel_key_id : 0u64,
+            sel_test_id : string(), color : Color { r : 0u8, g : 220u8, b : 255u8, a : 255u8 }, alpha : 255u8
+        },
+        inspector_revision : 0u64
     }
     host.ime = Win32ImeBridge.new(hwnd, scale)
     host.presenter = Win32Presenter.new(&raw mut host.state.buffer, hwnd, scale, monitors)
@@ -2648,6 +2752,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
             if(hp != null) { win32_host_on_close_request(hp) } else { window::raw::window_quit() }
         }
     })
+    win32_debug_start(&raw mut host, options.debug_port)
     win.show()
     win.focus()
     if(host.renders == 0u32) {
@@ -2657,6 +2762,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
     var tid = unsafe(SetTimer(null, 0 as UINT, 16u32, win32_timer_proc as *mut void))
     host.timer_id = tid as u32
     unsafe { window::raw::window_run() }
+    win32_debug_stop(&raw mut host)
     if(host.timer_id != 0u32) {
         var _k = unsafe(KillTimer(null, host.timer_id as UINT))
         host.timer_id = 0u32

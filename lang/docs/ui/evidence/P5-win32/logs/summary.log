@@ -1,0 +1,6 @@
+﻿app build: C:\Users\ACER\AppData\Local\Temp\opencode\wt-win32-debug-compiler\Compiler.exe lang\tests\ui_windows_debug\chemical.mod -o C:\Users\ACER\AppData\Local\Temp\opencode\ui_windows_debug_app.exe --mode debug_quick --no-cache
+app build exit: 0
+probe: python lang\tests\ui_windows_debug\probe.py --exe C:\Users\ACER\AppData\Local\Temp\opencode\ui_windows_debug_app.exe --artifact-dir C:\Users\ACER\AppData\Local\Temp\opencode\ui_debug_artifacts
+probe exit: 0 (WINDOWS DEBUG PROBE PASS 218 checks; WINDOWS DEBUG FALLBACK PASS)
+ui_win32 module build+run: exit 0 (ui_win32 ALL PASS)
+cross target x86_64-unknown-linux-gnu translate: typecheck/emit reached linker only; link failed because no Linux linker on this host

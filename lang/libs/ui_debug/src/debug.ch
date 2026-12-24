@@ -27,6 +27,11 @@ const O_NOFOLLOW_X86 : int = 0o400000
 const O_NOFOLLOW_ASM_GENERIC : int = 0o100000
 const O_EXCL_FLAG : int = 0o200
 const PATH_MAX_CHARS : size_t = 4096u
+// Windows path/file flags used by discovery/capture confinement (pure
+// Chemical; no C shim). Backed by kernel32 through the cstd/fs declarations.
+const WIN_PATH_MAX_CHARS : size_t = 4096u
+const WIN_FILE_FLAG_BACKUP_SEMANTICS : u32 = 0x02000000u32
+const WIN_FILE_FLAG_OPEN_REPARSE_POINT : u32 = 0x00200000u32
 const MAX_JSON_DEPTH : u32 = 64u32
 const READ_TIMEOUT_MS : u64 = 100u
 
@@ -3377,6 +3382,12 @@ func is_hex_id(v : string_view) : bool {
     return true
 }
 
+func path_is_sep(c : u8) : bool {
+    if(c == 47u8) { return true }
+    comptime if(def.windows) { if(c == 92u8) { return true } }
+    return false
+}
+
 func path_has_dotdot(v : string_view) : bool {
     var start : size_t = 0u
     var i : size_t = 0u
@@ -3384,7 +3395,7 @@ func path_has_dotdot(v : string_view) : bool {
         var at_end = i == v.size()
         var c : u8 = 47u8
         if(!at_end) { c = unsafe(v.data()[i]) as u8 }
-        if(c == 47u8) {
+        if(path_is_sep(c)) {
             if(i - start == 2u && (unsafe(v.data()[start]) as u8) == 46u8 && (unsafe(v.data()[start + 1u]) as u8) == 46u8) {
                 return true
             }
@@ -3407,51 +3418,186 @@ func path_has_bad_char(v : string_view) : bool {
 
 func trim_trailing_slash(v : string_view) : string_view {
     var n = v.size()
-    while(n > 1u && (unsafe(v.data()[n - 1u]) as u8) == 47u8) { n = n - 1u }
+    while(n > 1u) {
+        var c = unsafe(v.data()[n - 1u]) as u8
+        if(!path_is_sep(c)) { break }
+        comptime if(def.windows) {
+            // Keep a drive root ("C:/") intact.
+            if(n == 3u) {
+                var c0 = unsafe(v.data()[0]) as u8
+                if(((c0 >= 65u8 && c0 <= 90u8) || (c0 >= 97u8 && c0 <= 122u8)) && (unsafe(v.data()[1]) as u8) == 58u8) { break }
+            }
+        }
+        n = n - 1u
+    }
     return v.subview(0u, n)
+}
+
+func win_is_letter(c : u8) : bool {
+    return (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+}
+
+func win_upper_ascii(c : u8) : u8 {
+    if(c >= 97u8 && c <= 122u8) { return c - 32u8 }
+    return c
+}
+
+// Windows absolute path check (drive-letter or UNC), independent of the host.
+func win_is_abs_path(v : string_view) : bool {
+    if(v.size() >= 3u) {
+        var c0 = unsafe(v.data()[0]) as u8
+        var c1 = unsafe(v.data()[1]) as u8
+        var c2 = unsafe(v.data()[2]) as u8
+        if(win_is_letter(c0) && c1 == 58u8 && path_is_sep(c2)) { return true }
+    }
+    if(v.size() >= 2u) {
+        var c0 = unsafe(v.data()[0]) as u8
+        var c1 = unsafe(v.data()[1]) as u8
+        if(path_is_sep(c0) && path_is_sep(c1)) { return true }
+    }
+    return false
+}
+
+// Pure-Chemical Windows lexical canonicalization: resolves separators, ".",
+// and ".." components while preserving the drive/UNC root; returns empty when
+// the path is not absolute or exceeds the bounded component stack.
+func win_norm_path(v : string_view) : string {
+    var out = string()
+    comptime if(def.windows) {
+        if(v.size() == 0u || v.size() > WIN_PATH_MAX_CHARS * 2u) { return out }
+        if(!win_is_abs_path(v)) { return out }
+        var data = v.data()
+        var n = v.size()
+        var prefix = string()
+        var pos : size_t = 0u
+        if(n >= 3u && win_is_letter(unsafe(data[0]) as u8) && (unsafe(data[1]) as u8) == 58u8) {
+            prefix.append(win_upper_ascii(unsafe(data[0]) as u8) as char)
+            prefix.append(':')
+            prefix.append('/')
+            pos = 3u
+        } else {
+            // UNC: server and share are the root components.
+            pos = 2u
+            var names : [2]string_view
+            var got : u32 = 0u32
+            while(pos < n && got < 2u32) {
+                while(pos < n && path_is_sep(unsafe(data[pos]) as u8)) { pos = pos + 1u }
+                if(pos >= n) { break }
+                var start = pos
+                while(pos < n && !path_is_sep(unsafe(data[pos]) as u8)) { pos = pos + 1u }
+                var name_ptr = unsafe(data + start)
+                names[got as size_t] = unsafe(string_view(name_ptr, pos - start))
+                got = got + 1u32
+            }
+            if(got < 2u32) { return out }
+            prefix.append_view(&string_view("//"))
+            prefix.append_view(&names[0u])
+            prefix.append('/')
+            prefix.append_view(&names[1u])
+            prefix.append('/')
+        }
+        var starts : [512]size_t
+        var lens : [512]size_t
+        var count : size_t = 0u
+        while(pos < n) {
+            while(pos < n && path_is_sep(unsafe(data[pos]) as u8)) { pos = pos + 1u }
+            if(pos >= n) { break }
+            var start = pos
+            while(pos < n && !path_is_sep(unsafe(data[pos]) as u8)) { pos = pos + 1u }
+            var clen = pos - start
+            var skip = false
+            if(clen == 1u && (unsafe(data[start]) as u8) == 46u8) { skip = true }
+            if(clen == 2u && (unsafe(data[start]) as u8) == 46u8 && (unsafe(data[start + 1u]) as u8) == 46u8) {
+                if(count > 0u) { count = count - 1u }
+                skip = true
+            }
+            if(!skip) {
+                if(count >= 512u) { return string() }
+                starts[count] = start
+                lens[count] = clen
+                count = count + 1u
+            }
+        }
+        out.append_string(&prefix)
+        var ci : size_t = 0u
+        while(ci < count) {
+            if(ci > 0u) { out.append('/') }
+            var comp = unsafe(string_view(data + starts[ci], lens[ci]))
+            out.append_view(&comp)
+            ci = ci + 1u
+        }
+    }
+    return out
 }
 
 func confined_path(root : string_view, request : string_view, out : &mut string) : bool {
     if(root.size() == 0u || request.size() == 0u) { return false }
     if(path_has_bad_char(root) || path_has_bad_char(request)) { return false }
     if(path_has_dotdot(request)) { return false }
-    var r = trim_trailing_slash(root)
-    if((unsafe(r.data()[0]) as u8) != 47u8) { return false }
-    var candidate = string()
-    if((unsafe(request.data()[0]) as u8) == 47u8) {
-        candidate.append_view(&request)
+    comptime if(def.windows) {
+        var r = win_norm_path(root)
+        if(r.size() == 0u) { return false }
+        var candidate = string()
+        if(win_is_abs_path(request)) {
+            candidate = win_norm_path(request)
+        } else {
+            var joined = string()
+            joined.append_string(&r)
+            joined.append('/')
+            joined.append_view(&request)
+            candidate = win_norm_path(joined.to_view())
+        }
+        if(candidate.size() == 0u) { return false }
+        var ctrim = trim_trailing_slash(candidate.to_view())
+        if(!path_starts_with(r.to_view(), ctrim)) { return false }
+        out.append_view(&ctrim)
+        return true
     } else {
-        candidate.append_view(&r)
-        candidate.append('/')
-        candidate.append_view(&request)
+        var r = trim_trailing_slash(root)
+        if((unsafe(r.data()[0]) as u8) != 47u8) { return false }
+        var candidate = string()
+        if((unsafe(request.data()[0]) as u8) == 47u8) {
+            candidate.append_view(&request)
+        } else {
+            candidate.append_view(&r)
+            candidate.append('/')
+            candidate.append_view(&request)
+        }
+        // Lexical containment: candidate must equal root or be root + '/' + tail.
+        var cv = candidate.to_view()
+        var ctrim = trim_trailing_slash(cv)
+        if(ctrim.size() < r.size()) { return false }
+        if(!ctrim.subview(0u, r.size()).equals(&r)) { return false }
+        if(ctrim.size() > r.size() && (unsafe(ctrim.data()[r.size()]) as u8) != 47u8) { return false }
+        out.append_view(&ctrim)
+        return true
     }
-    // Lexical containment: candidate must equal root or be root + '/' + tail.
-    var cv = candidate.to_view()
-    var ctrim = trim_trailing_slash(cv)
-    if(ctrim.size() < r.size()) { return false }
-    if(!ctrim.subview(0u, r.size()).equals(&r)) { return false }
-    if(ctrim.size() > r.size() && (unsafe(ctrim.data()[r.size()]) as u8) != 47u8) { return false }
-    out.append_view(&ctrim)
-    return true
 }
 
 func canonical_path(v : string_view) : string {
     // Lexical normalization: `.`/duplicate separators are collapsed and any
     // `..` was already rejected before this call. The capture root must be an
     // absolute path so prefix containment is meaningful.
-    var pb = path::PathBuf.from_view(v)
-    var norm = pb.normalize()
-    if(norm is Result.Err) { return string() }
-    var Ok(n) = norm else return string()
-    var text = n.as_string()
-    if(text.size() == 0u || (unsafe(text.data()[0]) as u8) != 47u8) { return string() }
-    return text
+    comptime if(def.windows) {
+        return win_norm_path(v)
+    } else {
+        var pb = path::PathBuf.from_view(v)
+        var norm = pb.normalize()
+        if(norm is Result.Err) { return string() }
+        var Ok(n) = norm else return string()
+        var text = n.as_string()
+        if(text.size() == 0u || (unsafe(text.data()[0]) as u8) != 47u8) { return string() }
+        return text
+    }
 }
 
 func path_starts_with(root : string_view, p : string_view) : bool {
     if(p.size() < root.size()) { return false }
+    if(root.size() > 0u && path_is_sep(unsafe(root.data()[root.size() - 1u]) as u8)) {
+        return p.subview(0u, root.size()).equals(&root)
+    }
     if(!p.subview(0u, root.size()).equals(&root)) { return false }
-    return p.size() == root.size() || (unsafe(p.data()[root.size()]) as u8) == 47u8
+    return p.size() == root.size() || path_is_sep(unsafe(p.data()[root.size()]) as u8)
 }
 
 func path_of(text : string_view) : path::PathBuf {
@@ -3492,15 +3638,127 @@ func existing_write_target_unsafe(p : string_view) : bool {
     return md.is_symlink || !md.is_file
 }
 
+// Windows UTF-8 <-> UTF-16 helpers (CP_UTF8, no C shim).
+func win_utf8_to_wide(v : string_view, out : *mut u16, cap : size_t) : i32 {
+    comptime if(def.windows) {
+        if(v.size() == 0u || v.size() > 32766u || cap == 0u || out == null) { return -1 }
+        var n = unsafe(MultiByteToWideChar(65001u32, 0u32, v.data(), v.size() as int, out as LPWSTR, cap as int))
+        if(n <= 0 || (n as size_t) >= cap) { return -1 }
+        unsafe { out[n as size_t] = 0u16 }
+        return n
+    } else {
+        return -1
+    }
+}
+
+func win_wide_to_utf8(wide : *u16, n_chars : i32) : string {
+    var out = string()
+    comptime if(def.windows) {
+        if(wide == null || n_chars <= 0) { return out }
+        var need = unsafe(WideCharToMultiByte(65001u32, 0u32, wide as LPCWCH, n_chars, null, 0, null, null))
+        if(need <= 0) { return out }
+        out.resize(need as size_t)
+        var got = unsafe(WideCharToMultiByte(65001u32, 0u32, wide as LPCWCH, n_chars, out.mutable_data(), need, null, null))
+        if(got <= 0) { out.resize(0); return out }
+        out.resize(got as size_t)
+    }
+    return out
+}
+
+func win_env_utf8(name : string_view) : string {
+    var out = string()
+    comptime if(def.windows) {
+        var wname : [128]u16
+        var wn = win_utf8_to_wide(name, &raw mut wname[0], 128u)
+        if(wn <= 0) { return out }
+        var wbuf : [4096]u16
+        var n = unsafe(GetEnvironmentVariableW(&raw mut wname[0] as LPCWSTR, &raw mut wbuf[0] as LPWSTR, 4096u32))
+        if(n > 0u32 && n < 4096u32) {
+            out = win_wide_to_utf8(&raw mut wbuf[0], n as i32)
+        }
+    }
+    return out
+}
+
+func win_temp_dir() : string {
+    var out = string()
+    comptime if(def.windows) {
+        out = win_env_utf8(string_view("TEMP"))
+        if(out.size() == 0u) { out = win_env_utf8(string_view("TMP")) }
+        if(out.size() == 0u) {
+            var wbuf : [1024]u16
+            var n = unsafe(fs::GetTempPathW(1024u32, &raw mut wbuf[0] as LPWSTR))
+            if(n > 0u32 && n < 1024u32) { out = win_wide_to_utf8(&raw mut wbuf[0], n as i32) }
+        }
+    }
+    return out
+}
+
+// Convert backslashes to forward slashes and uppercase the drive letter so
+// discovery/capture comparisons are stable. Also strips trailing separators
+// (except a drive root).
+func win_slash_normalize(v : string_view) : string {
+    var out = string()
+    comptime if(def.windows) {
+        var i : size_t = 0u
+        while(i < v.size()) {
+            var c = unsafe(v.data()[i]) as u8
+            if(c == 92u8) { c = 47u8 }
+            if(i == 0u && win_is_letter(c) && v.size() >= 2u && (unsafe(v.data()[1]) as u8) == 58u8) {
+                c = win_upper_ascii(c)
+            }
+            var skip = false
+            if(c == 47u8 && out.size() > 0u && (unsafe(out.data()[out.size() - 1u]) as u8) == 47u8) {
+                // Preserve a leading UNC "//" but collapse later duplicates.
+                if(!(out.size() == 1u && i == 1u)) { skip = true }
+            }
+            if(!skip) { out.append(c as char) }
+            i = i + 1u
+        }
+        var t = trim_trailing_slash(out.to_view())
+        var res = string()
+        res.append_view(&t)
+        out = res
+    }
+    return out
+}
+
 // Real (symlink-resolved) absolute path. Empty when the path does not exist or
 // cannot be resolved. This is deliberately realpath(), not lexical
 // normalization, so a symlink inside the capture root cannot escape it.
 func real_path(v : string_view) : string {
     comptime if(def.windows) {
-        // The native debug/capture server is GTK/Linux today; Windows has no
-        // realpath extern in fs. Keep the function compile-safe and let capture
-        // start reject the non-POSIX root instead of guessing.
-        return canonical_path(v)
+        if(v.size() == 0u || v.size() > 4000u) { return string() }
+        var wbuf : [WIN_PATH_MAX_CHARS]u16
+        var wn = win_utf8_to_wide(v, &raw mut wbuf[0], WIN_PATH_MAX_CHARS)
+        if(wn <= 0) { return string() }
+        var share : DWORD = FILE_SHARE_READ
+        share = share | FILE_SHARE_WRITE
+        share = share | FILE_SHARE_DELETE
+        var flags : DWORD = WIN_FILE_FLAG_BACKUP_SEMANTICS as DWORD
+        var h = unsafe(fs::CreateFileW(&raw mut wbuf[0] as LPCWSTR, 0u32, share, null, OPEN_EXISTING, flags, null))
+        if(h == INVALID_HANDLE_VALUE) { return string() }
+        var wout : [WIN_PATH_MAX_CHARS]u16
+        var n = unsafe(fs::GetFinalPathNameByHandleW(h, &raw mut wout[0] as LPWSTR, WIN_PATH_MAX_CHARS as DWORD, 0u32))
+        var _c = unsafe(CloseHandle(h))
+        if(n == 0u32 || (n as size_t) >= WIN_PATH_MAX_CHARS) { return string() }
+        var raw = win_wide_to_utf8(&raw mut wout[0], n as i32)
+        if(raw.size() == 0u) { return string() }
+        var rv = raw.to_view()
+        var stripped = string()
+        var unc_prefix = string_view("\\\\?\\UNC\\")
+        var ext_prefix = string_view("\\\\?\\")
+        if(rv.size() >= 8u && rv.subview(0u, 8u).equals(&unc_prefix)) {
+            stripped.append_view(&string_view("//"))
+            stripped.append_view(&rv.subview(8u, rv.size()))
+        } else if(rv.size() >= 4u && rv.subview(0u, 4u).equals(&ext_prefix)) {
+            stripped.append_view(&rv.subview(4u, rv.size()))
+        } else {
+            stripped.append_view(&rv)
+        }
+        var canonical = win_norm_path(stripped.to_view())
+        if(canonical.size() == 0u) { return string() }
+        return win_slash_normalize(canonical.to_view())
     } else {
         var buf = zeroed<[4096]char>()
         var made = std::cstring_make(std::str.make_view(v))
@@ -3562,9 +3820,41 @@ func has_symlink_component(root : string_view, candidate : string_view) : bool {
 func write_private_file(p : string_view, data : &[u8], exclusive : bool) : bool {
     if(existing_write_target_unsafe(p)) { return false }
     comptime if(def.windows) {
-        var pb = path_of(p)
-        var r = fs::write(&pb.as_path(), data)
-        return r is Result.Ok
+        if(p.size() == 0u || p.size() > 4000u) { return false }
+        var wbuf : [WIN_PATH_MAX_CHARS]u16
+        var wn = win_utf8_to_wide(p, &raw mut wbuf[0], WIN_PATH_MAX_CHARS)
+        if(wn <= 0) { return false }
+        var disp : DWORD = CREATE_ALWAYS
+        if(exclusive) { disp = CREATE_NEW }
+        // FILE_FLAG_OPEN_REPARSE_POINT ensures a symlink/reparse point planted
+        // at the final component is never followed; existing targets are also
+        // rejected by existing_write_target_unsafe above.
+        var flags : DWORD = FILE_ATTRIBUTE_NORMAL
+        flags = flags | (WIN_FILE_FLAG_OPEN_REPARSE_POINT as DWORD)
+        var share : DWORD = FILE_SHARE_READ
+        share = share | FILE_SHARE_WRITE
+        share = share | FILE_SHARE_DELETE
+        var h = unsafe(fs::CreateFileW(&raw mut wbuf[0] as LPCWSTR, GENERIC_WRITE, share, null, disp, flags, null))
+        if(h == INVALID_HANDLE_VALUE) { return false }
+        var ok = true
+        var off : size_t = 0u
+        var n = data.size()
+        while(off < n) {
+            var chunk = n - off
+            if(chunk > 65536u) { chunk = 65536u }
+            var written : DWORD = 0u32
+            var w = unsafe(WriteFile(h, unsafe(data.data() + off) as *void, chunk as DWORD, &raw mut written, null))
+            if(w == 0 || written == 0u32) { ok = false; break }
+            off = off + (written as size_t)
+        }
+        if(ok) { var _f = unsafe(fs::FlushFileBuffers(h)) }
+        var close_ok = unsafe(CloseHandle(h))
+        if(close_ok == 0) { ok = false }
+        if(!ok && exclusive) {
+            var pb = path_of(p)
+            var _rm = fs::remove_file(&pb.as_path())
+        }
+        return ok
     } else {
         var made = std::cstring_make(std::str.make_view(p))
         switch(made) {
@@ -4005,6 +4295,7 @@ public struct DebugServer {
         {
             var g = self.shared.get().lock()
             g.get().running = false
+            g.get().cv.notify_all()
         }
         if(self.thread_handle != (0 as usize)) {
             debug_thread_join(self.thread_handle)
@@ -4790,6 +5081,9 @@ struct ServerContext {
 if(def.windows) {
     // GetCurrentProcessId (cstd), CreateThread (std), WaitForSingleObject and
     // CloseHandle (cstd) are already declared by the imported libraries.
+    // UTF-8 environment lookup via the wide kernel32 API so non-ASCII user
+    // profile paths (LOCALAPPDATA/TEMP) are preserved.
+    @dllimport @stdcall @extern func GetEnvironmentVariableW(name : LPCWSTR, buf : LPWSTR, size : DWORD) : DWORD
 } else {
     @extern public unsafe func getpid() : int
     @extern public unsafe func pthread_create(thread_out:*usize,attr:*void,start_routine:*void,arg:*void):int
@@ -4872,25 +5166,46 @@ func random_token() : Result<string, UiError> {
 
 func runtime_dir() : string {
     var out = string()
-    var key = string_view("XDG_RUNTIME_DIR")
-    var got = std::get_env(&key)
-    switch(got) {
-        Some(v) => { if(v.size() > 0u) { out.append_string(&v) } }
-        None() => { }
+    comptime if(def.windows) {
+        // Per-user LocalAppData is the Windows analog of XDG_RUNTIME_DIR; fall
+        // back to the per-user TEMP directory when it is absent/empty.
+        var local = win_env_utf8(string_view("LOCALAPPDATA"))
+        if(local.size() > 0u) {
+            return win_slash_normalize(local.to_view())
+        }
+        var temp = win_temp_dir()
+        if(temp.size() > 0u) {
+            return win_slash_normalize(temp.to_view())
+        }
+        return string("C:/Windows/Temp")
+    } else {
+        var key = string_view("XDG_RUNTIME_DIR")
+        var got = std::get_env(&key)
+        switch(got) {
+            Some(v) => { if(v.size() > 0u) { out.append_string(&v) } }
+            None() => { }
+        }
+        if(out.size() == 0u) { out.append_view(&string_view("/tmp")) }
+        return out
     }
-    if(out.size() == 0u) { out.append_view(&string_view("/tmp")) }
-    return out
 }
 
-// True when discovery falls back to /tmp because XDG_RUNTIME_DIR is unset or
-// empty. That path is created exclusively so a pre-created symlink/file cannot
-// redirect the token write.
+// True when discovery falls back to a shared temp dir (POSIX /tmp when
+// XDG_RUNTIME_DIR is unset/empty; Windows %TEMP% when LOCALAPPDATA is absent).
+// On Windows discovery is always created exclusively as well, so a pre-created
+// symlink/file cannot redirect the token write.
 func runtime_dir_is_fallback() : bool {
-    var key = string_view("XDG_RUNTIME_DIR")
-    var got = std::get_env(&key)
-    switch(got) {
-        Some(v) => { return v.size() == 0u }
-        None() => { return true }
+    comptime if(def.windows) {
+        return win_env_utf8(string_view("LOCALAPPDATA")).size() == 0u
+    } else {
+        var key = string_view("XDG_RUNTIME_DIR")
+        var got = std::get_env(&key)
+        var fallback = true
+        switch(got) {
+            Some(v) => { if(v.size() == 0u) { fallback = true } else { fallback = false } }
+            None() => { fallback = true }
+        }
+        return fallback
     }
 }
 
@@ -4930,8 +5245,26 @@ func write_discovery(discovery : string_view, pid : int, port : u16, token : str
     body.append_integer(now_ms() as bigint)
     body.append_view(&string_view("}\n"))
     var fallback = runtime_dir_is_fallback()
-    var wrote = write_private_file(discovery, body.as_bytes(), fallback)
-    if(!wrote && fallback) {
+    var exclusive = fallback
+    comptime if(def.windows) {
+        // Ensure the discovery directory exists and is a real directory (not a
+        // symlink/reparse point) before creating the exclusive token file.
+        var dir = runtime_dir()
+        if(dir.size() == 0u) {
+            return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Io, "debug runtime directory unavailable"))
+        }
+        if(!path_is_directory(dir.to_view())) {
+            if(!make_dir_at(dir.to_view())) {
+                return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Io, "debug runtime directory unavailable"))
+            }
+            if(!path_is_directory(dir.to_view())) {
+                return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Io, "debug runtime directory is not a directory"))
+            }
+        }
+        exclusive = true
+    }
+    var wrote = write_private_file(discovery, body.as_bytes(), exclusive)
+    if(!wrote && exclusive) {
         // A crashed same-user process can leave a stale regular discovery file.
         // Remove only a regular non-symlink file and retry the exclusive create
         // once; never follow or replace a symlink/non-regular path.
@@ -5113,6 +5446,9 @@ func shared_wait(ctx : &ServerContext, kind : u32, seq : u64, timeout_ms : u64,
         *out_frame = frame
         *out_pending = pending
         if(done) { return true }
+        // A server stop (app exit/shutdown) must not wait for the full request
+        // timeout: wake pending RPC waits and let the thread join promptly.
+        if(!g.get_ref().running) { return false }
         var remain = deadline - now_ms()
         if(remain <= 0i64) { return false }
         var wait_ms : ulong = 50u
@@ -7693,6 +8029,7 @@ func wait_window_present(ctx : &ServerContext, id : WindowId, present : bool,
             release_snapshot(ctx, boxp)
             if(has == present) { return true }
         }
+        if(!server_running(ctx)) { return false }
         std::concurrent.sleep_ms(2u)
     }
     return false
@@ -7779,12 +8116,6 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
         var target = zeroed<WindowId>()
         var has_target = false
         var wsel = parse_window_param(snap, &params, &mut target, &mut has_target)
-        if(!has_target) {
-            release_snapshot(ctx, snap_box)
-            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
-                        string_view("InvalidArgument"), string_view("window.focus/window.close needs a window id"))
-            return false
-        }
         if(wsel != 0u32) {
             release_snapshot(ctx, snap_box)
             if(wsel == 2u32) {
@@ -7794,6 +8125,12 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                 write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
                             string_view("InvalidArgument"), string_view("window must be w<index>:<generation> or a live index"))
             }
+            return false
+        }
+        if(!has_target) {
+            release_snapshot(ctx, snap_box)
+            write_error(fd, id_raw.to_view(), ERR_INVALID_PARAMS, string_view("invalid params"),
+                        string_view("InvalidArgument"), string_view("window.focus/window.close needs a window id"))
             return false
         }
         var wi = snapshot_window_by_id(snap, target)
@@ -7858,6 +8195,7 @@ func handle_request(ctx : &ServerContext, line : string_view, fd : usize,
                     release_snapshot(ctx, boxp)
                     if(okfocus) { break }
                 }
+                if(!server_running(ctx)) { break }
                 std::concurrent.sleep_ms(2u)
             }
             if(!okfocus) {
@@ -8944,9 +9282,6 @@ func server_entry(arg : *void) : *void {
 }
 
 public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Result<std::Unit, UiError> {
-    comptime if(def.windows) {
-        return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.Unsupported, "debug server is POSIX-only in P5.1"))
-    } else {
     if(port == 0u) {
         return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "debug port is zero"))
     }
@@ -9159,7 +9494,6 @@ public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Re
     unsafe { serverp.note_debug(string_view("debug.started"), string_view("debug server started"), 0u64) }
     *out = serverp
     return Result.Ok<std::Unit,UiError>(std::Unit{})
-    }
 }
 
 } // namespace ui_debug

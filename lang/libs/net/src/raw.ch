@@ -110,11 +110,15 @@ public namespace raw {
             }
         }
 
-        // setsockopt SO_REUSEADDR
+        // setsockopt address reuse. On POSIX SO_REUSEADDR lets a restarting
+        // server bind through TIME_WAIT. Windows SO_REUSEADDR is different: it
+        // permits stealing/multiplexing a live listening port, so local
+        // servers use SO_EXCLUSIVEADDRUSE (-5) there and fail bind honestly
+        // when another process already owns the port.
         const SOL_SOCKET = if(def.windows) 0xFFFF else 1
-        const SO_REUSEADDR = if(def.windows) 4 else 2
+        const ADDR_OPT = if(def.windows) -5 else 2
         var optval: int = 1;
-        var setr = net::sock_setsockopt(s, SOL_SOCKET as int, SO_REUSEADDR as int, &optval as *char, sizeof(int) as int);
+        var setr = net::sock_setsockopt(s, SOL_SOCKET as int, ADDR_OPT as int, &optval as *char, sizeof(int) as int);
         if(setr != 0) {
             // non-fatal; continue but log
             comptime if (def.windows) {

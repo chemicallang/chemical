@@ -28,8 +28,15 @@ conform to it.
   Contents (exact P5.1 schema):
   `{"pid":<int>,"port":<u16>,"token":"<hex>","protocol":"ui.debug.v1","protocol_version":1,"started_ms":<unix-ms>}`.
   A missing `CHEMICAL_UI_DEBUG_TOKEN` generates a 128-bit token; the server
-  never runs unauthenticated. Windows/LocalAppData discovery and
-  `--ui-pid-file` are future work.
+  never runs unauthenticated. On Windows discovery is
+  `%LOCALAPPDATA%\chemical-ui-<pid>.json` (wide `GetEnvironmentVariableW`
+  lookup), falling back to `%TEMP%`/`%TMP%`/`GetTempPathW` when `LOCALAPPDATA`
+  is absent or empty. Windows creates the file exclusively with
+  `CreateFileW(CREATE_NEW)` + `FILE_FLAG_OPEN_REPARSE_POINT` (stale regular
+  file retried once, symlink/reparse point or non-regular path never followed)
+  and validates the parent as a real non-reparse directory; files inherit the
+  per-user profile/temp directory ACL (no POSIX mode bits). `--ui-pid-file`
+  remains future work.
 - Auth: every request includes `"token"` (constant-time compare). `hello`
   carries it and returns capabilities; there is no unauthenticated method. WASM
   DOM bridge uses a page-scoped token injected at creation.
@@ -133,10 +140,12 @@ UI-thread host-state setters used by the state tests.
 
 ## 2.1 P5.1 implemented native subset
 
-`Options.debug_port > 0` enables one local TCP server per running host (GTK3);
-`0` disables it. P5.1 is deliberately
+`Options.debug_port > 0` enables one local TCP server per running host (GTK3 on
+Linux, Win32 on Windows); `0` disables it. P5.1 is deliberately
 smaller than the full v1 surface above; the methods below are real and covered by
-`scripts/ui_debug_probe.py`, everything else returns `-32601 MethodNotFound`.
+`scripts/ui_debug_probe.py` on GTK/Linux and
+`lang/tests/ui_windows_debug/probe.py` on Win32, everything else returns
+`-32601 MethodNotFound`.
 
 | Method | Params | Result |
 |--------|--------|--------|
@@ -312,8 +321,8 @@ The event ring is bounded at 256. If a slow client misses entries, the server
 emits one `events.dropped` notification `{count, next_seq}` and continues from
 the oldest retained event. `events.unsubscribe` (alias `events.close`) returns
 `{subscribed:false, was_subscribed, delivered}`; closing the socket also ends the
-subscription. The socket thread streams/queues notifications; the GTK loop only
-appends under a short mutex and is never re-entered by delivery.
+subscription. The socket thread streams/queues notifications; the host UI loop
+only appends under a short mutex and is never re-entered by delivery.
 
 ### 2.2b P5.4c window selection and per-window targets
 
@@ -321,13 +330,13 @@ appends under a short mutex and is never re-entered by delivery.
 (`w<index>:<generation>`), title, `primary`, `mapped`, `focused`, logical
 `bounds`, and the native `device` allocation. `window.focus` activates/raises a
 live window and `window.close` closes an extra window (the host destroys its
-real GTK toplevel); closing the primary quits the app, so that combination is a
-typed `Unsupported` instead of an RPC that would kill the connection.
+real native toplevel); closing the primary quits the app, so that combination is
+a typed `Unsupported` instead of an RPC that would kill the connection.
 `window.open` is typed `Unsupported` because a new window needs app-provided
 `WindowSpec`/content, not a host-invented empty toplevel. `window.focus` raises
-the real GTK window and updates the host registry focused flag; the compositor
-may still choose not to hand keyboard focus to a background app on some
-Wayland/X11 policies (the registry/event target is still deterministic).
+the real native window and updates the host registry focused flag; on GTK the
+compositor may still choose not to hand keyboard focus to a background app on
+some Wayland/X11 policies (the registry/event target is still deterministic).
 
 Window targeting is additive: `window` (or `window_id`) accepts a stable
 `w<index>:<generation>` string or a live index, and is supported by
@@ -339,18 +348,26 @@ primary window. The socket thread validates the id against the latest published
 registry; stale/closed ids are typed `NotFound`, malformed ids `InvalidArgument`,
 and `window.focus/close` without an id `InvalidArgument`.
 
-Extra windows share the primary app tree/content in v1, so tree/find/inspect
-return the same nodes (annotated with the target window's viewport/device).
-Screenshot and capture of an extra window resample the real primary frame to the
-extra toplevel's device allocation; audit uses the extra window's logical
-viewport over the shared tree. Input dispatches real events with
-`event.window = target`; a command derived from that input keeps the same
-window id. Per-window a11y is primary-only (the AT-SPI mirror and IME bridge are
-installed only on the primary window); extra windows have no IME, so IME input
-targeting an extra is typed `Unsupported`. Damage tracking and screenshots are
-host-side frame data, not independent per-extra compositor captures. These
-window RPCs are a native-GTK debug-host feature: a headless run has the UiCtx
-registry but starts no TCP debug server, so it exposes no window RPC.
+Extra-window trees and surfaces are host-specific. On GTK, extra windows share
+the primary app tree/content in v1, so tree/find/inspect return the same nodes
+(annotated with the target window's viewport/device); screenshot and capture of
+an extra window resample the real primary frame to the extra toplevel's device
+allocation, and audit uses the extra window's logical viewport over the shared
+tree. On Win32, each extra window renders its own real semantics tree, layout
+and `ColorBuffer`/DIB, so targeted tree/find/inspect/audit/screenshot/capture
+and window-targeted input use that extra window's own state and device
+allocation (capture of a missing/closed extra is typed `NotFound`/drops the
+capture rather than substituting primary pixels). Input dispatches real events
+with `event.window = target`; a command derived from that input keeps the same
+window id. Per-window a11y is primary-only on both hosts (Win32 exposes no UIA
+mirror and reports `a11y:false`). On GTK the IME bridge is primary-only, so IME
+input targeting an extra is typed `Unsupported`; on Win32 IME bridge
+focus/blur is per-window and edit-model preedit/commit/cancel require an active
+edit model in the target window (otherwise typed `Unsupported`). Damage
+tracking and screenshots are host-side frame data, not independent per-extra
+compositor captures. These window RPCs are native debug-host features (GTK and
+Win32): a headless run has the UiCtx registry but starts no TCP debug server,
+so it exposes no window RPC.
 
 ### 2.3 P5.3 screenshot, overlay, capture and replay
 
@@ -395,8 +412,8 @@ inspector that is composited into the **real** `ColorBuffer` before `present`,
 so the live GTK frame, screenshots, and captures all contain the same overlay
 pixels. `overlay.set`/`overlay.get` keep their P5.3 behaviour unchanged.
 
-F12 toggles the inspector on the real GTK host (Windows/macOS/WASM hosts remain
-typed `Unsupported`). Escape closes it; both are consumed only while the
+F12 toggles the inspector on the real GTK3 and Win32 hosts (macOS/WASM hosts
+remain typed `Unsupported`). Escape closes it; both are consumed only while the
 inspector owns them. When the inspector is enabled **and** `pick` is true, a
 primary click selects the live semantics node under the pointer and is
 consumed; the app receives no press/release for that gesture. When disabled
@@ -535,7 +552,8 @@ also emits the real `TextInput` event so the edit model receives text.
 text?, caret?}` drives the real `UiCtx` edit model (preedit/commit/cancel) or
 the host IME bridge (focus/blur). With no active edit model or bridge the result
 is typed `Unsupported` (`-32004`), never a synthetic composition. `input.touch`
-is typed `Unsupported` because this GTK host has no touch source.
+is typed `Unsupported` because the native GTK and Win32 hosts have no touch
+source.
 
 Result (input methods):
 

@@ -1,0 +1,238 @@
+{
+  "schema": "chemical-arena-micro.v1",
+  "suite": "micro",
+  "workload": {
+    "gen_cycles": 1000000,
+    "arena_cycles": 1000000,
+    "clear_cycles": 2000,
+    "clear_elements_per_cycle": 64,
+    "reset_cycles": 10000,
+    "reset_elements_per_cycle": 16,
+    "empty_resets": 1000000,
+    "operations": {
+      "gen": "insert -> get_mut -> remove (3 elementary ops/cycle)",
+      "arena": "alloc -> get_mut -> remove (3 elementary ops/cycle)",
+      "clear": "64 inserts + clear (drops live values, bumps slot generations)",
+      "reset": "16 allocs + reset (drops live values, clears slots, bumps epoch)",
+      "empty_reset": "reset on empty Arena (epoch bump only)"
+    }
+  },
+  "tier": "exploratory",
+  "claim": false,
+  "status": "ok",
+  "note": "Exploratory A1.6 Arena/GenArena receipt; no perf claim. Internal phase timings via std::chrono::Instant; load/pin recorded honestly. Arena/GenArena clear/reset drop values per element because std has no TriviallyDrop marker in this additive phase; research ~65 ns alloc/~41 ns reset figures are directional context only, not apples-to-apples targets.",
+  "generated_at": "2026-12-25T19:33:29Z",
+  "commit": {
+    "head": "4582b50c51c4d866d61bff0d777f409fd65d8358",
+    "head_dirty": true
+  },
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "sha256": "ce1fab656a3c2a33769b9b8869d9fdb505b979d87baf3be671095d1b8c17b473",
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ],
+    "compile_ms": 249.3320569919888
+  },
+  "source": {
+    "mod": "bench/competitive/suites/micro/arena/chemical/chemical.mod",
+    "main": "bench/competitive/suites/micro/arena/chemical/src/main.ch",
+    "main_sha256": "c34688319ac298b9a17a8d6b8d055662c111caf9438a72f8d705c4330c18f595",
+    "unsafe_token_count": 0,
+    "safe_tier_no_unsafe": true
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "vcpus": 12,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "load_1m_start": 5.42,
+    "load_1m_max": 5.42,
+    "load_ok": false,
+    "cpu_pin": 0,
+    "pinned": true
+  },
+  "check": {
+    "checksums": {
+      "gen": 500001500000,
+      "arena": 500001500000,
+      "clear": 4032000,
+      "reset": 1200000
+    },
+    "expected": {
+      "gen": 500001500000,
+      "arena": 500001500000,
+      "clear": 4032000,
+      "reset": 1200000
+    },
+    "ok": true
+  },
+  "measurements": {
+    "runs": 6,
+    "warmup": 2,
+    "phase_ns_samples": {
+      "gen_ns": [
+        142172234,
+        141505221,
+        140947970,
+        140755493,
+        141083460,
+        148505949
+      ],
+      "arena_ns": [
+        147325957,
+        147121368,
+        145994374,
+        147187991,
+        147051009,
+        145852903
+      ],
+      "clear_ns": [
+        26140351,
+        26080882,
+        26787919,
+        26292713,
+        27501169,
+        26405833
+      ],
+      "reset_ns": [
+        7454489,
+        7440783,
+        7062483,
+        7364572,
+        7807782,
+        7106545
+      ],
+      "empty_reset_ns": [
+        5833851,
+        5808143,
+        5808825,
+        5789219,
+        6139165,
+        5897939
+      ]
+    },
+    "phase_ns_median": {
+      "gen_ns": 141294340.5,
+      "arena_ns": 147086188.5,
+      "clear_ns": 26349273.0,
+      "reset_ns": 7402677.5,
+      "empty_reset_ns": 5821338.0
+    },
+    "derived": {
+      "gen_ns_per_iteration": 141.2943405,
+      "gen_ns_per_elementary_op": 47.0981135,
+      "arena_ns_per_iteration": 147.0861885,
+      "arena_ns_per_elementary_op": 49.0287295,
+      "clear_ns_per_cycle_including_64_inserts": 13174.6365,
+      "clear_ns_per_element_including_insert": 205.8536953125,
+      "reset_ns_per_cycle_including_16_allocs": 740.26775,
+      "reset_ns_per_element_including_alloc": 46.266734375,
+      "empty_reset_ns_per_reset": 5.821338
+    },
+    "wall_ms_samples": [
+      335.5480590253137,
+      334.9931330012623,
+      333.556525001768,
+      334.46478500263765,
+      336.5487099799793,
+      340.6946190225426
+    ],
+    "wall_ms_median": 335.270596013288,
+    "peak_rss_kb": 17596,
+    "binary_bytes": 337652,
+    "stripped_binary_bytes": 339296
+  },
+  "directional_research_targets": {
+    "reference_only": true,
+    "alloc_ns_target": 65.0,
+    "reset_ns_target": 41.0,
+    "note": "Research \u00a74.5 published Blood-equivalent directional targets (~65 ns alloc, ~41 ns reset for no-drop/O(1) reset designs). Recorded actuals above are different operations and this receipt is exploratory with no claim."
+  },
+  "runtime_audit": {
+    "strict": {
+      "rc": 1,
+      "result": {
+        "allow_pthread": false,
+        "audited_allowed_libs": [
+          "^libc\\.so(\\.[0-9]+)*$",
+          "^libm\\.so(\\.[0-9]+)*$",
+          "^ld-linux.*\\.so(\\.[0-9]+)*$",
+          "^linux-vdso\\.so(\\.[0-9]+)*$"
+        ],
+        "audited_forbidden_patterns": [
+          "gc",
+          "scheduler",
+          "bendrt",
+          "refcount",
+          "unwind",
+          "runtime_vm"
+        ],
+        "binary_bytes": 337652,
+        "binary_sha256": "ccddc8eeaba943598b5be45b2b93b2a84ccfd85c1bbb6961fb121b67d224e484",
+        "forbidden_count": 0,
+        "forbidden_runtime_symbols": [],
+        "forbidden_strings": [],
+        "linked_libs": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "linux-vdso.so.1"
+        ],
+        "ok": false,
+        "pthread_symbols": [
+          "pthread_create",
+          "pthread_join"
+        ],
+        "reasons": [
+          "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+        ],
+        "symbols_checked": 56,
+        "unexpected_libs": []
+      }
+    },
+    "allow_pthread": {
+      "rc": 0,
+      "result": {
+        "allow_pthread": true,
+        "audited_allowed_libs": [
+          "^libc\\.so(\\.[0-9]+)*$",
+          "^libm\\.so(\\.[0-9]+)*$",
+          "^ld-linux.*\\.so(\\.[0-9]+)*$",
+          "^linux-vdso\\.so(\\.[0-9]+)*$",
+          "^libpthread\\.so(\\.[0-9]+)*$"
+        ],
+        "audited_forbidden_patterns": [
+          "gc",
+          "scheduler",
+          "bendrt",
+          "refcount",
+          "unwind",
+          "runtime_vm"
+        ],
+        "binary_bytes": 337652,
+        "binary_sha256": "ccddc8eeaba943598b5be45b2b93b2a84ccfd85c1bbb6961fb121b67d224e484",
+        "forbidden_count": 0,
+        "forbidden_runtime_symbols": [],
+        "forbidden_strings": [],
+        "linked_libs": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "linux-vdso.so.1"
+        ],
+        "ok": true,
+        "pthread_symbols": [
+          "pthread_create",
+          "pthread_join"
+        ],
+        "reasons": [],
+        "symbols_checked": 56,
+        "unexpected_libs": []
+      }
+    }
+  },
+  "artifacts": {
+    "receipt": "bench/competitive/results/arena-micro/receipt.json",
+    "summary": "bench/competitive/results/arena-micro/summary.md"
+  }
+}

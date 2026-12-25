@@ -1,0 +1,38 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "arena"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.6 Arena/GenArena insert-get_mut-remove/clear-reset micro (TCC release)"
+runs = 6
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Exploratory receipt only; no claim. Safe-tier Chemical benchmark source (0 unsafe tokens) using std::GenArena/Handle and std::Arena/ArenaIndex. Internal phase timings via std::chrono::Instant plus host process wall/RSS/compile time. Arena reset is O(n) drop-scan in this additive phase (no TriviallyDrop marker yet), so reset timings are labeled accordingly and compared to the ~65 ns alloc/~41 ns reset research targets only as directional context."
+
+[parity]
+mode = "exit_and_stdout_checksum"
+expected = "gen=500001500000 arena=500001500000 clear=4032000 reset=1200000"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--mode", "release_fast", "--no-cache"]
+overflow_policy = "legacy-release-wrap (release_fast default; checksums fit u64/u32)"
+
+[rival]
+name = "unavailable"
+tier = "exploratory"

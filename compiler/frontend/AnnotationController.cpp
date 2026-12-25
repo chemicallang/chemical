@@ -515,6 +515,22 @@ void annot_handler_overflow(Parser* parser, ASTNode* node, std::vector<Value*>& 
 }
 
 
+void annot_handler_checkfree(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
+    auto* func = node != nullptr ? node->as_function() : nullptr;
+    if (func == nullptr) {
+        parser->error().with_code("SAFE-CHECKFREE-001")
+            << "@checkfree can only be applied to a function";
+        return;
+    }
+    if (!args.empty()) {
+        parser->error().with_code("SAFE-CHECKFREE-001")
+            << "@checkfree does not take arguments";
+        return;
+    }
+    func->attrs.checkfree = true;
+}
+
+
 // -------- A1.2 origin inference / @from metadata --------
 
 static bool origin_borrow_view_name(chem::string_view name) {
@@ -1018,6 +1034,7 @@ void AnnotationController::initialize() {
             { "repr", { annot_handler_repr, "repr", AnnotationDefType::Handler } },
             { "no_drop", { annot_handler_no_drop, "no_drop", AnnotationDefType::Handler } },
             { "overflow", { annot_handler_overflow, "overflow", AnnotationDefType::Handler } },
+            { "checkfree", { annot_handler_checkfree, "checkfree", AnnotationDefType::Handler } },
             { "from", { annot_handler_from, "from", AnnotationDefType::Handler } },
             // A marker for typed `#universal` props: the field is omitted from the client
             // payload and the SSR attributes when the caller does not pass it, so the body

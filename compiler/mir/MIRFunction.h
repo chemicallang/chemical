@@ -10,6 +10,7 @@
 #include "MIRArray.h"
 #include "MIRInstruction.h"
 #include "MIRMovePath.h"
+#include "MIRCheckSite.h"
 
 #include <vector>
 
@@ -182,6 +183,15 @@ struct MIRFunction {
     std::vector<MIRSourceLoc> sources;
 
     /**
+     * Runtime safety checks emitted while lowering this function (A1.4).
+     * Populated by `emit_abort_unless`; status/reason are filled by the
+     * post-CFG check-elision pass. Empty for functions without checks.
+     */
+    std::vector<MIRCheckSite> check_sites;
+    /** Signed overflow checks skipped by `@overflow(wrap)` policy (reporting). */
+    uint32_t check_skipped_overflow_wrap = 0;
+
+    /**
      * The innermost lexical scope covering instruction `inst`, or
      * `MIR_INVALID_ID` when the instruction belongs to the function scope.
      * Scopes are pushed and popped LIFO, so their instruction ranges nest and a
@@ -238,6 +248,8 @@ struct MIRFunction {
         has_decl_loc = false;
         parent_symbol = MIR_INVALID_ID;
         sources.clear();
+        check_sites.clear();
+        check_skipped_overflow_wrap = 0;
         entry_block = MIR_NULL;
     }
 };

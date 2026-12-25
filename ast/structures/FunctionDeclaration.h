@@ -261,6 +261,13 @@ struct FuncDeclAttributes {
      */
     uint8_t overflow_policy = 0;
 
+    /**
+     * `@checkfree`: compile-time obligation that no runtime safety check
+     * survives check elision in this function (safe functions only). Appended
+     * at the end so the positional aggregate initialization stays valid.
+     */
+    bool checkfree = false;
+
 };
 
 class FunctionDeclaration : public ASTNode, public FunctionTypeBody {

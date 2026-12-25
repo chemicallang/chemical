@@ -174,7 +174,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
             }
             ConstantId op = module_.constants.add_int(MIR_INVALID_ID, static_cast<uint64_t>(MIRUnaryOp::Neg));
             const ValueId negated = builder_->unary(in.id, op, type);
-            emit_negation_check(static_cast<ValueId>(in.id), type);
+            emit_negation_check(static_cast<ValueId>(in.id), type, negated);
             return MIRExprResult::value(negated, type);
         }
         case ValueKind::NotValue: {
@@ -2107,14 +2107,42 @@ void MIRLowerer::emit_array_index_bounds_check(const MIRExprResult& base,
     const ConstantId lt = module_.constants.add_int(
         MIR_INVALID_ID, static_cast<uint64_t>(MIRBinaryOp::Lt));
     const ValueId in_bounds = builder_->compare(idx_u, len, lt, bool_t);
-    emit_abort_unless(in_bounds, "__chc_bounds_fail");
+    MIRCheckProofSpec proof;
+    proof.kind = MIRCheckKind::Bounds;
+    proof.kind_explicit = true;
+    proof.proof = MIRCheckProofKind::Bounds;
+    proof.index = idx_u;
+    proof.len = len;
+    proof.type = u64t;
+    emit_abort_unless(in_bounds, "__chc_bounds_fail", proof);
 }
 
+namespace {
+MIRCheckKind check_kind_from_symbol(const char* fail_symbol) {
+    if (fail_symbol == nullptr) return MIRCheckKind::Other;
+    const std::string_view name(fail_symbol);
+    if (name == "__chc_bounds_fail") return MIRCheckKind::Bounds;
+    if (name == "__chc_overflow_fail") return MIRCheckKind::Overflow;
+    if (name == "__chc_div_zero_fail") return MIRCheckKind::DivZero;
+    if (name == "__chc_shift_fail") return MIRCheckKind::Shift;
+    if (name == "__chc_enum_fail") return MIRCheckKind::Enum;
+    if (name == "__chc_uninit_fail") return MIRCheckKind::Uninit;
+    if (name == "__chc_alloc_fail") return MIRCheckKind::Alloc;
+    if (name == "__chc_call_moved_fail") return MIRCheckKind::CallMoved;
+    return MIRCheckKind::Other;
+}
+} // namespace
 
-void MIRLowerer::emit_abort_unless(ValueId condition, const char* fail_symbol) {
+void MIRLowerer::emit_abort_unless(ValueId condition, const char* fail_symbol,
+                                   const MIRCheckProofSpec& proof) {
+    MIRFunction& fn = builder_->function();
+    const uint32_t source_index = builder_->current_source();
     const BlockId ok_b = builder_->create_block();
     const BlockId abort_b = builder_->create_block();
     builder_->cond_br(condition, ok_b, abort_b);
+    const uint32_t condbr_inst =
+        fn.instructions.size() > 0 ? static_cast<uint32_t>(fn.instructions.size() - 1)
+                                   : MIR_INVALID_ID;
     builder_->set_block(abort_b);
 
     // Every program carries the panic runtime (emitted by the C/LLVM backend),
@@ -2128,10 +2156,9 @@ void MIRLowerer::emit_abort_unless(ValueId condition, const char* fail_symbol) {
         char_ptr_t, module_.constants.add_null(char_ptr_t));
     uint32_t line = 0;
     uint32_t column = 0;
-    const uint32_t source_index = builder_->current_source();
     if (source_index != MIR_NO_SOURCE &&
-        source_index < builder_->function().sources.size()) {
-        const MIRSourceLoc& loc = builder_->function().sources[source_index];
+        source_index < fn.sources.size()) {
+        const MIRSourceLoc& loc = fn.sources[source_index];
         if (loc.file < module_.source_files.size() &&
             !module_.source_files[loc.file].empty()) {
             const std::string& path = module_.source_files[loc.file];
@@ -2156,8 +2183,39 @@ void MIRLowerer::emit_abort_unless(ValueId condition, const char* fail_symbol) {
         void_t, {char_ptr_t, u32_t, u32_t});
     const SymbolId fail_sym = extern_symbol(fail_symbol, fail_ft);
     builder_->call_scalar(fail_sym, void_t, args, 3);
+    const uint32_t fail_call_inst =
+        fn.instructions.size() > 0 ? static_cast<uint32_t>(fn.instructions.size() - 1)
+                                   : MIR_INVALID_ID;
     builder_->unreachable();
     builder_->set_block(ok_b);
+
+    if (condbr_inst != MIR_INVALID_ID && condbr_inst < fn.instructions.size()) {
+        MIRCheckSite site;
+        site.kind = proof.kind_explicit ? proof.kind
+                                        : check_kind_from_symbol(fail_symbol);
+        site.status = MIRCheckStatus::Pending;
+        site.proof = proof.proof;
+        site.condbr_inst = condbr_inst;
+        site.fail_call_inst = fail_call_inst;
+        site.ok_block = ok_b;
+        site.abort_block = abort_b;
+        site.condition = condition;
+        site.lhs = proof.lhs;
+        site.rhs = proof.rhs;
+        site.result = proof.result;
+        site.index = proof.index;
+        site.len = proof.len;
+        site.type = proof.type;
+        site.binop = proof.binop;
+        site.source_index = source_index;
+        if (proof.result != MIR_INVALID_ID && proof.result < fn.values.size()) {
+            const uint32_t def = fn.values[proof.result].def_inst;
+            if (def != MIR_INVALID_ID && def < fn.instructions.size()) {
+                site.arith_inst = def;
+            }
+        }
+        fn.check_sites.push_back(std::move(site));
+    }
 }
 
 ValueId MIRLowerer::lower_float_to_int(ValueId value, TypeId src, TypeId dst) {
@@ -2265,7 +2323,15 @@ void MIRLowerer::emit_division_check(ValueId lhs, ValueId rhs, TypeId type,
         MIR_INVALID_ID, static_cast<uint64_t>(MIRBinaryOp::BitAnd));
     const ValueId zero = builder_->const_int(type, module_.constants.add_int(type, 0));
     const ValueId nonzero = builder_->compare(rhs, zero, ne, bool_t);
-    emit_abort_unless(nonzero, "__chc_div_zero_fail");
+    MIRCheckProofSpec div_zero_proof;
+    div_zero_proof.kind = MIRCheckKind::DivZero;
+    div_zero_proof.kind_explicit = true;
+    div_zero_proof.proof = MIRCheckProofKind::DivZero;
+    div_zero_proof.lhs = lhs;
+    div_zero_proof.rhs = rhs;
+    div_zero_proof.type = type;
+    div_zero_proof.binop = op;
+    emit_abort_unless(nonzero, "__chc_div_zero_fail", div_zero_proof);
 
     if ((rec.flags & TF_SIGNED) == 0) return;
     // Signed MIN / -1 traps (the only signed division overflow).
@@ -2281,7 +2347,15 @@ void MIRLowerer::emit_division_check(ValueId lhs, ValueId rhs, TypeId type,
     const ValueId overflow = builder_->binary(rhs_is_minus_one, lhs_is_min, band, bool_t);
     const ValueId safe = builder_->compare(overflow, builder_->const_bool(
         bool_t, module_.constants.add_bool(bool_t, false)), eq, bool_t);
-    emit_abort_unless(safe, "__chc_overflow_fail");
+    MIRCheckProofSpec div_overflow_proof;
+    div_overflow_proof.kind = MIRCheckKind::DivOverflow;
+    div_overflow_proof.kind_explicit = true;
+    div_overflow_proof.proof = MIRCheckProofKind::DivOverflow;
+    div_overflow_proof.lhs = lhs;
+    div_overflow_proof.rhs = rhs;
+    div_overflow_proof.type = type;
+    div_overflow_proof.binop = op;
+    emit_abort_unless(safe, "__chc_overflow_fail", div_overflow_proof);
 }
 
 void MIRLowerer::emit_shift_check(ValueId amount, TypeId type) {
@@ -2304,13 +2378,25 @@ void MIRLowerer::emit_shift_check(ValueId amount, TypeId type) {
         const ValueId zero = builder_->const_int(
             amount_type, module_.constants.add_int(amount_type, 0));
         const ValueId non_negative = builder_->compare(amount, zero, ge, bool_t);
-        emit_abort_unless(non_negative, "__chc_shift_fail");
+        MIRCheckProofSpec nonneg_proof;
+        nonneg_proof.kind = MIRCheckKind::Shift;
+        nonneg_proof.kind_explicit = true;
+        nonneg_proof.proof = MIRCheckProofKind::ShiftNonNeg;
+        nonneg_proof.lhs = amount;
+        nonneg_proof.type = type;
+        emit_abort_unless(non_negative, "__chc_shift_fail", nonneg_proof);
     }
     const ValueId width = builder_->const_int(
         amount_type, module_.constants.add_int(
             amount_type, static_cast<uint64_t>(rec.size) * 8u));
     const ValueId in_range = builder_->compare(amount, width, lt, bool_t);
-    emit_abort_unless(in_range, "__chc_shift_fail");
+    MIRCheckProofSpec range_proof;
+    range_proof.kind = MIRCheckKind::Shift;
+    range_proof.kind_explicit = true;
+    range_proof.proof = MIRCheckProofKind::ShiftRange;
+    range_proof.lhs = amount;
+    range_proof.type = type;
+    emit_abort_unless(in_range, "__chc_shift_fail", range_proof);
 }
 
 
@@ -2358,13 +2444,18 @@ bool constant_value(const MIRFunction& fn, ValueId value, int depth) {
 
 void MIRLowerer::emit_overflow_check(MIRBinaryOp op, ValueId lhs, ValueId rhs,
                                      ValueId result, TypeId type) {
-    if (!overflow_checks_active()) return;
     uint32_t bits = 0;
-    if (!checked_signed_int(module_, type, bits)) return;
-    if (op != MIRBinaryOp::Add && op != MIRBinaryOp::Sub &&
-        op != MIRBinaryOp::Mul) {
+    const bool signed_checked = checked_signed_int(module_, type, bits);
+    const bool checked_op = op == MIRBinaryOp::Add || op == MIRBinaryOp::Sub ||
+                            op == MIRBinaryOp::Mul;
+    if (!overflow_checks_active()) {
+        if (overflow_policy_override_ == 1 && builder_ != nullptr &&
+            signed_checked && checked_op) {
+            ++builder_->function().check_skipped_overflow_wrap;
+        }
         return;
     }
+    if (!signed_checked || !checked_op) return;
 
     const TypeId bool_t = types_.bool_type();
     const ConstantId eq = module_.constants.add_int(
@@ -2397,7 +2488,16 @@ void MIRLowerer::emit_overflow_check(MIRBinaryOp op, ValueId lhs, ValueId rhs,
         const ValueId safe = builder_->compare(
             overflow, builder_->const_bool(bool_t, module_.constants.add_bool(bool_t, false)),
             eq, bool_t);
-        emit_abort_unless(safe, "__chc_overflow_fail");
+        MIRCheckProofSpec proof;
+        proof.kind = MIRCheckKind::Overflow;
+        proof.kind_explicit = true;
+        proof.proof = MIRCheckProofKind::OverflowBinary;
+        proof.lhs = lhs;
+        proof.rhs = rhs;
+        proof.result = result;
+        proof.type = type;
+        proof.binop = op;
+        emit_abort_unless(safe, "__chc_overflow_fail", proof);
         return;
     }
 
@@ -2436,13 +2536,29 @@ void MIRLowerer::emit_overflow_check(MIRBinaryOp op, ValueId lhs, ValueId rhs,
     builder_->br(safe_b);
 
     builder_->set_block(safe_b);
-    emit_abort_unless(builder_->load(ok, bool_t), "__chc_overflow_fail");
+    MIRCheckProofSpec mul_proof;
+    mul_proof.kind = MIRCheckKind::Overflow;
+    mul_proof.kind_explicit = true;
+    mul_proof.proof = MIRCheckProofKind::OverflowBinary;
+    mul_proof.lhs = lhs;
+    mul_proof.rhs = rhs;
+    mul_proof.result = result;
+    mul_proof.type = type;
+    mul_proof.binop = op;
+    emit_abort_unless(builder_->load(ok, bool_t), "__chc_overflow_fail", mul_proof);
 }
 
-void MIRLowerer::emit_negation_check(ValueId operand, TypeId type) {
-    if (!overflow_checks_active()) return;
+void MIRLowerer::emit_negation_check(ValueId operand, TypeId type, ValueId result) {
     uint32_t bits = 0;
-    if (!checked_signed_int(module_, type, bits)) return;
+    const bool signed_checked = checked_signed_int(module_, type, bits);
+    if (!overflow_checks_active()) {
+        if (overflow_policy_override_ == 1 && builder_ != nullptr && signed_checked &&
+            !constant_value(builder_->function(), operand, 0)) {
+            ++builder_->function().check_skipped_overflow_wrap;
+        }
+        return;
+    }
+    if (!signed_checked) return;
     // `-2147483648i32` is a valid literal even though the positive magnitude
     // is MIN after truncation. Only a runtime negation of MIN traps.
     if (builder_ != nullptr &&
@@ -2455,7 +2571,14 @@ void MIRLowerer::emit_negation_check(ValueId operand, TypeId type) {
     const ValueId min_value = builder_->const_int(
         type, module_.constants.add_int(type, signed_min_bits(bits)));
     const ValueId safe = builder_->compare(operand, min_value, ne, bool_t);
-    emit_abort_unless(safe, "__chc_overflow_fail");
+    MIRCheckProofSpec proof;
+    proof.kind = MIRCheckKind::Overflow;
+    proof.kind_explicit = true;
+    proof.proof = MIRCheckProofKind::OverflowNeg;
+    proof.lhs = operand;
+    proof.result = result;
+    proof.type = type;
+    emit_abort_unless(safe, "__chc_overflow_fail", proof);
 }
 
 void MIRLowerer::emit_compound_assignment_checks(MIRBinaryOp op, ValueId lhs,

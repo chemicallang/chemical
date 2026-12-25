@@ -671,6 +671,7 @@ bool MIRLowerer::materialize_async_capturing_lambda(
 
     MIRFunction ramp;
     bool ok = lower_async_function(&decl, *arena_, ramp, error);
+    if (ok) finalize_async_checks(ramp);
 
     std::string poll_c;
     std::string ramp_c;
@@ -1117,6 +1118,7 @@ bool MIRLowerer::materialize_capturing_lambda(LambdaFunction* lamb, std::string&
     }
 
     std::string c;
+    if (ok) finalize_function_checks(fn);
     if (ok) {
         std::string e;
         if (!emit_function_c(fn, module_, c, e)) {
@@ -1439,6 +1441,7 @@ MIRExprResult MIRLowerer::materialize_named_function_instance(
     builder_ = saved_builder;
     if (!ok) return MIRExprResult::error();
 
+    finalize_function_checks(fn);
     std::string c;
     std::string emit_error;
     if (!emit_function_c(fn, module_, c, emit_error)) {
@@ -1695,6 +1698,7 @@ MIRExprResult MIRLowerer::materialize_noncapturing_lambda(LambdaFunction* lamb,
     }
 
     std::string c;
+    if (ok) finalize_function_checks(fn);
     if (ok) {
         std::string e;
         if (!emit_function_c(fn, module_, c, e)) {

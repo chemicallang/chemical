@@ -1,0 +1,130 @@
+{
+  "schema": "chemical-check-elision-micro.v1",
+  "suite": "micro",
+  "workload": "check-elision",
+  "tier": "exploratory",
+  "claim": false,
+  "note": "Exploratory A1.4 check-elision receipt; not a claim-grade benchmark and no perf claim is made unless load/pin gates pass.",
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "sha256": "ce1fab656a3c2a33769b9b8869d9fdb505b979d87baf3be671095d1b8c17b473",
+    "flags_baseline": [
+      "--checked-release",
+      "--no-cache"
+    ],
+    "flags_elided": [
+      "--checked-release",
+      "--no-cache"
+    ],
+    "flags_report": [
+      "--checked-release",
+      "--no-cache",
+      "--check-report",
+      "--bce-report"
+    ]
+  },
+  "source": {
+    "baseline": "bench/competitive/suites/micro/check-elision/chemical-baseline/src/main.ch",
+    "elided": "bench/competitive/suites/micro/check-elision/chemical/src/main.ch",
+    "difference": "elided adds only @checkfree to accumulate"
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "vcpus": 12,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "load_1m_start": 2.04,
+    "load_1m_max": 2.04,
+    "load_ok": false,
+    "cpu_pin": 0,
+    "pinned": true,
+    "taskset": "/usr/bin/taskset"
+  },
+  "parity": {
+    "baseline_rc": 0,
+    "elided_rc": 0,
+    "baseline_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "elided_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "ok": true
+  },
+  "config": {
+    "order": "ABBA",
+    "runs_per_arm": 6,
+    "warmup_per_arm": 2,
+    "executed_order": [
+      "elided",
+      "baseline",
+      "baseline",
+      "elided",
+      "elided",
+      "baseline",
+      "baseline",
+      "elided",
+      "elided",
+      "baseline",
+      "baseline",
+      "elided"
+    ]
+  },
+  "proof": {
+    "elided_check_report_lines": [
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=59 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:9:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=74 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:10:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=89 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:11:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=104 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:12:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=119 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:13:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=134 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:14:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=149 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:15:13",
+      "check-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds abstract_fact=index=[0,7],len=[8,8] inst=164 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:16:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=59 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:9:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=74 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:10:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=89 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:11:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=104 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:12:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=119 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:13:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=134 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:14:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=149 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:15:13",
+      "bce-report function=checkelision_accumulate kind=bounds status=eliminated reason=proven-bounds evidence=index=[0,7],len=[8,8] inst=164 loc=/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/micro/check-elision/chemical/src/main.ch:16:13"
+    ],
+    "elided_report_summary_total8": [
+      "check-report summary total=8 eliminated=8 kept=0"
+    ],
+    "report_compile_rc": 0,
+    "mir_cond_br_count_baseline": 10,
+    "mir_cond_br_count_elided": 2,
+    "emitted_c_evidence": {
+      "method": "--emit-c Translated.c function body checkelision_accumulate",
+      "baseline_bounds_fail_calls": 8,
+      "elided_bounds_fail_calls": 0,
+      "baseline_if_branches": 10,
+      "elided_if_branches": 2,
+      "note": "baseline keeps 8 bounds checks; elided keeps only the 2 loop-condition ifs and has no fail-symbol call in accumulate"
+    }
+  },
+  "measurements": {
+    "baseline_ms": {
+      "samples": [
+        1351.255415007472,
+        1344.385890988633,
+        1355.429657996865,
+        1354.7691369894892,
+        1356.8547909962945,
+        1361.4760799973737
+      ],
+      "median": 1355.099397493177
+    },
+    "elided_ms": {
+      "samples": [
+        1344.4022519979626,
+        1341.360701015219,
+        1343.97353901295,
+        1343.189250008436,
+        1342.9796829877887,
+        1352.3495070112403
+      ],
+      "median": 1343.581394510693
+    },
+    "ratio_elided_over_baseline": 0.9915002523034167,
+    "delta_percent": -0.8499747696583348
+  },
+  "generated_at": "2026-12-25T18:25:58Z"
+}

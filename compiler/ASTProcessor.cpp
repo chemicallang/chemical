@@ -116,6 +116,8 @@ static void ct_stat_decl(const char* tag, FunctionDeclaration* d) {
 #include "compiler/mir/MIRPrototype.h"
 #include "compiler/mir/MIRMangleBuffer.h"
 #include "compiler/mir/MIRInterpProgram.h"
+#include "compiler/mir/MIRCheckElision.h"
+#include "compiler/mir/MIRRangeReport.h"
 
 #include "ctpl.h"
 
@@ -2216,7 +2218,8 @@ static void mir_dump_for_debug(const mir::MIRFunction& fn, mir::MIRModule& modul
 static bool mir_lower_and_emit_into(mir::MIRTaskContext& task, mir::MIRModule& module,
                                     FunctionDeclaration* decl, bool llvm_collect,
                                     std::string& error,
-                                    mir::MIREmissionRegistry* emission_registry = nullptr) {
+                                    mir::MIREmissionRegistry* emission_registry = nullptr,
+                                    mir::MIRCheckReportCollector* report_collector = nullptr) {
     if (!mir_eligible_function(decl)) return false;
     mir::MIRLowerer& lowerer = task.lowerer;
     // Publish this worker's lowerer as the thread's current one for the shared
@@ -2232,6 +2235,39 @@ static bool mir_lower_and_emit_into(mir::MIRTaskContext& task, mir::MIRModule& m
     if (!lowerer.lower_function(decl, task.arena, fn, error)) {
         lowerer.clear_lambda_defs();
         return false;
+    }
+    // A1.4: collect per-check report entries and enforce @checkfree after the
+    // elision pass has run (inside lower_function / lambda materialization).
+    {
+        auto collect_report = [&](const mir::MIRFunction& mf) {
+            if (report_collector != nullptr) report_collector->add_function(module, mf);
+        };
+        auto collect_checkfree = [&](const mir::MIRFunction& mf, std::string& out) {
+            if (decl == nullptr || !decl->attrs.checkfree) return;
+            std::string e = mir::checkfree_survivor_error(module, mf);
+            if (!e.empty()) {
+                if (!out.empty()) out += "; ";
+                out += e;
+            }
+        };
+        std::string checkfree_error;
+        collect_report(fn);
+        collect_checkfree(fn, checkfree_error);
+        if (decl->is_async()) {
+            collect_report(lowerer.async_poll());
+            collect_checkfree(lowerer.async_poll(), checkfree_error);
+            collect_report(lowerer.async_drop());
+            collect_checkfree(lowerer.async_drop(), checkfree_error);
+        }
+        for (const mir::MIRFunction& lf : lowerer.lambda_functions()) {
+            collect_report(lf);
+            collect_checkfree(lf, checkfree_error);
+        }
+        if (!checkfree_error.empty()) {
+            error = std::move(checkfree_error);
+            lowerer.clear_lambda_defs();
+            return false;
+        }
     }
     // Every emitted or interpreted function goes through the structural
     // verifier and the init/move dataflow before any backend sees it. This is
@@ -2376,6 +2412,15 @@ static bool mir_lower_and_emit_into(mir::MIRTaskContext& task, mir::MIRModule& m
                 error = tramp_error;
                 return false;
             }
+            if (report_collector != nullptr) report_collector->add_function(module, tramp);
+            if (decl->attrs.checkfree) {
+                std::string cf = mir::checkfree_survivor_error(module, tramp);
+                if (!cf.empty()) {
+                    error = std::move(cf);
+                    lowerer.clear_lambda_defs();
+                    return false;
+                }
+            }
             if (!validate(tramp)) return false;
             module.functions.push_back(tramp);
         }
@@ -2409,6 +2454,15 @@ static bool mir_lower_and_emit_into(mir::MIRTaskContext& task, mir::MIRModule& m
             if (!lowerer.lower_async_main_trampoline(decl, fn, task.arena, tramp, tramp_error)) {
                 error = tramp_error;
                 return false;
+            }
+            if (report_collector != nullptr) report_collector->add_function(module, tramp);
+            if (decl->attrs.checkfree) {
+                std::string cf = mir::checkfree_survivor_error(module, tramp);
+                if (!cf.empty()) {
+                    error = std::move(cf);
+                    lowerer.clear_lambda_defs();
+                    return false;
+                }
             }
             if (!validate(tramp)) return false;
             std::string tramp_c, tramp_emit_error;
@@ -2538,7 +2592,8 @@ bool mir_translate_after_declaration(
         mir::MIRDeclEmitter& decl_emitter,
         const std::vector<ASTNode*>& nodes,
         std::recursive_mutex& visitor_mutex,
-        bool llvm_collect = false) {
+        bool llvm_collect = false,
+        mir::MIRCheckReportCollector* report_collector = nullptr) {
     mir::MIRModule& module = task.module();
     mir::MIRTypeBuilder& types = task.types();
     mir::MIRLowerer& lowerer = task.lowerer;
@@ -2656,7 +2711,7 @@ bool mir_translate_after_declaration(
                         FunctionDeclaration* fd = parallel_fns[i];
                         std::string err;
                         if (mir_lower_and_emit_into(ctx, module, fd, false, err,
-                                                    emission_registry)) {
+                                                    emission_registry, report_collector)) {
                             r.emplace_back(fd, std::move(ctx.out));
                         } else {
                             failures[w].emplace_back(fd, std::move(err));
@@ -2680,6 +2735,20 @@ bool mir_translate_after_declaration(
     // everything else (impl methods, embedded-produced functions, and the
     // serial/llvm path) lowers here. Returns false when the function cannot be
     // lowered, so the caller can report the diagnostic.
+    auto report_failure = [](const std::string& name, const std::string& err) {
+        if (err.rfind("SAFE-CHECKFREE-", 0) == 0) {
+            const size_t colon = err.find(':');
+            const std::string code = colon == std::string::npos ? err
+                                                                : err.substr(0, colon);
+            const std::string rest = colon == std::string::npos
+                                         ? std::string()
+                                         : err.substr(colon + 1);
+            std::cerr << "error[" << code << "]:" << rest << " (in " << name << ")\n";
+        } else {
+            std::cerr << "[MIR] lowering/emission failed (" << name << "): "
+                      << err << "\n";
+        }
+    };
     auto lower_and_emit = [&](FunctionDeclaration* decl) -> bool {
         auto it = pre_lowered.find(decl);
         if (it != pre_lowered.end()) {
@@ -2688,16 +2757,14 @@ bool mir_translate_after_declaration(
         }
         auto failed = pre_lower_failures.find(decl);
         if (failed != pre_lower_failures.end()) {
-            std::cerr << "[MIR] lowering/emission failed (" << decl->name_str()
-                      << "): " << failed->second << "\n";
+            report_failure(decl->name_str(), failed->second);
             return false;
         }
         std::string error;
         if (!mir_lower_and_emit_into(task, module, decl, llvm_collect, error,
-                                     emission_registry)) {
+                                     emission_registry, report_collector)) {
             if (mir_eligible_function(decl)) {
-                std::cerr << "[MIR] lowering/emission failed (" << decl->name_str()
-                          << "): " << error << "\n";
+                report_failure(decl->name_str(), error);
             }
             return false;
         }
@@ -3000,6 +3067,9 @@ int ASTProcessor::implement_module(
     mir::MIRTypeBuilder mir_types_local(mir_module_local);
     mir::MIRTaskContext mir_task_local(mir_module_local, mir_types_local);
     std::recursive_mutex mir_mutex_local;
+    // A1.4 check reports accumulate across all lowering calls of this module
+    // (parallel workers + serial passes), then print sorted once.
+    mir::MIRCheckReportCollector mir_check_reports;
     mir::MIRModule& mir_module = mir_interp_program ? mir_interp_program->module : mir_module_local;
     mir_module.unavailable_symbols = unavailable_symbols;
     // A shared program is lowered one Chemical module at a time, and a backend
@@ -3039,6 +3109,27 @@ int ASTProcessor::implement_module(
     // in `debug_quick`.
     mir_lowerer.set_debug_info(options->debug_info);
     mir_lowerer.set_overflow_checks(options->overflow_checks);
+    {
+        // A1.4: reports require elision so they reflect the optimized MIR;
+        // @checkfree opts a function in lexically (inside lower_function).
+        // Ordinary emission pays no range-analysis cost unless forced with
+        // CHEM_ENABLE_CHECK_ELISION=1 (benchmark/diagnostic), and
+        // CHEM_DISABLE_CHECK_ELISION=1 forbids all elision (rollback baseline).
+        bool elide = options->bce_report || options->check_report;
+        bool forbidden = false;
+        if (const char* disable = std::getenv("CHEM_DISABLE_CHECK_ELISION")) {
+            if (disable[0] != '\0' && disable[0] != '0') {
+                elide = false;
+                forbidden = true;
+            }
+        }
+        if (const char* enable = std::getenv("CHEM_ENABLE_CHECK_ELISION")) {
+            if (enable[0] != '\0' && enable[0] != '0') elide = true;
+        }
+        mir_lowerer.set_check_elision(elide);
+        mir_lowerer.set_check_elision_forbidden(forbidden);
+        mir_lowerer.set_collect_check_reports(options->bce_report || options->check_report);
+    }
     mir_lowerer.set_source_loc_provider([this, &mir_module, &mir_visitor_mutex](uint64_t enc, mir::MIRSourceLoc& out) -> bool {
         std::lock_guard<std::recursive_mutex> lk(mir_visitor_mutex);
         if (enc == 0) return false;
@@ -3336,7 +3427,8 @@ int ASTProcessor::implement_module(
     if (mir_translate_after_declaration(c_visitor, mir_task, mir_decl,
                                         container.get_current_module_instantiations(),
                                         mir_visitor_mutex,
-                                        mir_llvm_collect)) {
+                                        mir_llvm_collect,
+                                        &mir_check_reports)) {
         had_errors = true;
     }
 
@@ -3352,7 +3444,7 @@ int ASTProcessor::implement_module(
 #endif
 
         // translating to c: function bodies via MIR, declarations via legacy
-        if(mir_translate_after_declaration(c_visitor, mir_task, mir_decl, unit.scope.body.nodes, mir_visitor_mutex, mir_llvm_collect)) {
+        if(mir_translate_after_declaration(c_visitor, mir_task, mir_decl, unit.scope.body.nodes, mir_visitor_mutex, mir_llvm_collect, &mir_check_reports)) {
             had_errors = true;
         }
 
@@ -3396,6 +3488,9 @@ int ASTProcessor::implement_module(
     if (mir_llvm_collect && mir_llvm_finish) {
         mir_llvm_finish(mir_types, mir_module);
     }
+
+    // A1.4 reports: deterministic, sorted by function/inst, stderr only.
+    mir_check_reports.emit(std::cerr, options->bce_report, options->check_report);
 
     // this will clear current module instantiations
     // so we don't translate them again
@@ -3456,6 +3551,27 @@ int ASTProcessor::emit_static_interface_stubs(CTranslationContext& c_visitor) {
     // in `debug_quick`.
     mir_lowerer.set_debug_info(options->debug_info);
     mir_lowerer.set_overflow_checks(options->overflow_checks);
+    {
+        // A1.4: reports require elision so they reflect the optimized MIR;
+        // @checkfree opts a function in lexically (inside lower_function).
+        // Ordinary emission pays no range-analysis cost unless forced with
+        // CHEM_ENABLE_CHECK_ELISION=1 (benchmark/diagnostic), and
+        // CHEM_DISABLE_CHECK_ELISION=1 forbids all elision (rollback baseline).
+        bool elide = options->bce_report || options->check_report;
+        bool forbidden = false;
+        if (const char* disable = std::getenv("CHEM_DISABLE_CHECK_ELISION")) {
+            if (disable[0] != '\0' && disable[0] != '0') {
+                elide = false;
+                forbidden = true;
+            }
+        }
+        if (const char* enable = std::getenv("CHEM_ENABLE_CHECK_ELISION")) {
+            if (enable[0] != '\0' && enable[0] != '0') elide = true;
+        }
+        mir_lowerer.set_check_elision(elide);
+        mir_lowerer.set_check_elision_forbidden(forbidden);
+        mir_lowerer.set_collect_check_reports(options->bce_report || options->check_report);
+    }
     mir_lowerer.set_source_loc_provider([this, &mir_module, &mir_visitor_mutex](uint64_t enc, mir::MIRSourceLoc& out) -> bool {
         std::lock_guard<std::recursive_mutex> lk(mir_visitor_mutex);
         if (enc == 0) return false;

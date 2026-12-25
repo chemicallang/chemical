@@ -5,6 +5,7 @@
 #include "MIRLowererHelpers.h"
 #include "MIRABI.h"
 #include "MIRPrototype.h"
+#include "MIRCheckElision.h"
 #include "preprocess/visitors/RecursiveVisitor.h"
 
 #include <cstdlib>
@@ -1263,6 +1264,30 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
         uint8_t prev;
         ~OverflowPolicyRestore() { slot = prev; }
     } overflow_policy_restore{overflow_policy_override_, prev_overflow_policy};
+    // `@checkfree` opts this function (and its lexically lowered lambdas/async
+    // bodies) into the check-elision pass; ordinary functions keep the zero
+    // analysis overhead unless reports/forced elision are enabled.
+    const bool prev_checkfree_active = checkfree_elision_active_;
+    checkfree_elision_active_ = decl != nullptr && decl->attrs.checkfree;
+    struct CheckfreeRestore {
+        bool& slot;
+        bool prev;
+        ~CheckfreeRestore() { slot = prev; }
+    } checkfree_restore{checkfree_elision_active_, prev_checkfree_active};
+    // `@checkfree` is a safe-only proof contract: reject unsafe declarations
+    // and any body containing an explicit unsafe boundary/operation before
+    // lowering/elision (same scanner as the [no_unsafe] effect rule).
+    if (decl != nullptr && decl->attrs.checkfree) {
+        if (decl->is_unsafe()) {
+            error = "SAFE-CHECKFREE-002: @checkfree cannot be applied to an unsafe function";
+            return false;
+        }
+        if (body_uses_unsafe(decl)) {
+            error = "SAFE-CHECKFREE-002: @checkfree function contains an unsafe block, "
+                    "expression, or operation";
+            return false;
+        }
+    }
     if (decl->is_async()) {
         if (decl->attrs.noreturn) {
             error = "SAFE-NORETURN-001: [noreturn] is not supported on async functions "
@@ -1276,7 +1301,9 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
             return false;
         }
         lambda_scope_tag_ = sanitized_symbol_tag(intern_function(decl));
-        return lower_async_function(decl, arena, func, error);
+        const bool ok = lower_async_function(decl, arena, func, error);
+        if (ok) finalize_async_checks(func);
+        return ok;
     }
     // Cache the "constructor writes the whole result" proof now, while this
     // function's body (which this module owns) is still alive, so a dependent
@@ -1564,7 +1591,22 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
         !check_function_effects(module_, func, decl, error)) {
         return false;
     }
+    finalize_function_checks(func);
     return true;
+}
+
+void MIRLowerer::finalize_function_checks(MIRFunction& fn) {
+    MIRCheckElisionOptions options;
+    options.enabled = !check_elision_forbidden_ &&
+                      (check_elision_enabled_ || checkfree_elision_active_);
+    options.collect_reports = collect_check_reports_;
+    (void) elide_function_checks(module_, fn, options);
+}
+
+void MIRLowerer::finalize_async_checks(MIRFunction& ramp) {
+    finalize_function_checks(ramp);
+    finalize_function_checks(async_poll_);
+    finalize_function_checks(async_drop_);
 }
 
 } // namespace mir

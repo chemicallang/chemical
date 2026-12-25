@@ -57,6 +57,16 @@ public:
     bool overflow_checks = false;
 
     /**
+     * A1.4 check-elision reports (stderr, off by default).
+     * `--check-report`: one line per emitted runtime check + summary totals.
+     * `--bce-report`: one line per eliminated proof with range/difference
+     * evidence + summary totals. Requesting either disables compilation cache
+     * reuse so the report always reflects this compilation.
+     */
+    bool bce_report = false;
+    bool check_report = false;
+
+    /**
      * emit the translated c
      */
     bool emit_c = false;

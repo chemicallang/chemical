@@ -85,6 +85,8 @@ void print_help() {
                  "--safety-report json -[empty]     emit one JSON object per module (JSONL)\n"
                  "--overflow-checks   -[empty]      trap on signed add/sub/mul/neg overflow\n"
                  "--checked-release   -[empty]      opt-in checked release: release_fast optimization + signed overflow checks\n"
+                 "--bce-report        -[empty]      report eliminated bounds/overflow/div/shift checks (stderr)\n"
+                 "--check-report      -[empty]      report every runtime check with kept/eliminated status (stderr)\n"
                  "--arg-[arg]         -arg-[arg]    can be used to provide arguments to build.lab\n"
                  //                 "--verify            -o            do not compile, only verify source code\n"
                  "--jit               -jit          do just in time compilation using Tiny CC\n"
@@ -410,6 +412,8 @@ int compiler_main(int argc, char *argv[]) {
             CmdOption("safety-report-json", CmdOptionType::NoValue),
             CmdOption("overflow-checks", "foverflow-checks", CmdOptionType::NoValue),
             CmdOption("checked-release", "checked-release", CmdOptionType::NoValue),
+            CmdOption("bce-report", "bce-report", CmdOptionType::NoValue),
+            CmdOption("check-report", "check-report", CmdOptionType::NoValue),
             CmdOption("benchmark", "bm", CmdOptionType::NoValue),
             CmdOption("benchmark-files", "bm-files", CmdOptionType::NoValue),
             CmdOption("benchmark-modules", "bm-modules", CmdOptionType::NoValue),
@@ -637,6 +641,13 @@ int compiler_main(int argc, char *argv[]) {
         }
         opts->overflow_checks = options.has_value("overflow-checks", "foverflow-checks") ||
                                 options.has_value("checked-release", "checked-release");
+        opts->bce_report = options.has_value("bce-report", "bce-report");
+        opts->check_report = options.has_value("check-report", "check-report");
+        if(opts->bce_report || opts->check_report) {
+            // The report must reflect this compilation, never a cached object
+            // that skipped lowering/elision.
+            opts->is_caching_enabled = false;
+        }
         if(opts->safety_report) {
             // The audit must see parsed declarations, not cached objects.
             opts->is_caching_enabled = false;

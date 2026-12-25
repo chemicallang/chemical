@@ -1,0 +1,44 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "check-elision"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.4 bounds-check elision / @checkfree micro (TCC checked-release)"
+runs = 6
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Same Chemical source body in both arms: baseline has no @checkfree (checks kept, elision gated off by default); elided adds @checkfree and runs A1.4 check elimination. TCC release compiler, --checked-release; stdout/exit parity required. Exploratory receipt; host load gate recorded honestly."
+
+[parity]
+mode = "exit_and_stdout_sha256"
+expected_sha256 = ""
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+baseline_dir = "chemical-baseline"
+compiler = "TCCCompiler"
+mode = "checked-release"
+flags = ["--checked-release", "--no-cache"]
+overflow_policy = "checked-release (signed checks on; workload uses u32/u64 counters and u64 array)"
+
+[rival]
+name = "baseline-no-elision"
+language = "chemical"
+source_dir = "chemical-baseline"
+entry = "chemical-baseline/chemical.mod"
+compiler = "TCCCompiler"
+flags = ["--checked-release", "--no-cache"]
+tier = "exploratory"

@@ -11,6 +11,7 @@
 #include "MIRTypeBuilder.h"
 #include "MIRBuilder.h"
 #include "MIRHotOps.h"
+#include "MIRCheckSite.h"
 #include "std/chem_string_view.h"
 #include "compiler/async/AsyncLoweringPlan.h"
 
@@ -440,6 +441,11 @@ public:
         async_normalize_ = o.async_normalize_;
         source_loc_provider_ = o.source_loc_provider_;
         debug_info_ = o.debug_info_;
+        overflow_checks_ = o.overflow_checks_;
+        check_elision_enabled_ = o.check_elision_enabled_;
+        checkfree_elision_active_ = o.checkfree_elision_active_;
+        check_elision_forbidden_ = o.check_elision_forbidden_;
+        collect_check_reports_ = o.collect_check_reports_;
         visitor_mutex_ = o.visitor_mutex_;
     }
 
@@ -549,6 +555,21 @@ public:
     void set_overflow_checks(bool on) { overflow_checks_ = on; }
 
     /**
+     * Enable post-CFG range-based check elision (A1.4) globally for this
+     * lowering run (reports or a forced benchmark run). Ordinary emission does
+     * not run the range pass (A1.3 integration note: no ordinary compile cost);
+     * `@checkfree` functions opt in lexically inside lower_function. Never
+     * turns checks off.
+     */
+    void set_check_elision(bool on) { check_elision_enabled_ = on; }
+
+    /** Rollback/diagnostic switch: forbid all elision (incl. @checkfree). */
+    void set_check_elision_forbidden(bool on) { check_elision_forbidden_ = on; }
+
+    /** Populate per-check evidence strings for --bce-report / --check-report. */
+    void set_collect_check_reports(bool on) { collect_check_reports_ = on; }
+
+    /**
      * The `FileScope`s of the files that were parsed for the module currently
      * being lowered. A non-retained function's body lives on the module
      * allocator, which is cleared once its module is compiled, so a body
@@ -644,7 +665,13 @@ private:
      * `__chc_overflow_fail`, ...); the block passes the current source
      * location so the abort profile can report where the check failed.
      */
-    void emit_abort_unless(ValueId condition, const char* fail_symbol);
+    void emit_abort_unless(ValueId condition, const char* fail_symbol,
+                           const MIRCheckProofSpec& proof = MIRCheckProofSpec{});
+
+    /** Run the A1.4 check-elision pass over one complete function. */
+    void finalize_function_checks(MIRFunction& fn);
+    /** Run check elision over an async ramp and its poll/drop generated bodies. */
+    void finalize_async_checks(MIRFunction& ramp);
 
     /** Reject integer division/remainder by zero and signed MIN / -1. */
     void emit_division_check(ValueId lhs, ValueId rhs, TypeId type, MIRBinaryOp op);
@@ -663,7 +690,7 @@ private:
      */
     ValueId lower_float_to_int(ValueId value, TypeId src, TypeId dst);
     /** Trap (checked profile only) on signed unary negation of MIN. */
-    void emit_negation_check(ValueId operand, TypeId type);
+    void emit_negation_check(ValueId operand, TypeId type, ValueId result = MIR_NULL);
 
     /** Apply the division/shift guards for a compound assignment operator. */
     void emit_compound_assignment_checks(MIRBinaryOp op, ValueId lhs, ValueId rhs, TypeId type);
@@ -1738,6 +1765,14 @@ private:
     bool debug_info_ = false;
     /** Trap on signed add/sub/mul/neg overflow. See set_overflow_checks. */
     bool overflow_checks_ = false;
+    /** A1.4 global range-based check elision (reports / forced runs). */
+    bool check_elision_enabled_ = false;
+    /** Lexical `@checkfree` opt-in for the function currently being lowered. */
+    bool checkfree_elision_active_ = false;
+    /** Rollback/diagnostic switch from CHEM_DISABLE_CHECK_ELISION. */
+    bool check_elision_forbidden_ = false;
+    /** Collect evidence/abstract facts for check/bce reports (off by default). */
+    bool collect_check_reports_ = false;
     /**
      * Per-function `@overflow` policy active while lowering the current body:
      * 0 = inherit `overflow_checks_`, 1 = wrap (suppress signed overflow

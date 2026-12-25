@@ -690,6 +690,7 @@ set(COMMON_SOURCES
         compiler/mir/MIRBorrowCheck.cpp
         compiler/mir/MIRRegionSignature.cpp
         compiler/mir/MIRFacts.cpp
+        compiler/mir/MIRRangeAnalysis.cpp
         compiler/mir/MIRTypeBuilder.cpp
         compiler/mir/MIRLowerer.cpp
         compiler/mir/MIRLowerExpr.cpp
@@ -1014,6 +1015,7 @@ target_include_directories(TCCCompiler PRIVATE
 #   cmake --build cmake-build-debug --target MIRTests && ./cmake-build-debug/MIRTests
 add_executable(MIRTests
         compiler/mir/tests/mir_tests.cpp
+        compiler/mir/tests/mir_range_tests.cpp
         compiler/mir/MIRArena.cpp
         compiler/mir/MIRInstruction.cpp
         compiler/mir/MIRBuilder.cpp
@@ -1027,6 +1029,7 @@ add_executable(MIRTests
         compiler/mir/MIRTargetSupport.cpp
         compiler/mir/MIRDeclPrinter.cpp
         compiler/mir/MIRFacts.cpp
+        compiler/mir/MIRRangeAnalysis.cpp
         compiler/mir/MIRInterpreter.cpp
         # `MIRInterpreter` reports a comptime-stack-exhaustion diagnostic through
         # `chem::comptime_stack_error_message`; the MIR tests need its definition.

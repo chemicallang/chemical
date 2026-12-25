@@ -1,0 +1,82 @@
+[  0%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRArena.cpp.o
+[  0%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRBorrowCheck.cpp.o
+[  0%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRBuilder.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRDeclPrinter.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRDump.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIREmitter.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIREmitterJs.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRFacts.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRInstruction.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRInterpreter.cpp.o
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:18[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIREmitter.cpp:7[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15:[m[K [01;35m[Kwarning: [m[K‘[01m[Kstd::ostream& chem::[01;32m[Koperator<<[m[K(std::ostream&, const string_view&)[m[K’ has not been declared within ‘[01m[Kchem[m[K’
+  195 | std::ostream& [01;35m[Kchem[m[K::operator<<(std::ostream& os, const chem::string_view& str);
+      |               [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30:[m[K [01;36m[Knote: [m[Konly here as a ‘[01m[Kfriend[m[K’
+  170 |         friend std::ostream& [01;36m[Koperator[m[K<<(std::ostream& os, const chem::string_view& str);
+      |                              [01;36m[K^~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:19[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17:[m[K [01;35m[Kwarning: [m[K‘[01m[Knodiscard[m[K’ attribute applied to ‘[01m[Kvoid BufferedWriter::[01;32m[KsetPositionUnsafely[m[K(std::size_t)[m[K’ with void return type [[01;35m[K-Wattributes[m[K]
+   78 |     inline void [01;35m[KsetPositionUnsafely[m[K(std::size_t position) noexcept {
+      |                 [01;35m[K^~~~~~~~~~~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:18[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRDeclPrinter.cpp:14[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15:[m[K [01;35m[Kwarning: [m[K‘[01m[Kstd::ostream& chem::[01;32m[Koperator<<[m[K(std::ostream&, const string_view&)[m[K’ has not been declared within ‘[01m[Kchem[m[K’
+  195 | std::ostream& [01;35m[Kchem[m[K::operator<<(std::ostream& os, const chem::string_view& str);
+      |               [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30:[m[K [01;36m[Knote: [m[Konly here as a ‘[01m[Kfriend[m[K’
+  170 |         friend std::ostream& [01;36m[Koperator[m[K<<(std::ostream& os, const chem::string_view& str);
+      |                              [01;36m[K^~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRMangleBuffer.h:19[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/preprocess/2c/BufferedWriter.h:78:17:[m[K [01;35m[Kwarning: [m[K‘[01m[Knodiscard[m[K’ attribute applied to ‘[01m[Kvoid BufferedWriter::[01;32m[KsetPositionUnsafely[m[K(std::size_t)[m[K’ with void return type [[01;35m[K-Wattributes[m[K]
+   78 |     inline void [01;35m[KsetPositionUnsafely[m[K(std::size_t position) noexcept {
+      |                 [01;35m[K^~~~~~~~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:[m[K In member function ‘[01m[Kuint64_t mir::MIRInterpreter::Impl::[01;32m[Kdo_binary[m[K(mir::MIRBinaryOp, uint64_t, uint64_t, mir::TypeId, mir::TypeId, const mir::{anonymous}::TypeInfo&, const std::vector<mir::{anonymous}::TypeInfo>&, const mir::MIRModule&, bool, bool)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:1030:41:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kmodule[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+ 1030 |                        [01;35m[Kconst MIRModule& module[m[K, bool a_addr = false, bool b_addr = false) {
+      |                        [01;35m[K~~~~~~~~~~~~~~~~~^~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRBorrowCheck.cpp:[m[K In function ‘[01m[Kmir::MIRBorrowCheckResult mir::[01;32m[Kcheck_function_borrows[m[K(const MIRModule&, const MIRFunction&, uint32_t)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRBorrowCheck.cpp:3253:10:[m[K [01;35m[Kwarning: [m[Kvariable ‘[01m[Ktarget_from_address[m[K’ set but not used [[01;35m[K-Wunused-but-set-variable[m[K]
+ 3253 |     auto [01;35m[Ktarget_from_address[m[K = [&](const MIROperand& op, LoanTarget& out) -> bool {
+      |          [01;35m[K^~~~~~~~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIREmitter.cpp:555:20:[m[K [01;35m[Kwarning: [m[K‘[01m[Kstd::string mir::[01;32m[Kfn_ptr_type[m[K(const MIRModule&, const MIRTypeRecord&)[m[K’ defined but not used [[01;35m[K-Wunused-function[m[K]
+  555 | static std::string [01;35m[Kfn_ptr_type[m[K(const MIRModule& module, const MIRTypeRecord& r) {
+      |                    [01;35m[K^~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIREmitter.cpp:193:13:[m[K [01;35m[Kwarning: [m[K‘[01m[Kstd::string mir::{anonymous}::[01;32m[Kescape_c_string[m[K(const char*, uint32_t)[m[K’ defined but not used [[01;35m[K-Wunused-function[m[K]
+  193 | std::string [01;35m[Kescape_c_string[m[K(const char* data, uint32_t len) {
+      |             [01;35m[K^~~~~~~~~~~~~~~[m[K
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRMoveCheck.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRRegionSignature.cpp.o
+[ 50%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRTargetSupport.cpp.o
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:[m[K At global scope:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:78:13:[m[K [01;35m[Kwarning: [m[K‘[01m[Kvoid mir::{anonymous}::[01;32m[Kmem_unregister[m[K(std::vector<HeapRange>*, void*)[m[K’ defined but not used [[01;35m[K-Wunused-function[m[K]
+   78 | static void [01;35m[Kmem_unregister[m[K(std::vector<HeapRange>* ranges, void* p) {
+      |             [01;35m[K^~~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRBorrowCheck.cpp:[m[K At global scope:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRBorrowCheck.cpp:166:6:[m[K [01;35m[Kwarning: [m[K‘[01m[Kbool mir::{anonymous}::[01;32m[Ktargets_overlap[m[K(const mir::MIRFunction&, const LoanTarget&, const LoanTarget&)[m[K’ defined but not used [[01;35m[K-Wunused-function[m[K]
+  166 | bool [01;35m[Ktargets_overlap[m[K(const MIRFunction& fn, const LoanTarget& a, const LoanTarget& b) {
+      |      [01;35m[K^~~~~~~~~~~~~~~[m[K
+[100%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/MIRVerifier.cpp.o
+[100%] Building CXX object CMakeFiles/MIRTests.dir/compiler/mir/tests/mir_tests.cpp.o
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:[m[K In static member function ‘[01m[Kstatic uint64_t mir::MIRInterpreter::Impl::[01;32m[Khost_realloc[m[K(void*, const uint64_t*, uint32_t)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:1968:24:[m[K [01;35m[Kwarning: [m[Kpointer ‘[01m[Kold[m[K’ may be used after ‘[01m[Kvoid*[01;32m[K realloc[m[K(void*, size_t)[m[K’ [[01;35m[K-Wuse-after-free[m[K]
+ 1968 |         [01;35m[Kimpl->heap_free(old)[m[K;
+      |         [01;35m[K~~~~~~~~~~~~~~~^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:1966:27:[m[K [01;36m[Knote: [m[Kcall to ‘[01m[Kvoid*[01;32m[K realloc[m[K(void*, size_t)[m[K’ here
+ 1966 |     void* p = [01;36m[Kstd::realloc(old, sz ? sz : 1)[m[K;
+      |               [01;36m[K~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~[m[K
+[100%] Building CXX object CMakeFiles/MIRTests.dir/utils/StackSpace.cpp.o
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:[m[K In member function ‘[01m[Kuint64_t mir::MIRInterpreter::Impl::[01;32m[Kdo_binary[m[K(mir::MIRBinaryOp, uint64_t, uint64_t, mir::TypeId, mir::TypeId, const mir::{anonymous}::TypeInfo&, const std::vector<mir::{anonymous}::TypeInfo>&, const mir::MIRModule&, bool, bool)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:1061:60:[m[K [01;35m[Kwarning: [m[K‘[01m[Kvoid*[01;32m[K memcpy[m[K(void*, const void*, size_t)[m[K’ reading 8 bytes from a region of size 4 [[01;35m[K-Wstringop-overread[m[K]
+ 1061 |                 if (rt.is_double) { uint64_t o; [01;35m[Kstd::memcpy(&o, &r, 8)[m[K; return o; }
+      |                                                 [01;35m[K~~~~~~~~~~~^~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/MIRInterpreter.cpp:1046:23:[m[K [01;36m[Knote: [m[Ksource object ‘[01m[Kr[m[K’ of size 4
+ 1046 |                 float [01;36m[Kr[m[K = 0;
+      |                       [01;36m[K^[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/tests/mir_tests.cpp:[m[K In lambda function:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/mir/tests/mir_tests.cpp:2619:27:[m[K [01;35m[Kwarning: [m[Kunused variable ‘[01m[Kdst[m[K’ [[01;35m[K-Wunused-variable[m[K]
+ 2619 |             const PlaceId [01;35m[Kdst[m[K = b.alloc_place(outer2_id);
+      |                           [01;35m[K^~~[m[K
+[100%] Linking CXX executable MIRTests
+[100%] Built target MIRTests

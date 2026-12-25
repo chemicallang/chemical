@@ -1,0 +1,113 @@
+schema = "bench-suite-manifest.v1"
+suite = "clbg-kernels"
+tier = "strict-1to1"
+labels = ["exploratory", "clang-21", "not-a-claim"]
+host_note = "Local baseline only: clang 21.1.8 is a labelled fallback, not pinned clang-23; Blood v0.0.17 unavailable; shared-host load exceeded 0.5 during runs."
+claim_policy = "No claims; targets.json bars are goals, not results. Per-workload receipts are tier=exploratory and validated with --host-policy current."
+harness_commands = [
+  "./scripts/bench-prove.sh doctor --out bench/competitive/results/local-baseline-run/logs/doctor.json",
+  "./scripts/bench-prove.sh run --suite clbg-kernels --workload <kernel> --out bench/competitive/results/local-baseline-run --chemical-compiler \"$PWD/cmake-build-debug/Compiler\" --chemical-flag=--no-cache --allow-pthread --allow-exploratory",
+  "python3 bench/competitive/suites/clbg-kernels/scripts/run_checked_release.py --out bench/competitive/results/local-baseline-run/checked-release",
+  "python3 bench/competitive/suites/clbg-kernels/scripts/run_tcc_micro.py --out bench/competitive/results/local-baseline-run/extra/tcc-micro.json",
+  "./scripts/bench-prove.sh validate --receipts bench/competitive/results/local-baseline-run --host-policy current",
+]
+results_dir = "bench/competitive/results/local-baseline-run"
+
+[safety]
+safe_tier_unsafe_tokens = 0
+require_source_audit = true
+require_runtime_audit = true
+allow_pthread = true
+pthread_note = "Chemical std/environment links unused pthread_create/pthread_join; workloads are single-threaded, declared explicitly with --allow-pthread, no threads spawned."
+runtime_forbidden = ["gc", "scheduler", "bendrt", "refcount", "unwind", "runtime_vm"]
+source_forbidden = ["unsafe", "ffi", "raw", "asm"]
+
+[pins_observed]
+clang = "21.1.8 (host fallback; pinned clang-23 absent)"
+gcc = "15.2.0"
+rustc = "1.96.0"
+chemical_compiler = "v0.6.10 (cmake-build-debug/Compiler, LLVM backend)"
+chemical_tcc = "v0.6.10 (cmake-build-debug/TCCCompiler, extra micro)"
+blood = "unavailable (pinned v0.0.17)"
+goose = "not used for CLBG"
+clang_pinned = "clang-23"
+
+[workloads.nbody]
+n = 5000000
+cli_arg = true
+source = "nbody/chemical/src/main.ch"
+c_source = "nbody/c/main.c"
+tier = "strict-1to1"
+receipt = "clbg-kernels-nbody.json"
+checked_receipt = "checked-release/clbg-kernels-nbody.json"
+expected_sha256 = "9e6262e9c055ce334b0a857555496545c90e536b87df2c7b30bc3732e06650fa"
+chemical_flags = ["--mode", "release_fast", "--no-cache"]
+checked_flags = ["--checked-release", "--no-cache"]
+c_flags = ["-O3", "-march=x86-64-v3", "-ffp-contract=off", "-lm"]
+fma_policy = "off (C -ffp-contract=off; Chemical LLVM generic target has no FMA)"
+target_bar = { chemical_target_ms = 178, required_speedup_vs_c = 1.04, peak_rss_mib_max = 1.5, stripped_kib_max = 105 }
+
+[workloads.spectral-norm]
+n = 2500
+cli_arg = true
+source = "spectral-norm/chemical/src/main.ch"
+c_source = "spectral-norm/c/main.c"
+tier = "strict-1to1"
+receipt = "clbg-kernels-spectral-norm.json"
+checked_receipt = "checked-release/clbg-kernels-spectral-norm.json"
+expected_sha256 = "f9d5b5e3eb7657cf1bbba4cc856651864df9cd9fd9a6be9b9bc5fcbb67150deb"
+chemical_flags = ["--mode", "release_fast", "--no-cache"]
+checked_flags = ["--checked-release", "--no-cache"]
+c_flags = ["-O3", "-march=x86-64-v3", "-ffp-contract=off", "-lm"]
+fma_policy = "off (C -ffp-contract=off; Chemical LLVM generic target has no FMA); safe Newton sqrt in Chemical"
+target_bar = { chemical_target_ms = 318, required_speedup_vs_c = 1.04, peak_rss_mib_max = 1.5, stripped_kib_max = 105 }
+
+[workloads.fannkuch-redux]
+n = 10
+cli_arg = true
+source = "fannkuch-redux/chemical/src/main.ch"
+c_source = "fannkuch-redux/c/main.c"
+tier = "strict-1to1"
+receipt = "clbg-kernels-fannkuch-redux.json"
+checked_receipt = "checked-release/clbg-kernels-fannkuch-redux.json"
+expected_sha256 = "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8"
+chemical_flags = ["--mode", "release_fast", "--no-cache"]
+checked_flags = ["--checked-release", "--no-cache"]
+c_flags = ["-O3", "-march=x86-64-v3", "-ffp-contract=off", "-lm"]
+fma_policy = "not applicable (integer kernel); -ffp-contract=off kept for uniform C flags"
+target_bar = { chemical_target_ms = 210, required_speedup_vs_c = 1.12, peak_rss_mib_max = 1.5, stripped_kib_max = 100 }
+
+[workloads.mandelbrot]
+n = 4000
+cli_arg = true
+source = "mandelbrot/chemical/src/main.ch"
+c_source = "mandelbrot/c/main.c"
+tier = "strict-1to1"
+receipt = "clbg-kernels-mandelbrot.json"
+checked_receipt = "checked-release/clbg-kernels-mandelbrot.json"
+expected_sha256 = "3f891c7f87b1fd1268f19f7d3e82a389d807f95319d04e35cfe594d1fc95e67f"
+parity_mode = "stdout_sha256 (PBM bytes exact, max_diff=0, 2000013 bytes)"
+chemical_flags = ["--mode", "release_fast", "--no-cache"]
+checked_flags = ["--checked-release", "--no-cache"]
+c_flags = ["-O3", "-march=x86-64-v3", "-ffp-contract=off", "-lm"]
+fma_policy = "off (C -ffp-contract=off; Chemical LLVM generic target has no FMA)"
+target_bar = { chemical_target_ms = 970, required_speedup_vs_c = 1.05, peak_rss_mib_max = 3.4, stripped_kib_max = 100 }
+
+[workloads.binary-trees]
+n = 16
+cli_arg = true
+source = "binary-trees/chemical/src/main.ch"
+c_source = "binary-trees/c/main.c"
+tier = "strict-1to1"
+receipt = "clbg-kernels-binary-trees.json"
+checked_receipt = "checked-release/clbg-kernels-binary-trees.json"
+expected_sha256 = "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0"
+chemical_flags = ["--mode", "release_fast", "--no-cache"]
+checked_flags = ["--checked-release", "--no-cache"]
+c_flags = ["-O3", "-march=x86-64-v3", "-ffp-contract=off", "-lm"]
+fma_policy = "not applicable (integer/tree kernel)"
+target_bar = { chemical_target_ms = 270, required_speedup_vs_c = 1.17, peak_rss_mib_max = 9.0, stripped_kib_max = 100 }
+
+[extra_micro]
+tcc_results = "extra/tcc-micro.json"
+note = "TCCCompiler compiled all five ports with exact parity; compile time ~0.6-0.9 s, stripped binaries ~322-334 KiB, runtime 1.1-7.7 s (exploratory extra only; primary timing is LLVM)."

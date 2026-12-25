@@ -1,0 +1,44 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "hello"
+tier = "exploratory"
+claim_kind = "size"
+title = "CLI hello startup / RSS / stripped binary size smoke (TCC target)"
+runs = 10
+warmup = 3
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "spawn-to-exit process wall time via fork/exec + wait4; parity verified before timing; safe-tier benchmark source has 0 unsafe/FFI/raw/asm tokens (libc I/O comes from import std)"
+
+[parity]
+mode = "stdout_sha256"
+expected_sha256 = "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = []
+overflow_policy = "legacy-release-wrap (release_fast default; opt-in checked profile is P0.5, not wired here)"
+
+[rival]
+name = "clang"
+language = "c"
+source_dir = "c"
+source = "c/main.c"
+compiler = "clang"
+flags = ["-O3", "-march=x86-64-v3"]
+pinned = "clang-23"
+tier = "strict-1to1"

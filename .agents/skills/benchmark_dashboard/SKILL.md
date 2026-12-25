@@ -1,6 +1,6 @@
 ---
 name: Benchmark Dashboard
-description: The Chemical compiler benchmark & release analytics system — how the static GitHub Pages dashboard works, the JSON data model (manifest/daily/release records), the bash collection scripts (bench-*.sh), the GitHub Actions workflows (benchmark-daily/release), and the critical pitfalls (hidden upload dirs, worktree submodules, gh-pages-only data). Load when working on the dashboard, benchmark collection, or analytics workflows.
+description: The Chemical compiler benchmark & release analytics system — how the static GitHub Pages dashboard works, the JSON data model (manifest/daily/release records), the bash collection scripts (bench-*.sh), the GitHub Actions workflows (benchmark-daily/release), and the critical pitfalls (hidden upload dirs, worktree submodules, gh-pages-only data). Explicit exception: small redacted competitive claim receipts live under `bench/competitive/results/` on main (not dashboard analytics). Load when working on the dashboard, benchmark collection, analytics workflows, or competitive claim receipts.
 ---
 
 # Benchmark & Release Analytics Dashboard — Skill
@@ -37,12 +37,21 @@ main branch                              gh-pages branch (deployed site)
                                          assets/vendor/chart.umd.min.js
 ```
 
-**THE most important rule: benchmark data and the dashboard site NEVER live on
-`main`.** The collection scripts live on `main` (under `scripts/`), but every
-measurement and the entire site live on the **`gh-pages` branch**.
-`scripts/bench-push-pages.sh` **refuses** to push to `main`/`master`/the
-default branch (it exits 3). Never commit benchmark JSON to `main`. Locally,
-data is staged in a gitignored `.bench-data/` directory.
+**THE most important rule: dashboard benchmark analytics and the dashboard site
+NEVER live on `main`.** The collection scripts live on `main` (under `scripts/`),
+but every dashboard measurement and the entire site live on the **`gh-pages`
+branch**. `scripts/bench-push-pages.sh` **refuses** to push to
+`main`/`master`/the default branch (it exits 3). Never commit dashboard
+benchmark JSON (`data/manifest.json`, `data/daily/**`, `data/releases/**`) to
+`main`. Locally, data is staged in a gitignored `.bench-data/` directory.
+
+> **Explicit exception (see §5.1):** small, redacted **competitive claim
+> receipts** (`bench/competitive/results/<version>/**/*.json` + generated
+> summaries) live on `main` so claims are source-auditable and linked from
+> README/release notes. Those are *not* dashboard analytics data. Dashboard
+> daily/release analytics remain gh-pages-only; never mix the two contracts.
+> Agent-facing proof commands live in `scripts/bench-prove.sh` (load the
+> `bench_proof` skill for claims).
 
 - Collection = bash + jq (deterministic, fault-tolerant).
 - Data = plain JSON files on `gh-pages`. No database, no server.
@@ -301,6 +310,7 @@ returns 0 even when tests fail — **status must be derived from parsed counts**
 |---|---|---|
 | `benchmark-daily.yml` | schedule 03:00 UTC + manual | **11-platform matrix** mirroring `build-and-release.yml` (linux/macos/windows × x64/arm64 + alpine + mingw/msvcrt variants). Each job builds BOTH targets (TCCCompiler + LLVM Compiler; `skip_llvm` input defaults **false** and the schedule **always** builds LLVM), then runs `bench-collect-daily.sh` with that job's `--platform`/`--arch` (all 3 backends incl. interpreter), uploading a per-platform record artifact. A final `publish` job (`if: always()`, `fail-fast: false`, `actions/download-artifact` with `if-no-files-found: ignore`) merges all records, rebuilds `data/manifest.json`, and pushes to gh-pages — **one platform failing never blocks the others or the publish**. Inputs: `commit` (default HEAD), `skip_llvm`. |
 | `benchmark-release.yml` | manual only (`release_tag`); does **not** run on release published | Matrix of platform jobs mirroring build-and-release (linux x64/arm64, alpine x64/arm64, macos x64/arm64, windows x64/arm64, windows-mingw x64/arm64 + msvcrt). Each downloads the release's assets, merges the tag's own test sources, runs hello + module benchmarks AND the full test suite in ONE collect step (no `quick`/`skip_llvm` inputs — deliberately, to avoid a second workflow launch), then publishes → gh-pages. |
+| `bench-prove.yml` | PR + push/tag/release (`v*`) | **Competitive proof gate** (separate from dashboard workflows): `docs-policy`, path-filtered `safety-tests`, hosted `bench-smoke` (never claim-grade), `bench-prove` claim gate validating attached/committed receipts (fails if a claim has no evidence), and `release-gate` on a pinned self-hosted runner for full core suites. Does not publish dashboard data. |
 | `build-and-release.yml` | manual + `releaseIt` commits | Builds release binaries for all platforms; `config` input: `Release` → `chemical` repo, `RelWithDebInfo`/`Debug` → **`chemical-debug` repo** with `-debug` suffix zips. `deploy-debug` job aggregates debug zips; it has `if: always() && ...` so one failed platform doesn't skip the whole debug publish. |
 
 ---
@@ -503,6 +513,52 @@ Verify with raw.githubusercontent (bypasses CDN cache) or
 `curl -s ...?cachebust` — and confirm the deployed file is byte-identical to
 what you tested (`sha256sum` both). Browser agents have flaked on stale cached
 pages; curl + the Node harness are the reliable checks.
+
+---
+
+## 5.1 Explicit exception: competitive claim receipts on `main`
+
+The gh-pages-only rule governs **dashboard analytics** (`data/manifest.json`,
+`data/daily/**`, `data/releases/**`) and the dashboard site files. Competitive
+**claim-bearing** receipts are a separate contract with a separate harness, and
+they live on `main`:
+
+| Data | Location | Shape |
+|---|---|---|
+| Dashboard daily/release analytics + site | `gh-pages` only | manifest/daily/release JSON, site assets (~hundreds of KB per record) |
+| Competitive claim receipts (`bench/competitive/results/<version>/**`) | **`main`** | small, redacted, deterministic JSON receipts + generated `summary.md`; **no binaries, no raw multi-GB logs** |
+| Competitive harness/suites/pins/targets | **`main`** under `bench/competitive/` | `harness/`, `suites/`, `pins.toml`, `targets.json`, `receipt.schema.json`, `README.md`, `METHODOLOGY.md` |
+
+Why the split: claim receipts must be reviewable in the PR diff, hash-checked by
+the validator, and referenced by generated README/release tables
+(`gen_report.py --check`). Dashboard analytics remain published on `gh-pages`
+and are never committed to `main`. The dashboard collection scripts and
+workflows (`scripts/bench-*.sh`, `benchmark-daily.yml`, `benchmark-release.yml`,
+`bench-push-pages.sh`) are untouched and keep the gh-pages-only contract.
+
+Agent-facing commands (`scripts/bench-prove.sh` — load the `bench_proof` skill
+for the full workflow):
+
+```bash
+./scripts/bench-prove.sh doctor        # env/pins; unavailable rivals recorded, never zero
+./scripts/bench-prove.sh build --base <git-ref> --head HEAD --modes tcc,llvm
+./scripts/bench-prove.sh run \
+  --base <git-ref> --head HEAD --suite <suite> --workloads all \
+  --runs 10 --order ABBA --out bench/competitive/results/<version>/<suite>
+./scripts/bench-prove.sh validate \
+  --receipts bench/competitive/results/<version> \
+  --targets bench/competitive/targets.json
+./scripts/bench-prove.sh gate --pr <number> --base <git-ref> --head HEAD \
+  --suites <required-suite-list> --claims feature,perf
+./scripts/bench-prove.sh report        # regenerate summaries/README tables; CI checks gen_report.py --check
+./scripts/bench-prove.sh self-test
+```
+
+Receipt schema: `bench/competitive/receipt.schema.json`. Policy:
+`bench/competitive/README.md` + `METHODOLOGY.md`. The new
+`.github/workflows/bench-prove.yml` enforces the claim gate; it does not replace
+or modify the dashboard workflows. Raw run logs/binaries stay outside git; only
+the small redacted receipts (with hashes/paths to artifacts) are committed.
 
 ---
 

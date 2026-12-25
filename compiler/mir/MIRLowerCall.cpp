@@ -11082,6 +11082,35 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
         }
     }
     fill_param_retain_regions(sig, decl->params, lifetimes);
+    // A1.1 additive origin masks: consume the A1.2 frontend metadata, or
+    // derive conservative masks from the existing region/lifetime fields for
+    // legacy explicit-lifetime declarations. Existing region fields are left
+    // untouched so the legacy borrow checks keep their exact semantics.
+    {
+        MIRRegionOriginConfig origin_config;
+        origin_config.contract = MIROriginContract::ExistingLifetime;
+        origin_config.param_count = static_cast<uint32_t>(decl->params.size());
+        origin_config.param_carries_borrow.reserve(decl->params.size());
+        for (FunctionParam* param : decl->params) {
+            BaseType* pt = param ? const_cast<BaseType*>(param->type.getType())
+                                 : nullptr;
+            bool carries = pt != nullptr &&
+                origin_type_carries_borrow(pt);
+            origin_config.param_carries_borrow.push_back(carries ? 1 : 0);
+        }
+        const FunctionOriginMetadata& origin = decl->return_origin;
+        if (origin.kind == ReturnOriginKind::InferredUnion) {
+            origin_config.contract = MIROriginContract::InferredUnion;
+            origin_config.source_param_indices = origin.source_param_indices;
+            // Default inferred union never gains the static origin (A1.2).
+            origin_config.includes_static = false;
+        } else if (origin.kind == ReturnOriginKind::ExplicitFrom) {
+            origin_config.contract = MIROriginContract::ExplicitFrom;
+            origin_config.source_param_indices = origin.source_param_indices;
+            origin_config.includes_static = origin.includes_static;
+        }
+        populate_origin_masks(sig, origin_config);
+    }
     return module_.add_region_signature(std::move(sig));
 }
 

@@ -906,6 +906,27 @@ public namespace raw {
     using std::string;
     using std::string_view;
 
+    // ─── Secret wiping ──────────────────────────────────────────────────────
+    // A byte accessed through a volatile field cannot be eliminated as a dead
+    // store by the C or LLVM optimizer, so this survives `memset` removal
+    // before a buffer is freed or a stack frame returns. It is a best-effort
+    // wipe (not a defense against core dumps, swap, or prior copies).
+    struct SecureZeroCell {
+        @volatile
+        var value : u8 = 0
+    }
+
+    func secure_zero(ptr : *mut u8, len : size_t) {
+        unsafe {
+            var i : size_t = 0
+            while(i < len) {
+                var cell = (ptr + i) as *mut SecureZeroCell
+                cell.value = 0
+                i += 1
+            }
+        }
+    }
+
     // ─── Utility Functions ──────────────────────────────────────────────────
 
     // Write a 3-byte length (TLS uses 3-byte lengths in handshake messages)
@@ -2774,16 +2795,26 @@ public namespace raw {
     // TLS 1.2 Client Hello Construction
     // ============================================================================
 
-    func build_client_hello(ssl : *mut SSLContext, buf : *mut u8, buf_size : size_t) : int {
+    // True when `need` more bytes fit at `pos` inside a `cap`-byte buffer
+    // without overflow. Every ClientHello write is guarded by this before it
+    // touches `buf`; a short buffer fails with ERR_SSL_BUFFER_TOO_SMALL.
+    func ch_fits(pos : size_t, need : size_t, cap : size_t) : bool {
+        return pos <= cap && need <= cap - pos
+    }
+
+    public unsafe func build_client_hello(ssl : *mut SSLContext, buf : *mut u8, buf_size : size_t) : int {
         unsafe {
 
-        var pos : i32 = 0
+        if(buf == null) { return ERR_SSL_INTERNAL_ERROR }
+        var pos : size_t = 0
 
         // Protocol version (TLS 1.2 = 0x0303)
+        if(!ch_fits(pos, 2, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = 0x03 as u8; pos += 1
         buf[pos] = 0x03 as u8; pos += 1
 
         // Client random (32 bytes) - cryptographically secure random
+        if(!ch_fits(pos, 32, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         var rand_buf : [32]u8
         var rand_ret = random_fill(&raw mut rand_buf[0], 32)
         if(rand_ret < 0) { return ERR_SSL_NO_RNG }
@@ -2796,6 +2827,7 @@ public namespace raw {
 
         // Session ID (for session resumption)
         if(ssl.session != null && ssl.session.id_len > 0) {
+            if(!ch_fits(pos, 1 + ssl.session.id_len, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = ssl.session.id_len as u8
             pos += 1
             var sid_i : size_t = 0
@@ -2805,6 +2837,7 @@ public namespace raw {
                 sid_i += 1
             }
         } else {
+            if(!ch_fits(pos, 1, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = 0 as u8; pos += 1
         }
 
@@ -2814,6 +2847,7 @@ public namespace raw {
         // Cipher suites
         var suite_count : u32 = 0
         var suite_start = pos
+        if(!ch_fits(pos, 2, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = 0 as u8; pos += 1
         buf[pos] = 0 as u8; pos += 1
 
@@ -2834,6 +2868,7 @@ public namespace raw {
                     }
                 }
                 if(!skip_cs) {
+                    if(!ch_fits(pos, 2, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
                     buf[pos] = ((cs_id >> 8) & 0xFF) as u8
                     pos += 1
                     buf[pos] = (cs_id & 0xFF) as u8
@@ -2849,16 +2884,19 @@ public namespace raw {
         buf[suite_start + 1] = (cs_len & 0xFF) as u8
 
         // Compression methods
+        if(!ch_fits(pos, 2, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = 1 as u8; pos += 1
         buf[pos] = 0 as u8; pos += 1
 
         // Extensions
         var ext_start = pos
+        if(!ch_fits(pos, 2, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = 0 as u8; pos += 1
         buf[pos] = 0 as u8; pos += 1
 
         // Extension: supported_versions
         // Conditionally include TLS 1.3 only if the config allows it
+        if(!ch_fits(pos, 4, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = ((TLS_EXT_SUPPORTED_VERSIONS >> 8) & 0xFF) as u8; pos += 1
         buf[pos] = (TLS_EXT_SUPPORTED_VERSIONS & 0xFF) as u8; pos += 1
 
@@ -2867,6 +2905,7 @@ public namespace raw {
         buf[pos] = 0 as u8; pos += 1
 
         if(supports_tls13) {
+            if(!ch_fits(pos, 5, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = 4 as u8; pos += 1  // List length (2 versions * 2 bytes)
             buf[pos] = 0x03 as u8; pos += 1; buf[pos] = 0x04 as u8; pos += 1  // TLS 1.3
             buf[pos] = 0x03 as u8; pos += 1; buf[pos] = 0x03 as u8; pos += 1  // TLS 1.2
@@ -2874,6 +2913,7 @@ public namespace raw {
             buf[sv_len_pos] = ((sv_data_len >> 8) & 0xFF) as u8
             buf[sv_len_pos + 1] = (sv_data_len & 0xFF) as u8
         } else {
+            if(!ch_fits(pos, 3, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = 2 as u8; pos += 1  // List length (1 version * 2 bytes)
             buf[pos] = 0x03 as u8; pos += 1; buf[pos] = 0x03 as u8; pos += 1  // TLS 1.2
             var sv_data_len = 3
@@ -2882,12 +2922,14 @@ public namespace raw {
         }
 
         // Extension: supported_groups (always advertise for TLS 1.2 ECDHE too)
+        if(!ch_fits(pos, 4, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = ((TLS_EXT_SUPPORTED_GROUPS >> 8) & 0xFF) as u8; pos += 1
         buf[pos] = (TLS_EXT_SUPPORTED_GROUPS & 0xFF) as u8; pos += 1
 
             var sg_len_pos = pos
         buf[pos] = 0 as u8; pos += 1; buf[pos] = 0 as u8; pos += 1
 
+        if(!ch_fits(pos, 10, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = 0 as u8; pos += 1; buf[pos] = 8 as u8; pos += 1
         buf[pos] = 0x00 as u8; pos += 1; buf[pos] = 0x1D as u8; pos += 1  // x25519
         buf[pos] = 0x00 as u8; pos += 1; buf[pos] = 0x17 as u8; pos += 1  // secp256r1
@@ -2899,12 +2941,14 @@ public namespace raw {
         buf[sg_len_pos + 1] = (sg_data_len & 0xFF) as u8
 
         // Extension: signature_algorithms
+        if(!ch_fits(pos, 4, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = ((TLS_EXT_SIG_ALG >> 8) & 0xFF) as u8; pos += 1
         buf[pos] = (TLS_EXT_SIG_ALG & 0xFF) as u8; pos += 1
 
         var sa_len_pos = pos
         buf[pos] = 0 as u8; pos += 1; buf[pos] = 0 as u8; pos += 1
 
+        if(!ch_fits(pos, 18, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
         buf[pos] = 0 as u8; pos += 1; buf[pos] = 16 as u8; pos += 1
         buf[pos] = 0x04 as u8; pos += 1; buf[pos] = 0x03 as u8; pos += 1
         buf[pos] = 0x05 as u8; pos += 1; buf[pos] = 0x03 as u8; pos += 1
@@ -2921,6 +2965,9 @@ public namespace raw {
 
         // SNI extension
         if(ssl.hostname != null && ssl.hostname_len > 0) {
+            if(!ch_fits(pos, 9, buf_size) || !ch_fits(pos + 9, ssl.hostname_len, buf_size)) {
+                return ERR_SSL_BUFFER_TOO_SMALL
+            }
             buf[pos] = ((TLS_EXT_SERVERNAME >> 8) & 0xFF) as u8; pos += 1
             buf[pos] = (TLS_EXT_SERVERNAME & 0xFF) as u8; pos += 1
 
@@ -2948,6 +2995,7 @@ public namespace raw {
 
         // ALPN extension
         if(ssl.conf != null && ssl.conf.alpn_list != null && ssl.conf.alpn_count > 0) {
+            if(!ch_fits(pos, 6, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = ((TLS_EXT_ALPN >> 8) & 0xFF) as u8; pos += 1
             buf[pos] = (TLS_EXT_ALPN & 0xFF) as u8; pos += 1
 
@@ -2966,6 +3014,7 @@ public namespace raw {
                     var plen : u32 = 0
                     while(pname[plen] != 0) { plen += 1 }
                     if(plen > 0 && plen <= 255) {
+                        if(!ch_fits(pos, 1 + (plen as size_t), buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
                         buf[pos] = plen as u8; pos += 1
                         var pj : u32 = 0
                         while(pj < plen) {
@@ -2992,6 +3041,7 @@ public namespace raw {
         // ssl_read_new_session_ticket() would wait for a message that never
         // arrives. Empty (zero-length) data means "issue me a new ticket".
         if(ssl.conf != null && ssl.conf.session_tickets != 0) {
+            if(!ch_fits(pos, 4, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = ((TLS_EXT_SESSION_TICKET >> 8) & 0xFF) as u8; pos += 1
             buf[pos] = (TLS_EXT_SESSION_TICKET & 0xFF) as u8; pos += 1
             buf[pos] = 0 as u8; pos += 1; buf[pos] = 0 as u8; pos += 1  // empty ext data
@@ -3005,6 +3055,7 @@ public namespace raw {
                                    ssl.session.ticket_len > 0 && ssl.session.ticket_len < 65535 &&
                                    ssl.handshake != null && ssl.handshake.psk_len > 0)
         if(offering_psk) {
+            if(!ch_fits(pos, 6, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = ((TLS_EXT_PSK_KEY_EXCHANGE_MODES >> 8) & 0xFF) as u8; pos += 1
             buf[pos] = (TLS_EXT_PSK_KEY_EXCHANGE_MODES & 0xFF) as u8; pos += 1
             buf[pos] = 0 as u8; pos += 1; buf[pos] = 2 as u8; pos += 1  // ext data length
@@ -3017,6 +3068,7 @@ public namespace raw {
             var has_p256 = ssl.handshake.ecdhe_public != null && ssl.handshake.ecdhe_public_len == 65
             var has_x25519 = ssl.handshake.x25519_public != null && ssl.handshake.x25519_public_len == 32
             if(has_p256 || has_x25519) {
+                if(!ch_fits(pos, 6, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
                 buf[pos] = ((TLS_EXT_KEY_SHARE >> 8) & 0xFF) as u8; pos += 1
                 buf[pos] = (TLS_EXT_KEY_SHARE & 0xFF) as u8; pos += 1
                 var ks_len_pos = pos
@@ -3027,6 +3079,7 @@ public namespace raw {
 
                 // x25519 first (preferred)
                 if(has_x25519) {
+                    if(!ch_fits(pos, (4 + 32) as size_t, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
                     buf[pos] = ((TLS_GROUP_X25519 >> 8) & 0xFF) as u8; pos += 1
                     buf[pos] = (TLS_GROUP_X25519 & 0xFF) as u8; pos += 1
                     buf[pos] = 0 as u8; pos += 1; buf[pos] = 32 as u8; pos += 1
@@ -3039,6 +3092,7 @@ public namespace raw {
 
                 // P-256 fallback
                 if(has_p256) {
+                    if(!ch_fits(pos, (4 + 65) as size_t, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
                     buf[pos] = ((TLS_GROUP_SECP256R1 >> 8) & 0xFF) as u8; pos += 1
                     buf[pos] = (TLS_GROUP_SECP256R1 & 0xFF) as u8; pos += 1
                     buf[pos] = 0 as u8; pos += 1; buf[pos] = 65 as u8; pos += 1
@@ -3051,6 +3105,7 @@ public namespace raw {
 
                 // P-384 key share (generated with the handshake keys)
                 if(ssl.handshake.p384_public != null && ssl.handshake.p384_public_len == 97) {
+                    if(!ch_fits(pos, (4 + 97) as size_t, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
                     buf[pos] = ((TLS_GROUP_SECP384R1 >> 8) & 0xFF) as u8; pos += 1
                     buf[pos] = (TLS_GROUP_SECP384R1 & 0xFF) as u8; pos += 1
                     buf[pos] = 0 as u8; pos += 1; buf[pos] = 97 as u8; pos += 1
@@ -3074,6 +3129,9 @@ public namespace raw {
         // The binder is a 32-byte zero placeholder; the caller fills in the
         // computed binder after build_client_hello returns.
         if(offering_psk) {
+            // 2 type + 2 ext len + 2 identities len + 2 ticket len + ticket +
+            // 4 obfuscated age + 2 binders len + 1 entry len + 32 binder.
+            if(!ch_fits(pos, 47 + ssl.session.ticket_len, buf_size)) { return ERR_SSL_BUFFER_TOO_SMALL }
             buf[pos] = ((TLS_EXT_PRE_SHARED_KEY >> 8) & 0xFF) as u8; pos += 1
             buf[pos] = (TLS_EXT_PRE_SHARED_KEY & 0xFF) as u8; pos += 1
             var psk_ext_len_pos = pos
@@ -3124,7 +3182,7 @@ public namespace raw {
         buf[ext_start] = (ext_len >> 8) as u8
         buf[ext_start + 1] = ext_len as u8
 
-        return pos
+        return pos as int
 
     }
 }
@@ -4078,6 +4136,7 @@ public namespace raw {
 
         var ch_buf : [2048]u8
         var ch_len = build_client_hello(ssl, &raw mut ch_buf[0], 2048)
+        if(ch_len < 0) { return ch_len }
 
         // Feed ClientHello into transcript hash (including handshake header)
         tls12_hash_handshake_msg_both(unsafe(&raw mut hash_ctx), unsafe(&raw mut hash_ctx_384), SSL_HS_CLIENT_HELLO as u8, ch_len as u32, &raw ch_buf[0])
@@ -4582,6 +4641,7 @@ public namespace raw {
                 ssl.handshake.x25519_public_len = 32 as u16
             }
         }
+        secure_zero(&raw mut x25519_priv[0], 32 as size_t)
 
         // Also generate a P-384 keypair: servers whose certificate uses
         // secp384r1 (e.g. a P-384 ECDSA leaf) may prefer the matching group.
@@ -4593,20 +4653,35 @@ public namespace raw {
         var p384_kret = ecdh_generate_keypair(unsafe(&raw mut p384_ctx_k),
                                               &raw mut p384_priv_k[0], 48,
                                               &raw mut p384_pub_k[0], 97)
-        if(p384_kret == 0) {
-            var p384_priv_mem = unsafe(malloc(48)) as *mut u8
-            var p384_pub_mem = unsafe(malloc(97)) as *mut u8
-            if(p384_priv_mem != null && p384_pub_mem != null) {
-                var pki : size_t = 0
-                while(pki < 48) { p384_priv_mem[pki] = p384_priv_k[pki]; pki += 1 }
-                pki = 0
-                while(pki < 97) { p384_pub_mem[pki] = p384_pub_k[pki]; pki += 1 }
-                ssl.handshake.p384_private = p384_priv_mem
-                ssl.handshake.p384_private_len = 48 as u16
-                ssl.handshake.p384_public = p384_pub_mem
-                ssl.handshake.p384_public_len = 97 as u16
-            }
+        if(p384_kret < 0) {
+            secure_zero(&raw mut p384_priv_k[0], 48 as size_t)
+            secure_zero(unsafe(&raw mut p384_ctx_k) as *mut u8, sizeof(ECDHContext))
+            return p384_kret
         }
+        var p384_priv_mem = unsafe(malloc(48)) as *mut u8
+        if(p384_priv_mem == null) {
+            secure_zero(&raw mut p384_priv_k[0], 48 as size_t)
+            secure_zero(unsafe(&raw mut p384_ctx_k) as *mut u8, sizeof(ECDHContext))
+            return ERR_SSL_ALLOC_FAILED
+        }
+        var p384_pub_mem = unsafe(malloc(97)) as *mut u8
+        if(p384_pub_mem == null) {
+            secure_zero(p384_priv_mem, 48 as size_t)
+            unsafe { dealloc p384_priv_mem }
+            secure_zero(&raw mut p384_priv_k[0], 48 as size_t)
+            secure_zero(unsafe(&raw mut p384_ctx_k) as *mut u8, sizeof(ECDHContext))
+            return ERR_SSL_ALLOC_FAILED
+        }
+        var pki : size_t = 0
+        while(pki < 48) { p384_priv_mem[pki] = p384_priv_k[pki]; pki += 1 }
+        pki = 0
+        while(pki < 97) { p384_pub_mem[pki] = p384_pub_k[pki]; pki += 1 }
+        ssl.handshake.p384_private = p384_priv_mem
+        ssl.handshake.p384_private_len = 48 as u16
+        ssl.handshake.p384_public = p384_pub_mem
+        ssl.handshake.p384_public_len = 97 as u16
+        secure_zero(&raw mut p384_priv_k[0], 48 as size_t)
+        secure_zero(unsafe(&raw mut p384_ctx_k) as *mut u8, sizeof(ECDHContext))
 
         // ── ClientHello ───────────────────────────────────────────────
         ssl.state = SSLState.CLIENT_HELLO()
@@ -4877,6 +4952,7 @@ public namespace raw {
                                           &raw server_public_key[0], 97,
                                           &raw mut shared_secret[0], 48)
             }
+            secure_zero(unsafe(&raw mut p384_peer_ctx) as *mut u8, sizeof(ECDHContext))
             shared_len = 48
         } else {
             ret = ecdh_compute_shared(unsafe(&raw mut ecdh_ctx),
@@ -7083,12 +7159,16 @@ public namespace raw {
                 unsafe { dealloc ssl.handshake.x25519_public }
             }
             if(ssl.handshake.x25519_private != null) {
+                secure_zero(ssl.handshake.x25519_private, 32 as size_t)
                 unsafe { dealloc ssl.handshake.x25519_private }
             }
             if(ssl.handshake.p384_public != null) {
                 unsafe { dealloc ssl.handshake.p384_public }
             }
             if(ssl.handshake.p384_private != null) {
+                var p384_priv_len : size_t = ssl.handshake.p384_private_len as size_t
+                if(p384_priv_len == 0) { p384_priv_len = 48 }
+                secure_zero(ssl.handshake.p384_private, p384_priv_len)
                 unsafe { dealloc ssl.handshake.p384_private }
             }
             if(ssl.handshake.psk_identity != null) {

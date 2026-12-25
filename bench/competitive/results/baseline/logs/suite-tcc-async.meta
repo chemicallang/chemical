@@ -1,0 +1,3 @@
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/test.sh --tcc --async
+start: 2026-12-25T08:37:35Z
+end: 2026-12-25T08:37:37Z

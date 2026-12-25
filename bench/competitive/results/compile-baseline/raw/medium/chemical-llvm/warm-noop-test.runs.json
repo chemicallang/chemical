@@ -1,0 +1,137 @@
+{
+  "arm": "chemical-llvm",
+  "generated_at": "2026-12-25T10:58:35Z",
+  "samples": [
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "--test",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test-env/home",
+      "load_after": 2.29833984375,
+      "load_before": 2.32470703125,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/warm-noop-test/sample0.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/warm-noop-test/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 205.559,
+      "sample": 0,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/sample0.stdout.log",
+      "stdout_sha256": "7d389bedfa47c44a1ab474c0c5ceebd1adbea4e2a466792b9693a9d368e0b077",
+      "sys_ms": 3894.679,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test-env/tmp",
+      "user_ms": 8980.398,
+      "wall_ms": 5098.799
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "--test",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test-env/home",
+      "load_after": 2.43505859375,
+      "load_before": 2.29833984375,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/warm-noop-test/sample1.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/warm-noop-test/sample1.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 205.832,
+      "sample": 1,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/sample1.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/sample1.stdout.log",
+      "stdout_sha256": "6b9fd007fac0e6f23937eb34b797340cd4d35aa6c50db8fb2d3de32cdae41479",
+      "sys_ms": 3979.661,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test-env/tmp",
+      "user_ms": 9229.9,
+      "wall_ms": 5280.535
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "--test",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test-env/home",
+      "load_after": 2.39990234375,
+      "load_before": 2.43505859375,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/warm-noop-test/sample2.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/warm-noop-test/sample2.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 206.609,
+      "sample": 2,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/sample2.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/sample2.stdout.log",
+      "stdout_sha256": "099390702581c08d297b3917765c655b2617be09568c148373aaeb656ad18b88",
+      "sys_ms": 4004.854,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test-env/tmp",
+      "user_ms": 9235.985,
+      "wall_ms": 5261.301
+    }
+  ],
+  "scale": "medium",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "--test",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-warm-noop-test",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 2.32470703125,
+      "load_before": 2.35302734375,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/warm-noop-test/setup.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/warm-noop-test/setup.stdout.log"
+      },
+      "peak_rss_mib": 210.781,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/warm-noop-test/setup.stdout.log",
+      "stdout_sha256": "8f1f7d16b49c632181355907fc9289607a8f5da67e3c1d3c2157b55e564a6fe0",
+      "sys_ms": 4050.841,
+      "timed_out": false,
+      "user_ms": 9660.349,
+      "wall_ms": 5472.234
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "warm-noop-test"
+}

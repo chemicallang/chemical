@@ -1,0 +1,320 @@
+{
+  "baseline_cpu_count": 12,
+  "compiler_binaries": [
+    {
+      "build": "cmake-build-release/TCCCompiler",
+      "bytes": 4022072,
+      "name": "TCCCompiler",
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+      "sha256": "1223758ee5a67b5314850a2c659731888d530a3e18fd489b24e155ec385bc09e",
+      "version_output": "0.6.10"
+    },
+    {
+      "build": "cmake-build-debug/TCCCompiler",
+      "bytes": 100964936,
+      "name": "TCCCompiler",
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+      "sha256": "d906c7c1b05f6a118b4a2d59d548764131a9d7ce7a122baf7589487868c17036",
+      "version_output": "0.6.10"
+    },
+    {
+      "build": "cmake-build-debug/Compiler",
+      "bytes": 355838728,
+      "name": "Compiler",
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+      "sha256": "6cd2375770e28c44463c47482da537745fd979da4195067d95a3eed2c984427d",
+      "version_output": "0.6.10"
+    }
+  ],
+  "generated_at": "2026-12-25T10:46:28Z",
+  "host": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_governor": "performance",
+    "host_fingerprint_sha256": "4f8f17997b3dd203458568fa7ea138e00c5ac58f17809c08c567357630c08468",
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 1.9551,
+    "load_1m_start": 1.9551,
+    "os": "Ubuntu 26.04.1 LTS",
+    "smt": "on",
+    "steal_jiffies": 0,
+    "vcpus": 12
+  },
+  "interleaved_capable": true,
+  "libraries": {
+    "libdeflate": {
+      "available": false,
+      "version": null
+    },
+    "libjpeg": {
+      "available": false,
+      "version": null
+    },
+    "liblz4": {
+      "available": false,
+      "version": null
+    },
+    "libpng": {
+      "available": false,
+      "version": null
+    },
+    "libwebp": {
+      "available": false,
+      "version": null
+    },
+    "zlib": {
+      "available": true,
+      "version": "1.3.1"
+    }
+  },
+  "notes": [
+    "Missing tools are unavailable, never zero.",
+    "clang-21 is a labelled exploratory fallback; clang-23 is required for claim-grade C comparisons.",
+    "Go/Blood/Bend are unavailable on the current host; Bend remains excluded from runtime comparison on every host."
+  ],
+  "perf_stat": {
+    "available": false,
+    "path": "/usr/bin/perf",
+    "reason": "Error:",
+    "version": "7.0.14"
+  },
+  "pin_checks": {
+    "bend": {
+      "available": false,
+      "excluded": true,
+      "minimum_install": [
+        "Do not install BendRT for runtime comparison (zero-runtime exclusion)."
+      ],
+      "observed": null
+    },
+    "blood": {
+      "available": false,
+      "minimum_install": [
+        "Install pinned Blood v0.0.17 (or re-pinned latest) release and verify SHA-256."
+      ],
+      "observed": null
+    },
+    "clang-23": {
+      "available": false,
+      "claim_eligible": false,
+      "label": "clang-21-labelled-fallback",
+      "minimum_install": [
+        "Install clang 23 (LLVM release/apt.llvm.org) and expose clang-23; never claim clang-21 as clang-23."
+      ],
+      "observed": "21.1.8"
+    },
+    "go": {
+      "available": false,
+      "minimum_install": [
+        "Download Go 1.27.4 linux-amd64, verify SHA-256, extract and add bin to PATH."
+      ],
+      "observed": null
+    },
+    "goose": {
+      "available": true,
+      "minimum_install": [
+        "Download Goose v2026.6 Linux x64 archive from the pinned release URL, verify sha256 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b, extract, set GOOSE_BIN."
+      ],
+      "observed": "2026.6",
+      "sha256": "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade"
+    }
+  },
+  "pins": {
+    "bend": "excluded-design-only",
+    "blood": "v0.0.17",
+    "clang_claim_grade": "23",
+    "go": "1.27.4",
+    "goose": "v2026.6",
+    "liblz4": "1.10.0",
+    "pins_file": "bench/competitive/pins.toml",
+    "pins_sha256": "c7a2c00852309b3b716dd39b7080862807fe3f7a5be23060c5025d5a1e43076e"
+  },
+  "schema": "chemical-bench-doctor.v1",
+  "tools": {
+    "bend": {
+      "available": false,
+      "excluded": true,
+      "name": "bend",
+      "path": null,
+      "reason": "excluded-design-only: every native Bend binary ships BendRT; never provision for runtime comparison",
+      "sha256": null,
+      "version": null
+    },
+    "blood": {
+      "available": false,
+      "name": "blood",
+      "path": null,
+      "reason": "`blood` not found on PATH",
+      "sha256": null,
+      "version": null
+    },
+    "cargo": {
+      "available": true,
+      "name": "cargo",
+      "path": "/home/wakaztahir/.cargo/bin/cargo",
+      "reason": null,
+      "sha256": "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10",
+      "version": "1.96.0"
+    },
+    "clang": {
+      "available": true,
+      "name": "clang",
+      "path": "/usr/bin/clang",
+      "reason": null,
+      "sha256": "412bbe8c60571a1eb06f48fde89635033621caeb01a9b4ee76d46711bae8e932",
+      "version": "21.1.8"
+    },
+    "clang-23": {
+      "available": false,
+      "name": "clang-23",
+      "path": null,
+      "reason": "`clang-23` not found on PATH",
+      "sha256": null,
+      "version": null
+    },
+    "cmake": {
+      "available": true,
+      "name": "cmake",
+      "path": "/usr/bin/cmake",
+      "reason": null,
+      "sha256": "6e1dccda39845415d68eabb934c598998949c99ec4668625d571aee1827b05c7",
+      "version": "4.2.3"
+    },
+    "g++": {
+      "available": true,
+      "name": "g++",
+      "path": "/usr/bin/g++",
+      "reason": null,
+      "sha256": "e6718f7e0c7d057c3ff77b550c603da9bc4030e3ede3c053705acce1293dbe4d",
+      "version": "15.2.0"
+    },
+    "gcc": {
+      "available": true,
+      "name": "gcc",
+      "path": "/usr/bin/gcc",
+      "reason": null,
+      "sha256": "b5f1b773a7c733738352000c92a077dc5852a1a2fc6d836b1e411be1e9ec5f88",
+      "version": "15.2.0"
+    },
+    "go": {
+      "available": false,
+      "name": "go",
+      "path": null,
+      "reason": "`go` not found on PATH",
+      "sha256": null,
+      "version": null
+    },
+    "goose": {
+      "available": true,
+      "name": "goose",
+      "path": "/tmp/opencode/goose/goose-v2026.6-linux-x64/goose",
+      "reason": null,
+      "sha256": "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade",
+      "version": "2026.6"
+    },
+    "hyperfine": {
+      "available": false,
+      "name": "hyperfine",
+      "path": null,
+      "reason": "`hyperfine` not found on PATH",
+      "sha256": null,
+      "version": null
+    },
+    "ldd": {
+      "available": true,
+      "name": "ldd",
+      "path": "/usr/bin/ldd",
+      "reason": null,
+      "sha256": "843d4d4e3e80a8d66551a808b9e6b9c636d544f5b651d1f32ff029e834956343",
+      "version": "2.43"
+    },
+    "nm": {
+      "available": true,
+      "name": "nm",
+      "path": "/usr/bin/nm",
+      "reason": null,
+      "sha256": "9ab003874d0b025dbc767526fc4bfba77a2016b5a6ca922eeb75dca91573403d",
+      "version": "2.46"
+    },
+    "node": {
+      "available": true,
+      "name": "node",
+      "path": "/usr/bin/node",
+      "reason": null,
+      "sha256": "d0efb6fcb9d023ba4e2b160ec2384dc28fe4f17732141ef47f676828fa960505",
+      "version": "22.22.1"
+    },
+    "objdump": {
+      "available": true,
+      "name": "objdump",
+      "path": "/usr/bin/objdump",
+      "reason": null,
+      "sha256": "3df41b6f5929f1f3ae1d932ef6bffbde1333451808263bdccf2d6c43a14d5bd5",
+      "version": "2.46"
+    },
+    "perf": {
+      "available": true,
+      "name": "perf",
+      "path": "/usr/bin/perf",
+      "reason": null,
+      "sha256": "be405ea3900a0226f4d8cb5cf0f67a796efe99cfa7f5891362183f35560e0289",
+      "version": "7.0.14"
+    },
+    "python3": {
+      "available": true,
+      "name": "python3",
+      "path": "/usr/bin/python3",
+      "reason": null,
+      "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "version": "3.14.4"
+    },
+    "readelf": {
+      "available": true,
+      "name": "readelf",
+      "path": "/usr/bin/readelf",
+      "reason": null,
+      "sha256": "2150b1cd18df31fdf5a71c088d398f514ebc4b8c55867923a97e60a0a0e7d538",
+      "version": "2.46"
+    },
+    "rustc": {
+      "available": true,
+      "name": "rustc",
+      "path": "/home/wakaztahir/.cargo/bin/rustc",
+      "reason": null,
+      "sha256": "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10",
+      "version": "1.96.0"
+    },
+    "strings": {
+      "available": true,
+      "name": "strings",
+      "path": "/usr/bin/strings",
+      "reason": null,
+      "sha256": "cabaa3de480a461ac35f11736464831289424b500233e1e412dfc8b819e6151a",
+      "version": "2.46"
+    },
+    "strip": {
+      "available": true,
+      "name": "strip",
+      "path": "/usr/bin/strip",
+      "reason": null,
+      "sha256": "35c7ecd884ae8bab9b4e5920e3425139b5c2140e82656fd4007867f16e9bd554",
+      "version": "2.46"
+    },
+    "taskset": {
+      "available": true,
+      "name": "taskset",
+      "path": "/usr/bin/taskset",
+      "reason": null,
+      "sha256": "3915c71217ae02687813b753e5cef1a800de6d6a9b345c4140693ceeaeac80e4",
+      "version": "2.41.3"
+    },
+    "tcc": {
+      "available": false,
+      "name": "tcc",
+      "path": null,
+      "reason": "`tcc` not found on PATH",
+      "sha256": null,
+      "version": null
+    }
+  }
+}

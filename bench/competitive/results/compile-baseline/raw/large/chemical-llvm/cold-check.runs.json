@@ -1,0 +1,43 @@
+{
+  "arm": "chemical-llvm",
+  "generated_at": "2026-12-25T11:07:32Z",
+  "samples": [
+    {
+      "cache_action": "fresh HOME/TMPDIR/XDG + removed build/target before each sample",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-cold-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-cold-check",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-cold-check-env/sample_0/home",
+      "load_after": 3.529296875,
+      "load_before": 2.43408203125,
+      "logs": {
+        "stderr": "logs/large/chemical-llvm/cold-check/sample0.stderr.log",
+        "stdout": "logs/large/chemical-llvm/cold-check/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 807.727,
+      "sample": 0,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/cold-check/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/cold-check/sample0.stdout.log",
+      "stdout_sha256": "87efdda2e0741bd5e9c5af08490292add8d0374720c9ed2f084596cb50468586",
+      "sys_ms": 26673.157,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-cold-check-env/sample_0/tmp",
+      "user_ms": 51050.329,
+      "wall_ms": 26202.626
+    }
+  ],
+  "scale": "large",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [],
+  "tier": "exploratory",
+  "workload": "cold-check"
+}

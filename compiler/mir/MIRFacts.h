@@ -15,6 +15,7 @@
 #pragma once
 
 #include "MIRModule.h"
+#include "MIRRangeAnalysis.h"
 
 #include <cstdint>
 #include <vector>
@@ -133,6 +134,17 @@ struct MIRFunctionFacts {
      */
     std::vector<uint32_t> param_alias;
 
+    /**
+     * Optional range/difference facts (A1.3). Empty and `has_range_facts ==
+     * false` by default: `compute_function_facts` deliberately does NOT run
+     * the range pass (no silent emission cost). Call
+     * `compute_function_range_facts(module, function, out)` or
+     * `compute_range_facts(module, function, out.range_facts)` to populate it;
+     * later consumers (A1.4 check elision, A1.10 metadata) opt in explicitly.
+     */
+    bool has_range_facts = false;
+    MIRRangeFacts range_facts;
+
     /** The first non-trampoline block a jump to `block_id` resolves to. */
     BlockId resolve_block(BlockId block_id) const {
         return block_id < block_resolve.size() && block_resolve[block_id] != MIR_INVALID_ID
@@ -163,5 +175,14 @@ struct MIRFunctionFacts {
 /** Compute `out` for `function`, which must belong to `module`. */
 void compute_function_facts(const MIRModule& module, const MIRFunction& function,
                             MIRFunctionFacts& out);
+
+/**
+ * Convenience wrapper: run the A1.3 range/difference analysis and store it in
+ * `out.range_facts`, setting `out.has_range_facts = true`. Additive; existing
+ * `compute_function_facts` fields/value behavior are unchanged.
+ */
+void compute_function_range_facts(const MIRModule& module, const MIRFunction& function,
+                                  MIRFunctionFacts& out,
+                                  const MIRRangeAnalysisOptions& options = {});
 
 } // namespace mir

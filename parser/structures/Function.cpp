@@ -766,6 +766,23 @@ ASTNode* Parser::parseFunctionStructureTokens(ASTAllocator& allocator, ASTAlloca
         }
     }
 
+    // Optional trailing metadata immediately after the return/where/effects
+    // signature on the same line, e.g. `func f(x : &int) : &int @from(x) {`.
+    // The leading `@from(x)` before `func` remains the canonical placement;
+    // requiring the trailing form to be same-line avoids stealing a leading
+    // annotation from the next declaration when the body is omitted.
+    while (token->type == TokenType::Annotation) {
+        if(!parseAnnotation(allocator)) {
+            break;
+        }
+        annotate(decl);
+    }
+
+    // `@from(...)` arguments are stored raw because annotations are applied
+    // before the parameter list is parsed; resolve them now that params and
+    // their types exist, and record explicit-lifetime syntax on the metadata.
+    resolve_function_origin_metadata(this, decl);
+
     // HARD_RULE:
     // the body of a comptime function and generic function is allocated on the job allocator
     // other than that every other function allocates their bodies on the module allocator

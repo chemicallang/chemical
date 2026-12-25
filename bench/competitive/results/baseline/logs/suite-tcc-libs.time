@@ -1,0 +1,24 @@
+	Command being timed: "./scripts/test.sh --tcc --libs"
+	User time (seconds): 53.30
+	System time (seconds): 3.90
+	Percent of CPU this job got: 263%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:21.72
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 210232
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 61
+	Minor (reclaiming a frame) page faults: 318871
+	Voluntary context switches: 224128
+	Involuntary context switches: 7032
+	Swaps: 0
+	File system inputs: 80
+	File system outputs: 96080
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+Exit status: 0

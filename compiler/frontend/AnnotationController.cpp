@@ -17,6 +17,24 @@
 #include "ast/structures/GenericVariantDecl.h"
 #include "ast/values/IntNumValue.h"
 #include "ast/values/StringValue.h"
+#include "ast/values/VariableIdentifier.h"
+#include "ast/values/AccessChain.h"
+#include "ast/structures/FunctionDeclaration.h"
+#include "ast/structures/FunctionParam.h"
+#include "ast/structures/GenericFuncDecl.h"
+#include "ast/structures/StructDefinition.h"
+#include "ast/structures/StructMember.h"
+#include "ast/statements/Typealias.h"
+#include "ast/types/ReferenceType.h"
+#include "ast/types/GenericType.h"
+#include "ast/types/LinkedType.h"
+#include "ast/types/LinkedValueType.h"
+#include "ast/types/ArrayType.h"
+#include "ast/types/PointerType.h"
+#include "ast/types/DynamicType.h"
+#include "ast/types/FunctionType.h"
+#include <algorithm>
+#include <unordered_set>
 
 void annot_handler_inline(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
     auto func = node->as_function();
@@ -461,6 +479,464 @@ void annot_handler_repr(Parser* parser, ASTNode* node, std::vector<Value*>& args
     parser->error("unsupported @repr argument (supported: \"C\", \"packed\")");
 }
 
+void annot_handler_overflow(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
+    auto* func = node ? node->as_function() : nullptr;
+    if (func == nullptr) {
+        parser->error("@overflow can only be applied to a function");
+        return;
+    }
+    if (args.size() != 1 || args[0] == nullptr) {
+        parser->error("@overflow expects exactly one argument: wrap or trap, e.g. @overflow(wrap)");
+        return;
+    }
+    Value* arg = args[0];
+    // A bare identifier (`@overflow(wrap)`) is parsed as a one-element access
+    // chain; a quoted string (`@overflow("wrap")`) is a StringValue.
+    if (arg != nullptr && arg->val_kind() == ValueKind::AccessChain) {
+        auto* chain = arg->as_access_chain_unsafe();
+        if (chain != nullptr && chain->values.size() == 1) arg = chain->values[0];
+    }
+    chem::string_view mode;
+    if (arg != nullptr && arg->val_kind() == ValueKind::Identifier) {
+        mode = arg->as_identifier_unsafe()->value;
+    } else if (arg != nullptr && arg->val_kind() == ValueKind::String) {
+        mode = arg->as_string_value()->value;
+    } else {
+        parser->error("@overflow expects 'wrap' or 'trap', e.g. @overflow(wrap)");
+        return;
+    }
+    if (mode == "wrap") {
+        func->set_overflow_policy(1);
+    } else if (mode == "trap") {
+        func->set_overflow_policy(2);
+    } else {
+        parser->error() << "@overflow expects 'wrap' or 'trap' (got '" << mode << "')";
+    }
+}
+
+
+// -------- A1.2 origin inference / @from metadata --------
+
+static bool origin_borrow_view_name(chem::string_view name) {
+    return name == chem::string_view("span") ||
+           name == chem::string_view("mut_span") ||
+           name == chem::string_view("string_view") ||
+           name == chem::string_view("str") ||
+           name == chem::string_view("FutureHandle") ||
+           name == chem::string_view("Chunk") ||
+           name == chem::string_view("slice_pair");
+}
+
+static chem::string_view generic_referenced_name(GenericType* gen) {
+    if (gen == nullptr || gen->referenced == nullptr) return {};
+    LinkedType* ref = gen->referenced;
+    if (ref->linked != nullptr) {
+        return ref->linked->get_node_identifier();
+    }
+    if (ref->is_named()) {
+        return static_cast<NamedLinkedType*>(ref)->debug_link_name();
+    }
+    if (ref->is_value()) {
+        auto* value_type = static_cast<LinkedValueType*>(ref);
+        Value* value = value_type->value;
+        if (value != nullptr && value->val_kind() == ValueKind::AccessChain) {
+            auto& parts = value->as_access_chain_unsafe()->values;
+            if (!parts.empty() && parts.back() != nullptr &&
+                parts.back()->val_kind() == ValueKind::Identifier) {
+                return parts.back()->as_identifier_unsafe()->value;
+            }
+        }
+        if (value != nullptr && value->val_kind() == ValueKind::Identifier) {
+            return value->as_identifier_unsafe()->value;
+        }
+    }
+    return {};
+}
+
+static bool origin_type_carries_borrow_impl(
+        BaseType* type,
+        std::unordered_set<BaseType*>& types,
+        std::unordered_set<MembersContainer*>& containers,
+        unsigned depth) {
+    if (type == nullptr || depth > 16) return false;
+    if (!types.insert(type).second) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Reference:
+            return true;
+        case BaseTypeKind::Pointer:
+            return false;
+        case BaseTypeKind::Array:
+            return origin_type_carries_borrow_impl(
+                const_cast<BaseType*>(type->as_array_type_unsafe()->elem_type.getType()),
+                types, containers, depth + 1);
+        case BaseTypeKind::Dynamic:
+        case BaseTypeKind::CapturingFunction:
+            return true;
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            for (chem::string_view lifetime : gen->lifetime_args) {
+                if (!lifetime.empty()) return true;
+            }
+            if (origin_borrow_view_name(generic_referenced_name(gen))) {
+                return true;
+            }
+            for (auto& arg : gen->types) {
+                if (origin_type_carries_borrow_impl(
+                        const_cast<BaseType*>(arg.getType()), types,
+                        containers, depth + 1)) {
+                    return true;
+                }
+            }
+            ASTNode* linked = gen->referenced != nullptr
+                                  ? gen->referenced->linked
+                                  : nullptr;
+            if (linked != nullptr) {
+                if (linked->kind() == ASTNodeKind::TypealiasStmt) {
+                    return origin_type_carries_borrow_impl(
+                        const_cast<BaseType*>(
+                            linked->as_typealias_unsafe()->actual_type.getType()),
+                        types, containers, depth + 1);
+                }
+                MembersContainer* container = linked->get_master_members_container();
+                if (container != nullptr) {
+                    if (!containers.insert(container).second) return false;
+                    if (container->generic_parent != nullptr &&
+                        !container->generic_parent->lifetime_params.empty()) {
+                        return true;
+                    }
+                    if (container->kind() == ASTNodeKind::StructDecl &&
+                        !container->as_struct_def_unsafe()->lifetime_params.empty()) {
+                        return true;
+                    }
+                    for (BaseDefMember* member : container->variables()) {
+                        if (member != nullptr &&
+                            member->kind() == ASTNodeKind::StructMember) {
+                            auto* field = member->as_struct_member_unsafe();
+                            if (field != nullptr &&
+                                origin_type_carries_borrow_impl(
+                                    const_cast<BaseType*>(field->type.getType()),
+                                    types, containers, depth + 1)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            break;
+        }
+        case BaseTypeKind::Linked: {
+            auto* linked_type = type->as_linked_type_unsafe();
+            if (linked_type->linked == nullptr) {
+                chem::string_view written_name;
+                if (linked_type->is_named()) {
+                    written_name = static_cast<NamedLinkedType*>(linked_type)->debug_link_name();
+                } else if (linked_type->is_value()) {
+                    auto* value_type = static_cast<LinkedValueType*>(linked_type);
+                    Value* value = value_type->value;
+                    if (value != nullptr && value->val_kind() == ValueKind::AccessChain) {
+                        auto& parts = value->as_access_chain_unsafe()->values;
+                        if (!parts.empty() && parts.back() != nullptr &&
+                            parts.back()->val_kind() == ValueKind::Identifier) {
+                            written_name = parts.back()->as_identifier_unsafe()->value;
+                        }
+                    } else if (value != nullptr &&
+                               value->val_kind() == ValueKind::Identifier) {
+                        written_name = value->as_identifier_unsafe()->value;
+                    }
+                }
+                if (origin_borrow_view_name(written_name)) {
+                    return true;
+                }
+            }
+            ASTNode* linked = linked_type->linked;
+            if (linked != nullptr && linked->kind() == ASTNodeKind::TypealiasStmt) {
+                return origin_type_carries_borrow_impl(
+                    const_cast<BaseType*>(
+                        linked->as_typealias_unsafe()->actual_type.getType()),
+                    types, containers, depth + 1);
+            }
+            if (linked != nullptr) {
+                MembersContainer* container = linked->get_master_members_container();
+                if (container != nullptr) {
+                    if (!containers.insert(container).second) return false;
+                    if (container->generic_parent != nullptr &&
+                        !container->generic_parent->lifetime_params.empty()) {
+                        return true;
+                    }
+                    if (container->kind() == ASTNodeKind::StructDecl &&
+                        !container->as_struct_def_unsafe()->lifetime_params.empty()) {
+                        return true;
+                    }
+                    for (BaseDefMember* member : container->variables()) {
+                        if (member != nullptr &&
+                            member->kind() == ASTNodeKind::StructMember) {
+                            auto* field = member->as_struct_member_unsafe();
+                            if (field != nullptr &&
+                                origin_type_carries_borrow_impl(
+                                    const_cast<BaseType*>(field->type.getType()),
+                                    types, containers, depth + 1)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return origin_type_carries_borrow_impl(
+                    canonical, types, containers, depth + 1);
+            }
+            break;
+        }
+        default: {
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return origin_type_carries_borrow_impl(
+                    canonical, types, containers, depth + 1);
+            }
+            break;
+        }
+    }
+    return false;
+}
+
+bool origin_type_carries_borrow(BaseType* type) {
+    std::unordered_set<BaseType*> types;
+    std::unordered_set<MembersContainer*> containers;
+    return origin_type_carries_borrow_impl(type, types, containers, 0);
+}
+
+static bool origin_type_has_written_lifetime_impl(
+        BaseType* type,
+        std::unordered_set<BaseType*>& types,
+        unsigned depth) {
+    if (type == nullptr || depth > 16) return false;
+    if (!types.insert(type).second) return false;
+    auto written = [](chem::string_view lifetime) {
+        return !lifetime.empty() && lifetime != chem::string_view("elided");
+    };
+    switch (type->kind()) {
+        case BaseTypeKind::Reference: {
+            auto* ref = type->as_reference_type_unsafe();
+            if (written(ref->lifetime)) return true;
+            return origin_type_has_written_lifetime_impl(
+                ref->type, types, depth + 1);
+        }
+        case BaseTypeKind::Pointer:
+            return origin_type_has_written_lifetime_impl(
+                type->as_pointer_type_unsafe()->type, types, depth + 1);
+        case BaseTypeKind::Array:
+            return origin_type_has_written_lifetime_impl(
+                const_cast<BaseType*>(
+                    type->as_array_type_unsafe()->elem_type.getType()),
+                types, depth + 1);
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            for (chem::string_view lifetime : gen->lifetime_args) {
+                if (written(lifetime)) return true;
+            }
+            for (auto& arg : gen->types) {
+                if (origin_type_has_written_lifetime_impl(
+                        const_cast<BaseType*>(arg.getType()), types,
+                        depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        case BaseTypeKind::Dynamic:
+            return origin_type_has_written_lifetime_impl(
+                type->as_dynamic_type_unsafe()->referenced, types, depth + 1);
+        case BaseTypeKind::Function: {
+            auto* fn = type->as_function_type_unsafe();
+            for (auto* param : fn->params) {
+                if (param != nullptr &&
+                    origin_type_has_written_lifetime_impl(
+                        const_cast<BaseType*>(param->type.getType()), types,
+                        depth + 1)) {
+                    return true;
+                }
+            }
+            return origin_type_has_written_lifetime_impl(
+                const_cast<BaseType*>(fn->returnType.getType()), types,
+                depth + 1);
+        }
+        case BaseTypeKind::Linked: {
+            ASTNode* linked = type->as_linked_type_unsafe()->linked;
+            if (linked != nullptr && linked->kind() == ASTNodeKind::TypealiasStmt) {
+                return origin_type_has_written_lifetime_impl(
+                    const_cast<BaseType*>(
+                        linked->as_typealias_unsafe()->actual_type.getType()),
+                    types, depth + 1);
+            }
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return origin_type_has_written_lifetime_impl(
+                    canonical, types, depth + 1);
+            }
+            return false;
+        }
+        default: {
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return origin_type_has_written_lifetime_impl(
+                    canonical, types, depth + 1);
+            }
+            return false;
+        }
+    }
+}
+
+bool origin_type_has_written_lifetime(BaseType* type) {
+    std::unordered_set<BaseType*> types;
+    return origin_type_has_written_lifetime_impl(type, types, 0);
+}
+
+static bool extract_from_argument_name(Value* arg, chem::string_view& name) {
+    if (arg == nullptr) return false;
+    Value* value = arg;
+    if (value->val_kind() == ValueKind::AccessChain) {
+        auto* chain = value->as_access_chain_unsafe();
+        if (chain == nullptr || chain->values.size() != 1) return false;
+        value = chain->values[0];
+    }
+    if (value == nullptr) return false;
+    if (value->val_kind() == ValueKind::Identifier) {
+        name = value->as_identifier_unsafe()->value;
+        return true;
+    }
+    if (value->val_kind() == ValueKind::String) {
+        name = value->as_string_value()->value;
+        return true;
+    }
+    return false;
+}
+
+void annot_handler_from(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
+    auto* func = node != nullptr ? node->as_function() : nullptr;
+    if (func == nullptr) {
+        parser->error().with_code("SAFE-ORIGIN-001")
+            << "@from can only be applied to a function";
+        return;
+    }
+    auto& meta = func->return_origin;
+    if (meta.from_annotation) {
+        parser->error().with_code("SAFE-ORIGIN-008")
+            << "duplicate @from annotation on the same function";
+        return;
+    }
+    meta.from_annotation = true;
+    meta.kind = ReturnOriginKind::ExplicitFrom;
+    for (Value* arg : args) {
+        chem::string_view name;
+        if (!extract_from_argument_name(arg, name)) {
+            parser->error().with_code("SAFE-ORIGIN-002")
+                << "@from arguments must be parameter names or 'static' "
+                   "(for example @from(x, y) or @from(static))";
+            meta.annotation_had_error = true;
+            continue;
+        }
+        meta.raw_from_args.push_back(
+            parser->allocate_view(parser->mod_allocator, name));
+    }
+}
+
+void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl) {
+    if (parser == nullptr || decl == nullptr) return;
+    auto& meta = decl->return_origin;
+    bool explicit_syntax = !decl->return_lifetime.empty() ||
+        origin_type_has_written_lifetime(
+            const_cast<BaseType*>(decl->returnType.getType()));
+    if (!explicit_syntax) {
+        for (FunctionParam* param : decl->params) {
+            if (param != nullptr &&
+                origin_type_has_written_lifetime(
+                    const_cast<BaseType*>(param->type.getType()))) {
+                explicit_syntax = true;
+                break;
+            }
+        }
+    }
+    if (!explicit_syntax && decl->generic_parent != nullptr &&
+        !decl->generic_parent->lifetime_params.empty()) {
+        explicit_syntax = true;
+    }
+    meta.uses_explicit_lifetime_syntax = explicit_syntax;
+
+    if (!meta.from_annotation || meta.resolved) {
+        meta.raw_from_args.clear();
+        return;
+    }
+    meta.resolved = true;
+    if (meta.annotation_had_error) {
+        meta.raw_from_args.clear();
+        return;
+    }
+    if (!origin_type_carries_borrow(
+            const_cast<BaseType*>(decl->returnType.getType()))) {
+        parser->error(decl->get_location()).with_code("SAFE-ORIGIN-006")
+            << "@from requires a function whose return type carries a "
+               "reference or borrow origin";
+        meta.raw_from_args.clear();
+        return;
+    }
+
+    bool had_error = false;
+    std::vector<uint32_t> indices;
+    for (chem::string_view raw : meta.raw_from_args) {
+        if (raw == chem::string_view("static")) {
+            if (meta.includes_static) {
+                parser->error(decl->get_location()).with_code("SAFE-ORIGIN-004")
+                    << "duplicate @from argument 'static'";
+                had_error = true;
+            } else {
+                meta.includes_static = true;
+            }
+            continue;
+        }
+        int found = -1;
+        for (size_t i = 0; i < decl->params.size(); ++i) {
+            FunctionParam* param = decl->params[i];
+            if (param != nullptr && param->name_view() == raw) {
+                found = static_cast<int>(i);
+                break;
+            }
+        }
+        if (found < 0) {
+            parser->error(decl->get_location()).with_code("SAFE-ORIGIN-003")
+                << "unknown @from parameter '" << raw << "'";
+            had_error = true;
+            continue;
+        }
+        FunctionParam* param = decl->params[static_cast<size_t>(found)];
+        if (!origin_type_carries_borrow(
+                const_cast<BaseType*>(param->type.getType()))) {
+            parser->error(decl->get_location()).with_code("SAFE-ORIGIN-007")
+                << "@from parameter '" << raw
+                << "' does not carry a reference or borrow origin";
+            had_error = true;
+            continue;
+        }
+        const uint32_t index = static_cast<uint32_t>(found);
+        if (std::find(indices.begin(), indices.end(), index) != indices.end()) {
+            parser->error(decl->get_location()).with_code("SAFE-ORIGIN-004")
+                << "duplicate @from argument '" << raw << "'";
+            had_error = true;
+            continue;
+        }
+        indices.push_back(index);
+    }
+    std::sort(indices.begin(), indices.end());
+    indices.erase(std::unique(indices.begin(), indices.end()), indices.end());
+    meta.source_param_indices = std::move(indices);
+    if (!had_error && meta.source_param_indices.empty() &&
+        !meta.includes_static) {
+        parser->error(decl->get_location()).with_code("SAFE-ORIGIN-005")
+            << "@from requires at least one source parameter name or 'static'";
+    }
+    meta.raw_from_args.clear();
+}
+
 void annot_handler_no_drop(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
     const auto container = node->get_master_members_container();
     if (container) {
@@ -541,6 +1017,8 @@ void AnnotationController::initialize() {
             { "packed", { annot_handler_packed, "packed", AnnotationDefType::Handler } },
             { "repr", { annot_handler_repr, "repr", AnnotationDefType::Handler } },
             { "no_drop", { annot_handler_no_drop, "no_drop", AnnotationDefType::Handler } },
+            { "overflow", { annot_handler_overflow, "overflow", AnnotationDefType::Handler } },
+            { "from", { annot_handler_from, "from", AnnotationDefType::Handler } },
             // A marker for typed `#universal` props: the field is omitted from the client
             // payload and the SSR attributes when the caller does not pass it, so the body
             // sees the prop as absent (the runtime props object has no key) instead of a

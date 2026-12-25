@@ -419,7 +419,10 @@ public namespace raw {
 
 } // namespace raw
 
-// A host string (`*char`) as an owned Chemical string.
+// A host string (`*char`) as an owned Chemical string. The host allocates
+// every returned C string in the JS runtime's linear heap, so copy it into the
+// owned `string` and release the host allocation immediately; the copy is the
+// only survivor and the safe API never exposes the raw pointer.
 func owned(p : *char) : string {
     var out = string()
     if(p == null) {
@@ -427,6 +430,7 @@ func owned(p : *char) : string {
     }
     var view = unsafe(string_view(p))
     out.append_view(&view)
+    unsafe { dealloc p }
     return out
 }
 

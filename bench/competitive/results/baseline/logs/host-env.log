@@ -1,0 +1,70 @@
+=== date ===
+2026-12-25T08:22:09Z
+=== uname ===
+Linux wakaztahir 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+=== os-release ===
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
+VERSION_ID="26.04"
+VERSION="26.04.1 LTS (Resolute Raccoon)"
+VERSION_CODENAME=resolute
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=resolute
+LOGO=ubuntu-logo
+=== kernel ===
+7.0.0-48-generic
+=== cpu ===
+Architecture:                            x86_64
+CPU(s):                                  12
+Model name:                              AMD Ryzen 5 7430U with Radeon Graphics
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+CPU(s) scaling MHz:                      80%
+CPU max MHz:                             4390.4141
+CPU min MHz:                             423.1730
+BogoMIPS:                                4591.13
+=== mem ===
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi       5.0Gi       5.1Gi       138Mi       4.9Gi       9.5Gi
+Swap:           19Gi       7.7Gi        12Gi
+MemTotal:       15225032 kB
+MemAvailable:    9964828 kB
+SwapTotal:      20971512 kB
+=== compiler/tool versions ===
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Ubuntu clang version 21.1.8 (6ubuntu1)
+cmake version 4.2.3
+GNU Make 4.4.1
+Python 3.14.4
+git version 2.53.0
+GNU ld (GNU Binutils for Ubuntu) 2.46
+=== git chemical ===
+6d2e95dd6bb3d7d72a4b3d6ee660b29dc5e7526a
+main
+ M .agents/skills/benchmark_dashboard/SKILL.md
+ M .agents/skills/performance/SKILL.md
+ M AGENTS.md
+?? .agents/skills/bench_proof/
+?? .github/PULL_REQUEST_TEMPLATE.md
+?? .github/workflows/bench-prove.yml
+?? CHANGELOG.md
+?? bench/competitive/
+?? scripts/bench-prove.sh
+?? scripts/bench-provision.sh
+=== git setup ===
+2dee29c61424a3bef2df5028a803f3aee532b950
+ M docs/README.md
+?? docs/memory-safety-audit.md
+?? docs/memory-safety-execution-plan.md
+?? docs/memory-safety-layout-audit.md
+?? docs/memory-safety-owner-decisions.md
+?? docs/memory-safety-release-checklist.md
+?? docs/memory-safety-release-scope.md
+?? docs/memory-safety-research.md

@@ -418,6 +418,10 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
     // Ambiguous reference results may alias any of these loans.
     std::unordered_map<ValueId, std::vector<uint32_t>> value_aliases;
     std::unordered_map<PlaceId, std::vector<uint32_t>> place_aliases;
+    // A1.1 additive origin masks carried by values/places (params, locals,
+    // static globals, and call results mapped through callee return masks).
+    std::unordered_map<ValueId, MIROriginMask> value_origin_masks;
+    std::unordered_map<PlaceId, MIROriginMask> place_origin_masks;
     // Reference values/places that carry a parameter's region (return outlives).
     std::unordered_map<ValueId, uint32_t> value_params;
     std::unordered_map<PlaceId, uint32_t> place_params;
@@ -852,6 +856,114 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         return loan != MIR_INVALID_ID;
     };
 
+    // ── Origin-mask helpers (A1.1) ─────────────────────────────────────────
+    uint32_t origin_param_count =
+        has_fn_region_sig ? fn_region_sig.origin_param_count : 0;
+    if (origin_param_count == 0) {
+        for (const MIRPlaceDef& pd : function.places) {
+            if (pd.storage_class ==
+                    static_cast<uint8_t>(MIRStorageClass::Parameter) &&
+                pd.param_index != MIR_INVALID_ID) {
+                origin_param_count =
+                    std::max(origin_param_count, pd.param_index + 1);
+            }
+        }
+    }
+    const auto origin_local_mask_for = [&](uint32_t local_index) {
+        return MIROriginMask::for_bit(
+            origin_local_bit(origin_param_count, local_index));
+    };
+    auto origin_mask_for_target = [&](const LoanTarget& target) -> MIROriginMask {
+        MIROriginMask mask;
+        if (target.param_index != MIR_INVALID_ID) {
+            mask.set(origin_param_bit(target.param_index));
+        }
+        if (!target.known) return mask;
+        if (target.root >= function.places.size()) {
+            mask.set(MIR_ORIGIN_STATIC_BIT);
+            return mask;
+        }
+        if (target.root < function.places.size()) {
+            const MIRPlaceDef& pd = function.places[target.root];
+            const auto sc = static_cast<MIRStorageClass>(pd.storage_class);
+            if (sc == MIRStorageClass::Parameter) {
+                if (pd.param_index != MIR_INVALID_ID) {
+                    mask.set(origin_param_bit(pd.param_index));
+                }
+            } else if (sc == MIRStorageClass::Global) {
+                mask.set(MIR_ORIGIN_STATIC_BIT);
+            } else if (sc == MIRStorageClass::Local ||
+                       sc == MIRStorageClass::Temporary ||
+                       sc == MIRStorageClass::FrameField ||
+                       sc == MIRStorageClass::FramePtr) {
+                mask.unite(origin_local_mask_for(0));
+            }
+        }
+        return mask;
+    };
+    auto origin_mask_for_loan = [&](uint32_t loan) -> MIROriginMask {
+        if (loan >= loans.size()) return MIROriginMask();
+        return origin_mask_for_target(loans[loan].target);
+    };
+    auto origin_mask_for_operand = [&](const MIROperand& op) -> MIROriginMask {
+        MIROriginMask mask;
+        if (op.kind() == MIROperandKind::Place) {
+            const auto po = place_origin_masks.find(op.id);
+            if (po != place_origin_masks.end()) mask.unite(po->second);
+            const auto pp = place_params.find(op.id);
+            if (pp != place_params.end()) {
+                mask.set(origin_param_bit(pp->second));
+            }
+            const auto pl = place_loans.find(op.id);
+            if (pl != place_loans.end()) {
+                mask.unite(origin_mask_for_loan(pl->second));
+            }
+        } else if (op.kind() == MIROperandKind::Value) {
+            const auto vo = value_origin_masks.find(op.id);
+            if (vo != value_origin_masks.end()) mask.unite(vo->second);
+            const auto vp = value_params.find(op.id);
+            if (vp != value_params.end()) {
+                mask.set(origin_param_bit(vp->second));
+            }
+            const auto vl = value_loans.find(op.id);
+            if (vl != value_loans.end()) {
+                mask.unite(origin_mask_for_loan(vl->second));
+            }
+            if (op.id < function.values.size()) {
+                const uint32_t def = function.values[op.id].def_inst;
+                if (def < function.instructions.size()) {
+                    const MIROpcode dop =
+                        function.instructions[def].opcode();
+                    if (dop == MIROpcode::GlobalAddr ||
+                        dop == MIROpcode::FunctionAddr) {
+                        mask.set(MIR_ORIGIN_STATIC_BIT);
+                    }
+                }
+            }
+            const auto at = address_targets.find(op.id);
+            if (at != address_targets.end() && at->second.known) {
+                mask.unite(origin_mask_for_target(at->second));
+            }
+        }
+        return mask;
+    };
+    if (has_fn_region_sig &&
+        fn_region_sig.origin_contract != MIROriginContract::None) {
+        for (uint32_t p = 0; p < function.places.size(); ++p) {
+            const MIRPlaceDef& pd = function.places[p];
+            if (pd.storage_class !=
+                    static_cast<uint8_t>(MIRStorageClass::Parameter) ||
+                pd.param_index == MIR_INVALID_ID) {
+                continue;
+            }
+            MIROriginMask mask;
+            if (pd.param_index < fn_region_sig.param_origin_masks.size()) {
+                mask = fn_region_sig.param_origin_masks[pd.param_index];
+            }
+            if (!mask.empty()) place_origin_masks[p] = mask;
+        }
+    }
+
     for (uint32_t lin = 0; lin < order.size(); ++lin) {
         const InstRef ref = order[lin];
         if (ref.inst >= function.instructions.size()) continue;
@@ -1221,12 +1333,37 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         }
                     }
                 }
+                if (inst.result_or_place != MIR_INVALID_ID) {
+                    MIROriginMask loaded = origin_mask_for_operand(ops[0]);
+                    if (inst.operand_count >= 2 &&
+                        ops[0].kind() == MIROperandKind::Place &&
+                        ops[1].kind() == MIROperandKind::Constant) {
+                        const uint64_t key = field_key(ops[0].id, ops[1].id);
+                        const auto fpi = field_params.find(key);
+                        if (fpi != field_params.end()) {
+                            loaded.set(origin_param_bit(fpi->second));
+                        }
+                        const auto fit = field_loans.find(key);
+                        if (fit != field_loans.end()) {
+                            loaded.unite(origin_mask_for_loan(fit->second));
+                        }
+                    }
+                    if (!loaded.empty()) {
+                        value_origin_masks[inst.result_or_place] = loaded;
+                    }
+                }
                 break;
             }
             case MIROpcode::Store: {
                 if (ops == nullptr || inst.operand_count < 2) break;
                 const MIROperand& value = ops[inst.operand_count - 1];
                 use_value(value, lin, false);
+                if (ops[0].kind() == MIROperandKind::Place) {
+                    const MIROriginMask stored = origin_mask_for_operand(value);
+                    if (!stored.empty()) {
+                        place_origin_masks[ops[0].id].unite(stored);
+                    }
+                }
                 // The coroutine frame pointer is spilled to its FramePtr place
                 // in the prologue; remember the SSA value so field loads through
                 // it resolve to the frame (S4.1).
@@ -1650,6 +1787,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     (ops[1].id < function.places.size() &&
                      mir_type_is_copy(module.types, function.places[ops[1].id].type));
                 {
+                    const MIROriginMask moved_origin =
+                        origin_mask_for_operand(ops[1]);
+                    if (!moved_origin.empty()) {
+                        place_origin_masks[ops[0].id].unite(moved_origin);
+                    }
+                }
+                {
                     const auto pp = place_params.find(ops[1].id);
                     if (pp != place_params.end()) {
                         place_params[ops[0].id] = pp->second;
@@ -1750,6 +1894,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         place_aliases.erase(ops[0].id);
                     }
                 }
+                if (ops[0].kind() == MIROperandKind::Place) {
+                    const MIROriginMask assigned = origin_mask_for_operand(ops[1]);
+                    if (!assigned.empty()) {
+                        place_origin_masks[ops[0].id].unite(assigned);
+                    }
+                }
                 break;
             }
             case MIROpcode::Copy: {
@@ -1781,6 +1931,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         value_aliases[inst.result_or_place] = va->second;
                     }
                 }
+                if (inst.result_or_place != MIR_INVALID_ID) {
+                    const MIROriginMask copied = origin_mask_for_operand(ops[0]);
+                    if (!copied.empty()) {
+                        value_origin_masks[inst.result_or_place].unite(copied);
+                    }
+                }
                 break;
             }
             case MIROpcode::Cast: {
@@ -1803,6 +1959,11 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const auto va = value_aliases.find(ops[0].id);
                     if (va != value_aliases.end()) {
                         value_aliases[inst.result_or_place] = va->second;
+                    }
+                    const MIROriginMask cast_origin =
+                        origin_mask_for_operand(ops[0]);
+                    if (!cast_origin.empty()) {
+                        value_origin_masks[inst.result_or_place].unite(cast_origin);
                     }
                 }
                 break;
@@ -2662,6 +2823,259 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     }
                 }
 
+                // A1.1 origin-mask result mapping: when the callee carries an
+                // origin summary, the parameter bits in its return mask select
+                // exactly which caller argument loans the result keeps live.
+                // Static bit alone retains no caller loan. For `@from(...)` the
+                // mask is authoritative (narrowing must not widen back to the
+                // legacy elided region set); elsewhere the legacy region result
+                // is combined conservatively.
+                MIROriginMask call_result_origin;
+                if (callee_sig != nullptr && callee_sig->has_origin_masks()) {
+                    const uint32_t callee_param_count =
+                        callee_sig->origin_param_count;
+                    std::vector<const RefArg*> origin_args;
+                    std::vector<uint32_t> origin_loans;
+                    auto add_origin_arg = [&](const RefArg& ra) {
+                        if (ra.param_index >= callee_param_count) return;
+                        if (!callee_sig->return_origin_mask.test(
+                                origin_param_bit(ra.param_index))) {
+                            return;
+                        }
+                        if (std::find(origin_loans.begin(), origin_loans.end(),
+                                      ra.loan) == origin_loans.end()) {
+                            origin_loans.push_back(ra.loan);
+                            origin_args.push_back(&ra);
+                        }
+                    };
+                    for (const RefArg& ra : ref_args) add_origin_arg(ra);
+                    for (const RefArg& ra : future_args) add_origin_arg(ra);
+
+                    // A selected callee parameter can be a caller reference
+                    // parameter passed through a call whose legacy ref_args
+                    // scan did not materialize a loan (for example `&self` on
+                    // an ordinary method call). Materialize its target so the
+                    // origin mask can select the true caller origin instead of
+                    // falling through to an unrelated local view argument.
+                    std::vector<RefArg> extra_origin_args;
+                    extra_origin_args.reserve(callee_param_count);
+                    for (uint32_t pi = 0; pi < callee_param_count; ++pi) {
+                        if (!callee_sig->return_origin_mask.test(
+                                origin_param_bit(pi))) {
+                            continue;
+                        }
+                        bool has_arg = false;
+                        for (const RefArg* ra : origin_args) {
+                            if (ra->param_index == pi) {
+                                has_arg = true;
+                                break;
+                            }
+                        }
+                        if (has_arg) continue;
+                        const uint32_t op_index = first + pi;
+                        if (op_index >= inst.operand_count) continue;
+                        const MIROperand& arg = ops[op_index];
+                        LoanTarget target;
+                        bool have_target = false;
+                        uint32_t loan = MIR_INVALID_ID;
+                        uint32_t source_param = MIR_INVALID_ID;
+                        if (arg.kind() == MIROperandKind::Value) {
+                            const auto at = address_targets.find(arg.id);
+                            if (at != address_targets.end() &&
+                                at->second.known) {
+                                target = at->second;
+                                have_target = true;
+                            }
+                            const auto vl = value_loans.find(arg.id);
+                            if (vl != value_loans.end()) loan = vl->second;
+                            const auto vp = value_params.find(arg.id);
+                            if (vp != value_params.end()) {
+                                source_param = vp->second;
+                            }
+                        } else if (arg.kind() == MIROperandKind::Place &&
+                                   arg.id < function.places.size()) {
+                            const auto pl = place_loans.find(arg.id);
+                            if (pl != place_loans.end()) {
+                                loan = pl->second;
+                            } else {
+                                const MIRPlaceDef& pd = function.places[arg.id];
+                                target.root = arg.id;
+                                target.path = pd.move_path_id;
+                                target.param_index = pd.param_index;
+                                target.known = true;
+                                have_target = true;
+                            }
+                            const auto pp = place_params.find(arg.id);
+                            if (pp != place_params.end()) {
+                                source_param = pp->second;
+                            }
+                        }
+                        if (loan == MIR_INVALID_ID && have_target) {
+                            Loan source;
+                            source.target = target;
+                            source.start = lin;
+                            source.end = lin;
+                            source.escaped = true;
+                            loan = static_cast<uint32_t>(loans.size());
+                            loans.push_back(std::move(source));
+                            if (source_param == MIR_INVALID_ID) {
+                                source_param = target.param_index;
+                            }
+                        }
+                        if (loan == MIR_INVALID_ID) continue;
+                        RefArg ra;
+                        ra.op_index = static_cast<uint16_t>(op_index);
+                        ra.param_index = pi;
+                        ra.loan = loan;
+                        ra.source_param = source_param != MIR_INVALID_ID
+                                              ? source_param
+                                              : loans[loan].target.param_index;
+                        extra_origin_args.push_back(ra);
+                        add_origin_arg(extra_origin_args.back());
+                    }
+
+                    // Translate selected callee parameter bits into caller
+                    // origin bits for wrapper return-origin checks.
+                    for (uint32_t pi = 0; pi < callee_param_count; ++pi) {
+                        if (!callee_sig->return_origin_mask.test(
+                                origin_param_bit(pi))) {
+                            continue;
+                        }
+                        const uint32_t op_index = first + pi;
+                        if (op_index < inst.operand_count) {
+                            call_result_origin.unite(
+                                origin_mask_for_operand(ops[op_index]));
+                        }
+                        for (const RefArg& ra : ref_args) {
+                            if (ra.param_index == pi) {
+                                call_result_origin.unite(
+                                    origin_mask_for_loan(ra.loan));
+                            }
+                        }
+                        for (const RefArg& ra : future_args) {
+                            if (ra.param_index == pi) {
+                                call_result_origin.unite(
+                                    origin_mask_for_loan(ra.loan));
+                            }
+                        }
+                    }
+                    if (callee_sig->return_origin_mask.test(
+                            MIR_ORIGIN_STATIC_BIT)) {
+                        call_result_origin.set(MIR_ORIGIN_STATIC_BIT);
+                    }
+
+                    MIROriginMask return_param_bits =
+                        callee_sig->return_origin_mask;
+                    return_param_bits.clear(MIR_ORIGIN_STATIC_BIT);
+                    const bool mask_has_param_bits =
+                        !return_param_bits.empty();
+                    const bool explicit_from =
+                        callee_sig->origin_contract ==
+                        MIROriginContract::ExplicitFrom;
+                    auto source_for_loan = [&](uint32_t loan) -> uint32_t {
+                        for (const RefArg* ra : origin_args) {
+                            if (ra->loan == loan) return ra->source_param;
+                        }
+                        for (const RefArg& ra : ref_args) {
+                            if (ra.loan == loan) return ra.source_param;
+                        }
+                        for (const RefArg& ra : future_args) {
+                            if (ra.loan == loan) return ra.source_param;
+                        }
+                        if (loan < loans.size()) {
+                            return loans[loan].target.param_index;
+                        }
+                        return MIR_INVALID_ID;
+                    };
+                    if (explicit_from) {
+                        if (!mask_has_param_bits) {
+                            // `@from(static)`: no caller loan is retained.
+                            mapped_loan = MIR_INVALID_ID;
+                            mapped_source = MIR_INVALID_ID;
+                            ambiguous_loans.clear();
+                        } else if (!origin_args.empty()) {
+                            // Prefer a caller-owned (non-local) candidate as
+                            // the primary result loan; every selected candidate
+                            // still stays live through ambiguous_loans.
+                            uint32_t primary = origin_loans.front();
+                            for (uint32_t loan : origin_loans) {
+                                if (!loan_is_local_storage(loan)) {
+                                    primary = loan;
+                                    break;
+                                }
+                            }
+                            mapped_loan = primary;
+                            mapped_source = source_for_loan(primary);
+                            ambiguous_loans.clear();
+                            if (origin_loans.size() > 1) {
+                                ambiguous_loans = origin_loans;
+                            }
+                        }
+                        // No matching ref arg for a listed parameter: keep the
+                        // legacy region fallback (conservative).
+                    } else if (!origin_args.empty()) {
+                        // Inferred union / legacy masks combine conservatively
+                        // with the region path.
+                        std::vector<uint32_t> combined;
+                        auto add_unique = [&](uint32_t loan) {
+                            if (loan == MIR_INVALID_ID) return;
+                            if (std::find(combined.begin(), combined.end(),
+                                          loan) == combined.end()) {
+                                combined.push_back(loan);
+                            }
+                        };
+                        add_unique(mapped_loan);
+                        for (uint32_t loan : ambiguous_loans) add_unique(loan);
+                        for (uint32_t loan : origin_loans) add_unique(loan);
+                        if (!combined.empty()) {
+                            uint32_t primary = mapped_loan;
+                            if (primary == MIR_INVALID_ID ||
+                                loan_is_local_storage(primary)) {
+                                for (uint32_t loan : combined) {
+                                    if (!loan_is_local_storage(loan)) {
+                                        primary = loan;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (primary == MIR_INVALID_ID) {
+                                primary = combined.front();
+                            }
+                            if (primary != mapped_loan ||
+                                mapped_source == MIR_INVALID_ID) {
+                                mapped_source = source_for_loan(primary);
+                            }
+                            mapped_loan = primary;
+                            ambiguous_loans.clear();
+                            if (combined.size() > 1) {
+                                ambiguous_loans = combined;
+                            }
+                        }
+                    }
+                }
+                if (call_result_origin.empty()) {
+                    if (mapped_loan != MIR_INVALID_ID) {
+                        call_result_origin.unite(
+                            origin_mask_for_loan(mapped_loan));
+                    }
+                    for (uint32_t loan : ambiguous_loans) {
+                        call_result_origin.unite(origin_mask_for_loan(loan));
+                    }
+                }
+                if (!call_result_origin.empty() &&
+                    inst.result_or_place != MIR_INVALID_ID) {
+                    if (returns_reference) {
+                        value_origin_masks[inst.result_or_place].unite(
+                            call_result_origin);
+                    } else if (inst.result_or_place < function.places.size()) {
+                        place_origin_masks[inst.result_or_place].unite(
+                            call_result_origin);
+                    } else if (inst.result_or_place < function.values.size()) {
+                        value_origin_masks[inst.result_or_place].unite(
+                            call_result_origin);
+                    }
+                }
+
                 // A destructor-bearing aggregate returned from a single
                 // reference argument (a borrow guard) carries that loan in its
                 // place, so drop order can be checked by SAFE-LIFE-002.
@@ -3015,6 +3429,98 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                             reported = true;
                             break;
                         }
+                    }
+                }
+
+                // A1.1 origin contract enforcement. Local-root origins are
+                // always a SAFE-LIFE-001 escape; `@from(...)` / inferred-union
+                // contracts must contain the returned origin.
+                MIROriginMask returned_origin_mask;
+                if (ops != nullptr && inst.operand_count > 0) {
+                    returned_origin_mask.unite(origin_mask_for_operand(ops[0]));
+                    if (ops[0].kind() == MIROperandKind::Value) {
+                        const auto al = value_aliases.find(ops[0].id);
+                        if (al != value_aliases.end()) {
+                            for (uint32_t alias : al->second) {
+                                returned_origin_mask.unite(
+                                    origin_mask_for_loan(alias));
+                            }
+                        }
+                    } else if (ops[0].kind() == MIROperandKind::Place) {
+                        const auto al = place_aliases.find(ops[0].id);
+                        if (al != place_aliases.end()) {
+                            for (uint32_t alias : al->second) {
+                                returned_origin_mask.unite(
+                                    origin_mask_for_loan(alias));
+                            }
+                        }
+                    }
+                }
+                if (loan != MIR_INVALID_ID) {
+                    returned_origin_mask.unite(origin_mask_for_loan(loan));
+                }
+                if (return_param != MIR_INVALID_ID) {
+                    returned_origin_mask.set(origin_param_bit(return_param));
+                }
+                if (returned_place != MIR_INVALID_ID) {
+                    const auto po = place_origin_masks.find(returned_place);
+                    if (po != place_origin_masks.end()) {
+                        returned_origin_mask.unite(po->second);
+                    }
+                    const auto pl = place_loans.find(returned_place);
+                    if (pl != place_loans.end()) {
+                        returned_origin_mask.unite(origin_mask_for_loan(pl->second));
+                    }
+                    const auto pp = place_params.find(returned_place);
+                    if (pp != place_params.end()) {
+                        returned_origin_mask.set(origin_param_bit(pp->second));
+                    }
+                    for (const auto& fp : field_params) {
+                        if (static_cast<PlaceId>(fp.first >> 32) !=
+                            returned_place) {
+                            continue;
+                        }
+                        returned_origin_mask.set(origin_param_bit(fp.second));
+                    }
+                    for (const auto& fl : field_loans) {
+                        if (static_cast<PlaceId>(fl.first >> 32) !=
+                            returned_place) {
+                            continue;
+                        }
+                        returned_origin_mask.unite(
+                            origin_mask_for_loan(fl.second));
+                    }
+                }
+                if (has_fn_region_sig &&
+                    fn_region_sig.origin_contract == MIROriginContract::ExplicitFrom &&
+                    !returned_origin_mask.empty()) {
+                    const uint32_t local_base =
+                        origin_local_base(origin_param_count);
+                    bool has_local_origin = false;
+                    const auto& words = returned_origin_mask.words();
+                    for (size_t wi = 0; wi < words.size(); ++wi) {
+                        uint64_t word = words[wi];
+                        const uint32_t word_base =
+                            static_cast<uint32_t>(wi * 64);
+                        if (word_base + 64 <= local_base) continue;
+                        if (word_base < local_base) {
+                            word &= (~0ull << (local_base - word_base));
+                        }
+                        if (word != 0) {
+                            has_local_origin = true;
+                            break;
+                        }
+                    }
+                    // Local-root escapes are owned by the existing
+                    // SAFE-LIFE-001 loan/field checks; only unlisted
+                    // non-local origins violate the @from contract here.
+                    if (!has_local_origin &&
+                        !returned_origin_mask.subset_of(
+                            fn_region_sig.return_origin_mask)) {
+                        report(result.diagnostics, function, function_index,
+                               order, lin, "SAFE-ORIGIN-009",
+                               "returned reference origin is not permitted by the declared @from return-origin contract");
+                        reported = true;
                     }
                 }
                 break;

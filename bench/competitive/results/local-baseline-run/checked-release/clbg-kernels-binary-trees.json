@@ -1,0 +1,635 @@
+{
+  "aa_control": {
+    "ci95": [
+      0.991646,
+      1.011107
+    ],
+    "median_a_ms": 1109.639536,
+    "median_b_ms": 1108.876038,
+    "note": null,
+    "ok": true,
+    "order": "ABBA",
+    "ratio": 1.000689,
+    "runs": 10,
+    "samples_a_ms": [
+      1106.747994,
+      1102.636473,
+      1114.015486,
+      1109.805083,
+      1087.956269,
+      1099.423636,
+      1109.47399,
+      1116.13591,
+      1144.785864,
+      1140.249716
+    ],
+    "samples_b_ms": [
+      1108.698965,
+      1096.542773,
+      1098.184181,
+      1115.843951,
+      1097.868337,
+      1096.311545,
+      1109.05311,
+      1127.009519,
+      1148.385236,
+      1148.556203
+    ]
+  },
+  "artifacts": {
+    "commands": [
+      "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler /tmp/chemical-bench-clbg-kernels-binary-trees-3bu48puy/chem_src/chemical.mod -o /tmp/chemical-bench-clbg-kernels-binary-trees-3bu48puy/chemical.bin --checked-release --no-cache",
+      "/usr/bin/clang /tmp/chemical-bench-clbg-kernels-binary-trees-3bu48puy/rival_src/main.c -o /tmp/chemical-bench-clbg-kernels-binary-trees-3bu48puy/rival.bin -O3 -march=x86-64-v3 -ffp-contract=off -lm"
+    ],
+    "generated_at": "2026-12-25T09:53:37Z",
+    "harness_sha256": "2d8a85858795b29c8fbba7c32b80a601a9d104bbe706272beab283b83b358956",
+    "raw_runs": "raw/clbg-kernels-binary-trees.runs.json",
+    "raw_runs_sha256": "8f19aae0aa0288da8f25ee3be49516e5e9e091236d8a19c1bc9ed07260596d3d",
+    "receipt_path": "clbg-kernels-binary-trees.json",
+    "schema_sha256": "7789ea898ec5d7580544c14000d1c48a12ce451a13231ab0a58c3279a331cf8c"
+  },
+  "chemical_version": "0.6.10",
+  "claim": {
+    "claimed": false,
+    "kind": "perf",
+    "losses": [
+      "chemical_median_ms actual=1130.898578 <= limit=270 ms",
+      "peak_rss_mib actual=19.6797 <= limit=9.0 MiB",
+      "stripped_kib actual=162.625 <= limit=100 KiB",
+      "speedup_vs_c actual=0.882788 >= limit=1.17 x",
+      "load_1m 2.986 > max_load_1m 0.5",
+      "exploratory tier: never a market claim"
+    ],
+    "targets_met": null
+  },
+  "commit": {
+    "base": "6d2e95dd6bb3d7d72a4b3d6ee660b29dc5e7526a",
+    "head": "6d2e95dd6bb3d7d72a4b3d6ee660b29dc5e7526a",
+    "head_dirty": true
+  },
+  "compiler": {
+    "binary_sha256": "6cd2375770e28c44463c47482da537745fd979da4195067d95a3eed2c984427d",
+    "kind": "llvm",
+    "llvm_sha256": "6cd2375770e28c44463c47482da537745fd979da4195067d95a3eed2c984427d",
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+    "tcc_sha256": null,
+    "version": "0.6.10"
+  },
+  "config": {
+    "aa_runs": 10,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "cpu_pin": 11,
+    "executed_order": [
+      "chemical",
+      "rival",
+      "rival",
+      "chemical",
+      "rival",
+      "chemical",
+      "chemical",
+      "rival",
+      "chemical",
+      "rival",
+      "rival",
+      "chemical",
+      "rival",
+      "chemical",
+      "chemical",
+      "rival",
+      "chemical",
+      "rival",
+      "rival",
+      "chemical"
+    ],
+    "load_1m_observed_max": 2.9863,
+    "load_ok": false,
+    "max_load_1m": 0.5,
+    "order": "ABBA",
+    "pin_mechanism": "sched_setaffinity",
+    "pinned": true,
+    "random_seed": 3331749578,
+    "runs": 10,
+    "warmup": 3,
+    "warmup_processes": 6
+  },
+  "environment": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_governor": "performance",
+    "host_fingerprint_sha256": "4f8f17997b3dd203458568fa7ea138e00c5ac58f17809c08c567357630c08468",
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 2.9863,
+    "load_1m_start": 3.1597,
+    "os": "Ubuntu 26.04.1 LTS",
+    "smt": "on",
+    "steal_jiffies": 0,
+    "steal_jiffies_end": 0,
+    "vcpus": 12
+  },
+  "flags": {
+    "allow_pthread": true,
+    "chemical": [
+      "--checked-release",
+      "--no-cache"
+    ],
+    "explicit_threads_declared": false,
+    "overflow_policy": "checked-release: release_fast optimization + signed add/sub/mul/neg overflow traps plus bounds/div/shift checks (P0.5); default release unchanged",
+    "rival": [
+      "-O3",
+      "-march=x86-64-v3",
+      "-ffp-contract=off",
+      "-lm"
+    ],
+    "runtime": "none"
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim"
+  ],
+  "measurements": {
+    "chemical": {
+      "binary_bytes": 240992,
+      "ci95_ms": [
+        1123.313287,
+        1154.662891
+      ],
+      "compile_ms": 3258.26,
+      "cycles": null,
+      "instructions": null,
+      "mad_ms": 14.992587,
+      "median_ms": 1130.898578,
+      "median_rss_mib": 19.6758,
+      "peak_rss_mib": 19.6797,
+      "perf_note": "Error:",
+      "rss_method": "wait4-c-launcher",
+      "sample_details": [
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20152,
+          "order_index": 0,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1167.902394
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20148,
+          "order_index": 3,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1161.301424
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20124,
+          "order_index": 5,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1148.109996
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20148,
+          "order_index": 6,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1148.024358
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20148,
+          "order_index": 8,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1130.998332
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20124,
+          "order_index": 11,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1128.587389
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20148,
+          "order_index": 13,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1125.01149
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20028,
+          "order_index": 14,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1130.798823
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20152,
+          "order_index": 16,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1118.039184
+        },
+        {
+          "arm": "chemical",
+          "exit_code": 0,
+          "maxrss_kb": 20120,
+          "order_index": 19,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1107.743777
+        }
+      ],
+      "samples_ms": [
+        1167.902394,
+        1161.301424,
+        1148.109996,
+        1148.024358,
+        1130.998332,
+        1128.587389,
+        1125.01149,
+        1130.798823,
+        1118.039184,
+        1107.743777
+      ],
+      "stripped_bytes": 166528
+    },
+    "rival": {
+      "binary_bytes": 16264,
+      "ci95_ms": [
+        990.30341,
+        1012.674093
+      ],
+      "compile_ms": 84.239,
+      "cycles": null,
+      "instructions": null,
+      "mad_ms": 10.573437,
+      "median_ms": 998.343677,
+      "median_rss_mib": 14.125,
+      "peak_rss_mib": 14.1445,
+      "perf_note": "Error:",
+      "rss_method": "wait4-c-launcher",
+      "sample_details": [
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14480,
+          "order_index": 1,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1016.663272
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14480,
+          "order_index": 2,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1022.059281
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14448,
+          "order_index": 4,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1003.406383
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14416,
+          "order_index": 7,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 993.28097
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14416,
+          "order_index": 9,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 990.309039
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14416,
+          "order_index": 10,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1008.684914
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14480,
+          "order_index": 12,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 1009.302417
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14480,
+          "order_index": 15,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 975.921427
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14448,
+          "order_index": 17,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 987.538041
+        },
+        {
+          "arm": "rival",
+          "exit_code": 0,
+          "maxrss_kb": 14484,
+          "order_index": 18,
+          "rss_method": "wait4-c-launcher",
+          "wall_ms": 992.629685
+        }
+      ],
+      "samples_ms": [
+        1016.663272,
+        1022.059281,
+        1003.406383,
+        993.28097,
+        990.309039,
+        1008.684914,
+        1009.302417,
+        975.921427,
+        987.538041,
+        992.629685
+      ],
+      "stripped_bytes": 14536
+    }
+  },
+  "parity": {
+    "expected_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0",
+    "max_diff": null,
+    "mode": "stdout_sha256",
+    "ok": true,
+    "reason": null,
+    "rival_stdout_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0",
+    "scrub": {
+      "applied": false,
+      "chemical_exit_code": 0,
+      "chemical_stdout_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0",
+      "env": {},
+      "rival_exit_code": 0,
+      "rival_stdout_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0"
+    },
+    "size_bytes": 359,
+    "stdout_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0"
+  },
+  "pins": {
+    "bend": "excluded-design-only",
+    "blood_pinned": "v0.0.17",
+    "clang_claim_grade": "23",
+    "go_pinned": "1.27.4",
+    "goose_pinned": "v2026.6",
+    "pins_file": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/pins.toml",
+    "pins_sha256": "c7a2c00852309b3b716dd39b7080862807fe3f7a5be23060c5025d5a1e43076e"
+  },
+  "ratio": {
+    "ci95": [
+      1.1179,
+      1.15579
+    ],
+    "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+    "median": 1.132775,
+    "verdict": "slower"
+  },
+  "rivals": [
+    {
+      "compiler_sha256": "412bbe8c60571a1eb06f48fde89635033621caeb01a9b4ee76d46711bae8e932",
+      "flags": [
+        "-O3",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-lm"
+      ],
+      "name": "clang",
+      "pinned": "clang-23",
+      "pinned_match": false,
+      "version": "21.1.8"
+    }
+  ],
+  "safety": {
+    "asm_tokens": 0,
+    "compiler_safety_audit": {
+      "available": false,
+      "ffi_in_bench_source": null,
+      "note": "source token scan executed; compiler --safety-report JSON hook not enabled for this run",
+      "raw_ptr_ops": null,
+      "unsafe_ops": null
+    },
+    "ffi_tokens": 0,
+    "negative_tests": {
+      "count": null,
+      "note": "paired negative/safety suites are correctness gates; record suite run in release/PR evidence",
+      "passed": null,
+      "suite": "negative"
+    },
+    "raw_tokens": 0,
+    "rival_runtime_audit": {
+      "allow_pthread": true,
+      "audited_allowed_libs": [
+        "^libc\\.so(\\.[0-9]+)*$",
+        "^libm\\.so(\\.[0-9]+)*$",
+        "^ld-linux.*\\.so(\\.[0-9]+)*$",
+        "^linux-vdso\\.so(\\.[0-9]+)*$",
+        "^libpthread\\.so(\\.[0-9]+)*$"
+      ],
+      "audited_forbidden_patterns": [
+        "gc",
+        "scheduler",
+        "bendrt",
+        "refcount",
+        "unwind",
+        "runtime_vm"
+      ],
+      "binary_bytes": 16264,
+      "binary_sha256": "3294bbe94fa450e200ab06df6746c1748a0d2d948f17901b7bac7ea17d332682",
+      "forbidden_count": 0,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [],
+      "reasons": [],
+      "symbols_checked": 40,
+      "unexpected_libs": []
+    },
+    "rival_source_audit": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "main.c"
+      ],
+      "missing_files": [
+        "main.c"
+      ],
+      "raw_tokens": 0,
+      "tokens_by_file": {},
+      "unsafe_tokens": 0
+    },
+    "runtime_audit": {
+      "allow_pthread": true,
+      "audited_allowed_libs": [
+        "^libc\\.so(\\.[0-9]+)*$",
+        "^libm\\.so(\\.[0-9]+)*$",
+        "^ld-linux.*\\.so(\\.[0-9]+)*$",
+        "^linux-vdso\\.so(\\.[0-9]+)*$",
+        "^libpthread\\.so(\\.[0-9]+)*$"
+      ],
+      "audited_forbidden_patterns": [
+        "gc",
+        "scheduler",
+        "bendrt",
+        "refcount",
+        "unwind",
+        "runtime_vm"
+      ],
+      "binary_bytes": 240992,
+      "binary_sha256": "b5588d402977417741cf3f180693a8dc3b7e251a4a382734997f425571d56d0d",
+      "forbidden_count": 0,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "reasons": [],
+      "symbols_checked": 1306,
+      "unexpected_libs": []
+    },
+    "sanitizers": [],
+    "source_audit": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 68,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "48b64f086203ec49a4f51d97dd25322028f15f702589e46e9c2552c10e5ce642",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 3275,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "ecd7bd20ce5098522a315cae0717971e941a9a61c7fcc32d8bf08a59509e699f",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "tier_unsafe_tokens": 0,
+    "unsafe_tokens": 0
+  },
+  "schema": "chemical-bench.v1",
+  "scope": {
+    "allocator": "glibc malloc via Chemical safe std (Box/vector/string) and C malloc/free",
+    "fma": "off",
+    "linker": "system",
+    "notes": "C compiled clang -O3 -march=x86-64-v3 -ffp-contract=off -lm; Chemical LLVM target is generic (no FMA) so separately-rounded IEEE-754 ops match. Process wall time fork/exec+exit via harness wait4. Chemical import std links unused pthread_create/pthread_join symbols; workloads are single-threaded, declared explicitly with --allow-pthread. Profile: --checked-release --no-cache (P0.5).",
+    "process_included": true,
+    "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+    "single_threaded": true
+  },
+  "self_test": false,
+  "source_sha256": {
+    "chemical": "794ec5408c416772195270992578f56537038fbcb28852f79149524b9a98eba8",
+    "rival": "126d7f7ad53dde5c6b521a86bd0a9b1937c42babcd62b5459570c277a1575db6",
+    "workload_inputs": "21f76bd64e46ca4c59864a1201f2fe7c7c7bd7c700deb6214f43bbd6745018ab"
+  },
+  "status": "ok",
+  "suite": "clbg-kernels",
+  "target_evaluation": {
+    "checks": [
+      {
+        "actual": 1130.898578,
+        "limit": 270,
+        "met": false,
+        "name": "chemical_median_ms",
+        "op": "<=",
+        "unit": "ms"
+      },
+      {
+        "actual": 19.6797,
+        "limit": 9.0,
+        "met": false,
+        "name": "peak_rss_mib",
+        "op": "<=",
+        "unit": "MiB"
+      },
+      {
+        "actual": 162.625,
+        "limit": 100,
+        "met": false,
+        "name": "stripped_kib",
+        "op": "<=",
+        "unit": "KiB"
+      },
+      {
+        "actual": 0.882788,
+        "limit": 1.17,
+        "met": false,
+        "name": "speedup_vs_c",
+        "op": ">=",
+        "unit": "x"
+      }
+    ],
+    "claim_eligible": false,
+    "evaluated": true,
+    "met": false,
+    "reason": "target checks failed (publish loss)",
+    "suite": "clbg-kernels",
+    "target_found": true,
+    "workload": "binary-trees"
+  },
+  "tier": "exploratory",
+  "unavailable": null,
+  "variant": "llvm-checked-release",
+  "workload": "binary-trees"
+}

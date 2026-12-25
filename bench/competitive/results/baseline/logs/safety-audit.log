@@ -1,0 +1,97 @@
+auditing lang/tests/safety/chemical.mod
+auditing lang/tests/libs/chemical.mod
+auditing lang/tests/libs/atomic/chemical.mod
+auditing lang/tests/tls/chemical.mod
+auditing lang/tests/server/chemical.mod
+auditing lang/tests/async/chemical.mod
+auditing lang/tests/regexp/chemical.mod
+auditing lang/tests/process/chemical.mod
+auditing lang/tests/webview/chemical.mod
+auditing lang/tests/universal_webview/chemical.mod
+auditing lang/tests/cbor/chemical.mod
+auditing lang/tests/thread_tsan/chemical.mod
+auditing lang/tests/submod3/chemical.mod
+auditing lang/tests/submod3/submod_mod/chemical.mod
+auditing lang/tests/common/chemical.mod
+auditing lang/tests/native_common/chemical.mod
+auditing lang/tests/external_common/chemical.mod
+auditing lang/tests/compiler_plugins/common/chemical.mod
+auditing lang/tests/compiler_plugins/components/chemical.mod
+auditing lang/tests/compiler_plugins/css/chemical.mod
+auditing lang/tests/compiler_plugins/css_runtime/chemical.mod
+auditing lang/tests/compiler_plugins/html/chemical.mod
+auditing lang/tests/compiler_plugins/html_runtime/chemical.mod
+auditing lang/tests/compiler_plugins/js/chemical.mod
+auditing lang/tests/compiler_plugins/json/chemical.mod
+auditing lang/tests/compiler_plugins/js_parse/chemical.mod
+auditing lang/tests/compiler_plugins/js_runtime/chemical.mod
+auditing lang/tests/compiler_plugins/md/chemical.mod
+auditing lang/tests/compiler_plugins/md_runtime/chemical.mod
+auditing lang/tests/compiler_plugins/runner/chemical.mod
+auditing lang/tests/compiler_plugins/styled_export/chemical.mod
+auditing lang/tests/compiler_plugins/universal/chemical.mod
+auditing lang/tests/compiler_plugins/universal_runtime/chemical.mod
+
+ERROR: safety surface grew:
+  ::universal_cbi:unsafe_values: 25 -> 39
+  ::html_cbi:raw_pointer_casts: 152 -> 162
+  ::html_cbi:raw_pointer_types: 410 -> 427
+  ::html_cbi:unsafe_blocks: 98 -> 104
+  ::compression:raw_pointer_derefs: 25 -> 28
+  ::compression:raw_pointer_types: 14 -> 15
+  ::compression:unsafe_values: 23 -> 26
+  ::page:raw_pointer_derefs: 79 -> 97
+  ::page:unsafe_blocks: 115 -> 125
+  ::page:unsafe_values: 144 -> 159
+  ::lib_tests:extern_calls: 48 -> 49
+  ::lib_tests:raw_pointer_addrs: 804 -> 807
+  ::lib_tests:raw_pointer_types: 245 -> 246
+  ::lib_tests:unsafe_values: 1106 -> 1108
+  ::tls:allocator_calls: 41 -> 43
+  ::tls:dealloc_stmts: 52 -> 54
+  ::tls:extern_calls: 176 -> 178
+  ::tls:raw_pointer_addrs: 2052 -> 2105
+  ::tls:raw_pointer_casts: 123 -> 125
+  ::tls:raw_pointer_types: 781 -> 811
+  ::tls:unsafe_blocks: 405 -> 417
+  ::tls:unsafe_func_decls: 140 -> 150
+  ::tls:unsafe_values: 1218 -> 1266
+  ::tls_integration_tests:raw_pointer_addrs: 5567 -> 5634
+  ::tls_integration_tests:raw_pointer_casts: 727 -> 728
+  ::tls_integration_tests:raw_pointer_types: 859 -> 860
+  ::tls_integration_tests:unsafe_blocks: 453 -> 454
+  ::tls_integration_tests:unsafe_values: 4480 -> 4529
+  ::dom:extern_calls: 110 -> 127
+  ::dom:extern_decls: 98 -> 115
+  ::dom:raw_pointer_types: 11 -> 16
+  ::dom:unsafe_blocks: 51 -> 59
+  ::dom:unsafe_values: 60 -> 69
+  ::universal_lib_test:raw_pointer_addrs: 3 -> 4
+  ::universal_lib_test:unsafe_values: 240 -> 242
+Review the new occurrences; if intentional, run with --update.
+safety audit modules: 96
+safety audit totals:
+  abort_calls              0
+  allocator_calls          201
+  dealloc_stmts            187
+  delete_stmts             28
+  destruct_stmts           33
+  extern_calls             1484
+  extern_decls             997
+  extern_globals           7
+  inline_asm               57
+  memory_calls             123
+  mutable_globals          152
+  new_values               9
+  panic_calls              147
+  raw_pointer_addrs        10327
+  raw_pointer_casts        3303
+  raw_pointer_derefs       1362
+  raw_pointer_types        10221
+  union_field_accesses     0
+  unreachable_stmts        1
+  unsafe_blocks            4266
+  unsafe_func_decls        1117
+  unsafe_impl_decls        24
+  unsafe_values            9601
+  variadic_calls           315

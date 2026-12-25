@@ -14,6 +14,8 @@
 #include "ast/structures/GenericVariantDecl.h"
 #include "ast/structures/GenericUnionDecl.h"
 #include "ast/structures/GenericInterfaceDecl.h"
+#include "ast/structures/VariantMember.h"
+#include "ast/structures/GenericTypeDecl.h"
 #include "ast/values/StructValue.h"
 #include "ast/utils/GenericUtils.h"
 #include "ast/types/GenericType.h"
@@ -654,16 +656,197 @@ void MembersContainer::generate_automatic_functions(ASTAllocator& allocator, AST
     }
 }
 
-bool MembersContainer::any_member_has_destructor() {
-    return one_member_type_requires(*this, [](BaseType* type)-> bool {
-        if(type->kind() == BaseTypeKind::CapturingFunction) {
-            return type->as_capturing_func_type_unsafe()->instance_type->get_destructor() != nullptr;
-        } else if(type->kind() == BaseTypeKind::Array) {
-            return type->as_array_type_unsafe()->elem_type->requires_destructor();
-        } else {
-            return type->get_master_destructor() != nullptr;
+namespace {
+
+using GenericTypeBindings = std::vector<std::pair<GenericTypeParameter*, BaseType*>>;
+
+bool type_may_require_destructor(BaseType* type,
+                                 const GenericTypeBindings& bindings,
+                                 unsigned depth);
+
+bool generic_type_may_require_destructor(GenericType* generic,
+                                         const GenericTypeBindings& bindings,
+                                         unsigned depth) {
+    if (generic == nullptr || depth > 32) return false;
+    ASTNode* linked = generic->referenced ? generic->referenced->linked : nullptr;
+    // A concrete instantiation that already has a destructor (or a generic
+    // master with a user destructor, e.g. `Box<T>`) always needs drop glue.
+    MembersContainer* master = linked ? linked->get_master_members_container() : nullptr;
+    if (master == nullptr) return false;
+    if (master->no_drop) return false;
+    if (master->destructor_func() != nullptr) return true;
+    // Find the generic parameter list that the arguments bind to.
+    const std::vector<GenericTypeParameter*>* params = nullptr;
+    if (linked != nullptr) {
+        switch (linked->kind()) {
+            case ASTNodeKind::GenericStructDecl:
+                params = &linked->as_gen_struct_def_unsafe()->generic_params;
+                break;
+            case ASTNodeKind::GenericVariantDecl:
+                params = &linked->as_gen_variant_decl_unsafe()->generic_params;
+                break;
+            case ASTNodeKind::GenericUnionDecl:
+                params = &linked->as_gen_union_decl_unsafe()->generic_params;
+                break;
+            case ASTNodeKind::GenericInterfaceDecl:
+                params = &linked->as_gen_interface_decl_unsafe()->generic_params;
+                break;
+            case ASTNodeKind::GenericTypeDecl:
+                params = &linked->as_gen_type_decl_unsafe()->generic_params;
+                break;
+            default:
+                break;
         }
-    });
+    }
+    if (params == nullptr && master->generic_parent != nullptr) {
+        params = &master->generic_parent->generic_params;
+    }
+    if (params == nullptr) return false;
+    GenericTypeBindings local = bindings;
+    const size_t count = params->size();
+    for (size_t i = 0; i < count; ++i) {
+        BaseType* arg = i < generic->types.size()
+                              ? const_cast<BaseType*>(generic->types[i].getType())
+                              : nullptr;
+        if (arg == nullptr && (*params)[i] != nullptr) {
+            arg = const_cast<BaseType*>((*params)[i]->def_type.getType());
+        }
+        if (arg != nullptr) local.emplace_back((*params)[i], arg);
+    }
+    // A generic type owns a member if substituting the arguments makes that
+    // member require destruction (e.g. `Option<Box<Node>>` owns `Node`).
+    for (auto& inh : master->inherited) {
+        if (type_may_require_destructor(inh.type, local, depth + 1)) return true;
+    }
+    if (master->kind() == ASTNodeKind::VariantDecl) {
+        for (auto* var : master->variables()) {
+            if (var == nullptr) continue;
+            auto* member = var->as_variant_member_unsafe();
+            if (member == nullptr) continue;
+            for (auto& value : member->values) {
+                if (value.second != nullptr &&
+                    type_may_require_destructor(value.second->type, local, depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    for (auto* var : master->variables()) {
+        if (var == nullptr) continue;
+        if (type_may_require_destructor(var->known_type(), local, depth + 1)) return true;
+    }
+    return false;
+}
+
+bool type_may_require_destructor(BaseType* type,
+                                 const GenericTypeBindings& bindings,
+                                 unsigned depth) {
+    if (type == nullptr || depth > 32) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Pointer:
+        case BaseTypeKind::Reference:
+            // borrowing / raw pointers do not own their pointee
+            return false;
+        case BaseTypeKind::Array: {
+            BaseType* elem = const_cast<BaseType*>(
+                type->as_array_type_unsafe()->elem_type.getType());
+            return type_may_require_destructor(elem, bindings, depth + 1);
+        }
+        case BaseTypeKind::CapturingFunction: {
+            BaseType* inst = const_cast<BaseType*>(
+                type->as_capturing_func_type_unsafe()->instance_type.getType());
+            return type_may_require_destructor(inst, bindings, depth + 1);
+        }
+        case BaseTypeKind::Generic:
+            return generic_type_may_require_destructor(
+                type->as_generic_type_unsafe(), bindings, depth + 1);
+        case BaseTypeKind::Linked: {
+            ASTNode* linked = type->as_linked_type_unsafe()->linked;
+            if (linked != nullptr && linked->kind() == ASTNodeKind::GenericTypeParam) {
+                auto* param = linked->as_generic_type_param_unsafe();
+                for (auto it = bindings.rbegin(); it != bindings.rend(); ++it) {
+                    if (it->first == param) {
+                        return type_may_require_destructor(it->second, bindings, depth + 1);
+                    }
+                }
+                BaseType* active = param->known_type();
+                if (active != nullptr && active != type) {
+                    return type_may_require_destructor(active, bindings, depth + 1);
+                }
+                return false;
+            }
+            if (linked != nullptr && linked->kind() == ASTNodeKind::TypealiasStmt) {
+                return type_may_require_destructor(
+                    linked->as_typealias_unsafe()->actual_type, bindings, depth + 1);
+            }
+            return type->requires_destructor();
+        }
+        default:
+            return type->requires_destructor();
+    }
+}
+
+} // namespace
+
+bool MembersContainer::any_member_has_destructor() {
+    // Inspect the raw member types rather than their canonicalized form:
+    // canonicalizing a generic instance (`Option<Box<Node>>`) strips its
+    // arguments and hides whether a concrete instantiation owns a destructible
+    // value. That made generated drop glue miss recursive types wrapped in a
+    // generic (`Option<Box<Node>>`) and leak every node.
+    GenericTypeBindings empty;
+    for (const auto& inh : inherited) {
+        if (type_may_require_destructor(inh.type, empty, 0)) return true;
+    }
+    if (kind() == ASTNodeKind::VariantDecl) {
+        for (auto* var : variables()) {
+            if (var == nullptr) continue;
+            auto* member = var->as_variant_member_unsafe();
+            if (member == nullptr) continue;
+            for (auto& value : member->values) {
+                if (value.second != nullptr &&
+                    type_may_require_destructor(value.second->type, empty, 0)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    for (auto* var : variables()) {
+        if (var == nullptr) continue;
+        switch (var->kind()) {
+            case ASTNodeKind::StructMember:
+                if (type_may_require_destructor(var->as_struct_member_unsafe()->type,
+                                                empty, 0)) {
+                    return true;
+                }
+                break;
+            case ASTNodeKind::UnnamedStruct:
+            case ASTNodeKind::UnnamedUnion: {
+                VariablesContainerBase* nested =
+                    var->kind() == ASTNodeKind::UnnamedStruct
+                        ? static_cast<VariablesContainerBase*>(
+                              var->as_unnamed_struct_unsafe())
+                        : static_cast<VariablesContainerBase*>(
+                              var->as_unnamed_union_unsafe());
+                for (auto* member : nested->variables()) {
+                    if (member != nullptr && member->kind() == ASTNodeKind::StructMember &&
+                        type_may_require_destructor(member->as_struct_member_unsafe()->type,
+                                                    empty, 0)) {
+                        return true;
+                    }
+                }
+                break;
+            }
+            default:
+                if (type_may_require_destructor(var->known_type(), empty, 0)) {
+                    return true;
+                }
+                break;
+        }
+    }
+    return false;
 }
 
 void MembersContainer::insert_func(FunctionDeclaration* decl) {

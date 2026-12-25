@@ -7,6 +7,14 @@
 internal var g_neg_work_dir_buf : [512]char
 internal var NEG_WORK_DIR : *char = null
 
+// Compiler output capture buffer. A 64 KiB ring was too small: compiling a
+// module that imports std/page can emit >64 KiB of C-translation warnings
+// before an earlier diagnostic, so the diagnostic was evicted from the tail.
+// Keep 1 MiB in static storage (not on the stack, which the test runner may
+// have limited) and use the same size at every capture site.
+internal const NEG_CAPTURE_BUF_SIZE = 1048576
+internal var g_neg_capture_buf : [1048576]char
+
 internal func neg_init_work_dir() {
         unsafe {
         var r = fs::raw::temp_dir(unsafe(&raw mut g_neg_work_dir_buf[0]), 512 as size_t)
@@ -93,9 +101,11 @@ internal func run_compiler_capture(mod_path : *char, out_path : *char, output_bu
         return -1
     }
     // Keep only the LAST (buf_size - 1) output bytes. Compiling a module that
-    // imports std/page can emit tens of KB of warnings before the actual
-    // diagnostic; truncating the newest bytes would drop the error entirely.
-    // A ring buffer is linearized (rotated) at the end so callers see the tail.
+    // imports std/page can emit >64 KiB of TCC/C-translation warnings before
+    // the diagnostic of interest, so callers pass the 1 MiB static buffer above
+    // (enough to retain the whole current output while avoiding a large stack
+    // allocation). A ring buffer is linearized (rotated) at the end so callers
+    // see the tail (oldest retained bytes first).
     var cap = buf_size - 1
     var head = 0
     var count = 0
@@ -226,23 +236,22 @@ internal func expect_compile_error_with_mod(env : &mut TestEnv, name : *char, ch
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
 
-        var out_view = unsafe(&raw output_buf[0])
+        var out_view = unsafe(&raw g_neg_capture_buf[0])
         // Coded diagnostics render as `error[SAFE-*]:`; uncoded ones as `error:`.
         var has_error = string_contains(out_view, "error:") || string_contains(out_view, "error[")
         var has_sub = if(unsafe(strlen(expected_sub)) == 0) true else string_contains(out_view, expected_sub)
 
         if(rc == 0) {
             env.error("expected compiler to fail but it succeeded")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         } else if(!has_error) {
             env.error("expected compiler error but did not find one")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         } else if(!has_sub) {
             env.error("expected error substring not found in output")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -262,17 +271,16 @@ internal func expect_compile_warning_id(env : &mut TestEnv, name : *char, ch_con
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
         if(rc != 0) {
             env.error("expected compiler to succeed while emitting a warning")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
-        } else if(!string_contains(unsafe(&raw output_buf[0]), "warn[")) {
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
+        } else if(!string_contains(unsafe(&raw g_neg_capture_buf[0]), "warn[")) {
             env.error("expected a coded warning but found none")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
-        } else if(!string_contains(unsafe(&raw output_buf[0]), expected_id)) {
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
+        } else if(!string_contains(unsafe(&raw g_neg_capture_buf[0]), expected_id)) {
             env.error("expected warning code not found in output")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -292,14 +300,13 @@ internal func expect_compile_output_contains(env : &mut TestEnv, name : *char, c
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
 
-        if(string_contains(unsafe(&raw output_buf[0]), expected_sub)) {
+        if(string_contains(unsafe(&raw g_neg_capture_buf[0]), expected_sub)) {
             env.success("compiler emitted the expected diagnostic")
         } else {
             env.error("expected diagnostic substring not found in output")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -318,15 +325,14 @@ internal func expect_compile_output_not_contains(env : &mut TestEnv, name : *cha
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
 
         if(rc != 0) {
             env.error("expected compiler to succeed")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
-        } else if(string_contains(unsafe(&raw output_buf[0]), unexpected_sub)) {
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
+        } else if(string_contains(unsafe(&raw g_neg_capture_buf[0]), unexpected_sub)) {
             env.error("unexpected diagnostic substring found in output")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -421,11 +427,10 @@ internal func expect_emitted_symbol(env : &mut TestEnv, name : *char, ch_content
         var c_path : char[512]
         unsafe { sprintf(unsafe(&raw mut c_path[0]), "%s/%s/out.c", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw ch_path[0]), unsafe(&raw c_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw ch_path[0]), unsafe(&raw c_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
         if(rc != 0) {
             env.error("expected compiler to succeed while emitting C")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
             cleanup_test_dir(NEG_WORK_DIR, name)
             return
         }
@@ -437,7 +442,7 @@ internal func expect_emitted_symbol(env : &mut TestEnv, name : *char, ch_content
             } else {
                 env.error("unused generic impl emitted code: symbol found in the emitted C")
             }
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -458,11 +463,10 @@ internal func expect_emitted_instantiation(env : &mut TestEnv, name : *char, ch_
         var c_path : char[512]
         unsafe { sprintf(unsafe(&raw mut c_path[0]), "%s/%s/out.c", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw ch_path[0]), unsafe(&raw c_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw ch_path[0]), unsafe(&raw c_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
         if(rc != 0) {
             env.error("expected compiler to succeed while emitting C")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
             cleanup_test_dir(NEG_WORK_DIR, name)
             return
         }
@@ -474,7 +478,7 @@ internal func expect_emitted_instantiation(env : &mut TestEnv, name : *char, ch_
             } else {
                 env.error("unused generic impl emitted code: instantiated symbol found in the emitted C")
             }
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -491,12 +495,11 @@ internal func expect_compile_success(env : &mut TestEnv, name : *char, ch_conten
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
 
         if(rc != 0) {
             env.error("expected compiler to succeed but it failed")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -513,20 +516,19 @@ internal func expect_compile_error_with_target(env : &mut TestEnv, name : *char,
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
         var extra : char[256]
         unsafe { sprintf(unsafe(&raw mut extra[0]), " --target %s", target) }
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536, "", unsafe(&raw extra[0]))
-        var out_view = unsafe(&raw output_buf[0])
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE, "", unsafe(&raw extra[0]))
+        var out_view = unsafe(&raw g_neg_capture_buf[0])
         var has_error = string_contains(out_view, "error:") || string_contains(out_view, "error[")
         var has_sub = if(unsafe(strlen(expected_sub)) == 0) true else string_contains(out_view, expected_sub)
         if(rc == 0) {
             env.error("expected compiler to fail but it succeeded")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         } else if(!has_error) {
             env.error("expected compiler error but did not find one")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         } else if(!has_sub) {
             env.error("expected error substring not found in output")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
     }
 }
@@ -543,11 +545,10 @@ internal func expect_compile_target_no_diagnostic(env : &mut TestEnv, name : *ch
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
         var extra : char[256]
         unsafe { sprintf(unsafe(&raw mut extra[0]), " --target %s", target) }
-        var output_buf : char[65536]
-        run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536, "", unsafe(&raw extra[0]))
-        if(string_contains(unsafe(&raw output_buf[0]), unexpected_sub)) {
+        run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE, "", unsafe(&raw extra[0]))
+        if(string_contains(unsafe(&raw g_neg_capture_buf[0]), unexpected_sub)) {
             env.error("compiler rejected a supported target ABI")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         } else {
             env.success("target ABI was accepted")
         }
@@ -564,14 +565,13 @@ internal func expect_check_target_no_diagnostic(env : &mut TestEnv, name : *char
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
         var extra : char[256]
         unsafe { sprintf(unsafe(&raw mut extra[0]), " --target %s --check", target) }
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536, "", unsafe(&raw extra[0]))
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE, "", unsafe(&raw extra[0]))
         if(rc != 0) {
             env.error("target safety check failed to compile")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
-        } else if(string_contains(unsafe(&raw output_buf[0]), unexpected_sub)) {
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
+        } else if(string_contains(unsafe(&raw g_neg_capture_buf[0]), unexpected_sub)) {
             env.error("compiler rejected a supported target ABI")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         } else {
             env.success("target safety check was accepted")
         }
@@ -588,12 +588,11 @@ internal func expect_compile_success_with_mod(env : &mut TestEnv, name : *char, 
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 65536)
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE)
 
         if(rc != 0) {
             env.error("expected compiler to succeed but it failed")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
         }
 
         cleanup_test_dir(NEG_WORK_DIR, name)
@@ -619,11 +618,10 @@ internal func expect_compile_and_exit_mode(env : &mut TestEnv, name : *char, ch_
         var out_path : char[512]
         unsafe { sprintf(unsafe(&raw mut out_path[0]), "%s/%s/out.exe", NEG_WORK_DIR, name) }
 
-        var output_buf : char[65536]
-        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut output_buf[0]), 16384, mode)
+        var rc = run_compiler_capture(unsafe(&raw mod_path[0]), unsafe(&raw out_path[0]), unsafe(&raw mut g_neg_capture_buf[0]), NEG_CAPTURE_BUF_SIZE, mode)
         if(rc != 0) {
             env.error("expected compiler to succeed but it failed")
-            neg_debug_print(name, unsafe(&raw output_buf[0]))
+            neg_debug_print(name, unsafe(&raw g_neg_capture_buf[0]))
             cleanup_test_dir(NEG_WORK_DIR, name)
             return
         }

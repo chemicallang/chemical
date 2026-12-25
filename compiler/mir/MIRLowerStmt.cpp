@@ -2192,8 +2192,9 @@ MIRExprResult MIRLowerer::lower_incdec_value(Value* target, bool increment, bool
         FunctionCall op_call(&op_id, fd->returnType, ZERO_LOC);
         return lower_method_call(recv, ast_t, &op_call, error);
     }
+    const MIRBinaryOp bop = increment ? MIRBinaryOp::Add : MIRBinaryOp::Sub;
     const ConstantId opc = module_.constants.add_int(
-        MIR_INVALID_ID, static_cast<uint64_t>(increment ? MIRBinaryOp::Add : MIRBinaryOp::Sub));
+        MIR_INVALID_ID, static_cast<uint64_t>(bop));
     const TypeId it = types_.u32_type();
     const ValueId one = builder_->const_int(it, module_.constants.add_int(it, 1));
 
@@ -2215,6 +2216,7 @@ MIRExprResult MIRLowerer::lower_incdec_value(Value* target, bool increment, bool
                         : cr.type;
                 const ValueId cur = builder_->load_indirect(ptr, et);
                 const ValueId nv = builder_->binary(cur, one, opc, et);
+                emit_overflow_check(bop, cur, one, nv, et);
                 builder_->store_indirect(ptr, nv);
                 return MIRExprResult::value(post ? cur : nv, et);
             }
@@ -2229,11 +2231,13 @@ MIRExprResult MIRLowerer::lower_incdec_value(Value* target, bool increment, bool
                 const TypeId et = pr.element;
                 const ValueId cur = builder_->load_indirect(ptr, et);
                 const ValueId nv = builder_->binary(cur, one, opc, et);
+                emit_overflow_check(bop, cur, one, nv, et);
                 builder_->store_indirect(ptr, nv);
                 return MIRExprResult::value(post ? cur : nv, vt);
             }
             const ValueId cur = builder_->load(place, vt);
             const ValueId nv = builder_->binary(cur, one, opc, vt);
+            emit_overflow_check(bop, cur, one, nv, vt);
             builder_->store(place, nv);
             // a post-increment/decrement expression yields the *old* value
             return MIRExprResult::value(post ? cur : nv, vt);
@@ -2254,6 +2258,7 @@ MIRExprResult MIRLowerer::lower_incdec_value(Value* target, bool increment, bool
     const ValueId ptr = static_cast<ValueId>(addr.id);
     const ValueId cur = builder_->load_indirect(ptr, vt);
     const ValueId nv = builder_->binary(cur, one, opc, vt);
+    emit_overflow_check(bop, cur, one, nv, vt);
     builder_->store_indirect(ptr, nv);
     return MIRExprResult::value(post ? cur : nv, vt);
 }

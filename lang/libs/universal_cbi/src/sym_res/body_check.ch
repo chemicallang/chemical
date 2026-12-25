@@ -11,15 +11,20 @@
 //     `window.X`, ...) that the indexed type does not declare.
 //   * WEB-BODY-006 — a hook called conditionally or inside a handler/effect
 //     lambda, so the call order can change between renders.
+//   * WEB-BODY-009 — a bare JS call resolves to a top-level Chemical function.
+//     The SSR side may fold it, but the emitted client JS calls an undefined
+//     name and hydration replaces the section with the fallback.
 //   * WEB-BODY-005 — counted, never an error in this phase: a member access
 //     through a deeper chain or an unknown local/expression. `[body]
 //     component=... untyped=N` is printed under CHEM_DEBUG_INDEX/CHEM_DEBUG_BODY.
 //
 // Only a direct member of an ambient root is an error, which keeps common
 // corpus code (`document.body.classList`, `document.querySelector(...).x`)
-// from being rejected before the Element surface exists. The server job
-// generates SSR and must not run this check, so the entry point returns
-// immediately when `universal_job_begin` recorded a non-client job.
+// from being rejected before the Element surface exists. The ambient checks
+// (008/001/002/006/005) run on the client/JS job and on any job with an indexed
+// provider; the server job generates SSR and does not run them. WEB-BODY-009
+// is independent of the ambient surface and runs on every job: a bare call to
+// a Chemical top-level function is invalid in the client JS the body emits.
 
 func bc_is_host_name(name : &std::string_view) : bool {
         unsafe {
@@ -274,9 +279,15 @@ struct BcCtx {
     var builder : *mut ASTBuilder
     var diag : *mut ASTDiagnoser
     var loc : ubigint
+    var resolver : *mut SymbolResolver
+    // The host/member/hook checks only run when the job has an ambient surface
+    // (a client/JS job or an indexed provider). The Chemical-call rule does not
+    // depend on that surface and runs for every `#universal` body.
+    var checkAmbient : bool
     var reportedProps : *mut std::vector<std::string_view>
     var reportedMembers : *mut std::vector<std::string>
     var reportedHooks : *mut std::vector<std::string_view>
+    var reportedCalls : *mut std::vector<std::string_view>
     var untyped : uint
 }
 
@@ -1078,6 +1089,36 @@ func bc_report_unknown_member(ctx : &mut BcCtx, rootName : &std::string_view,
         }
 }
 
+func bc_report_chemical_call(ctx : &mut BcCtx, name : &std::string_view) {
+        unsafe {
+        if(bc_ptr_list_has(ctx.reportedCalls, name)) return
+        bc_ptr_list_push(ctx.reportedCalls, name)
+
+        var msg = std::string("WEB-BODY-009: component '")
+        msg.append_view(&ctx.comp)
+        msg.append_view("' calls Chemical function '")
+        msg.append_view(name)
+        msg.append_view("' from a #universal body; a component body runs as client JS and cannot call Chemical-side functions directly")
+        ctx.diag.error(msg.to_view(), ctx.loc)
+
+        }
+}
+
+// Whether a bare callee name resolves to a top-level Chemical function (or
+// generic function declaration) in the module's symbol table. Host names, JS
+// built-ins, hooks, locals and JSX component calls are filtered out before this
+// is consulted, and names that do not resolve stay counted WEB-BODY-005 edges.
+func bc_resolves_chemical_callable(resolver : *mut SymbolResolver, name : &std::string_view) : bool {
+        unsafe {
+        if(resolver == null) return false
+        const node = resolver.resolve(name)
+        if(node == null) return false
+        const kind = node.getKind()
+        return kind == ASTNodeKind.FunctionDecl || kind == ASTNodeKind.GenericFuncDecl
+
+        }
+}
+
 func bc_report_hook(ctx : &mut BcCtx, hook : &std::string_view) {
         unsafe {
         if(bc_ptr_list_has(ctx.reportedHooks, hook)) return
@@ -1726,7 +1767,9 @@ func bc_examine(ctx : &mut BcCtx, node : *mut JsNode, inLambda : bool, condition
             }
             JsNodeKind.MemberAccess => {
                 const m = node as *mut JsMemberAccess
-                bc_examine_member(ctx, m)
+                if(ctx.checkAmbient) {
+                    bc_examine_member(ctx, m)
+                }
                 // Walk into a deeper base expression, but not into the plain
                 // identifier we already analysed as this access's base.
                 if(m.object != null && m.object.kind != JsNodeKind.Identifier) {
@@ -1738,15 +1781,22 @@ func bc_examine(ctx : &mut BcCtx, node : *mut JsNode, inLambda : bool, condition
                 if(c.callee != null && c.callee.kind == JsNodeKind.Identifier) {
                     const calleeName = (c.callee as *mut JsIdentifier).value
                     if(bc_is_hook_name(&calleeName)) {
-                        if(inLambda || conditional) {
+                        if(ctx.checkAmbient && (inLambda || conditional)) {
                             bc_report_hook(ctx, &calleeName)
                         }
                     } else if(bc_is_unknown_call_target(ctx, &calleeName)) {
-                        // A call to an undeclared name: nothing in the body or
-                        // the runtime provides it, so it stays a counted edge.
-                        // A declared local callable is a known call whose
-                        // signature is WEB-BODY-003 (v1.1), not 005.
-                        bc_untyped(ctx, &std::string_view("call"), &calleeName)
+                        if(bc_resolves_chemical_callable(ctx.resolver, &calleeName)) {
+                            // A Chemical-side helper cannot be called from the
+                            // client JS body: report it instead of counting a
+                            // silent undefined call.
+                            bc_report_chemical_call(ctx, &calleeName)
+                        } else if(ctx.checkAmbient) {
+                            // A call to an undeclared name: nothing in the body or
+                            // the runtime provides it, so it stays a counted edge.
+                            // A declared local callable is a known call whose
+                            // signature is WEB-BODY-003 (v1.1), not 005.
+                            bc_untyped(ctx, &std::string_view("call"), &calleeName)
+                        }
                     }
                 }
                 if(c.callee != null && c.callee.kind != JsNodeKind.Identifier) {
@@ -2030,45 +2080,50 @@ func bc_examine_member(ctx : &mut BcCtx, m : *mut JsMemberAccess) {
         }
 }
 
-// Entry point. The check runs on the client/JS job, and on any other job whose
-// per-job index has at least one ambient provider (a shared component compiled
-// by the server pass with `import dom` on both sides, or a native consumer that
-// imports the provider for its declarations). A job with no provider has
-// nothing to resolve host names against, so it skips instead of producing a
-// false 008. Reports each missing host name (008), prop (001), root or
-// known-chain member (002) and misplaced hook (006) once per component.
+// Entry point. The ambient checks run on the client/JS job, and on any other
+// job whose per-job index has at least one ambient provider (a shared component
+// compiled by the server pass with `import dom` on both sides, or a native
+// consumer that imports the provider for its declarations). A job with no
+// provider has nothing to resolve host names against, so those checks skip
+// instead of producing a false 008, while WEB-BODY-009 still reports a bare
+// Chemical helper call. Reports each missing host name (008), prop (001), root
+// or known-chain member (002) and misplaced hook (006) once per component.
 // Untyped edges (005) are only counted.
 public func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
-                       propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
-                       diag : *mut ASTDiagnoser, loc : ubigint) {
+                       propsStruct : *mut StructDefinition, resolver : *mut SymbolResolver,
+                       builder : *mut ASTBuilder, diag : *mut ASTDiagnoser, loc : ubigint) {
         unsafe {
-        if(!universal_is_client_job && universal_index.ambient.size() == 0) return
         if(body == null || diag == null) return
+        const checkAmbient = universal_is_client_job || universal_index.ambient.size() > 0
 
         var locals = std::vector<std::string_view>()
         var used = std::vector<std::string_view>()
         bc_collect(body as *mut JsNode, &mut locals, &mut used)
 
         // Phase 2: every closed host name must have an indexed provider. A name
-        // shadowed by a local is not a global use.
-        for(var i : uint = 0; i < used.size(); i++) {
-            const name = used.at(i)
-            if(bc_list_has(&locals, &name)) { continue }
+        // shadowed by a local is not a global use. A job with no provider skips
+        // this pass instead of reporting false 008s.
+        if(checkAmbient) {
+            for(var i : uint = 0; i < used.size(); i++) {
+                const name = used.at(i)
+                if(bc_list_has(&locals, &name)) { continue }
 
-            if(universal_index_lookup(&name) == null) {
-                bc_report_missing(compName, &name, diag, loc)
-                continue
-            }
+                if(universal_index_lookup(&name) == null) {
+                    bc_report_missing(compName, &name, diag, loc)
+                    continue
+                }
 
-            const conflict = universal_index_conflict(&name)
-            if(conflict != null) {
-                bc_report_conflict(compName, &name, conflict, diag, loc)
+                const conflict = universal_index_conflict(&name)
+                if(conflict != null) {
+                    bc_report_conflict(compName, &name, conflict, diag, loc)
+                }
             }
         }
 
         var reportedProps = std::vector<std::string_view>()
         var reportedMembers = std::vector<std::string>()
         var reportedHooks = std::vector<std::string_view>()
+        var reportedCalls = std::vector<std::string_view>()
         var typedLocals = std::vector<BcLocal>()
         var ctx = BcCtx {
             comp : *compName,
@@ -2079,9 +2134,12 @@ public func body_check(body : *mut void, compName : &std::string_view, propsName
             builder : builder,
             diag : diag,
             loc : loc,
+            resolver : resolver,
+            checkAmbient : checkAmbient,
             reportedProps : &raw mut reportedProps,
             reportedMembers : &raw mut reportedMembers,
             reportedHooks : &raw mut reportedHooks,
+            reportedCalls : &raw mut reportedCalls,
             untyped : 0
         }
 

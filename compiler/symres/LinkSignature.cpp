@@ -370,7 +370,7 @@ void TopLevelLinkSignature::VisitExpression(Expression* value) {
         linker,
         getTargetData()
     );
-    if(!comptime_context) {
+    if(!comptime_context && !const_expr_context) {
         diagnoser.error("cannot evaluate expression at runtime outside function body", value);
     }
 }
@@ -679,16 +679,154 @@ void TopLevelLinkSignature::VisitAliasStmt(AliasStmt* stmt) {
 
 }
 
+static bool const_initializer_contains_expression(Value* value, unsigned depth = 0) {
+    if (value == nullptr || depth > 32) return false;
+    switch (value->val_kind()) {
+        case ValueKind::Expression:
+            return true;
+        case ValueKind::NegativeValue:
+            return const_initializer_contains_expression(
+                value->as_negative_value_unsafe()->getValue(), depth + 1);
+        case ValueKind::CastedValue:
+            return const_initializer_contains_expression(
+                value->as_casted_value_unsafe()->value, depth + 1);
+        case ValueKind::UnsafeValue: {
+            auto* u = static_cast<UnsafeValue*>(value);
+            return u->getValue() != nullptr &&
+                   const_initializer_contains_expression(u->getValue(), depth + 1);
+        }
+        case ValueKind::ComptimeValue:
+            return false;
+        case ValueKind::AccessChain: {
+            auto* chain = value->as_access_chain_unsafe();
+            for (Value* item : chain->values) {
+                if (const_initializer_contains_expression(item, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::ArrayValue: {
+            auto* array = value->as_array_value_unsafe();
+            for (Value* item : array->values) {
+                if (const_initializer_contains_expression(item, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::StructValue: {
+            auto* sv = value->as_struct_value_unsafe();
+            for (auto& entry : sv->values) {
+                if (const_initializer_contains_expression(entry.second.value, depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        default:
+            return false;
+    }
+}
+
+static bool const_initializer_foldable(Value* value,
+                                       std::unordered_set<ASTNode*>& visiting,
+                                       unsigned depth = 0) {
+    if (value == nullptr || depth > 32) return false;
+    switch (value->val_kind()) {
+        case ValueKind::IntN:
+        case ValueKind::Float:
+        case ValueKind::Double:
+        case ValueKind::Bool:
+        case ValueKind::String:
+        case ValueKind::NullValue:
+            return true;
+        case ValueKind::NegativeValue:
+            return const_initializer_foldable(
+                value->as_negative_value_unsafe()->getValue(), visiting, depth + 1);
+        case ValueKind::CastedValue:
+            return const_initializer_foldable(
+                value->as_casted_value_unsafe()->value, visiting, depth + 1);
+        case ValueKind::UnsafeValue: {
+            auto* u = static_cast<UnsafeValue*>(value);
+            return u->getValue() != nullptr &&
+                   const_initializer_foldable(u->getValue(), visiting, depth + 1);
+        }
+        case ValueKind::ComptimeValue:
+            return false;
+        case ValueKind::Expression: {
+            auto* e = value->as_expression_unsafe();
+            return const_initializer_foldable(e->firstValue, visiting, depth + 1) &&
+                   const_initializer_foldable(e->secondValue, visiting, depth + 1);
+        }
+        case ValueKind::Identifier:
+        case ValueKind::GenericInstIdentifier: {
+            ASTNode* linked = value->as_identifier_unsafe()->linked;
+            if (linked == nullptr) return false;
+            if (linked->kind() == ASTNodeKind::EnumMember) return true;
+            if (linked->kind() != ASTNodeKind::VarInitStmt) return false;
+            auto* init = linked->as_var_init_unsafe();
+            if (!init->is_const() || !init->value) return false;
+            if (init->is_comptime()) return true;
+            if (!visiting.insert(linked).second) return false;
+            const bool ok = const_initializer_foldable(init->value, visiting, depth + 1);
+            visiting.erase(linked);
+            return ok;
+        }
+        case ValueKind::AccessChain: {
+            auto* chain = value->as_access_chain_unsafe();
+            if (chain->values.size() == 1) {
+                return const_initializer_foldable(chain->values[0], visiting, depth + 1);
+            }
+            ASTNode* linked = chain->values.empty() ? nullptr
+                                                    : chain->values.back()->linked_node();
+            if (linked == nullptr) return false;
+            if (linked->kind() == ASTNodeKind::EnumMember) return true;
+            if (linked->kind() != ASTNodeKind::VarInitStmt) return false;
+            auto* init = linked->as_var_init_unsafe();
+            if (!init->is_const() || !init->value) return false;
+            if (init->is_comptime()) return true;
+            if (!visiting.insert(linked).second) return false;
+            const bool ok = const_initializer_foldable(init->value, visiting, depth + 1);
+            visiting.erase(linked);
+            return ok;
+        }
+        default:
+            return false;
+    }
+}
+
+static bool const_initializer_expression_root(Value* value) {
+    if (value == nullptr) return false;
+    switch (value->val_kind()) {
+        case ValueKind::Expression:
+        case ValueKind::NegativeValue:
+        case ValueKind::CastedValue:
+        case ValueKind::UnsafeValue:
+            return true;
+        default:
+            return false;
+    }
+}
+
 void TopLevelLinkSignature::VisitVarInitStmt(VarInitStatement* node) {
+    // Top-level `const` arithmetic/comparisons over literals and prior
+    // constants are compile-time foldable (`const N = 4.0 * PI * PI`). Allow
+    // those expression nodes to link without marking the declaration comptime
+    // (it remains a real global) and without permitting arbitrary runtime
+    // constructs outside a function body.
+    const bool saved_const_expr = const_expr_context;
+    const bool top_const_expr = node->is_const() && node->is_top_level() &&
+                                !node->is_comptime() && !comptime_context &&
+                                const_initializer_expression_root(node->value);
+    const_expr_context = saved_const_expr || top_const_expr;
     if (node->type == nullptr) {
         if (!node->value) {
             diagnoser.error("a type of a value must be given for global variable", node);
+            const_expr_context = saved_const_expr;
             return;
         }
         if(node->is_comptime() && !comptime_context) {
+            const bool saved_cc = comptime_context;
             comptime_context = true;
             visit(node->value);
-            comptime_context = false;
+            comptime_context = saved_cc;
         } else {
             visit(node->value);
         }
@@ -696,26 +834,41 @@ void TopLevelLinkSignature::VisitVarInitStmt(VarInitStatement* node) {
         if (maybe_type != nullptr && maybe_type->isPrimitive(false)) {
             node->type = {maybe_type, node->value->encoded_location()};
         } else {
+            const_expr_context = saved_const_expr;
             return;
         }
     } else {
         if(node->is_comptime() && !comptime_context) {
+            const bool saved_cc = comptime_context;
             comptime_context = true;
             visit(node->type);
-            comptime_context = false;
+            comptime_context = saved_cc;
         } else {
             visit(node->type);
         }
         if (node->value) {
             if(node->is_comptime() && !comptime_context) {
+                const bool saved_cc = comptime_context;
                 comptime_context = true;
                 visit(node->value);
-                comptime_context = false;
+                comptime_context = saved_cc;
             } else {
                 visit(node->value);
             }
         }
     }
+    // Only expression-bearing initializers need the foldability check. A
+    // literal/cast such as `"pem" as *char`, `null as *char`, or a typed
+    // literal was already accepted at top level before expression folding and
+    // must remain accepted unchanged.
+    if (top_const_expr && const_initializer_contains_expression(node->value)) {
+        std::unordered_set<ASTNode*> visiting;
+        if (!const_initializer_foldable(node->value, visiting)) {
+            diagnoser.error("cannot evaluate expression at runtime outside function body",
+                            node->value);
+        }
+    }
+    const_expr_context = saved_const_expr;
     // array type size determination from array value
     const auto value = node->value;
     const auto type = node->type.getType();

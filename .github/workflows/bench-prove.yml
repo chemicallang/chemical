@@ -1,0 +1,527 @@
+name: Benchmark Proof
+
+# Binding competitive benchmark-proof gate (execution plan P0.9 / §3).
+#
+# Runner policy — no secrets or self-hosted runners are assumed to exist:
+#   * docs-policy, safety-tests, bench-smoke and PR receipt validation run on
+#     standard GitHub-hosted ubuntu-24.04 runners.
+#   * Claim-grade benchmark execution and release-gate require a pinned
+#     self-hosted runner with labels:
+#         [self-hosted, linux, x64, chemical-pinned]
+#     provisioned via scripts/bench-provision.sh. If no such runner is
+#     registered, release-gate stays queued and blocks release; it never passes
+#     silently. PR claim-gate validates committed receipts and fails closed if
+#     they are missing, stale, or exploratory.
+#   * No job suppresses errors or silently skips; missing harness/schema/
+#     receipts/policy files are hard failures.
+#
+# Data contract: committed competitive claim receipts live (small, redacted,
+# no binaries/raw logs) under bench/competitive/results/<version>/ on main.
+# Dashboard daily/release analytics remain gh-pages-only (separate workflows).
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: 'Required suite list for the PR gate (comma-separated; empty = harness default)'
+        required: false
+        default: ''
+      base_ref:
+        description: 'Base git ref for release-gate receipts (e.g. previous release tag; empty = <tag>^)'
+        required: false
+        default: ''
+      run_release_gate:
+        description: 'Run the full pinned core-suite release gate on the self-hosted runner'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  docs-policy:
+    name: Docs, scope, schema & claim policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Verify required policy and harness files exist
+        run: |
+          set -euo pipefail
+          for f in \
+            AGENTS.md \
+            CHANGELOG.md \
+            .agents/skills/bench_proof/SKILL.md \
+            .agents/skills/performance/SKILL.md \
+            .agents/skills/benchmark_dashboard/SKILL.md \
+            .github/PULL_REQUEST_TEMPLATE.md \
+            bench/competitive/README.md \
+            bench/competitive/METHODOLOGY.md \
+            bench/competitive/receipt.schema.json \
+            bench/competitive/targets.json \
+            bench/competitive/pins.toml \
+            scripts/bench-prove.sh; do
+            if [ ! -f "$f" ]; then
+              echo "::error::missing required policy/harness file: $f"
+              exit 1
+            fi
+          done
+          if [ ! -x scripts/bench-prove.sh ]; then
+            echo "::error::scripts/bench-prove.sh is not executable"
+            exit 1
+          fi
+
+      - name: Validate zero-runtime, Bend-exclusion and scope policy
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          def fail(msg):
+              print(f'::error::{msg}')
+              sys.exit(1)
+
+          # Policy docs must keep the binding zero-runtime / Bend / deletion-gate rules.
+          agents = Path('AGENTS.md').read_text(encoding='utf-8')
+          proof_skill = Path('.agents/skills/bench_proof/SKILL.md').read_text(encoding='utf-8')
+          for needle in ('Deletion readiness gate', 'Drastic-change owner confirmation gate',
+                         'No claim without a receipt', 'Bend is excluded'):
+              if needle not in agents:
+                  fail(f'AGENTS.md missing binding policy phrase: {needle}')
+          for needle in ('zero', 'unsafe', 'Bend', 'deletion'):
+              if needle.lower() not in proof_skill.lower():
+                  fail(f'bench_proof skill missing required policy term: {needle}')
+          if 'bench/competitive/results' not in Path('.agents/skills/benchmark_dashboard/SKILL.md').read_text(encoding='utf-8'):
+              fail('benchmark_dashboard skill missing explicit main-branch receipt exception')
+
+          changelog = Path('CHANGELOG.md').read_text(encoding='utf-8')
+          for needle in ('v0.6.9', 'v0.7.0', 'v1.0.0', 'Honest gaps', 'PLACEHOLDER'):
+              if needle not in changelog:
+                  fail(f'CHANGELOG.md missing required release-scope scaffold term: {needle}')
+          if 'release' not in changelog.lower() or 'receipt' not in changelog.lower():
+              fail('CHANGELOG.md must document the receipt-backed release policy')
+
+          # Receipt schema must retain safety/runtime-audit/parity/pin/host fields.
+          schema = Path('bench/competitive/receipt.schema.json').read_text(encoding='utf-8')
+          for needle in ('runtime_audit', 'safety', 'tier', 'host_fingerprint', 'parity', 'tier_unsafe_tokens'):
+              if needle not in schema:
+                  fail(f'receipt.schema.json missing required policy field: {needle}')
+
+          # Competitive docs must state zero-runtime and Bend exclusion.
+          docs = '\n'.join(
+              Path(p).read_text(encoding='utf-8')
+              for p in ('bench/competitive/README.md', 'bench/competitive/METHODOLOGY.md')
+          )
+          if not re.search(r'bend', docs, re.I):
+              fail('competitive docs must document Bend exclusion')
+          if 'zero-runtime' not in docs.lower() and 'zero runtime' not in docs.lower():
+              fail('competitive docs must document the zero-runtime rule')
+          if not re.search(r'exclud|never|not a runtime', docs, re.I):
+              fail('competitive docs must state Bend is excluded from runtime comparison')
+
+          # targets.json must not contain any Bend runtime suite/target row.
+          targets = json.loads(Path('bench/competitive/targets.json').read_text(encoding='utf-8'))
+
+          def walk(node, path=''):
+              if isinstance(node, dict):
+                  for k, v in node.items():
+                      key = str(k).lower()
+                      kp = f'{path}/{k}'
+                      if 'bend' in key:
+                          if '/suites' in kp or 'core_12' in kp:
+                              fail(f'Bend runtime suite forbidden in targets.json at {kp}')
+                          blob = json.dumps(v).lower()
+                          if not re.search(r'exclud|never|not a runtime|do_not_provision|design|false', blob):
+                              fail(f'Bend runtime entry forbidden in targets.json at {kp}')
+                          continue
+                      walk(v, kp)
+              elif isinstance(node, list):
+                  for i, v in enumerate(node):
+                      if isinstance(v, str) and 'bend' in v.lower():
+                          if not re.search(r'exclud|checker|never|not a runtime|design', v, re.I):
+                              fail(f'Bend runtime entry forbidden in targets.json at {path}[{i}]')
+                      else:
+                          walk(v, f'{path}[{i}]')
+              elif isinstance(node, str) and 'bend' in node.lower():
+                  if not re.search(r'exclud|checker|never|not a runtime|design|unavailable', node, re.I):
+                      fail(f'Bend runtime entry forbidden in targets.json at {path}')
+
+          walk(targets)
+          print('scope / zero-runtime / Bend-exclusion policy check: OK')
+          PY
+
+      - name: Scan safe-tier benchmark sources for unsafe tokens
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          suites = Path('bench/competitive/suites')
+          if not suites.is_dir():
+              print('::error::bench/competitive/suites directory missing')
+              sys.exit(1)
+          bad = []
+          for p in sorted(suites.rglob('*.ch')):
+              text = p.read_text(encoding='utf-8', errors='replace')
+              if re.search(r'\bunsafe\b', text):
+                  bad.append(str(p))
+          if bad:
+              print('::error::unsafe token in safe-tier benchmark source (must be zero unsafe):')
+              for p in bad:
+                  print(p)
+              sys.exit(1)
+          print('benchmark source unsafe-token scan: OK')
+          PY
+
+      - name: Harness self-test
+        run: ./scripts/bench-prove.sh self-test
+
+      - name: Generate report and verify no stale claims/receipts
+        run: |
+          set -euo pipefail
+          ./scripts/bench-prove.sh report
+          if ! git diff --exit-code; then
+            echo "::error::generated competitive report/receipt tables are stale; run ./scripts/bench-prove.sh report and commit"
+            exit 1
+          fi
+
+      - name: Validate committed competitive receipts (fail closed if invalid)
+        run: |
+          set -euo pipefail
+          found=0
+          for d in bench/competitive/results/*/; do
+            [ -d "$d" ] || continue
+            found=1
+            echo "Validating receipts in $d"
+            ./scripts/bench-prove.sh validate --receipts "$d" --targets bench/competitive/targets.json
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "No committed claim receipts yet; validation runs as soon as a claim PR adds receipts."
+          fi
+
+  safety-tests:
+    name: Safety suites (path-filtered)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Determine safety-relevant path changes
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          : > /tmp/changed.txt
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_REF" ]; then
+            git fetch --no-tags origin "refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" || true
+            git diff --name-only "origin/${BASE_REF}...HEAD" > /tmp/changed.txt
+          elif [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+            git diff --name-only HEAD^ HEAD > /tmp/changed.txt || git ls-files > /tmp/changed.txt
+          else
+            git ls-files > /tmp/changed.txt
+          fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import re
+          import sys
+          from pathlib import Path
+
+          changed = [l.strip() for l in Path('/tmp/changed.txt').read_text().splitlines() if l.strip()]
+          pattern = re.compile(
+              r'^(compiler/(mir|symres|typeverify|lab)/|'
+              r'compiler/(ASTProcessor|CodegenMir|OutputMode|ASTProcessorOptions)\.(h|cpp)|'
+              r'parser/|ast/|'
+              r'lang/libs/(std|lab)/|'
+              r'lang/tests/(negative|safety|libs|api)/|'
+              r'scripts/(safety[^/]*|test\.sh)|'
+              r'bench/competitive/)'
+          )
+          hits = [c for c in changed if pattern.search(c)]
+          print(f"run={'true' if hits else 'false'}")
+          print(f"hit_count={len(hits)}")
+          print("::notice::safety-tests paths hit: " + (", ".join(hits[:15]) if hits else "none"), file=sys.stderr)
+          PY
+
+      - name: Report focused skip for docs-only change
+        if: steps.filter.outputs.run != 'true'
+        run: |
+          echo "No safety-relevant paths changed; safety-tests not applicable for this docs-only change."
+          echo "This is a focused path-filter skip, not a silent pass for compiler/safety changes."
+
+      - name: Set up TinyCC and configure TCCCompiler
+        if: steps.filter.outputs.run == 'true'
+        run: |
+          ./scripts/setup.sh
+          ./scripts/configure.sh --no-llvm --generator Ninja
+
+      - name: Build TCCCompiler
+        if: steps.filter.outputs.run == 'true'
+        run: ./scripts/build.sh --tcc -j "$(nproc)"
+
+      - name: Run mapped negative, safety, libs, API and audit gates
+        if: steps.filter.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          ./scripts/test.sh --tcc --no-build --negative -j "$(nproc)"
+          ./scripts/test.sh --tcc --no-build --safety -j "$(nproc)"
+          ./scripts/test.sh --tcc --no-build --libs -j "$(nproc)"
+          ./scripts/test.sh --tcc --no-build --api -j "$(nproc)"
+          ./scripts/test.sh --tcc --mirtests
+          python3 scripts/safety-raw-surface-audit.py
+          ./scripts/safety-sharpen-api-audit.sh
+          ./scripts/safety-audit.sh
+
+  bench-smoke:
+    name: Competitive harness smoke (not claim-grade)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Require competitive harness
+        run: |
+          set -euo pipefail
+          if [ ! -x scripts/bench-prove.sh ]; then
+            echo "::error::bench harness missing (scripts/bench-prove.sh); smoke cannot pass silently"
+            exit 1
+          fi
+          for f in bench/competitive/receipt.schema.json bench/competitive/targets.json; do
+            test -f "$f" || { echo "::error::missing $f"; exit 1; }
+          done
+
+      - name: Set up TinyCC
+        run: ./scripts/setup.sh
+
+      - name: Doctor (absent rivals recorded unavailable, never zero)
+        run: ./scripts/bench-prove.sh doctor
+
+      - name: Validate committed receipts (if any)
+        run: |
+          set -euo pipefail
+          for d in bench/competitive/results/*/; do
+            [ -d "$d" ] || continue
+            ./scripts/bench-prove.sh validate --receipts "$d" --targets bench/competitive/targets.json
+          done
+
+      # Hosted runners are noisy/shared. This smoke only exercises the harness
+      # plumbing (build, parity-first, ABBA, A/A) and is labelled exploratory:
+      # it can never award claim-grade status and never replaces a pinned run.
+      - name: Smoke build + parity/A-A subset (exploratory only)
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          BASE="${PR_BASE_SHA:-HEAD~1}"
+          ./scripts/bench-prove.sh build --base "$BASE" --head "${{ github.sha }}" --modes tcc
+          ./scripts/bench-prove.sh run \
+            --base "$BASE" --head "${{ github.sha }}" \
+            --suite micro --workloads all --runs 3 --order ABBA \
+            --out /tmp/bench-smoke
+
+  bench-prove:
+    name: Benchmark proof claim gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether PR is claim-bearing (labels or protected paths)
+        id: claim
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" || true
+          git diff --name-only "origin/${BASE_REF}...HEAD" > /tmp/pr_changed.txt
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          labels = [x.strip().lower() for x in os.environ.get('PR_LABELS', '').split(',') if x.strip()]
+          claim_labels = {'feature', 'perf', 'size', 'compile', 'safety'}
+          claims = sorted(claim_labels & set(labels))
+          changed = [l.strip() for l in Path('/tmp/pr_changed.txt').read_text().splitlines() if l.strip()]
+          protected = re.compile(
+              r'^(compiler/mir/|'
+              r'compiler/CodegenMir\.cpp$|'
+              r'compiler/mir/MIREmitter\.cpp$|'
+              r'compiler/preprocess/|'
+              r'compiler/OutputMode\.h$|'
+              r'compiler/ASTProcessor(Options)?\.(h|cpp)$|'
+              r'compiler/lab/TargetData\.h$|'
+              r'compiler/lab/LabBuildCompiler\.cpp$|'
+              r'lang/libs/std/|'
+              r'lang/libs/lab/src/target_data\.ch$|'
+              r'bench/competitive/suites/)'
+          )
+          path_hits = [c for c in changed if protected.search(c)]
+          if path_hits and not claims:
+              claims = ['feature']
+              trigger = 'protected-path (default claim=feature)'
+          elif claims:
+              trigger = 'label'
+          else:
+              trigger = 'none'
+          print(f"claim={'true' if claims else 'false'}")
+          print(f"claims={','.join(claims)}")
+          print(f"trigger={trigger}")
+          print(f"path_hits={len(path_hits)}")
+          if path_hits:
+              print("::notice::claim-gate protected paths: " + ", ".join(path_hits[:15]), file=sys.stderr)
+          PY
+
+      - name: Fail closed when a claim has no validated receipts
+        env:
+          CLAIM: ${{ steps.claim.outputs.claim }}
+          CLAIMS: ${{ steps.claim.outputs.claims }}
+          REQUIRED_SUITES: ${{ github.event.inputs.suites }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$CLAIM" != "true" ]; then
+            echo "No feature/perf/size/compile/safety label and no protected benchmark path changed."
+            echo "Benchmark-proof claim gate not triggered for this PR."
+            exit 0
+          fi
+          if [ ! -x scripts/bench-prove.sh ]; then
+            echo "::error::bench harness/scripts/bench-prove.sh missing; claim gate cannot validate evidence"
+            exit 1
+          fi
+          git fetch --no-tags origin "refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" || true
+          changed_receipts="$(git diff --name-only "origin/${BASE_REF}...HEAD" -- bench/competitive/results/ | grep -E '\.json$' || true)"
+          if [ -z "$changed_receipts" ]; then
+            echo "::error::claim-bearing PR (${CLAIMS}) has no new/changed receipt under bench/competitive/results/*.json"
+            exit 1
+          fi
+          echo "Changed receipts:"
+          echo "$changed_receipts"
+          args=(--pr "$PR_NUMBER" --base "origin/${BASE_REF}" --head HEAD --claims "$CLAIMS")
+          if [ -n "$REQUIRED_SUITES" ]; then
+            args+=(--suites "$REQUIRED_SUITES")
+          fi
+          ./scripts/bench-prove.sh gate "${args[@]}"
+
+      # Optional pinned execution note: a registered self-hosted runner with
+      # labels [self-hosted, linux, x64, chemical-pinned] is required to
+      # produce/refresh claim-grade receipts. This hosted job never fabricates
+      # them; it validates committed receipts and fails closed if they are
+      # missing, invalid, or exploratory.
+
+  release-gate:
+    name: Release benchmark gate (pinned self-hosted runner)
+    # Required runner labels: [self-hosted, linux, x64, chemical-pinned].
+    # This runner is NOT assumed to exist. Without it the release job stays
+    # queued and the release is blocked; it never passes silently.
+    if: ${{ github.event_name == 'release' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.run_release_gate == true) }}
+    runs-on: [self-hosted, linux, x64, chemical-pinned]
+    timeout-minutes: 480
+    env:
+      CORE_SUITES: clbg-kernels,json,zlib,lz4,image,compile-scale,goose,goose-evaluations,safety-overhead,micro,size-rss-startup,ui
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Resolve release tag and base ref
+        id: rel
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE_INPUT: ${{ github.event.inputs.base_ref }}
+        run: |
+          set -euo pipefail
+          TAG="${EVENT_TAG:-$REF_NAME}"
+          if [ -z "$TAG" ] || [ "$TAG" = "main" ] || [ "$TAG" = "refs/heads/main" ]; then
+            echo "::error::release-gate requires a v* tag or published release (got '$TAG')"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          BASE="${BASE_INPUT:-${TAG}^}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+
+      - name: Doctor + harness self-test
+        run: |
+          ./scripts/bench-prove.sh doctor
+          ./scripts/bench-prove.sh self-test
+
+      - name: Build release compilers
+        run: |
+          ./scripts/setup.sh
+          ./scripts/build.sh --tcc -j "$(nproc)"
+          ./scripts/build.sh --llvm -j "$(nproc)"
+
+      - name: Full pinned core suites (fresh claim-grade receipts)
+        env:
+          BASE: ${{ steps.rel.outputs.base }}
+          VERSION: ${{ steps.rel.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "bench/competitive/results/${VERSION}"
+          IFS=',' read -ra suites <<< "$CORE_SUITES"
+          for suite in "${suites[@]}"; do
+            ./scripts/bench-prove.sh run \
+              --base "$BASE" --head HEAD \
+              --suite "$suite" --workloads all \
+              --runs 10 --order ABBA \
+              --out "bench/competitive/results/${VERSION}/${suite}"
+          done
+          ./scripts/bench-prove.sh validate \
+            --receipts "bench/competitive/results/${VERSION}" \
+            --targets bench/competitive/targets.json
+          ./scripts/bench-prove.sh report
+
+      - name: Verify generated report is committed/current
+        run: |
+          if ! git diff --exit-code; then
+            echo "::error::release benchmark report/tables are stale; commit ./scripts/bench-prove.sh report output"
+            exit 1
+          fi
+
+      - name: Full safety, size, zero-runtime, negative and migration gates
+        run: |
+          set -euo pipefail
+          ./scripts/safety-audit.sh
+          ./scripts/safety-sharpen-api-audit.sh
+          python3 scripts/safety-raw-surface-audit.py
+          ./scripts/safety-sharpen-metrics.sh
+          ./scripts/test.sh --tcc --negative
+          ./scripts/test.sh --tcc --safety
+          ./scripts/test.sh --tcc --libs
+          ./scripts/test.sh --tcc --api
+          ./scripts/test.sh --tcc --mirtests
+          ./scripts/test.sh --llvm --thread-tsan

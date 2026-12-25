@@ -1,0 +1,4 @@
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/test.sh --tcc --safety
+note: /tmp tmpfs user quota exhausted by host artifacts; /tmp/chemical_safety_tests symlinked to /var/tmp/chemical_safety_tests
+start: 2026-12-25T08:26:50Z
+end: 2026-12-25T08:28:16Z

@@ -1,0 +1,88 @@
+{
+  "arm": "chemical-llvm",
+  "generated_at": "2026-12-25T11:20:22Z",
+  "samples": [
+    {
+      "binary": "out/dev.bin",
+      "binary_bytes": 50280216,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.938,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/warm-noop-dev-build/sample0.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/warm-noop-dev-build/sample0.binary.stdout",
+        "stdout_sha256": "ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab",
+        "sys_ms": 2.502,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.255
+      },
+      "binary_sha256": "070cda698e01fff0623b5931f33202fe2d5f66fa9864f4ef1f85f21c89e86f49",
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--mode",
+        "debug",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-warm-noop-dev-build/out/dev.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-warm-noop-dev-build",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-warm-noop-dev-build-env/home",
+      "load_after": 1.5703125,
+      "load_before": 1.5703125,
+      "logs": {
+        "stderr": "logs/large/chemical-llvm/warm-noop-dev-build/sample0.stderr.log",
+        "stdout": "logs/large/chemical-llvm/warm-noop-dev-build/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 55.27,
+      "sample": 0,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/warm-noop-dev-build/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/warm-noop-dev-build/sample0.stdout.log",
+      "stdout_sha256": "ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab",
+      "sys_ms": 119.47,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-warm-noop-dev-build-env/tmp",
+      "user_ms": 94.902,
+      "wall_ms": 221.775
+    }
+  ],
+  "scale": "large",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--mode",
+        "debug",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-warm-noop-dev-build/out/dev.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-warm-noop-dev-build",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 1.5703125,
+      "load_before": 1.96923828125,
+      "logs": {
+        "stderr": "logs/large/chemical-llvm/warm-noop-dev-build/setup.stderr.log",
+        "stdout": "logs/large/chemical-llvm/warm-noop-dev-build/setup.stdout.log"
+      },
+      "peak_rss_mib": 980.871,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/warm-noop-dev-build/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-llvm/warm-noop-dev-build/setup.stdout.log",
+      "stdout_sha256": "4de466186c854c9c8cae696f8d9b8808ef7d0914f5b0df83513fa9cbbabc606c",
+      "sys_ms": 23645.703,
+      "timed_out": false,
+      "user_ms": 159167.002,
+      "wall_ms": 136359.929
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "warm-noop-dev-build"
+}

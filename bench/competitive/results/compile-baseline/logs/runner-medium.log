@@ -1,0 +1,86 @@
+[compile-scale] generated chemical/medium: packages=50 functions=4000 loc=210000 tree_sha256=525642ccadbf690508fa5ba13381b0b09937790cbec311ce2efaa8afb8e8acde
+[compile-scale] generated rust/medium: packages=50 functions=4000 loc=210000 tree_sha256=0c56b184d9e822b151038abbeac277018be2dba88c29a35179760f5dd4085ab3
+[compile-scale] RUN medium chemical-llvm cold-check runs=3
+[compile-scale] DONE  medium/chemical-llvm/cold-check: ok (18.07s)
+[compile-scale] RUN medium chemical-llvm warm-noop-check runs=3
+[compile-scale] DONE  medium/chemical-llvm/warm-noop-check: ok (23.71s)
+[compile-scale] RUN medium chemical-llvm leaf-body-edit-check runs=3
+[compile-scale] DONE  medium/chemical-llvm/leaf-body-edit-check: ok (23.86s)
+[compile-scale] RUN medium chemical-llvm mid-body-edit-check runs=3
+[compile-scale] DONE  medium/chemical-llvm/mid-body-edit-check: ok (24.29s)
+[compile-scale] RUN medium chemical-llvm comment-edit-check runs=3
+[compile-scale] DONE  medium/chemical-llvm/comment-edit-check: ok (22.78s)
+[compile-scale] RUN medium chemical-llvm signature-break-check runs=3
+[compile-scale] DONE  medium/chemical-llvm/signature-break-check: ok (14.97s)
+[compile-scale] RUN medium chemical-llvm cold-dev-build runs=3
+[compile-scale] DONE  medium/chemical-llvm/cold-dev-build: ok (88.98s)
+[compile-scale] RUN medium chemical-llvm leaf-dev-build runs=3
+[compile-scale] DONE  medium/chemical-llvm/leaf-dev-build: ok (38.60s)
+[compile-scale] RUN medium chemical-llvm mid-body-edit-dev-build runs=3
+[compile-scale] DONE  medium/chemical-llvm/mid-body-edit-dev-build: ok (79.57s)
+[compile-scale] RUN medium chemical-llvm warm-noop-dev-build runs=3
+[compile-scale] DONE  medium/chemical-llvm/warm-noop-dev-build: ok (31.81s)
+[compile-scale] RUN medium chemical-llvm cold-release-build runs=3
+[compile-scale] DONE  medium/chemical-llvm/cold-release-build: ok (123.26s)
+[compile-scale] RUN medium chemical-llvm warm-noop-test runs=3
+[compile-scale] DONE  medium/chemical-llvm/warm-noop-test: ok (21.19s)
+[compile-scale] RUN medium chemical-llvm cold-load runs=3
+[compile-scale] DONE  medium/chemical-llvm/cold-load: ok (17.55s)
+[compile-scale] RUN medium chemical-llvm leaf-single-test runs=3
+[compile-scale] DONE  medium/chemical-llvm/leaf-single-test: unavailable (0.07s)
+[compile-scale] RUN medium chemical-tcc cold-check runs=3
+[compile-scale] DONE  medium/chemical-tcc/cold-check: ok (17.23s)
+[compile-scale] RUN medium chemical-tcc warm-noop-check runs=3
+[compile-scale] DONE  medium/chemical-tcc/warm-noop-check: ok (21.81s)
+[compile-scale] RUN medium chemical-tcc leaf-body-edit-check runs=3
+[compile-scale] DONE  medium/chemical-tcc/leaf-body-edit-check: ok (21.80s)
+[compile-scale] RUN medium chemical-tcc mid-body-edit-check runs=3
+[compile-scale] DONE  medium/chemical-tcc/mid-body-edit-check: ok (22.03s)
+[compile-scale] RUN medium chemical-tcc comment-edit-check runs=3
+[compile-scale] DONE  medium/chemical-tcc/comment-edit-check: ok (22.01s)
+[compile-scale] RUN medium chemical-tcc signature-break-check runs=3
+[compile-scale] DONE  medium/chemical-tcc/signature-break-check: ok (14.78s)
+[compile-scale] RUN medium chemical-tcc cold-dev-build runs=3
+[compile-scale] DONE  medium/chemical-tcc/cold-dev-build: ok (33.87s)
+[compile-scale] RUN medium chemical-tcc leaf-dev-build runs=3
+[compile-scale] DONE  medium/chemical-tcc/leaf-dev-build: ok (21.06s)
+[compile-scale] RUN medium chemical-tcc mid-body-edit-dev-build runs=3
+[compile-scale] DONE  medium/chemical-tcc/mid-body-edit-dev-build: ok (30.90s)
+[compile-scale] RUN medium chemical-tcc warm-noop-dev-build runs=3
+[compile-scale] DONE  medium/chemical-tcc/warm-noop-dev-build: ok (11.40s)
+[compile-scale] RUN medium chemical-tcc cold-release-build runs=3
+[compile-scale] DONE  medium/chemical-tcc/cold-release-build: ok (28.30s)
+[compile-scale] RUN medium chemical-tcc warm-noop-test runs=3
+[compile-scale] DONE  medium/chemical-tcc/warm-noop-test: ok (21.06s)
+[compile-scale] RUN medium chemical-tcc cold-load runs=3
+[compile-scale] DONE  medium/chemical-tcc/cold-load: ok (16.86s)
+[compile-scale] RUN medium chemical-tcc leaf-single-test runs=3
+[compile-scale] DONE  medium/chemical-tcc/leaf-single-test: unavailable (0.07s)
+[compile-scale] RUN medium cargo cold-check runs=3
+[compile-scale] DONE  medium/cargo/cold-check: ok (25.14s)
+[compile-scale] RUN medium cargo warm-noop-check runs=3
+[compile-scale] DONE  medium/cargo/warm-noop-check: ok (8.85s)
+[compile-scale] RUN medium cargo leaf-body-edit-check runs=3
+[compile-scale] DONE  medium/cargo/leaf-body-edit-check: ok (9.23s)
+[compile-scale] RUN medium cargo mid-body-edit-check runs=3
+[compile-scale] DONE  medium/cargo/mid-body-edit-check: ok (14.10s)
+[compile-scale] RUN medium cargo comment-edit-check runs=3
+[compile-scale] DONE  medium/cargo/comment-edit-check: ok (9.33s)
+[compile-scale] RUN medium cargo signature-break-check runs=3
+[compile-scale] DONE  medium/cargo/signature-break-check: ok (9.24s)
+[compile-scale] RUN medium cargo cold-dev-build runs=3
+[compile-scale] DONE  medium/cargo/cold-dev-build: ok (26.30s)
+[compile-scale] RUN medium cargo leaf-dev-build runs=3
+[compile-scale] DONE  medium/cargo/leaf-dev-build: ok (9.57s)
+[compile-scale] RUN medium cargo mid-body-edit-dev-build runs=3
+[compile-scale] DONE  medium/cargo/mid-body-edit-dev-build: ok (13.90s)
+[compile-scale] RUN medium cargo warm-noop-dev-build runs=3
+[compile-scale] DONE  medium/cargo/warm-noop-dev-build: ok (9.24s)
+[compile-scale] RUN medium cargo cold-release-build runs=3
+[compile-scale] DONE  medium/cargo/cold-release-build: ok (23.28s)
+[compile-scale] RUN medium cargo warm-noop-test runs=3
+[compile-scale] DONE  medium/cargo/warm-noop-test: ok (10.92s)
+[compile-scale] RUN medium cargo cold-load runs=3
+[compile-scale] DONE  medium/cargo/cold-load: ok (26.41s)
+[compile-scale] RUN medium cargo leaf-single-test runs=3
+[compile-scale] DONE  medium/cargo/leaf-single-test: unavailable (0.07s)

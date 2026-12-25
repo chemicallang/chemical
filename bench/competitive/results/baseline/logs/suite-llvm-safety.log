@@ -1,0 +1,874 @@
+==> Building Compiler...
+[100%] Built target Compiler
+==> Building safety tests...
+cmake-build-debug/Compiler lang/tests/build.lab -o lang/tests/build/safety-tests-llvm.exe --mode debug_quick --arg-test-safety --no-cache
+File order seed: 10262809254261124102 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+<string>:3707: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:3728: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4284: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4285: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4300: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4301: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4363: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4364: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4370: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4371: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4913: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4914: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4929: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4930: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5033: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5034: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5040: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5041: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6152: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6153: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6168: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6169: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6250: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6251: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6257: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:6258: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7322: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7323: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7338: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7339: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7401: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7402: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7408: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7409: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:11555: warning: function might return no value: 'std_stdstringmutable_data' in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:12511: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14441: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14448: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14455: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14462: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14470: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14478: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14486: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14494: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14502: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:14510: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:15364: warning: function might return no value: 'std_stdioIoErrorhas_message' in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20033: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20034: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20054: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20055: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20170: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20171: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20231: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20232: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20252: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20253: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20368: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20369: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20778: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20779: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20794: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20795: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20857: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20858: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20864: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20865: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21357: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21358: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21373: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21374: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21436: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21437: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21443: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21444: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22115: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22116: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22183: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22184: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22606: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22607: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22622: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22623: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22685: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22686: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22692: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22693: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22836: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22837: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22857: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22858: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22973: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22974: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23303: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23304: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23369: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23370: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23390: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23391: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23506: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23507: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23722: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23723: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23788: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23809: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23924: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23959: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:24857: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:24926: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:25014: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:25168: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:25303: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:41977: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:41999: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:42026: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:42053: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:3707: warning: assignment discards qualifiers from pointer target type in 
+<string>:3728: warning: assignment discards qualifiers from pointer target type in 
+<string>:4284: warning: assignment from incompatible pointer type in 
+<string>:4285: warning: assignment from incompatible pointer type in 
+<string>:4300: warning: assignment from incompatible pointer type in 
+<string>:4301: warning: assignment from incompatible pointer type in 
+<string>:4363: warning: assignment from incompatible pointer type in 
+<string>:4364: warning: assignment from incompatible pointer type in 
+<string>:4370: warning: assignment from incompatible pointer type in 
+<string>:4371: warning: assignment from incompatible pointer type in 
+<string>:4913: warning: assignment from incompatible pointer type in 
+<string>:4914: warning: assignment from incompatible pointer type in 
+<string>:4929: warning: assignment from incompatible pointer type in 
+<string>:4930: warning: assignment from incompatible pointer type in 
+<string>:5033: warning: assignment from incompatible pointer type in 
+<string>:5034: warning: assignment from incompatible pointer type in 
+<string>:5040: warning: assignment from incompatible pointer type in 
+<string>:5041: warning: assignment from incompatible pointer type in 
+<string>:6152: warning: assignment from incompatible pointer type in 
+<string>:6153: warning: assignment from incompatible pointer type in 
+<string>:6168: warning: assignment from incompatible pointer type in 
+<string>:6169: warning: assignment from incompatible pointer type in 
+<string>:6250: warning: assignment from incompatible pointer type in 
+<string>:6251: warning: assignment from incompatible pointer type in 
+<string>:6257: warning: assignment from incompatible pointer type in 
+<string>:6258: warning: assignment from incompatible pointer type in 
+<string>:7322: warning: assignment from incompatible pointer type in 
+<string>:7323: warning: assignment from incompatible pointer type in 
+<string>:7338: warning: assignment from incompatible pointer type in 
+<string>:7339: warning: assignment from incompatible pointer type in 
+<string>:7401: warning: assignment from incompatible pointer type in 
+<string>:7402: warning: assignment from incompatible pointer type in 
+<string>:7408: warning: assignment from incompatible pointer type in 
+<string>:7409: warning: assignment from incompatible pointer type in 
+<string>:11555: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:12511: warning: assignment from incompatible pointer type in 
+<string>:14441: warning: assignment from incompatible pointer type in 
+<string>:14448: warning: assignment from incompatible pointer type in 
+<string>:14455: warning: assignment from incompatible pointer type in 
+<string>:14462: warning: assignment from incompatible pointer type in 
+<string>:14470: warning: assignment from incompatible pointer type in 
+<string>:14478: warning: assignment from incompatible pointer type in 
+<string>:14486: warning: assignment from incompatible pointer type in 
+<string>:14494: warning: assignment from incompatible pointer type in 
+<string>:14502: warning: assignment from incompatible pointer type in 
+<string>:14510: warning: assignment from incompatible pointer type in 
+<string>:15364: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:20033: warning: assignment from incompatible pointer type in 
+<string>:20034: warning: assignment from incompatible pointer type in 
+<string>:20054: warning: assignment from incompatible pointer type in 
+<string>:20055: warning: assignment from incompatible pointer type in 
+<string>:20170: warning: assignment from incompatible pointer type in 
+<string>:20171: warning: assignment from incompatible pointer type in 
+<string>:20231: warning: assignment from incompatible pointer type in 
+<string>:20232: warning: assignment from incompatible pointer type in 
+<string>:20252: warning: assignment from incompatible pointer type in 
+<string>:20253: warning: assignment from incompatible pointer type in 
+<string>:20368: warning: assignment from incompatible pointer type in 
+<string>:20369: warning: assignment from incompatible pointer type in 
+<string>:20778: warning: assignment from incompatible pointer type in 
+<string>:20779: warning: assignment from incompatible pointer type in 
+<string>:20794: warning: assignment from incompatible pointer type in 
+<string>:20795: warning: assignment from incompatible pointer type in 
+<string>:20857: warning: assignment from incompatible pointer type in 
+<string>:20858: warning: assignment from incompatible pointer type in 
+<string>:20864: warning: assignment from incompatible pointer type in 
+<string>:20865: warning: assignment from incompatible pointer type in 
+<string>:21357: warning: assignment from incompatible pointer type in 
+<string>:21358: warning: assignment from incompatible pointer type in 
+<string>:21373: warning: assignment from incompatible pointer type in 
+<string>:21374: warning: assignment from incompatible pointer type in 
+<string>:21436: warning: assignment from incompatible pointer type in 
+<string>:21437: warning: assignment from incompatible pointer type in 
+<string>:21443: warning: assignment from incompatible pointer type in 
+<string>:21444: warning: assignment from incompatible pointer type in 
+<string>:22115: warning: assignment from incompatible pointer type in 
+<string>:22116: warning: assignment from incompatible pointer type in 
+<string>:22183: warning: assignment from incompatible pointer type in 
+<string>:22184: warning: assignment from incompatible pointer type in 
+<string>:22606: warning: assignment from incompatible pointer type in 
+<string>:22607: warning: assignment from incompatible pointer type in 
+<string>:22622: warning: assignment from incompatible pointer type in 
+<string>:22623: warning: assignment from incompatible pointer type in 
+<string>:22685: warning: assignment from incompatible pointer type in 
+<string>:22686: warning: assignment from incompatible pointer type in 
+<string>:22692: warning: assignment from incompatible pointer type in 
+<string>:22693: warning: assignment from incompatible pointer type in 
+<string>:22836: warning: assignment from incompatible pointer type in 
+<string>:22837: warning: assignment from incompatible pointer type in 
+<string>:22857: warning: assignment from incompatible pointer type in 
+<string>:22858: warning: assignment from incompatible pointer type in 
+<string>:22973: warning: assignment from incompatible pointer type in 
+<string>:22974: warning: assignment from incompatible pointer type in 
+<string>:23303: warning: assignment from incompatible pointer type in 
+<string>:23304: warning: assignment from incompatible pointer type in 
+<string>:23369: warning: assignment from incompatible pointer type in 
+<string>:23370: warning: assignment from incompatible pointer type in 
+<string>:23390: warning: assignment from incompatible pointer type in 
+<string>:23391: warning: assignment from incompatible pointer type in 
+<string>:23506: warning: assignment from incompatible pointer type in 
+<string>:23507: warning: assignment from incompatible pointer type in 
+<string>:23722: warning: assignment from incompatible pointer type in 
+<string>:23723: warning: assignment from incompatible pointer type in 
+<string>:23788: warning: assignment discards qualifiers from pointer target type in 
+<string>:23809: warning: assignment discards qualifiers from pointer target type in 
+<string>:23924: warning: assignment discards qualifiers from pointer target type in 
+<string>:23959: warning: assignment discards qualifiers from pointer target type in 
+<string>:24857: warning: assignment discards qualifiers from pointer target type in 
+<string>:24926: warning: assignment discards qualifiers from pointer target type in 
+<string>:25014: warning: assignment discards qualifiers from pointer target type in 
+<string>:25168: warning: assignment discards qualifiers from pointer target type in 
+<string>:25303: warning: assignment discards qualifiers from pointer target type in 
+<string>:41977: warning: assignment discards qualifiers from pointer target type in 
+<string>:41999: warning: assignment discards qualifiers from pointer target type in 
+<string>:42026: warning: assignment discards qualifiers from pointer target type in 
+<string>:42053: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'chemical-safety-tests' at path 'lang/tests/build/safety-tests-llvm.exe'
+[lab] Compiling module 1 of 16 (safety_tests_cfile_0)
+[lab] compiling c 'safety_tests_cfile_0' at path '/home/wakaztahir/work/Chemical/chemical/lang/tests/safety/cabi_helper.c'
+[lab] Compiling module 2 of 16 (cstd)
+[lab] Building module 'cstd' at path 'lang/tests/build/chemical-safety-tests.dir/modules/cstd/object.o'
+[lab] Compiling module 3 of 16 (core)
+[lab] Building module 'core' at path 'lang/tests/build/chemical-safety-tests.dir/modules/core/object.o'
+[lab] Compiling module 4 of 16 (std)
+[lab] Building module 'std' at path 'lang/tests/build/chemical-safety-tests.dir/modules/std/object.o'
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Compiling module 5 of 16 (path)
+[lab] Building module 'path' at path 'lang/tests/build/chemical-safety-tests.dir/modules/path/object.o'
+[lab] Compiling module 6 of 16 (osrand)
+[lab] Building module 'osrand' at path 'lang/tests/build/chemical-safety-tests.dir/modules/osrand/object.o'
+[lab] Compiling module 7 of 16 (crypto)
+[lab] Building module 'crypto' at path 'lang/tests/build/chemical-safety-tests.dir/modules/crypto/object.o'
+[lab] Compiling module 8 of 16 (encoding)
+[lab] Building module 'encoding' at path 'lang/tests/build/chemical-safety-tests.dir/modules/encoding/object.o'
+[lab] Compiling module 9 of 16 (async)
+[lab] Building module 'async' at path 'lang/tests/build/chemical-safety-tests.dir/modules/async/object.o'
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Compiling module 10 of 16 (fs)
+[lab] Building module 'fs' at path 'lang/tests/build/chemical-safety-tests.dir/modules/fs/object.o'
+[lab] Compiling module 11 of 16 (environment)
+[lab] Building module 'environment' at path 'lang/tests/build/chemical-safety-tests.dir/modules/environment/object.o'
+[lab] Compiling module 12 of 16 (process)
+[lab] Building module 'process' at path 'lang/tests/build/chemical-safety-tests.dir/modules/process/object.o'
+[lab] Compiling module 13 of 16 (test_env)
+[lab] Building module 'test_env' at path 'lang/tests/build/chemical-safety-tests.dir/modules/test_env/object.o'
+[lab] Compiling module 14 of 16 (test_report)
+[lab] Building module 'test_report' at path 'lang/tests/build/chemical-safety-tests.dir/modules/test_report/object.o'
+[lab] Compiling module 15 of 16 (test)
+[Parsed] /home/wakaztahir/work/Chemical/chemical/lang/libs/test/posix/launch.ch
+[Parser] warn: deprecated syntax, brackets should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/test/posix/launch.ch:21:22
+[Parser] warn: deprecated syntax, pointer should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/test/posix/launch.ch:146:32
+[lab] Building module 'test' at path 'lang/tests/build/chemical-safety-tests.dir/modules/test/object.o'
+[lab] Compiling module 16 of 16 (safety_tests)
+[lab] Building module 'safety_tests' at path 'lang/tests/build/chemical-safety-tests.dir/modules/safety_tests/object.o'
+==> Running safety tests...
+[1m[34mGroup: [90m(no-group)[0m
+  [32m- [1mvariant_by_value_self_runs[0m[0m 1073741823
+    [32mPASS[0m
+
+  [32m- [1mtest_no_panic_sample[0m[0m 1073741824
+    [32mPASS[0m
+
+  [32m- [1mgeneric_variant_parameter_runs[0m[0m 1073741825
+    [32mPASS[0m
+
+  [32m- [1mtest_function_effects_sample[0m[0m 1073741826
+    [32mPASS[0m
+
+  [32m- [1mCABI_by_value_aggregates[0m[0m 1073741827
+    [32mPASS[0m
+
+  [32m- [1mstatic_str_view_is_send[0m[0m 1073741828
+    [32mPASS[0m
+
+  [32m- [1msafety_suite_smoke[0m[0m 1073741829
+    [32mPASS[0m
+
+  [32m- [1msafety_report_emits_counts[0m[0m 1073741830
+    [32mPASS[0m
+
+  [32m- [1msafety_runtime_panic_harness[0m[0m 1073741831
+    [32mPASS[0m
+
+  [32m- [1mdeque_bounds_panics[0m[0m 1073741832
+    [32mPASS[0m
+
+  [32m- [1mspan_bounds_panics[0m[0m 1073741833
+    [32mPASS[0m
+
+  [32m- [1mspan_chunks_zero_width_panics[0m[0m 1073741834
+    [32mPASS[0m
+
+  [32m- [1mspan_range_out_of_bounds_panics[0m[0m 1073741835
+    [32mPASS[0m
+
+  [32m- [1mspan_split_at_out_of_bounds_panics[0m[0m 1073741836
+    [32mPASS[0m
+
+  [32m- [1mspan_subview_out_of_bounds_panics[0m[0m 1073741837
+    [32mPASS[0m
+
+  [32m- [1mstring_view_subview_start_after_end_panics[0m[0m 1073741838
+    [32mPASS[0m
+
+  [32m- [1mstring_view_subview_end_past_size_panics[0m[0m 1073741839
+    [32mPASS[0m
+
+  [32m- [1mstring_view_skip_past_size_panics[0m[0m 1073741840
+    [32mPASS[0m
+
+  [32m- [1mstr_invalid_utf8_panics[0m[0m 1073741841
+    [32mPASS[0m
+
+  [32m- [1mrc_use_after_try_unwrap_panics[0m[0m 1073741842
+    [32mPASS[0m
+
+  [32m- [1marc_use_after_try_unwrap_panics[0m[0m 1073741843
+    [32mPASS[0m
+
+  [32m- [1mbox_use_after_into_inner_panics[0m[0m 1073741844
+    [32mPASS[0m
+
+  [32m- [1mvector_zero_sized_element_works[0m[0m 1073741845
+    [32mPASS[0m
+
+  [32m- [1mvector_capacity_overflow_panics[0m[0m 1073741846
+    [32mPASS[0m
+
+  [32m- [1mvector_resize_overflow_panics[0m[0m 1073741847
+    [32mPASS[0m
+
+  [32m- [1mstring_capacity_overflow_panics[0m[0m 1073741848
+    [32mPASS[0m
+
+  [32m- [1mstring_length_overflow_panics[0m[0m 1073741849
+    [32mPASS[0m
+
+  [32m- [1mcompound_division_by_zero_panics[0m[0m 1073741850
+    [32mPASS[0m
+
+  [32m- [1mcompound_shift_out_of_range_panics[0m[0m 1073741851
+    [32mPASS[0m
+
+  [32m- [1mcompound_index_division_by_zero_panics[0m[0m 1073741852
+    [32mPASS[0m
+
+  [32m- [1mcompound_field_division_by_zero_panics[0m[0m 1073741853
+    [32mPASS[0m
+
+  [32m- [1mstring_substring_start_after_end_panics[0m[0m 1073741854
+    [32mPASS[0m
+
+  [32m- [1mstring_substring_end_past_size_panics[0m[0m 1073741855
+    [32mPASS[0m
+
+  [32m- [1mstring_bounds_read_panics[0m[0m 1073741856
+    [32mPASS[0m
+
+  [32m- [1mstring_bounds_write_panics[0m[0m 1073741857
+    [32mPASS[0m
+
+  [32m- [1mstring_view_bounds_read_panics[0m[0m 1073741858
+    [32mPASS[0m
+
+  [32m- [1mdivision_by_zero_panics[0m[0m 1073741859
+    [32mPASS[0m
+
+  [32m- [1mremainder_by_zero_panics[0m[0m 1073741860
+    [32mPASS[0m
+
+  [32m- [1mshift_out_of_range_panics[0m[0m 1073741861
+    [32mPASS[0m
+
+  [32m- [1mnegative_shift_panics[0m[0m 1073741862
+    [32mPASS[0m
+
+  [32m- [1msigned_division_overflow_panics[0m[0m 1073741863
+    [32mPASS[0m
+
+  [32m- [1marray_bounds_dynamic_read_panics[0m[0m 1073741864
+    [32mPASS[0m
+
+  [32m- [1marray_bounds_dynamic_store_panics[0m[0m 1073741865
+    [32mPASS[0m
+
+  [32m- [1mvector_bounds_index_panics[0m[0m 1073741866
+    [32mPASS[0m
+
+  [32m- [1mvector_bounds_empty_pop_panics[0m[0m 1073741867
+    [32mPASS[0m
+
+  [32m- [1mvector_bounds_empty_last_ptr_panics[0m[0m 1073741868
+    [32mPASS[0m
+
+  [32m- [1mpartial_init_destroys_only_initialized_fields[0m[0m 1073741869
+    [32mPASS[0m
+
+  [32m- [1mfull_field_init_destroys_every_field[0m[0m 1073741870
+    [32mPASS[0m
+
+  [32m- [1mpartial_init_reassignment_destroys_old_value[0m[0m 1073741871
+    [32mPASS[0m
+
+  [32m- [1mpartial_array_init_destroys_only_initialized_elements[0m[0m 1073741872
+    [32mPASS[0m
+
+  [32m- [1mmoved_temporary_array_element_is_not_destroyed[0m[0m 1073741873
+    [32mPASS[0m
+
+  [32m- [1mmoved_temporary_array_field_element_is_not_destroyed[0m[0m 1073741874
+    [32mPASS[0m
+
+  [32m- [1mmoved_temporary_field_is_not_destroyed_by_temporary[0m[0m 1073741875
+    [32mPASS[0m
+
+  [32m- [1mmoved_struct_field_is_not_destroyed_by_parent[0m[0m 1073741876
+    [32mPASS[0m
+
+  [32m- [1mreturned_parameter_field_is_moved_once[0m[0m 1073741877
+    [32mPASS[0m
+
+  [32m- [1mwhole_array_element_reassignment_drops_old_value[0m[0m 1073741878
+    [32mPASS[0m
+
+  [32m- [1mmoved_array_field_is_not_destroyed[0m[0m 1073741879
+    [32mPASS[0m
+
+  [32m- [1mmoved_array_element_is_not_destroyed[0m[0m 1073741880
+    [32mPASS[0m
+
+  [32m- [1mmoved_array_field_element_is_not_destroyed[0m[0m 1073741881
+    [32mPASS[0m
+
+  [32m- [1mmoved_array_element_struct_field_is_not_destroyed[0m[0m 1073741882
+    [32mPASS[0m
+
+  [32m- [1mreturned_array_element_is_moved_once[0m[0m 1073741883
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_nested_array_pattern_moves_elements[0m[0m 1073741884
+    [32mPASS[0m
+
+  [32m- [1mdynamic_index_large_array_move_tracks_element[0m[0m 1073741885
+    [32mPASS[0m
+
+  [32m- [1mdynamic_index_large_array_write_tracks_element[0m[0m 1073741886
+    [32mPASS[0m
+
+  [32m- [1mpartial_dynamic_index_large_array_write_tracks_elements[0m[0m 1073741887
+    [32mPASS[0m
+
+  [32m- [1mpartial_dynamic_index_field_array_write_tracks_element[0m[0m 1073741888
+    [32mPASS[0m
+
+  [32m- [1mdynamic_index_small_array_move_tracks_element[0m[0m 1073741889
+    [32mPASS[0m
+
+  [32m- [1mpartial_dynamic_index_small_array_write_tracks_elements[0m[0m 1073741890
+    [32mPASS[0m
+
+  [32m- [1mpartial_dynamic_index_small_nested_array_write[0m[0m 1073741891
+    [32mPASS[0m
+
+  [32m- [1mdynamic_index_small_nested_array_move_tracks_element[0m[0m 1073741892
+    [32mPASS[0m
+
+  [32m- [1mdynamic_move_from_partial_large_array_tracks_element[0m[0m 1073741893
+    [32mPASS[0m
+
+  [32m- [1mdynamic_move_from_partial_small_array_tracks_element[0m[0m 1073741894
+    [32mPASS[0m
+
+  [32m- [1mdynamic_move_from_uninitialized_element_aborts[0m[0m 1073741895
+    [32mPASS[0m
+
+  [32m- [1mdynamic_write_generated_glue_small_array_tracks_leaves[0m[0m 1073741896
+    [32mPASS[0m
+
+  [32m- [1mdynamic_move_generated_glue_small_array_tracks_leaves[0m[0m 1073741897
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_small_array_write_tracks_element[0m[0m 1073741898
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_small_array_move_tracks_element[0m[0m 1073741899
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_partial_move_tracks_element[0m[0m 1073741900
+    [32mPASS[0m
+
+  [32m- [1mdynamic_outer_constant_inner_write_tracks_element[0m[0m 1073741901
+    [32mPASS[0m
+
+  [32m- [1mdynamic_outer_constant_inner_move_tracks_element[0m[0m 1073741902
+    [32mPASS[0m
+
+  [32m- [1mdynamic_outer_constant_inner_partial_move[0m[0m 1073741903
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_constant_prefix_move[0m[0m 1073741904
+    [32mPASS[0m
+
+  [32m- [1mdynamic_read_after_partial_large_array_write[0m[0m 1073741905
+    [32mPASS[0m
+
+  [32m- [1mdynamic_read_after_partial_two_index_write[0m[0m 1073741906
+    [32mPASS[0m
+
+  [32m- [1mdynamic_read_after_partial_field_array_write[0m[0m 1073741907
+    [32mPASS[0m
+
+  [32m- [1mdynamic_read_uninitialized_element_aborts[0m[0m 1073741908
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_outer_small_inner_large[0m[0m 1073741909
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_outer_large_inner_small[0m[0m 1073741910
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_mixed_partial_move[0m[0m 1073741911
+    [32mPASS[0m
+
+  [32m- [1mthree_dynamic_indices_write_read[0m[0m 1073741912
+    [32mPASS[0m
+
+  [32m- [1mthree_dynamic_indices_move[0m[0m 1073741913
+    [32mPASS[0m
+
+  [32m- [1mthree_dynamic_indices_uninitialized_move_aborts[0m[0m 1073741914
+    [32mPASS[0m
+
+  [32m- [1mdynamic_constant_dynamic_write_read[0m[0m 1073741915
+    [32mPASS[0m
+
+  [32m- [1mdynamic_constant_dynamic_move[0m[0m 1073741916
+    [32mPASS[0m
+
+  [32m- [1mdynamic_constant_dynamic_uninitialized_move_aborts[0m[0m 1073741917
+    [32mPASS[0m
+
+  [32m- [1mboth_large_generated_constant_move[0m[0m 1073741918
+    [32mPASS[0m
+
+  [32m- [1mboth_large_generated_dynamic_write_read[0m[0m 1073741919
+    [32mPASS[0m
+
+  [32m- [1mboth_large_generated_dynamic_move[0m[0m 1073741920
+    [32mPASS[0m
+
+  [32m- [1mboth_large_generated_flat_inner[0m[0m 1073741921
+    [32mPASS[0m
+
+  [32m- [1mboth_large_generated_uninitialized_move_aborts[0m[0m 1073741922
+    [32mPASS[0m
+
+  [32m- [1mouter_large_generated_constant_move[0m[0m 1073741923
+    [32mPASS[0m
+
+  [32m- [1mouter_large_generated_dynamic_write_read[0m[0m 1073741924
+    [32mPASS[0m
+
+  [32m- [1mouter_large_generated_dynamic_move[0m[0m 1073741925
+    [32mPASS[0m
+
+  [32m- [1mouter_large_generated_uninitialized_move_aborts[0m[0m 1073741926
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_generated_glue_inner_large_write_read[0m[0m 1073741927
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_generated_glue_inner_large_move[0m[0m 1073741928
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_generated_glue_inner_large_uninit_aborts[0m[0m 1073741929
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_generated_glue_write_read[0m[0m 1073741930
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_generated_glue_move[0m[0m 1073741931
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_generated_glue_uninitialized_move_aborts[0m[0m 1073741932
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_both_large[0m[0m 1073741933
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_flat_inner[0m[0m 1073741934
+    [32mPASS[0m
+
+  [32m- [1mdynamic_two_indices_both_large_partial_move[0m[0m 1073741935
+    [32mPASS[0m
+
+  [32m- [1mdynamic_generated_glue_read_uninitialized_aborts[0m[0m 1073741936
+    [32mPASS[0m
+
+  [32m- [1mdynamic_generated_glue_read_initialized_ok[0m[0m 1073741937
+    [32mPASS[0m
+
+  [32m- [1mconstant_aggregate_read_uninitialized_element_aborts[0m[0m 1073741938
+    [32mPASS[0m
+
+  [32m- [1mconstant_aggregate_read_initialized_element_ok[0m[0m 1073741939
+    [32mPASS[0m
+
+  [32m- [1mdynamic_outer_constant_inner_aggregate_read_aborts[0m[0m 1073741940
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_three_level_array_pattern_moves_elements[0m[0m 1073741941
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_array_pattern_rest_keeps_source_owned[0m[0m 1073741942
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_array_pattern_rest_clears_the_moved_source_element[0m[0m 1073741943
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_large_array_rest_clears_the_moved_source_element[0m[0m 1073741944
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_large_template_rest_clears_the_moved_source_element[0m[0m 1073741945
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_array_field_pattern_moves_elements[0m[0m 1073741946
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_large_array_field_pattern_moves_elements[0m[0m 1073741947
+    [32mPASS[0m
+
+  [32m- [1mnon_copy_array_pattern_moves_elements[0m[0m 1073741948
+    [32mPASS[0m
+
+  [32m- [1mmoved_nested_field_is_not_destroyed[0m[0m 1073741949
+    [32mPASS[0m
+
+  [32m- [1mpartial_array_reassignment_destroys_old_element[0m[0m 1073741950
+    [32mPASS[0m
+
+  [32m- [1mchecked_add_overflow_aborts[0m[0m 1073741951
+    [32mPASS[0m
+
+  [32m- [1mchecked_sub_overflow_aborts[0m[0m 1073741952
+    [32mPASS[0m
+
+  [32m- [1mchecked_mul_overflow_aborts[0m[0m 1073741953
+    [32mPASS[0m
+
+  [32m- [1mchecked_neg_overflow_aborts[0m[0m 1073741954
+    [32mPASS[0m
+
+  [32m- [1mchecked_compound_add_overflow_aborts[0m[0m 1073741955
+    [32mPASS[0m
+
+  [32m- [1mchecked_compound_mul_overflow_aborts[0m[0m 1073741956
+    [32mPASS[0m
+
+  [32m- [1mchecked_arithmetic_without_overflow_runs[0m[0m 1073741957
+    [32mPASS[0m
+
+  [32m- [1mfloat_to_int_saturates[0m[0m 1073741958
+    [32mPASS[0m
+
+  [32m- [1mfloat_nan_to_int_is_zero[0m[0m 1073741959
+    [32mPASS[0m
+
+  [32m- [1mbounds_failure_reports_reason[0m[0m 1073741960
+    [32mPASS[0m
+
+  [32m- [1mstring_append_null_panics[0m[0m 1073741961
+    [32mPASS[0m
+
+  [32m- [1mu16_string_append_null_panics[0m[0m 1073741962
+    [32mPASS[0m
+
+  [32m- [1mu16_string_append_utf8_null_panics[0m[0m 1073741963
+    [32mPASS[0m
+
+  [32m- [1mpanic_reports_message[0m[0m 1073741964
+    [32mPASS[0m
+
+  [32m- [1mthread_double_join_panics[0m[0m 1073741965
+    [32mPASS[0m
+
+  [32m- [1minvalid_layout_alignment_panics[0m[0m 1073741966
+    [32mPASS[0m
+
+  [32m- [1menum_valid_cast_runs[0m[0m 1073741967
+    [32mPASS[0m
+
+  [32m- [1menum_invalid_cast_panics[0m[0m 1073741968
+    [32mPASS[0m
+
+  [32m- [1mtemporary_lifetime_extension_runs[0m[0m 1073741969
+    [32mPASS[0m
+
+  [32m- [1mhigher_ranked_aggregate_callback_runs[0m[0m 1073741970
+    [32mPASS[0m
+
+  [32m- [1mhigher_ranked_callback_runs[0m[0m 1073741971
+    [32mPASS[0m
+
+  [32m- [1msmall_capture_survives_return[0m[0m 1073741972
+    [32mPASS[0m
+
+  [32m- [1mover_aligned_capture_survives_return[0m[0m 1073741973
+    [32mPASS[0m
+
+  [32m- [1mtransparent_layout_matches_field[0m[0m 1073741974
+    [32mPASS[0m
+
+  [32m- [1mcopy_value_survives_move[0m[0m 1073741975
+    [32mPASS[0m
+
+  [32m- [1mby_value_capture_read_is_allowed[0m[0m 1073741976
+    [32mPASS[0m
+
+  [32m- [1mpacked_layout_is_applied[0m[0m 1073741977
+    [32mPASS[0m
+
+  [32m- [1mfour_runtime_indices_write_read_move[0m[0m 1073741978
+    [32mPASS[0m
+
+  [32m- [1mfour_runtime_indices_uninitialized_move_aborts[0m[0m 1073741979
+    [32mPASS[0m
+
+  [32m- [1mgenerated_three_dimensional_write_read_move[0m[0m 1073741980
+    [32mPASS[0m
+
+  [32m- [1mgenerated_three_dimensional_constant_indices[0m[0m 1073741981
+    [32mPASS[0m
+
+  [32m- [1mgenerated_three_dimensional_uninitialized_move_aborts[0m[0m 1073741982
+    [32mPASS[0m
+
+  [32m- [1msmall_direct_two_dimensional_full_flag_table[0m[0m 1073741983
+    [32mPASS[0m
+
+  [32m- [1msmall_generated_two_dimensional_large_tree[0m[0m 1073741984
+    [32mPASS[0m
+
+  [32m- [1mgenerated_inner_large_three_dimensional[0m[0m 1073741985
+    [32mPASS[0m
+
+  [32m- [1mgenerated_middle_large_three_dimensional[0m[0m 1073741986
+    [32mPASS[0m
+
+  [32m- [1mgenerated_middle_and_inner_large_three_dimensional[0m[0m 1073741987
+    [32mPASS[0m
+
+  [32m- [1mgenerated_outer_large_three_dimensional[0m[0m 1073741988
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_large_three_dimensional[0m[0m 1073741989
+    [32mPASS[0m
+
+  [32m- [1mgenerated_compressed_three_dimensional_uninitialized_aborts[0m[0m 1073741990
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_both_large_two_dimensional[0m[0m 1073741991
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_middle_large_three_dimensional[0m[0m 1073741992
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_outer_large_three_dimensional[0m[0m 1073741993
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_outer_large_uninitialized_aborts[0m[0m 1073741994
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_nested_single_leaf[0m[0m 1073741995
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_nested_array_middle_large[0m[0m 1073741996
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_deep_struct_outer_large[0m[0m 1073741997
+    [32mPASS[0m
+
+  [32m- [1mgenerated_flat_inner_nested_path_uninitialized_aborts[0m[0m 1073741998
+    [32mPASS[0m
+
+  [32m- [1mpartial_constant_write_dynamic_generated_move[0m[0m 1073741999
+    [32mPASS[0m
+
+  [32m- [1mpartial_constant_write_dynamic_compressed_move[0m[0m 1073742000
+    [32mPASS[0m
+
+  [32m- [1mpartial_constant_write_dynamic_uninitialized_aborts[0m[0m 1073742001
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_one_dimensional_element[0m[0m 1073742002
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_two_dimensional_element[0m[0m 1073742003
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_uninitialized_element_aborts[0m[0m 1073742004
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_middle_large_flat_element[0m[0m 1073742005
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_outer_large_flat_element[0m[0m 1073742006
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_middle_large_uninitialized_aborts[0m[0m 1073742007
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_outer_large_inner_small_element[0m[0m 1073742008
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_outer_small_inner_large_element[0m[0m 1073742009
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_small_two_dimensional_constant_element[0m[0m 1073742010
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_two_dimensional_uninitialized_aborts[0m[0m 1073742011
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_middle_large_expanded_rows[0m[0m 1073742012
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_outer_large_expanded_rows[0m[0m 1073742013
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_inner_large_expanded_rows[0m[0m 1073742014
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_two_dimensional_dynamic_small_rows[0m[0m 1073742015
+    [32mPASS[0m
+
+  [32m- [1mfield_move_from_three_dimensional_expanded_tree[0m[0m 1073742016
+    [32mPASS[0m
+
+  [32m- [1mconsuming_self_moves_the_receiver[0m[0m 1073742017
+    [32mPASS[0m
+
+  [32m- [1mconsuming_self_field_move_returns_once[0m[0m 1073742018
+    [32mPASS[0m
+
+[1m[36mTest run summary[0m
+  Total: 196 | [32mPassed: [32m196[0m | [90mFailed: [31m0[0m
+
+[1mSummary: 196 tests - [32m196 passed[0m, [90m0 failed[0m
+

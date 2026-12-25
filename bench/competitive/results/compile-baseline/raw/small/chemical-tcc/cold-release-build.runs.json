@@ -1,0 +1,153 @@
+{
+  "arm": "chemical-tcc",
+  "generated_at": "2026-12-25T10:48:46Z",
+  "samples": [
+    {
+      "binary": "out/dev.bin",
+      "binary_bytes": 1207492,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.445,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample0.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample0.binary.stdout",
+        "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab",
+        "sys_ms": 2.738,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.658
+      },
+      "binary_sha256": "fe03fd2e759b8e51456c5515ad3424b703d29d907caebb06184203553d961467",
+      "cache_action": "fresh HOME/TMPDIR/XDG + removed build/target before each sample",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--mode",
+        "release_fast",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build/out/dev.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build-env/sample_0/home",
+      "load_after": 3.80615234375,
+      "load_before": 3.9638671875,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/cold-release-build/sample0.stderr.log",
+        "stdout": "logs/small/chemical-tcc/cold-release-build/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 49.465,
+      "sample": 0,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample0.stdout.log",
+      "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab",
+      "sys_ms": 423.12,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build-env/sample_0/tmp",
+      "user_ms": 2990.528,
+      "wall_ms": 1866.872
+    },
+    {
+      "binary": "out/dev.bin",
+      "binary_bytes": 1207492,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.453,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample1.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample1.binary.stdout",
+        "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab",
+        "sys_ms": 3.245,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.691
+      },
+      "binary_sha256": "5847cef8a8997a15bdfff2025e7096d314a4bd38ab2acba334f3881c8bbbb604",
+      "cache_action": "fresh HOME/TMPDIR/XDG + removed build/target before each sample",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--mode",
+        "release_fast",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build/out/dev.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build-env/sample_1/home",
+      "load_after": 3.80615234375,
+      "load_before": 3.80615234375,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/cold-release-build/sample1.stderr.log",
+        "stdout": "logs/small/chemical-tcc/cold-release-build/sample1.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 49.535,
+      "sample": 1,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample1.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample1.stdout.log",
+      "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab",
+      "sys_ms": 399.846,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build-env/sample_1/tmp",
+      "user_ms": 2876.251,
+      "wall_ms": 1785.982
+    },
+    {
+      "binary": "out/dev.bin",
+      "binary_bytes": 1207492,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.453,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample2.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample2.binary.stdout",
+        "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab",
+        "sys_ms": 2.542,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.297
+      },
+      "binary_sha256": "63109be2d9d45fa2efce1aa709a9ab67767e796bf9d08790977fdbc8997c7096",
+      "cache_action": "fresh HOME/TMPDIR/XDG + removed build/target before each sample",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--mode",
+        "release_fast",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build/out/dev.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build-env/sample_2/home",
+      "load_after": 3.5810546875,
+      "load_before": 3.80615234375,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/cold-release-build/sample2.stderr.log",
+        "stdout": "logs/small/chemical-tcc/cold-release-build/sample2.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 49.328,
+      "sample": 2,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample2.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/cold-release-build/sample2.stdout.log",
+      "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab",
+      "sys_ms": 413.614,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-cold-release-build-env/sample_2/tmp",
+      "user_ms": 2912.703,
+      "wall_ms": 1835.614
+    }
+  ],
+  "scale": "small",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [],
+  "tier": "exploratory",
+  "workload": "cold-release-build"
+}

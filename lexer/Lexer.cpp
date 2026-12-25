@@ -445,11 +445,35 @@ void read_number_suffix(SourceProvider& provider) {
 
 
 
+// reads a decimal exponent `e[+-]?digits` when one is actually present.
+// Leaves the stream untouched when `e`/`E` is not followed by digits, so an
+// identifier after an integer is never swallowed as an exponent.
+bool try_read_exponent(SourceProvider& provider) {
+    const char e = provider.peek();
+    if(e != 'e' && e != 'E') return false;
+    char sign = provider.peek_ahead(1);
+    unsigned digit_offset = 1;
+    if(sign == '+' || sign == '-') {
+        digit_offset = 2;
+    }
+    if(!is_ascii_digit(provider.peek_ahead(digit_offset))) return false;
+    provider.increment(); // e / E
+    if(sign == '+' || sign == '-') provider.increment();
+    read_digits(provider);
+    return true;
+}
+
 // reads  numbers with suffixes 123i8, 124ui16 123u32 or 0x332b2
 void read_number(SourceProvider& provider) {
-    if(read_floating_digits(provider)) {
+    bool is_float = read_floating_digits(provider);
+    if(!is_float) {
+        is_float = try_read_exponent(provider);
+    } else {
+        try_read_exponent(provider);
+    }
+    if(is_float) {
         auto next = provider.peek();
-        if(next == 'f') {
+        if(next == 'f' || next == 'F') {
             provider.increment();
         }
     } else {

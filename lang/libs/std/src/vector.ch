@@ -221,6 +221,19 @@ public struct vector<T> {
         return Option.Some<&mut T>(unsafe(&mut data_ptr[index]))
     }
 
+    // Returns two exclusive references to distinct elements. Equal indices and
+    // out-of-bounds indices are rejected by one validation before pointers are
+    // formed, so the two references can never alias the same element.
+    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+        if(i == j || i >= data_size || j >= data_size) {
+            return mut_pair.Absent<'self, T>()
+        }
+        return mut_pair.Present<'self, T>(
+            unsafe(&mut data_ptr[i]),
+            unsafe(&mut data_ptr[j])
+        )
+    }
+
     func try_set(&mut self, index : size_t, value : T) : bool {
         if(index >= data_size) { return false }
         set(index, value)
@@ -257,6 +270,46 @@ public struct vector<T> {
     func at_mut(&mut self, index : size_t) : &mut T {
         __vector_bounds_check(index, data_size)
         return unsafe(&mut data_ptr[index])
+    }
+
+    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+        if(start > end || end > data_size) {
+            unsafe(panic("vector subview out of bounds"))
+        }
+        var ptr : *mut T = null
+        if(start < data_size) {
+            ptr = unsafe(data_ptr + start)
+        }
+        return unsafe(mut_span<T>(ptr, end - start))
+    }
+
+    // Non-panicking split into two disjoint mutable views of this vector.
+    func split_at_mut(&mut self, at : size_t) : Option<mut_slice_pair<T>> {
+        if(at > data_size) {
+            return Option.None<mut_slice_pair<T>>()
+        }
+        var left_ptr : *mut T = null
+        if(at != 0) {
+            left_ptr = data_ptr
+        }
+        var right_ptr : *mut T = null
+        if(at < data_size) {
+            right_ptr = unsafe(data_ptr + at)
+        }
+        var parts = mut_slice_pair<T> {
+            first : unsafe(mut_span<T>(left_ptr, at)),
+            second : unsafe(mut_span<T>(right_ptr, data_size - at))
+        }
+        return Option.Some<mut_slice_pair<T>>(parts)
+    }
+
+    func chunks_mut(&mut self, width : size_t) : vector_chunks_mut<'self, T> {
+        if(width == 0) unsafe(panic("vector chunks width must be non-zero"))
+        return vector_chunks_mut<'self, T> {
+            _vector : self,
+            _width : width,
+            _offset : 0
+        }
     }
 
     func set(&mut self, index : size_t, value : T) {
@@ -360,6 +413,41 @@ public struct vector<T> {
         }
     }
 
+}
+
+// Cursor yielding disjoint mutable chunks of a vector. Each chunk borrows the
+// cursor, so chunks cannot be held simultaneously through this API.
+@direct_init
+public struct vector_chunks_mut<'a, T> {
+    internal var _vector : &'a mut vector<T>
+    internal var _width : size_t
+    internal var _offset : size_t
+
+    func size(&self) : size_t {
+        const total = _vector.size()
+        if(_width == 0 || total == 0) return 0
+        return (total - 1) / _width + 1
+    }
+
+    func empty(&self) : bool {
+        return size() == 0
+    }
+
+    func has_next(&self) : bool {
+        return _offset < _vector.size()
+    }
+
+    func next(&mut self) : Option<mut_span<'self, T>> {
+        const total = _vector.size()
+        if(_offset >= total) return Option.None<mut_span<'self, T>>()
+        const start = _offset
+        var end : size_t = total
+        if(_width < total - start) {
+            end = start + _width
+        }
+        _offset = end
+        return Option.Some<mut_span<'self, T>>(_vector.subview(start, end))
+    }
 }
 
 func <T : core::ops::Clone> __vector_clone_value(value : *T) : T {

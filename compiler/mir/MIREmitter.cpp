@@ -109,8 +109,9 @@ void append_vname_declarator(const MIRModule& module, TypeId type, ValueId id,
     if (!simple) {
         const MIRTypeRecord& r = module.types.get(type);
         simple = r.kind != MIRTypeKind::Function && r.kind != MIRTypeKind::Array;
-        if (simple && r.kind == MIRTypeKind::Pointer && r.element != MIR_INVALID_ID &&
-            r.element < module.types.size() &&
+        if (simple && (r.kind == MIRTypeKind::Pointer ||
+                       r.kind == MIRTypeKind::Reference) &&
+            r.element != MIR_INVALID_ID && r.element < module.types.size() &&
             module.types.get(r.element).kind == MIRTypeKind::Array) {
             simple = false;
         }
@@ -250,6 +251,32 @@ std::string member_access(const MIRFunction& fn, const MIRModule& module, PlaceI
     return place_name(module, fn, base) + (arrow ? "->" : ".") + fname;
 }
 
+// True when a C expression of this MIR type denotes an array (or a pointer /
+// reference to one) and therefore needs a single dereference before `[i]`.
+// Plain array values are spelled as pointers-to-array in this backend, and
+// `&[N]T` / `&mut [N]T` map to Reference->Array; both use `(*base)[i]` so the
+// element stride is the element size rather than the whole array size.
+bool c_index_base_is_array(const MIRModule& module, TypeId type) {
+    if (type == MIR_INVALID_ID || type >= module.types.size()) return false;
+    const MIRTypeRecord& r = module.types.get(type);
+    if (r.kind == MIRTypeKind::Array) return true;
+    if ((r.kind == MIRTypeKind::Pointer || r.kind == MIRTypeKind::Reference) &&
+        r.element != MIR_INVALID_ID && r.element < module.types.size() &&
+        module.types.get(r.element).kind == MIRTypeKind::Array) {
+        return true;
+    }
+    return false;
+}
+
+// True specifically for a pointer/reference-to-array type (not an Array value).
+bool c_type_is_pointer_to_array(const MIRModule& module, TypeId type) {
+    if (type == MIR_INVALID_ID || type >= module.types.size()) return false;
+    const MIRTypeRecord& r = module.types.get(type);
+    return (r.kind == MIRTypeKind::Pointer || r.kind == MIRTypeKind::Reference) &&
+           r.element != MIR_INVALID_ID && r.element < module.types.size() &&
+           module.types.get(r.element).kind == MIRTypeKind::Array;
+}
+
 // Append-style counterparts used by the emit loop (no temporary string).
 bool append_symbol_name(const MIRModule& module, SymbolId sym, std::string& out) {
     if (sym == MIR_INVALID_ID || sym >= module.symbols.size()) return false;
@@ -320,16 +347,35 @@ void append_c_type_of(const MIRModule& module, TypeId type, std::string& out) {
             out += "*";
             return;
         }
-        case MIRTypeKind::Reference:
+        case MIRTypeKind::Reference: {
             // C has no reference type. Spell both `&T` and `&mut T` as a plain
             // pointer: a pointer-qualified `T*const` cannot be assigned after
             // declaration, and the emitter initializes locals by declaration +
             // assignment (and assigns reference-typed struct fields from
             // aggregate initializers), which clang rejects. Immutability of
             // `&T` is enforced by the front end, not by C's type system.
+            if (r.element != MIR_INVALID_ID && r.element < module.types.size() &&
+                module.types.get(r.element).kind == MIRTypeKind::Array) {
+                // reference to fixed array: `int (*)[N]` (valid in casts)
+                std::string dims;
+                TypeId cur = r.element;
+                while (cur != MIR_INVALID_ID && cur < module.types.size() &&
+                       module.types.get(cur).kind == MIRTypeKind::Array) {
+                    const MIRTypeRecord& rr = module.types.get(cur);
+                    dims += "[";
+                    append_uint(dims, rr.data_count);
+                    dims += "]";
+                    cur = rr.element;
+                }
+                append_c_type_of(module, cur, out);
+                out += " (*)";
+                out += dims;
+                return;
+            }
             append_c_type_of(module, r.element, out);
             out += "*";
             return;
+        }
         case MIRTypeKind::Array:
             append_c_type_of(module, r.element, out);
             out += "[";
@@ -1060,7 +1106,9 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                     const TypeId st = module.symbols.get(s->id).type;
                     if (st < module.types.size() &&
                         module.types.get(st).kind == MIRTypeKind::Array) {
-                        decay = true;
+                        // an array global decays to its first element unless the
+                        // target value is explicitly a pointer-to-array (`&g`)
+                        decay = !c_type_is_pointer_to_array(module, function.values[v].type);
                     }
                 }
                 return decay ? name : ("&" + name);
@@ -1071,6 +1119,11 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                 const TypeId pt = function.places[p->id].type;
                 if (pt < module.types.size() &&
                     module.types.get(pt).kind == MIRTypeKind::Array) {
+                    // `&arr` is a pointer-to-array; a decay to the first element
+                    // (target type pointer-to-element) keeps C's array decay.
+                    if (c_type_is_pointer_to_array(module, function.values[v].type)) {
+                        return "&" + place_name(module, function, p->id);
+                    }
                     return place_name(module, function, p->id);
                 }
                 return "&" + place_name(module, function, p->id);
@@ -1119,8 +1172,7 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                     bexpr = place_name(module, function, b->id);
                 } else {
                     bexpr = operand_expr(function, module, *b);
-                    base_is_array = b->type() < module.types.size() &&
-                                    module.types.get(b->type()).kind == MIRTypeKind::Array;
+                    base_is_array = c_index_base_is_array(module, b->type());
                 }
                 const std::string access =
                     (base_is_array ? ("(*" + bexpr + ")") : bexpr) + "[" +
@@ -1188,9 +1240,7 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                     return place_name(module, function, p->id);
                 }
                 if (p->kind() != MIROperandKind::Value) return {};
-                const bool base_is_array =
-                    p->type() < module.types.size() &&
-                    module.types.get(p->type()).kind == MIRTypeKind::Array;
+                const bool base_is_array = c_index_base_is_array(module, p->type());
                 const std::string base = operand_expr(function, module, *p);
                 if (fld && fld->kind() == MIROperandKind::Value) {
                     return (base_is_array ? ("(*" + base + ")") : base) + "[" +
@@ -1916,8 +1966,7 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                 if (p->kind() == MIROperandKind::Value) {
                     if (fld && fld->kind() == MIROperandKind::Value) {
                         const bool base_is_array =
-                            p->type() < module.types.size() &&
-                            module.types.get(p->type()).kind == MIRTypeKind::Array;
+                            c_index_base_is_array(module, p->type());
                         append_vname_declarator(module, function.values[v].type, v, out);
                         out += " = ";
                         if (base_is_array) out += "(*";
@@ -1945,7 +1994,11 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                 } else if (fld && fld->kind() == MIROperandKind::Value) {
                     append_vname_declarator(module, function.values[v].type, v, out);
                     out += " = ";
+                    const bool place_ptr_array =
+                        c_type_is_pointer_to_array(module, function.places[p->id].type);
+                    if (place_ptr_array) out += "(*";
                     append_place_name(module, function, p->id, out);
+                    if (place_ptr_array) out += ")";
                     out += "[";
                     append_operand_expr(function, module, *fld, out);
                     out += "];\n";
@@ -1988,9 +2041,7 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                 if (!p || !a) { error = "store missing operands"; return false; }
                 if (p->kind() == MIROperandKind::Value) {
                     if (a->kind() == MIROperandKind::Value && b) {
-                        const bool base_is_array =
-                            p->type() < module.types.size() &&
-                            module.types.get(p->type()).kind == MIRTypeKind::Array;
+                        const bool base_is_array = c_index_base_is_array(module, p->type());
                         if (base_is_array) out += "(*";
                         append_operand_expr(function, module, *p, out);
                         if (base_is_array) out += ")";
@@ -2029,7 +2080,8 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                     } else {
                         const MIRTypeRecord& pr = module.types.get(p->type());
                         const bool ptr_to_array =
-                            pr.kind == MIRTypeKind::Pointer &&
+                            (pr.kind == MIRTypeKind::Pointer ||
+                             pr.kind == MIRTypeKind::Reference) &&
                             pr.element != MIR_INVALID_ID &&
                             pr.element < module.types.size() &&
                             module.types.get(pr.element).kind == MIRTypeKind::Array;
@@ -2084,7 +2136,11 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                             break;
                         }
                     }
+                    const bool place_ptr_array =
+                        c_type_is_pointer_to_array(module, function.places[p->id].type);
+                    if (place_ptr_array) out += "(*";
                     append_place_name(module, function, p->id, out);
+                    if (place_ptr_array) out += ")";
                     out += "[";
                     append_operand_expr(function, module, *a, out);
                     out += "] = ";
@@ -2271,14 +2327,16 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                 if (!b || !idx) { error = "index_addr missing operands"; return false; }
                 std::string access;
                 if (b->kind() == MIROperandKind::Place) {
+                    const bool base_ptr_array =
+                        c_type_is_pointer_to_array(module, function.places[b->id].type);
+                    if (base_ptr_array) access += "(*";
                     append_place_name(module, function, b->id, access);
+                    if (base_ptr_array) access += ")";
                 } else {
-                    // an array-typed value is spelled as a pointer-to-array in C
-                    // (`char (*v)[N]`); index it through a deref so the element
-                    // stride is the element size, not the whole array size.
-                    const bool base_is_array =
-                        b->type() < module.types.size() &&
-                        module.types.get(b->type()).kind == MIRTypeKind::Array;
+                    // an array-typed value (or `&[N]T` / `&mut [N]T` pointer to
+                    // array) needs one deref so the element stride is the
+                    // element size, not the whole array size.
+                    const bool base_is_array = c_index_base_is_array(module, b->type());
                     if (base_is_array) access += "(*";
                     append_operand_expr(function, module, *b, access);
                     if (base_is_array) access += ")";
@@ -2316,9 +2374,13 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                                       : MIR_INVALID_ID;
                 if (pt != MIR_INVALID_ID && pt < module.types.size() &&
                     module.types.get(pt).kind == MIRTypeKind::Array) {
-                    // an array decays to a pointer to its first element
+                    // `&arr` yields a pointer-to-array; an element decay yields
+                    // the array's first-element address.
                     append_vname_declarator(module, function.values[v].type, v, out);
                     out += " = ";
+                    if (c_type_is_pointer_to_array(module, function.values[v].type)) {
+                        out += "&";
+                    }
                     append_place_name(module, function, p->id, out);
                     out += ";\n";
                 } else {
@@ -2736,13 +2798,14 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                         return false;
                     }
                 }
-                // an array global decays to a pointer to its first element
+                // an array global decays to a pointer to its first element,
+                // unless the value is explicitly a pointer-to-array (`&g`)
                 bool decay = false;
                 if (s->id < module.symbols.size()) {
                     const TypeId st = module.symbols.get(s->id).type;
                     if (st < module.types.size() &&
                         module.types.get(st).kind == MIRTypeKind::Array) {
-                        decay = true;
+                        decay = !c_type_is_pointer_to_array(module, function.values[v].type);
                     }
                 }
                 append_vname_declarator(module, function.values[v].type, v, out);

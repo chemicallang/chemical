@@ -39,6 +39,13 @@ public:
      */
     bool comptime_context = false;
     /**
+     * True while visiting the initializer of a top-level `const` whose value
+     * is foldable constant arithmetic/comparisons over literals and prior
+     * constants. Lets such initializers link like comptime expressions without
+     * enabling arbitrary runtime constructs outside function bodies.
+     */
+    bool const_expr_context = false;
+    /**
      * internal flag to detect safe context
      */
     bool safe_context = true;

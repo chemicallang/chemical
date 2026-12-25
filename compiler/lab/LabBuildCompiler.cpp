@@ -1060,7 +1060,8 @@ int LabBuildCompiler::process_module_tcc(
     // emitted into the shared C translation unit), so the object cache must not
     // be consulted for it — a stale object from an earlier full build would
     // otherwise be linked.
-    if(!mod->types_only && mod->has_changed.has_value() && !mod->has_changed.value()) {
+    if(!mod->types_only && !processor.container.has_pending_module_instantiations()
+       && mod->has_changed.has_value() && !mod->has_changed.value()) {
 
         bool cache_succeeded = false;
 
@@ -1175,9 +1176,12 @@ int LabBuildCompiler::process_module_tcc(
             std::cout << "[lab] " << rang::fg::red << "error: " << rang::fg::reset << "failure during declaration of the types-only module " << *mod << std::endl;
             return dec_status;
         }
-        // Generic instantiations registered by this module belong to it; the
-        // object that would have owned them is not emitted.
-        processor.container.clear_current_module_instantiations();
+        // This module emits no body/object of its own, so instantiations it
+        // registered have no owner here. Defer them to the next emitting module
+        // instead of dropping them: later modules that reference the same
+        // concrete specialization reuse the registered instantiation and would
+        // otherwise link against methods nobody emitted.
+        processor.container.suspend_current_module_instantiations();
         remove_non_public_nodes(processor, mod->direct_files);
         mod_allocator->clear();
         return 0;
@@ -1206,6 +1210,12 @@ int LabBuildCompiler::process_module_tcc(
         std::cout << "[lab] " << rang::fg::red << "error: " << rang::fg::reset << "failure during translation to c in the module " << *mod << std::endl;
         return dec_status;
     }
+
+    // Declarations-only modules already declared their suspended generic
+    // instantiations (their declaration text stays in the shared writer), so
+    // adopt them only for the implementation pass now that this module owns
+    // their bodies.
+    processor.container.adopt_pending_module_instantiations();
 
     // note starting position of implementation
     // the point where implementations began (the function bodies)
@@ -1411,7 +1421,10 @@ int LabBuildCompiler::process_module_gen(
             std::cout << "[lab] " << "type-checking the types-only module '" << mod->format()
                       << "' (no LLVM emission)" << std::endl;
         }
-        processor.container.clear_current_module_instantiations();
+        // No LLVM emission happens for this module, so generic instantiations
+        // it registered have no owner here. Defer them to the next emitting
+        // module (which declares and emits their bodies).
+        processor.container.suspend_current_module_instantiations();
         pool.wait_idle();
         return 0;
     }
@@ -1422,7 +1435,8 @@ int LabBuildCompiler::process_module_gen(
     // so a module translated in this build does not emit a second definition of
     // an instantiation the cached module already owns (see
     // `get_module_names_path`).
-    if(!mod->types_only && mod->has_changed.has_value() && !mod->has_changed.value() && !job->attrs.check_only
+    if(!mod->types_only && !processor.container.has_pending_module_instantiations()
+       && mod->has_changed.has_value() && !mod->has_changed.value() && !job->attrs.check_only
        && load_module_names(get_module_names_path(build_dir, mod), processor.mir_emission_registry)) {
 
         if(verbose) {
@@ -1463,6 +1477,11 @@ int LabBuildCompiler::process_module_gen(
 
     // Start this module's ownership journal (see `save_module_names`).
     processor.mir_emission_registry.begin_module();
+
+    // Adopt generic instantiations first registered by a declarations-only
+    // module so this emitting module declares and emits their bodies. LLVM has
+    // no shared declaration writer, so adoption happens before compilation.
+    processor.container.adopt_pending_module_instantiations();
 
     // compile the whole module
     const auto compile_status = processor.compile_module(

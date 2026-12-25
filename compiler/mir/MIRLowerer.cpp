@@ -1253,6 +1253,16 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
         }
     } lower_timer;
 #endif
+    // `@overflow(wrap)` / `@overflow(trap)` override the compilation
+    // profile for this function's own body only. Save/restore so it cannot
+    // leak into a later function; lambdas lowered inside this body inherit it.
+    const uint8_t prev_overflow_policy = overflow_policy_override_;
+    overflow_policy_override_ = decl ? decl->attrs.overflow_policy : 0;
+    struct OverflowPolicyRestore {
+        uint8_t& slot;
+        uint8_t prev;
+        ~OverflowPolicyRestore() { slot = prev; }
+    } overflow_policy_restore{overflow_policy_override_, prev_overflow_policy};
     if (decl->is_async()) {
         if (decl->attrs.noreturn) {
             error = "SAFE-NORETURN-001: [noreturn] is not supported on async functions "

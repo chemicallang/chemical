@@ -1,0 +1,3 @@
+cmd: ./scripts/test.sh --tcc --safety
+start: 2026-12-25T08:25:00Z
+end: 2026-12-25T08:25:08Z

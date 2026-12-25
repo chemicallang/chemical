@@ -10,6 +10,7 @@
 
 #include "MIRTypes.h"
 
+#include <cstdint>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -22,6 +23,86 @@ using MIRRegionId = uint32_t;
 constexpr MIRRegionId MIR_REGION_STATIC = 0;
 /** An elided `&self`/`&T` region; the borrow checker allocates a fresh var. */
 constexpr MIRRegionId MIR_REGION_ELIDED = 0xFFFFFFFEu;
+
+/**
+ * Origin bit numbering (A1.1 additive origin masks).
+ *
+ * Bits are canonical across the compiler:
+ *   bit 0              = static origin (`MIR_ORIGIN_STATIC_BIT`)
+ *   bits 1 .. P        = parameter origins, one per function parameter
+ *                        (`origin_param_bit(i)` = 1 + i)
+ *   bits P+1 ..        = function-local root origins, allocated on demand
+ *                        (`origin_local_bit(P, local_index)` = 1 + P + local_index)
+ *
+ * Masks are dynamic bitsets (`words` is canonical: trailing zero words are
+ * removed), so functions with more than 64 origins are safe. An out-of-range
+ * test/clear is harmless; setting a high bit grows the mask.
+ */
+using MIROriginBit = uint32_t;
+constexpr MIROriginBit MIR_ORIGIN_STATIC_BIT = 0;
+constexpr MIROriginBit MIR_ORIGIN_PARAM_BASE = 1;
+
+inline MIROriginBit origin_param_bit(uint32_t param_index) {
+    return MIR_ORIGIN_PARAM_BASE + param_index;
+}
+
+inline MIROriginBit origin_local_base(uint32_t param_count) {
+    return MIR_ORIGIN_PARAM_BASE + param_count;
+}
+
+inline MIROriginBit origin_local_bit(uint32_t param_count, uint32_t local_index) {
+    return origin_local_base(param_count) + local_index;
+}
+
+/** Dynamic bitset of origin bits. Deterministic, copyable, safe over >64 bits. */
+class MIROriginMask {
+public:
+    MIROriginMask() = default;
+
+    static MIROriginMask for_bit(MIROriginBit bit);
+    static MIROriginMask static_origin() { return for_bit(MIR_ORIGIN_STATIC_BIT); }
+    static MIROriginMask from_words(const std::vector<uint64_t>& words);
+
+    bool empty() const { return words_.empty(); }
+    uint32_t word_count() const { return static_cast<uint32_t>(words_.size()); }
+    const std::vector<uint64_t>& words() const { return words_; }
+    std::vector<uint64_t>& words() { return words_; }
+
+    bool test(MIROriginBit bit) const;
+    void set(MIROriginBit bit);
+    void clear(MIROriginBit bit);
+
+    void unite(const MIROriginMask& other);
+    void intersect(const MIROriginMask& other);
+    /** True when every bit in `other` is also set in this mask. */
+    bool contains_bits(const MIROriginMask& other) const;
+    /** True when every bit in this mask is also set in `other`. */
+    bool subset_of(const MIROriginMask& other) const { return other.contains_bits(*this); }
+    bool intersects(const MIROriginMask& other) const;
+    bool equal(const MIROriginMask& other) const;
+    uint64_t hash() const;
+    /** Append the canonical words (trailing zeros trimmed) to `out`. */
+    void serialize_words(std::vector<uint64_t>& out) const;
+
+    bool operator==(const MIROriginMask& other) const { return equal(other); }
+    bool operator!=(const MIROriginMask& other) const { return !equal(other); }
+
+private:
+    void trim();
+    std::vector<uint64_t> words_;
+};
+
+/** Source of the additive origin-mask summary (A1.2 metadata / legacy regions). */
+enum class MIROriginContract : uint8_t {
+    /** No origin-mask summary (synthetic/legacy signature path). */
+    None = 0,
+    /** Explicit lifetime/region syntax: masks derived from regions/outlives. */
+    ExistingLifetime = 1,
+    /** No binder/@from: conservative union of listed reference parameters. */
+    InferredUnion = 2,
+    /** `@from(...)`: exact listed parameter origins (+ static iff listed). */
+    ExplicitFrom = 3,
+};
 
 /**
  * One reference-carrying field of an aggregate parameter (S4.2b).
@@ -94,13 +175,105 @@ struct MIRRegionSignature {
      */
     bool future_return = false;
 
+    /**
+     * A1.1 additive origin masks. `origin_param_count` is the function's
+     * parameter count (the bit-space width used for local roots);
+     * `param_origin_masks[i]` is the origin(s) parameter i may carry;
+     * `return_origin_mask` is the permitted origin set of the return value;
+     * `local_origin_mask` is reserved for any function-local root origin bits
+     * recorded by an analysis (empty in declaration summaries; helper
+     * `local_origin_bit_mask` allocates local-root bits on demand).
+     */
+    MIROriginContract origin_contract = MIROriginContract::None;
+    uint32_t origin_param_count = 0;
+    std::vector<MIROriginMask> param_origin_masks;
+    MIROriginMask return_origin_mask;
+    MIROriginMask local_origin_mask;
+
     bool has_regions() const {
         return lifetime_param_count != 0 || return_region != MIR_INVALID_ID ||
                !param_regions.empty() || !outlives.empty() ||
                !param_field_regions.empty() || !param_may_retain.empty() ||
-               !param_retain_regions.empty() || !hrtb_binders.empty();
+               !param_retain_regions.empty() || !hrtb_binders.empty() ||
+               has_origin_masks();
     }
+
+    /** True when this signature carries an origin summary/contract. */
+    bool has_origin_masks() const {
+        if (origin_contract == MIROriginContract::InferredUnion ||
+            origin_contract == MIROriginContract::ExplicitFrom) {
+            return true;
+        }
+        if (!return_origin_mask.empty() || !local_origin_mask.empty()) return true;
+        for (const MIROriginMask& mask : param_origin_masks) {
+            if (!mask.empty()) return true;
+        }
+        return false;
+    }
+
+    uint32_t local_origin_base() const { return origin_local_base(origin_param_count); }
+    bool is_static_origin_bit(MIROriginBit bit) const {
+        return bit == MIR_ORIGIN_STATIC_BIT;
+    }
+    bool is_param_origin_bit(MIROriginBit bit) const {
+        return bit >= MIR_ORIGIN_PARAM_BASE && bit < local_origin_base();
+    }
+    bool is_local_origin_bit(MIROriginBit bit) const {
+        return bit >= local_origin_base();
+    }
+    uint32_t param_index_for_origin_bit(MIROriginBit bit) const {
+        return is_param_origin_bit(bit)
+                   ? bit - MIR_ORIGIN_PARAM_BASE
+                   : MIR_INVALID_ID;
+    }
+    MIROriginMask static_origin_mask() const { return MIROriginMask::static_origin(); }
+    MIROriginMask param_origin_bit_mask(uint32_t param_index) const {
+        return MIROriginMask::for_bit(origin_param_bit(param_index));
+    }
+    /** A mask containing one function-local root bit (base = 1 + params). */
+    MIROriginMask local_origin_bit_mask(uint32_t local_index) const {
+        return MIROriginMask::for_bit(
+            origin_local_bit(origin_param_count, local_index));
+    }
+    /** Union of all parameter origin bits in the return/param summary. */
+    MIROriginMask all_param_origin_bits() const {
+        MIROriginMask mask;
+        for (uint32_t i = 0; i < origin_param_count; ++i) {
+            mask.set(origin_param_bit(i));
+        }
+        return mask;
+    }
+    /**
+     * Deterministic 64-bit FNV-1a summary hash over the full signature
+     * (existing region fields + origin masks/contract), for cache hashing.
+     */
+    uint64_t summary_hash() const;
+    /** Stable origin-mask word serialization (contract + masks, header words). */
+    std::vector<uint64_t> serialize_origin_words() const;
 };
+
+/**
+ * Inputs used to populate the origin mask fields of a signature. Kept free of
+ * AST types so MIR tests and the lowering boundary share one implementation.
+ */
+struct MIRRegionOriginConfig {
+    MIROriginContract contract = MIROriginContract::None;
+    uint32_t param_count = 0;
+    /** Per-parameter "carries a reference/borrow origin" flags. */
+    std::vector<uint8_t> param_carries_borrow;
+    /** 0-based parameter indices (sorted/unique, from A1.2 metadata). */
+    std::vector<uint32_t> source_param_indices;
+    bool includes_static = false;
+};
+
+/**
+ * Populate `param_origin_masks`, `return_origin_mask` and `origin_contract`
+ * from `config` and the existing region fields. Does nothing for
+ * `MIROriginContract::None`, keeping the legacy `make_region_signature` path
+ * unchanged.
+ */
+void populate_origin_masks(MIRRegionSignature& sig,
+                           const MIRRegionOriginConfig& config);
 
 /**
  * Resolve one lifetime *name* to a region id in `lifetime_params`.

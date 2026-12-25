@@ -2088,6 +2088,14 @@ void MIRLowerer::emit_array_index_bounds_check(const MIRExprResult& base,
             return;
     }
     if (array_type == MIR_INVALID_ID || array_type >= module_.types.size()) return;
+    // A reference/pointer to a fixed array (`&[N]T`, `&mut [N]T`, `*[N]T`)
+    // indexes the pointee array; its bounds are the pointee's element count.
+    const MIRTypeRecord& base_rec = module_.types.get(array_type);
+    if ((base_rec.kind == MIRTypeKind::Pointer || base_rec.kind == MIRTypeKind::Reference) &&
+        base_rec.element != MIR_INVALID_ID && base_rec.element < module_.types.size() &&
+        module_.types.get(base_rec.element).kind == MIRTypeKind::Array) {
+        array_type = base_rec.element;
+    }
     const MIRTypeRecord& rec = module_.types.get(array_type);
     if (rec.kind != MIRTypeKind::Array) return;
     if (index.id == MIR_NULL || index.id >= builder_->function().values.size()) return;
@@ -2350,7 +2358,7 @@ bool constant_value(const MIRFunction& fn, ValueId value, int depth) {
 
 void MIRLowerer::emit_overflow_check(MIRBinaryOp op, ValueId lhs, ValueId rhs,
                                      ValueId result, TypeId type) {
-    if (!overflow_checks_) return;
+    if (!overflow_checks_active()) return;
     uint32_t bits = 0;
     if (!checked_signed_int(module_, type, bits)) return;
     if (op != MIRBinaryOp::Add && op != MIRBinaryOp::Sub &&
@@ -2432,7 +2440,7 @@ void MIRLowerer::emit_overflow_check(MIRBinaryOp op, ValueId lhs, ValueId rhs,
 }
 
 void MIRLowerer::emit_negation_check(ValueId operand, TypeId type) {
-    if (!overflow_checks_) return;
+    if (!overflow_checks_active()) return;
     uint32_t bits = 0;
     if (!checked_signed_int(module_, type, bits)) return;
     // `-2147483648i32` is a valid literal even though the positive magnitude

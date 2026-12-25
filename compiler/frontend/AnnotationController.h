@@ -21,6 +21,15 @@ class AnnotationController;
 class FunctionDeclaration;
 class BaseType;
 
+/**
+ * Resolve the raw `@from(...)` arguments stored on a function declaration
+ * once its parameter list exists. Also records whether explicit lifetime
+ * syntax is present for the additive origin metadata. Called by the parser
+ * after the function signature (including a trailing @from annotation) is
+ * parsed, before the body is parsed.
+ */
+void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl);
+
 enum class AnnotationDefType {
     /**
      * the annotation has a handler that is invoked

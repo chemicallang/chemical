@@ -1,0 +1,25 @@
+# Exploratory micro probes (NOT benchmark-grade claims)
+Host: AMD Ryzen 5 7430U, 12 logical CPUs, Ubuntu 26.04.1, Linux 7.0.0-48-generic
+Binaries: cmake-build-debug/TCCCompiler (Chemical v0.6.10, sha256 a1047238...), cmake-build-debug/Compiler (Chemical v0.6.10, sha256 7e55e44e...)
+Probe files: /var/tmp/chem-probes/ (outside repo)
+Command template: ./cmake-build-debug/<backend> <module>/chemical.mod -o <out> --mode release_fast --no-cache --build-dir <dir>
+All compile/run performed sequentially, no concurrent builds/tests.
+
+## hello_min (application; no explicit imports; main returns 0)
+Source: public func main() : int { return 0 }
+TCCCompiler: compile_rc=0, compile_elapsed=0.31s, compile_maxrss_kb=26824, binary_bytes=3563, run_rc=0, startup median=0.638 ms (40 runs; min 0.501/max 1.408), ldd: libc only, undefined pthread symbols=0
+Compiler(LLVM): compile_rc=0, compile_elapsed=0.34s, compile_maxrss_kb=91084, binary_bytes=15760, run_rc=0, startup median=0.662 ms (40 runs; min 0.563/max 0.756), ldd: libc only, undefined pthread symbols=0
+
+## hello_std (application; import std; println("hello world"))
+TCCCompiler: compile_rc=0, compile_elapsed=0.53s, compile_maxrss_kb=29924, binary_bytes=239596, run_rc=0, out="hello world", startup median=0.645 ms (40 runs; min 0.553/max 0.769), ldd: libc only, undefined pthread symbols=27 (includes pthread_create, pthread_attr_*, pthread_cond_*)
+Compiler(LLVM): compile_rc=0, compile_elapsed=2.43s, compile_maxrss_kb=119536, binary_bytes=173352, run_rc=0, out="hello world", startup median=0.664 ms (40 runs; min 0.553/max 0.788), ldd: libc only, undefined pthread symbols=27
+Finding reproduced: importing std embeds/pulls std concurrency code so even a hello-world binary carries 27 undefined pthread_* symbols. On this host (glibc 2.34+, libpthread merged into libc) link/run succeeds with only libc in DT_NEEDED; on older glibc/musl/newer linkers requiring explicit -lpthread this may fail or need -pthread. Baseline only; not fixed.
+
+## loop (application; import cstd; 20,000,000-iteration dependent long loop, s += i % 7; printf("%ld\n", s))
+Expected stdout: 59999997 (matches Python sum(i%7 for i in range(20_000_000)))
+TCCCompiler: compile_rc=0, compile_elapsed=0.34s, compile_maxrss_kb=26900, binary_bytes=5636, run_rc=0, stdout=59999997, run median=43.194 ms (9 runs; min 39.911/max 46.418), run_maxrss_kb=1720 (coarse /usr/bin/time samples)
+Compiler(LLVM): compile_rc=0, compile_elapsed=0.41s, compile_maxrss_kb=101292, binary_bytes=16624, run_rc=0, stdout=59999997, run median=13.534 ms (9 runs; min 13.102/max 15.174), run_maxrss_kb=1720 (coarse /usr/bin/time samples)
+
+Raw compile logs: micro/TCCCompiler-*.log, micro/Compiler-*.log
+Precise timing JSON: micro/micro-timing.json
+All numbers are exploratory single-host warm-filesystem probes, not benchmark-grade, not for README/claims.

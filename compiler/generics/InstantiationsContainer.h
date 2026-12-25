@@ -60,6 +60,13 @@ private:
     // we track current module instantiations
     std::vector<ASTNode*> current_module_instantiations;
 
+    // Instantiations first registered by a declarations-only (types-only)
+    // module. That module emits declarations but no bodies/object, so these
+    // instantiations must be adopted and emitted by the next emitting module:
+    // a later module that references the same concrete specialization reuses
+    // the registered record instead of registering it in its own current list.
+    std::vector<ASTNode*> pending_module_instantiations;
+
     // mutex protecting instantiation status changes across all generic decls
     std::mutex inst_status_mutex;
 
@@ -228,6 +235,39 @@ public:
     }
 
     /**
+     * A declarations-only module has no object of its own: move the
+     * instantiations it registered into the job's pending list so the next
+     * emitting module emits their bodies instead of losing them.
+     */
+    void suspend_current_module_instantiations() {
+        pending_module_instantiations.insert(
+            pending_module_instantiations.end(),
+            current_module_instantiations.begin(),
+            current_module_instantiations.end()
+        );
+        current_module_instantiations.clear();
+    }
+
+    bool has_pending_module_instantiations() const {
+        return !pending_module_instantiations.empty();
+    }
+
+    /**
+     * Transfer the pending instantiations to the current emitting module.
+     * Call after its declaration pass (the declarations-only module already
+     * declared them on the C path) and before its implementation pass.
+     */
+    void adopt_pending_module_instantiations() {
+        if (pending_module_instantiations.empty()) return;
+        current_module_instantiations.insert(
+            current_module_instantiations.end(),
+            pending_module_instantiations.begin(),
+            pending_module_instantiations.end()
+        );
+        pending_module_instantiations.clear();
+    }
+
+    /**
      * get the mutex protecting instantiation statuses
      */
     std::mutex& getInstantiationStatusMutex() {
@@ -247,6 +287,8 @@ public:
     void clear() {
         instantiations.clear();
         fileIdRegistry.clear();
+        current_module_instantiations.clear();
+        pending_module_instantiations.clear();
     }
 
 };

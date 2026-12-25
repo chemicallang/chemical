@@ -26,6 +26,9 @@
 
 using namespace mir;
 
+// Range/difference analysis tests live in mir_range_tests.cpp (A1.3).
+int run_mir_range_tests(int& checks);
+
 static int g_checks = 0;
 #define CHECK(x)                                                              \
     do {                                                                      \
@@ -3023,6 +3026,480 @@ static bool test_c_abi_classifier() {
     return true;
 }
 
+// ── A1.1 origin mask summaries ─────────────────────────────────────────────
+static bool test_origin_masks() {
+    using namespace mir;
+
+    // Mask algebra, dynamic words, out-of-range safety, >64-bit crossing.
+    MIROriginMask empty;
+    CHECK(empty.empty());
+    CHECK(empty.word_count() == 0);
+    CHECK(!empty.test(0));
+    CHECK(!empty.test(100000));
+    empty.clear(999);
+    CHECK(empty.empty());
+    CHECK(empty.hash() == MIROriginMask().hash());
+
+    MIROriginMask wide = MIROriginMask::for_bit(0);
+    wide.set(5);
+    wide.set(63);
+    wide.set(64);
+    wide.set(130);
+    wide.set(200);
+    CHECK(wide.word_count() == 4);
+    CHECK(wide.test(0) && wide.test(5) && wide.test(63));
+    CHECK(wide.test(64) && wide.test(130) && wide.test(200));
+    CHECK(!wide.test(62));
+    CHECK(!wide.test(65));
+    CHECK(!wide.test(129));
+    CHECK(!wide.test(201));
+
+    MIROriginMask subset = MIROriginMask::for_bit(5);
+    subset.set(130);
+    CHECK(subset.subset_of(wide));
+    CHECK(wide.contains_bits(subset));
+    CHECK(!wide.subset_of(subset));
+    CHECK(wide.intersects(subset));
+    CHECK(!subset.intersects(MIROriginMask::for_bit(62)));
+
+    MIROriginMask unioned = wide;
+    unioned.unite(MIROriginMask::for_bit(300));
+    CHECK(unioned.test(300));
+    CHECK(wide.test(300) == false);
+    CHECK(!unioned.equal(wide));
+
+    MIROriginMask intersected = wide;
+    intersected.intersect(subset);
+    CHECK(intersected.equal(subset));
+
+    MIROriginMask bad_intersection = MIROriginMask::for_bit(130);
+    bad_intersection.intersect(MIROriginMask::for_bit(63));
+    CHECK(bad_intersection.empty());
+
+    MIROriginMask cleared = wide;
+    cleared.clear(0);
+    cleared.clear(5);
+    cleared.clear(63);
+    cleared.clear(64);
+    cleared.clear(130);
+    cleared.clear(200);
+    CHECK(cleared.empty());
+    CHECK(cleared.word_count() == 0);
+    cleared.clear(1000); // out-of-range clear is harmless
+    CHECK(cleared.empty());
+
+    const uint64_t wide_hash = wide.hash();
+    CHECK(wide_hash == MIROriginMask::from_words(wide.words()).hash());
+    CHECK(wide.hash() != subset.hash());
+    std::vector<uint64_t> words_a;
+    std::vector<uint64_t> words_b;
+    wide.serialize_words(words_a);
+    wide.serialize_words(words_b);
+    CHECK(words_a == words_b);
+    CHECK(words_a == wide.words());
+
+    // Canonical bit numbering and local-root helpers.
+    CHECK(MIR_ORIGIN_STATIC_BIT == 0);
+    CHECK(MIR_ORIGIN_PARAM_BASE == 1);
+    CHECK(origin_param_bit(0) == 1);
+    CHECK(origin_param_bit(3) == 4);
+    CHECK(origin_local_base(0) == 1);
+    CHECK(origin_local_base(2) == 3);
+    CHECK(origin_local_bit(2, 0) == 3);
+    CHECK(origin_local_bit(2, 4) == 7);
+    CHECK(origin_local_bit(63, 1) == 65);
+
+    MIRRegionSignature local_sig;
+    local_sig.origin_param_count = 2;
+    CHECK(local_sig.is_static_origin_bit(0));
+    CHECK(local_sig.is_param_origin_bit(1));
+    CHECK(local_sig.is_param_origin_bit(2));
+    CHECK(!local_sig.is_param_origin_bit(3));
+    CHECK(local_sig.is_local_origin_bit(3));
+    CHECK(local_sig.is_local_origin_bit(100));
+    CHECK(local_sig.param_index_for_origin_bit(2) == 1);
+    CHECK(local_sig.param_index_for_origin_bit(3) == MIR_INVALID_ID);
+    CHECK(local_sig.param_origin_bit_mask(1).test(2));
+    CHECK(local_sig.local_origin_bit_mask(4).test(7));
+    CHECK(local_sig.static_origin_mask().test(MIR_ORIGIN_STATIC_BIT));
+
+    // Legacy make_region_signature path is unchanged (no origin masks).
+    MIRRegionSignature legacy = make_region_signature(
+        {"a", "b"}, {"a", "b"}, "a", {});
+    CHECK(legacy.origin_contract == MIROriginContract::None);
+    CHECK(!legacy.has_origin_masks());
+    CHECK(legacy.param_origin_masks.empty());
+    CHECK(legacy.return_origin_mask.empty());
+    CHECK(legacy.has_regions());
+
+    // Inferred union: return mask is the union of listed reference params,
+    // and never gains the static bit.
+    MIRRegionSignature inferred = make_region_signature(
+        {}, {"elided", "elided"}, "elided", {});
+    MIRRegionOriginConfig inferred_cfg;
+    inferred_cfg.contract = MIROriginContract::InferredUnion;
+    inferred_cfg.param_count = 2;
+    inferred_cfg.param_carries_borrow = {1, 1};
+    inferred_cfg.source_param_indices = {0, 1};
+    populate_origin_masks(inferred, inferred_cfg);
+    CHECK(inferred.has_origin_masks());
+    CHECK(inferred.has_regions());
+    CHECK(inferred.origin_contract == MIROriginContract::InferredUnion);
+    CHECK(inferred.origin_param_count == 2);
+    CHECK(inferred.param_origin_masks.size() == 2);
+    CHECK(inferred.param_origin_masks[0].test(origin_param_bit(0)));
+    CHECK(inferred.param_origin_masks[1].test(origin_param_bit(1)));
+    CHECK(inferred.return_origin_mask.test(origin_param_bit(0)));
+    CHECK(inferred.return_origin_mask.test(origin_param_bit(1)));
+    CHECK(!inferred.return_origin_mask.test(MIR_ORIGIN_STATIC_BIT));
+
+    // Explicit @from(x): exactly param 0, never widened to param 1/static.
+    MIRRegionSignature from_x = make_region_signature(
+        {}, {"elided", "elided"}, "elided", {});
+    MIRRegionOriginConfig from_cfg;
+    from_cfg.contract = MIROriginContract::ExplicitFrom;
+    from_cfg.param_count = 2;
+    from_cfg.param_carries_borrow = {1, 1};
+    from_cfg.source_param_indices = {0};
+    from_cfg.includes_static = false;
+    populate_origin_masks(from_x, from_cfg);
+    CHECK(from_x.origin_contract == MIROriginContract::ExplicitFrom);
+    CHECK(from_x.return_origin_mask.test(origin_param_bit(0)));
+    CHECK(!from_x.return_origin_mask.test(origin_param_bit(1)));
+    CHECK(!from_x.return_origin_mask.test(MIR_ORIGIN_STATIC_BIT));
+
+    // @from(x, static): param 0 plus static bit.
+    MIRRegionSignature from_x_static = make_region_signature(
+        {}, {"elided", "elided"}, "elided", {});
+    from_cfg.includes_static = true;
+    populate_origin_masks(from_x_static, from_cfg);
+    CHECK(from_x_static.return_origin_mask.test(origin_param_bit(0)));
+    CHECK(from_x_static.return_origin_mask.test(MIR_ORIGIN_STATIC_BIT));
+    CHECK(!from_x_static.return_origin_mask.test(origin_param_bit(1)));
+
+    // @from(static): static bit only, no parameter origins.
+    MIRRegionSignature from_static = make_region_signature(
+        {}, {"elided"}, "static", {});
+    MIRRegionOriginConfig static_cfg;
+    static_cfg.contract = MIROriginContract::ExplicitFrom;
+    static_cfg.param_count = 1;
+    static_cfg.param_carries_borrow = {1};
+    static_cfg.includes_static = true;
+    populate_origin_masks(from_static, static_cfg);
+    CHECK(from_static.return_origin_mask.equal(MIROriginMask::static_origin()));
+    CHECK(from_static.param_origin_masks[0].test(origin_param_bit(0)));
+
+    // ExistingLifetime static return: static bit only.
+    MIRRegionSignature legacy_static = make_region_signature(
+        {}, {""}, "static", {});
+    MIRRegionOriginConfig legacy_cfg;
+    legacy_cfg.contract = MIROriginContract::ExistingLifetime;
+    legacy_cfg.param_count = 1;
+    legacy_cfg.param_carries_borrow = {1};
+    populate_origin_masks(legacy_static, legacy_cfg);
+    CHECK(legacy_static.origin_contract == MIROriginContract::ExistingLifetime);
+    CHECK(legacy_static.return_origin_mask.equal(MIROriginMask::static_origin()));
+
+    MIRRegionOriginConfig legacy_two_cfg;
+    legacy_two_cfg.contract = MIROriginContract::ExistingLifetime;
+    legacy_two_cfg.param_count = 2;
+    legacy_two_cfg.param_carries_borrow = {1, 1};
+
+    // ExistingLifetime explicit regions/outlives/elided/field regions.
+    MIRRegionSignature legacy_region = make_region_signature(
+        {"a", "b"}, {"a", "b"}, "b", {});
+    populate_origin_masks(legacy_region, legacy_two_cfg);
+    CHECK(legacy_region.param_origin_masks[0].test(origin_param_bit(0)));
+    CHECK(legacy_region.param_origin_masks[1].test(origin_param_bit(1)));
+    CHECK(!legacy_region.return_origin_mask.test(origin_param_bit(0)));
+    CHECK(legacy_region.return_origin_mask.test(origin_param_bit(1)));
+
+    MIRRegionSignature legacy_outlives = make_region_signature(
+        {"a", "b"}, {"a", "b"}, "b", {{"a", "b"}});
+    populate_origin_masks(legacy_outlives, legacy_two_cfg);
+    CHECK(legacy_outlives.return_origin_mask.test(origin_param_bit(0)));
+    CHECK(legacy_outlives.return_origin_mask.test(origin_param_bit(1)));
+
+    MIRRegionSignature legacy_elided = make_region_signature(
+        {}, {"elided", "elided"}, "elided", {});
+    populate_origin_masks(legacy_elided, legacy_two_cfg);
+    CHECK(legacy_elided.return_origin_mask.test(origin_param_bit(0)));
+    CHECK(legacy_elided.return_origin_mask.test(origin_param_bit(1)));
+
+    MIRRegionSignature legacy_field = make_region_signature(
+        {"a"}, {""}, "a", {});
+    legacy_field.param_field_regions.resize(1);
+    MIRParamFieldRegion field_region;
+    field_region.field_index = 1;
+    field_region.field_name = 2;
+    field_region.region = 1;
+    legacy_field.param_field_regions[0].push_back(field_region);
+    MIRRegionOriginConfig field_cfg;
+    field_cfg.contract = MIROriginContract::ExistingLifetime;
+    field_cfg.param_count = 1;
+    field_cfg.param_carries_borrow = {1};
+    populate_origin_masks(legacy_field, field_cfg);
+    CHECK(legacy_field.param_origin_masks[0].test(origin_param_bit(0)));
+    CHECK(legacy_field.return_origin_mask.test(origin_param_bit(0)));
+
+    // Aggregate/by-value param carry flag gives the param its origin bit;
+    // non-borrow params stay empty.
+    MIRRegionSignature mixed = make_region_signature(
+        {}, {"", "elided"}, "elided", {});
+    MIRRegionOriginConfig mixed_cfg;
+    mixed_cfg.contract = MIROriginContract::InferredUnion;
+    mixed_cfg.param_count = 2;
+    mixed_cfg.param_carries_borrow = {0, 1};
+    mixed_cfg.source_param_indices = {1};
+    populate_origin_masks(mixed, mixed_cfg);
+    CHECK(mixed.param_origin_masks[0].empty());
+    CHECK(mixed.param_origin_masks[1].test(origin_param_bit(1)));
+    CHECK(mixed.return_origin_mask.test(origin_param_bit(1)));
+    CHECK(!mixed.return_origin_mask.test(origin_param_bit(0)));
+
+    // Deterministic summary hash + origin word serialization.
+    const uint64_t hash_a = from_x.summary_hash();
+    const uint64_t hash_b = from_x.summary_hash();
+    CHECK(hash_a == hash_b);
+    MIRRegionSignature from_x_copy = from_x;
+    CHECK(from_x_copy.summary_hash() == hash_a);
+    CHECK(from_x.summary_hash() != from_x_static.summary_hash());
+    CHECK(from_x.serialize_origin_words() == from_x_copy.serialize_origin_words());
+    CHECK(from_x.serialize_origin_words() != inferred.serialize_origin_words());
+
+    // Borrow-check return contract: @from(x) returning y is rejected, returning
+    // x passes; @from(static) returning a parameter is rejected.
+    MIRModule module;
+    MIRTypeRecord ir;
+    ir.kind = MIRTypeKind::Int;
+    ir.flags = TF_SIGNED;
+    ir.size = 4;
+    ir.alignment = 4;
+    const TypeId i32 = module.types.intern(ir);
+    MIRTypeRecord rr;
+    rr.kind = MIRTypeKind::Reference;
+    rr.element = i32;
+    rr.size = 8;
+    rr.alignment = 8;
+    const TypeId ref_t = module.types.intern(rr);
+    MIRTypeRecord fr;
+    fr.kind = MIRTypeKind::Function;
+    fr.element = ref_t;
+    fr.size = 8;
+    fr.alignment = 8;
+    const TypeId ref_fn_t = module.types.intern(fr);
+    MIRTypeRecord vr;
+    vr.kind = MIRTypeKind::Void;
+    const TypeId void_t = module.types.intern(vr);
+
+    auto make_origin_sig = [&](MIROriginContract contract,
+                               std::vector<uint8_t> carries,
+                               std::vector<uint32_t> sources,
+                               bool includes_static) {
+        MIRRegionSignature sig = make_region_signature(
+            {}, std::vector<std::string_view>(carries.size(), "elided"),
+            contract == MIROriginContract::ExplicitFrom && includes_static &&
+                    sources.empty() ? "static" : "elided",
+            {});
+        MIRRegionOriginConfig cfg;
+        cfg.contract = contract;
+        cfg.param_count = static_cast<uint32_t>(carries.size());
+        cfg.param_carries_borrow = std::move(carries);
+        cfg.source_param_indices = std::move(sources);
+        cfg.includes_static = includes_static;
+        populate_origin_masks(sig, cfg);
+        return sig;
+    };
+
+    {
+        // @from(x) returning y (param index 1) must fail.
+        MIRFunction fn;
+        MIRArena arena;
+        fn.function_type = ref_fn_t;
+        fn.region_signature = module.add_region_signature(make_origin_sig(
+            MIROriginContract::ExplicitFrom, {1, 1}, {0}, false));
+        MIRBuilder b(arena, module, fn);
+        const BlockId entry = b.create_block();
+        fn.entry_block = entry;
+        b.set_block(entry);
+        const PlaceId py = b.alloc_place(ref_t, MIRStorageClass::Parameter);
+        fn.places[py].param_index = 1;
+        const ValueId ry = b.load(py, ref_t);
+        b.ret(ry);
+        const MIRBorrowCheckResult r = check_function_borrows(module, fn);
+        bool found_origin = false;
+        bool found_life = false;
+        for (const auto& d : r.diagnostics) {
+            if (d.code != nullptr && std::string(d.code) == "SAFE-ORIGIN-009") {
+                found_origin = true;
+            }
+            if (d.code != nullptr && std::string(d.code) == "SAFE-LIFE-003") {
+                found_life = true;
+            }
+        }
+        CHECK(found_origin);
+        CHECK(!found_life);
+    }
+    {
+        // @from(x) returning x (param index 0) passes.
+        MIRFunction fn;
+        MIRArena arena;
+        fn.function_type = ref_fn_t;
+        fn.region_signature = module.add_region_signature(make_origin_sig(
+            MIROriginContract::ExplicitFrom, {1, 1}, {0}, false));
+        MIRBuilder b(arena, module, fn);
+        const BlockId entry = b.create_block();
+        fn.entry_block = entry;
+        b.set_block(entry);
+        const PlaceId px = b.alloc_place(ref_t, MIRStorageClass::Parameter);
+        fn.places[px].param_index = 0;
+        const ValueId rx = b.load(px, ref_t);
+        b.ret(rx);
+        CHECK(check_function_borrows(module, fn).ok());
+    }
+    {
+        // @from(static) returning a parameter must fail the origin contract.
+        MIRFunction fn;
+        MIRArena arena;
+        fn.function_type = ref_fn_t;
+        fn.region_signature = module.add_region_signature(make_origin_sig(
+            MIROriginContract::ExplicitFrom, {1}, {}, true));
+        MIRBuilder b(arena, module, fn);
+        const BlockId entry = b.create_block();
+        fn.entry_block = entry;
+        b.set_block(entry);
+        const PlaceId px = b.alloc_place(ref_t, MIRStorageClass::Parameter);
+        fn.places[px].param_index = 0;
+        const ValueId rx = b.load(px, ref_t);
+        b.ret(rx);
+        const MIRBorrowCheckResult r = check_function_borrows(module, fn);
+        bool found_origin = false;
+        for (const auto& d : r.diagnostics) {
+            if (d.code != nullptr && std::string(d.code) == "SAFE-ORIGIN-009") {
+                found_origin = true;
+            }
+        }
+        CHECK(found_origin);
+    }
+
+    // Call-site result-loan mapping: @from(x) narrow keeps only x borrowed,
+    // while inferred union keeps both inputs borrowed.
+    {
+        MIRTypeRecord cfr;
+        cfr.kind = MIRTypeKind::Function;
+        cfr.element = ref_t;
+        cfr.size = 8;
+        cfr.alignment = 8;
+        const TypeId cftype = module.types.intern(cfr);
+        MIRSymbolRecord rec;
+        rec.kind = MIRSymbolKind::Function;
+        rec.has_body = true;
+        rec.type = cftype;
+        const SymbolId callee = module.symbols.add(
+            rec, "origin_pick", 11, "origin_pick", 11);
+        MIRFunction callee_fn;
+        callee_fn.function_type = cftype;
+        callee_fn.region_signature = module.add_region_signature(make_origin_sig(
+            MIROriginContract::ExplicitFrom, {1, 1}, {0}, false));
+        module.set_symbol_region_signature(callee, callee_fn.region_signature);
+        const ConstantId region = module.constants.add_int(i32, 0);
+        MIRTypeRecord pr;
+        pr.kind = MIRTypeKind::Pointer;
+        pr.element = i32;
+        pr.size = 8;
+        pr.alignment = 8;
+        const TypeId ptr_t = module.types.intern(pr);
+
+        auto build_caller = [&](MIRFunction& fn, MIRArena& arena,
+                                bool borrow_unlisted) {
+            fn.function_type = void_t;
+            MIRBuilder b(arena, module, fn);
+            const BlockId entry = b.create_block();
+            fn.entry_block = entry;
+            b.set_block(entry);
+            const PlaceId x = b.alloc_place(i32);
+            const PlaceId y = b.alloc_place(i32);
+            b.store(x, b.const_int(i32, module.constants.add_int(i32, 1)));
+            b.store(y, b.const_int(i32, module.constants.add_int(i32, 2)));
+            const ValueId ax = b.address_of(x, ptr_t);
+            const ValueId bx = b.borrow(ax, region, ref_t, true);
+            const ValueId ay = b.address_of(y, ptr_t);
+            const ValueId by = b.borrow(ay, region, ref_t, true);
+            MIROperand args[2] = {
+                MIROperand::value(bx, ref_t),
+                MIROperand::value(by, ref_t),
+            };
+            const ValueId res = b.call_scalar(callee, ref_t, args, 2);
+            if (borrow_unlisted) {
+                const ValueId ay2 = b.address_of(y, ptr_t);
+                (void) b.borrow(ay2, region, ref_t, true);
+            }
+            (void) b.load_indirect(res, i32);
+            b.ret_void();
+        };
+
+        // Need ptr_t defined for the caller construction.
+        MIRFunction caller_narrow;
+        MIRArena narrow_arena;
+        build_caller(caller_narrow, narrow_arena, true);
+        CHECK(check_function_borrows(module, caller_narrow).ok());
+
+        // Add a second symbol for the inferred-union case (both params kept).
+        MIRSymbolRecord rec2;
+        rec2.kind = MIRSymbolKind::Function;
+        rec2.has_body = true;
+        rec2.type = cftype;
+        const SymbolId callee2 = module.symbols.add(
+            rec2, "origin_union", 12, "origin_union", 12);
+        MIRFunction callee2_fn;
+        callee2_fn.function_type = cftype;
+        callee2_fn.region_signature = module.add_region_signature(make_origin_sig(
+            MIROriginContract::InferredUnion, {1, 1}, {0, 1}, false));
+        module.set_symbol_region_signature(callee2, callee2_fn.region_signature);
+        // Rebuild caller against callee2 by patching the call symbol is not
+        // exposed on MIRBuilder; instead construct a fresh caller body.
+        MIRFunction union_caller;
+        MIRArena union_arena2;
+        union_caller.function_type = void_t;
+        {
+            MIRBuilder b(union_arena2, module, union_caller);
+            const BlockId entry = b.create_block();
+            union_caller.entry_block = entry;
+            b.set_block(entry);
+            const PlaceId x = b.alloc_place(i32);
+            const PlaceId y = b.alloc_place(i32);
+            b.store(x, b.const_int(i32, module.constants.add_int(i32, 1)));
+            b.store(y, b.const_int(i32, module.constants.add_int(i32, 2)));
+            const ValueId ax = b.address_of(x, ptr_t);
+            const ValueId bx = b.borrow(ax, region, ref_t, true);
+            const ValueId ay = b.address_of(y, ptr_t);
+            const ValueId by = b.borrow(ay, region, ref_t, true);
+            MIROperand args[2] = {
+                MIROperand::value(bx, ref_t),
+                MIROperand::value(by, ref_t),
+            };
+            const ValueId res = b.call_scalar(callee2, ref_t, args, 2);
+            const ValueId ay2 = b.address_of(y, ptr_t);
+            (void) b.borrow(ay2, region, ref_t, true);
+            (void) b.load_indirect(res, i32);
+            b.ret_void();
+        }
+        const MIRBorrowCheckResult union_result =
+            check_function_borrows(module, union_caller);
+        bool conflict = false;
+        for (const auto& d : union_result.diagnostics) {
+            if (d.code != nullptr &&
+                std::string(d.code) == "SAFE-BORROW-001") {
+                conflict = true;
+            }
+        }
+        CHECK(conflict);
+    }
+
+    (void)local_sig;
+    return true;
+}
+
 int main() {
     bool ok = true;
     ok &= test_arena();
@@ -3036,6 +3513,7 @@ int main() {
     ok &= test_move_paths();
     ok &= test_move_check();
     ok &= test_region_signature();
+    ok &= test_origin_masks();
     ok &= test_borrow_opcodes();
     ok &= test_borrow_check();
     ok &= test_control_flow_emitter();
@@ -3050,6 +3528,7 @@ int main() {
     ok &= test_const_expr_printer();
     ok &= test_decl_list_printer();
     ok &= test_vtable_def_printer();
+    if (run_mir_range_tests(g_checks) != 0) ok = false;
     if (!ok) {
         std::cerr << "mir_tests: FAILED\n";
         return 1;

@@ -89,6 +89,25 @@ bool ReferenceType::satisfies(BaseType* giveNonCan, Value* value, bool assignmen
         const auto source_static =
             ref->lifetime == "static" || ref->lifetime == "'static";
         if (target_static && !source_static) return false;
+        // A reference to a fixed array of length N must not accept a reference
+        // to an array of another length (or an unsized slice view): indexing
+        // through the reference uses N for bounds checks and stride, so a
+        // shorter caller array would become an out-of-bounds access.
+        if (type != nullptr && ref->type != nullptr) {
+            BaseType* target_inner = type->canonical();
+            BaseType* source_inner = ref->type->canonical();
+            if (target_inner != nullptr && source_inner != nullptr &&
+                target_inner->kind() == BaseTypeKind::Array &&
+                source_inner->kind() == BaseTypeKind::Array) {
+                auto* ta = target_inner->as_array_type_unsafe();
+                auto* sa = source_inner->as_array_type_unsafe();
+                if (ta->has_array_size() &&
+                    (!sa->has_array_size() ||
+                     ta->get_array_size() != sa->get_array_size())) {
+                    return false;
+                }
+            }
+        }
         return type->satisfies(ref->type) && (!is_mutable || ref->is_mutable);
     }
     // when assigning to a ref, we don't require l value

@@ -1,0 +1,99 @@
+schema = "bench-suite-manifest.v1"
+suite = "compile-scale"
+tier = "strict-1to1"
+labels = ["exploratory", "not-a-claim", "compile-scale"]
+claim_policy = "P0.8 exploratory baseline only. Blood v0.0.17 and Go 1.27.4 are unavailable; clang-23 is unavailable; host cargo/rustc is 1.96.0 (reference pin 1.100.1); runs are unpinned across 12 vCPUs and load gate noise is recorded. No target bar is claimed met."
+generator = "bench/competitive/suites/compile-scale/generator.py"
+runner = "bench/competitive/suites/compile-scale/runner.py"
+summarizer = "bench/competitive/suites/compile-scale/summarize.py"
+results_dir = "bench/competitive/results/compile-baseline"
+targets_file = "bench/competitive/targets.json"
+
+[generator_semantics]
+packages = 50
+chain = "pkg_00 <- pkg_01 <- ... <- pkg_49 <- app (app/chemical.mod imports pkg_49; app Cargo.toml depends on pkg_49)"
+language = "strictly monomorphic u64 functions; no generics, traits, macros or async"
+function_body = "var x = a ^ b; var y = b + C0; 15 rounds of (x = x*C+y; y = y^(x>>S); x = x+y); extra u64 add statements; return x^y"
+extra_statements = "distributed deterministically round-robin so total non-blank source LOC equals the scale target exactly"
+edit_targets = "leaf=pkg_49_fn_0000 (pkg_49 has no library dependents; app depends on it); mid=pkg_25_fn_0000 (pkg_26..pkg_49 depend on it); signature=pkg_25_entry (pkg_26 call left unupdated -> expected compile failure)"
+loc_definition = "non-blank lines in generated source files: **/*.ch (Chemical) or **/*.rs (Rust); .mod and Cargo.toml excluded"
+salt = "changes generated header comments and every u64 constant; default baseline salt compile-baseline-v1"
+expected_stdout = "manifest records expected_result_u64 and expected_stdout_sha256; generated app prints the result via std println / Rust println!"
+
+[scales.small]
+packages = 50
+files_per_package = 2
+functions_per_package = 8
+functions_per_file = 4
+function_count = 400
+non_blank_loc = 21000
+covers = "smoke; 3 runs per workflow per arm in baseline"
+
+[scales.medium]
+packages = 50
+files_per_package = 10
+functions_per_package = 80
+functions_per_file = 8
+function_count = 4000
+non_blank_loc = 210000
+covers = "3 runs per workflow per arm in baseline"
+
+[scales.large]
+packages = 50
+files_per_package = 25
+functions_per_package = 400
+functions_per_file = 16
+function_count = 20000
+non_blank_loc = 1045000
+covers = "1 run per workflow per arm in baseline (exploratory; research target scale ~1.045M LOC)"
+
+[workflows]
+cold-check = { kind = "check", cache = "cold", command = "Compiler/TCCCompiler app/chemical.mod --check -o out/check.bin | cargo check --workspace --offline" }
+cold-load = { kind = "check-nocache-proxy", cache = "cold", command = "Chemical --check --no-cache | cargo check --workspace --offline fresh target", note = "proxy for Blood cold-load; no separate load workflow exists in Chemical CLI" }
+warm-noop-check = { kind = "check", cache = "warm", command = "same as cold-check after unmeasured setup pass" }
+leaf-body-edit-check = { kind = "check", cache = "warm", edit = "commutative u64 add in pkg_49_fn_0000" }
+mid-body-edit-check = { kind = "check", cache = "warm", edit = "commutative u64 add in pkg_25_fn_0000" }
+comment-edit-check = { kind = "check", cache = "warm", edit = "header comment only in pkg_49/src/f_00.*" }
+signature-break-check = { kind = "check-negative", cache = "warm", edit = "add third u64 parameter to pkg_25_entry without updating pkg_26", expected = "non-zero exit + type/arity diagnostic" }
+warm-noop-test = { kind = "test-mode", cache = "warm", command = "Chemical --check --test | cargo test --workspace --no-run --offline", note = "generated synthetic chain has no test harness; leaf-single-test is unavailable" }
+leaf-dev-build = { kind = "build", cache = "warm", mode = "debug (Chemical) / dev (Cargo)", edit = "leaf body edit; binary executed and stdout SHA-256 compared to manifest" }
+mid-body-edit-dev-build = { kind = "build", cache = "warm", mode = "debug (Chemical) / dev (Cargo)", edit = "mid body edit; binary executed and stdout SHA-256 compared to manifest" }
+warm-noop-dev-build = { kind = "build", cache = "warm", mode = "debug (Chemical) / dev (Cargo)" }
+cold-dev-build = { kind = "build", cache = "cold", mode = "debug (Chemical) / dev (Cargo)" }
+cold-release-build = { kind = "build", cache = "cold", mode = "release_fast (Chemical) / --release (Cargo)" }
+leaf-single-test = { kind = "test", cache = "n/a", status = "unavailable", reason = "no generated test harness; warm-noop-test covers test-mode check / cargo test --no-run" }
+
+[targets]
+source = "bench/competitive/targets.json suites.compile-scale"
+note = "Research bars from research §9.5 / plan §4.2. They are targets, not results. Receipts store target_evaluation.ratio_to_target and met=false/claim=false."
+key_bars_ms = { "leaf-body-edit-check" = 60, "mid-body-edit-check" = 60, "signature-break-check" = 300, "comment-edit-check" = 35, "warm-noop-check" = 20, "warm-noop-test" = 35, "leaf-dev-build" = 600, "mid-body-edit-dev-build" = 2200, "cold-dev-build" = 30000, "cold-release-build" = 40000, "cold-check" = 14000, "cold-load" = 11000 }
+
+[pins_observed]
+chemical_llvm = "Chemical v0.6.10, cmake-build-debug/Compiler, sha256 6cd2375770e28c44463c47482da537745fd979da4195067d95a3eed2c984427d, 355838728 bytes"
+chemical_tcc = "Chemical v0.6.10, cmake-build-debug/TCCCompiler, sha256 d906c7c1b05f6a118b4a2d59d548764131a9d7ce7a122baf7589487868c17036, 100964936 bytes"
+rustc = "rustc 1.96.0 (ac68faa20 2026-05-25) host fallback; reference pin 1.100.1"
+cargo = "cargo 1.96.0 (30a34c682 2026-05-25) host fallback; reference pin 1.100.1"
+clang = "Ubuntu clang 21.1.8 (6ubuntu1) host fallback; pinned clang-23 unavailable"
+gcc = "gcc 15.2.0"
+python3 = "Python 3.14.4"
+blood = "unavailable on host (pinned v0.0.17)"
+go = "unavailable on host (pinned 1.27.4); Go generator/runner not run"
+host = "AMD Ryzen 5 7430U, 12 vCPUs, 14 GiB RAM, Ubuntu 26.04.1, kernel 7.0.0-48-generic, fingerprint 4f8f17997b3dd203458568fa7ea138e00c5ac58f17809c08c567357630c08468"
+
+[cache_isolation]
+policy = "per-workflow workspace hardlink copy of pristine generated tree; isolated HOME/TMPDIR/XDG_CACHE_HOME/XDG_CONFIG_HOME (and CARGO_HOME/CARGO_TARGET_DIR with host RUSTUP_HOME preserved); cold samples remove Chemical app/build or Cargo target and recreate fresh env dirs per sample; warm samples retain only workflow-local cache after one unmeasured setup pass; edits restored after every sample and SHA-256 verified."
+generated_tree_location = "/var/tmp scratch only; not committed"
+
+[commands]
+run_small = "TMPDIR=/var/tmp/chem-tmp python3 bench/competitive/suites/compile-scale/runner.py --scale small --arms chemical-llvm,chemical-tcc,cargo --runs-by-scale small=3 --out bench/competitive/results/compile-baseline --scratch /var/tmp/chem-compile-scale-main --salt compile-baseline-v1"
+run_medium = "TMPDIR=/var/tmp/chem-tmp python3 bench/competitive/suites/compile-scale/runner.py --scale medium --arms chemical-llvm,chemical-tcc,cargo --runs-by-scale medium=3 --out bench/competitive/results/compile-baseline --scratch /var/tmp/chem-compile-scale-main --salt compile-baseline-v1"
+run_large = "TMPDIR=/var/tmp/chem-tmp python3 bench/competitive/suites/compile-scale/runner.py --scale large --arms chemical-llvm,chemical-tcc,cargo --runs-by-scale large=1 --out bench/competitive/results/compile-baseline --scratch /var/tmp/chem-compile-scale-main --salt compile-baseline-v1 --deadline-seconds 1800 --cmd-timeout 1200"
+summarize = "python3 bench/competitive/suites/compile-scale/summarize.py"
+validate = "./scripts/bench-prove.sh validate --receipts bench/competitive/results/compile-baseline --host-policy current"
+
+caveats = [
+  "Exploratory only: no Blood/Go/clang-23; cargo host mismatch; unpinned 12-vCPU runs; load can exceed 0.5; no real-world self-build/std/libs corpus.",
+  "Chemical --check has no persistent cache in this checkout (job_caching disabled for check_only), so warm/edit/comment check workflows are full checks.",
+  "Receipts use suite-local schema chemical-compile-scale-baseline.v1; shared bench-prove validate only recognizes chemical-bench.v1 and does not model compile-scale workflows.",
+  "Do not cite these numbers as release claims; targets remain unmet/unmeasured at claim grade.",
+]

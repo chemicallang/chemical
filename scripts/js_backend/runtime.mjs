@@ -204,21 +204,31 @@ export function frame_alloc(size, align) {
 // Promise. MIR values are words and aggregates are memory, so a promise cannot
 // travel through a `FutureHandle<T>` slot directly: it is stored in this table
 // and the slot keeps its index. `await` reads that index back.
-const PROMISES = [null];
+// Tokens stay unique for the lifetime of the runtime (never reused), but the
+// table drops an entry when it is awaited: `await` consumes its FutureHandle
+// (see MIRLowerAsync's mark_moved), so retaining the resolved Promise after the
+// await only grows the table forever. A future that is dropped without ever
+// being awaited still has no drop hook in the JS host ABI, so its entry remains.
+const PROMISES = new Map();
+let nextPromiseToken = 1;
 /** Store `promise` behind a token and write the token into a handle slot. */
 export function promise_put(handle, promise) {
-  PROMISES.push(promise);
-  st(handle, 8, 0, PROMISES.length - 1);
+  const token = nextPromiseToken;
+  nextPromiseToken += 1;
+  PROMISES.set(token, promise);
+  st(handle, 8, 0, token);
 }
 /** The promise a handle token names; throws on a handle this runtime did not make. */
 export function promise_get(token) {
-  if (typeof token !== "number" || (token | 0) !== token || token <= 0 ||
-      token >= PROMISES.length) {
+  if (typeof token !== "number" || !Number.isSafeInteger(token) || token <= 0 ||
+      !PROMISES.has(token)) {
     throw new Error("js runtime: awaited value is not a promise-backed future (token " +
                     token + "; a ready future built by the async library needs the "
                     + "coroutine lowering, which a JS build does not use)");
   }
-  return PROMISES[token];
+  const promise = PROMISES.get(token);
+  PROMISES.delete(token);
+  return promise;
 }
 
 // ── typed memory access ─────────────────────────────────────────────────────
@@ -805,6 +815,8 @@ export function register_fns(table) {
 export const fns = fnTable;
 
 const hosts = [null];
+let locationHandle = 0;
+let historyHandle = 0;
 
 function retain(value) {
   if (value === null || value === undefined) return 0;
@@ -1156,7 +1168,12 @@ export const dom = {
       .catch(() => 0));
   },
 
-  location: () => retain(location_object()),
+  // `window.location` is a stable root object; retain it once so repeated
+  // `dom::location()` calls do not consume a new handle slot every time.
+  location: () => {
+    if (locationHandle === 0) locationHandle = retain(location_object());
+    return locationHandle;
+  },
   location_href: (loc) => cstr_of(element(loc).href ?? ""),
   location_pathname: (loc) => cstr_of(element(loc).pathname ?? ""),
   location_search: (loc) => cstr_of(element(loc).search ?? ""),
@@ -1165,7 +1182,11 @@ export const dom = {
   location_assign: (loc, url) => { element(loc).assign(text_at(url)); },
   location_replace: (loc, url) => { element(loc).replace(text_at(url)); },
 
-  history: () => retain(history_object()),
+  // `window.history` is likewise a stable root object.
+  history: () => {
+    if (historyHandle === 0) historyHandle = retain(history_object());
+    return historyHandle;
+  },
   history_push_state: (hist, url) => { element(hist).pushState(null, "", text_at(url)); },
   history_replace_state: (hist, url) => { element(hist).replaceState(null, "", text_at(url)); },
   history_back: (hist) => { element(hist).back(); },

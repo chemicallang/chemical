@@ -1,0 +1,15 @@
+=== binaries 2026-12-25T08:43:56Z ===
+cmake-build-debug/TCCCompiler size=100957224 mtime=2026-12-25 12:55:01.506135215 +0500
+a10472389d9189711b78ee5f15235a0ee6df6f62a51e9ca4e084f11d3431fb78  cmake-build-debug/TCCCompiler
+cmake-build-debug/Compiler size=355835104 mtime=2026-12-25 13:24:39.149670891 +0500
+7e55e44e9efe9a22a7dde8e6ff5a513b720826d66cabeeecd1711fb64c69db90  cmake-build-debug/Compiler
+cmake-build-debug/MIRTests size=11909336 mtime=2026-12-25 13:37:57.655786039 +0500
+3ca5bea58b2d0f8607ff97913e96bc78ecf016e4e57baa4c8fc0a84aeea3a919  cmake-build-debug/MIRTests
+cmake-build-release/TCCCompiler size=4001592 mtime=2026-12-12 21:49:44.677430800 +0500
+465ad1e3ff7a77b930cba871a97d3870a85a9d8ba59615bdfd396ff80469961a  cmake-build-release/TCCCompiler
+TCCCompiler:
+Chemical v0.6.10
+Compiler:
+Chemical v0.6.10
+MIRTests:
+mir_tests: OK (4749 checks)

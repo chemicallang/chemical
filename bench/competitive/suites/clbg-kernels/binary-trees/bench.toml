@@ -1,0 +1,60 @@
+schema = "bench-suite.v1"
+suite = "clbg-kernels"
+workload = "binary-trees"
+# Workload is strict 1:1, but labelled exploratory because host clang is 21
+# (not pinned clang-23) and Blood v0.0.17 is unavailable on this host.
+tier = "exploratory"
+workload_tier = "strict-1to1"
+claim_kind = "perf"
+title = "CLBG strict 1:1 binary-trees (N=16); exploratory clang-21 local baseline"
+runs = 10
+warmup = 3
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+allow_pthread = false
+
+[kernel]
+name = "binary-trees"
+n = 16
+cli_arg = "optional integer N, default 16 (same in C and Chemical); harness invokes with no args"
+algorithm = "strict 1:1 Computer Language Benchmarks Game kernel port; no closed-form shortcuts"
+parity = "exact stdout digest"
+target_bars_from_plan_4_2 = { chemical_target_ms = 270, required_speedup_vs_c = 1.17, peak_rss_mib_max = 9.0, stripped_kib_max = 100 }
+targets_note = "targets.json bars are goals only, not claims; exploratory clang-21/local host may miss them and losses are published"
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc malloc via Chemical safe std (Box/vector/string) and C malloc/free"
+linker = "system"
+fma = "off"
+notes = "C compiled clang -O3 -march=x86-64-v3 -ffp-contract=off -lm; Chemical LLVM target is generic (no FMA) so separately-rounded IEEE-754 ops match. Process wall time fork/exec+exit via harness wait4. Chemical import std links unused pthread_create/pthread_join symbols; workloads are single-threaded, declared explicitly with --allow-pthread."
+
+[parity]
+mode = "stdout_sha256"
+expected_sha256 = "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "Compiler"
+mode = "release_fast"
+flags = []
+no_cache = true
+overflow_policy = "release_fast legacy wrapping (unchecked); checked-release measured separately with --checked-release"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources (harness source audit); zero-runtime symbol/lib audit with explicit --allow-pthread disclosure"
+
+[rival]
+name = "clang-21"
+language = "c"
+source_dir = "c"
+source = "c/main.c"
+compiler = "clang"
+flags = ["-O3", "-march=x86-64-v3", "-ffp-contract=off", "-lm"]
+pinned = "clang-23"
+tier = "strict-1to1"
+note = "host clang 21.1.8 is a labelled exploratory fallback, NOT pinned clang-23"

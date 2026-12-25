@@ -5169,7 +5169,53 @@ void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& d
     }
     std::vector<ReferenceType*> returns;
     collect_reference_types(const_cast<BaseType*>(decl->returnType.getType()), returns, false);
-    if (returns.empty()) return;
+
+    BaseType* return_type = const_cast<BaseType*>(decl->returnType.getType());
+    const bool return_carries_borrow = origin_type_carries_borrow(return_type);
+    std::vector<uint32_t> borrow_param_indices;
+    for (size_t i = 0; i < decl->params.size(); ++i) {
+        FunctionParam* param = decl->params[i];
+        if (param != nullptr &&
+            origin_type_carries_borrow(const_cast<BaseType*>(param->type.getType()))) {
+            borrow_param_indices.push_back(static_cast<uint32_t>(i));
+        }
+    }
+
+    if (returns.empty() && !return_carries_borrow) return;
+
+    const bool has_explicit_binders = decl->generic_parent != nullptr &&
+        !decl->generic_parent->lifetime_params.empty();
+    bool has_written_lifetimes = decl->return_origin.uses_explicit_lifetime_syntax;
+    if (!has_written_lifetimes) {
+        if (!decl->return_lifetime.empty() ||
+            origin_type_has_written_lifetime(return_type)) {
+            has_written_lifetimes = true;
+        } else {
+            for (FunctionParam* param : decl->params) {
+                if (param != nullptr &&
+                    origin_type_has_written_lifetime(
+                        const_cast<BaseType*>(param->type.getType()))) {
+                    has_written_lifetimes = true;
+                    break;
+                }
+            }
+        }
+    }
+    const bool explicit_lifetime_syntax =
+        has_explicit_binders || has_written_lifetimes;
+
+    // Additive origin inference: functions with no lifetime binders and no
+    // explicit lifetime syntax get the conservative union of every
+    // reference/borrow-carrying parameter as their return origin. Legacy
+    // explicit-lifetime declarations keep their existing region semantics.
+    if (!decl->return_origin.from_annotation &&
+        decl->return_origin.kind == ReturnOriginKind::ExistingLifetime &&
+        !explicit_lifetime_syntax && return_carries_borrow) {
+        decl->return_origin.kind = ReturnOriginKind::InferredUnion;
+        decl->return_origin.source_param_indices = borrow_param_indices;
+        decl->return_origin.includes_static = false;
+        decl->return_origin.resolved = true;
+    }
 
     bool has_self_ref = false;
     for (auto* param : decl->params) {
@@ -5192,8 +5238,18 @@ void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& d
         }
     }
 
+    const bool from_static_only =
+        decl->return_origin.kind == ReturnOriginKind::ExplicitFrom &&
+        decl->return_origin.includes_static &&
+        decl->return_origin.source_param_indices.empty();
+
     chem::string_view chosen;
-    if (has_self_ref) {
+    if (from_static_only) {
+        chosen = "static";
+        for (auto* ref : params) {
+            if (ref->lifetime.empty()) ref->lifetime = kElidedLifetime;
+        }
+    } else if (has_self_ref) {
         chosen = "self";
     } else if (explicit_count == 1) {
         chosen = explicit_input;
@@ -5205,13 +5261,38 @@ void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& d
         // behavior until the borrow checker rejects the escape in M4.
         chosen = kElidedLifetime;
     } else {
+        bool any_elided_return = false;
         for (auto* ref : returns) {
             if (ref->lifetime.empty()) {
-                diagnoser.error(decl->get_location()) << "missing lifetime specifier: cannot infer the output lifetime from multiple input lifetimes";
-                return;
+                any_elided_return = true;
+                break;
             }
         }
-        return;
+        if (!any_elided_return) {
+            return;
+        }
+        if (decl->return_origin.kind == ReturnOriginKind::ExplicitFrom &&
+            explicit_count == 0 && !has_explicit_binders) {
+            // `@from(...)` supplies the return origin explicitly. Use the
+            // synthetic elided region for the current region engine; A1.1's
+            // mask pass consumes source_param_indices / includes_static.
+            chosen = kElidedLifetime;
+            for (auto* ref : params) {
+                if (ref->lifetime.empty()) ref->lifetime = kElidedLifetime;
+            }
+        } else if (explicit_count >= 2 || has_explicit_binders) {
+            diagnoser.error(decl->get_location()) << "missing lifetime specifier: cannot infer the output lifetime from multiple input lifetimes";
+            return;
+        } else {
+            // No explicit lifetime binders/syntax: default union origin over
+            // all reference-carrying parameters. The synthetic elided region
+            // keeps the current region checker conservative (all inputs may
+            // alias the result).
+            chosen = kElidedLifetime;
+            for (auto* ref : params) {
+                if (ref->lifetime.empty()) ref->lifetime = chosen;
+            }
+        }
     }
 
     for (auto* ref : returns) {

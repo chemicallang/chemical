@@ -1,0 +1,186 @@
+# Chemical competitive benchmark toolchain/library pins (P0.4)
+# schema: chemical-bench-pins.v1
+#
+# RULES
+# - A pin is a target, not a measurement. Missing/unprovisioned pins are
+#   `unavailable` (never zero, never silently substituted).
+# - Host fallbacks (clang 21, gcc 15, rustc 1.96) are labelled exploratory and
+#   can never satisfy a claim-grade pin by themselves.
+# - Re-pin only at release boundaries with owner-reviewed rationale.
+# - Bend is EXCLUDED from runtime/RSS/binary-size comparison. Never provision
+#   BendRT for runtime claims; it is listed only to document exclusion.
+# - `sha256 = "unavailable"` means the asset is not locally provisioned and its
+#   digest must be computed/pinned at provision time. Never treat that string as
+#   a hash.
+
+[meta]
+schema = "chemical-bench-pins.v1"
+updated = "2026-12-24"
+plan = "docs/memory-safety-execution-plan.md section 3 / 4.1 / 5.2 P0.4"
+research = "docs/memory-safety-research.md section 9"
+reproducibility = "Run scripts/bench-provision.sh --check and scripts/bench-prove.sh doctor before claiming anything."
+
+[compilers.chemical]
+role = "subject compiler (release A baseline v0.6.9)"
+pinned_version = "v0.6.9"
+status = "built-locally"
+note = "Debug TCCCompiler reports v0.6.9; debug Compiler --version reports v0.6.7 (stale build label); release TCCCompiler is 4,001,592 B (recorded metrics 3,989,304 B) and reports v0.6.0. Record the exact binary hash/version output in every receipt."
+binaries = [
+  { name = "TCCCompiler-debug", path = "cmake-build-debug/TCCCompiler", version = "v0.6.9", bytes = 100957224, sha256 = "8fcf8b5cf18217621966696ca4aab387306a3cf4792e97e8af975bdbf1a8efff" },
+  { name = "Compiler-debug-LLVM", path = "cmake-build-debug/Compiler", version = "v0.6.7-version-output", bytes = 355835096, sha256 = "f06ab8bee501458775f104ccb41cd66f5c910b56a13b89adba16cc88a951af46" },
+  { name = "TCCCompiler-release", path = "cmake-build-release/TCCCompiler", version = "v0.6.0-label", bytes = 4001592, sha256 = "465ad1e3ff7a77b930cba871a97d3870a85a9d8ba59615bdfd396ff80469961a" }
+]
+install = ["cmake -S . -B cmake-build-debug && cmake --build cmake-build-debug --target TCCCompiler Compiler -j"]
+
+[compilers.clang-23]
+role = "claim-grade C/C++ reference compiler"
+pinned_version = "23"
+claimed_series = "clang-23 (research pin)"
+status = "unavailable-on-host"
+probe = "clang --version | head -1"
+sha256 = "unavailable"
+install = [
+  "Install LLVM/Clang 23 from https://apt.llvm.org/ or the official release tarball, then expose `clang-23`/`clang` on PATH.",
+  "scripts/bench-provision.sh --install clang-23 (expects an offline cache or explicit URL + pinned sha256)."
+]
+note = "Current host has clang 21.1.8 only. clang-21 is recorded as a labelled exploratory fallback (claim_eligible=false)."
+
+[compilers.clang-21-fallback]
+role = "labelled exploratory host fallback for C reference"
+pinned_version = "21.1.8"
+status = "available-labelled-fallback"
+claim_eligible = false
+probe = "clang --version | head -1"
+sha256 = "unavailable"
+note = "Host installation; receipt compiler_sha256 is computed from the resolved clang binary at run time."
+
+[compilers.gcc-fallback]
+role = "host C compiler for smoke/self-test and Goose backend"
+pinned_version = "15.2.0"
+status = "available-host"
+claim_eligible = false
+probe = "gcc --version | head -1"
+sha256 = "unavailable"
+
+[compilers.rust-cargo]
+role = "host Rust fallback + cargo baseline reference"
+host_version = "1.96.0"
+reference_pin = "cargo 1.100.1 (research baseline)"
+status = "available-host-mismatch"
+claim_eligible = false
+probe = "rustc --version; cargo --version"
+sha256 = "unavailable"
+install = ["Install rustup toolchain pinned to the release reference before any Rust/cargo claim."]
+
+[rivals.blood]
+role = "closest direct safe peer"
+pinned_version = "v0.0.17"
+re_pin_latest = "re-pin latest release at claim/publication time"
+provenance = "blood-benchmarks results/v0.0.17 (commit e0a1eb2f, store vintage b1c459d8; 2026-12-21 exploratory shared VM)"
+status = "unavailable-on-host"
+probe = "blood --version"
+sha256 = "unavailable"
+url = "https://github.com/anomalyco/blood"
+install = [
+  "Install the pinned anomalous/blood v0.0.17 receipt compiler (or latest release re-pin) into bench/competitive/.cache/toolchains/blood.",
+  "Verify release artifact SHA-256 against the upstream release before use; record binary_sha256 in receipt."
+]
+
+[rivals.goose]
+role = "mandatory direct rival (16 workloads + 4 real-world evaluations)"
+pinned_version = "v2026.6"
+re_pin_latest = "re-pin latest release at claim/publication time"
+status = "available-local-exploratory"
+probe = "/tmp/opencode/goose/goose-v2026.6-linux-x64/goose --version"
+archive = { local_path = "/tmp/opencode/goose/goose.tar.gz", sha256 = "76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b", bytes = 12404586 }
+binary = { path = "/tmp/opencode/goose/goose-v2026.6-linux-x64/goose", sha256 = "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade", bytes = 11628064, version_output = "goose v2026.6 (runtime 7dae532b125a)" }
+url = "https://github.com/aardappel/goose/releases/tag/v2026.6"
+archive_url = "https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz"
+install = [
+  "Download the v2026.6 Linux x64 archive from the pinned release URL (or reuse the local archive at /tmp/opencode/goose/goose.tar.gz), verify SHA-256 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b, then extract into bench/competitive/.cache/toolchains/goose-v2026.6.",
+  "Set GOOSE_BIN to the extracted goose executable; do not assume /tmp survives."
+]
+note = "Local exploratory copy does not survive across hosts; pin URL/SHA and verify at provision time. Same-host re-run is required before any Goose claim."
+
+[rivals.go]
+role = "compile-scale reference / Go language comparison"
+pinned_version = "1.27.4"
+status = "unavailable-on-host"
+probe = "go version"
+sha256 = "unavailable"
+url = "https://go.dev/dl/"
+install = [
+  "Download go1.27.4.linux-amd64.tar.gz from https://go.dev/dl/ (or internal mirror), verify upstream SHA-256, extract to bench/competitive/.cache/toolchains/go1.27.4 and place bin on PATH."
+]
+
+[rivals.bend]
+role = "design inspiration only"
+status = "excluded-design-only"
+runtime_comparison = false
+rss_comparison = false
+binary_size_comparison = false
+provision = false
+sha256 = "not-applicable-excluded"
+reason = "Every native Bend binary ships BendRT (heap/corpus/refcount/scheduler/event loop). Chemical's binding zero-runtime rule excludes Bend from runtime/RSS/binary-size comparison and from the 12-suite release gate."
+install = ["Do NOT install BendRT for runtime comparison. At most a separately labelled checker-only appendix may be considered later; never a README headline."]
+
+[libraries.liblz4]
+version = "1.10.0"
+tier = "native library (unsafe-inside; label)"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/lz4/lz4/releases/tag/v1.10.0"
+install = ["Build liblz4 v1.10.0 from the pinned tag (or distro package if version verified) and record library SHA-256."]
+
+[libraries.libdeflate]
+version = "re-pin-at-release"
+baseline_reference = "research section 9.4 libdeflate x86-64-v3"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/ebiggers/libdeflate/releases"
+install = ["Select and document an exact libdeflate release/sha256 at provisioning; build with x86-64-v3 target; record library SHA-256."]
+
+[libraries.libpng]
+version = "re-pin-at-release"
+baseline_reference = "research section 9.4 image"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/pnggroup/libpng/releases"
+install = ["Select and document exact libpng release/sha256; build/link system codec; record version and library hash."]
+
+[libraries.libjpeg-turbo]
+version = "re-pin-at-release"
+baseline_reference = "research section 9.4 image JPEG 4:2:0"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/libjpeg-turbo/libjpeg-turbo/releases"
+install = ["Select and document exact libjpeg-turbo release/sha256; record version and library hash."]
+
+[libraries.libwebp]
+version = "re-pin-at-release"
+baseline_reference = "research section 9.4 image WebP VP8/VP8L"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/webmproject/libwebp/releases"
+install = ["Select and document exact libwebp release/sha256; record version and library hash."]
+
+[libraries.yyjson]
+version = "re-pin-at-release"
+tier = "native library (unsafe-inside; label)"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/ibireme/yyjson/releases"
+install = ["Select and document exact yyjson release/sha256; build pinned x86-64-v3 driver; record library hash."]
+
+[libraries.simdjson]
+version = "re-pin-at-release"
+tier = "native library (unsafe-inside; label)"
+status = "unavailable-on-host"
+sha256 = "unavailable"
+source = "https://github.com/simdjson/simdjson/releases"
+install = ["Select and document exact simdjson release/sha256; build pinned x86-64-v3 driver; record library hash."]
+
+[host_probe_2026_12_24]
+tools = { clang = "21.1.8", gcc = "15.2.0", rustc = "1.96.0", cargo = "1.96.0", python3 = "3.14.4", node = "22.22.1", perf = "7.0.14", goose = "v2026.6-local", taskset = "available", readelf = "available", strings = "available", ldd = "available" }
+missing = ["clang-23", "go", "blood", "bend", "tcc-package", "hyperfine"]
+note = "Recorded by P0.4 probe; doctor re-probes at run time and receipts carry the actual probe."

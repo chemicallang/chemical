@@ -1,0 +1,196 @@
+{
+  "arm": "chemical-llvm",
+  "generated_at": "2026-12-25T10:52:18Z",
+  "samples": [
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check",
+      "edit": {
+        "baseline_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf",
+        "changed": true,
+        "edit_kind": "signature",
+        "edit_target": "mid",
+        "edited_sha256": "ec71a4e825e9dae9a0ff0e3b420936bac62741cd391a879a7ad52456d683a686",
+        "mtime_ns_after": 1798195944470983131,
+        "mtime_ns_before": 1798195824952319495,
+        "rel": "pkg_25/src/entry.ch"
+      },
+      "error_snippet": [
+        "[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/pkg_26/src/entry.ch:5:25",
+        "[lab] error emitting executable, returned status code 1"
+      ],
+      "exit_code": 1,
+      "expected_failure_observed": true,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check-env/home",
+      "load_after": 3.9658203125,
+      "load_before": 3.26611328125,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/signature-break-check/sample0.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/signature-break-check/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 147.508,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195824952319495,
+        "rel": "pkg_25/src/entry.ch",
+        "restored_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf"
+      },
+      "sample": 0,
+      "stderr_bytes": 282,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/sample0.stdout.log",
+      "stdout_sha256": "a86605ec5c24b8e0c34e5f403873703b2b3d76c03d05b8a36518d78bd9330198",
+      "sys_ms": 2336.42,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check-env/tmp",
+      "user_ms": 5215.091,
+      "wall_ms": 3007.277
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check",
+      "edit": {
+        "baseline_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf",
+        "changed": true,
+        "edit_kind": "signature",
+        "edit_target": "mid",
+        "edited_sha256": "ec71a4e825e9dae9a0ff0e3b420936bac62741cd391a879a7ad52456d683a686",
+        "mtime_ns_after": 1798195947480618137,
+        "mtime_ns_before": 1798195824952319495,
+        "rel": "pkg_25/src/entry.ch"
+      },
+      "error_snippet": [
+        "[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/pkg_26/src/entry.ch:5:25",
+        "[lab] error emitting executable, returned status code 1"
+      ],
+      "exit_code": 1,
+      "expected_failure_observed": true,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check-env/home",
+      "load_after": 3.9658203125,
+      "load_before": 3.9658203125,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/signature-break-check/sample1.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/signature-break-check/sample1.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 147.184,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195824952319495,
+        "rel": "pkg_25/src/entry.ch",
+        "restored_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf"
+      },
+      "sample": 1,
+      "stderr_bytes": 282,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/sample1.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/sample1.stdout.log",
+      "stdout_sha256": "091dc8c89a1793f9a50a2014666f2a2a396e459998f30d0e0e0e7c2d13163a19",
+      "sys_ms": 2299.962,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check-env/tmp",
+      "user_ms": 5167.543,
+      "wall_ms": 2967.868
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check",
+      "edit": {
+        "baseline_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf",
+        "changed": true,
+        "edit_kind": "signature",
+        "edit_target": "mid",
+        "edited_sha256": "ec71a4e825e9dae9a0ff0e3b420936bac62741cd391a879a7ad52456d683a686",
+        "mtime_ns_after": 1798195950450729091,
+        "mtime_ns_before": 1798195824952319495,
+        "rel": "pkg_25/src/entry.ch"
+      },
+      "error_snippet": [
+        "[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/pkg_26/src/entry.ch:5:25",
+        "[lab] error emitting executable, returned status code 1"
+      ],
+      "exit_code": 1,
+      "expected_failure_observed": true,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check-env/home",
+      "load_after": 3.80810546875,
+      "load_before": 3.9658203125,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/signature-break-check/sample2.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/signature-break-check/sample2.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 146.113,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195824952319495,
+        "rel": "pkg_25/src/entry.ch",
+        "restored_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf"
+      },
+      "sample": 2,
+      "stderr_bytes": 282,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/sample2.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/sample2.stdout.log",
+      "stdout_sha256": "f9c246f496dea56b843440f22f2715ed3ae38289030622be822de5d2cf9e2f5f",
+      "sys_ms": 2354.358,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check-env/tmp",
+      "user_ms": 5131.047,
+      "wall_ms": 2946.73
+    }
+  ],
+  "scale": "medium",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/chemical-llvm/chemical-llvm-signature-break-check",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 3.26611328125,
+      "load_before": 3.46337890625,
+      "logs": {
+        "stderr": "logs/medium/chemical-llvm/signature-break-check/setup.stderr.log",
+        "stdout": "logs/medium/chemical-llvm/signature-break-check/setup.stdout.log"
+      },
+      "peak_rss_mib": 210.496,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/chemical-llvm/signature-break-check/setup.stdout.log",
+      "stdout_sha256": "3f0528936d2ea058c0bb029192b3393eb1d8b8ec7f4e9f96fb17ca1a4d86b264",
+      "sys_ms": 4386.761,
+      "timed_out": false,
+      "user_ms": 10655.825,
+      "wall_ms": 5957.285
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "signature-break-check"
+}

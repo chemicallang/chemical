@@ -1,0 +1,71 @@
+{
+  "arm": "chemical-tcc",
+  "generated_at": "2026-12-25T11:27:29Z",
+  "samples": [
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-warm-noop-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-warm-noop-check",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-warm-noop-check-env/home",
+      "load_after": 2.865234375,
+      "load_before": 3.279296875,
+      "logs": {
+        "stderr": "logs/large/chemical-tcc/warm-noop-check/sample0.stderr.log",
+        "stdout": "logs/large/chemical-tcc/warm-noop-check/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 379.496,
+      "sample": 0,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-tcc/warm-noop-check/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-tcc/warm-noop-check/sample0.stdout.log",
+      "stdout_sha256": "ffcd1e0f9b992c944921fec957f338472596525d4ed878f931c65667972944ff",
+      "sys_ms": 25350.65,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-warm-noop-check-env/tmp",
+      "user_ms": 49003.441,
+      "wall_ms": 24882.781
+    }
+  ],
+  "scale": "large",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-warm-noop-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-warm-noop-check",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 3.279296875,
+      "load_before": 3.5166015625,
+      "logs": {
+        "stderr": "logs/large/chemical-tcc/warm-noop-check/setup.stderr.log",
+        "stdout": "logs/large/chemical-tcc/warm-noop-check/setup.stdout.log"
+      },
+      "peak_rss_mib": 382.211,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-tcc/warm-noop-check/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/chemical-tcc/warm-noop-check/setup.stdout.log",
+      "stdout_sha256": "9b129a5cdffc97e36e99b04c7e508e383fdb2892f2464dab0fe447f2f5833118",
+      "sys_ms": 25238.323,
+      "timed_out": false,
+      "user_ms": 50257.627,
+      "wall_ms": 25369.711
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "warm-noop-check"
+}

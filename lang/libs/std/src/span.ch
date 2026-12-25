@@ -12,6 +12,24 @@ public struct mut_slice_pair<T> {
     public var second : mut_span<T>
 }
 
+// Result of requesting two exclusive element references. This is a variant
+// with direct reference payloads (rather than Option<pair<...>>) so the borrow
+// checker maps both returned references back to the receiver loan; a nested
+// generic payload loses that mapping and would let callers mutate the
+// container while the references are still live.
+public variant mut_pair<'a, T> {
+    Present(first : &'a mut T, second : &'a mut T)
+    Absent()
+
+    func is_present(&self) : bool [no_panic] {
+        return self is mut_pair.Present
+    }
+
+    func is_absent(&self) : bool [no_panic] {
+        return self is mut_pair.Absent
+    }
+}
+
 @direct_init
 public struct span_windows<T> {
     internal var _source : span<T>
@@ -275,6 +293,39 @@ public struct span<'a, T> {
 
 }
 
+@direct_init
+public struct mut_span_chunks<'a, 'b, T> {
+    internal var _span : &'a mut mut_span<'b, T>
+    internal var _width : size_t
+    internal var _offset : size_t
+
+    func size(&self) : size_t {
+        const total = _span.size()
+        if(_width == 0 || total == 0) return 0
+        return (total - 1) / _width + 1
+    }
+
+    func empty(&self) : bool {
+        return size() == 0
+    }
+
+    func has_next(&self) : bool {
+        return _offset < _span.size()
+    }
+
+    func next(&mut self) : Option<mut_span<'self, T>> {
+        const total = _span.size()
+        if(_offset >= total) return Option.None<mut_span<'self, T>>()
+        const start = _offset
+        var end : size_t = total
+        if(_width < total - start) {
+            end = start + _width
+        }
+        _offset = end
+        return Option.Some<mut_span<'self, T>>(_span.subview(start, end))
+    }
+}
+
 impl<'a, T> Copy for span<'a, T> {}
 
 impl<'a, T> core::ops::Index<size_t, T> for span<'a, T> {
@@ -333,6 +384,19 @@ public struct mut_span<'a, T> {
         return Option.Some<&mut T>(unsafe(&mut *(_data + loc)))
     }
 
+    // Returns two exclusive references to distinct elements. The single
+    // validation rejects equal indices and out-of-bounds indices, so the
+    // returned references always point at different elements.
+    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+        if(i == j || i >= _size || j >= _size) {
+            return mut_pair.Absent<'self, T>()
+        }
+        return mut_pair.Present<'self, T>(
+            unsafe(&mut *(_data + i)),
+            unsafe(&mut *(_data + j))
+        )
+    }
+
     func at(&self, loc : size_t) : *mut T {
         if(loc >= _size) {
             unsafe(panic("mut_span index out of bounds"))
@@ -389,6 +453,35 @@ public struct mut_span<'a, T> {
         return mut_slice_pair<T> {
             first : unsafe(mut_span<T>(left_ptr, at)),
             second : unsafe(mut_span<T>(right_ptr, _size - at))
+        }
+    }
+
+    // Non-panicking split of the mutable view into two disjoint halves.
+    func split_at_mut(&mut self, at : size_t) : Option<mut_slice_pair<T>> {
+        if(at > _size) {
+            return Option.None<mut_slice_pair<T>>()
+        }
+        var left_ptr : *mut T = null
+        if(at != 0) {
+            left_ptr = _data
+        }
+        var right_ptr : *mut T = null
+        if(at < _size) {
+            right_ptr = unsafe(_data + at)
+        }
+        var parts = mut_slice_pair<T> {
+            first : unsafe(mut_span<T>(left_ptr, at)),
+            second : unsafe(mut_span<T>(right_ptr, _size - at))
+        }
+        return Option.Some<mut_slice_pair<T>>(parts)
+    }
+
+    func chunks_mut(&mut self, width : size_t) : mut_span_chunks<'self, 'a, T> {
+        if(width == 0) unsafe(panic("mut_span chunks width must be non-zero"))
+        return mut_span_chunks<'self, 'a, T> {
+            _span : self,
+            _width : width,
+            _offset : 0
         }
     }
 

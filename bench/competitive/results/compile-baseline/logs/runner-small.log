@@ -1,0 +1,86 @@
+[compile-scale] generated chemical/small: packages=50 functions=400 loc=21000 tree_sha256=2e4efca4bcee08ce33e4fd81958038737ecdb2f7d44bcde7637f3c96e2070eb1
+[compile-scale] generated rust/small: packages=50 functions=400 loc=21000 tree_sha256=b0e8a7c87113b4edc1396e550094bd7f98a60efb54805585500448c3553c1c41
+[compile-scale] RUN small chemical-llvm cold-check runs=3
+[compile-scale] DONE  small/chemical-llvm/cold-check: ok (4.34s)
+[compile-scale] RUN small chemical-llvm warm-noop-check runs=3
+[compile-scale] DONE  small/chemical-llvm/warm-noop-check: ok (4.34s)
+[compile-scale] RUN small chemical-llvm leaf-body-edit-check runs=3
+[compile-scale] DONE  small/chemical-llvm/leaf-body-edit-check: ok (4.36s)
+[compile-scale] RUN small chemical-llvm mid-body-edit-check runs=3
+[compile-scale] DONE  small/chemical-llvm/mid-body-edit-check: ok (4.37s)
+[compile-scale] RUN small chemical-llvm comment-edit-check runs=3
+[compile-scale] DONE  small/chemical-llvm/comment-edit-check: ok (4.37s)
+[compile-scale] RUN small chemical-llvm signature-break-check runs=3
+[compile-scale] DONE  small/chemical-llvm/signature-break-check: ok (3.51s)
+[compile-scale] RUN small chemical-llvm cold-dev-build runs=3
+[compile-scale] DONE  small/chemical-llvm/cold-dev-build: ok (16.67s)
+[compile-scale] RUN small chemical-llvm leaf-dev-build runs=3
+[compile-scale] DONE  small/chemical-llvm/leaf-dev-build: ok (6.76s)
+[compile-scale] RUN small chemical-llvm mid-body-edit-dev-build runs=3
+[compile-scale] DONE  small/chemical-llvm/mid-body-edit-dev-build: ok (11.23s)
+[compile-scale] RUN small chemical-llvm warm-noop-dev-build runs=3
+[compile-scale] DONE  small/chemical-llvm/warm-noop-dev-build: ok (5.92s)
+[compile-scale] RUN small chemical-llvm cold-release-build runs=3
+[compile-scale] DONE  small/chemical-llvm/cold-release-build: ok (22.76s)
+[compile-scale] RUN small chemical-llvm warm-noop-test runs=3
+[compile-scale] DONE  small/chemical-llvm/warm-noop-test: ok (4.30s)
+[compile-scale] RUN small chemical-llvm cold-load runs=3
+[compile-scale] DONE  small/chemical-llvm/cold-load: ok (4.35s)
+[compile-scale] RUN small chemical-llvm leaf-single-test runs=3
+[compile-scale] DONE  small/chemical-llvm/leaf-single-test: unavailable (0.06s)
+[compile-scale] RUN small chemical-tcc cold-check runs=3
+[compile-scale] DONE  small/chemical-tcc/cold-check: ok (4.03s)
+[compile-scale] RUN small chemical-tcc warm-noop-check runs=3
+[compile-scale] DONE  small/chemical-tcc/warm-noop-check: ok (3.80s)
+[compile-scale] RUN small chemical-tcc leaf-body-edit-check runs=3
+[compile-scale] DONE  small/chemical-tcc/leaf-body-edit-check: ok (3.85s)
+[compile-scale] RUN small chemical-tcc mid-body-edit-check runs=3
+[compile-scale] DONE  small/chemical-tcc/mid-body-edit-check: ok (3.84s)
+[compile-scale] RUN small chemical-tcc comment-edit-check runs=3
+[compile-scale] DONE  small/chemical-tcc/comment-edit-check: ok (3.90s)
+[compile-scale] RUN small chemical-tcc signature-break-check runs=3
+[compile-scale] DONE  small/chemical-tcc/signature-break-check: ok (3.11s)
+[compile-scale] RUN small chemical-tcc cold-dev-build runs=3
+[compile-scale] DONE  small/chemical-tcc/cold-dev-build: ok (6.24s)
+[compile-scale] RUN small chemical-tcc leaf-dev-build runs=3
+[compile-scale] DONE  small/chemical-tcc/leaf-dev-build: ok (3.58s)
+[compile-scale] RUN small chemical-tcc mid-body-edit-dev-build runs=3
+[compile-scale] DONE  small/chemical-tcc/mid-body-edit-dev-build: ok (4.92s)
+[compile-scale] RUN small chemical-tcc warm-noop-dev-build runs=3
+[compile-scale] DONE  small/chemical-tcc/warm-noop-dev-build: ok (2.34s)
+[compile-scale] RUN small chemical-tcc cold-release-build runs=3
+[compile-scale] DONE  small/chemical-tcc/cold-release-build: ok (5.66s)
+[compile-scale] RUN small chemical-tcc warm-noop-test runs=3
+[compile-scale] DONE  small/chemical-tcc/warm-noop-test: ok (3.90s)
+[compile-scale] RUN small chemical-tcc cold-load runs=3
+[compile-scale] DONE  small/chemical-tcc/cold-load: ok (3.98s)
+[compile-scale] RUN small chemical-tcc leaf-single-test runs=3
+[compile-scale] DONE  small/chemical-tcc/leaf-single-test: unavailable (0.07s)
+[compile-scale] RUN small cargo cold-check runs=3
+[compile-scale] DONE  small/cargo/cold-check: ok (7.62s)
+[compile-scale] RUN small cargo warm-noop-check runs=3
+[compile-scale] DONE  small/cargo/warm-noop-check: ok (2.79s)
+[compile-scale] RUN small cargo leaf-body-edit-check runs=3
+[compile-scale] DONE  small/cargo/leaf-body-edit-check: ok (2.98s)
+[compile-scale] RUN small cargo mid-body-edit-check runs=3
+[compile-scale] DONE  small/cargo/mid-body-edit-check: ok (5.47s)
+[compile-scale] RUN small cargo comment-edit-check runs=3
+[compile-scale] DONE  small/cargo/comment-edit-check: ok (2.96s)
+[compile-scale] RUN small cargo signature-break-check runs=3
+[compile-scale] DONE  small/cargo/signature-break-check: ok (2.94s)
+[compile-scale] RUN small cargo cold-dev-build runs=3
+[compile-scale] DONE  small/cargo/cold-dev-build: ok (7.51s)
+[compile-scale] RUN small cargo leaf-dev-build runs=3
+[compile-scale] DONE  small/cargo/leaf-dev-build: ok (3.26s)
+[compile-scale] RUN small cargo mid-body-edit-dev-build runs=3
+[compile-scale] DONE  small/cargo/mid-body-edit-dev-build: ok (5.52s)
+[compile-scale] RUN small cargo warm-noop-dev-build runs=3
+[compile-scale] DONE  small/cargo/warm-noop-dev-build: ok (2.90s)
+[compile-scale] RUN small cargo cold-release-build runs=3
+[compile-scale] DONE  small/cargo/cold-release-build: ok (7.19s)
+[compile-scale] RUN small cargo warm-noop-test runs=3
+[compile-scale] DONE  small/cargo/warm-noop-test: ok (3.94s)
+[compile-scale] RUN small cargo cold-load runs=3
+[compile-scale] DONE  small/cargo/cold-load: ok (7.72s)
+[compile-scale] RUN small cargo leaf-single-test runs=3
+[compile-scale] DONE  small/cargo/leaf-single-test: unavailable (0.06s)

@@ -1,0 +1,3 @@
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/test.sh --tcc --negative
+start: 2026-12-25T08:33:08Z
+end: 2026-12-25T08:36:43Z

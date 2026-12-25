@@ -91,6 +91,80 @@ Full detail: [`lang/docs/language-goals.md`](lang/docs/language-goals.md). Load 
 [`language_goals`](.agents/skills/language_goals/SKILL.md) skill before making
 language-design or roadmap decisions.
 
+## Benchmark proof & drastic-change rules (binding)
+
+These rules are non-negotiable and apply to every agent before claiming,
+changing, or removing anything. They implement the
+[`docs/memory-safety-execution-plan.md`](../docs/memory-safety-execution-plan.md)
+§2–§3 and §6.
+
+1. **Every claim needs the `bench_proof` skill and a validated same-host receipt.**
+   Load [`bench_proof`](.agents/skills/bench_proof/SKILL.md) for every feature,
+   performance, safety, size, or compile-time claim and every PR labeled
+   `feature`, `perf`, `size`, `compile`, or `safety` (or touching
+   `compiler/mir/`, `compiler/CodegenMir.cpp`, `compiler/preprocess/`, std
+   containers/layout, codegen, or safety annotations). Run
+   `./scripts/bench-prove.sh` for the affected suites, attach receipts, add the
+   required negative/safety tests and sanitizer evidence, and keep
+   `bench/competitive/harness/gen_report.py --check` (via
+   `./scripts/bench-prove.sh report`) clean. Exact commands, receipt schema
+   (`bench/competitive/receipt.schema.json`), suites, targets, and policies are
+   in [`bench/competitive/README.md`](bench/competitive/README.md),
+   [`bench/competitive/METHODOLOGY.md`](bench/competitive/METHODOLOGY.md), and
+   the `bench_proof` skill.
+2. **No claim without a receipt; honest failures only.** "Faster", "smaller",
+   "safer", "beats", "zero-cost", "no unsafe", and "no runtime" are blocked
+   unless a validated same-host claim-grade receipt exists. Safe-tier benchmark
+   sources have **zero `unsafe`** tokens/ops; the zero-runtime audit must show
+   zero forbidden runtime symbols (no embedded VM, heap manager, GC/RC runtime,
+   effect runtime, scheduler, work-stealing runtime, unwinder, or interpreter).
+   Missing rivals/toolchains are `unavailable`, never zero; no cross-host or
+   cross-version claims; no universal-win claim. Never delete, edit, hide, or
+   weaken losses, benchmarks, targets, negative/safety tests, baselines, or
+   receipts — publish losses. Bend is excluded from runtime/RSS/binary-size
+   comparisons and headline tables (design inspiration only; at most a
+   separately labelled checker appendix). Keep the release TCC compiler within
+   the **4 MB goal / 5 MB hard ceiling** (~4.0 MB release today; the 91.9 MB
+   figure is stale debug-era data); run `./scripts/safety-sharpen-metrics.sh`
+   for any size-affecting change. The two data contracts differ: dashboard
+   daily/release analytics remain gh-pages-only, while small redacted
+   competitive claim receipts live under `bench/competitive/results/` on main.
+3. **Drastic-change owner confirmation gate — stop and ask first.** Before
+   removing, retiring, or drastically reshaping any existing language feature or
+   default — e.g. removing lifetime syntax, replacing `&T`/`&mut T` type sigils,
+   changing the default overflow/checked-release policy, making std resources
+   linear, changing public layout/ABI, rejecting escaping closures by default,
+   default-deny capabilities, or removing std APIs — stop and ask the owner
+   explicitly **before** implementation/merge. Silence, a prior general
+   "safety is good" statement, or a green test suite is **not** approval. Record
+   the decision (date, task/ID, exact scope, affected syntax/API/ABI, evidence
+   links, approved/rejected/deferred, rollback) in
+   [`docs/memory-safety-owner-decisions.md`](../docs/memory-safety-owner-decisions.md).
+   Additive replacement work, migration tooling, probes/apps, and benchmarks do
+   **not** need deletion approval and must proceed first.
+4. **Deletion readiness gate — do not press delete yet.** A legacy feature or
+   default may be removed only after **all** of: (a) the replacement exists and
+   is accepted alongside the legacy feature; (b) 100% of first-party Chemical
+   code — all `lang/libs/**`, `std`, examples, apps, tests, benchmark sources,
+   probes, templates, and build scripts — is migrated off the legacy feature
+   while the legacy feature still works; (c) new probes/apps exercise the
+   replacement and all libraries/apps compile on **TCC + LLVM**; (d) a mechanical
+   usage audit (e.g. `--deny-legacy-lifetimes` / `--deny-legacy-modes` plus
+   `scripts/feature-usage-audit.py`) reports zero legacy uses outside enumerated
+   negative/migration fixtures; (e) migration tool + golden corpus
+   (`lang/tests/migration/**`) + parity/benchmark receipts are green; and (f)
+   explicit owner approval is recorded in the owner-decision ledger. If any
+   condition is unmet, the legacy feature stays accepted in Release B and
+   removal slips; nothing is deleted on a hope. Migration, probes, apps,
+   benchmarks, and migration tooling all happen **before** Release B while the
+   old feature is still present.
+5. **References:** policy/scope
+   [`docs/memory-safety-execution-plan.md`](../docs/memory-safety-execution-plan.md)
+   (§2 scope/deletion gate, §3 benchmark proof, §6 release checklists),
+   [`bench/competitive/README.md`](bench/competitive/README.md),
+   [`bench/competitive/METHODOLOGY.md`](bench/competitive/METHODOLOGY.md), and
+   [`docs/memory-safety-owner-decisions.md`](../docs/memory-safety-owner-decisions.md).
+
 ## Setup (after cloning)
 
 ```bash
@@ -367,6 +441,7 @@ The following skills are available in `.agents/skills/`. An AI agent should load
 | Compiler Bindings (CBI) | `.agents/skills/compiler_bindings/SKILL.md` | How CBI works: TinyCC binding, build process, compiler API exposure, LSP integration, lifecycle |
 | Compiler Plugin API | `.agents/skills/cbi_plugin_api/SKILL.md` | Plugin development: `CompilerBinder`, `ASTBuilder` API, macro registration, individual plugin structure (html_cbi, css_cbi, etc.), debugging, testing |
 | Benchmark Dashboard | `.agents/skills/benchmark_dashboard/SKILL.md` | The benchmark/release analytics system: gh-pages data model (manifest/daily/release JSON), `bench-*.sh` collection scripts, benchmark workflows, and the static dashboard (6 views incl. Failures, shadcn-style design, stability invariants, Node test harness) |
+| Benchmark Proof | `.agents/skills/bench_proof/SKILL.md` | Mandatory proof-by-benchmark workflow for every feature/perf/safety/size/compile claim: `scripts/bench-prove.sh doctor\|build\|run\|validate\|gate\|report\|self-test`, receipt schema, core suites/targets (incl. Goose; Bend excluded), ABBA/A-A/parity/pinning/load/unavailable, safe-tier zero-unsafe + zero-runtime audits, negative/safety tests, losses, README via `gen_report.py --check`, anti-cheat, PR/CI gates, owner confirmation/deletion gate |
 
 ### Web & Components
 
@@ -425,6 +500,7 @@ The skill name is the directory name under `.agents/skills/`. For example:
 | **Working on interpreter/comptime tests** | `interpreter` |
 | **Writing and organizing tests** | **`testing`** |
 | **Working on the benchmark dashboard / analytics workflows** | **`benchmark_dashboard`** |
+| **Making any feature/perf/safety/size/compile claim, adding/editing benchmarks, or wiring benchmark CI/PR proof gates** | **`bench_proof`**, `performance`, `benchmark_dashboard` |
 | **Testing components in a real browser / debugging hydration or runtime bugs** | **`components_e2e`**, `universal`, `testing` |
 | **Writing universal component tests in the native WebView** | **`universal_testing`**, `universal`, `testing` |
 | **Building CBI macro plugins** | `compiler_bindings`, `macro_code_gen`, `compiler_api` |

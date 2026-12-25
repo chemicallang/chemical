@@ -149,6 +149,95 @@ public func tls_p384_verified_tls13_e2e(env : &mut TestEnv) {
     test_kill_port(20140u)
 }
 
+// build_client_hello must never write past its declared capacity. Check an
+// exact fit, one byte short, and a tiny buffer with a canary region after the
+// advertised capacity; the P-384 key share is included so the largest
+// extension append is exercised.
+@test
+public func tls_build_client_hello_enforces_buffer_capacity(env : &mut TestEnv) {
+    unsafe {
+        var ssl : tls::raw::SSLContext = std::mem.zeroed_unchecked<tls::raw::SSLContext>()
+        tls::raw::ssl_init(&raw mut ssl)
+        var cfg = tls::raw::ssl_config_init(tls::raw::SSL_IS_CLIENT)
+        cfg.max_tls_version = tls::raw::SSL_VERSION_TLS1_3
+        tls::raw::ssl_set_config(&raw mut ssl, &raw mut cfg)
+
+        var hs : tls::raw::HandshakeParams = std::mem.zeroed_unchecked<tls::raw::HandshakeParams>()
+        tls::raw::handshake_params_init(&raw mut hs)
+        var x25519_pub : [32]u8
+        var p384_pub : [97]u8
+        var j : size_t = 0
+        while(j < 32) { x25519_pub[j] = (j as u8) + 1; j += 1 }
+        j = 0
+        while(j < 97) { p384_pub[j] = (j as u8) ^ 0x5A; j += 1 }
+        p384_pub[0] = 0x04
+        hs.x25519_public = &raw mut x25519_pub[0]
+        hs.x25519_public_len = 32
+        hs.p384_public = &raw mut p384_pub[0]
+        hs.p384_public_len = 97
+        ssl.handshake = &raw mut hs
+
+        var large : [1024]u8
+        var need = tls::raw::build_client_hello(&raw mut ssl, &raw mut large[0], 1024)
+        if(need <= 0 || (need as size_t) > 1024) {
+            env.error("build_client_hello should succeed with a 1024-byte buffer")
+            ssl.handshake = null
+            tls::raw::ssl_free(&raw mut ssl)
+            return
+        }
+        if(large[0] != 0x03 || large[1] != 0x03) {
+            env.error("ClientHello should start with the TLS 1.2 legacy version")
+        }
+
+        // Exact capacity fits.
+        var exact : [1024]u8
+        var exact_len = tls::raw::build_client_hello(&raw mut ssl, &raw mut exact[0], need as size_t)
+        if(exact_len != need) {
+            env.error("build_client_hello should succeed at exact capacity")
+        }
+
+        // One byte short must be rejected without touching the canary.
+        var short_buf : [1024]u8
+        var q : size_t = 0
+        while(q < 1024) { short_buf[q] = 0xA5; q += 1 }
+        var cap = (need as size_t) - 1
+        var short_ret = tls::raw::build_client_hello(&raw mut ssl, &raw mut short_buf[0], cap)
+        if(short_ret != tls::raw::ERR_SSL_BUFFER_TOO_SMALL) {
+            env.error("build_client_hello should fail with ERR_SSL_BUFFER_TOO_SMALL when one byte short")
+        }
+        q = cap
+        while(q < 1024) {
+            if(short_buf[q] != 0xA5) {
+                env.error("build_client_hello wrote past its buffer capacity")
+                q = 1024
+            } else {
+                q += 1
+            }
+        }
+
+        // A tiny buffer is rejected too and nothing after it is written.
+        var tiny : [16]u8
+        q = 0
+        while(q < 16) { tiny[q] = 0x5A; q += 1 }
+        var tiny_ret = tls::raw::build_client_hello(&raw mut ssl, &raw mut tiny[0], 4)
+        if(tiny_ret != tls::raw::ERR_SSL_BUFFER_TOO_SMALL) {
+            env.error("build_client_hello should reject a 4-byte buffer")
+        }
+        q = 4
+        while(q < 16) {
+            if(tiny[q] != 0x5A) {
+                env.error("build_client_hello wrote past a tiny buffer capacity")
+                q = 16
+            } else {
+                q += 1
+            }
+        }
+
+        ssl.handshake = null
+        tls::raw::ssl_free(&raw mut ssl)
+    }
+}
+
 // Shamir's trick (R = k1*P1 + k2*P2) must agree with two scalar
 // multiplications and an addition. Checked on both curves so a change to
 // ecp_mul_sum_c cannot silently alter ECDSA verification.

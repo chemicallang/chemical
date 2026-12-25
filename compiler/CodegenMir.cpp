@@ -1322,6 +1322,15 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                 if (!idx) return nullptr;
                 if (ptr_like) {
                     TypeId elem = m.types.get(bt).element;
+                    // `&[N]T` / `&mut [N]T` (and pointer-to-array): index inside
+                    // the pointee array, not by whole arrays.
+                    if (elem < m.types.size() &&
+                        m.types.get(elem).kind == MIRTypeKind::Array) {
+                        if (out_pointee) *out_pointee = m.types.get(elem).element;
+                        return builder->CreateInBoundsGEP(
+                            mir_type(m, elem), base_ptr,
+                            {builder->getInt32(0), idx});
+                    }
                     if (out_pointee) *out_pointee = elem;
                     return builder->CreateInBoundsGEP(mir_type(m, elem), base_ptr, {idx});
                 }
@@ -1389,6 +1398,17 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                     if (out_pointee) *out_pointee = br.element;
                     return builder->CreateInBoundsGEP(
                         mir_type(m, bt), bp, {builder->getInt32(0), idx});
+                }
+                if ((br.kind == MIRTypeKind::Pointer ||
+                     br.kind == MIRTypeKind::Reference) &&
+                    br.element != MIR_INVALID_ID && br.element < m.types.size() &&
+                    m.types.get(br.element).kind == MIRTypeKind::Array) {
+                    // value holds a pointer/reference to a fixed array
+                    const MIRTypeRecord& ar = m.types.get(br.element);
+                    if (out_pointee) *out_pointee = ar.element;
+                    return builder->CreateInBoundsGEP(
+                        mir_type(m, br.element), bp,
+                        {builder->getInt32(0), idx});
                 }
                 if (out_pointee) *out_pointee = br.element;
                 return builder->CreateInBoundsGEP(mir_type(m, br.element), bp, {idx});

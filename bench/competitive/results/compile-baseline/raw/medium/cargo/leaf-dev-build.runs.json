@@ -1,0 +1,222 @@
+{
+  "arm": "cargo",
+  "generated_at": "2026-12-25T11:05:39Z",
+  "samples": [
+    {
+      "binary": "target/debug/app",
+      "binary_bytes": 4704616,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.73,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample0.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample0.binary.stdout",
+        "stdout_sha256": "84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a",
+        "sys_ms": 2.766,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.263
+      },
+      "binary_sha256": "3859255cfc870e46160033a4539537eac0ac44000021bb2b1325be44c8f25196",
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build",
+      "edit": {
+        "baseline_sha256": "96be76a593954a865a971e82448b3d7c28170fdf0803fbcf1a9fdc9d6aba9a55",
+        "changed": true,
+        "edit_kind": "body",
+        "edit_target": "leaf",
+        "edited_sha256": "daada7ebf14d82a68a5224b81508ffb1d0e346101535c117295da6e20bfe7abd",
+        "mtime_ns_after": 1798196748617209709,
+        "mtime_ns_before": 1798195825602656332,
+        "rel": "pkg_49/src/f_00.rs"
+      },
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build-env/home",
+      "load_after": 2.736328125,
+      "load_before": 2.736328125,
+      "logs": {
+        "stderr": "logs/medium/cargo/leaf-dev-build/sample0.stderr.log",
+        "stdout": "logs/medium/cargo/leaf-dev-build/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 92.367,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195825602656332,
+        "rel": "pkg_49/src/f_00.rs",
+        "restored_sha256": "96be76a593954a865a971e82448b3d7c28170fdf0803fbcf1a9fdc9d6aba9a55"
+      },
+      "sample": 0,
+      "stderr_bytes": 282,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample0.stdout.log",
+      "stdout_sha256": "84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a",
+      "sys_ms": 136.05,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build-env/tmp",
+      "user_ms": 125.619,
+      "wall_ms": 242.148
+    },
+    {
+      "binary": "target/debug/app",
+      "binary_bytes": 4704616,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.84,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample1.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample1.binary.stdout",
+        "stdout_sha256": "84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a",
+        "sys_ms": 2.075,
+        "timed_out": false,
+        "user_ms": 1.037,
+        "wall_ms": 5.546
+      },
+      "binary_sha256": "3859255cfc870e46160033a4539537eac0ac44000021bb2b1325be44c8f25196",
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build",
+      "edit": {
+        "baseline_sha256": "96be76a593954a865a971e82448b3d7c28170fdf0803fbcf1a9fdc9d6aba9a55",
+        "changed": true,
+        "edit_kind": "body",
+        "edit_target": "leaf",
+        "edited_sha256": "daada7ebf14d82a68a5224b81508ffb1d0e346101535c117295da6e20bfe7abd",
+        "mtime_ns_after": 1798196748873391365,
+        "mtime_ns_before": 1798195825602656332,
+        "rel": "pkg_49/src/f_00.rs"
+      },
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build-env/home",
+      "load_after": 2.736328125,
+      "load_before": 2.736328125,
+      "logs": {
+        "stderr": "logs/medium/cargo/leaf-dev-build/sample1.stderr.log",
+        "stdout": "logs/medium/cargo/leaf-dev-build/sample1.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 73.215,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195825602656332,
+        "rel": "pkg_49/src/f_00.rs",
+        "restored_sha256": "96be76a593954a865a971e82448b3d7c28170fdf0803fbcf1a9fdc9d6aba9a55"
+      },
+      "sample": 1,
+      "stderr_bytes": 282,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample1.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample1.stdout.log",
+      "stdout_sha256": "84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a",
+      "sys_ms": 125.849,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build-env/tmp",
+      "user_ms": 130.875,
+      "wall_ms": 231.597
+    },
+    {
+      "binary": "target/debug/app",
+      "binary_bytes": 4704616,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.73,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample2.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample2.binary.stdout",
+        "stdout_sha256": "84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a",
+        "sys_ms": 2.599,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.3
+      },
+      "binary_sha256": "3859255cfc870e46160033a4539537eac0ac44000021bb2b1325be44c8f25196",
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build",
+      "edit": {
+        "baseline_sha256": "96be76a593954a865a971e82448b3d7c28170fdf0803fbcf1a9fdc9d6aba9a55",
+        "changed": true,
+        "edit_kind": "body",
+        "edit_target": "leaf",
+        "edited_sha256": "daada7ebf14d82a68a5224b81508ffb1d0e346101535c117295da6e20bfe7abd",
+        "mtime_ns_after": 1798196749118931096,
+        "mtime_ns_before": 1798195825602656332,
+        "rel": "pkg_49/src/f_00.rs"
+      },
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build-env/home",
+      "load_after": 2.736328125,
+      "load_before": 2.736328125,
+      "logs": {
+        "stderr": "logs/medium/cargo/leaf-dev-build/sample2.stderr.log",
+        "stdout": "logs/medium/cargo/leaf-dev-build/sample2.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 73.215,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195825602656332,
+        "rel": "pkg_49/src/f_00.rs",
+        "restored_sha256": "96be76a593954a865a971e82448b3d7c28170fdf0803fbcf1a9fdc9d6aba9a55"
+      },
+      "sample": 2,
+      "stderr_bytes": 282,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample2.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/sample2.stdout.log",
+      "stdout_sha256": "84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a",
+      "sys_ms": 126.848,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build-env/tmp",
+      "user_ms": 124.537,
+      "wall_ms": 232.115
+    }
+  ],
+  "scale": "medium",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-leaf-dev-build",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 2.736328125,
+      "load_before": 2.57861328125,
+      "logs": {
+        "stderr": "logs/medium/cargo/leaf-dev-build/setup.stderr.log",
+        "stdout": "logs/medium/cargo/leaf-dev-build/setup.stdout.log"
+      },
+      "peak_rss_mib": 102.566,
+      "stderr_bytes": 5574,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/leaf-dev-build/setup.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 2108.349,
+      "timed_out": false,
+      "user_ms": 7528.446,
+      "wall_ms": 8725.526
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "leaf-dev-build"
+}

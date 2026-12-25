@@ -872,3 +872,12 @@ func option_reference_loan_ends_at_last_use(env : &mut TestEnv) {
     var ch = "using std::vector;\nusing std::Option;\npublic func main() : int {\n    var v = vector<int>()\n    v.push(1)\n    var seen : int = 0\n    var r = v.get(0)\n    if(r is Option.Some) {\n        var Some(x) = r else unsafe { unreachable }\n        seen = *x\n    }\n    v.push(2)\n    return seen\n}\n"
     expect_compile_output_not_contains(env, "option_ref_loan_ends_at_last_use", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
 }
+// Two exclusive references returned by get_disjoint_mut carry the receiver
+// loan just like get_mut: mutating/reallocating the vector while either
+// reference is still live must be rejected by the borrow checker.
+@test
+func neg_disjoint_mut_references_keep_vector_loan(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::vector;\nusing std::mut_pair;\npublic func main() : int {\n    var v = vector<int>()\n    v.push(1)\n    v.push(2)\n    var r = v.get_disjoint_mut(0u, 1u)\n    if(r is mut_pair.Absent) { return 1 }\n    var Present(a, b) = r else unsafe { unreachable }\n    *a = 9\n    v.push(3)\n    *b = 8\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "disjoint_mut_loan_vector_push", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}

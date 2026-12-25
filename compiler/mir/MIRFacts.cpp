@@ -282,4 +282,11 @@ void compute_value_facts(const MIRModule& module, const MIRFunction& function,
     }
 }
 
+void compute_function_range_facts(const MIRModule& module, const MIRFunction& function,
+                                  MIRFunctionFacts& out,
+                                  const MIRRangeAnalysisOptions& options) {
+    compute_range_facts(module, function, out.range_facts, options);
+    out.has_range_facts = true;
+}
+
 } // namespace mir

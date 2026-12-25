@@ -1,0 +1,27 @@
+[compile-scale] generated rust/large: packages=50 functions=20000 loc=1045000 tree_sha256=b7d4811a11822b8d9acd6c0c674ce43ed1c3afa5859624d778eb5f7855519d50
+[compile-scale] RUN large cargo cold-check runs=1
+[compile-scale] DONE  large/cargo/cold-check: ok (36.38s)
+[compile-scale] RUN large cargo warm-noop-check runs=1
+[compile-scale] DONE  large/cargo/warm-noop-check: ok (36.37s)
+[compile-scale] RUN large cargo leaf-body-edit-check runs=1
+[compile-scale] DONE  large/cargo/leaf-body-edit-check: ok (36.75s)
+[compile-scale] RUN large cargo mid-body-edit-check runs=1
+[compile-scale] DONE  large/cargo/mid-body-edit-check: ok (42.44s)
+[compile-scale] RUN large cargo comment-edit-check runs=1
+[compile-scale] DONE  large/cargo/comment-edit-check: ok (37.00s)
+[compile-scale] RUN large cargo signature-break-check runs=1
+[compile-scale] DONE  large/cargo/signature-break-check: ok (36.74s)
+[compile-scale] RUN large cargo cold-dev-build runs=1
+[compile-scale] DONE  large/cargo/cold-dev-build: ok (37.19s)
+[compile-scale] RUN large cargo leaf-dev-build runs=1
+[compile-scale] DONE  large/cargo/leaf-dev-build: ok (37.13s)
+[compile-scale] RUN large cargo mid-body-edit-dev-build runs=1
+[compile-scale] DONE  large/cargo/mid-body-edit-dev-build: ok (42.91s)
+[compile-scale] RUN large cargo warm-noop-dev-build runs=1
+[compile-scale] DONE  large/cargo/warm-noop-dev-build: ok (37.40s)
+[compile-scale] RUN large cargo cold-release-build runs=1
+[compile-scale] DONE  large/cargo/cold-release-build: ok (31.72s)
+[compile-scale] RUN large cargo warm-noop-test runs=1
+[compile-scale] DONE  large/cargo/warm-noop-test: ok (42.72s)
+[compile-scale] RUN large cargo cold-load runs=1
+[compile-scale] DONE  large/cargo/cold-load: ok (36.97s)

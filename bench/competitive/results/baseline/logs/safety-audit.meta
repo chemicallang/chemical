@@ -1,0 +1,3 @@
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/safety-audit.sh
+start: 2026-12-25T08:40:31Z
+end: 2026-12-25T08:42:20Z

@@ -1,0 +1,2 @@
+[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/large/chemical-tcc/chemical-tcc-signature-break-check/pkg_26/src/entry.ch:5:25
+[lab] error emitting executable, returned status code 1

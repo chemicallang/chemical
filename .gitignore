@@ -1,3 +1,7 @@
+# Python bytecode from benchmark harness/tooling
+__pycache__/
+*.py[cod]
+
 lang/tests/update_feed/build/
 lang/tests/diagnostics/build/
 bench/ui-compare/build/
@@ -63,3 +67,6 @@ lang/examples/*/bench/build/
 
 # The P7.7 book's runnable hello example builds in place if --build-dir is omitted.
 lang/docs/ui/book/examples/*/build/
+
+# Root-level generated TCC object artifact
+/object_tcc.o

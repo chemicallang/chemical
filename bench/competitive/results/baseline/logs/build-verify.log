@@ -1,0 +1,7 @@
+=== verify incremental up-to-date 2026-12-25T08:43:56Z ===
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/build.sh --tcc -j 8
+[100%] Built target TCCCompiler
+tcc_rc=0
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/build.sh --llvm -j 8
+[100%] Built target Compiler
+llvm_rc=0

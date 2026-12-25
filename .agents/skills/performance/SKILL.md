@@ -11,7 +11,8 @@ The Chemical compiler is designed for speed. This document describes the key per
 > orchestration/pass pipeline this document optimizes; [AST Framework](../ast_framework/SKILL.md)
 > covers the node hierarchy and the arena allocator in depth; [Generics](../generics/SKILL.md)
 > covers generic instantiation and its synchronization; [Benchmark Dashboard](../benchmark_dashboard/SKILL.md)
-> covers the historical timing data collected in CI. Everything here is grounded in source
+> covers the historical timing data collected in CI; [Benchmark Proof](../bench_proof/SKILL.md)
+> is the mandatory same-host receipt workflow for any performance/size/safety claim. Everything here is grounded in source
 > with `file:line` references — verify against those before relying on a claim.
 
 ## Design Philosophy
@@ -662,7 +663,48 @@ dependency `has_changed` propagation (`Timestamp.cpp:14-39`, `LabBuildCompiler.c
 | `ast/base/ScopeValueMap.h` | Flat interpreter scope storage |
 | `server/utils/LRUCache.h` | LRU cache for LSP operations |
 
+## 11. Prove Performance Changes (Mandatory)
+
+**No performance, size, compile-time, or safety claim without a validated
+same-host receipt.** Load the [`bench_proof`](../bench_proof/SKILL.md) skill
+before making any such claim or changing compiler/MIR/std/codegen paths.
+
+- **Correct compiler size baseline:** the release `TCCCompiler` is **~4.0 MB**
+  (measured in this checkout: **4,001,592 B**; recorded
+  `lang/docs/safety-sharpen/metrics.json`: **3,989,304 B**). The **91.9 MB**
+  figure in `lang/docs/safety/perf-baseline.json` is stale debug-era data — do
+  not quote it as current size. The binding constraint is **≤4 MB goal with a
+  hard 5 MB ceiling**; run `./scripts/safety-sharpen-metrics.sh` for any
+  size-affecting change (no task may exceed the 5 MB wall; split optional
+  analyzers/plugins out instead).
+- **Proof workflow:** run `./scripts/bench-prove.sh doctor`, `build`, `run` for
+  the affected suites, `validate`, `gate`, and `report`/`self-test` as needed
+  (policy: `bench/competitive/README.md`, `METHODOLOGY.md`, schema
+  `bench/competitive/receipt.schema.json`). Receipts must be same-host,
+  ABBA/randomized, CPU-pinned, load-gated, A/A-controlled, parity-verified
+  before timing, with ≥10 runs and warmup; safe-tier benchmark source must have
+  **zero `unsafe` tokens/ops** and the zero-runtime audit must show no forbidden
+  runtime symbols (no VM/heap/GC/RC/effect/scheduler/unwinder/interpreter).
+  Missing rivals/toolchains are `unavailable`, never zero; no cross-host claims;
+  no universal-win claim. **Bend is excluded** from runtime/RSS/binary-size
+  comparisons (design inspiration only; at most a labelled checker appendix).
+- **Required paired tests:** negative compile-fail tests with stable `SAFE-*`
+  codes + positive regressions, mapped sanitizer/LLVM/TSAN gates, and
+  `./scripts/safety-sharpen-metrics.sh` (see the mapping table in the
+  `bench_proof` skill). Never delete or weaken tests, benchmarks, targets, or
+  losses; publish losses and update README/release tables only from receipts via
+  `./scripts/bench-prove.sh report` / `gen_report.py --check`.
+- **Drastic changes/deletions** (lifetime syntax, type sigils, default overflow
+  policy, linear std resources, public layout/ABI, closure/caps defaults,
+  removing std APIs) require explicit owner confirmation recorded in
+  [`docs/memory-safety-owner-decisions.md`](../../../../docs/memory-safety-owner-decisions.md)
+  and the deletion readiness gate before implementation/merge — stop and ask
+  first. Additive replacements, migration, probes/apps, and benchmarks come
+  first.
+
 ## Related Skills
+
+- [Benchmark Proof](../bench_proof/SKILL.md) — mandatory proof workflow, receipts, suites/targets, anti-cheat, deletion gate
 
 - [Build System (Lab)](../build_system/SKILL.md) — pass pipeline, job types, CLI flags, allocator strategy
 - [AST Framework](../ast_framework/SKILL.md) — `ASTAllocator`/`BatchAllocator` internals, node layout, dispatch

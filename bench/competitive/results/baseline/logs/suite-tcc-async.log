@@ -1,0 +1,690 @@
+==> Building TCCCompiler...
+[100%] Built target TCCCompiler
+==> Compiling tests...
+cmake-build-debug/TCCCompiler lang/tests/build.lab -o lang/tests/build/tests-tcc.exe --mode debug_quick --no-cache --arg-test-async
+File order seed: 13120337118098052176 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+<string>:3542: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:3563: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4393: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4394: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4409: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4410: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4513: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4514: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4520: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:4521: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5072: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5073: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5088: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5089: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5151: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5152: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5158: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5159: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5744: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5745: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5760: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5761: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5842: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5843: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5849: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:5850: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7110: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7111: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7126: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7127: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7189: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7190: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7196: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:7197: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9141: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9148: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9155: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9162: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9170: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9178: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9186: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9194: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9202: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:9210: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:12001: warning: function might return no value: 'std_stdstringmutable_data' in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:13668: warning: function might return no value: 'std_stdioIoErrorhas_message' in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:17065: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20033: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20034: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20054: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20055: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20170: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20171: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20231: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20232: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20252: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20253: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20368: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20369: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20778: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20779: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20794: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20795: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20857: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20858: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20864: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:20865: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21357: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21358: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21373: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21374: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21436: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21437: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21443: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:21444: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22115: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22116: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22183: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22184: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22257: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22258: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22278: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22279: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22394: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22395: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22804: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22805: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22820: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22821: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22883: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22884: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22890: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:22891: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23303: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23304: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23369: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23370: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23390: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23391: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23506: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23507: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23722: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23723: warning: assignment from incompatible pointer type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23788: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23809: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23924: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:23959: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:24857: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:24926: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:25014: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:25168: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:25303: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:41977: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:41999: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:42026: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:42053: warning: assignment discards qualifiers from pointer target type in lang/tests/build/lab/chemical.lab/build.lab.o
+<string>:3542: warning: assignment discards qualifiers from pointer target type in 
+<string>:3563: warning: assignment discards qualifiers from pointer target type in 
+<string>:4393: warning: assignment from incompatible pointer type in 
+<string>:4394: warning: assignment from incompatible pointer type in 
+<string>:4409: warning: assignment from incompatible pointer type in 
+<string>:4410: warning: assignment from incompatible pointer type in 
+<string>:4513: warning: assignment from incompatible pointer type in 
+<string>:4514: warning: assignment from incompatible pointer type in 
+<string>:4520: warning: assignment from incompatible pointer type in 
+<string>:4521: warning: assignment from incompatible pointer type in 
+<string>:5072: warning: assignment from incompatible pointer type in 
+<string>:5073: warning: assignment from incompatible pointer type in 
+<string>:5088: warning: assignment from incompatible pointer type in 
+<string>:5089: warning: assignment from incompatible pointer type in 
+<string>:5151: warning: assignment from incompatible pointer type in 
+<string>:5152: warning: assignment from incompatible pointer type in 
+<string>:5158: warning: assignment from incompatible pointer type in 
+<string>:5159: warning: assignment from incompatible pointer type in 
+<string>:5744: warning: assignment from incompatible pointer type in 
+<string>:5745: warning: assignment from incompatible pointer type in 
+<string>:5760: warning: assignment from incompatible pointer type in 
+<string>:5761: warning: assignment from incompatible pointer type in 
+<string>:5842: warning: assignment from incompatible pointer type in 
+<string>:5843: warning: assignment from incompatible pointer type in 
+<string>:5849: warning: assignment from incompatible pointer type in 
+<string>:5850: warning: assignment from incompatible pointer type in 
+<string>:7110: warning: assignment from incompatible pointer type in 
+<string>:7111: warning: assignment from incompatible pointer type in 
+<string>:7126: warning: assignment from incompatible pointer type in 
+<string>:7127: warning: assignment from incompatible pointer type in 
+<string>:7189: warning: assignment from incompatible pointer type in 
+<string>:7190: warning: assignment from incompatible pointer type in 
+<string>:7196: warning: assignment from incompatible pointer type in 
+<string>:7197: warning: assignment from incompatible pointer type in 
+<string>:9141: warning: assignment from incompatible pointer type in 
+<string>:9148: warning: assignment from incompatible pointer type in 
+<string>:9155: warning: assignment from incompatible pointer type in 
+<string>:9162: warning: assignment from incompatible pointer type in 
+<string>:9170: warning: assignment from incompatible pointer type in 
+<string>:9178: warning: assignment from incompatible pointer type in 
+<string>:9186: warning: assignment from incompatible pointer type in 
+<string>:9194: warning: assignment from incompatible pointer type in 
+<string>:9202: warning: assignment from incompatible pointer type in 
+<string>:9210: warning: assignment from incompatible pointer type in 
+<string>:12001: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:13668: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:17065: warning: assignment from incompatible pointer type in 
+<string>:20033: warning: assignment from incompatible pointer type in 
+<string>:20034: warning: assignment from incompatible pointer type in 
+<string>:20054: warning: assignment from incompatible pointer type in 
+<string>:20055: warning: assignment from incompatible pointer type in 
+<string>:20170: warning: assignment from incompatible pointer type in 
+<string>:20171: warning: assignment from incompatible pointer type in 
+<string>:20231: warning: assignment from incompatible pointer type in 
+<string>:20232: warning: assignment from incompatible pointer type in 
+<string>:20252: warning: assignment from incompatible pointer type in 
+<string>:20253: warning: assignment from incompatible pointer type in 
+<string>:20368: warning: assignment from incompatible pointer type in 
+<string>:20369: warning: assignment from incompatible pointer type in 
+<string>:20778: warning: assignment from incompatible pointer type in 
+<string>:20779: warning: assignment from incompatible pointer type in 
+<string>:20794: warning: assignment from incompatible pointer type in 
+<string>:20795: warning: assignment from incompatible pointer type in 
+<string>:20857: warning: assignment from incompatible pointer type in 
+<string>:20858: warning: assignment from incompatible pointer type in 
+<string>:20864: warning: assignment from incompatible pointer type in 
+<string>:20865: warning: assignment from incompatible pointer type in 
+<string>:21357: warning: assignment from incompatible pointer type in 
+<string>:21358: warning: assignment from incompatible pointer type in 
+<string>:21373: warning: assignment from incompatible pointer type in 
+<string>:21374: warning: assignment from incompatible pointer type in 
+<string>:21436: warning: assignment from incompatible pointer type in 
+<string>:21437: warning: assignment from incompatible pointer type in 
+<string>:21443: warning: assignment from incompatible pointer type in 
+<string>:21444: warning: assignment from incompatible pointer type in 
+<string>:22115: warning: assignment from incompatible pointer type in 
+<string>:22116: warning: assignment from incompatible pointer type in 
+<string>:22183: warning: assignment from incompatible pointer type in 
+<string>:22184: warning: assignment from incompatible pointer type in 
+<string>:22257: warning: assignment from incompatible pointer type in 
+<string>:22258: warning: assignment from incompatible pointer type in 
+<string>:22278: warning: assignment from incompatible pointer type in 
+<string>:22279: warning: assignment from incompatible pointer type in 
+<string>:22394: warning: assignment from incompatible pointer type in 
+<string>:22395: warning: assignment from incompatible pointer type in 
+<string>:22804: warning: assignment from incompatible pointer type in 
+<string>:22805: warning: assignment from incompatible pointer type in 
+<string>:22820: warning: assignment from incompatible pointer type in 
+<string>:22821: warning: assignment from incompatible pointer type in 
+<string>:22883: warning: assignment from incompatible pointer type in 
+<string>:22884: warning: assignment from incompatible pointer type in 
+<string>:22890: warning: assignment from incompatible pointer type in 
+<string>:22891: warning: assignment from incompatible pointer type in 
+<string>:23303: warning: assignment from incompatible pointer type in 
+<string>:23304: warning: assignment from incompatible pointer type in 
+<string>:23369: warning: assignment from incompatible pointer type in 
+<string>:23370: warning: assignment from incompatible pointer type in 
+<string>:23390: warning: assignment from incompatible pointer type in 
+<string>:23391: warning: assignment from incompatible pointer type in 
+<string>:23506: warning: assignment from incompatible pointer type in 
+<string>:23507: warning: assignment from incompatible pointer type in 
+<string>:23722: warning: assignment from incompatible pointer type in 
+<string>:23723: warning: assignment from incompatible pointer type in 
+<string>:23788: warning: assignment discards qualifiers from pointer target type in 
+<string>:23809: warning: assignment discards qualifiers from pointer target type in 
+<string>:23924: warning: assignment discards qualifiers from pointer target type in 
+<string>:23959: warning: assignment discards qualifiers from pointer target type in 
+<string>:24857: warning: assignment discards qualifiers from pointer target type in 
+<string>:24926: warning: assignment discards qualifiers from pointer target type in 
+<string>:25014: warning: assignment discards qualifiers from pointer target type in 
+<string>:25168: warning: assignment discards qualifiers from pointer target type in 
+<string>:25303: warning: assignment discards qualifiers from pointer target type in 
+<string>:41977: warning: assignment discards qualifiers from pointer target type in 
+<string>:41999: warning: assignment discards qualifiers from pointer target type in 
+<string>:42026: warning: assignment discards qualifiers from pointer target type in 
+<string>:42053: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'chemical-async-tests' at path 'lang/tests/build/tests-tcc.exe'
+[lab] Building module cstd (1 / 9)
+[lab] Building module core (2 / 9)
+[lab] Building module std (3 / 9)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[lab] Building module async (4 / 9)
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_exec' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:121:16
+[TypeCheck] warn[SAFE-GLOBAL-003]: mutable reference to the global 'g_reactor' escapes into a caller: every caller gets a `&mut` to the same object, so two threads can write it at once. The unsafe boundary asserts they are synchronized — hold a lock across every access, or make the global thread-local at /home/wakaztahir/work/Chemical/chemical/lang/libs/async/src/raw.ch:501:16
+[lab] Building module net (5 / 9)
+[lab] Building module test_env (6 / 9)
+[lab] Building module test_report (7 / 9)
+[lab] Building module test (8 / 9)
+[Parsed] /home/wakaztahir/work/Chemical/chemical/lang/libs/test/posix/launch.ch
+[Parser] warn: deprecated syntax, brackets should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/test/posix/launch.ch:21:22
+[Parser] warn: deprecated syntax, pointer should be before type at /home/wakaztahir/work/Chemical/chemical/lang/libs/test/posix/launch.ch:146:32
+[lab] Building module async_tests (9 / 9)
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:15:19
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:28:19
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:59:19
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:78:19
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:134:27
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:186:27
+[SymRes:link] info: deducing lambda function type by visiting body at /home/wakaztahir/work/Chemical/chemical/lang/tests/async/async_closure_test.ch:210:27
+<string>:3799: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3800: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3815: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3816: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3919: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3920: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3926: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:3927: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:4132: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:4153: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:4972: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:4973: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:4988: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:4989: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5051: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5052: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5058: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5059: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5933: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5934: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5949: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:5950: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:6031: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:6032: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:6038: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:6039: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7178: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7179: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7194: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7195: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7257: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7258: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7264: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:7265: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:11448: warning: function might return no value: 'std_stdstringmutable_data' in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:12404: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:14589: warning: function might return no value: 'std_stdioIoErrorhas_message' in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16841: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16848: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16855: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16862: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16870: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16878: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16886: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16894: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16902: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:16910: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:22200: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:22886: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:25859: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:25880: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26468: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26469: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26484: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26485: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26588: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26589: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26595: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:26596: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27186: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27187: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27202: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27203: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27306: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27307: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27313: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:27314: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28401: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28402: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28417: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28418: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28480: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28481: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28487: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:28488: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:29849: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:29889: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:30070: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:30249: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:30250: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:30281: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:30574: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:30579: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31784: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31785: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31800: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31801: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31863: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31864: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31870: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:31871: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32356: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32357: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32372: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32373: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32435: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32436: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32442: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32443: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32584: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:32605: warning: assignment discards qualifiers from pointer target type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33167: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33168: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33183: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33184: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33246: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33247: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33253: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:33254: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34292: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34293: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34308: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34309: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34436: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34437: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34443: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:34444: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:36016: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:36056: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:36064: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:36071: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:36102: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:36504: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37169: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37174: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37271: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37288: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37296: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37358: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37359: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37361: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37410: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37411: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37454: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37461: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37476: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37483: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37554: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:37586: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:38116: warning: cast between pointer and integer of different size in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:39528: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:40265: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:42011: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:42273: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:42452: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:42598: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:42895: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:43056: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:43282: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:43511: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:45155: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:45156: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:45157: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:45260: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:45261: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:48260: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:48261: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:48347: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:48348: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:49469: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:49470: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:49587: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:49588: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:49589: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:49590: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:51088: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:51586: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+<string>:55356: warning: assignment from incompatible pointer type in lang/tests/build/chemical-async-tests.dir/object_tcc.o
+==> Running tests...
+[1m[34mGroup: [90m(no-group)[0m
+  [32m- [1mtest_safe_tcp_loopback[0m[0m 1073741823
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_capture_await[0m[0m 1073741824
+    [32mPASS[0m
+
+  [32m- [1mchannel_handles_are_send_and_sync[0m[0m 1073741825
+    [32mPASS[0m
+
+  [32m- [1masync_public_value_types_are_send_and_sync[0m[0m 1073741826
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_noncapturing[0m[0m 1073741827
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_explicit_fn_once[0m[0m 1073741828
+    [32mPASS[0m
+
+  [32m- [1mtest_net_rejects_invalid_buffer_and_port[0m[0m 1073741829
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_as_fn_once_parameter[0m[0m 1073741830
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_generic_fn_once_bound[0m[0m 1073741831
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_noncapturing_explicit_fn_once[0m[0m 1073741832
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_param_fields[0m[0m 1073741833
+    [32mPASS[0m
+
+  [32m- [1mtest_posix_reactor_high_fd[0m[0m 1073741834
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_stored_in_field[0m[0m 1073741835
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_payload_literal[0m[0m 1073741836
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_param_method[0m[0m 1073741837
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_payload_suspend[0m[0m 1073741838
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_param_nested[0m[0m 1073741839
+    [32mPASS[0m
+
+  [32m- [1mtest_net_async_loopback[0m[0m 1073741840
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_dropped_before_poll[0m[0m 1073741841
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_payload_destructible[0m[0m 1073741842
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_param_destructible[0m[0m 1073741843
+    [32mPASS[0m
+
+  [32m- [1mtest_async_struct_param_address_of[0m[0m 1073741844
+    [32mPASS[0m
+
+  [32m- [1mtest_posix_reactor_mod_preserves_events[0m[0m 1073741845
+    [32mPASS[0m
+
+  [32m- [1mtest_async_spawn_await_timeout_or[0m[0m 1073741846
+    [32mPASS[0m
+
+  [32m- [1mchannel_future_outlives_channel_handles[0m[0m 1073741847
+    [32mPASS[0m
+
+  [32m- [1mtest_async_spawn_await_select[0m[0m 1073741848
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_cancel_destroys_capture[0m[0m 1073741849
+    [32mPASS[0m
+
+  [32m- [1mtest_async_large_variant_eager[0m[0m 1073741850
+    [32mPASS[0m
+
+  [32m- [1mtest_async_large_variant_suspend[0m[0m 1073741851
+    [32mPASS[0m
+
+  [32m- [1mtest_async_large_variant_return_await[0m[0m 1073741852
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_return_await[0m[0m 1073741853
+    [32mPASS[0m
+
+  [32m- [1mtest_async_large_variant_spawn_blocking[0m[0m 1073741854
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_binop[0m[0m 1073741855
+    [32mPASS[0m
+
+  [32m- [1mtest_async_closure_normal_completion_drops_capture[0m[0m 1073741856
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_arg[0m[0m 1073741857
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_condition_bool[0m[0m 1073741858
+    [32mPASS[0m
+
+  [32m- [1mtest_posix_reactor_hup_wakes_reader[0m[0m 1073741859
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_returns_handle_result[0m[0m 1073741860
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_local[0m[0m 1073741861
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_chained_calls[0m[0m 1073741862
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_in_expression[0m[0m 1073741863
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_in_loop[0m[0m 1073741864
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_condition[0m[0m 1073741865
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_destructible_locals_across_await[0m[0m 1073741866
+    [32mPASS[0m
+
+  [32m- [1mtest_posix_reactor_readable_eof[0m[0m 1073741867
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_evaluation_order[0m[0m 1073741868
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_await_while_condition[0m[0m 1073741869
+    [32mPASS[0m
+
+  [32m- [1mtest_async_lazy_nested[0m[0m 1073741870
+    [32mPASS[0m
+
+  [32m- [1mtest_posix_reactor_two_pipes[0m[0m 1073741871
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_sequential[0m[0m 1073741872
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_in_loop[0m[0m 1073741873
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_in_branch[0m[0m 1073741874
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_ready_no_suspend[0m[0m 1073741875
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_destructible_locals[0m[0m 1073741876
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_transparent_await[0m[0m 1073741877
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_destructible_result[0m[0m 1073741878
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_destructible_result_block_on[0m[0m 1073741879
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_escaped_pointer[0m[0m 1073741880
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_destructible_arrays[0m[0m 1073741881
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_large_destructible_array[0m[0m 1073741882
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_large_array_field[0m[0m 1073741883
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_large_template_field_element[0m[0m 1073741884
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_large_template_array[0m[0m 1073741885
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_large_template_field[0m[0m 1073741886
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_large_array_cancel_drops[0m[0m 1073741887
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_arrays[0m[0m 1073741888
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_cancel_destroys_locals[0m[0m 1073741889
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_poll_counts[0m[0m 1073741890
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_method[0m[0m 1073741891
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_child_cancelled[0m[0m 1073741892
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_moved_local[0m[0m 1073741893
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_moved_param[0m[0m 1073741894
+    [32mPASS[0m
+
+  [32m- [1mtest_async_frame_param_live[0m[0m 1073741895
+    [32mPASS[0m
+
+  [32m- [1mtest_async_frame_field_move[0m[0m 1073741896
+    [32mPASS[0m
+
+  [32m- [1mtest_raw_escape_after_field_move[0m[0m 1073741897
+    [32mPASS[0m
+
+  [32m- [1mtest_nested_array_field_partial_local[0m[0m 1073741898
+    [32mPASS[0m
+
+  [32m- [1mtest_async_nested_array_field_whole[0m[0m 1073741899
+    [32mPASS[0m
+
+  [32m- [1mtest_async_nested_array_field_partial[0m[0m 1073741900
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_array_cancelled[0m[0m 1073741901
+    [32mPASS[0m
+
+  [32m- [1mtest_async_suspend_moved_array[0m[0m 1073741902
+    [32mPASS[0m
+
+  [32m- [1mtest_async_spawn_send_owned_frame[0m[0m 1073741903
+    [32mPASS[0m
+
+  [32m- [1mtest_async_spawn_send_cross_thread[0m[0m 1073741904
+    [32mPASS[0m
+
+  [32m- [1mtest_async_spawn_send_stored_handle[0m[0m 1073741905
+    [32mPASS[0m
+
+  [32m- [1mtest_future_custom_consumer[0m[0m 1073741906
+    [32mPASS[0m
+
+[1m[36mTest run summary[0m
+  Total: 84 | [32mPassed: [32m84[0m | [90mFailed: [31m0[0m
+
+[1mSummary: 84 tests - [32m84 passed[0m, [90m0 failed[0m
+

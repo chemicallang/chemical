@@ -1422,7 +1422,16 @@ parse_num_result<Value*> convert_number_to_value(ASTAllocator& alloc, TypeBuilde
         }
         default:
         final_block: {
-            if (std::string_view(value, value_size).find('.') != std::string_view::npos) {
+            const std::string_view number_text(value, value_size);
+            const bool is_hex = value_size >= 2 && value[0] == '0' &&
+                                (value[1] == 'x' || value[1] == 'X');
+            // decimal exponent notation (`1e3`, `4.84e+00`, `1.66E-03`) is a
+            // floating literal even without a decimal point. Hex digits cannot
+            // contain a decimal `e` exponent (0xFE stays an integer).
+            const bool has_exponent = !is_hex &&
+                (number_text.find('e') != std::string_view::npos ||
+                 number_text.find('E') != std::string_view::npos);
+            if (number_text.find('.') != std::string_view::npos || has_exponent) {
                 // TODO we should judge by the length of the string to give better value (support float128 on large doubles)
                 const auto num_value = parse_num(value, value_size, strtod);
                 return { new(alloc.allocate<DoubleValue>()) DoubleValue(num_value.result, typeBuilder.getDoubleType(), location), err.empty() ? num_value.error : err };

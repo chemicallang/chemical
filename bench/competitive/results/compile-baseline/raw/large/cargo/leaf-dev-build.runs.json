@@ -1,0 +1,100 @@
+{
+  "arm": "cargo",
+  "generated_at": "2026-12-25T11:42:16Z",
+  "samples": [
+    {
+      "binary": "target/debug/app",
+      "binary_bytes": 4704400,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.75,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/leaf-dev-build/sample0.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/leaf-dev-build/sample0.binary.stdout",
+        "stdout_sha256": "d05a1c2ea09e47d5c608e91eadbb14646701fba5b7285294bf4bb61515fe1aa0",
+        "sys_ms": 2.656,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.487
+      },
+      "binary_sha256": "5c5696aca04e5a932553d728790cac8f9f982beac0b948e486260dbcb7c1a88b",
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-leaf-dev-build",
+      "edit": {
+        "baseline_sha256": "80430ba17282eeeb548695d895fba48741257d3f18682ebe57f920d1fe007065",
+        "changed": true,
+        "edit_kind": "body",
+        "edit_target": "leaf",
+        "edited_sha256": "ea148403b3656dca6e827db14b1933a28a21444fba38f47924fd77463f7512fd",
+        "mtime_ns_after": 1798198973543493951,
+        "mtime_ns_before": 1798196851679378560,
+        "rel": "pkg_49/src/f_00.rs"
+      },
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-leaf-dev-build-env/home",
+      "load_after": 2.61474609375,
+      "load_before": 2.61474609375,
+      "logs": {
+        "stderr": "logs/large/cargo/leaf-dev-build/sample0.stderr.log",
+        "stdout": "logs/large/cargo/leaf-dev-build/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 130.254,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798196851679378560,
+        "rel": "pkg_49/src/f_00.rs",
+        "restored_sha256": "80430ba17282eeeb548695d895fba48741257d3f18682ebe57f920d1fe007065"
+      },
+      "sample": 0,
+      "stderr_bytes": 280,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/leaf-dev-build/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/leaf-dev-build/sample0.stdout.log",
+      "stdout_sha256": "d05a1c2ea09e47d5c608e91eadbb14646701fba5b7285294bf4bb61515fe1aa0",
+      "sys_ms": 162.444,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-leaf-dev-build-env/tmp",
+      "user_ms": 319.48,
+      "wall_ms": 453.715
+    }
+  ],
+  "scale": "large",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-leaf-dev-build",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 2.61474609375,
+      "load_before": 2.24072265625,
+      "logs": {
+        "stderr": "logs/large/cargo/leaf-dev-build/setup.stderr.log",
+        "stdout": "logs/large/cargo/leaf-dev-build/setup.stdout.log"
+      },
+      "peak_rss_mib": 161.461,
+      "stderr_bytes": 5524,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/leaf-dev-build/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/leaf-dev-build/setup.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 4383.137,
+      "timed_out": false,
+      "user_ms": 33789.046,
+      "wall_ms": 36514.369
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "leaf-dev-build"
+}

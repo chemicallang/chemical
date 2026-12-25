@@ -1,0 +1,51 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "checked-overflow"
+tier = "exploratory"
+claim_kind = "safety"
+placeholder = true
+test_self = false
+runs = 0
+warmup = 0
+order = "ABBA"
+max_load_1m = 0.5
+
+unavailable_reason = "P0.5 opt-in checked-release profile and @overflow(wrap) are not wired yet; this placeholder reserves the micro config and parity/overflow checks without claiming a result."
+prerequisites = [
+  "P0.5: opt-in checked-release profile/flag (release default semantics unchanged)",
+  "P0.5: @overflow(wrap) acceptance and MIR trap/overflow coverage",
+  "Safe-tier Chemical source with traps for signed add/sub/mul/neg and wrapping opt-out fixtures"
+]
+probe = "TCCCompiler --overflow-checks / opt-in checked-release flag support (P0.5)"
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "placeholder only; no timing/RSS/binary measurement claimed"
+
+[parity]
+mode = "stdout_sha256"
+expected_sha256 = ""
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = []
+overflow_policy = "checked-release opt-in NOT AVAILABLE (P0.5 pending); do not claim checked traps"
+
+[rival]
+name = "clang"
+language = "c"
+source_dir = "c"
+source = "c/main.c"
+compiler = "clang"
+flags = ["-O3", "-march=x86-64-v3"]
+pinned = "clang-23"
+tier = "strict-1to1"

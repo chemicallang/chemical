@@ -1,0 +1,3 @@
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/test.sh --tcc --safety
+start: 2026-12-25T08:26:24Z
+end: 2026-12-25T08:26:31Z

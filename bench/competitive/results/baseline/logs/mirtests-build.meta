@@ -1,0 +1,2 @@
+cmd: TMPDIR=/var/tmp/chem-tmp cmake --build cmake-build-debug --target MIRTests -j 8
+start: 2026-12-25T08:37:49Z

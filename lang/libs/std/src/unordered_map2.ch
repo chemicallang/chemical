@@ -258,6 +258,25 @@ public struct unordered_map<Key : Hashable + Eq, Value> {
         return Option.Some<&mut Value>(unsafe(&mut *ptr))
     }
 
+    // Returns exclusive references to two values under distinct keys. Equal
+    // keys, missing keys and the defensive same-node case return Absent;
+    // distinct keys in a map always resolve to distinct nodes, so the
+    // references cannot alias.
+    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<'self, Value> {
+        if(compare_now(key1, key2)) {
+            return mut_pair.Absent<'self, Value>()
+        }
+        const p1 = get_ptr(key1)
+        const p2 = get_ptr(key2)
+        if(p1 == null || p2 == null || p1 == p2) {
+            return mut_pair.Absent<'self, Value>()
+        }
+        return mut_pair.Present<'self, Value>(
+            unsafe(&mut *p1),
+            unsafe(&mut *p2)
+        )
+    }
+
     public func at_mut(&mut self, key : &Key) : &mut Value {
         const ptr = get_ptr(key)
         if(ptr == null) { unsafe(panic("map key not found")) }

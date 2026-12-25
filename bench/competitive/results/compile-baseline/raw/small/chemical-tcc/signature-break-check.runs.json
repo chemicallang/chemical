@@ -1,0 +1,199 @@
+{
+  "arm": "chemical-tcc",
+  "generated_at": "2026-12-25T10:48:26Z",
+  "samples": [
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check",
+      "edit": {
+        "baseline_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf",
+        "changed": true,
+        "edit_kind": "signature",
+        "edit_target": "mid",
+        "edited_sha256": "ec71a4e825e9dae9a0ff0e3b420936bac62741cd391a879a7ad52456d683a686",
+        "mtime_ns_after": 1798195707475082594,
+        "mtime_ns_before": 1798195461331472563,
+        "rel": "pkg_25/src/entry.ch"
+      },
+      "error_snippet": [
+        "[lab] error: failure during symbol resolution in the module pkg_26",
+        "[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/pkg_26/src/entry.ch:5:25",
+        "[lab] error emitting executable, returned status code 1"
+      ],
+      "exit_code": 1,
+      "expected_failure_observed": true,
+      "home": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check-env/home",
+      "load_after": 4.404296875,
+      "load_before": 4.404296875,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/signature-break-check/sample0.stderr.log",
+        "stdout": "logs/small/chemical-tcc/signature-break-check/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 24.84,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195461331472563,
+        "rel": "pkg_25/src/entry.ch",
+        "restored_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf"
+      },
+      "sample": 0,
+      "stderr_bytes": 279,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/sample0.stdout.log",
+      "stdout_sha256": "a2d53e0f8274c18645a77a8ce16d8b1c8ec8f26451677cb2176bc144029f0ba2",
+      "sys_ms": 219.149,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check-env/tmp",
+      "user_ms": 941.919,
+      "wall_ms": 583.994
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check",
+      "edit": {
+        "baseline_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf",
+        "changed": true,
+        "edit_kind": "signature",
+        "edit_target": "mid",
+        "edited_sha256": "ec71a4e825e9dae9a0ff0e3b420936bac62741cd391a879a7ad52456d683a686",
+        "mtime_ns_after": 1798195708062070674,
+        "mtime_ns_before": 1798195461331472563,
+        "rel": "pkg_25/src/entry.ch"
+      },
+      "error_snippet": [
+        "[lab] error: failure during symbol resolution in the module pkg_26",
+        "[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/pkg_26/src/entry.ch:5:25",
+        "[lab] error emitting executable, returned status code 1"
+      ],
+      "exit_code": 1,
+      "expected_failure_observed": true,
+      "home": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check-env/home",
+      "load_after": 4.404296875,
+      "load_before": 4.404296875,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/signature-break-check/sample1.stderr.log",
+        "stdout": "logs/small/chemical-tcc/signature-break-check/sample1.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 24.93,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195461331472563,
+        "rel": "pkg_25/src/entry.ch",
+        "restored_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf"
+      },
+      "sample": 1,
+      "stderr_bytes": 279,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/sample1.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/sample1.stdout.log",
+      "stdout_sha256": "34e6ade6676119d7bf80ceba1c127863b10d80440bbdfc65771e8e6ef56e0989",
+      "sys_ms": 224.521,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check-env/tmp",
+      "user_ms": 896.072,
+      "wall_ms": 555.078
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check",
+      "edit": {
+        "baseline_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf",
+        "changed": true,
+        "edit_kind": "signature",
+        "edit_target": "mid",
+        "edited_sha256": "ec71a4e825e9dae9a0ff0e3b420936bac62741cd391a879a7ad52456d683a686",
+        "mtime_ns_after": 1798195708619393639,
+        "mtime_ns_before": 1798195461331472563,
+        "rel": "pkg_25/src/entry.ch"
+      },
+      "error_snippet": [
+        "[lab] error: failure during symbol resolution in the module pkg_26",
+        "[SymRes:link] error: function parameter 'c' doesn't have a default value and no argument exists for it at /var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/pkg_26/src/entry.ch:5:25",
+        "[lab] error emitting executable, returned status code 1"
+      ],
+      "exit_code": 1,
+      "expected_failure_observed": true,
+      "home": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check-env/home",
+      "load_after": 4.404296875,
+      "load_before": 4.404296875,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/signature-break-check/sample2.stderr.log",
+        "stdout": "logs/small/chemical-tcc/signature-break-check/sample2.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 25.09,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798195461331472563,
+        "rel": "pkg_25/src/entry.ch",
+        "restored_sha256": "58814e60c9d9828ffb41477976f20998ff5a6efb662b8e5e72d6af64c9f6cabf"
+      },
+      "sample": 2,
+      "stderr_bytes": 279,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/sample2.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/sample2.stdout.log",
+      "stdout_sha256": "6d9b360196ea7a5b0babd866a4e159a8ac6198f2f7989e68a301a61cf578e19a",
+      "sys_ms": 211.514,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check-env/tmp",
+      "user_ms": 944.001,
+      "wall_ms": 563.407
+    }
+  ],
+  "scale": "small",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+        "app/chemical.mod",
+        "--check",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check/out/check.bin"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/small/chemical-tcc/chemical-tcc-signature-break-check",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 4.404296875,
+      "load_before": 4.0908203125,
+      "logs": {
+        "stderr": "logs/small/chemical-tcc/signature-break-check/setup.stderr.log",
+        "stdout": "logs/small/chemical-tcc/signature-break-check/setup.stdout.log"
+      },
+      "peak_rss_mib": 34.352,
+      "stderr_bytes": 0,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/small/chemical-tcc/signature-break-check/setup.stdout.log",
+      "stdout_sha256": "b0a85c91cd15cff2011de5d1a9bd1be2d57ad0218a5a90f38fecfb373dbd4953",
+      "sys_ms": 354.757,
+      "timed_out": false,
+      "user_ms": 2355.878,
+      "wall_ms": 1332.001
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "signature-break-check"
+}

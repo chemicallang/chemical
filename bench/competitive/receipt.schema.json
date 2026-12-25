@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chemicallang.dev/bench/competitive/receipt.schema.json",
+  "title": "Chemical competitive benchmark receipt (chemical-bench.v1)",
+  "description": "Claim-bearing receipt schema for bench/competitive. Every field is evidence; unavailable rivals are recorded as unavailable, never zero. Targets in targets.json are targets, not measured claims.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "suite",
+    "workload",
+    "tier",
+    "status",
+    "labels",
+    "self_test",
+    "chemical_version",
+    "commit",
+    "compiler",
+    "rivals",
+    "pins",
+    "flags",
+    "scope",
+    "source_sha256",
+    "environment",
+    "config",
+    "parity",
+    "measurements",
+    "ratio",
+    "aa_control",
+    "safety",
+    "target_evaluation",
+    "claim",
+    "artifacts",
+    "unavailable"
+  ],
+  "properties": {
+    "schema": {"const": "chemical-bench.v1"},
+    "suite": {"type": "string", "minLength": 1},
+    "workload": {"type": "string", "minLength": 1},
+    "variant": {"type": ["string", "null"]},
+    "tier": {
+      "enum": ["strict-1to1", "idiomatic-safe", "unchecked-internal", "exploratory"]
+    },
+    "status": {"enum": ["ok", "unavailable", "error"]},
+    "labels": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "self_test": {"type": "boolean"},
+    "chemical_version": {"type": "string", "minLength": 1},
+    "commit": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["base", "head", "head_dirty"],
+      "properties": {
+        "base": {"type": "string"},
+        "head": {"type": "string"},
+        "head_dirty": {"type": "boolean"}
+      }
+    },
+    "compiler": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["binary_sha256", "tcc_sha256", "llvm_sha256", "path", "version", "kind"],
+      "properties": {
+        "binary_sha256": {"type": ["string", "null"]},
+        "tcc_sha256": {"type": ["string", "null"]},
+        "llvm_sha256": {"type": ["string", "null"]},
+        "path": {"type": ["string", "null"]},
+        "version": {"type": ["string", "null"]},
+        "kind": {"type": "string"}
+      }
+    },
+    "rivals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["name", "version", "pinned", "pinned_match", "compiler_sha256", "flags"],
+        "properties": {
+          "name": {"type": "string"},
+          "version": {"type": "string"},
+          "pinned": {"type": "string"},
+          "pinned_match": {"type": "boolean"},
+          "compiler_sha256": {"type": ["string", "null"]},
+          "flags": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "flags": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["chemical", "rival", "overflow_policy", "runtime"],
+      "properties": {
+        "chemical": {"type": "array", "items": {"type": "string"}},
+        "rival": {"type": "array", "items": {"type": "string"}},
+        "overflow_policy": {"type": "string"},
+        "runtime": {"type": "string"}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["process_included", "single_threaded", "allocator", "linker", "fma"],
+      "properties": {
+        "process_included": {"type": "boolean"},
+        "single_threaded": {"type": "boolean"},
+        "allocator": {"type": "string"},
+        "linker": {"type": "string"},
+        "fma": {"type": "string"},
+        "notes": {"type": ["string", "null"]}
+      }
+    },
+    "source_sha256": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["chemical", "rival", "workload_inputs"],
+      "properties": {
+        "chemical": {"type": "string", "minLength": 1},
+        "rival": {"type": "string", "minLength": 1},
+        "workload_inputs": {"type": "string", "minLength": 1}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "cpu",
+        "vcpus",
+        "os",
+        "kernel",
+        "cpu_governor",
+        "smt",
+        "load_1m_start",
+        "load_1m_max",
+        "steal_jiffies",
+        "host_fingerprint_sha256"
+      ],
+      "properties": {
+        "cpu": {"type": "string", "minLength": 1},
+        "vcpus": {"type": "integer", "minimum": 1},
+        "os": {"type": "string", "minLength": 1},
+        "kernel": {"type": "string", "minLength": 1},
+        "arch": {"type": "string"},
+        "cpu_governor": {"type": "string"},
+        "smt": {"type": "string"},
+        "load_1m_start": {"type": "number", "minimum": 0},
+        "load_1m_max": {"type": "number", "minimum": 0},
+        "steal_jiffies": {"type": "integer", "minimum": 0},
+        "host_fingerprint_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "runs",
+        "warmup",
+        "order",
+        "executed_order",
+        "pinned",
+        "cpu_pin",
+        "max_load_1m",
+        "load_1m_observed_max",
+        "load_ok",
+        "random_seed",
+        "aa_runs"
+      ],
+      "properties": {
+        "runs": {"type": "integer", "minimum": 0},
+        "warmup": {"type": "integer", "minimum": 0},
+        "order": {"enum": ["ABBA", "random"]},
+        "executed_order": {"type": "array", "items": {"type": "string"}},
+        "pinned": {"type": "boolean"},
+        "cpu_pin": {"type": ["integer", "null"]},
+        "pin_mechanism": {"type": ["string", "null"]},
+        "max_load_1m": {"type": "number", "minimum": 0},
+        "load_1m_observed_max": {"type": "number", "minimum": 0},
+        "load_ok": {"type": "boolean"},
+        "random_seed": {"type": ["integer", "null"]},
+        "aa_runs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "parity": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["ok", "mode", "stdout_sha256", "rival_stdout_sha256", "expected_sha256", "size_bytes", "max_diff", "scrub", "reason"],
+      "properties": {
+        "ok": {"type": "boolean"},
+        "mode": {"type": "string", "minLength": 1},
+        "stdout_sha256": {"type": ["string", "null"]},
+        "rival_stdout_sha256": {"type": ["string", "null"]},
+        "expected_sha256": {"type": ["string", "null"]},
+        "size_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "max_diff": {"type": ["number", "null"], "minimum": 0},
+        "scrub": {"type": "object", "additionalProperties": true},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "measurements": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["chemical", "rival"],
+      "properties": {
+        "chemical": {"anyOf": [{"$ref": "#/$defs/measurement"}, {"type": "null"}]},
+        "rival": {"anyOf": [{"$ref": "#/$defs/measurement"}, {"type": "null"}]}
+      }
+    },
+    "ratio": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["median", "ci95", "verdict"],
+          "properties": {
+            "median": {"type": "number", "minimum": 0},
+            "ci95": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {"type": "number", "minimum": 0}
+            },
+            "verdict": {"enum": ["faster", "slower", "inconclusive"]}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "aa_control": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["ok", "ratio", "ci95", "runs", "median_a_ms", "median_b_ms"],
+          "properties": {
+            "ok": {"type": "boolean"},
+            "ratio": {"type": ["number", "null"], "minimum": 0},
+            "ci95": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {"type": "number", "minimum": 0}
+                },
+                {"type": "null"}
+              ]
+            },
+            "runs": {"type": "integer", "minimum": 0},
+            "median_a_ms": {"type": ["number", "null"], "minimum": 0},
+            "median_b_ms": {"type": ["number", "null"], "minimum": 0}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "tier_unsafe_tokens",
+        "unsafe_tokens",
+        "ffi_tokens",
+        "raw_tokens",
+        "source_audit",
+        "compiler_safety_audit",
+        "negative_tests",
+        "sanitizers",
+        "runtime_audit"
+      ],
+      "properties": {
+        "tier_unsafe_tokens": {"type": "integer", "minimum": 0},
+        "unsafe_tokens": {"type": "integer", "minimum": 0},
+        "ffi_tokens": {"type": "integer", "minimum": 0},
+        "raw_tokens": {"type": "integer", "minimum": 0},
+        "source_audit": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "compiler_safety_audit": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["available", "unsafe_ops", "raw_ptr_ops", "ffi_in_bench_source", "note"],
+          "properties": {
+            "available": {"type": "boolean"},
+            "unsafe_ops": {"type": ["integer", "null"], "minimum": 0},
+            "raw_ptr_ops": {"type": ["integer", "null"], "minimum": 0},
+            "ffi_in_bench_source": {"type": ["integer", "null"], "minimum": 0},
+            "note": {"type": ["string", "null"]}
+          }
+        },
+        "negative_tests": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["suite", "passed", "count", "note"],
+          "properties": {
+            "suite": {"type": "string"},
+            "passed": {"type": ["boolean", "null"]},
+            "count": {"type": ["integer", "null"], "minimum": 0},
+            "note": {"type": ["string", "null"]}
+          }
+        },
+        "sanitizers": {"type": "array", "items": {"type": "string"}},
+        "runtime_audit": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "ok",
+                "forbidden_runtime_symbols",
+                "forbidden_count",
+                "forbidden_strings",
+                "linked_libs",
+                "unexpected_libs",
+                "allow_pthread",
+                "symbols_checked",
+                "audited_forbidden_patterns",
+                "reasons"
+              ],
+              "properties": {
+                "ok": {"type": "boolean"},
+                "forbidden_runtime_symbols": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                },
+                "forbidden_count": {"type": "integer", "minimum": 0},
+                "forbidden_strings": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                },
+                "linked_libs": {"type": "array", "items": {"type": "string"}},
+                "unexpected_libs": {"type": "array", "items": {"type": "string"}},
+                "allow_pthread": {"type": "boolean"},
+                "symbols_checked": {"type": "integer", "minimum": 0},
+                "audited_forbidden_patterns": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                },
+                "reasons": {"type": "array", "items": {"type": "string"}}
+              }
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "target_evaluation": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["suite", "workload", "target_found", "evaluated", "met", "claim_eligible", "checks", "reason"],
+      "properties": {
+        "suite": {"type": "string"},
+        "workload": {"type": "string"},
+        "target_found": {"type": "boolean"},
+        "evaluated": {"type": "boolean"},
+        "met": {"type": ["boolean", "null"]},
+        "claim_eligible": {"type": "boolean"},
+        "checks": {"type": "array", "items": {"type": "object"}},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["kind", "targets_met", "claimed", "losses"],
+      "properties": {
+        "kind": {
+          "enum": ["feature", "perf", "size", "compile", "safety", "self-test"]
+        },
+        "targets_met": {"type": ["boolean", "null"]},
+        "claimed": {"type": "boolean"},
+        "losses": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["raw_runs", "raw_runs_sha256", "commands", "receipt_path", "generated_at"],
+      "properties": {
+        "raw_runs": {"type": ["string", "null"]},
+        "raw_runs_sha256": {"type": ["string", "null"]},
+        "commands": {"type": "array", "items": {"type": "string"}},
+        "receipt_path": {"type": ["string", "null"]},
+        "generated_at": {"type": "string", "minLength": 1},
+        "schema_sha256": {"type": "string"},
+        "harness_sha256": {"type": "string"}
+      }
+    },
+    "unavailable": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["reason"],
+          "properties": {
+            "reason": {"type": "string", "minLength": 1},
+            "probe": {"type": ["string", "null"]},
+            "minimum_install": {"type": "array", "items": {"type": "string"}},
+            "placeholder": {"type": "boolean"}
+          }
+        },
+        {"type": "null"}
+      ]
+    }
+  },
+  "$defs": {
+    "measurement": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "samples_ms",
+        "median_ms",
+        "ci95_ms",
+        "mad_ms",
+        "instructions",
+        "cycles",
+        "peak_rss_mib",
+        "median_rss_mib",
+        "stripped_bytes",
+        "binary_bytes",
+        "compile_ms"
+      ],
+      "properties": {
+        "samples_ms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "number", "minimum": 0}
+        },
+        "median_ms": {"type": "number", "minimum": 0},
+        "ci95_ms": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "number", "minimum": 0}
+        },
+        "mad_ms": {"type": "number", "minimum": 0},
+        "instructions": {"type": ["integer", "null"], "minimum": 0},
+        "cycles": {"type": ["integer", "null"], "minimum": 0},
+        "peak_rss_mib": {"type": "number", "minimum": 0},
+        "median_rss_mib": {"type": "number", "minimum": 0},
+        "stripped_bytes": {"type": "integer", "minimum": 0},
+        "binary_bytes": {"type": "integer", "minimum": 0},
+        "compile_ms": {"type": ["number", "null"], "minimum": 0},
+        "perf_note": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

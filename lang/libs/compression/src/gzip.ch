@@ -457,25 +457,29 @@ func gz_fixed_token_bits(tokens : &vector<u32>) : u64 {
 
 // ── Huffman code lengths ────────────────────────────────────────────────────
 
-func gz_resize_u8(v : &mut vector<u8>, n : size_t, value : u8) {
+func gz_resize_u8(v : &mut vector<u8>, n : size_t, value : u8) : bool {
     while(v.size() < n) {
-        if(!v.try_push(value)) { return }
+        if(!v.try_push(value)) { return false }
     }
+    return true
 }
 
-func gz_resize_u32(v : &mut vector<u32>, n : size_t, value : u32) {
+func gz_resize_u32(v : &mut vector<u32>, n : size_t, value : u32) : bool {
     while(v.size() < n) {
-        if(!v.try_push(value)) { return }
+        if(!v.try_push(value)) { return false }
     }
+    return true
 }
 
-func gz_resize_u16(v : &mut vector<u16>, n : size_t, value : u16) {
+func gz_resize_u16(v : &mut vector<u16>, n : size_t, value : u16) : bool {
     while(v.size() < n) {
-        if(!v.try_push(value)) { return }
+        if(!v.try_push(value)) { return false }
     }
+    return true
 }
 
 // Code lengths for `freq`, limited to `max_bits`, written into `lengths`.
+// Returns false on allocation failure (the caller reports OutOfMemory).
 //
 // A plain Huffman tree first; when it is deeper than the format allows, the
 // overflow is repaired the way zlib does it (move a leaf down, give the
@@ -483,9 +487,9 @@ func gz_resize_u16(v : &mut vector<u16>, n : size_t, value : u16) {
 // the least frequent symbols first. Length 0 means "symbol unused". At least
 // two symbols always get a code: an incomplete tree is accepted by some
 // inflaters and rejected by others, and the extra code costs one bit.
-public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) {
+public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) : bool {
     var m = freq.size()
-    gz_resize_u8(lengths, m, 0)
+    if(!gz_resize_u8(lengths, m, 0)) { return false }
     var i : size_t = 0
     while(i < m) {
         lengths.set(i, 0)
@@ -503,21 +507,21 @@ public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max
     if(nonzero == 0) {
         lengths.set(0, 1)
         if(m > 1) { lengths.set(1, 1) }
-        return
+        return true
     }
     if(nonzero == 1) {
         lengths.set(only, 1)
         var other : size_t = 0
         if(only == 0) { other = 1 }
         if(other < m) { lengths.set(other, 1) }
-        return
+        return true
     }
 
     var nodes = 2 * m
     var weight = vector<u64>()
     var parent = vector<int>()
     var active = vector<u8>()
-    if(!weight.try_reserve(nodes) || !parent.try_reserve(nodes) || !active.try_reserve(nodes)) { return }
+    if(!weight.try_reserve(nodes) || !parent.try_reserve(nodes) || !active.try_reserve(nodes)) { return false }
     i = 0
     while(i < nodes) {
         var w : u64 = 0
@@ -526,7 +530,7 @@ public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max
             w = freq.at(i) as u64
             if(freq.at(i) > 0) { a = 1 }
         }
-        if(!weight.try_push(w) || !parent.try_push(-1) || !active.try_push(a)) { return }
+        if(!weight.try_push(w) || !parent.try_push(-1) || !active.try_push(a)) { return false }
         i = i + 1
     }
 
@@ -566,7 +570,7 @@ public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max
     }
 
     var count = vector<u32>()
-    gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)
+    if(!gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)) { return false }
     i = 0
     while(i < m) {
         if(freq.at(i) > 0) {
@@ -612,7 +616,7 @@ public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max
     i = 0
     while(i < m) {
         if(freq.at(i) > 0) {
-            if(!syms.try_push(i)) { return }
+            if(!syms.try_push(i)) { return false }
         }
         i = i + 1
     }
@@ -644,14 +648,15 @@ public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max
         }
         len = len - 1
     }
+    return true
 }
 
 // Canonical codes (RFC 1951 §3.2.2) from code lengths.
-public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) {
+public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) : bool {
     var m = lengths.size()
-    gz_resize_u16(codes, m, 0)
+    if(!gz_resize_u16(codes, m, 0)) { return false }
     var count = vector<u32>()
-    gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)
+    if(!gz_resize_u32(&mut count, (max_bits as size_t) + 1, 0)) { return false }
     var i : size_t = 0
     while(i < m) {
         var l = lengths.at(i) as uint
@@ -659,7 +664,7 @@ public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max
         i = i + 1
     }
     var next = vector<u32>()
-    gz_resize_u32(&mut next, (max_bits as size_t) + 2, 0)
+    if(!gz_resize_u32(&mut next, (max_bits as size_t) + 2, 0)) { return false }
     var code : uint = 0
     var bits : uint = 1
     while(bits <= max_bits) {
@@ -676,6 +681,7 @@ public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max
         }
         i = i + 1
     }
+    return true
 }
 
 // ── Dynamic-Huffman block ──────────────────────────────────────────────────
@@ -723,8 +729,11 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
 
     var lit_freq = vector<u32>()
     var dist_freq = vector<u32>()
-    gz_resize_u32(&mut lit_freq, LIT_CODES, 0)
-    gz_resize_u32(&mut dist_freq, DIST_CODES, 0)
+    if(!gz_resize_u32(&mut lit_freq, LIT_CODES, 0) ||
+       !gz_resize_u32(&mut dist_freq, DIST_CODES, 0)) {
+        out.failed = true
+        return false
+    }
 
     var i : size_t = 0
     while(i < tokens.size()) {
@@ -743,8 +752,11 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
 
     var lit_len = vector<u8>()
     var dist_len = vector<u8>()
-    gz_build_lengths(&lit_freq, &mut lit_len, MAX_LIT_BITS)
-    gz_build_lengths(&dist_freq, &mut dist_len, MAX_DIST_BITS)
+    if(!gz_build_lengths(&lit_freq, &mut lit_len, MAX_LIT_BITS) ||
+       !gz_build_lengths(&dist_freq, &mut dist_len, MAX_DIST_BITS)) {
+        out.failed = true
+        return false
+    }
 
     var num_lit : uint = 257
     i = 0
@@ -789,30 +801,30 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
             while(r >= 11) {
                 var c = r
                 if(c > 138) { c = 138 }
-                if(!rle.try_push((18 as u32) | (((c - 11) as u32) << 8))) { return false }
+                if(!rle.try_push((18 as u32) | (((c - 11) as u32) << 8))) { out.failed = true; return false }
                 r = r - c
             }
             while(r >= 3) {
                 var c = r
                 if(c > 10) { c = 10 }
-                if(!rle.try_push((17 as u32) | (((c - 3) as u32) << 8))) { return false }
+                if(!rle.try_push((17 as u32) | (((c - 3) as u32) << 8))) { out.failed = true; return false }
                 r = r - c
             }
             while(r > 0) {
-                if(!rle.try_push(0)) { return false }
+                if(!rle.try_push(0)) { out.failed = true; return false }
                 r = r - 1
             }
         } else {
-            if(!rle.try_push(v)) { return false }
+            if(!rle.try_push(v)) { out.failed = true; return false }
             var r = run - 1
             while(r >= 3) {
                 var c = r
                 if(c > 6) { c = 6 }
-                if(!rle.try_push((16 as u32) | (((c - 3) as u32) << 8))) { return false }
+                if(!rle.try_push((16 as u32) | (((c - 3) as u32) << 8))) { out.failed = true; return false }
                 r = r - c
             }
             while(r > 0) {
-                if(!rle.try_push(v)) { return false }
+                if(!rle.try_push(v)) { out.failed = true; return false }
                 r = r - 1
             }
         }
@@ -820,7 +832,10 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
     }
 
     var cl_freq = vector<u32>()
-    gz_resize_u32(&mut cl_freq, 19, 0)
+    if(!gz_resize_u32(&mut cl_freq, 19, 0)) {
+        out.failed = true
+        return false
+    }
     i = 0
     while(i < rle.size()) {
         var sym = (rle.at(i) & 0xFF) as size_t
@@ -828,7 +843,10 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
         i = i + 1
     }
     var cl_len = vector<u8>()
-    gz_build_lengths(&cl_freq, &mut cl_len, MAX_CL_BITS)
+    if(!gz_build_lengths(&cl_freq, &mut cl_len, MAX_CL_BITS)) {
+        out.failed = true
+        return false
+    }
 
     var hclen : uint = 19
     while(hclen > 4 && cl_len.at(gz_cl_order(hclen - 1) as size_t) == 0) { hclen = hclen - 1 }
@@ -863,9 +881,12 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
     var lit_code = vector<u16>()
     var dist_code = vector<u16>()
     var cl_code = vector<u16>()
-    gz_assign_codes(&lit_len, &mut lit_code, MAX_LIT_BITS)
-    gz_assign_codes(&dist_len, &mut dist_code, MAX_DIST_BITS)
-    gz_assign_codes(&cl_len, &mut cl_code, MAX_CL_BITS)
+    if(!gz_assign_codes(&lit_len, &mut lit_code, MAX_LIT_BITS) ||
+       !gz_assign_codes(&dist_len, &mut dist_code, MAX_DIST_BITS) ||
+       !gz_assign_codes(&cl_len, &mut cl_code, MAX_CL_BITS)) {
+        out.failed = true
+        return false
+    }
 
     gz_put_bits(out, 1, 1)   // BFINAL
     gz_put_bits(out, 2, 2)   // BTYPE = 10, dynamic Huffman
@@ -925,6 +946,7 @@ func gz_deflate(src : &[u8], out : &mut GzOut) {
         return
     }
     if(gz_try_dynamic(&tokens, out)) { return }
+    if(out.failed) { return }
     gz_emit_fixed(&tokens, out)
 }
 
@@ -1011,6 +1033,7 @@ struct GzIn {
     var acc : uint
     var nbits : uint
     var failed : bool
+    var oom : bool
 }
 
 func gz_read_bit(rd : &mut GzIn, src : &[u8]) : uint {
@@ -1079,7 +1102,7 @@ func gz_inflate_fixed(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         var sym = gz_read_fixed(rd, src)
         if(rd.failed) { return }
         if(sym < 256) {
-            if(!out.try_push(sym as u8)) { rd.failed = true; return }
+            if(!out.try_push(sym as u8)) { rd.failed = true; rd.oom = true; return }
             continue
         }
         if(sym == 256) { return }
@@ -1099,7 +1122,7 @@ func gz_inflate_fixed(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         var k : uint = 0
         while(k < len) {
             var byte_val = out.at(out.size() - (dist as size_t))
-            if(!out.try_push(byte_val)) { rd.failed = true; return }
+            if(!out.try_push(byte_val)) { rd.failed = true; rd.oom = true; return }
             k = k + 1
         }
     }
@@ -1116,11 +1139,16 @@ struct GzHuff {
     var symbols : vector<u32>
     var max_bits : uint
     var failed : bool
+    var oom : bool
 }
 
 func gz_huff_build(h : &mut GzHuff, lengths : &vector<u8>, max_bits : uint) {
     var m = lengths.size()
-    gz_resize_u32(&mut h.counts, (max_bits as size_t) + 1, 0)
+    if(!gz_resize_u32(&mut h.counts, (max_bits as size_t) + 1, 0)) {
+        h.failed = true
+        h.oom = true
+        return
+    }
     var l : size_t = 0
     while(l <= (max_bits as size_t)) {
         h.counts.set(l, 0)
@@ -1141,8 +1169,12 @@ func gz_huff_build(h : &mut GzHuff, lengths : &vector<u8>, max_bits : uint) {
         if(h.counts.at(l) > 0) { h.max_bits = l as uint }
         l = l + 1
     }
-    gz_resize_u32(&mut h.first, (max_bits as size_t) + 1, 0)
-    gz_resize_u32(&mut h.offsets, (max_bits as size_t) + 1, 0)
+    if(!gz_resize_u32(&mut h.first, (max_bits as size_t) + 1, 0) ||
+       !gz_resize_u32(&mut h.offsets, (max_bits as size_t) + 1, 0)) {
+        h.failed = true
+        h.oom = true
+        return
+    }
     var code : uint = 0
     var off : u32 = 0
     l = 1
@@ -1159,7 +1191,7 @@ func gz_huff_build(h : &mut GzHuff, lengths : &vector<u8>, max_bits : uint) {
         i = 0
         while(i < m) {
             if((lengths.at(i) as size_t) == l) {
-                if(!h.symbols.try_push(i as u32)) { h.failed = true; return }
+                if(!h.symbols.try_push(i as u32)) { h.failed = true; h.oom = true; return }
             }
             i = i + 1
         }
@@ -1170,6 +1202,7 @@ func gz_huff_build(h : &mut GzHuff, lengths : &vector<u8>, max_bits : uint) {
 func gz_huff_decode(rd : &mut GzIn, src : &[u8], h : &GzHuff) : uint {
     if(h.failed || h.max_bits == 0) {
         rd.failed = true
+        if(h.oom) { rd.oom = true }
         return 0xFFFF
     }
     var code : uint = 0
@@ -1199,7 +1232,11 @@ func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
     if(rd.failed) { return }
 
     var cl_lengths = vector<u8>()
-    gz_resize_u8(&mut cl_lengths, 19, 0)
+    if(!gz_resize_u8(&mut cl_lengths, 19, 0)) {
+        rd.failed = true
+        rd.oom = true
+        return
+    }
     var i : size_t = 0
     while(i < (hclen as size_t)) {
         var sym = gz_cl_order(i as uint)
@@ -1213,14 +1250,23 @@ func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         offsets : vector<u32>(),
         symbols : vector<u32>(),
         max_bits : 0,
-        failed : false
+        failed : false,
+        oom : false
     }
     gz_huff_build(&mut cl_huff, &cl_lengths, 7)
-    if(cl_huff.failed) { rd.failed = true; return }
+    if(cl_huff.failed) {
+        rd.failed = true
+        if(cl_huff.oom) { rd.oom = true }
+        return
+    }
 
     var total = (hlit as size_t) + (hdist as size_t)
     var lengths = vector<u8>()
-    gz_resize_u8(&mut lengths, total, 0)
+    if(!gz_resize_u8(&mut lengths, total, 0)) {
+        rd.failed = true
+        rd.oom = true
+        return
+    }
     i = 0
     while(i < total) {
         var sym = gz_huff_decode(rd, src, &cl_huff)
@@ -1260,8 +1306,12 @@ func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
 
     var lit_lengths = vector<u8>()
     var dist_lengths = vector<u8>()
-    gz_resize_u8(&mut lit_lengths, hlit as size_t, 0)
-    gz_resize_u8(&mut dist_lengths, hdist as size_t, 0)
+    if(!gz_resize_u8(&mut lit_lengths, hlit as size_t, 0) ||
+       !gz_resize_u8(&mut dist_lengths, hdist as size_t, 0)) {
+        rd.failed = true
+        rd.oom = true
+        return
+    }
     i = 0
     while(i < (hlit as size_t)) {
         lit_lengths.set(i, lengths.at(i))
@@ -1280,7 +1330,8 @@ func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         offsets : vector<u32>(),
         symbols : vector<u32>(),
         max_bits : 0,
-        failed : false
+        failed : false,
+        oom : false
     }
     var dist_huff = GzHuff {
         counts : vector<u32>(),
@@ -1288,18 +1339,23 @@ func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         offsets : vector<u32>(),
         symbols : vector<u32>(),
         max_bits : 0,
-        failed : false
+        failed : false,
+        oom : false
     }
     gz_huff_build(&mut lit_huff, &lit_lengths, 15)
     gz_huff_build(&mut dist_huff, &dist_lengths, 15)
-    if(lit_huff.failed || dist_huff.failed) { rd.failed = true; return }
+    if(lit_huff.failed || dist_huff.failed) {
+        rd.failed = true
+        if(lit_huff.oom || dist_huff.oom) { rd.oom = true }
+        return
+    }
 
     while(!rd.failed) {
         if(out.size() > MAX_OUTPUT) { rd.failed = true; return }
         var sym = gz_huff_decode(rd, src, &lit_huff)
         if(rd.failed) { return }
         if(sym < 256) {
-            if(!out.try_push(sym as u8)) { rd.failed = true; return }
+            if(!out.try_push(sym as u8)) { rd.failed = true; rd.oom = true; return }
             continue
         }
         if(sym == 256) { return }
@@ -1315,7 +1371,7 @@ func gz_inflate_dynamic(rd : &mut GzIn, src : &[u8], out : &mut vector<u8>) {
         var k : uint = 0
         while(k < len) {
             var byte_val = out.at(out.size() - (dist as size_t))
-            if(!out.try_push(byte_val)) { rd.failed = true; return }
+            if(!out.try_push(byte_val)) { rd.failed = true; rd.oom = true; return }
             k = k + 1
         }
     }
@@ -1370,7 +1426,8 @@ public func gunzip(data : &[u8]) : Result<vector<u8>, CompressionError> {
         pos : pos,
         acc : 0,
         nbits : 0,
-        failed : false
+        failed : false,
+        oom : false
     }
     var out = vector<u8>()
     var final : uint = 0
@@ -1380,10 +1437,16 @@ public func gunzip(data : &[u8]) : Result<vector<u8>, CompressionError> {
         if(rd.failed) { return Result.Err(CompressionError.InvalidData()) }
         if(btype == 1) {
             gz_inflate_fixed(&mut rd, data, &mut out)
-            if(rd.failed) { return Result.Err(CompressionError.InvalidData()) }
+            if(rd.failed) {
+                if(rd.oom) { return Result.Err(CompressionError.OutOfMemory()) }
+                return Result.Err(CompressionError.InvalidData())
+            }
         } else if(btype == 2) {
             gz_inflate_dynamic(&mut rd, data, &mut out)
-            if(rd.failed) { return Result.Err(CompressionError.InvalidData()) }
+            if(rd.failed) {
+                if(rd.oom) { return Result.Err(CompressionError.OutOfMemory()) }
+                return Result.Err(CompressionError.InvalidData())
+            }
         } else if(btype == 0) {
             // Stored: the input is byte-aligned after the block header.
             rd.acc = 0

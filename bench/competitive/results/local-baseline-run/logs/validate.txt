@@ -1,0 +1,21 @@
+VALID(warnings): bench/competitive/results/local-baseline-run/checked-release/clbg-kernels-binary-trees.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/checked-release/clbg-kernels-fannkuch-redux.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/checked-release/clbg-kernels-mandelbrot.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/checked-release/clbg-kernels-nbody.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/checked-release/clbg-kernels-spectral-norm.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/clbg-kernels-binary-trees.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/clbg-kernels-fannkuch-redux.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/clbg-kernels-mandelbrot.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/clbg-kernels-nbody.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/local-baseline-run/clbg-kernels-spectral-norm.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+validate: PASSED (10 receipt(s))

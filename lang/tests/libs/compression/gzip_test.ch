@@ -174,7 +174,10 @@ public func test_gz_length_limit_repair_keeps_kraft_valid(env : &mut TestEnv) {
     }
     const max_bits : uint = 7
     var lengths = vector<u8>()
-    compression::gz_build_lengths(&freq, &mut lengths, max_bits)
+    if(!compression::gz_build_lengths(&freq, &mut lengths, max_bits)) {
+        env.error("gz_build_lengths reported allocation failure for a small table")
+        return
+    }
     var limit : u64 = (1 as u64) << (max_bits as u64)
     var kraft : u64 = 0
     var s : size_t = 0
@@ -189,7 +192,10 @@ public func test_gz_length_limit_repair_keeps_kraft_valid(env : &mut TestEnv) {
         return
     }
     var codes = vector<u16>()
-    compression::gz_assign_codes(&lengths, &mut codes, max_bits)
+    if(!compression::gz_assign_codes(&lengths, &mut codes, max_bits)) {
+        env.error("gz_assign_codes reported allocation failure for a small table")
+        return
+    }
     s = 0
     while(s < codes.size()) {
         var l = lengths.at(s) as uint

@@ -138,6 +138,15 @@ ConstExprId MIRLowerer::build_const_expr(Value* value) {
         return (v && v->getType()) ? types_.map(v->getType()) : MIR_INVALID_ID;
     };
     if (!value) return module_.const_exprs.add_zero(MIR_INVALID_ID);
+    static thread_local unsigned const_fold_depth = 0;
+    if (const_fold_depth > 64) {
+        return module_.const_exprs.add_zero(type_of(value));
+    }
+    struct ConstFoldDepthGuard {
+        unsigned& depth;
+        explicit ConstFoldDepthGuard(unsigned& d) : depth(d) { ++depth; }
+        ~ConstFoldDepthGuard() { --depth; }
+    } const_fold_depth_guard(const_fold_depth);
     switch (value->val_kind()) {
         case ValueKind::IntN: {
             auto* v = value->as_int_num_value_unsafe();
@@ -177,6 +186,32 @@ ConstExprId MIRLowerer::build_const_expr(Value* value) {
         case ValueKind::FunctionCall:
         case ValueKind::AccessChain:
             return build_const_call(value);
+        case ValueKind::Expression:
+        case ValueKind::NotValue:
+        case ValueKind::BitwiseNot:
+        case ValueKind::Identifier:
+        case ValueKind::GenericInstIdentifier: {
+            // Fold constant arithmetic/comparisons over literals and prior
+            // constants through the AST evaluator. This runs during codegen
+            // with the same comptime scope the rest of MIR folding uses.
+            if (comptime_value_eval_) {
+                if (Value* evaluated = comptime_value_eval_(value);
+                    evaluated != nullptr && evaluated != value) {
+                    return build_const_expr(evaluated);
+                }
+            }
+            if (value->val_kind() == ValueKind::Identifier) {
+                if (ASTNode* linked = value->as_identifier_unsafe()->linked) {
+                    if (linked->kind() == ASTNodeKind::VarInitStmt) {
+                        auto* vi = linked->as_var_init_unsafe();
+                        if (vi->is_const() && vi->value && vi->value != value) {
+                            return build_const_expr(vi->value);
+                        }
+                    }
+                }
+            }
+            return module_.const_exprs.add_zero(type_of(value));
+        }
         default:
             return module_.const_exprs.add_zero(type_of(value));
     }

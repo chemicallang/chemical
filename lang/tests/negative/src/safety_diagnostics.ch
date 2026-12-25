@@ -2125,6 +2125,13 @@ func neg_pin_from_raw_requires_unsafe(env : &mut TestEnv) {
 }
 
 @test
+func pin_from_raw_call_generic_args_unsafe_usable(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "public func main() : int {\n    var x = 1\n    var p = unsafe(core::Pin.from_raw<int>(null))\n    var q = unsafe(core::Pin.from_raw(&raw mut x))\n    return 0\n}\n"
+    expect_compile_success_with_mod(env, "pin_from_raw_call_generic_args", ch, NEG_MOD_CORE)
+}
+
+@test
 func neg_pin_internal_pointer_rejected(env : &mut TestEnv) {
     unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
     var ch = "public func main() : int {\n    var x = 1\n    var p = core::Pin<int> { ptr = &raw mut x }\n    return 0\n}\n"

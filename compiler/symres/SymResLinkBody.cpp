@@ -2834,6 +2834,16 @@ static FunctionDeclaration* specialize_static_generic_container_call(
             }
         }
     }
+    // A bare generic container name cannot express the container's arguments on
+    // the receiver, so the parser attaches them to the call itself:
+    // `Pin.from_raw<int>(ptr)` (call->generic_list). The static method here has
+    // no generic parameters of its own (generic methods resolve through their
+    // GenericFuncDecl), so these arguments belong to the container. Ignoring
+    // them made inference fail on `null` before type checking could diagnose
+    // the unsafe call.
+    if (receiver_ref == nullptr && func_decl->generic_parent == nullptr && !call->generic_list.empty()) {
+        explicit_args = call->generic_list;
+    }
 
     std::vector<TypeLoc> generic_args;
     if (!initialize_generic_args(visitor.diagnoser, generic_args, gen_struct->generic_params, explicit_args)) {

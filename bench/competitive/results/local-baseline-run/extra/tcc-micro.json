@@ -1,0 +1,162 @@
+{
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+    "sha256": "d906c7c1b05f6a118b4a2d59d548764131a9d7ce7a122baf7589487868c17036",
+    "version": "0.6.10"
+  },
+  "generated_at": "2026-12-25T09:55:16Z",
+  "note": "Extra micro only; primary P0.7 receipts use the LLVM Compiler. Exploratory, not a claim.",
+  "schema": "chemical-bench.extra-micro.v1",
+  "workloads": {
+    "binary-trees": {
+      "binary_bytes": 335036,
+      "ci95_ms": [
+        3736.098878,
+        4336.055947
+      ],
+      "command": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler /tmp/chemical-tcc-micro-binary-trees-kykzgxis/chem_src/chemical.mod -o /tmp/chemical-tcc-micro-binary-trees-kykzgxis/chemical.bin --mode release_fast --no-cache",
+      "compile_ms": 876.467,
+      "expected_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0",
+      "mad_ms": 37.411661,
+      "median_ms": 3773.510539,
+      "ok": true,
+      "parity_ok": true,
+      "peak_rss_mib": 19.6797,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "runtime_audit_ok_with_allow_pthread": true,
+      "samples_ms": [
+        4336.055947,
+        3820.826513,
+        3757.432988,
+        3736.098878,
+        3773.510539
+      ],
+      "stdout_sha256": "649d7d2dd74192fff66aa69399dcc95c951567a228b64d7abb74f6dfa8f423c0",
+      "stripped_bytes": 336680,
+      "stripped_kib": 328.789
+    },
+    "fannkuch-redux": {
+      "binary_bytes": 330012,
+      "ci95_ms": [
+        1061.877065,
+        1073.972103
+      ],
+      "command": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler /tmp/chemical-tcc-micro-fannkuch-redux-71_jxe1r/chem_src/chemical.mod -o /tmp/chemical-tcc-micro-fannkuch-redux-71_jxe1r/chemical.bin --mode release_fast --no-cache",
+      "compile_ms": 623.948,
+      "expected_sha256": "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8",
+      "mad_ms": 4.847302,
+      "median_ms": 1067.163571,
+      "ok": true,
+      "parity_ok": true,
+      "peak_rss_mib": 1.6953,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "runtime_audit_ok_with_allow_pthread": true,
+      "samples_ms": [
+        1066.283712,
+        1073.972103,
+        1067.163571,
+        1061.877065,
+        1072.010873
+      ],
+      "stdout_sha256": "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8",
+      "stripped_bytes": 331656,
+      "stripped_kib": 323.883
+    },
+    "mandelbrot": {
+      "binary_bytes": 327548,
+      "ci95_ms": [
+        5532.14192,
+        5827.667791
+      ],
+      "command": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler /tmp/chemical-tcc-micro-mandelbrot-9tul7ylw/chem_src/chemical.mod -o /tmp/chemical-tcc-micro-mandelbrot-9tul7ylw/chemical.bin --mode release_fast --no-cache",
+      "compile_ms": 627.489,
+      "expected_sha256": "3f891c7f87b1fd1268f19f7d3e82a389d807f95319d04e35cfe594d1fc95e67f",
+      "mad_ms": 87.279729,
+      "median_ms": 5700.813528,
+      "ok": true,
+      "parity_ok": true,
+      "peak_rss_mib": 1.668,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "runtime_audit_ok_with_allow_pthread": true,
+      "samples_ms": [
+        5786.896121,
+        5532.14192,
+        5613.533799,
+        5700.813528,
+        5827.667791
+      ],
+      "stdout_sha256": "3f891c7f87b1fd1268f19f7d3e82a389d807f95319d04e35cfe594d1fc95e67f",
+      "stripped_bytes": 329184,
+      "stripped_kib": 321.469
+    },
+    "nbody": {
+      "binary_bytes": 337500,
+      "ci95_ms": [
+        7319.376175,
+        7826.572841
+      ],
+      "command": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler /tmp/chemical-tcc-micro-nbody-131khlfd/chem_src/chemical.mod -o /tmp/chemical-tcc-micro-nbody-131khlfd/chemical.bin --mode release_fast --no-cache",
+      "compile_ms": 609.275,
+      "expected_sha256": "9e6262e9c055ce334b0a857555496545c90e536b87df2c7b30bc3732e06650fa",
+      "mad_ms": 91.995919,
+      "median_ms": 7734.576922,
+      "ok": true,
+      "parity_ok": true,
+      "peak_rss_mib": 1.707,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "runtime_audit_ok_with_allow_pthread": true,
+      "samples_ms": [
+        7319.376175,
+        7545.809635,
+        7759.190893,
+        7826.572841,
+        7734.576922
+      ],
+      "stdout_sha256": "9e6262e9c055ce334b0a857555496545c90e536b87df2c7b30bc3732e06650fa",
+      "stripped_bytes": 339136,
+      "stripped_kib": 331.188
+    },
+    "spectral-norm": {
+      "binary_bytes": 339660,
+      "ci95_ms": [
+        2722.526677,
+        2870.975342
+      ],
+      "command": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler /tmp/chemical-tcc-micro-spectral-norm-oeludlj7/chem_src/chemical.mod -o /tmp/chemical-tcc-micro-spectral-norm-oeludlj7/chemical.bin --mode release_fast --no-cache",
+      "compile_ms": 640.031,
+      "expected_sha256": "f9d5b5e3eb7657cf1bbba4cc856651864df9cd9fd9a6be9b9bc5fcbb67150deb",
+      "mad_ms": 53.725889,
+      "median_ms": 2776.252566,
+      "ok": true,
+      "parity_ok": true,
+      "peak_rss_mib": 1.8086,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "runtime_audit_ok_with_allow_pthread": true,
+      "samples_ms": [
+        2776.252566,
+        2842.025565,
+        2870.975342,
+        2730.283776,
+        2722.526677
+      ],
+      "stdout_sha256": "f9d5b5e3eb7657cf1bbba4cc856651864df9cd9fd9a6be9b9bc5fcbb67150deb",
+      "stripped_bytes": 341296,
+      "stripped_kib": 333.297
+    }
+  }
+}

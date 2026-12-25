@@ -84,6 +84,7 @@ void print_help() {
                  "--safety-report     -[empty]      read-only safety audit (raw pointers, unsafe ops, FFI, panics, allocators)\n"
                  "--safety-report json -[empty]     emit one JSON object per module (JSONL)\n"
                  "--overflow-checks   -[empty]      trap on signed add/sub/mul/neg overflow\n"
+                 "--checked-release   -[empty]      opt-in checked release: release_fast optimization + signed overflow checks\n"
                  "--arg-[arg]         -arg-[arg]    can be used to provide arguments to build.lab\n"
                  //                 "--verify            -o            do not compile, only verify source code\n"
                  "--jit               -jit          do just in time compilation using Tiny CC\n"
@@ -284,7 +285,18 @@ void set_options_for_main_job(
 
 }
 
-OutputMode get_output_mode(std::optional<std::string_view>& mode_opt, bool verbose) {
+OutputMode get_output_mode(std::optional<std::string_view>& mode_opt, bool verbose, bool checked_release = false) {
+    if(checked_release) {
+        if(mode_opt.has_value()) {
+            std::cerr << rang::fg::red << "error: " << rang::fg::reset
+                      << "--checked-release selects release_fast and cannot be combined with --mode" << std::endl;
+            std::exit(EXIT_FAILURE);
+        }
+        if(verbose) {
+            std::cout << "mode: Checked Release Enabled (checked-release: release_fast optimization + overflow checks)" << std::endl;
+        }
+        return OutputMode::ReleaseFast;
+    }
     // configuring output mode from command line
     if(mode_opt.has_value()) {
         if(mode_opt.value() == "debug") {
@@ -397,6 +409,7 @@ int compiler_main(int argc, char *argv[]) {
             CmdOption("safety-report", CmdOptionType::SingleValue),
             CmdOption("safety-report-json", CmdOptionType::NoValue),
             CmdOption("overflow-checks", "foverflow-checks", CmdOptionType::NoValue),
+            CmdOption("checked-release", "checked-release", CmdOptionType::NoValue),
             CmdOption("benchmark", "bm", CmdOptionType::NoValue),
             CmdOption("benchmark-files", "bm-files", CmdOptionType::NoValue),
             CmdOption("benchmark-modules", "bm-modules", CmdOptionType::NoValue),
@@ -622,7 +635,8 @@ int compiler_main(int argc, char *argv[]) {
             opts->safety_report = true;
             opts->safety_report_json = true;
         }
-        opts->overflow_checks = options.has_value("overflow-checks", "foverflow-checks");
+        opts->overflow_checks = options.has_value("overflow-checks", "foverflow-checks") ||
+                                options.has_value("checked-release", "checked-release");
         if(opts->safety_report) {
             // The audit must see parsed declarations, not cached objects.
             opts->is_caching_enabled = false;
@@ -734,13 +748,20 @@ int compiler_main(int argc, char *argv[]) {
         }
 
         auto compiler_exe_path = getExecutablePath();
-        auto mode = get_output_mode(options.option_new("mode", "m"), options.has_value("verbose", "v"));
+        const bool checked_release_run = options.has_value("checked-release", "checked-release");
+        auto mode = get_output_mode(options.option_new("mode", "m"), options.has_value("verbose", "v"),
+                                    checked_release_run);
 
         // Target can be local file (.lab, .mod) or remote (org/repo)
         bool is_local = file_or_mod.ends_with(".lab") || file_or_mod.ends_with(".mod");
 
         // creating compiler options
         LabBuildCompilerOptions compiler_opts(compiler_exe_path, target, "build", is64Bit);
+        if(checked_release_run) {
+            // select the release mode before prepare_options derives debug_info
+            compiler_opts.out_mode = mode;
+            compiler_opts.def_out_mode = mode;
+        }
         prepare_options(&compiler_opts);
 
         // Implement the actual run logic in LabBuildCompiler
@@ -752,7 +773,8 @@ int compiler_main(int argc, char *argv[]) {
     auto& dash_c = options.option_new("", "c");
 
     auto mode_opt = options.option_new("mode", "m");
-    const auto mode = get_output_mode(mode_opt, verbose);
+    const auto mode = get_output_mode(mode_opt, verbose,
+                                      options.has_value("checked-release", "checked-release"));
 
     // check manual jobs argument to calculate concurrency
     auto jobs_opt = options.option_new("jobs", "j");

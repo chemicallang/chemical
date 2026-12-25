@@ -1,0 +1,129 @@
+{
+  "arm": "cargo",
+  "generated_at": "2026-12-25T11:04:22Z",
+  "samples": [
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "check",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check-env/home",
+      "load_after": 3.35546875,
+      "load_before": 3.35546875,
+      "logs": {
+        "stderr": "logs/medium/cargo/warm-noop-check/sample0.stderr.log",
+        "stdout": "logs/medium/cargo/warm-noop-check/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 25.293,
+      "sample": 0,
+      "stderr_bytes": 72,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/sample0.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 29.667,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check-env/tmp",
+      "user_ms": 30.624,
+      "wall_ms": 63.058
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "check",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check-env/home",
+      "load_after": 3.35546875,
+      "load_before": 3.35546875,
+      "logs": {
+        "stderr": "logs/medium/cargo/warm-noop-check/sample1.stderr.log",
+        "stdout": "logs/medium/cargo/warm-noop-check/sample1.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 25.188,
+      "sample": 1,
+      "stderr_bytes": 72,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/sample1.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/sample1.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 29.512,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check-env/tmp",
+      "user_ms": 35.618,
+      "wall_ms": 65.517
+    },
+    {
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "check",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check",
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check-env/home",
+      "load_after": 3.35546875,
+      "load_before": 3.35546875,
+      "logs": {
+        "stderr": "logs/medium/cargo/warm-noop-check/sample2.stderr.log",
+        "stdout": "logs/medium/cargo/warm-noop-check/sample2.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 25.266,
+      "sample": 2,
+      "stderr_bytes": 72,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/sample2.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/sample2.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 28.703,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check-env/tmp",
+      "user_ms": 41.57,
+      "wall_ms": 71.707
+    }
+  ],
+  "scale": "medium",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "check",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-warm-noop-check",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 3.35546875,
+      "load_before": 3.2119140625,
+      "logs": {
+        "stderr": "logs/medium/cargo/warm-noop-check/setup.stderr.log",
+        "stdout": "logs/medium/cargo/warm-noop-check/setup.stdout.log"
+      },
+      "peak_rss_mib": 90.418,
+      "stderr_bytes": 5625,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/medium/cargo/warm-noop-check/setup.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 1878.124,
+      "timed_out": false,
+      "user_ms": 6613.986,
+      "wall_ms": 8552.433
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "warm-noop-check"
+}

@@ -1,0 +1,392 @@
+{
+  "schema": "chemical-bench-targets.v1",
+  "kind": "target-bars-not-measurements",
+  "date": "2026-12-24",
+  "disclaimer": "These are pre-declared target bars from docs/memory-safety-execution-plan.md section 4.2 and docs/memory-safety-research.md section 9. They are NOT measured Chemical results and must never be presented as claims. Every bar must be re-measured same-host with a validated receipt before any README/release claim. Failed bars are published as losses; unavailable rivals are unavailable, never zero.",
+  "provenance": {
+    "execution_plan": "docs/memory-safety-execution-plan.md#42-exact-target-bars-from-research-9-all-must-be-re-measured-same-host",
+    "research": "docs/memory-safety-research.md#9-benchmark-program-the-beat-the-market-matrix",
+    "rival_receipts": "Blood blood-benchmarks results/v0.0.17 (2026-12-21, exploratory shared VM AMD EPYC 9554P, 8 vCPU, Linux x86-64); Goose 2026-10-16 (AMD Ryzen 9 9950X3D, Windows 11, MSVC 19.51/clang-cl 22.1.3); ALL must be re-run same-host.",
+    "repin_rule": "Re-pin rivals/targets only at release boundaries with owner-reviewed pins.toml/targets.json change and rationale; never mid-PR to turn a loss into a win."
+  },
+  "host_pin": {
+    "claim_grade_required": "dedicated pinned x86-64 host, >=10 interleaved runs, warmup >=3, load_1m <=0.5, pinned CPU, A/A control pass, parity exact, safe tier 0 unsafe, zero forbidden runtime symbols",
+    "target_isa": "x86-64-v3",
+    "note": "Current development host (clang 21.1.8, gcc 15.2.0, rustc/cargo 1.96.0, python 3.14.4, node 22.22.1, perf 7.0.14, Goose v2026.6 local) is exploratory only; clang-23/Go/Blood/Bend/tcc/hyperfine are unavailable here."
+  },
+  "pins_reference": {
+    "clang_claim_grade": "clang-23 (research pin; clang-21 is a labelled host fallback and never claim-grade)",
+    "blood": "v0.0.17 or latest re-pinned release at publication (v0.0.17 baseline #e0a1eb2f)",
+    "goose": "v2026.6 or latest re-pinned release at publication; archive SHA-256 recorded in pins.toml",
+    "go": "1.27.4 (private baseline reference; missing on current host)",
+    "cargo_rustc": "1.100.1 baseline reference / host rustc+cargo 1.96.0 exploratory",
+    "liblz4": "1.10.0",
+    "libdeflate": "re-pin at release (baseline reference x86-64-v3 build)",
+    "libpng": "re-pin at release",
+    "libjpeg_turbo": "re-pin at release",
+    "libwebp": "re-pin at release",
+    "yyjson": "re-pin at release",
+    "simdjson": "re-pin at release"
+  },
+  "tiers": {
+    "strict-1to1": "same algorithm/line-for-line port, official or faithfully reimplemented reference drivers; record FMA/overflow/allocator flags",
+    "idiomatic-safe": "Chemical safe std APIs with zero unsafe tokens in benchmark source; label rival library tiers",
+    "unchecked-internal": "benchmark-only build with checks removed to measure safety overhead; never shipped/headline and never a win claim",
+    "exploratory": "noisy/shared host, labelled fallback toolchain, placeholder, or self-test; never used for a market claim"
+  },
+  "suites": {
+    "clbg-kernels": {
+      "tier": "strict-1to1",
+      "description": "CLBG 5 kernels, strict 1:1 ports; Blood v0.0.17 / clang-23 C baseline; single-threaded; whole process",
+      "scope": {"process_included": true, "single_threaded": true, "allocator": "same allocator class (disclose glibc/slab)", "fma": "record policy; match rival"},
+      "parity": "exact stdout SHA-256 digest; mandelbrot PBM bytes exact; record instructions/cycles and IEEE/FMA policy",
+      "geomean": {
+        "chemical_target_ratio_vs_c": 0.95,
+        "stretch_ratio_vs_c": 0.90,
+        "no_kernel_slower_than_c_ratio": 1.02,
+        "blood_vs_c_baseline": 1.016,
+        "rule": "beat Blood on every reimplemented Blood kernel; geomean <=0.95x clang-23 C time (stretch 0.90x); no kernel >1.02x C"
+      },
+      "rivals": {
+        "c": {"name": "clang-23", "flags": ["-O3", "-march=x86-64-v3"], "note": "record FMA policy"},
+        "blood": {"version": "v0.0.17", "tier": "safe-tuned / release thin", "note": "re-pin latest at claim time"}
+      },
+      "workloads": {
+        "binary-trees": {
+          "n": 16,
+          "fastest_recorded_ms": 289.39,
+          "recorded": {"blood_ms": 289.39, "c_clang23_ms": 315.94},
+          "chemical_target_ms": 270,
+          "required_speedup_vs_c": 1.17,
+          "peak_rss_mib_max": 9.0,
+          "stripped_kib_max": 100,
+          "parity": "exact stdout digest"
+        },
+        "fannkuch-redux": {
+          "n": 10,
+          "fastest_recorded_ms": 221.97,
+          "recorded": {"blood_ms": 221.97, "c_clang23_ms": 235.52},
+          "chemical_target_ms": 210,
+          "required_speedup_vs_c": 1.12,
+          "peak_rss_mib_max": 1.5,
+          "stripped_kib_max": 100,
+          "parity": "exact stdout digest"
+        },
+        "mandelbrot": {
+          "n": 4000,
+          "fastest_recorded_ms": 1000.94,
+          "recorded": {"blood_ms": 1000.94, "c_clang23_ms": 1023.28},
+          "chemical_target_ms": 970,
+          "required_speedup_vs_c": 1.05,
+          "peak_rss_mib_max": 3.4,
+          "stripped_kib_max": 100,
+          "parity": "exact PBM bytes/stdout digest"
+        },
+        "nbody": {
+          "n": 5000000,
+          "fastest_recorded_ms": 185.49,
+          "recorded": {"blood_ms": 198.60, "c_clang23_ms": 185.49},
+          "chemical_target_ms": 178,
+          "required_speedup_vs_c": 1.04,
+          "peak_rss_mib_max": 1.5,
+          "stripped_kib_max": 105,
+          "parity": "exact stdout digest; record FMA/instructions"
+        },
+        "spectral-norm": {
+          "n": 2500,
+          "fastest_recorded_ms": 329.41,
+          "recorded": {"blood_ms": 394.51, "c_clang23_ms": 329.41},
+          "chemical_target_ms": 318,
+          "required_speedup_vs_c": 1.04,
+          "peak_rss_mib_max": 1.5,
+          "stripped_kib_max": 105,
+          "parity": "exact stdout digest; record FMA/instructions"
+        }
+      }
+    },
+    "json": {
+      "tier": "idiomatic-safe",
+      "description": "JSON streams, DOM and typed tiers vs Blood v0.0.17, yyjson and simdjson",
+      "rivals": {
+        "blood": {"version": "v0.0.17", "tier": "safe-tuned 0-unsafe"},
+        "yyjson": {"tier": "native library (unsafe-inside; label)"},
+        "simdjson": {"tier": "native library (unsafe-inside; label)"}
+      },
+      "gates": {
+        "peak_rss_mib_max": 3.0,
+        "stripped_kib_max": 700,
+        "parity": "exact parity digest on all 4 inputs (gsoc/canada/citm/twitter)",
+        "note": "record parse/print scopes; DO NOT round 735,960 B away silently"
+      },
+      "workloads": {
+        "stream-gsoc": {"chemical_target_ms": 16.5, "recorded": {"blood_ms": 17.57, "fastest_rival_ms": 25.14, "rival": "simdjson"}},
+        "stream-canada": {"chemical_target_ms": 59, "recorded": {"blood_ms": 62.02, "fastest_rival_ms": 79.19, "rival": "simdjson"}},
+        "stream-citm": {"chemical_target_ms": 28, "recorded": {"blood_ms": 29.48, "fastest_rival_ms": 35.56, "rival": "simdjson"}},
+        "stream-twitter": {"chemical_target_ms": 27.5, "recorded": {"blood_ms": 28.95, "fastest_rival_ms": 31.01, "rival": "simdjson"}},
+        "dom-twitter": {"chemical_target_ms": 28.5, "recorded": {"blood_ms": 30.55, "fastest_rival_ms": 31.54, "rival": "yyjson"}},
+        "dom-canada": {"chemical_target_ms": 47, "recorded": {"blood_ms": 50.51, "fastest_rival_ms": 57.30, "rival": "yyjson"}},
+        "dom-citm": {"chemical_target_ms": 28, "recorded": {"blood_ms": 30.17, "fastest_rival_ms": 35.68, "rival": "yyjson"}},
+        "dom-gsoc": {"chemical_target_ms": 22, "recorded": {"blood_ms": 23.32, "fastest_rival_ms": 29.57, "rival": "yyjson"}},
+        "typed-canada": {"chemical_target_ms": 34, "recorded": {"blood_ms": 37.04, "fastest_rival_ms": 49.95, "rival": "yyjson"}},
+        "typed-citm": {"chemical_target_ms": 20.5, "recorded": {"blood_ms": 22.30, "fastest_rival_ms": 28.55, "rival": "yyjson"}},
+        "typed-twitter": {"chemical_target_ms": 33.5, "recorded": {"blood_ms": 48.35, "loss": true, "fastest_rival_ms": 34.84, "rival": "yyjson"}, "note": "turn Blood loss into win"}
+      }
+    },
+    "zlib": {
+      "tier": "idiomatic-safe",
+      "description": "Silesia-12 compression/decompression vs Blood v0.0.17 and libdeflate x86-64-v3",
+      "rivals": {
+        "blood": {"version": "v0.0.17"},
+        "libdeflate": {"tier": "native library x86-64-v3", "version": "re-pin-at-release"}
+      },
+      "gates": {
+        "peak_rss_mib_max": 320,
+        "stripped_kib_max": 340,
+        "parity": "output byte-identical; record compressed sizes and same zlib format/settings"
+      },
+      "workloads": {
+        "compress-l1": {"chemical_target_ms": 650, "recorded": {"blood_ms": 685.2, "libdeflate_ms": 1206}},
+        "compress-l6": {"chemical_target_ms": 1730, "recorded": {"blood_ms": 1826, "libdeflate_ms": 2517}},
+        "compress-l9": {"chemical_target_ms": 3790, "recorded": {"blood_ms": 3995, "libdeflate_ms": 5375}},
+        "decompress": {"chemical_target_ms": 900, "recorded": {"blood_ms": 945.8, "libdeflate_ms": 1204}}
+      }
+    },
+    "lz4": {
+      "tier": "idiomatic-safe",
+      "description": "Silesia-12 block/frame lz4 vs Blood v0.0.17 and liblz4 1.10.0",
+      "rivals": {
+        "blood": {"version": "v0.0.17"},
+        "liblz4": {"version": "1.10.0"}
+      },
+      "gates": {
+        "peak_rss_mib_max": 330,
+        "stripped_kib_max": 200,
+        "parity": "exact output parity; record block/frame levels"
+      },
+      "workloads": {
+        "block-compress": {"chemical_target_ms": 1250, "recorded": {"blood_ms": 1328, "liblz4_ms": 1343}},
+        "block-decompress": {"chemical_target_ms": 990, "recorded": {"blood_ms": 1116, "loss": true, "liblz4_ms": 1046}},
+        "frame-compress": {"chemical_target_ms": 1090, "recorded": {"blood_ms": 1190, "loss": true, "liblz4_ms": 1128}},
+        "frame-decompress": {"chemical_target_ms": 910, "recorded": {"blood_ms": 981.2, "loss": true, "liblz4_ms": 938.9}}
+      }
+    },
+    "image": {
+      "tier": "idiomatic-safe",
+      "description": "4K deterministic image fixtures; link system codecs; parity pixel max_diff=0 or exact digest per fixture",
+      "rivals": {
+        "blood": {"version": "v0.0.17"},
+        "libpng_libjpeg_turbo_libwebp": {"tier": "native libraries (unsafe-inside; label)"}
+      },
+      "gates": {
+        "peak_rss_mib_max": 80,
+        "stripped_kib_max": 1024,
+        "parity": "pixel max_diff=0 or exact stdout digest per fixture; record presets/options and encode size deltas"
+      },
+      "workloads": {
+        "png-decode-photo": {"chemical_target_ms": 250, "recorded": {"blood_ms": 272.1, "best_library_ms": 882.2}},
+        "png-decode-ui": {"chemical_target_ms": 112, "recorded": {"blood_ms": 124.1, "best_library_ms": 540.3}},
+        "png-encode-photo": {"chemical_target_ms": 280, "recorded": {"blood_ms": 305.6, "best_library_ms": 3870}},
+        "jpeg-420-decode": {"chemical_target_ms": 240, "recorded": {"blood_ms": 257.6, "best_library_ms": 316.2}},
+        "jpeg-420-encode": {"chemical_target_ms": 245, "recorded": {"blood_ms": 259.5, "best_library_ms": 347.0}},
+        "webp-vp8-decode": {"chemical_target_ms": 380, "recorded": {"blood_ms": 397.9, "best_library_ms": 398.6}},
+        "webp-vp8l-decode": {"chemical_target_ms": 172, "recorded": {"blood_ms": 184.0, "best_library_ms": 245.9}},
+        "webp-vp8l-encode": {"chemical_target_ms": 78, "recorded": {"blood_ms": 84.70, "best_library_ms": 1208}}
+      }
+    },
+    "compile-scale": {
+      "tier": "strict-1to1",
+      "description": "1.045M-LOC 50-package synthetic chain generator (Blood generator semantics) plus real-world corpus (Chemical self-build/std/libs); same cold-cache isolation, CPU target, output/linker/DWARF-off policy across arms",
+      "rivals": {
+        "blood": {"version": "v0.0.17", "baseline_source": "blood-benchmarks results/v0.0.17/compile-scale.json large scale"},
+        "cargo": {"version": "1.100.1"},
+        "go": {"version": "1.27.4"}
+      },
+      "gates": {
+        "generator_semantics": "1.045M non-blank LOC, 50-package linear chain, monomorphic u64",
+        "cold_cache_isolation": true,
+        "dwarf": "off",
+        "same_linker_and_output": true,
+        "compiler_size_goal_bytes": 4000000,
+        "compiler_size_ceiling_bytes": 5000000,
+        "current_release_tcc_compiler_bytes": 4001592,
+        "recorded_metrics_tcc_compiler_bytes": 3989304,
+        "real_world_corpus_required": "Chemical self-build + std/libs tests; synthetic-only is not enough for a claim"
+      },
+      "workloads": {
+        "leaf-body-edit-check": {"chemical_target_ms": 60, "recorded": {"blood_ms": 77.84, "cargo_ms": 541.2}},
+        "mid-body-edit-check": {"chemical_target_ms": 60, "recorded": {"blood_ms": 80.53, "cargo_ms": 7568}},
+        "signature-break-check": {"chemical_target_ms": 300, "recorded": {"blood_ms": 455.8, "cargo_ms": 573.7}},
+        "comment-edit-check": {"chemical_target_ms": 35, "recorded": {"blood_ms": 50.4, "cargo_ms": 7931}},
+        "warm-noop-check": {"chemical_target_ms": 20, "recorded": {"blood_ms": 28.1, "cargo_ms": 179.2}},
+        "warm-noop-test": {"chemical_target_ms": 35, "recorded": {"blood_ms": 46.7, "cargo_ms": 14182, "go_ms": 427.4}},
+        "leaf-dev-build": {"chemical_target_ms": 600, "recorded": {"blood_ms": 9480, "loss": true, "cargo_ms": 742.9, "go_ms": 1458}},
+        "mid-body-edit-dev-build": {"chemical_target_ms": 2200, "recorded": {"blood_ms": 11258, "cargo_ms": 7374, "go_ms": 2431}},
+        "cold-dev-build": {"chemical_target_ms": 30000, "recorded": {"blood_ms": 37713, "cargo_ms": 48205, "go_ms": 34195}},
+        "cold-release-build": {"chemical_target_ms": 40000, "recorded": {"blood_ms": 62462, "cargo_ms": 41805}},
+        "cold-check": {"chemical_target_ms": 14000, "recorded": {"blood_ms": 18460, "cargo_ms": 39039}},
+        "cold-load": {"chemical_target_ms": 11000, "recorded": {"blood_ms": 14027}},
+        "self-build-body-edit-check": {"chemical_target_ms": 100, "recorded": {"blood_ms": 143.0}},
+        "self-build-cold-load": {"chemical_target_ms": 60000, "recorded": {"blood_ms": 83300}}
+      }
+    },
+    "goose": {
+      "tier": "idiomatic-safe",
+      "description": "Goose 16 workloads (large, whole-process including construction+teardown, single-threaded) vs Goose v2026.6 and best safe Rust/C++ rows; same-host re-run required",
+      "rivals": {
+        "goose": {"version": "v2026.6", "note": "archive sha256 pinned in pins.toml; re-pin latest at release"},
+        "rust": {"version": "rustc 1.96 host fallback / re-pin 1.98 reference"}
+      },
+      "gates": {
+        "target_rule": "beat fastest recorded Goose row by >=5% (<=0.95x) and best safe Rust/C++ row by >=5%; memory <=0.95x lowest recorded Goose peak; exact parity; single-threaded unless suite explicitly parallel",
+        "geomean": ">=1.00x vs Goose on all 16; >=1.05x geomean speed; <=0.95x Goose lowest memory",
+        "whole_process_included": true,
+        "record_scope": "record both rival rows when Goose uses different rows for speed and memory; expose per-implementation tables"
+      },
+      "workloads": {
+        "sum": {"chemical_target_ms": 283, "recorded": {"goose_ms": 298.8, "best_rival_ms": 313.7, "rival": "Rust"}, "memory_target_mb": 471, "goose_best_memory_mb": 496.1},
+        "push": {"chemical_target_ms": 153, "recorded": {"goose_ms": 162.0, "best_rival_ms": 174.3, "rival": "Rust"}, "memory_target_mb": 478, "goose_best_memory_mb": 503.8},
+        "strlist": {"chemical_target_ms": 249, "recorded": {"goose_ms": 262.7, "best_rival_ms": 318.5, "rival": "C++ flat"}, "memory_target_mb": 210, "goose_best_memory_mb": 221.4},
+        "records": {"chemical_target_ms": 374, "recorded": {"goose_ms": 394.2, "best_rival_ms": 625.5, "rival": "C++"}, "memory_target_mb": 141, "goose_best_memory_mb": 149.0},
+        "tree": {"chemical_target_ms": 587, "recorded": {"goose_ms": 618.0, "best_rival_ms": 675.8, "rival": "Rust"}, "memory_target_mb": 372, "goose_best_memory_mb": 391.8},
+        "interp": {"chemical_target_ms": 58, "recorded": {"goose_ms": 62.0, "best_rival_ms": 87.5, "rival": "Rust"}, "memory_target_mb": 26, "goose_best_memory_mb": 28.0},
+        "graph": {"chemical_target_ms": 585, "recorded": {"goose_ms": 616.5, "best_rival_ms": 810.9, "rival": "Rust"}, "memory_target_mb": 210, "goose_best_memory_mb": 221.7},
+        "words": {"chemical_target_ms": 1139, "recorded": {"goose_ms": 1199.5, "best_rival_ms": 2084, "rival": "Rust"}, "memory_target_mb": 508, "goose_best_memory_mb": 535.6},
+        "particles": {"chemical_target_ms": 789, "recorded": {"goose_ms": 831.0, "best_rival_ms": 857.8, "rival": "Rust"}, "memory_target_mb": 94, "goose_best_memory_mb": 99.1},
+        "sexp": {"chemical_target_ms": 1285, "recorded": {"goose_ms": 1352.9, "best_rival_ms": 1571.7, "rival": "Rust"}, "memory_target_mb": 357, "goose_best_memory_mb": 376.2},
+        "lru": {"chemical_target_ms": 1964, "recorded": {"goose_ms": 2067.9, "best_rival_ms": 2249.2, "rival": "Rust"}, "memory_target_mb": 126, "goose_best_memory_mb": 132.8},
+        "scene": {"chemical_target_ms": 352, "recorded": {"goose_ms": 371.3, "best_rival_ms": 378.6, "rival": "Rust"}, "memory_target_mb": 176, "goose_best_memory_mb": 185.4},
+        "calc": {"chemical_target_ms": 414, "recorded": {"goose_ms": 481.4, "best_rival_ms": 435.8, "rival": "Rust"}, "memory_target_mb": 7.4, "goose_best_memory_mb": 7.8},
+        "bintrees": {"chemical_target_ms": 193, "recorded": {"goose_ms": 203.8, "best_rival_ms": 235.4, "rival": "Rust"}, "memory_target_mb": 30, "goose_best_memory_mb": 31.8},
+        "respond": {"chemical_target_ms": 379, "recorded": {"goose_ms": 399.9, "best_rival_ms": 402.6, "rival": "C++ streaming"}, "memory_target_mb": 7.4, "goose_best_memory_mb": 7.8},
+        "blur": {"chemical_target_ms": 252, "recorded": {"goose_ms": 266.0, "best_rival_ms": 299.2, "rival": "Rust"}, "memory_target_mb": 129, "goose_best_memory_mb": 135.8}
+      }
+    },
+    "goose-evaluations": {
+      "tier": "idiomatic-safe",
+      "description": "Goose 4 real-world evaluations (ninja, YAML, jq core, JSON tree); re-run same-host if reproducible",
+      "rivals": {
+        "goose": {"version": "v2026.6"},
+        "expert_rivals": {"ninja": "n2 0.753 s", "yaml": "rapidyaml 2.384 s", "jq-core": "jaq 13.81 s", "json-tree": "yyjson 1.407 s"}
+      },
+      "workloads": {
+        "ninja-build-graph": {"chemical_target_ms": 570, "recorded": {"goose_ms": 598, "expert_rival_ms": 753, "rival": "n2"}},
+        "yaml-tree": {"chemical_target_ms": 940, "recorded": {"goose_ms": 990, "expert_rival_ms": 2384, "rival": "rapidyaml"}},
+        "jq-core": {"chemical_target_ms": 2260, "recorded": {"goose_ms": 2380, "expert_rival_ms": 13810, "rival": "jaq"}},
+        "json-tree": {"chemical_target_ms": 1330, "recorded": {"goose_ms": 1811, "loss": true, "expert_rival_ms": 1407, "rival": "yyjson"}, "note": "beat yyjson; remove Goose loss"}
+      }
+    },
+    "harness-smoke": {
+      "tier": "exploratory",
+      "self_test": true,
+      "description": "Synthetic harness self-test only (not a Chemical benchmark and never a market target). Exercises schema, ABBA/random, parity, A/A, audits, validation and reporting.",
+      "workloads": {
+        "aa-smoke": {
+          "chemical_target_ms": 60000,
+          "peak_rss_mib_max": 4096,
+          "stripped_kib_max": 1048576,
+          "note": "generous synthetic self-test bound; never cited in README or market claims"
+        }
+      }
+    },
+    "safety-overhead": {
+      "tier": "unchecked-internal",
+      "description": "Same safe source built checked vs benchmark-only unchecked-internal, plus C/Blood comparison; never ship/headline unchecked",
+      "gates": {
+        "checked_vs_unchecked_geomean_slowdown_max_pct": 2,
+        "checked_vs_unchecked_individual_max_pct": 5,
+        "proven_loop_overhead_pct": 0,
+        "checked_vs_c_ratio_max": 1.0,
+        "checked_vs_blood_ratio_max": 1.0,
+        "safety_analyses_check_phase_max_pct": 15,
+        "origin_inference_check_latency_improvement_target_pct": 15,
+        "rule": "never drop checks from headline; publish real number and fix check elimination if target missed"
+      },
+      "workloads": {}
+    },
+    "micro": {
+      "tier": "exploratory",
+      "description": "Micro harness smoke: CLI hello startup/RSS/binary size, checked-overflow placeholder; exploratory until claim-grade host/receipts exist",
+      "gates": {
+        "hello_startup_ms_max": 5,
+        "hello_peak_rss_mib_max": 2,
+        "hello_stripped_kib_max": 64,
+        "hello_note": "TCC target; spawn-to-exit measured with wait4; record actual even if target is missed"
+      },
+      "workloads": {
+        "hello": {
+          "chemical_target_ms": 5,
+          "peak_rss_mib_max": 2,
+          "stripped_kib_max": 64,
+          "minimum_runs": 10,
+          "claim_eligible_only_when": "claim-grade pinned host + valid receipt; current local smoke is exploratory only"
+        },
+        "checked-overflow": {
+          "placeholder": true,
+          "status": "unavailable",
+          "reason": "P0.5 opt-in checked-release profile + @overflow(wrap) are not wired yet; no measurement claimed"
+        }
+      }
+    },
+    "size-rss-startup": {
+      "tier": "strict-1to1",
+      "description": "Cross-suite size/RSS/startup gates (also enforced per suite); UI rows only via bench/ui-compare same-scenario pairs",
+      "gates": {
+        "safe_compute_stripped_kib_max": 100,
+        "json_stripped_kib_max": 700,
+        "zlib_stripped_kib_max": 340,
+        "image_stripped_kib_max": 1024,
+        "lz4_stripped_kib_max": 200,
+        "cli_hello_startup_ms_max": 5,
+        "cli_hello_peak_rss_mib_max": 2,
+        "cli_hello_stripped_kib_max": 64,
+        "ui_binary_mib_max": 2.5,
+        "ui_startup_ms_max": 40,
+        "ui_rss_mb_max": 32,
+        "ui_frame_p99_ms_must_max": 32,
+        "ui_frame_p99_ms_stretch_max": 16.7,
+        "note": "do not claim smaller than C bare binaries (~14.6 KiB); UI rows require bench/ui-compare claims policy"
+      },
+      "workloads": {}
+    },
+    "ui": {
+      "tier": "idiomatic-safe",
+      "description": "UI comparisons only via bench/ui-compare same-scenario contracts; installed toolkits only; never mix scopes",
+      "gates": {
+        "claims_policy": "bench/ui-compare/README.md",
+        "scenarios": ["static-1k", "list-100k", "chart-10k", "chat-10k"],
+        "binary_mib_max": 2.5,
+        "startup_ms_max": 40,
+        "rss_mb_max": 32,
+        "frame_p99_ms_must_max": 32,
+        "frame_p99_ms_stretch_max": 16.7
+      },
+      "workloads": {}
+    }
+  },
+  "excluded": {
+    "bend": {
+      "status": "excluded-design-only",
+      "runtime_comparison": false,
+      "rss_comparison": false,
+      "binary_size_comparison": false,
+      "headline_allowed": false,
+      "reason": "Every native Bend binary ships BendRT (heap/corpus/refcount/scheduler/event loop), violating Chemical's strict zero-runtime-shipping rule. Bend is a design-inspiration source only (static linear/erased/copy discipline and machine-checkable laws).",
+      "allowed_use": "At most a separately labelled checker-only appendix on an equivalent property/negative-suite formulation, using the same receipt schema minus runtime; never in the 12-suite runtime release gate or README headline.",
+      "do_not_provision": "BendRT/runtime; bench-provision.sh never installs Bend for runtime comparison."
+    }
+  },
+  "core_12_release_gate_suites": [
+    "clbg-kernels",
+    "compile-scale",
+    "json",
+    "zlib",
+    "lz4",
+    "image",
+    "safety-overhead",
+    "size-rss-startup",
+    "goose",
+    "goose-evaluations",
+    "micro",
+    "ui"
+  ]
+}

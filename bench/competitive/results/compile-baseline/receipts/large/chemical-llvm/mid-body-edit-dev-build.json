@@ -1,0 +1,334 @@
+{
+  "aa_control": null,
+  "artifacts": {
+    "commands": [
+      [
+        "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+        "app/chemical.mod",
+        "--mode",
+        "debug",
+        "-o",
+        "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-mid-body-edit-dev-build/out/dev.bin"
+      ]
+    ],
+    "logs": [
+      "logs/large/chemical-llvm/mid-body-edit-dev-build/setup.stdout.log",
+      "logs/large/chemical-llvm/mid-body-edit-dev-build/setup.stderr.log",
+      "logs/large/chemical-llvm/mid-body-edit-dev-build/sample0.stdout.log",
+      "logs/large/chemical-llvm/mid-body-edit-dev-build/sample0.stderr.log",
+      "logs/large/chemical-llvm/mid-body-edit-dev-build/sample0.binary.stdout",
+      "logs/large/chemical-llvm/mid-body-edit-dev-build/sample0.binary.stderr"
+    ],
+    "raw_runs": "raw/large/chemical-llvm/mid-body-edit-dev-build.runs.json",
+    "raw_runs_sha256": "75aa4eeadcec9c95242825686c4f12885b50db5ffb4018abbdaf3c66c371a694",
+    "receipt_path": "receipts/large/chemical-llvm/mid-body-edit-dev-build.json"
+  },
+  "chemical_version": "working-tree",
+  "claim": {
+    "claimed": false,
+    "kind": "compile-scale-baseline",
+    "losses": [],
+    "targets_met": false
+  },
+  "commit": {
+    "base": "6d2e95dd6bb3d7d72a4b3d6ee660b29dc5e7526a",
+    "head": "6d2e95dd6bb3d7d72a4b3d6ee660b29dc5e7526a",
+    "head_dirty": true
+  },
+  "compiler": {
+    "binary_sha256": "6cd2375770e28c44463c47482da537745fd979da4195067d95a3eed2c984427d",
+    "bytes": 355838728,
+    "kind": "llvm",
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+    "version": "Chemical v0.6.10"
+  },
+  "config": {
+    "cache_isolation": "per-workflow workspace, isolated cache env, cold reset per sample",
+    "cmd_timeout_s": 1200.0,
+    "cpu_affinity_allowed": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "cpu_pin": null,
+    "deadline_seconds": 1800.0,
+    "executed_order": [
+      "chemical-llvm:sample0"
+    ],
+    "load_1m_max_observed": 1.96923828125,
+    "load_ok": false,
+    "load_samples": [
+      1.87060546875,
+      1.96923828125
+    ],
+    "max_load_1m": 0.5,
+    "order": "sequential",
+    "pinned": false,
+    "runs": 1,
+    "runs_requested": 1,
+    "warmup": 0
+  },
+  "environment": {
+    "affinity_allowed": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_governor": "performance",
+    "cpu_model": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "host_fingerprint_sha256": "4f8f17997b3dd203458568fa7ea138e00c5ac58f17809c08c567357630c08468",
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 2.5591,
+    "load_1m_start": 2.55908203125,
+    "os": "Ubuntu 26.04.1 LTS",
+    "smt": "on",
+    "steal_jiffies": 0,
+    "vcpus": 12
+  },
+  "error": null,
+  "flags": {
+    "chemical": [
+      "app/chemical.mod",
+      "--mode",
+      "debug",
+      "-o",
+      "/var/tmp/chem-compile-scale-main/work/large/chemical-llvm/chemical-llvm-mid-body-edit-dev-build/out/dev.bin"
+    ],
+    "overflow_policy": "legacy release wrap; --checked-release not used in this baseline",
+    "rival": [],
+    "runtime": "native compiled artifact only; no runtime benchmarks"
+  },
+  "generated_at": "2026-12-25T11:16:53Z",
+  "generator": {
+    "counted_source_glob": "**/*.ch",
+    "expected_result_u64": "16759560955310072215",
+    "expected_stdout_sha256": "ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab",
+    "files_per_package": 25,
+    "function_count": 20000,
+    "functions_per_package": 400,
+    "language": "chemical",
+    "manifest_copy": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/manifests/large-chemical.json",
+    "manifest_sha256": null,
+    "non_blank_loc": 1045000,
+    "packages": 50,
+    "path": "bench/competitive/suites/compile-scale/generator.py",
+    "salt": "compile-baseline-v1",
+    "scale": "large",
+    "schema": "chemical-compile-scale-generator.v1",
+    "sha256": "3244207c00cc4cea484ca495843e08b688373652b9d09668178709d35ac9638b",
+    "source_tree_sha256": "95b1a2da7bb8633ab7a24773d36bc3a337b757f6aaaf37b3e83c985d3dcc961a"
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "chemical-llvm",
+    "scale-large"
+  ],
+  "measurements": {
+    "chemical-llvm": {
+      "ci95_ms": [
+        71449.216,
+        71449.216
+      ],
+      "cpu_ms_median": 120969.691,
+      "mad_ms": 0.0,
+      "max_ms": 71449.216,
+      "mean_ms": 71449.216,
+      "median_ms": 71449.216,
+      "min_ms": 71449.216,
+      "peak_rss_mib_max": 907.328,
+      "peak_rss_mib_median": 907.328,
+      "samples": [
+        {
+          "binary_bytes": 55080904,
+          "edit": {
+            "baseline_sha256": "9ebe596e5770ef4bb54d80189da425eef102904f93c71dc949731532817e4921",
+            "edit_kind": "body",
+            "edit_target": "mid",
+            "edited_sha256": "5bee1228859e1e870000ba195b7de1ab85747f7e8f8e88f910c01d11e13d61b4",
+            "mtime_ns_after": 1798197550508930971,
+            "mtime_ns_before": 1798196849370400870,
+            "rel": "pkg_25/src/f_00.ch"
+          },
+          "exit_code": 0,
+          "expected_failure_observed": null,
+          "load_after": 1.96923828125,
+          "load_before": 1.87060546875,
+          "peak_rss_mib": 907.328,
+          "restore_ok": true,
+          "stdout_sha256": "ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab",
+          "sys_ms": 25544.298,
+          "user_ms": 95425.393,
+          "wall_ms": 71449.216
+        }
+      ],
+      "samples_ms": [
+        71449.216
+      ],
+      "sys_ms_median": 25544.298,
+      "user_ms_median": 95425.393
+    }
+  },
+  "parity": {
+    "expected_sha256": "ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab",
+    "mode": "stdout_sha256",
+    "ok": true,
+    "reason": "binary executed after build and stdout byte-identical to manifest expected output (edits are commutative u64 add / comment-only, output unchanged)",
+    "size_bytes": 21,
+    "stdout_sha256": "ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab"
+  },
+  "partial": null,
+  "pins": {
+    "blood": "v0.0.17 unavailable-on-host",
+    "cargo": "1.100.1 reference; host cargo 1.96.0 exploratory",
+    "clang23": "unavailable-on-host; host clang 21.1.8 fallback",
+    "go": "1.27.4 unavailable-on-host",
+    "targets": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/targets.json"
+  },
+  "ratio": null,
+  "rivals": [
+    {
+      "install": "install pinned anomalyco/blood v0.0.17 via pins.toml/bench-provision.sh",
+      "name": "blood",
+      "pinned": "v0.0.17",
+      "reason": "blood not found on PATH; not run or faked",
+      "status": "unavailable"
+    },
+    {
+      "install": "download go1.27.4 per pins.toml",
+      "name": "go",
+      "pinned": "1.27.4",
+      "reason": "go not found on PATH; Go generator/runner not run or faked",
+      "status": "unavailable"
+    },
+    {
+      "name": "cargo",
+      "pinned": "1.100.1 reference; host 1.96.0",
+      "status": "measured-separately",
+      "version": "cargo 1.96.0 (30a34c682 2026-05-25)"
+    },
+    {
+      "name": "clang-23",
+      "pinned": "clang-23",
+      "reason": "host clang is 21.1.8; compile-scale is compiler-driven, no C reference arm",
+      "status": "unavailable"
+    }
+  ],
+  "safety": {
+    "note": "Generated synthetic integer workload has no unsafe/FFI/raw/asm tokens; not a runtime benchmark; source audit not applicable to compile timing.",
+    "tier_unsafe_tokens": 0
+  },
+  "scale": "large",
+  "schema": "chemical-compile-scale-baseline.v1",
+  "scope": {
+    "allocator": "default (glibc/system)",
+    "cache_isolation": "per-workflow workspace + isolated HOME/TMPDIR/XDG/CARGO_HOME; cold samples reset per sample",
+    "compile_scope": "whole-process wall time via fork/exec + wait4 including child compiler/linker",
+    "edits": "atomic replacement + advanced mtime; restored from pristine after every sample",
+    "fma": "not-applicable (integer u64 workload)",
+    "linker": "system/default",
+    "notes": "Synthetic 50-package linear chain, strictly monomorphic u64, no generics/traits/macros/async. CPU not pinned to one core so compiler default parallelism (12 vCPUs) is retained; compiler default jobs and Cargo default jobs recorded as unset. Generated tree lives in scratch /var/tmp, only manifests/logs/receipts are committed.",
+    "process_included": true,
+    "single_threaded": false
+  },
+  "self_test": false,
+  "source_sha256": {
+    "generator": "3244207c00cc4cea484ca495843e08b688373652b9d09668178709d35ac9638b",
+    "workload_manifest": null,
+    "workload_tree": "95b1a2da7bb8633ab7a24773d36bc3a337b757f6aaaf37b3e83c985d3dcc961a"
+  },
+  "status": "ok",
+  "suite": "compile-scale",
+  "target_evaluation": {
+    "bar_met_diagnostic": false,
+    "chemical_target_ms": 2200,
+    "claim_eligible": false,
+    "evaluated": true,
+    "exploratory_note": "target bars from targets.json are goals, not claims; this receipt is exploratory",
+    "gap_ms": 69249.216,
+    "met": false,
+    "observed_median_ms": 71449.216,
+    "ratio_to_target": 32.4769,
+    "recorded": {
+      "blood_ms": 11258,
+      "cargo_ms": 7374,
+      "go_ms": 2431
+    },
+    "scale": "large",
+    "target_found": true
+  },
+  "tier": "exploratory",
+  "toolchains": {
+    "blood": {
+      "available": false,
+      "path": null,
+      "reason": "blood not found on PATH",
+      "version": "unavailable"
+    },
+    "cargo": {
+      "available": true,
+      "path": "/home/wakaztahir/.cargo/bin/cargo",
+      "sha256": "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10",
+      "version": "cargo 1.96.0 (30a34c682 2026-05-25)"
+    },
+    "clang": {
+      "available": true,
+      "path": "/usr/bin/clang",
+      "sha256": "412bbe8c60571a1eb06f48fde89635033621caeb01a9b4ee76d46711bae8e932",
+      "version": "Ubuntu clang version 21.1.8 (6ubuntu1)"
+    },
+    "gcc": {
+      "available": true,
+      "path": "/usr/bin/gcc",
+      "sha256": "b5f1b773a7c733738352000c92a077dc5852a1a2fc6d836b1e411be1e9ec5f88",
+      "version": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+    },
+    "go": {
+      "available": false,
+      "path": null,
+      "reason": "go not found on PATH",
+      "version": "unavailable"
+    },
+    "node": {
+      "available": true,
+      "path": "/usr/bin/node",
+      "sha256": "d0efb6fcb9d023ba4e2b160ec2384dc28fe4f17732141ef47f676828fa960505",
+      "version": "v22.22.1"
+    },
+    "python3": {
+      "available": true,
+      "path": "/usr/bin/python3",
+      "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "version": "Python 3.14.4"
+    },
+    "rustc": {
+      "available": true,
+      "path": "/home/wakaztahir/.cargo/bin/rustc",
+      "sha256": "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10",
+      "version": "rustc 1.96.0 (ac68faa20 2026-05-25)"
+    }
+  },
+  "unavailable": null,
+  "variant": "chemical-llvm",
+  "workload": "mid-body-edit-dev-build"
+}

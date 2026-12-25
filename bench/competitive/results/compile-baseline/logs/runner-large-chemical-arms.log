@@ -1,0 +1,71 @@
+[compile-scale] generated chemical/large: packages=50 functions=20000 loc=1045000 tree_sha256=95b1a2da7bb8633ab7a24773d36bc3a337b757f6aaaf37b3e83c985d3dcc961a
+[compile-scale] generated rust/large: packages=50 functions=20000 loc=1045000 tree_sha256=b7d4811a11822b8d9acd6c0c674ce43ed1c3afa5859624d778eb5f7855519d50
+[compile-scale] RUN large chemical-llvm cold-check runs=1
+[compile-scale] DONE  large/chemical-llvm/cold-check: ok (26.30s)
+[compile-scale] RUN large chemical-llvm warm-noop-check runs=1
+[compile-scale] DONE  large/chemical-llvm/warm-noop-check: ok (53.15s)
+[compile-scale] RUN large chemical-llvm leaf-body-edit-check runs=1
+[compile-scale] DONE  large/chemical-llvm/leaf-body-edit-check: ok (52.42s)
+[compile-scale] RUN large chemical-llvm mid-body-edit-check runs=1
+[compile-scale] DONE  large/chemical-llvm/mid-body-edit-check: ok (52.02s)
+[compile-scale] RUN large chemical-llvm comment-edit-check runs=1
+[compile-scale] DONE  large/chemical-llvm/comment-edit-check: ok (52.09s)
+[compile-scale] RUN large chemical-llvm signature-break-check runs=1
+[compile-scale] DONE  large/chemical-llvm/signature-break-check: ok (39.87s)
+[compile-scale] RUN large chemical-llvm cold-dev-build runs=1
+[compile-scale] DONE  large/chemical-llvm/cold-dev-build: ok (138.02s)
+[compile-scale] RUN large chemical-llvm leaf-dev-build runs=1
+[compile-scale] DONE  large/chemical-llvm/leaf-dev-build: ok (147.68s)
+[compile-scale] RUN large chemical-llvm mid-body-edit-dev-build runs=1
+[compile-scale] DONE  large/chemical-llvm/mid-body-edit-dev-build: ok (208.35s)
+[compile-scale] RUN large chemical-llvm warm-noop-dev-build runs=1
+[compile-scale] DONE  large/chemical-llvm/warm-noop-dev-build: ok (136.74s)
+[compile-scale] RUN large chemical-llvm cold-release-build runs=1
+[compile-scale] DONE  large/chemical-llvm/cold-release-build: ok (190.62s)
+[compile-scale] RUN large chemical-llvm warm-noop-test runs=1
+[compile-scale] DONE  large/chemical-llvm/warm-noop-test: ok (49.45s)
+[compile-scale] RUN large chemical-llvm cold-load runs=1
+[compile-scale] DONE  large/chemical-llvm/cold-load: ok (25.56s)
+[compile-scale] RUN large chemical-llvm leaf-single-test runs=1
+[compile-scale] DONE  large/chemical-llvm/leaf-single-test: unavailable (0.09s)
+[compile-scale] RUN large chemical-tcc cold-check runs=1
+[compile-scale] DONE  large/chemical-tcc/cold-check: ok (25.23s)
+[compile-scale] RUN large chemical-tcc warm-noop-check runs=1
+[compile-scale] DONE  large/chemical-tcc/warm-noop-check: ok (50.36s)
+[compile-scale] RUN large chemical-tcc leaf-body-edit-check runs=1
+[compile-scale] DONE  large/chemical-tcc/leaf-body-edit-check: ok (50.00s)
+[compile-scale] RUN large chemical-tcc mid-body-edit-check runs=1
+[compile-scale] DONE  large/chemical-tcc/mid-body-edit-check: ok (50.11s)
+[compile-scale] RUN large chemical-tcc comment-edit-check runs=1
+[compile-scale] DONE  large/chemical-tcc/comment-edit-check: ok (50.04s)
+[compile-scale] RUN large chemical-tcc signature-break-check runs=1
+[compile-scale] DONE  large/chemical-tcc/signature-break-check: ok (38.58s)
+[compile-scale] RUN large chemical-tcc cold-dev-build runs=1
+[compile-scale] DONE  large/chemical-tcc/cold-dev-build: ok (51.76s)
+[compile-scale] RUN large chemical-tcc leaf-dev-build runs=1
+[compile-scale] DONE  large/chemical-tcc/leaf-dev-build: ok (64.54s)
+[compile-scale] RUN large chemical-tcc mid-body-edit-dev-build runs=1
+[compile-scale] DONE  large/chemical-tcc/mid-body-edit-dev-build: ok (90.27s)
+[compile-scale] RUN large chemical-tcc warm-noop-dev-build runs=1
+[compile-scale] DONE  large/chemical-tcc/warm-noop-dev-build: ok (51.19s)
+[compile-scale] RUN large chemical-tcc cold-release-build runs=1
+[compile-scale] DONE  large/chemical-tcc/cold-release-build: ok (43.40s)
+[compile-scale] RUN large chemical-tcc warm-noop-test runs=1
+[compile-scale] DONE  large/chemical-tcc/warm-noop-test: ok (49.12s)
+[compile-scale] RUN large chemical-tcc cold-load runs=1
+[compile-scale] DONE  large/chemical-tcc/cold-load: ok (25.02s)
+[compile-scale] SKIP large/chemical-tcc/leaf-single-test: deadline
+[compile-scale] SKIP large/cargo/cold-check: deadline
+[compile-scale] SKIP large/cargo/warm-noop-check: deadline
+[compile-scale] SKIP large/cargo/leaf-body-edit-check: deadline
+[compile-scale] SKIP large/cargo/mid-body-edit-check: deadline
+[compile-scale] SKIP large/cargo/comment-edit-check: deadline
+[compile-scale] SKIP large/cargo/signature-break-check: deadline
+[compile-scale] SKIP large/cargo/cold-dev-build: deadline
+[compile-scale] SKIP large/cargo/leaf-dev-build: deadline
+[compile-scale] SKIP large/cargo/mid-body-edit-dev-build: deadline
+[compile-scale] SKIP large/cargo/warm-noop-dev-build: deadline
+[compile-scale] SKIP large/cargo/cold-release-build: deadline
+[compile-scale] SKIP large/cargo/warm-noop-test: deadline
+[compile-scale] SKIP large/cargo/cold-load: deadline
+[compile-scale] SKIP large/cargo/leaf-single-test: deadline

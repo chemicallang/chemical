@@ -49,8 +49,10 @@ public:
 
     /**
      * Enable checked signed arithmetic (add/sub/mul/unary neg). Off by default
-     * so release builds keep two's-complement wrapping; pass
-     * `--overflow-checks` for the debug/checked profile.
+     * so release builds keep two's-complement wrapping. Set by
+     * `--overflow-checks` or the opt-in `--checked-release` profile (which also
+     * selects release_fast optimization). Per-function `@overflow(wrap)` /
+     * `@overflow(trap)` annotations override only that function's body.
      */
     bool overflow_checks = false;
 

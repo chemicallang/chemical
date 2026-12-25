@@ -1,0 +1,29 @@
+    Checking pkg_25 v0.0.1 (/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-signature-break-check/pkg_25)
+warning: unused variable: `c`
+  --> pkg_25/src/lib.rs:13:37
+   |
+13 | pub fn pkg_25_entry(a: u64, b: u64, c: u64) -> u64 {
+   |                                     ^ help: if this is intentional, prefix it with an underscore: `_c`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `pkg_25` (lib) generated 1 warning (run `cargo fix --lib -p pkg_25` to apply 1 suggestion)
+    Checking pkg_26 v0.0.1 (/var/tmp/chem-compile-scale-main/work/medium/cargo/cargo-signature-break-check/pkg_26)
+error[E0061]: this function takes 3 arguments but 2 arguments were supplied
+  --> pkg_26/src/lib.rs:16:13
+   |
+16 |     v = v ^ pkg_25::pkg_25_entry(b, v);
+   |             ^^^^^^^^^^^^^^^^^^^^------ argument #3 of type `u64` is missing
+   |
+note: function defined here
+  --> pkg_25/src/lib.rs:13:8
+   |
+13 | pub fn pkg_25_entry(a: u64, b: u64, c: u64) -> u64 {
+   |        ^^^^^^^^^^^^
+help: provide the argument
+   |
+16 |     v = v ^ pkg_25::pkg_25_entry(b, v, /* u64 */);
+   |                                      +++++++++++
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `pkg_26` (lib) due to 1 previous error

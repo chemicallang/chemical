@@ -1,0 +1,44 @@
+{
+  "tcc_hello_min": {
+    "runs": 40,
+    "median_ms": 0.638,
+    "min_ms": 0.501,
+    "max_ms": 1.408,
+    "out": ""
+  },
+  "llvm_hello_min": {
+    "runs": 40,
+    "median_ms": 0.662,
+    "min_ms": 0.563,
+    "max_ms": 0.756,
+    "out": ""
+  },
+  "tcc_hello_std": {
+    "runs": 40,
+    "median_ms": 0.645,
+    "min_ms": 0.553,
+    "max_ms": 0.769,
+    "out": "hello world"
+  },
+  "llvm_hello_std": {
+    "runs": 40,
+    "median_ms": 0.664,
+    "min_ms": 0.553,
+    "max_ms": 0.788,
+    "out": "hello world"
+  },
+  "tcc_loop": {
+    "runs": 9,
+    "median_ms": 43.194,
+    "min_ms": 39.911,
+    "max_ms": 46.418,
+    "out": "59999997"
+  },
+  "llvm_loop": {
+    "runs": 9,
+    "median_ms": 13.534,
+    "min_ms": 13.102,
+    "max_ms": 15.174,
+    "out": "59999997"
+  }
+}

@@ -1,0 +1,15 @@
+Command:
+  ./scripts/bench-prove.sh validate --receipts bench/competitive/results/compile-baseline --host-policy current
+Exit code: 1
+Output:
+  validate: no receipts found
+
+Reason / harness gap:
+  The shared validator (bench/competitive/harness/run.py cmd_validate) only
+  considers JSON files whose schema == "chemical-bench.v1". The compile-scale
+  baseline receipts use the suite-local schema
+  "chemical-compile-scale-baseline.v1" (schema-like with all plan §3.3 fields)
+  because the shared harness is single-workload ABBA/rival-shaped and does not
+  model compile-scale edit/cache workflows. No harness files were modified.
+  Receipts were sanity-checked for JSON validity and required fields by the
+  suite runner/summarizer; claim-grade validation needs harness integration.

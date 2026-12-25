@@ -1,0 +1,2 @@
+generated rust/medium: packages=50 functions=4000 non_blank_loc=210000 source_tree_sha256=0c56b184d9e822b151038abbeac277018be2dba88c29a35179760f5dd4085ab3 expected_stdout_sha256=84236a02a3cef9ce2ed71871739d0c308d8f2f68d82cf04e21f1b76cd630bb0a
+

@@ -1,0 +1,2 @@
+generated chemical/large: packages=50 functions=20000 non_blank_loc=1045000 source_tree_sha256=95b1a2da7bb8633ab7a24773d36bc3a337b757f6aaaf37b3e83c985d3dcc961a expected_stdout_sha256=ba6cfa3539896969310400c426dfeed2742ba71203a521f43c408e7a28c703ab
+

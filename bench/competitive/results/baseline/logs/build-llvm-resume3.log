@@ -1,0 +1,466 @@
+=== resumed LLVM build attempt 3 2026-12-25T08:24:27Z ===
+cause of attempt 2 link failure: interrupted attempt 1 left zero-byte compiler/frontend/AnnotationController.cpp.o that make treated as up-to-date; removed zero-byte object(s) (no source edits)
+command: TMPDIR=/var/tmp/chem-llvm-build /usr/bin/time -v ./scripts/build.sh --llvm -j 8
+[  0%] Building CXX object CMakeFiles/Compiler.dir/compiler/frontend/AnnotationController.cpp.o
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:21[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:5[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:175:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  175 |     /**
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:22[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:131:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  131 |     /**
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:152:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  152 |     /**
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:359:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  359 |     /**
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:378:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  378 |     /**
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:384:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  384 |     /**
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionDeclaration.h:19[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/MembersContainer.h:9[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/StructDefinition.h:12[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:6[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:232:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  232 |     /**
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/MembersContainer.h:376:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  376 |     /**
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/MembersContainer.h:392:5:[m[K [01;35m[Kwarning: [m[K‘[01m[K/*[m[K’ within comment [[01;35m[K-Wcomment[m[K]
+  392 |     /**
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:8[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.h:14[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:3[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:195:15:[m[K [01;35m[Kwarning: [m[K‘[01m[Kstd::ostream& chem::[01;32m[Koperator<<[m[K(std::ostream&, const string_view&)[m[K’ has not been declared within ‘[01m[Kchem[m[K’
+  195 | std::ostream& [01;35m[Kchem[m[K::operator<<(std::ostream& os, const chem::string_view& str);
+      |               [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string_view.h:170:30:[m[K [01;36m[Knote: [m[Konly here as a ‘[01m[Kfriend[m[K’
+  170 |         friend std::ostream& [01;36m[Koperator[m[K<<(std::ostream& os, const chem::string_view& str);
+      |                              [01;36m[K^~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:[m[K In member function ‘[01m[Kvoid chem::string::[01;32m[Kmove_const_to_buffer[m[K()[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:166:36:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Ksize_t[m[K’ {aka ‘[01m[Klong unsigned int[m[K’} [[01;35m[K-Wsign-compare[m[K]
+  166 |                 for (int i = 0; ([01;35m[Ki < length[m[K); i += 1) {
+      |                                  [01;35m[K~~^~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:[m[K In member function ‘[01m[Kvoid chem::string::[01;32m[Kmove_data_to_heap[m[K(const char*, size_t, size_t)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:178:22:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kconst size_t[m[K’ {aka ‘[01m[Kconst long unsigned int[m[K’} [[01;35m[K-Wsign-compare[m[K]
+  178 |             while(([01;35m[Ki < length[m[K)) {
+      |                    [01;35m[K~~^~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:[m[K In member function ‘[01m[Kchem::string chem::string::[01;32m[Ksubstring[m[K(size_t, size_t, size_t) const[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:287:34:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kconst size_t[m[K’ {aka ‘[01m[Kconst long unsigned int[m[K’} [[01;35m[K-Wsign-compare[m[K]
+  287 |                 for(int i = 0;([01;35m[Ki < actual_len[m[K);i += 1){
+      |                                [01;35m[K~~^~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:295:34:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kconst size_t[m[K’ {aka ‘[01m[Kconst long unsigned int[m[K’} [[01;35m[K-Wsign-compare[m[K]
+  295 |                 for(int i = 0;([01;35m[Ki < actual_len[m[K);i += 1){
+      |                                [01;35m[K~~^~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:[m[K At global scope:
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:585:15:[m[K [01;35m[Kwarning: [m[K‘[01m[Kstd::ostream& chem::[01;32m[Koperator<<[m[K(std::ostream&, const string&)[m[K’ has not been declared within ‘[01m[Kchem[m[K’
+  585 | std::ostream& [01;35m[Kchem[m[K::operator<<(std::ostream& os, const chem::string& str);
+      |               [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/std/chem_string.h:543:30:[m[K [01;36m[Knote: [m[Konly here as a ‘[01m[Kfriend[m[K’
+  543 |         friend std::ostream& [01;36m[Koperator[m[K<<(std::ostream& os, const chem::string& str);
+      |                              [01;36m[K^~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.h:[m[K In member function ‘[01m[Kvoid AnnotationController::[01;32m[Kcreate_marker_annotation[m[K(const chem::string_view&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.h:265:9:[m[K [01;35m[Kwarning: [m[Kmissing initializer for member ‘[01m[KAnnotationDefinition::<anonymous>[m[K’ [[01;35m[K-Wmissing-field-initializers[m[K]
+  265 |         [01;35m[K}[m[K);
+      |         [01;35m[K^[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:4[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/cbi/model/CompilerBinder.h:[m[K In constructor ‘[01m[KCompilerBinder::[01;32m[KCompilerBinder[m[K(std::string)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/cbi/model/CompilerBinder.h:66:48:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kexe_path[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   66 |     inline explicit CompilerBinder([01;35m[Kstd::string exe_path[m[K) : CompilerBinder() {
+      |                                    [01;35m[K~~~~~~~~~~~~^~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:20[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:[m[K In constructor ‘[01m[Kconstexpr Value::[01;32m[KValue[m[K(ValueKind, SourceLocation)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:55:20:[m[K [01;35m[Kwarning: [m[K‘[01m[KValue::_location[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   55 |     SourceLocation [01;35m[K_location[m[K;
+      |                    [01;35m[K^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:50:15:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KBaseType* Value::_type[m[K’ [[01;35m[K-Wreorder[m[K]
+   50 |     BaseType* [01;35m[K_type[m[K;
+      |               [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:62:31:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   62 |     inline explicit constexpr [01;35m[KValue[m[K(ValueKind k, SourceLocation loc) noexcept : _kind(k), _location(loc), _type(nullptr) {
+      |                               [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:[m[K In member function ‘[01m[Kvirtual Value* Value::[01;32m[Kevaluated_value[m[K(InterpretScope&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Value.h:318:52:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kscope[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  318 |     virtual Value* evaluated_value([01;35m[KInterpretScope& scope[m[K) {
+      |                                    [01;35m[K~~~~~~~~~~~~~~~~^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:[m[K In member function ‘[01m[Kvirtual ASTNode* ASTNode::[01;32m[Kcopy[m[K(ASTAllocator&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:170:41:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  170 |     virtual ASTNode* copy([01;35m[KASTAllocator& allocator[m[K) {
+      |                           [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:[m[K In constructor ‘[01m[Kconstexpr BaseType::[01;32m[KBaseType[m[K(BaseTypeKind, SourceLocation)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:52:71:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kloc[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   52 |     inline explicit constexpr BaseType(BaseTypeKind k, [01;35m[KSourceLocation loc[m[K) noexcept : _kind(k) {
+      |                                                        [01;35m[K~~~~~~~~~~~~~~~^~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:[m[K In member function ‘[01m[Kvirtual BaseType* BaseType::[01;32m[Kcreate_child_type[m[K(ASTAllocator&) const[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:88:55:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   88 |     virtual BaseType* create_child_type([01;35m[KASTAllocator& allocator[m[K) const {
+      |                                         [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:[m[K In member function ‘[01m[KBaseType* BaseType::[01;32m[Kpure_type[m[K(ASTAllocator&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:120:46:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  120 |     inline BaseType* pure_type([01;35m[KASTAllocator& allocator[m[K) {
+      |                                [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:[m[K In member function ‘[01m[Kvirtual BaseType* GlobalBaseType::[01;32m[Kcopy[m[K(ASTAllocator&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/BaseType.h:753:34:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  753 |     BaseType* copy([01;35m[KASTAllocator &allocator[m[K) final {
+      |                    [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:23[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Annotation.h:[m[K In member function ‘[01m[Kbool Annotation::[01;32m[Khas_annotation[m[K(AnnotationKind)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/Annotation.h:49:47:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kexpected[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   49 |     inline bool has_annotation([01;35m[KAnnotationKind expected[m[K) {
+      |                                [01;35m[K~~~~~~~~~~~~~~~^~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/processor/ModuleFileData.h:8[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:24[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:[m[K In constructor ‘[01m[Kconstexpr FileScope::[01;32m[KFileScope[m[K(ASTFileMetaData&, ModuleScope*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/FileScope.h:27:41:[m[K [01;35m[Kwarning: [m[K‘[01m[Kreinterpret_cast[m[K’ is not a constant expression [[01;35m[K-Winvalid-constexpr[m[K]
+   27 |     ) : ASTNode(ASTNodeKind::FileScope, [01;35m[K(ASTNode*) moduleScope[m[K, 0),
+      |                                         [01;35m[K^~~~~~~~~~~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:[m[K In constructor ‘[01m[KBasicParser::[01;32m[KBasicParser[m[K(LocationManager&, unsigned int, Token*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:61:12:[m[K [01;35m[Kwarning: [m[K‘[01m[KBasicParser::token[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   61 |     Token* [01;35m[Ktoken[m[K;
+      |            [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:78:61:[m[K [01;35m[Kwarning: [m[K  base ‘[01m[KASTDiagnoser[m[K’ [[01;35m[K-Wreorder[m[K]
+   78 |     ) : file_id(file_id), token(token), ASTDiagnoser(loc_man[01;35m[K)[m[K {
+      |                                                             [01;35m[K^[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/parser/Parser.h:74:12:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   74 |     inline [01;35m[KBasicParser[m[K(
+      |            [01;35m[K^~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:[m[K At global scope:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/ASTNode.h:170:22:[m[K [01;35m[Kwarning: [m[K‘[01m[Kvirtual ASTNode* ASTNode::[01;32m[Kcopy[m[K(ASTAllocator&)[m[K’ was hidden [[01;35m[K-Woverloaded-virtual=[m[K]
+  170 |     virtual ASTNode* [01;35m[Kcopy[m[K(ASTAllocator& allocator) {
+      |                      [01;35m[K^~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionDeclaration.h:11[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/FunctionParam.h:100:20:[m[K [01;36m[Knote: [m[K  by ‘[01m[KFunctionParam* FunctionParam::[01;32m[Kcopy[m[K(ASTAllocator&) const[m[K’
+  100 |     FunctionParam *[01;36m[Kcopy[m[K(ASTAllocator& allocator) const;
+      |                    [01;36m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:[m[K In constructor ‘[01m[Kconstexpr FunctionType::[01;32m[KFunctionType[m[K(TypeLoc, bool, bool, bool)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:84:22:[m[K [01;35m[Kwarning: [m[K‘[01m[KFunctionType::data[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   84 |     FunctionTypeData [01;35m[Kdata[m[K;
+      |                      [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:71:13:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KTypeLoc FunctionType::returnType[m[K’ [[01;35m[K-Wreorder[m[K]
+   71 |     TypeLoc [01;35m[KreturnType[m[K = nullptr;
+      |             [01;35m[K^~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:89:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   89 |     constexpr [01;35m[KFunctionType[m[K(
+      |               [01;35m[K^~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:71:13:[m[K [01;35m[Kwarning: [m[K‘[01m[KFunctionType::returnType[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   71 |     TypeLoc [01;35m[KreturnType[m[K = nullptr;
+      |             [01;35m[K^~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:95:40:[m[K [01;35m[Kwarning: [m[K  base ‘[01m[KBaseType[m[K’ [[01;35m[K-Wreorder[m[K]
+   95 |         BaseType(BaseTypeKind::Function[01;35m[K)[m[K {
+      |                                        [01;35m[K^[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:89:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   89 |     constexpr [01;35m[KFunctionType[m[K(
+      |               [01;35m[K^~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:[m[K In constructor ‘[01m[Kconstexpr FunctionType::[01;32m[KFunctionType[m[K(TypeLoc, bool, bool, bool, bool)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:84:22:[m[K [01;35m[Kwarning: [m[K‘[01m[KFunctionType::data[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   84 |     FunctionTypeData [01;35m[Kdata[m[K;
+      |                      [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:71:13:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KTypeLoc FunctionType::returnType[m[K’ [[01;35m[K-Wreorder[m[K]
+   71 |     TypeLoc [01;35m[KreturnType[m[K = nullptr;
+      |             [01;35m[K^~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:102:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+  102 |     constexpr [01;35m[KFunctionType[m[K(
+      |               [01;35m[K^~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:71:13:[m[K [01;35m[Kwarning: [m[K‘[01m[KFunctionType::returnType[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   71 |     TypeLoc [01;35m[KreturnType[m[K = nullptr;
+      |             [01;35m[K^~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:109:40:[m[K [01;35m[Kwarning: [m[K  base ‘[01m[KBaseType[m[K’ [[01;35m[K-Wreorder[m[K]
+  109 |         BaseType(BaseTypeKind::Function[01;35m[K)[m[K {
+      |                                        [01;35m[K^[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:102:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+  102 |     constexpr [01;35m[KFunctionType[m[K(
+      |               [01;35m[K^~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:[m[K In member function ‘[01m[Kvoid FunctionType::[01;32m[Kshallow_copy_into[m[K(FunctionType&, ASTAllocator&, ASTNode*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:183:63:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  183 |     void shallow_copy_into(FunctionType& other, [01;35m[KASTAllocator& allocator[m[K, ASTNode* new_parent) {
+      |                                                 [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/FunctionType.h:183:83:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Knew_parent[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  183 |     void shallow_copy_into(FunctionType& other, ASTAllocator& allocator, [01;35m[KASTNode* new_parent[m[K) {
+      |                                                                          [01;35m[K~~~~~~~~~^~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/GenericFuncDecl.h:7[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/MembersContainer.h:10[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/generics/GenInstantiatorAPI.h:[m[K In constructor ‘[01m[Kconstexpr GenericInstantiatorAPI::[01;32m[KGenericInstantiatorAPI[m[K(GenericInstantiator*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/generics/GenInstantiatorAPI.h:37:26:[m[K [01;35m[Kwarning: [m[K‘[01m[KGenericInstantiatorAPI::giPtr[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   37 |     GenericInstantiator* [01;35m[KgiPtr[m[K;
+      |                          [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/generics/GenInstantiatorAPI.h:32:10:[m[K [01;35m[Kwarning: [m[K  ‘[01m[Kbool GenericInstantiatorAPI::owns[m[K’ [[01;35m[K-Wreorder[m[K]
+   32 |     bool [01;35m[Kowns[m[K = true;
+      |          [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/generics/GenInstantiatorAPI.h:44:31:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   44 |     inline explicit constexpr [01;35m[KGenericInstantiatorAPI[m[K(GenericInstantiator* ptr) : giPtr(ptr), owns(false) {
+      |                               [01;35m[K^~~~~~~~~~~~~~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariablesContainer.h:7[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/MembersContainer.h:11[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InheritedType.h:[m[K In constructor ‘[01m[Kconstexpr InheritedType::[01;32m[KInheritedType[m[K(TypeLoc, AccessSpecifier)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InheritedType.h:12:13:[m[K [01;35m[Kwarning: [m[K‘[01m[KInheritedType::type[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   12 |     TypeLoc [01;35m[Ktype[m[K;
+      |             [01;35m[K^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InheritedType.h:11:21:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KAccessSpecifier InheritedType::specifier[m[K’ [[01;35m[K-Wreorder[m[K]
+   11 |     AccessSpecifier [01;35m[Kspecifier[m[K;
+      |                     [01;35m[K^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InheritedType.h:17:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   17 |     constexpr [01;35m[KInheritedType[m[K(
+      |               [01;35m[K^~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariablesContainer.h:[m[K In member function ‘[01m[Kvoid VariablesContainer::[01;32m[Kshallow_copy_into[m[K(VariablesContainer&, ASTAllocator&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariablesContainer.h:300:69:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  300 |     void shallow_copy_into(VariablesContainer& other, [01;35m[KASTAllocator& allocator[m[K) {
+      |                                                       [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/StructDefinition.h:16[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/StructType.h:[m[K In constructor ‘[01m[KStructType::[01;32m[KStructType[m[K(chem::string_view, ASTNode*, SourceLocation)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/StructType.h:36:119:[m[K [01;35m[Kwarning: [m[Kbase ‘[01m[KVariablesContainer[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   36 |     ) : VariablesContainer(ASTNodeKind::StructType, parent, location), StructTypeCopy(BaseTypeKind::Struct), name(name[01;35m[K)[m[K {
+      |                                                                                                                       [01;35m[K^[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/StructType.h:36:119:[m[K [01;35m[Kwarning: [m[K  base ‘[01m[KStructTypeCopy[m[K’ [[01;35m[K-Wreorder[m[K]
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/StructType.h:32:5:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   32 |     [01;35m[KStructType[m[K(
+      |     [01;35m[K^~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/GlobalInterpretScope.h:9[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:13[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:8[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:[m[K In constructor ‘[01m[KInterpretScope::[01;32m[KInterpretScope[m[K(InterpretScope*, ASTAllocator&, GlobalInterpretScope*)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:52:19:[m[K [01;35m[Kwarning: [m[K‘[01m[KInterpretScope::allocator[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   52 |     ASTAllocator& [01;35m[Kallocator[m[K;
+      |                   [01;35m[K^~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:46:27:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KGlobalInterpretScope* InterpretScope::global[m[K’ [[01;35m[K-Wreorder[m[K]
+   46 |     GlobalInterpretScope* [01;35m[Kglobal[m[K;
+      |                           [01;35m[K^~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/InterpretScope.h:57:14:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   57 |     explicit [01;35m[KInterpretScope[m[K(
+      |              [01;35m[K^~~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:[m[K In constructor ‘[01m[KInterfaceDefinition::[01;32m[KInterfaceDefinition[m[K(chem::string_view, ASTNode*, SourceLocation, AccessSpecifier, bool)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:109:30:[m[K [01;35m[Kwarning: [m[K‘[01m[KInterfaceDefinition::attrs[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+  109 |     InterfaceDefinitionAttrs [01;35m[Kattrs[m[K;
+      |                              [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:84:16:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KLinkedType InterfaceDefinition::linked_type[m[K’ [[01;35m[K-Wreorder[m[K]
+   84 |     LinkedType [01;35m[Klinked_type[m[K;
+      |                [01;35m[K^~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/InterfaceDefinition.h:120:5:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+  120 |     [01;35m[KInterfaceDefinition[m[K(
+      |     [01;35m[K^~~~~~~~~~~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:9[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantDefinition.h:[m[K In constructor ‘[01m[KVariantDefinition::[01;32m[KVariantDefinition[m[K(chem::string_view, ASTNode*, SourceLocation, AccessSpecifier)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantDefinition.h:33:16:[m[K [01;35m[Kwarning: [m[K‘[01m[KVariantDefinition::ref_type[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   33 |     LinkedType [01;35m[Kref_type[m[K;
+      |                [01;35m[K^~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantDefinition.h:32:27:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KVariantDeclAttributes VariantDefinition::attrs[m[K’ [[01;35m[K-Wreorder[m[K]
+   32 |     VariantDeclAttributes [01;35m[Kattrs[m[K;
+      |                           [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/VariantDefinition.h:38:5:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   38 |     [01;35m[KVariantDefinition[m[K(
+      |     [01;35m[K^~~~~~~~~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/structures/UnionDef.h:5[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:10[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/UnionType.h:[m[K In constructor ‘[01m[KUnionType::[01;32m[KUnionType[m[K(chem::string_view, ASTNode*, SourceLocation)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/UnionType.h:27:116:[m[K [01;35m[Kwarning: [m[Kbase ‘[01m[KVariablesContainer[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   27 |     ) : VariablesContainer(ASTNodeKind::UnionType, parent, location), UnionTypeCopy(BaseTypeKind::Union), name(name[01;35m[K)[m[K {
+      |                                                                                                                    [01;35m[K^[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/UnionType.h:27:116:[m[K [01;35m[Kwarning: [m[K  base ‘[01m[KUnionTypeCopy[m[K’ [[01;35m[K-Wreorder[m[K]
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/UnionType.h:23:5:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   23 |     [01;35m[KUnionType[m[K(
+      |     [01;35m[K^~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:11[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/VarInit.h:[m[K In constructor ‘[01m[Kconstexpr VarInitStatement::[01;32m[KVarInitStatement[m[K(bool, bool, chem::string_view, TypeLoc, Value*, ASTNode*, SourceLocation, AccessSpecifier)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/VarInit.h:117:23:[m[K [01;35m[Kwarning: [m[K‘[01m[KVarInitStatement::attrs[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+  117 |     VarInitAttributes [01;35m[Kattrs[m[K;
+      |                       [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/VarInit.h:109:23:[m[K [01;35m[Kwarning: [m[K  ‘[01m[Kchem::string_view VarInitStatement::located_id[m[K’ [[01;35m[K-Wreorder[m[K]
+  109 |     chem::string_view [01;35m[Klocated_id[m[K; ///< The identifier being initialized.
+      |                       [01;35m[K^~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/VarInit.h:122:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+  122 |     constexpr [01;35m[KVarInitStatement[m[K(
+      |               [01;35m[K^~~~~~~~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:12[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/Typealias.h:[m[K In constructor ‘[01m[KTypealiasStatement::[01;32m[KTypealiasStatement[m[K(chem::string_view, TypeLoc, ASTNode*, SourceLocation, AccessSpecifier)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/Typealias.h:53:13:[m[K [01;35m[Kwarning: [m[K‘[01m[KTypealiasStatement::actual_type[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   53 |     TypeLoc [01;35m[Kactual_type[m[K;
+      |             [01;35m[K^~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/Typealias.h:49:29:[m[K [01;35m[Kwarning: [m[K  ‘[01m[KTypealiasDeclAttributes TypealiasStatement::attrs[m[K’ [[01;35m[K-Wreorder[m[K]
+   49 |     TypealiasDeclAttributes [01;35m[Kattrs[m[K;
+      |                             [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/statements/Typealias.h:70:5:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   70 |     [01;35m[KTypealiasStatement[m[K(
+      |     [01;35m[K^~~~~~~~~~~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/IntNType.h:7[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/ast/values/IntNumValue.h:6[m[K,
+                 from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:18[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/IntNTypeKind.h:[m[K In function ‘[01m[Kconstexpr IntNTypeKind[01;32m[K determine_output[m[K(IntNTypeKind, IntNTypeKind)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/base/IntNTypeKind.h:43:27:[m[K [01;35m[Kwarning: [m[Ksuggest parentheses around ‘[01m[K&&[m[K’ within ‘[01m[K||[m[K’ [[01;35m[K-Wparentheses[m[K]
+   43 |     if([01;35m[Kis_unsigned(first) && is_unsigned(second)[m[K || (!is_unsigned(first) && !is_unsigned(second))) {
+      |        [01;35m[K~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/IntNType.h:[m[K In member function ‘[01m[Kvirtual BaseType* IntNType::[01;32m[Kcopy[m[K(ASTAllocator&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/types/IntNType.h:135:34:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kallocator[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  135 |     BaseType* copy([01;35m[KASTAllocator &allocator[m[K) final {
+      |                    [01;35m[K~~~~~~~~~~~~~~^~~~~~~~~[m[K
+In file included from [01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:19[m[K:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/values/StringValue.h:[m[K In constructor ‘[01m[Kconstexpr StringValue::[01;32m[KStringValue[m[K(chem::string_view, StringType*, SourceLocation)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/values/StringValue.h:22:18:[m[K [01;35m[Kwarning: [m[K‘[01m[KStringValue::length[m[K’ will be initialized after [[01;35m[K-Wreorder[m[K]
+   22 |     unsigned int [01;35m[Klength[m[K = 0;
+      |                  [01;35m[K^~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/values/StringValue.h:21:23:[m[K [01;35m[Kwarning: [m[K  ‘[01m[Kchem::string_view StringValue::value[m[K’ [[01;35m[K-Wreorder[m[K]
+   21 |     chem::string_view [01;35m[Kvalue[m[K;
+      |                       [01;35m[K^~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/ast/values/StringValue.h:28:15:[m[K [01;35m[Kwarning: [m[K  when initialized here [[01;35m[K-Wreorder[m[K]
+   28 |     constexpr [01;35m[KStringValue[m[K(
+      |               [01;35m[K^~~~~~~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_inline[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:21:79:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   21 | void annot_handler_inline(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                          [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_inline_always[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:30:86:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   30 | void annot_handler_inline_always(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                 [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_noinline[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:39:81:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   39 | void annot_handler_noinline(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                            [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_compiler_inline[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:48:88:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   48 | void annot_handler_compiler_inline(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                   [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_size_opt[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:57:81:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   57 | void annot_handler_size_opt(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                            [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_size_min[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:66:81:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   66 | void annot_handler_size_min(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                            [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_compiler_interface[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:75:47:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kparser[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   75 | void annot_handler_compiler_interface([01;35m[KParser* parser[m[K, ASTNode* node, std::vector<Value*>& args) {
+      |                                       [01;35m[K~~~~~~~~^~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:75:91:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   75 | void annot_handler_compiler_interface(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                      [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_no_mangle[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:85:82:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   85 | void annot_handler_no_mangle(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                             [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_scoped_callback[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:91:88:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+   91 | void annot_handler_scoped_callback(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                   [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_constructor[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:100:84:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  100 | void annot_handler_constructor(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                               [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_delete[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:126:79:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  126 | void annot_handler_delete(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                          [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_unsafe[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:135:79:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  135 | void annot_handler_unsafe(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                          [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_stdcall[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:144:80:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  144 | void annot_handler_stdcall(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                           [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_dllimport[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:160:82:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  160 | void annot_handler_dllimport(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                             [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_dllexport[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:169:82:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  169 | void annot_handler_dllexport(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                             [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_no_init[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:178:80:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  178 | void annot_handler_no_init(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                           [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_anonymous[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:187:82:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  187 | void annot_handler_anonymous(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                             [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_const[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:193:34:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kparser[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  193 | void annot_handler_const([01;35m[KParser* parser[m[K, ASTNode* node, std::vector<Value*>& args) {
+      |                          [01;35m[K~~~~~~~~^~~~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:193:51:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Knode[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  193 | void annot_handler_const(Parser* parser, [01;35m[KASTNode* node[m[K, std::vector<Value*>& args) {
+      |                                          [01;35m[K~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:193:78:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  193 | void annot_handler_const(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                         [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_retained[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:197:81:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  197 | void annot_handler_retained(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                            [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_extern[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:226:79:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  226 | void annot_handler_extern(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                          [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_implicit[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:254:81:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  254 | void annot_handler_implicit(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                            [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_direct_init[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:263:84:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  263 | void annot_handler_direct_init(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                               [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_thread_local[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:272:85:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  272 | void annot_handler_thread_local(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_no_return[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:316:82:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  316 | void annot_handler_no_return(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                             [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_cpp[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:325:76:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  325 | void annot_handler_cpp(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                       [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_static[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:337:79:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  337 | void annot_handler_static(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                          [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_override[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:355:81:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  355 | void annot_handler_override(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                            [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_deprecated[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:364:83:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  364 | void annot_handler_deprecated(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                              [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_no_drop[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:464:80:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  464 | void annot_handler_no_drop(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                           [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_non_dyn[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:473:80:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  473 | void annot_handler_non_dyn(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                           [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_partial_instantiate[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:481:92:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  481 | void annot_handler_partial_instantiate(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                       [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:[m[K In function ‘[01m[Kvoid[01;32m[K annot_handler_never_destructed[m[K(Parser*, ASTNode*, std::vector<Value*>&)[m[K’:
+[01m[K/home/wakaztahir/work/Chemical/chemical/compiler/frontend/AnnotationController.cpp:493:89:[m[K [01;35m[Kwarning: [m[Kunused parameter ‘[01m[Kargs[m[K’ [[01;35m[K-Wunused-parameter[m[K]
+  493 | void annot_handler_never_destructed(Parser* parser, ASTNode* node, [01;35m[Kstd::vector<Value*>& args[m[K) {
+      |                                                                    [01;35m[K~~~~~~~~~~~~~~~~~~~~~^~~~[m[K
+[  0%] Linking CXX executable Compiler
+[100%] Built target Compiler
+	Command being timed: "./scripts/build.sh --llvm -j 8"
+	User time (seconds): 7.98
+	System time (seconds): 3.79
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:11.88
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1424312
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 501897
+	Voluntary context switches: 97
+	Involuntary context switches: 140
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 728016
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+EXIT_CODE=0

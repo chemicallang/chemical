@@ -540,9 +540,11 @@ public:
     void set_debug_info(bool on) { debug_info_ = on; }
 
     /**
-     * Enable checked signed arithmetic (`--overflow-checks`). Off by default:
-     * release builds wrap, the checked profile traps before the wrapped value
-     * is stored. Floats and unsigned arithmetic are always defined.
+     * Enable checked signed arithmetic (`--overflow-checks` or the opt-in
+     * `--checked-release` profile). Off by default: release builds wrap, the
+     * checked profile traps before the wrapped value is stored. Floats and
+     * unsigned arithmetic are always defined. A function's `@overflow(wrap)`
+     * or `@overflow(trap)` annotation overrides this per body during lowering.
      */
     void set_overflow_checks(bool on) { overflow_checks_ = on; }
 
@@ -1736,6 +1738,17 @@ private:
     bool debug_info_ = false;
     /** Trap on signed add/sub/mul/neg overflow. See set_overflow_checks. */
     bool overflow_checks_ = false;
+    /**
+     * Per-function `@overflow` policy active while lowering the current body:
+     * 0 = inherit `overflow_checks_`, 1 = wrap (suppress signed overflow
+     * traps), 2 = trap. Saved/restored by lower_function.
+     */
+    uint8_t overflow_policy_override_ = 0;
+    bool overflow_checks_active() const {
+        if (overflow_policy_override_ == 1) return false;
+        if (overflow_policy_override_ == 2) return true;
+        return overflow_checks_;
+    }
     /**
      * Files parsed for the module currently being lowered, or null when unknown.
      * Guards body inspection against module-allocator reuse — see

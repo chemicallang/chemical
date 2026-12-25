@@ -1,0 +1,100 @@
+{
+  "arm": "cargo",
+  "generated_at": "2026-12-25T11:42:54Z",
+  "samples": [
+    {
+      "binary": "target/debug/app",
+      "binary_bytes": 4704408,
+      "binary_run": {
+        "exit_code": 0,
+        "peak_rss_mib": 18.762,
+        "stderr_bytes": 0,
+        "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/mid-body-edit-dev-build/sample0.binary.stderr",
+        "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/mid-body-edit-dev-build/sample0.binary.stdout",
+        "stdout_sha256": "d05a1c2ea09e47d5c608e91eadbb14646701fba5b7285294bf4bb61515fe1aa0",
+        "sys_ms": 2.878,
+        "timed_out": false,
+        "user_ms": 0.0,
+        "wall_ms": 5.277
+      },
+      "binary_sha256": "29e438c7e2aba49ea0a830831c74fcbe28507c053dca54dcb939e9e7fbd00db7",
+      "cache_action": "warm workflow cache retained (isolated HOME/TMPDIR/XDG/CARGO_HOME)",
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-mid-body-edit-dev-build",
+      "edit": {
+        "baseline_sha256": "13b29d39f1386cc1e530459cbb14e7b75bc3444e33095b4555c11b13753170c9",
+        "changed": true,
+        "edit_kind": "body",
+        "edit_target": "mid",
+        "edited_sha256": "a037a04041301d296df14fdf260191b9851ecaf3ab67171b508996e5a3631e01",
+        "mtime_ns_after": 1798199010839557129,
+        "mtime_ns_before": 1798196851068041925,
+        "rel": "pkg_25/src/f_00.rs"
+      },
+      "exit_code": 0,
+      "home": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-mid-body-edit-dev-build-env/home",
+      "load_after": 2.58642578125,
+      "load_before": 2.55029296875,
+      "logs": {
+        "stderr": "logs/large/cargo/mid-body-edit-dev-build/sample0.stderr.log",
+        "stdout": "logs/large/cargo/mid-body-edit-dev-build/sample0.stdout.log"
+      },
+      "parity_ok": true,
+      "peak_rss_mib": 128.223,
+      "restore": {
+        "matches_baseline": true,
+        "mtime_ns_restored": 1798196851068041925,
+        "rel": "pkg_25/src/f_00.rs",
+        "restored_sha256": "13b29d39f1386cc1e530459cbb14e7b75bc3444e33095b4555c11b13753170c9"
+      },
+      "sample": 0,
+      "stderr_bytes": 3082,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/mid-body-edit-dev-build/sample0.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/mid-body-edit-dev-build/sample0.stdout.log",
+      "stdout_sha256": "d05a1c2ea09e47d5c608e91eadbb14646701fba5b7285294bf4bb61515fe1aa0",
+      "sys_ms": 1653.747,
+      "timed_out": false,
+      "tmp": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-mid-body-edit-dev-build-env/tmp",
+      "user_ms": 4881.195,
+      "wall_ms": 5988.833
+    }
+  ],
+  "scale": "large",
+  "schema": "chemical-compile-scale-raw.v1",
+  "self_test": false,
+  "setup": [
+    {
+      "command": [
+        "/home/wakaztahir/.cargo/bin/cargo",
+        "build",
+        "--workspace",
+        "--offline"
+      ],
+      "cwd": "/var/tmp/chem-compile-scale-main/work/large/cargo/cargo-mid-body-edit-dev-build",
+      "exit_code": 0,
+      "label": "setup",
+      "load_after": 2.55029296875,
+      "load_before": 2.61474609375,
+      "logs": {
+        "stderr": "logs/large/cargo/mid-body-edit-dev-build/setup.stderr.log",
+        "stdout": "logs/large/cargo/mid-body-edit-dev-build/setup.stdout.log"
+      },
+      "peak_rss_mib": 162.297,
+      "stderr_bytes": 5983,
+      "stderr_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/mid-body-edit-dev-build/setup.stderr.log",
+      "stdout_path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/compile-baseline/logs/large/cargo/mid-body-edit-dev-build/setup.stdout.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sys_ms": 4500.365,
+      "timed_out": false,
+      "user_ms": 33922.923,
+      "wall_ms": 36686.503
+    }
+  ],
+  "tier": "exploratory",
+  "workload": "mid-body-edit-dev-build"
+}

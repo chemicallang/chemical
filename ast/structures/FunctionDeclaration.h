@@ -19,6 +19,7 @@
 #include "ast/types/FunctionType.h"
 #include "GenericTypeParameter.h"
 #include "ast/structures/WhereClause.h"
+#include "ast/structures/OriginMetadata.h"
 #include <unordered_map>
 
 class ExtendableMembersContainerNode;
@@ -251,6 +252,15 @@ struct FuncDeclAttributes {
      */
     bool noreturn = false;
 
+    /**
+     * `@overflow(wrap)` / `@overflow(trap)` policy for signed arithmetic in
+     * this function's own body: 0 = use the compilation profile, 1 = wrap
+     * (suppress signed overflow traps), 2 = trap (checked signed arithmetic
+     * even when the profile is unchecked). Appended at the end so the
+     * positional aggregate initialization in FunctionDeclaration stays valid.
+     */
+    uint8_t overflow_policy = 0;
+
 };
 
 class FunctionDeclaration : public ASTNode, public FunctionTypeBody {
@@ -270,6 +280,13 @@ public:
      * lifetime annotation for the return type, e.g. 'self in ': 'self string_view'
      */
     chem::string_view return_lifetime;
+    /**
+     * Additive A1.2 return-origin metadata. The legacy lifetime fields above
+     * and on the parameter/return types remain unchanged for
+     * ReturnOriginKind::ExistingLifetime declarations; inferred unions and
+     * `@from(...)` populate this handoff for the MIR origin-mask pass.
+     */
+    FunctionOriginMetadata return_origin;
     /**
      * if this function an instantiation of a generic function, this field is set to the
      * generic decl, of which function this is instantiation of, which field helps us
@@ -502,6 +519,15 @@ public:
         attrs.is_override = value;
     }
 
+    /** Effective `@overflow` policy stored on the declaration (see FuncDeclAttributes). */
+    inline uint8_t overflow_policy() const {
+        return attrs.overflow_policy;
+    }
+
+    inline void set_overflow_policy(uint8_t policy) {
+        attrs.overflow_policy = policy;
+    }
+
     inline bool is_no_mangle() {
         return attrs.no_mangle;
     }
@@ -596,6 +622,7 @@ public:
         }
         decl->attrs = attrs;
         decl->where_clause = where_clause;
+        decl->return_origin = return_origin;
         return decl;
     }
 
@@ -619,6 +646,7 @@ public:
             body->copy_into(decl->body.value(), allocator, decl);
         }
         decl->attrs = attrs;
+        decl->return_origin = return_origin;
         return decl;
     }
 

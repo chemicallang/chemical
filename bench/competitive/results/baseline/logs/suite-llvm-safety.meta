@@ -1,0 +1,3 @@
+cmd: TMPDIR=/var/tmp/chem-tmp ./scripts/test.sh --llvm --safety
+start: 2026-12-25T08:38:04Z
+end: 2026-12-25T08:40:26Z
